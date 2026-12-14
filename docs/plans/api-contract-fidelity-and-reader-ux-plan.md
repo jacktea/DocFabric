@@ -3,7 +3,7 @@
 - Date: 2026-12-14
 - Branch: `codex/api-ux-try-it`
 - Related: [ADR-037](../adr/ADR-037-read-only-derived-contract.md) · [ADR-075](../adr/ADR-075-admin-api-try-it-proxy.md)
-- Status: **In Progress（Step 1、Step 2、Step 3 已完成并提交；下一步：Step 4）**
+- Status: **Done（Step 1 ～ Step 4 全部完成）**
 
 ---
 
@@ -94,14 +94,20 @@ flowchart LR
   2. **参数与模型可读性对齐**：参数类型增加 `#schema-...` 锚点链接、显示枚举/约束/默认值；支持数组元素展开、联合类型展示、响应 `headers` 及多 `Content-Type`；
   3. **Markdown 与信息层级**：统一渲染接口与字段的 Markdown 描述；调整标题与路径层级，`summary` 优先扫读；保留旧版 `ApiPayload` 夹具（如 `airplm-users-r9-en.json`）向后兼容测试。
 
-### Step 4：自身 OpenAPI 规范润色与全链路验证收口
+### Step 4：自身 OpenAPI 规范润色与全链路验证收口 — **Done**
+
+- **完成摘要**：
+  1. 安全润色 [api/openapi.yaml](../../api/openapi.yaml)（保持 `0.103.0` 契约与运行时语义零破坏）：补齐全部 17 个根 `tags` 说明（含 `Sites`、`FAQ`、`Snippets`、`Members`）、`Id` / `NullableId` / `VersionToken` / `StrongETag` / `CursorToken` / `RevisionNumber` / `Name`、`PermissionRole` / `PermissionAction` / `Lifecycle` / `SpaceNodeKind` / `ChildrenDeletionStrategy` / `SiteDeletionBindingKind`、`AiJobStatus` / `AiJob` / `AiJobList` / `AiProviderType` / `AiAuthoring*` / `AiVariantTranslationBasis` / `AiAskHistoryRole`、`ApiContract*` / `ApiTryIt*` / `ApiDefinitionLifecycle` / `ApiDefinitionSourceFormat` / `ApiTokenAccessScope`、`SiteRuntime*` / `SiteEntrypoint*` / `SiteRedirectStatusCode` / `SiteColorMode` / `SiteHomeMode` / `SiteContentWidth` / `ThemeTokenKey` / `ThemeContrastLevel`、`DocumentAnnotation*` / `AnnotationInboxScope`、`Webhook*` / `NotificationSmtpSecurity`、`PdfPaperSize` / `DocumentExportFormat` / `SpaceExportFormat` / `ActivationAutoStatus` / `PublicationHealth*` / `AssetPreview*` / `AssetQuery*` / `NavigationUnusableReason` 等核心枚举与模型的 `description`，补充 `getProject` / `listSpaces` / `getDocument` / `getEditorial` / API 回收站等接口 `description`，并在 `Id`、`AiJobStatus`、`ApiTryItRequest`（OAS 3.1 `examples` 数组）、`listProjectAiJobs` 查询参数与 `executeApiDefinitionTryIt` 请求/响应介质上补充合规原生示例；同步刷新 `coreapi`、`@docfabric/core-client` 与 `tools/codegen/manifest.json`；
+  2. 在 [backend/internal/openapiimport/normalized_test.go](../../backend/internal/openapiimport/normalized_test.go) 扩充 `TestContractNormalizesRepositoryOpenAPISpec` 与 `TestContractNormalizesNumericExclusiveAndMultipleOfConstraints`，以仓库真实 `api/openapi.yaml` 为夹具端到端断言 17 个 Tag 描述、顶层枚举与描述、13 项校验约束（含 `exclusiveMinimum` / `exclusiveMaximum` / `multipleOf`）、数组 `items`、字典 `additionalProperties`、OpenAPI 3.1 `anyOf`/`oneOf + null` 穿透、多 `Content-Type`、`headers` 与原生 `example`/`examples` 提取；
+  3. 跑通全栈门禁：`pnpm validate-contracts`（293 ops / 949 cases + 141 KDoc cases + codegen check）、`pnpm verify`（`go vet ./...`、`gofmt -l`、Prettier、Root TSC、Go 全量测试、129 项 scripts 测试、packages 与 apps 单测——`admin-web` 847 项、`site-renderer` 267 项——及全量构建）、`pnpm --filter @docfabric/admin-web test:geometry`（`--strict --with-reader` 零违规）及 Playwright 真实页面核查（管理端 API 定义页与读者端 `/en/v1/api-users` 零报错、零溢出）。
 
 - **核心文件**：
-  - `api/openapi.yaml`（仅补充关键枚举/模型如 `AiJobStatus`、`AiJobType` 等的 `description` 说明，不改动运行时语义）
-  - 集成测试与文档更新（如需要则同步 `ADR-075` 或补充对应说明）
+  - `api/openapi.yaml`、`backend/internal/coreapi/api.gen.go`、`packages/core-client/src/schema.gen.ts`、`tools/codegen/manifest.json`
+  - `backend/internal/openapiimport/normalized_test.go`
+  - `docs/plans/api-contract-fidelity-and-reader-ux-plan.md`
 - **关键验证**：
   1. 将仓库真实 `api/openapi.yaml` 作为测试夹具验证 `openapiimport.Contract` 端到端保真度；
-  2. 运行 `pnpm validate-contracts`、`go test ./...`、`pnpm test`、`pnpm build`、`pnpm verify`（以及管理端与读者端真实界面检查）。
+  2. 运行 `pnpm validate-contracts`、`go test ./...`、`pnpm lint`、`pnpm test`、`pnpm build`、`pnpm verify`、`ui-geometry-guard.mjs --strict --with-reader` 与真实界面渲染核查。
 
 ---
 

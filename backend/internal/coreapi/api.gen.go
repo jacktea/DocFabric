@@ -9662,11 +9662,15 @@ type AbsoluteUrl = string
 
 // AccountNotLinkedProblem defines model for AccountNotLinkedProblem.
 type AccountNotLinkedProblem struct {
-	Code    AccountNotLinkedProblemCode   `json:"code"`
-	Status  AccountNotLinkedProblemStatus `json:"status"`
-	Title   AccountNotLinkedProblemTitle  `json:"title"`
-	TraceId Id                            `json:"traceId"`
-	Type    AccountNotLinkedProblemType   `json:"type"`
+	Code   AccountNotLinkedProblemCode   `json:"code"`
+	Status AccountNotLinkedProblemStatus `json:"status"`
+	Title  AccountNotLinkedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                          `json:"traceId"`
+	Type    AccountNotLinkedProblemType `json:"type"`
 }
 
 // AccountNotLinkedProblemCode defines model for AccountNotLinkedProblem.Code.
@@ -9681,29 +9685,43 @@ type AccountNotLinkedProblemTitle string
 // AccountNotLinkedProblemType defines model for AccountNotLinkedProblem.Type.
 type AccountNotLinkedProblemType string
 
-// ActivationAutoStatus defines model for ActivationAutoStatus.
+// ActivationAutoStatus Outcome state of an optional pre-requested automatic activation attached to a Publication build.
 type ActivationAutoStatus string
 
 // ActivationComparison defines model for ActivationComparison.
 type ActivationComparison struct {
-	AutoActivate         bool                                         `json:"autoActivate"`
+	AutoActivate bool `json:"autoActivate"`
+
+	// AutoActivationStatus Outcome state of an optional pre-requested automatic activation attached to a Publication build.
 	AutoActivationStatus ActivationAutoStatus                         `json:"autoActivationStatus"`
 	ComparisonToken      string                                       `json:"comparisonToken"`
 	Current              nullable.Nullable[PublicationSnapshotDetail] `json:"current"`
 	CurrentBuild         nullable.Nullable[PublicationBuild]          `json:"currentBuild"`
-	ProjectId            Id                                           `json:"projectId"`
-	SiteId               Id                                           `json:"siteId"`
-	Target               PublicationSnapshotDetail                    `json:"target"`
-	TargetBuild          PublicationBuild                             `json:"targetBuild"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId      Id                        `json:"siteId"`
+	Target      PublicationSnapshotDetail `json:"target"`
+	TargetBuild PublicationBuild          `json:"targetBuild"`
 }
 
 // ActivationConflictProblem defines model for ActivationConflictProblem.
 type ActivationConflictProblem struct {
-	Code    ActivationConflictProblemCode   `json:"code"`
-	Status  ActivationConflictProblemStatus `json:"status"`
-	Title   ActivationConflictProblemTitle  `json:"title"`
-	TraceId Id                              `json:"traceId"`
-	Type    ActivationConflictProblemType   `json:"type"`
+	Code   ActivationConflictProblemCode   `json:"code"`
+	Status ActivationConflictProblemStatus `json:"status"`
+	Title  ActivationConflictProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    ActivationConflictProblemType `json:"type"`
 }
 
 // ActivationConflictProblemCode defines model for ActivationConflictProblem.Code.
@@ -9718,13 +9736,15 @@ type ActivationConflictProblemTitle string
 // ActivationConflictProblemType defines model for ActivationConflictProblem.Type.
 type ActivationConflictProblemType string
 
-// AiAskHistoryRole defines model for AiAskHistoryRole.
+// AiAskHistoryRole Speaker role in a multi-turn AI Q&A conversation history (`user` or `assistant`).
 type AiAskHistoryRole string
 
 // AiAskHistoryTurn defines model for AiAskHistoryTurn.
 type AiAskHistoryTurn struct {
-	Content string           `json:"content"`
-	Role    AiAskHistoryRole `json:"role"`
+	Content string `json:"content"`
+
+	// Role Speaker role in a multi-turn AI Q&A conversation history (`user` or `assistant`).
+	Role AiAskHistoryRole `json:"role"`
 }
 
 // AiAskRequest defines model for AiAskRequest.
@@ -9735,15 +9755,20 @@ type AiAskRequest struct {
 	Query              string                                    `json:"query"`
 }
 
-// AiAuthoringAction defines model for AiAuthoringAction.
+// AiAuthoringAction Supported inline AI authoring transformation action.
 type AiAuthoringAction string
 
-// AiAuthoringScope defines model for AiAuthoringScope.
+// AiAuthoringScope Whether inline AI authoring operates on the active selection or whole document.
 type AiAuthoringScope string
 
 // AiAuthoringStreamRequest defines model for AiAuthoringStreamRequest.
 type AiAuthoringStreamRequest struct {
-	Action      AiAuthoringAction         `json:"action"`
+	// Action Supported inline AI authoring transformation action.
+	Action AiAuthoringAction `json:"action"`
+
+	// EntityId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	EntityId    Id                        `json:"entityId"`
 	Instruction nullable.Nullable[string] `json:"instruction,omitempty"`
 
@@ -9752,40 +9777,46 @@ type AiAuthoringStreamRequest struct {
 	Scope  nullable.Nullable[AiAuthoringScope] `json:"scope,omitempty"`
 
 	// SelectedKdoc Optional selected KDoc V1 document fragment used to preserve compatible blockId on single-block rewrites.
-	SelectedKdoc        nullable.Nullable[EditorialKDoc]   `json:"selectedKdoc,omitempty"`
-	SelectedText        nullable.Nullable[string]          `json:"selectedText,omitempty"`
-	SurroundingContext  nullable.Nullable[string]          `json:"surroundingContext,omitempty"`
-	TargetLocale        nullable.Nullable[Locale]          `json:"targetLocale,omitempty"`
+	SelectedKdoc       nullable.Nullable[EditorialKDoc] `json:"selectedKdoc,omitempty"`
+	SelectedText       nullable.Nullable[string]        `json:"selectedText,omitempty"`
+	SurroundingContext nullable.Nullable[string]        `json:"surroundingContext,omitempty"`
+	TargetLocale       nullable.Nullable[Locale]        `json:"targetLocale,omitempty"`
+
+	// TargetType Target entity kind for inline AI authoring (`document` or `faq`).
 	TargetType          AiAuthoringTargetType              `json:"targetType"`
 	Tone                nullable.Nullable[AiAuthoringTone] `json:"tone,omitempty"`
 	UseProjectKnowledge *bool                              `json:"useProjectKnowledge,omitempty"`
 }
 
-// AiAuthoringTargetType defines model for AiAuthoringTargetType.
+// AiAuthoringTargetType Target entity kind for inline AI authoring (`document` or `faq`).
 type AiAuthoringTargetType string
 
-// AiAuthoringTone defines model for AiAuthoringTone.
+// AiAuthoringTone Target writing tone applied when `action=tone`.
 type AiAuthoringTone string
 
 // AiChatConfig defines model for AiChatConfig.
 type AiChatConfig struct {
-	BaseUrl         AbsoluteUrl                `json:"baseUrl"`
-	HasApiKey       bool                       `json:"hasApiKey"`
-	MaxOutputTokens nullable.Nullable[int]     `json:"maxOutputTokens,omitempty"`
-	Model           string                     `json:"model"`
-	ProviderType    AiProviderType             `json:"providerType"`
-	Temperature     nullable.Nullable[float32] `json:"temperature,omitempty"`
+	BaseUrl         AbsoluteUrl            `json:"baseUrl"`
+	HasApiKey       bool                   `json:"hasApiKey"`
+	MaxOutputTokens nullable.Nullable[int] `json:"maxOutputTokens,omitempty"`
+	Model           string                 `json:"model"`
+
+	// ProviderType Supported AI provider transport adapter (`openai_compatible`).
+	ProviderType AiProviderType             `json:"providerType"`
+	Temperature  nullable.Nullable[float32] `json:"temperature,omitempty"`
 }
 
 // AiChatConfigWrite defines model for AiChatConfigWrite.
 type AiChatConfigWrite struct {
 	// ApiKey Write-only secret; omitted on update keeps the stored key, null clears it, and responses never return plaintext.
-	ApiKey          nullable.Nullable[string]  `json:"apiKey,omitempty"`
-	BaseUrl         AbsoluteUrl                `json:"baseUrl"`
-	MaxOutputTokens nullable.Nullable[int]     `json:"maxOutputTokens,omitempty"`
-	Model           string                     `json:"model"`
-	ProviderType    AiProviderType             `json:"providerType"`
-	Temperature     nullable.Nullable[float32] `json:"temperature,omitempty"`
+	ApiKey          nullable.Nullable[string] `json:"apiKey,omitempty"`
+	BaseUrl         AbsoluteUrl               `json:"baseUrl"`
+	MaxOutputTokens nullable.Nullable[int]    `json:"maxOutputTokens,omitempty"`
+	Model           string                    `json:"model"`
+
+	// ProviderType Supported AI provider transport adapter (`openai_compatible`).
+	ProviderType AiProviderType             `json:"providerType"`
+	Temperature  nullable.Nullable[float32] `json:"temperature,omitempty"`
 }
 
 // AiCommitConflictProblem defines model for AiCommitConflictProblem.
@@ -9813,8 +9844,12 @@ type AiConnectionTestResult struct {
 	LatencyMs      nullable.Nullable[int]           `json:"latencyMs"`
 	Model          nullable.Nullable[string]        `json:"model"`
 	Ok             bool                             `json:"ok"`
-	OrganizationId Id                               `json:"organizationId"`
-	Source         AiConnectionTestResultSource     `json:"source"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id                           `json:"organizationId"`
+	Source         AiConnectionTestResultSource `json:"source"`
 }
 
 // AiConnectionTestResultCapability defines model for AiConnectionTestResult.Capability.
@@ -9825,21 +9860,25 @@ type AiConnectionTestResultSource string
 
 // AiEmbeddingConfig defines model for AiEmbeddingConfig.
 type AiEmbeddingConfig struct {
-	BaseUrl      AbsoluteUrl    `json:"baseUrl"`
-	Dimensions   int            `json:"dimensions"`
-	HasApiKey    bool           `json:"hasApiKey"`
-	Model        string         `json:"model"`
+	BaseUrl    AbsoluteUrl `json:"baseUrl"`
+	Dimensions int         `json:"dimensions"`
+	HasApiKey  bool        `json:"hasApiKey"`
+	Model      string      `json:"model"`
+
+	// ProviderType Supported AI provider transport adapter (`openai_compatible`).
 	ProviderType AiProviderType `json:"providerType"`
 }
 
 // AiEmbeddingConfigWrite defines model for AiEmbeddingConfigWrite.
 type AiEmbeddingConfigWrite struct {
 	// ApiKey Write-only secret; omitted on update keeps the stored key, null clears it, and responses never return plaintext.
-	ApiKey       nullable.Nullable[string] `json:"apiKey,omitempty"`
-	BaseUrl      AbsoluteUrl               `json:"baseUrl"`
-	Dimensions   int                       `json:"dimensions"`
-	Model        string                    `json:"model"`
-	ProviderType AiProviderType            `json:"providerType"`
+	ApiKey     nullable.Nullable[string] `json:"apiKey,omitempty"`
+	BaseUrl    AbsoluteUrl               `json:"baseUrl"`
+	Dimensions int                       `json:"dimensions"`
+	Model      string                    `json:"model"`
+
+	// ProviderType Supported AI provider transport adapter (`openai_compatible`).
+	ProviderType AiProviderType `json:"providerType"`
 }
 
 // AiGeneratedDocumentTitle Author-confirmed title for a newly created guide draft.
@@ -9850,38 +9889,62 @@ type AiGenerationConflictProblem struct {
 	union json.RawMessage
 }
 
-// AiJob defines model for AiJob.
+// AiJob Asynchronous AI background job record tracking progress, retry attempts, optional staged payload, and terminal error or apply state.
 type AiJob struct {
-	AppliedAt       nullable.Nullable[time.Time]              `json:"appliedAt"`
-	Attempts        int                                       `json:"attempts"`
-	CreatedAt       time.Time                                 `json:"createdAt"`
+	AppliedAt nullable.Nullable[time.Time] `json:"appliedAt"`
+	Attempts  int                          `json:"attempts"`
+	CreatedAt time.Time                    `json:"createdAt"`
+
+	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
 	CreatedByUserId nullable.Nullable[NullableId]             `json:"createdByUserId"`
 	ErrorCode       nullable.Nullable[string]                 `json:"errorCode"`
 	ErrorMessage    nullable.Nullable[string]                 `json:"errorMessage"`
 	InputPayload    nullable.Nullable[map[string]interface{}] `json:"inputPayload,omitempty"`
-	JobId           Id                                        `json:"jobId"`
+
+	// JobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	JobId Id `json:"jobId"`
 
 	// JobType Closed job vocabulary. translate_variant is Phase 9 stage 1; generate_faq_drafts and generate_api_guide are Phase 9 stage 2. generate_asset_alt_text remains a reserved database value kept for backward-compatible job reads and filters; no Vision generation operation exposes it because that capability is deferred.
-	JobType         AiJobType                                 `json:"jobType"`
-	MaxAttempts     int                                       `json:"maxAttempts"`
-	OrganizationId  Id                                        `json:"organizationId"`
-	ProgressCurrent int                                       `json:"progressCurrent"`
-	ProgressTotal   int                                       `json:"progressTotal"`
-	ProjectId       nullable.Nullable[NullableId]             `json:"projectId"`
-	ResultPayload   nullable.Nullable[map[string]interface{}] `json:"resultPayload,omitempty"`
-	Status          AiJobStatus                               `json:"status"`
-	TargetId        Id                                        `json:"targetId"`
-	TargetKind      string                                    `json:"targetKind"`
-	UpdatedAt       time.Time                                 `json:"updatedAt"`
+	JobType     AiJobType `json:"jobType"`
+	MaxAttempts int       `json:"maxAttempts"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId  Id  `json:"organizationId"`
+	ProgressCurrent int `json:"progressCurrent"`
+	ProgressTotal   int `json:"progressTotal"`
+
+	// ProjectId Optional entity identifier (`Id`) or `null` when unset.
+	ProjectId     nullable.Nullable[NullableId]             `json:"projectId"`
+	ResultPayload nullable.Nullable[map[string]interface{}] `json:"resultPayload,omitempty"`
+
+	// Status Lifecycle status of an asynchronous AI job (`queued` -> `running` -> terminal `succeeded`, `failed`, or `cancelled`).
+	//
+	// Examples: running
+	Status AiJobStatus `json:"status"`
+
+	// TargetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TargetId   Id        `json:"targetId"`
+	TargetKind string    `json:"targetKind"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 // AiJobAlreadyAppliedProblem defines model for AiJobAlreadyAppliedProblem.
 type AiJobAlreadyAppliedProblem struct {
-	Code    AiJobAlreadyAppliedProblemCode   `json:"code"`
-	Status  AiJobAlreadyAppliedProblemStatus `json:"status"`
-	Title   AiJobAlreadyAppliedProblemTitle  `json:"title"`
-	TraceId Id                               `json:"traceId"`
-	Type    AiJobAlreadyAppliedProblemType   `json:"type"`
+	Code   AiJobAlreadyAppliedProblemCode   `json:"code"`
+	Status AiJobAlreadyAppliedProblemStatus `json:"status"`
+	Title  AiJobAlreadyAppliedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                             `json:"traceId"`
+	Type    AiJobAlreadyAppliedProblemType `json:"type"`
 }
 
 // AiJobAlreadyAppliedProblemCode defines model for AiJobAlreadyAppliedProblem.Code.
@@ -9901,21 +9964,29 @@ type AiJobConflictProblem struct {
 	union json.RawMessage
 }
 
-// AiJobList defines model for AiJobList.
+// AiJobList Cursor-paginated list of Project-scoped asynchronous AI jobs.
 type AiJobList struct {
 	Items      []AiJob                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
-	ProjectId  Id                             `json:"projectId"`
-	Total      *int                           `json:"total,omitempty"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id   `json:"projectId"`
+	Total     *int `json:"total,omitempty"`
 }
 
 // AiJobNotApplicableProblem defines model for AiJobNotApplicableProblem.
 type AiJobNotApplicableProblem struct {
-	Code    AiJobNotApplicableProblemCode   `json:"code"`
-	Status  AiJobNotApplicableProblemStatus `json:"status"`
-	Title   AiJobNotApplicableProblemTitle  `json:"title"`
-	TraceId Id                              `json:"traceId"`
-	Type    AiJobNotApplicableProblemType   `json:"type"`
+	Code   AiJobNotApplicableProblemCode   `json:"code"`
+	Status AiJobNotApplicableProblemStatus `json:"status"`
+	Title  AiJobNotApplicableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    AiJobNotApplicableProblemType `json:"type"`
 }
 
 // AiJobNotApplicableProblemCode defines model for AiJobNotApplicableProblem.Code.
@@ -9932,11 +10003,15 @@ type AiJobNotApplicableProblemType string
 
 // AiJobNotCancellableProblem defines model for AiJobNotCancellableProblem.
 type AiJobNotCancellableProblem struct {
-	Code    AiJobNotCancellableProblemCode   `json:"code"`
-	Status  AiJobNotCancellableProblemStatus `json:"status"`
-	Title   AiJobNotCancellableProblemTitle  `json:"title"`
-	TraceId Id                               `json:"traceId"`
-	Type    AiJobNotCancellableProblemType   `json:"type"`
+	Code   AiJobNotCancellableProblemCode   `json:"code"`
+	Status AiJobNotCancellableProblemStatus `json:"status"`
+	Title  AiJobNotCancellableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                             `json:"traceId"`
+	Type    AiJobNotCancellableProblemType `json:"type"`
 }
 
 // AiJobNotCancellableProblemCode defines model for AiJobNotCancellableProblem.Code.
@@ -9951,22 +10026,28 @@ type AiJobNotCancellableProblemTitle string
 // AiJobNotCancellableProblemType defines model for AiJobNotCancellableProblem.Type.
 type AiJobNotCancellableProblemType string
 
-// AiJobStatus defines model for AiJobStatus.
+// AiJobStatus Lifecycle status of an asynchronous AI job (`queued` -> `running` -> terminal `succeeded`, `failed`, or `cancelled`).
+//
+// Examples: running
 type AiJobStatus string
 
 // AiJobType Closed job vocabulary. translate_variant is Phase 9 stage 1; generate_faq_drafts and generate_api_guide are Phase 9 stage 2. generate_asset_alt_text remains a reserved database value kept for backward-compatible job reads and filters; no Vision generation operation exposes it because that capability is deferred.
 type AiJobType string
 
-// AiProviderType defines model for AiProviderType.
+// AiProviderType Supported AI provider transport adapter (`openai_compatible`).
 type AiProviderType string
 
 // AiRateLimitedProblem defines model for AiRateLimitedProblem.
 type AiRateLimitedProblem struct {
-	Code    AiRateLimitedProblemCode   `json:"code"`
-	Status  AiRateLimitedProblemStatus `json:"status"`
-	Title   AiRateLimitedProblemTitle  `json:"title"`
-	TraceId Id                         `json:"traceId"`
-	Type    AiRateLimitedProblemType   `json:"type"`
+	Code   AiRateLimitedProblemCode   `json:"code"`
+	Status AiRateLimitedProblemStatus `json:"status"`
+	Title  AiRateLimitedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                       `json:"traceId"`
+	Type    AiRateLimitedProblemType `json:"type"`
 }
 
 // AiRateLimitedProblemCode defines model for AiRateLimitedProblem.Code.
@@ -9983,11 +10064,15 @@ type AiRateLimitedProblemType string
 
 // AiSourceScopeInvalidProblem Masked rejection of a source Document, exact API revision, operation subset or commit scope. No title, count or existence of the rejected source is disclosed.
 type AiSourceScopeInvalidProblem struct {
-	Code    AiSourceScopeInvalidProblemCode   `json:"code"`
-	Status  AiSourceScopeInvalidProblemStatus `json:"status"`
-	Title   AiSourceScopeInvalidProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    AiSourceScopeInvalidProblemType   `json:"type"`
+	Code   AiSourceScopeInvalidProblemCode   `json:"code"`
+	Status AiSourceScopeInvalidProblemStatus `json:"status"`
+	Title  AiSourceScopeInvalidProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    AiSourceScopeInvalidProblemType `json:"type"`
 }
 
 // AiSourceScopeInvalidProblemCode defines model for AiSourceScopeInvalidProblem.Code.
@@ -10009,11 +10094,15 @@ type AiSourceScopeRejectionProblem struct {
 
 // AiUnavailableProblem defines model for AiUnavailableProblem.
 type AiUnavailableProblem struct {
-	Code    AiUnavailableProblemCode   `json:"code"`
-	Status  AiUnavailableProblemStatus `json:"status"`
-	Title   AiUnavailableProblemTitle  `json:"title"`
-	TraceId Id                         `json:"traceId"`
-	Type    AiUnavailableProblemType   `json:"type"`
+	Code   AiUnavailableProblemCode   `json:"code"`
+	Status AiUnavailableProblemStatus `json:"status"`
+	Title  AiUnavailableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                       `json:"traceId"`
+	Type    AiUnavailableProblemType `json:"type"`
 }
 
 // AiUnavailableProblemCode defines model for AiUnavailableProblem.Code.
@@ -10050,15 +10139,21 @@ type AiUsageByModel struct {
 
 // AiUsageSummary defines model for AiUsageSummary.
 type AiUsageSummary struct {
-	ByFeature      []AiUsageByFeature            `json:"byFeature"`
-	ByModel        []AiUsageByModel              `json:"byModel"`
-	EndDate        openapi_types.Date            `json:"endDate"`
-	OrganizationId Id                            `json:"organizationId"`
-	ProjectId      nullable.Nullable[NullableId] `json:"projectId"`
-	RetentionDays  AiUsageSummaryRetentionDays   `json:"retentionDays"`
-	StartDate      openapi_types.Date            `json:"startDate"`
-	TimeZone       AiUsageSummaryTimeZone        `json:"timeZone"`
-	Totals         AiUsageTotals                 `json:"totals"`
+	ByFeature []AiUsageByFeature `json:"byFeature"`
+	ByModel   []AiUsageByModel   `json:"byModel"`
+	EndDate   openapi_types.Date `json:"endDate"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// ProjectId Optional entity identifier (`Id`) or `null` when unset.
+	ProjectId     nullable.Nullable[NullableId] `json:"projectId"`
+	RetentionDays AiUsageSummaryRetentionDays   `json:"retentionDays"`
+	StartDate     openapi_types.Date            `json:"startDate"`
+	TimeZone      AiUsageSummaryTimeZone        `json:"timeZone"`
+	Totals        AiUsageTotals                 `json:"totals"`
 }
 
 // AiUsageSummaryRetentionDays defines model for AiUsageSummary.RetentionDays.
@@ -10078,33 +10173,41 @@ type AiUsageTotals struct {
 	TotalTokens       int64                  `json:"totalTokens"`
 }
 
-// AiVariantTranslationBasis defines model for AiVariantTranslationBasis.
+// AiVariantTranslationBasis Source content basis used when translating a Document into another Locale (`working_copy` or `approved_revision`).
 type AiVariantTranslationBasis string
 
 // AiVisionConfig Phase 2 reserved multimodal vision provider slot.
 type AiVisionConfig struct {
-	BaseUrl      AbsoluteUrl    `json:"baseUrl"`
-	HasApiKey    bool           `json:"hasApiKey"`
-	Model        string         `json:"model"`
+	BaseUrl   AbsoluteUrl `json:"baseUrl"`
+	HasApiKey bool        `json:"hasApiKey"`
+	Model     string      `json:"model"`
+
+	// ProviderType Supported AI provider transport adapter (`openai_compatible`).
 	ProviderType AiProviderType `json:"providerType"`
 }
 
 // AiVisionConfigWrite Phase 2 reserved multimodal vision provider write slot.
 type AiVisionConfigWrite struct {
 	// ApiKey Write-only secret; omitted on update keeps the stored key, null clears it, and responses never return plaintext.
-	ApiKey       nullable.Nullable[string] `json:"apiKey,omitempty"`
-	BaseUrl      AbsoluteUrl               `json:"baseUrl"`
-	Model        string                    `json:"model"`
-	ProviderType AiProviderType            `json:"providerType"`
+	ApiKey  nullable.Nullable[string] `json:"apiKey,omitempty"`
+	BaseUrl AbsoluteUrl               `json:"baseUrl"`
+	Model   string                    `json:"model"`
+
+	// ProviderType Supported AI provider transport adapter (`openai_compatible`).
+	ProviderType AiProviderType `json:"providerType"`
 }
 
 // AlreadyInTrashProblem defines model for AlreadyInTrashProblem.
 type AlreadyInTrashProblem struct {
-	Code    AlreadyInTrashProblemCode   `json:"code"`
-	Status  AlreadyInTrashProblemStatus `json:"status"`
-	Title   AlreadyInTrashProblemTitle  `json:"title"`
-	TraceId Id                          `json:"traceId"`
-	Type    AlreadyInTrashProblemType   `json:"type"`
+	Code   AlreadyInTrashProblemCode   `json:"code"`
+	Status AlreadyInTrashProblemStatus `json:"status"`
+	Title  AlreadyInTrashProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                        `json:"traceId"`
+	Type    AlreadyInTrashProblemType `json:"type"`
 }
 
 // AlreadyInTrashProblemCode defines model for AlreadyInTrashProblem.Code.
@@ -10151,8 +10254,12 @@ type AnalyticsRate = float64
 
 // AnalyticsSiteOption defines model for AnalyticsSiteOption.
 type AnalyticsSiteOption struct {
-	Name   string `json:"name"`
-	SiteId Id     `json:"siteId"`
+	Name string `json:"name"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // AnalyticsSiteReport defines model for AnalyticsSiteReport.
@@ -10162,12 +10269,16 @@ type AnalyticsSiteReport struct {
 	FailedQueries []AnalyticsFailedQuery `json:"failedQueries"`
 
 	// QueryDetailsSince Exact rolling 90-day cutoff for query text. The list is also bounded by the selected date range.
-	QueryDetailsSince time.Time                   `json:"queryDetailsSince"`
-	SiteId            Id                          `json:"siteId"`
-	StartDate         openapi_types.Date          `json:"startDate"`
-	TimeZone          AnalyticsSiteReportTimeZone `json:"timeZone"`
-	TopContent        []AnalyticsTopContent       `json:"topContent"`
-	Totals            AnalyticsTotals             `json:"totals"`
+	QueryDetailsSince time.Time `json:"queryDetailsSince"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId     Id                          `json:"siteId"`
+	StartDate  openapi_types.Date          `json:"startDate"`
+	TimeZone   AnalyticsSiteReportTimeZone `json:"timeZone"`
+	TopContent []AnalyticsTopContent       `json:"topContent"`
+	Totals     AnalyticsTotals             `json:"totals"`
 }
 
 // AnalyticsSiteReportTimeZone defines model for AnalyticsSiteReport.TimeZone.
@@ -10209,11 +10320,15 @@ type AnalyticsTotals struct {
 
 // AnalyticsUnavailableProblem defines model for AnalyticsUnavailableProblem.
 type AnalyticsUnavailableProblem struct {
-	Code    AnalyticsUnavailableProblemCode   `json:"code"`
-	Status  AnalyticsUnavailableProblemStatus `json:"status"`
-	Title   AnalyticsUnavailableProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    AnalyticsUnavailableProblemType   `json:"type"`
+	Code   AnalyticsUnavailableProblemCode   `json:"code"`
+	Status AnalyticsUnavailableProblemStatus `json:"status"`
+	Title  AnalyticsUnavailableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    AnalyticsUnavailableProblemType `json:"type"`
 }
 
 // AnalyticsUnavailableProblemCode defines model for AnalyticsUnavailableProblem.Code.
@@ -10240,23 +10355,47 @@ type AnnotationCreateConflictProblem struct {
 
 // AnnotationInboxItem defines model for AnnotationInboxItem.
 type AnnotationInboxItem struct {
-	Anchor               DocumentAnnotationAnchor                         `json:"anchor"`
+	Anchor DocumentAnnotationAnchor `json:"anchor"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId           Id                                               `json:"documentId"`
 	DocumentTitle        string                                           `json:"documentTitle"`
 	LatestActivityAt     time.Time                                        `json:"latestActivityAt"`
 	LatestCommentAuthor  nullable.Nullable[DocumentAnnotationUserSummary] `json:"latestCommentAuthor"`
 	LatestCommentExcerpt string                                           `json:"latestCommentExcerpt"`
-	LatestCommentId      Id                                               `json:"latestCommentId"`
+
+	// LatestCommentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	LatestCommentId Id `json:"latestCommentId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale             Locale                         `json:"locale"`
-	ProjectId          Id                             `json:"projectId"`
-	SpaceId            Id                             `json:"spaceId"`
-	SpaceName          Name                           `json:"spaceName"`
-	Status             DocumentAnnotationThreadStatus `json:"status"`
-	ThreadId           Id                             `json:"threadId"`
-	Unread             bool                           `json:"unread"`
-	UnreadMentionCount int                            `json:"unreadMentionCount"`
+	Locale Locale `json:"locale"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
+
+	// SpaceName Non-empty human-readable display name.
+	SpaceName Name `json:"spaceName"`
+
+	// Status Lifecycle state of a Document annotation thread (`open` or `resolved`).
+	Status DocumentAnnotationThreadStatus `json:"status"`
+
+	// ThreadId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ThreadId           Id   `json:"threadId"`
+	Unread             bool `json:"unread"`
+	UnreadMentionCount int  `json:"unreadMentionCount"`
 }
 
 // AnnotationInboxList defines model for AnnotationInboxList.
@@ -10267,7 +10406,7 @@ type AnnotationInboxList struct {
 	UnreadMentionCount int                            `json:"unreadMentionCount"`
 }
 
-// AnnotationInboxScope defines model for AnnotationInboxScope.
+// AnnotationInboxScope Scope filter for the Project annotation inbox (`mentioned`, `participating`, or `all_open`).
 type AnnotationInboxScope string
 
 // AnnotationMentionForbiddenProblem defines model for AnnotationMentionForbiddenProblem.
@@ -10276,8 +10415,12 @@ type AnnotationMentionForbiddenProblem struct {
 	ForbiddenUserIds []Id                                    `json:"forbiddenUserIds"`
 	Status           AnnotationMentionForbiddenProblemStatus `json:"status"`
 	Title            AnnotationMentionForbiddenProblemTitle  `json:"title"`
-	TraceId          Id                                      `json:"traceId"`
-	Type             AnnotationMentionForbiddenProblemType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                    `json:"traceId"`
+	Type    AnnotationMentionForbiddenProblemType `json:"type"`
 }
 
 // AnnotationMentionForbiddenProblemCode defines model for AnnotationMentionForbiddenProblem.Code.
@@ -10299,11 +10442,15 @@ type AnnotationMentionInvalidProblem struct {
 
 // AnnotationRootCommentUndeletableProblem defines model for AnnotationRootCommentUndeletableProblem.
 type AnnotationRootCommentUndeletableProblem struct {
-	Code    AnnotationRootCommentUndeletableProblemCode   `json:"code"`
-	Status  AnnotationRootCommentUndeletableProblemStatus `json:"status"`
-	Title   AnnotationRootCommentUndeletableProblemTitle  `json:"title"`
-	TraceId Id                                            `json:"traceId"`
-	Type    AnnotationRootCommentUndeletableProblemType   `json:"type"`
+	Code   AnnotationRootCommentUndeletableProblemCode   `json:"code"`
+	Status AnnotationRootCommentUndeletableProblemStatus `json:"status"`
+	Title  AnnotationRootCommentUndeletableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                          `json:"traceId"`
+	Type    AnnotationRootCommentUndeletableProblemType `json:"type"`
 }
 
 // AnnotationRootCommentUndeletableProblemCode defines model for AnnotationRootCommentUndeletableProblem.Code.
@@ -10318,7 +10465,7 @@ type AnnotationRootCommentUndeletableProblemTitle string
 // AnnotationRootCommentUndeletableProblemType defines model for AnnotationRootCommentUndeletableProblem.Type.
 type AnnotationRootCommentUndeletableProblemType string
 
-// ApiContractConstraints defines model for ApiContractConstraints.
+// ApiContractConstraints Normalized JSON Schema validation and default constraints extracted from a schema, property, parameter, header, or `$ref` target.
 type ApiContractConstraints struct {
 	Const            nullable.Nullable[string]  `json:"const,omitempty"`
 	Default          nullable.Nullable[string]  `json:"default"`
@@ -10338,7 +10485,7 @@ type ApiContractConstraints struct {
 // ApiContractExampleValue Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
 type ApiContractExampleValue = interface{}
 
-// ApiContractHeader defines model for ApiContractHeader.
+// ApiContractHeader Normalized HTTP response header definition extracted from an OpenAPI response object.
 type ApiContractHeader struct {
 	Deprecated  bool                      `json:"deprecated"`
 	Description nullable.Nullable[string] `json:"description"`
@@ -10352,7 +10499,7 @@ type ApiContractHeader struct {
 	Schema ApiContractTypeRef `json:"schema"`
 }
 
-// ApiContractMediaType defines model for ApiContractMediaType.
+// ApiContractMediaType Normalized per-media-type schema and native examples for a request body or response status.
 type ApiContractMediaType struct {
 	ContentType string `json:"contentType"`
 
@@ -10364,7 +10511,7 @@ type ApiContractMediaType struct {
 	Schema ApiContractTypeRef `json:"schema"`
 }
 
-// ApiContractNamedExample defines model for ApiContractNamedExample.
+// ApiContractNamedExample Named OpenAPI `examples` entry with optional summary, Markdown description, and parsed value.
 type ApiContractNamedExample struct {
 	Description nullable.Nullable[string] `json:"description,omitempty"`
 	Name        string                    `json:"name"`
@@ -10374,7 +10521,7 @@ type ApiContractNamedExample struct {
 	Value ApiContractExampleValue `json:"value"`
 }
 
-// ApiContractOperation defines model for ApiContractOperation.
+// ApiContractOperation Normalized HTTP path operation or OpenAPI 3.1 webhook entry with parameters, body, responses, and security requirements.
 type ApiContractOperation struct {
 	Deprecated  bool                                      `json:"deprecated"`
 	Description nullable.Nullable[string]                 `json:"description"`
@@ -10394,7 +10541,7 @@ type ApiContractOperation struct {
 	Tags             []string                  `json:"tags"`
 }
 
-// ApiContractParameter defines model for ApiContractParameter.
+// ApiContractParameter Normalized operation or path-level parameter (`path`, `query`, `header`, or `cookie`) with resolved schema constraints and example.
 type ApiContractParameter struct {
 	Deprecated  bool                      `json:"deprecated"`
 	Description nullable.Nullable[string] `json:"description"`
@@ -10412,7 +10559,7 @@ type ApiContractParameter struct {
 // ApiContractParameterIn defines model for ApiContractParameter.In.
 type ApiContractParameterIn string
 
-// ApiContractRequestBody defines model for ApiContractRequestBody.
+// ApiContractRequestBody Normalized operation request body with primary media schema, per-content-type schemas, and native example.
 type ApiContractRequestBody struct {
 	ContentTypes []string                  `json:"contentTypes"`
 	Description  nullable.Nullable[string] `json:"description"`
@@ -10426,7 +10573,7 @@ type ApiContractRequestBody struct {
 	Schema ApiContractTypeRef `json:"schema"`
 }
 
-// ApiContractResponse defines model for ApiContractResponse.
+// ApiContractResponse Normalized operation response status entry with media types, response headers, and native example.
 type ApiContractResponse struct {
 	ContentTypes []string                  `json:"contentTypes"`
 	Description  nullable.Nullable[string] `json:"description"`
@@ -10441,12 +10588,14 @@ type ApiContractResponse struct {
 	Status string             `json:"status"`
 }
 
-// ApiContractSchema defines model for ApiContractSchema.
+// ApiContractSchema Normalized top-level `components.schemas` entry. Preserves both object properties and non-object models (`enum`, scalar aliases, arrays, dictionaries, and `oneOf`/`anyOf`/`allOf` compositions).
 type ApiContractSchema struct {
 	AdditionalProperties nullable.Nullable[ApiContractTypeRef] `json:"additionalProperties,omitempty"`
 	AllOf                []string                              `json:"allOf"`
 	AnyOf                []string                              `json:"anyOf"`
-	Constraints          *ApiContractConstraints               `json:"constraints,omitempty"`
+
+	// Constraints Normalized JSON Schema validation and default constraints extracted from a schema, property, parameter, header, or `$ref` target.
+	Constraints *ApiContractConstraints `json:"constraints,omitempty"`
 
 	// Cycle True when this schema reachably references itself. Cyclic property references are collapsed in the reader and never expanded infinitely.
 	Cycle       bool                      `json:"cycle"`
@@ -10468,14 +10617,16 @@ type ApiContractSchema struct {
 	Variants    *[]ApiContractTypeRef                     `json:"variants,omitempty"`
 }
 
-// ApiContractSchemaProperty defines model for ApiContractSchemaProperty.
+// ApiContractSchemaProperty Normalized object property or inline branch property, including resolved `$ref` metadata, constraints, array `items`, dictionary `additionalProperties`, and cycle markers.
 type ApiContractSchemaProperty struct {
 	AdditionalProperties nullable.Nullable[ApiContractTypeRef] `json:"additionalProperties,omitempty"`
-	Constraints          ApiContractConstraints                `json:"constraints"`
-	Cycle                bool                                  `json:"cycle"`
-	Deprecated           bool                                  `json:"deprecated"`
-	Description          nullable.Nullable[string]             `json:"description"`
-	Enum                 []string                              `json:"enum"`
+
+	// Constraints Normalized JSON Schema validation and default constraints extracted from a schema, property, parameter, header, or `$ref` target.
+	Constraints ApiContractConstraints    `json:"constraints"`
+	Cycle       bool                      `json:"cycle"`
+	Deprecated  bool                      `json:"deprecated"`
+	Description nullable.Nullable[string] `json:"description"`
+	Enum        []string                  `json:"enum"`
 
 	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
 	Example     *ApiContractExampleValue                  `json:"example,omitempty"`
@@ -10493,7 +10644,7 @@ type ApiContractSchemaProperty struct {
 	WriteOnly   *bool                                     `json:"writeOnly,omitempty"`
 }
 
-// ApiContractSecurityFlow defines model for ApiContractSecurityFlow.
+// ApiContractSecurityFlow Normalized OAuth 2.0 flow configuration (`implicit`, `password`, `clientCredentials`, or `authorizationCode`).
 type ApiContractSecurityFlow struct {
 	AuthorizationUrl nullable.Nullable[string]   `json:"authorizationUrl"`
 	Name             ApiContractSecurityFlowName `json:"name"`
@@ -10530,19 +10681,19 @@ type ApiContractSecuritySchemeIn string
 // ApiContractSecuritySchemeType Unknown is used only for a retained revision whose declared type is outside the OpenAPI set; the reader must not infer a scheme. P6-T004.
 type ApiContractSecuritySchemeType string
 
-// ApiContractSecurityScope defines model for ApiContractSecurityScope.
+// ApiContractSecurityScope OAuth 2.0 scope name and optional description declared inside a security flow.
 type ApiContractSecurityScope struct {
 	Description nullable.Nullable[string] `json:"description"`
 	Name        string                    `json:"name"`
 }
 
-// ApiContractServer defines model for ApiContractServer.
+// ApiContractServer Normalized OpenAPI `servers` entry providing a base URL and optional description.
 type ApiContractServer struct {
 	Description nullable.Nullable[string] `json:"description"`
 	Url         string                    `json:"url"`
 }
 
-// ApiContractTag defines model for ApiContractTag.
+// ApiContractTag Normalized OpenAPI tag group with optional Markdown description and operation count.
 type ApiContractTag struct {
 	Description    nullable.Nullable[string] `json:"description"`
 	Name           string                    `json:"name"`
@@ -10552,9 +10703,11 @@ type ApiContractTag struct {
 // ApiContractTypeRef Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
 type ApiContractTypeRef struct {
 	AdditionalProperties nullable.Nullable[ApiContractTypeRef] `json:"additionalProperties,omitempty"`
-	Constraints          *ApiContractConstraints               `json:"constraints,omitempty"`
-	Description          nullable.Nullable[string]             `json:"description,omitempty"`
-	Enum                 *[]string                             `json:"enum,omitempty"`
+
+	// Constraints Normalized JSON Schema validation and default constraints extracted from a schema, property, parameter, header, or `$ref` target.
+	Constraints *ApiContractConstraints   `json:"constraints,omitempty"`
+	Description nullable.Nullable[string] `json:"description,omitempty"`
+	Enum        *[]string                 `json:"enum,omitempty"`
 
 	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
 	Example     *ApiContractExampleValue                  `json:"example,omitempty"`
@@ -10569,17 +10722,20 @@ type ApiContractTypeRef struct {
 	Variants    *[]ApiContractTypeRef                     `json:"variants,omitempty"`
 }
 
-// ApiContractUnresolvedReference defines model for ApiContractUnresolvedReference.
+// ApiContractUnresolvedReference Non-local or missing `$ref` recorded during normalization without failing contract reads.
 type ApiContractUnresolvedReference struct {
 	Path string `json:"path"`
 	Ref  string `json:"ref"`
 }
 
-// ApiContractVariantKind defines model for ApiContractVariantKind.
+// ApiContractVariantKind Composition keyword (`oneOf`, `anyOf`, or `allOf`) preserved when normalizing schema branches.
 type ApiContractVariantKind string
 
 // ApiDefinition Project-level API identity. ownerUserId/ownerTeamId are mutable management metadata; they never enter an exact Revision, a derived contract or a publication payload. No spaceId, editorial state, publication state, indexed state or category ACL exists.
 type ApiDefinition struct {
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ApiDefinitionId Id `json:"apiDefinitionId"`
 
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
@@ -10587,12 +10743,24 @@ type ApiDefinition struct {
 	CreatedAt      time.Time                                      `json:"createdAt"`
 	Description    string                                         `json:"description"`
 	LatestRevision nullable.Nullable[ApiDefinitionLatestRevision] `json:"latestRevision"`
-	Lifecycle      ApiDefinitionLifecycle                         `json:"lifecycle"`
-	Name           Name                                           `json:"name"`
-	OwnerTeamId    nullable.Nullable[NullableId]                  `json:"ownerTeamId"`
-	OwnerUserId    nullable.Nullable[NullableId]                  `json:"ownerUserId"`
-	ProjectId      Id                                             `json:"projectId"`
-	RevisionCount  int                                            `json:"revisionCount"`
+
+	// Lifecycle Lifecycle state of a Project-level API definition (`active` or `archived`).
+	Lifecycle ApiDefinitionLifecycle `json:"lifecycle"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// OwnerTeamId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId     Id  `json:"projectId"`
+	RevisionCount int `json:"revisionCount"`
 
 	// Slug Project-unique, immutable API definition identifier. Never a Space id, route, Publication selector or editable display name.
 	Slug ApiDefinitionSlug `json:"slug"`
@@ -10604,10 +10772,15 @@ type ApiDefinition struct {
 
 // ApiDefinitionContract Derived read-only view of one exact revision. It is never persisted, published, indexed or used as a runtime authentication promise, and it has no Publication, approval or WorkingCopy fields. P6-T004.
 type ApiDefinitionContract struct {
-	ApiDefinitionId      Id                               `json:"apiDefinitionId"`
-	ApiVersion           string                           `json:"apiVersion"`
-	OpenapiVersion       string                           `json:"openapiVersion"`
-	Operations           []ApiContractOperation           `json:"operations"`
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ApiDefinitionId Id                     `json:"apiDefinitionId"`
+	ApiVersion      string                 `json:"apiVersion"`
+	OpenapiVersion  string                 `json:"openapiVersion"`
+	Operations      []ApiContractOperation `json:"operations"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
 	Revision             RevisionNumber                   `json:"revision"`
 	Schemas              []ApiContractSchema              `json:"schemas"`
 	Security             []ApiContractSecurityRequirement `json:"security"`
@@ -10617,22 +10790,30 @@ type ApiDefinitionContract struct {
 	UnresolvedReferences []ApiContractUnresolvedReference `json:"unresolvedReferences"`
 }
 
-// ApiDefinitionDeletePreflight defines model for ApiDefinitionDeletePreflight.
+// ApiDefinitionDeletePreflight Pre-deletion impact summary showing stored revisions, Document `apiRef` references, and active Site bindings.
 type ApiDefinitionDeletePreflight struct {
-	ActiveSiteBindings       []SiteDeletionBinding `json:"activeSiteBindings"`
-	ApiDefinitionId          Id                    `json:"apiDefinitionId"`
-	CanForceUnbindSites      bool                  `json:"canForceUnbindSites"`
-	ReferencingDocumentCount int                   `json:"referencingDocumentCount"`
-	RevisionCount            int                   `json:"revisionCount"`
+	ActiveSiteBindings []SiteDeletionBinding `json:"activeSiteBindings"`
+
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ApiDefinitionId          Id   `json:"apiDefinitionId"`
+	CanForceUnbindSites      bool `json:"canForceUnbindSites"`
+	ReferencingDocumentCount int  `json:"referencingDocumentCount"`
+	RevisionCount            int  `json:"revisionCount"`
 }
 
 // ApiDefinitionImportBlockedProblem defines model for ApiDefinitionImportBlockedProblem.
 type ApiDefinitionImportBlockedProblem struct {
-	Code    ApiDefinitionImportBlockedProblemCode   `json:"code"`
-	Status  ApiDefinitionImportBlockedProblemStatus `json:"status"`
-	Title   ApiDefinitionImportBlockedProblemTitle  `json:"title"`
-	TraceId Id                                      `json:"traceId"`
-	Type    ApiDefinitionImportBlockedProblemType   `json:"type"`
+	Code   ApiDefinitionImportBlockedProblemCode   `json:"code"`
+	Status ApiDefinitionImportBlockedProblemStatus `json:"status"`
+	Title  ApiDefinitionImportBlockedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                    `json:"traceId"`
+	Type    ApiDefinitionImportBlockedProblemType `json:"type"`
 
 	// Validation Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability.
 	Validation ApiDefinitionValidation `json:"validation"`
@@ -10666,12 +10847,16 @@ type ApiDefinitionImportPreflight struct {
 	CanImport  bool                      `json:"canImport"`
 
 	// Comparison Latest stored revision versus the candidate. Fields are null when no revision exists or the candidate cannot be normalized. P6-T002.
-	Comparison     ApiDefinitionImportComparison         `json:"comparison"`
-	NextRevision   RevisionNumber                        `json:"nextRevision"`
-	OpenapiVersion nullable.Nullable[string]             `json:"openapiVersion"`
-	Sha256         string                                `json:"sha256"`
-	SourceFormat   ApiDefinitionSourceFormat             `json:"sourceFormat"`
-	Stats          nullable.Nullable[ApiDefinitionStats] `json:"stats"`
+	Comparison ApiDefinitionImportComparison `json:"comparison"`
+
+	// NextRevision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	NextRevision   RevisionNumber            `json:"nextRevision"`
+	OpenapiVersion nullable.Nullable[string] `json:"openapiVersion"`
+	Sha256         string                    `json:"sha256"`
+
+	// SourceFormat Server-detected serialization format (`yaml` or `json`) of an imported OpenAPI document.
+	SourceFormat ApiDefinitionSourceFormat             `json:"sourceFormat"`
+	Stats        nullable.Nullable[ApiDefinitionStats] `json:"stats"`
 
 	// Validation Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability.
 	Validation ApiDefinitionValidation `json:"validation"`
@@ -10679,11 +10864,19 @@ type ApiDefinitionImportPreflight struct {
 
 // ApiDefinitionLatestRevision defines model for ApiDefinitionLatestRevision.
 type ApiDefinitionLatestRevision struct {
-	ApiVersion      string                                     `json:"apiVersion"`
-	CreatedAt       time.Time                                  `json:"createdAt"`
-	ImportedBy      Id                                         `json:"importedBy"`
-	OpenapiVersion  string                                     `json:"openapiVersion"`
-	Revision        RevisionNumber                             `json:"revision"`
+	ApiVersion string    `json:"apiVersion"`
+	CreatedAt  time.Time `json:"createdAt"`
+
+	// ImportedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ImportedBy     Id     `json:"importedBy"`
+	OpenapiVersion string `json:"openapiVersion"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SourceFormat Server-detected serialization format (`yaml` or `json`) of an imported OpenAPI document.
 	SourceFormat    ApiDefinitionSourceFormat                  `json:"sourceFormat"`
 	ValidationState ApiDefinitionLatestRevisionValidationState `json:"validationState"`
 }
@@ -10691,7 +10884,7 @@ type ApiDefinitionLatestRevision struct {
 // ApiDefinitionLatestRevisionValidationState defines model for ApiDefinitionLatestRevision.ValidationState.
 type ApiDefinitionLatestRevisionValidationState string
 
-// ApiDefinitionLifecycle defines model for ApiDefinitionLifecycle.
+// ApiDefinitionLifecycle Lifecycle state of a Project-level API definition (`active` or `archived`).
 type ApiDefinitionLifecycle string
 
 // ApiDefinitionList defines model for ApiDefinitionList.
@@ -10703,17 +10896,28 @@ type ApiDefinitionList struct {
 
 // ApiDefinitionRevision Exact immutable definition revision. It has no editorial approval, published flag or live pointer; P6-T005 pins the exact revision.
 type ApiDefinitionRevision struct {
-	ApiDefinitionId Id                        `json:"apiDefinitionId"`
-	ApiVersion      string                    `json:"apiVersion"`
-	ByteSize        int                       `json:"byteSize"`
-	CreatedAt       time.Time                 `json:"createdAt"`
-	Document        string                    `json:"document"`
-	ImportedBy      Id                        `json:"importedBy"`
-	OpenapiVersion  string                    `json:"openapiVersion"`
-	Revision        RevisionNumber            `json:"revision"`
-	Sha256          string                    `json:"sha256"`
-	SourceFormat    ApiDefinitionSourceFormat `json:"sourceFormat"`
-	Stats           ApiDefinitionStats        `json:"stats"`
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ApiDefinitionId Id        `json:"apiDefinitionId"`
+	ApiVersion      string    `json:"apiVersion"`
+	ByteSize        int       `json:"byteSize"`
+	CreatedAt       time.Time `json:"createdAt"`
+	Document        string    `json:"document"`
+
+	// ImportedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ImportedBy     Id     `json:"importedBy"`
+	OpenapiVersion string `json:"openapiVersion"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+	Sha256   string         `json:"sha256"`
+
+	// SourceFormat Server-detected serialization format (`yaml` or `json`) of an imported OpenAPI document.
+	SourceFormat ApiDefinitionSourceFormat `json:"sourceFormat"`
+	Stats        ApiDefinitionStats        `json:"stats"`
 
 	// Validation Frozen validation result shape. P6-T002 computes it; reading it does not imply publication, approval or index availability.
 	Validation ApiDefinitionValidation `json:"validation"`
@@ -10728,14 +10932,25 @@ type ApiDefinitionRevisionList struct {
 
 // ApiDefinitionRevisionSummary defines model for ApiDefinitionRevisionSummary.
 type ApiDefinitionRevisionSummary struct {
-	ApiDefinitionId Id                                          `json:"apiDefinitionId"`
-	ApiVersion      string                                      `json:"apiVersion"`
-	ByteSize        int                                         `json:"byteSize"`
-	CreatedAt       time.Time                                   `json:"createdAt"`
-	ImportedBy      Id                                          `json:"importedBy"`
-	OpenapiVersion  string                                      `json:"openapiVersion"`
-	Revision        RevisionNumber                              `json:"revision"`
-	Sha256          string                                      `json:"sha256"`
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ApiDefinitionId Id        `json:"apiDefinitionId"`
+	ApiVersion      string    `json:"apiVersion"`
+	ByteSize        int       `json:"byteSize"`
+	CreatedAt       time.Time `json:"createdAt"`
+
+	// ImportedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ImportedBy     Id     `json:"importedBy"`
+	OpenapiVersion string `json:"openapiVersion"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+	Sha256   string         `json:"sha256"`
+
+	// SourceFormat Server-detected serialization format (`yaml` or `json`) of an imported OpenAPI document.
 	SourceFormat    ApiDefinitionSourceFormat                   `json:"sourceFormat"`
 	Stats           ApiDefinitionStats                          `json:"stats"`
 	ValidationState ApiDefinitionRevisionSummaryValidationState `json:"validationState"`
@@ -10749,11 +10964,15 @@ type ApiDefinitionSlug = string
 
 // ApiDefinitionSlugProblem defines model for ApiDefinitionSlugProblem.
 type ApiDefinitionSlugProblem struct {
-	Code    ApiDefinitionSlugProblemCode   `json:"code"`
-	Status  ApiDefinitionSlugProblemStatus `json:"status"`
-	Title   ApiDefinitionSlugProblemTitle  `json:"title"`
-	TraceId Id                             `json:"traceId"`
-	Type    ApiDefinitionSlugProblemType   `json:"type"`
+	Code   ApiDefinitionSlugProblemCode   `json:"code"`
+	Status ApiDefinitionSlugProblemStatus `json:"status"`
+	Title  ApiDefinitionSlugProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                           `json:"traceId"`
+	Type    ApiDefinitionSlugProblemType `json:"type"`
 }
 
 // ApiDefinitionSlugProblemCode defines model for ApiDefinitionSlugProblem.Code.
@@ -10768,7 +10987,7 @@ type ApiDefinitionSlugProblemTitle string
 // ApiDefinitionSlugProblemType defines model for ApiDefinitionSlugProblem.Type.
 type ApiDefinitionSlugProblemType string
 
-// ApiDefinitionSourceFormat defines model for ApiDefinitionSourceFormat.
+// ApiDefinitionSourceFormat Server-detected serialization format (`yaml` or `json`) of an imported OpenAPI document.
 type ApiDefinitionSourceFormat string
 
 // ApiDefinitionStats defines model for ApiDefinitionStats.
@@ -10778,7 +10997,7 @@ type ApiDefinitionStats struct {
 	Tags       int `json:"tags"`
 }
 
-// ApiDefinitionStatsDelta defines model for ApiDefinitionStatsDelta.
+// ApiDefinitionStatsDelta Signed change in operations, tags, and schemas compared with the latest stored revision.
 type ApiDefinitionStatsDelta struct {
 	Operations int `json:"operations"`
 	Schemas    int `json:"schemas"`
@@ -10817,28 +11036,35 @@ type ApiDefinitionValidationDiagnostic struct {
 // ApiDefinitionValidationDiagnosticSeverity defines model for ApiDefinitionValidationDiagnostic.Severity.
 type ApiDefinitionValidationDiagnosticSeverity string
 
-// ApiTokenAccessScope defines model for ApiTokenAccessScope.
+// ApiTokenAccessScope Organization API token permission scope (`read_only` rejects mutations and Try-It proxy requests).
 type ApiTokenAccessScope string
 
-// ApiTryItHeader defines model for ApiTryItHeader.
+// ApiTryItHeader Single HTTP header name/value pair sent or received by the Try-It proxy.
 type ApiTryItHeader struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// ApiTryItMethod defines model for ApiTryItMethod.
+// ApiTryItMethod HTTP method supported by the authenticated admin Try-It proxy (`ADR-075`).
 type ApiTryItMethod string
 
-// ApiTryItRequest defines model for ApiTryItRequest.
+// ApiTryItRequest Authenticated admin Try-It proxy request payload. Ephemeral and never persisted (`ADR-075`).
+//
+// Examples: {"body":null,"headers":[{"name":"Accept","value":"application/json"}],"method":"GET","url":"https://api.example.invalid/v1/projects"}
 type ApiTryItRequest struct {
 	Body    nullable.Nullable[string] `json:"body,omitempty"`
 	Headers *[]ApiTryItHeader         `json:"headers,omitempty"`
-	Method  ApiTryItMethod            `json:"method"`
-	Url     string                    `json:"url"`
+
+	// Method HTTP method supported by the authenticated admin Try-It proxy (`ADR-075`).
+	Method ApiTryItMethod `json:"method"`
+	Url    string         `json:"url"`
 }
 
-// ApiTryItResult defines model for ApiTryItResult.
+// ApiTryItResult Try-It proxy execution result encapsulating either the upstream HTTP response (with `bodyTruncated` flag above 512 KiB) or a structured transport/SSRF diagnostic (`diagnosticCode`).
 type ApiTryItResult struct {
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ApiDefinitionId Id                                              `json:"apiDefinitionId"`
 	Body            nullable.Nullable[string]                       `json:"body"`
 	BodyTruncated   bool                                            `json:"bodyTruncated"`
@@ -10847,12 +11073,16 @@ type ApiTryItResult struct {
 	ExecutedAt      time.Time                                       `json:"executedAt"`
 	Headers         []ApiTryItHeader                                `json:"headers"`
 	LatencyMs       int                                             `json:"latencyMs"`
-	Method          ApiTryItMethod                                  `json:"method"`
-	Ok              bool                                            `json:"ok"`
-	RequestUrl      string                                          `json:"requestUrl"`
-	Revision        RevisionNumber                                  `json:"revision"`
-	Status          nullable.Nullable[int]                          `json:"status"`
-	StatusText      nullable.Nullable[string]                       `json:"statusText"`
+
+	// Method HTTP method supported by the authenticated admin Try-It proxy (`ADR-075`).
+	Method     ApiTryItMethod `json:"method"`
+	Ok         bool           `json:"ok"`
+	RequestUrl string         `json:"requestUrl"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision   RevisionNumber            `json:"revision"`
+	Status     nullable.Nullable[int]    `json:"status"`
+	StatusText nullable.Nullable[string] `json:"statusText"`
 }
 
 // ApiTryItResultDiagnosticCode defines model for ApiTryItResult.DiagnosticCode.
@@ -10911,11 +11141,15 @@ type ArchiveImportPreviewMode string
 
 // ArchivedProblem defines model for ArchivedProblem.
 type ArchivedProblem struct {
-	Code    ArchivedProblemCode   `json:"code"`
-	Status  ArchivedProblemStatus `json:"status"`
-	Title   ArchivedProblemTitle  `json:"title"`
-	TraceId Id                    `json:"traceId"`
-	Type    ArchivedProblemType   `json:"type"`
+	Code   ArchivedProblemCode   `json:"code"`
+	Status ArchivedProblemStatus `json:"status"`
+	Title  ArchivedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                  `json:"traceId"`
+	Type    ArchivedProblemType `json:"type"`
 }
 
 // ArchivedProblemCode defines model for ArchivedProblem.Code.
@@ -10932,6 +11166,9 @@ type ArchivedProblemType string
 
 // Asset One Project-owned Asset identity: library metadata plus the current (highest) immutable version number. Bytes, digests and media types live on versions. Appending a version rotates this representation's concurrency basis; changing the library default AltText rewrites no version, Document reference, Revision or Publication.
 type Asset struct {
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId Id `json:"assetId"`
 
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
@@ -10942,12 +11179,21 @@ type Asset struct {
 
 	// DefaultAltText Library default AltText; empty means no default. A Document image node may override it per reference.
 	DefaultAltText AltText `json:"defaultAltText"`
-	Name           Name    `json:"name"`
-	ProjectId      Id      `json:"projectId"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 }
 
 // AssetCleanupCandidate defines model for AssetCleanupCandidate.
 type AssetCleanupCandidate struct {
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId Id                         `json:"assetId"`
 	Name    string                     `json:"name"`
 	State   AssetCleanupCandidateState `json:"state"`
@@ -10970,11 +11216,15 @@ type AssetCleanupJob struct {
 	Candidates     []AssetCleanupCandidate `json:"candidates"`
 	DeletedCount   int                     `json:"deletedCount"`
 	FailedCount    int                     `json:"failedCount"`
-	JobId          Id                      `json:"jobId"`
-	NextAfter      nullable.Nullable[Id]   `json:"nextAfter"`
-	ScannedCount   int                     `json:"scannedCount"`
-	SkippedCount   int                     `json:"skippedCount"`
-	State          AssetCleanupJobState    `json:"state"`
+
+	// JobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	JobId        Id                    `json:"jobId"`
+	NextAfter    nullable.Nullable[Id] `json:"nextAfter"`
+	ScannedCount int                   `json:"scannedCount"`
+	SkippedCount int                   `json:"skippedCount"`
+	State        AssetCleanupJobState  `json:"state"`
 }
 
 // AssetCleanupJobState defines model for AssetCleanupJob.State.
@@ -10997,13 +11247,20 @@ type AssetCurrentVersionSummary struct {
 
 // AssetFolder One flat, Project-owned folder. Folders organize library metadata only: they are not an ACL, not publication navigation and not a Document, Collection or Site concept. assetFolderId is stable across renames and Asset moves.
 type AssetFolder struct {
+	// AssetFolderId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetFolderId Id        `json:"assetFolderId"`
 	CreatedAt     time.Time `json:"createdAt"`
 
 	// Name Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
-	Name      AssetFolderName `json:"name"`
-	ProjectId Id              `json:"projectId"`
-	UpdatedAt time.Time       `json:"updatedAt"`
+	Name AssetFolderName `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id        `json:"projectId"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // AssetFolderConflictProblem defines model for AssetFolderConflictProblem.
@@ -11029,11 +11286,15 @@ type AssetFolderName = string
 
 // AssetFolderNameProblem defines model for AssetFolderNameProblem.
 type AssetFolderNameProblem struct {
-	Code    AssetFolderNameProblemCode   `json:"code"`
-	Status  AssetFolderNameProblemStatus `json:"status"`
-	Title   AssetFolderNameProblemTitle  `json:"title"`
-	TraceId Id                           `json:"traceId"`
-	Type    AssetFolderNameProblemType   `json:"type"`
+	Code   AssetFolderNameProblemCode   `json:"code"`
+	Status AssetFolderNameProblemStatus `json:"status"`
+	Title  AssetFolderNameProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                         `json:"traceId"`
+	Type    AssetFolderNameProblemType `json:"type"`
 }
 
 // AssetFolderNameProblemCode defines model for AssetFolderNameProblem.Code.
@@ -11050,11 +11311,15 @@ type AssetFolderNameProblemType string
 
 // AssetFolderNotEmptyProblem defines model for AssetFolderNotEmptyProblem.
 type AssetFolderNotEmptyProblem struct {
-	Code    AssetFolderNotEmptyProblemCode   `json:"code"`
-	Status  AssetFolderNotEmptyProblemStatus `json:"status"`
-	Title   AssetFolderNotEmptyProblemTitle  `json:"title"`
-	TraceId Id                               `json:"traceId"`
-	Type    AssetFolderNotEmptyProblemType   `json:"type"`
+	Code   AssetFolderNotEmptyProblemCode   `json:"code"`
+	Status AssetFolderNotEmptyProblemStatus `json:"status"`
+	Title  AssetFolderNotEmptyProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                             `json:"traceId"`
+	Type    AssetFolderNotEmptyProblemType `json:"type"`
 }
 
 // AssetFolderNotEmptyProblemCode defines model for AssetFolderNotEmptyProblem.Code.
@@ -11072,8 +11337,12 @@ type AssetFolderNotEmptyProblemType string
 // AssetFolderSummary defines model for AssetFolderSummary.
 type AssetFolderSummary struct {
 	// AssetCount Assets whose primary location is this folder, counted in the same authorized Project scope as queryAssets.
-	AssetCount    int `json:"assetCount"`
-	AssetFolderId Id  `json:"assetFolderId"`
+	AssetCount int `json:"assetCount"`
+
+	// AssetFolderId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	AssetFolderId Id `json:"assetFolderId"`
 
 	// Name Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
 	Name AssetFolderName `json:"name"`
@@ -11082,9 +11351,13 @@ type AssetFolderSummary struct {
 // AssetImageInfo defines model for AssetImageInfo.
 type AssetImageInfo struct {
 	// Inspection Inspection of the exact original bytes. Dimensions describe the source before resizing and appear together when fixed pixel dimensions are known. PDF recognition identifies attachment format and does not guarantee that a PDF reader can open every page.
-	Inspection   AssetImageInspection `json:"inspection"`
-	PreviewIssue *AssetPreviewIssue   `json:"previewIssue,omitempty"`
-	PreviewState AssetPreviewState    `json:"previewState"`
+	Inspection AssetImageInspection `json:"inspection"`
+
+	// PreviewIssue Closed diagnostic reason when an Asset preview cannot be generated.
+	PreviewIssue *AssetPreviewIssue `json:"previewIssue,omitempty"`
+
+	// PreviewState Asynchronous thumbnail/large preview generation state for an Asset version.
+	PreviewState AssetPreviewState `json:"previewState"`
 }
 
 // AssetImageInspection Inspection of the exact original bytes. Dimensions describe the source before resizing and appear together when fixed pixel dimensions are known. PDF recognition identifies attachment format and does not guarantee that a PDF reader can open every page.
@@ -11114,6 +11387,9 @@ type AssetList struct {
 
 // AssetLocation One Asset named by identity plus the library metadata basis read from queryAssets
 type AssetLocation struct {
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId Id `json:"assetId"`
 
 	// MetadataVersion Exact basis from the same Project query; a differing basis is 412 RESOURCE_CONFLICT at this item.
@@ -11122,12 +11398,16 @@ type AssetLocation struct {
 
 // AssetMoveConflictProblem At least one named Asset changed its library metadata basis after the page was read. No Asset moved; each pointer names the offending items[i] so the client can refresh and retry.
 type AssetMoveConflictProblem struct {
-	Code    AssetMoveConflictProblemCode   `json:"code"`
-	Errors  []InputIssue                   `json:"errors"`
-	Status  AssetMoveConflictProblemStatus `json:"status"`
-	Title   AssetMoveConflictProblemTitle  `json:"title"`
-	TraceId Id                             `json:"traceId"`
-	Type    AssetMoveConflictProblemType   `json:"type"`
+	Code   AssetMoveConflictProblemCode   `json:"code"`
+	Errors []InputIssue                   `json:"errors"`
+	Status AssetMoveConflictProblemStatus `json:"status"`
+	Title  AssetMoveConflictProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                           `json:"traceId"`
+	Type    AssetMoveConflictProblemType `json:"type"`
 }
 
 // AssetMoveConflictProblemCode defines model for AssetMoveConflictProblem.Code.
@@ -11162,11 +11442,14 @@ type AssetPreviewBytes struct {
 // AssetPreviewBytesMediaType defines model for AssetPreviewBytes.MediaType.
 type AssetPreviewBytesMediaType string
 
-// AssetPreviewIssue defines model for AssetPreviewIssue.
+// AssetPreviewIssue Closed diagnostic reason when an Asset preview cannot be generated.
 type AssetPreviewIssue string
 
 // AssetPreviewResponse defines model for AssetPreviewResponse.
 type AssetPreviewResponse struct {
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId Id             `json:"assetId"`
 	Image   AssetImageInfo `json:"image"`
 
@@ -11180,19 +11463,23 @@ type AssetPreviewResponse struct {
 	Version AssetVersionNumber `json:"version"`
 }
 
-// AssetPreviewState defines model for AssetPreviewState.
+// AssetPreviewState Asynchronous thumbnail/large preview generation state for an Asset version.
 type AssetPreviewState string
 
 // AssetPreviewVariant Thumbnail fits 320 × 320 and 256 KiB. Large fits 1600 × 1600 and 2 MiB. Neither upscales a fixed-size source.
 type AssetPreviewVariant string
 
-// AssetQueryDirection defines model for AssetQueryDirection.
+// AssetQueryDirection Sort direction (`asc` or `desc`) for Project Asset queries.
 type AssetQueryDirection string
 
 // AssetQueryItem defines model for AssetQueryItem.
 type AssetQueryItem struct {
 	// AddedAt Creation time of version 1.
-	AddedAt        time.Time                  `json:"addedAt"`
+	AddedAt time.Time `json:"addedAt"`
+
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId        Id                         `json:"assetId"`
 	CurrentVersion AssetCurrentVersionSummary `json:"currentVersion"`
 
@@ -11207,7 +11494,9 @@ type AssetQueryItem struct {
 
 	// MetadataVersion Opaque library metadata basis of this Asset. Resend the exact value in moveAssets for this assetId; a concurrent rename, AltText edit, replacement or move rotates it and makes the move a 409 conflict.
 	MetadataVersion string `json:"metadataVersion"`
-	Name            Name   `json:"name"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
 }
 
 // AssetQueryPage defines model for AssetQueryPage.
@@ -11217,7 +11506,7 @@ type AssetQueryPage struct {
 	Total      *int                           `json:"total,omitempty"`
 }
 
-// AssetQuerySort defines model for AssetQuerySort.
+// AssetQuerySort Field used to sort Project Asset query results (`name`, `byteSize`, `addedAt`, or `updatedAt`).
 type AssetQuerySort string
 
 // AssetUploadValidation Optional strict console-upload mode. `adminMedia` accepts only image/png, image/jpeg, image/webp, image/svg+xml and application/pdf whose decoded bytes match the declared media type and can be decoded or parsed. Core checks this before writing any object and returns 422 VALIDATION_FAILED with an errors[] code at /mediaType or /content: unsupported_media_type, media_type_mismatch or content_corrupt. Omitting the field keeps the legacy generic upload contract, so older clients and existing other media types are unchanged.
@@ -11225,6 +11514,9 @@ type AssetUploadValidation string
 
 // AssetVersion Immutable metadata of exactly one stored version. The object key is internal and version-specific; older versions keep their bytes after replacement so existing Publications continue to pin them.
 type AssetVersion struct {
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId   Id        `json:"assetId"`
 	ByteSize  int       `json:"byteSize"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -11241,6 +11533,9 @@ type AssetVersion struct {
 
 // AssetVersionContent Exact version metadata with its complete verified bytes as standard base64
 type AssetVersionContent struct {
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId  Id  `json:"assetId"`
 	ByteSize int `json:"byteSize"`
 
@@ -11260,6 +11555,9 @@ type AssetVersionContent struct {
 
 // AssetVersionDetails defines model for AssetVersionDetails.
 type AssetVersionDetails struct {
+	// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	AssetId   Id             `json:"assetId"`
 	ByteSize  int            `json:"byteSize"`
 	CreatedAt time.Time      `json:"createdAt"`
@@ -11291,9 +11589,13 @@ type Audience string
 // AuthOrganization defines model for AuthOrganization.
 type AuthOrganization struct {
 	// Current The Organization of the current session or scoped token.
-	Current        bool   `json:"current"`
-	Name           string `json:"name"`
-	OrganizationId Id     `json:"organizationId"`
+	Current bool   `json:"current"`
+	Name    string `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 
 	// Role Organization back-office role; never a Project role.
 	Role PermissionRole `json:"role"`
@@ -11311,9 +11613,17 @@ type AuthSession struct {
 	Email              *string                `json:"email,omitempty"`
 	ExpiresAt          time.Time              `json:"expiresAt"`
 	MustChangePassword *bool                  `json:"mustChangePassword,omitempty"`
-	OrganizationId     Id                     `json:"organizationId"`
-	OrganizationName   *string                `json:"organizationName,omitempty"`
-	PrincipalId        Id                     `json:"principalId"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId   Id      `json:"organizationId"`
+	OrganizationName *string `json:"organizationName,omitempty"`
+
+	// PrincipalId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PrincipalId Id `json:"principalId"`
 
 	// Role Organization role of the current session.
 	Role *PermissionRole `json:"role,omitempty"`
@@ -11327,11 +11637,24 @@ type AuthSessionAuthMethod string
 
 // AuthorizationContext Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 type AuthorizationContext struct {
-	OrganizationId Id                            `json:"organizationId"`
-	PrincipalId    Id                            `json:"principalId"`
-	ProjectId      Id                            `json:"projectId"`
-	Role           AuthorizationContextRole      `json:"role"`
-	SpaceId        nullable.Nullable[NullableId] `json:"spaceId"`
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// PrincipalId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PrincipalId Id `json:"principalId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id                       `json:"projectId"`
+	Role      AuthorizationContextRole `json:"role"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId nullable.Nullable[NullableId] `json:"spaceId"`
 }
 
 // AuthorizationContextRole defines model for AuthorizationContext.Role.
@@ -11347,11 +11670,15 @@ type Base64Content = string
 
 // BuildNotReadyProblem defines model for BuildNotReadyProblem.
 type BuildNotReadyProblem struct {
-	Code    BuildNotReadyProblemCode   `json:"code"`
-	Status  BuildNotReadyProblemStatus `json:"status"`
-	Title   BuildNotReadyProblemTitle  `json:"title"`
-	TraceId Id                         `json:"traceId"`
-	Type    BuildNotReadyProblemType   `json:"type"`
+	Code   BuildNotReadyProblemCode   `json:"code"`
+	Status BuildNotReadyProblemStatus `json:"status"`
+	Title  BuildNotReadyProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                       `json:"traceId"`
+	Type    BuildNotReadyProblemType `json:"type"`
 }
 
 // BuildNotReadyProblemCode defines model for BuildNotReadyProblem.Code.
@@ -11375,7 +11702,7 @@ type ChangePasswordRequest struct {
 	NewPassword     string `json:"newPassword"`
 }
 
-// ChildrenDeletionStrategy defines model for ChildrenDeletionStrategy.
+// ChildrenDeletionStrategy How child Space tree nodes are handled when soft-deleting a parent Document (`promote` to parent or `cascade` into trash).
 type ChildrenDeletionStrategy string
 
 // CommitAiApiGuideRequest Author confirmation of the staged guide. Omitted target fields keep the job's staged values; membership never overwrites an existing draft.
@@ -11384,12 +11711,18 @@ type CommitAiApiGuideRequest struct {
 	Audience *Audience `json:"audience,omitempty"`
 
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
-	Body         *EditorialKDoc                `json:"body,omitempty"`
+	Body *EditorialKDoc `json:"body,omitempty"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug          *ContentSlug `json:"slug,omitempty"`
-	TargetSpaceId *Id          `json:"targetSpaceId,omitempty"`
+	Slug *ContentSlug `json:"slug,omitempty"`
+
+	// TargetSpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TargetSpaceId *Id `json:"targetSpaceId,omitempty"`
 
 	// Title Author-confirmed title for a newly created guide draft.
 	Title AiGeneratedDocumentTitle `json:"title"`
@@ -11398,23 +11731,43 @@ type CommitAiApiGuideRequest struct {
 // CommitAiApiGuideResult defines model for CommitAiApiGuideResult.
 type CommitAiApiGuideResult struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience   Audience `json:"audience"`
-	DocumentId Id       `json:"documentId"`
-	JobId      Id       `json:"jobId"`
+	Audience Audience `json:"audience"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// JobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	JobId Id `json:"jobId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale       Locale                        `json:"locale"`
-	NodeId       Id                            `json:"nodeId"`
+	Locale Locale `json:"locale"`
+
+	// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	NodeId Id `json:"nodeId"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
 	Position     int                           `json:"position"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug    ContentSlug `json:"slug"`
-	SpaceId Id          `json:"spaceId"`
+	Slug ContentSlug `json:"slug"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 
 	// Title Author-confirmed title for a newly created guide draft.
-	Title              AiGeneratedDocumentTitle `json:"title"`
-	WorkingCopyVersion VersionToken             `json:"workingCopyVersion"`
+	Title AiGeneratedDocumentTitle `json:"title"`
+
+	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
 // CommitAiFaqDraftItem One author-reviewed candidate. Exactly at least one of answerKdoc or answerParagraphs is required; answerParagraphs is converted to KDoc V1 server-side.
@@ -11439,11 +11792,17 @@ type CommitAiFaqDraftResultItem struct {
 
 	// EditorialState Editorial display only; no global published state and no API-definition review state
 	EditorialState EditorialState `json:"editorialState"`
-	FaqId          Id             `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale             Locale        `json:"locale"`
-	Question           string        `json:"question"`
+	Locale   Locale `json:"locale"`
+	Question string `json:"question"`
+
+	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
 	WorkingCopyVersion *VersionToken `json:"workingCopyVersion,omitempty"`
 }
 
@@ -11456,7 +11815,11 @@ type CommitAiFaqDraftsRequest struct {
 // CommitAiFaqDraftsResult defines model for CommitAiFaqDraftsResult.
 type CommitAiFaqDraftsResult struct {
 	Items []CommitAiFaqDraftResultItem `json:"items"`
-	JobId Id                           `json:"jobId"`
+
+	// JobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	JobId Id `json:"jobId"`
 }
 
 // ConfirmActivation defines model for ConfirmActivation.
@@ -11505,11 +11868,17 @@ type ConfirmTrashActionRequestConfirm bool
 type ConflictContext struct {
 	ApprovedBase nullable.Nullable[Revision] `json:"approvedBase"`
 	Comparable   bool                        `json:"comparable"`
-	DocumentId   Id                          `json:"documentId"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
-	LatestETag               StrongETag                                `json:"latestETag"`
+
+	// LatestETag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	LatestETag StrongETag `json:"latestETag"`
 
 	// LatestWorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
 	LatestWorkingCopy WorkingCopy `json:"latestWorkingCopy"`
@@ -11532,9 +11901,15 @@ type CreateActivationBuild struct {
 
 // CreateApiDefinition defines model for CreateApiDefinition.
 type CreateApiDefinition struct {
-	Description *string                       `json:"description,omitempty"`
-	Name        Name                          `json:"name"`
+	Description *string `json:"description,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// OwnerTeamId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId,omitempty"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 
 	// Slug Project-unique, immutable API definition identifier. Never a Space id, route, Publication selector or editable display name.
@@ -11554,7 +11929,9 @@ type CreateAsset struct {
 
 	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 	MediaType MediaType `json:"mediaType"`
-	Name      Name      `json:"name"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
 
 	// Validation Optional strict console-upload mode. `adminMedia` accepts only image/png, image/jpeg, image/webp, image/svg+xml and application/pdf whose decoded bytes match the declared media type and can be decoded or parsed. Core checks this before writing any object and returns 422 VALIDATION_FAILED with an errors[] code at /mediaType or /content: unsupported_media_type, media_type_mismatch or content_corrupt. Omitting the field keeps the legacy generic upload contract, so older clients and existing other media types are unchanged.
 	Validation *AssetUploadValidation `json:"validation,omitempty"`
@@ -11587,8 +11964,10 @@ type CreateDocument struct {
 	Position *int `json:"position,omitempty"`
 
 	// Slug Omit to allocate from the title or name. Explicit values must be available in the Space.
-	Slug  *ContentSlug `json:"slug,omitempty"`
-	Title Name         `json:"title"`
+	Slug *ContentSlug `json:"slug,omitempty"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
 // CreateDocumentAnnotationCommentRequest defines model for CreateDocumentAnnotationCommentRequest.
@@ -11624,7 +12003,9 @@ type CreateDocumentVariant struct {
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale Locale `json:"locale"`
-	Title  *Name  `json:"title,omitempty"`
+
+	// Title Non-empty human-readable display name.
+	Title *Name `json:"title,omitempty"`
 }
 
 // CreateDocumentVariantCopyBasis Source snapshot when copyFromLocale is set (defaults to working_copy)
@@ -11649,12 +12030,15 @@ type CreateFaq struct {
 	Audience Audience `json:"audience"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale   Locale `json:"locale"`
-	Question Name   `json:"question"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
 }
 
 // CreateFaqCategory defines model for CreateFaqCategory.
 type CreateFaqCategory struct {
+	// Name Non-empty human-readable display name.
 	Name      Name `json:"name"`
 	SortOrder *int `json:"sortOrder,omitempty"`
 }
@@ -11668,8 +12052,10 @@ type CreateFaqLocale struct {
 	Audience Audience `json:"audience"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale   Locale `json:"locale"`
-	Question Name   `json:"question"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
 }
 
 // CreateFaqVariant Add a new Locale variant to an existing FAQ, either cloned from an existing locale or created as a blank draft.
@@ -11687,8 +12073,10 @@ type CreateFaqVariant struct {
 	CopyFromLocale nullable.Nullable[Locale] `json:"copyFromLocale,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale   Locale `json:"locale"`
-	Question *Name  `json:"question,omitempty"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question *Name `json:"question,omitempty"`
 }
 
 // CreateFaqVariantCopyBasis Source snapshot when copyFromLocale is set (defaults to working_copy)
@@ -11696,10 +12084,15 @@ type CreateFaqVariantCopyBasis string
 
 // CreateOrganizationApiToken defines model for CreateOrganizationApiToken.
 type CreateOrganizationApiToken struct {
+	// AccessScope Organization API token permission scope (`read_only` rejects mutations and Try-It proxy requests).
 	AccessScope   *ApiTokenAccessScope `json:"accessScope,omitempty"`
 	ExpiresInDays int                  `json:"expiresInDays"`
 	Name          string               `json:"name"`
-	UserId        Id                   `json:"userId"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 }
 
 // CreateOrganizationMember Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword and accepts an optional username; when omitted, a valid username is derived from the email local part and suffixed on collision. A supplied username that is already taken returns 409 USERNAME_EXISTS. There is no invitation mail or pending state.
@@ -11714,8 +12107,12 @@ type CreateOrganizationMember struct {
 	InitialPassword *string `json:"initialPassword,omitempty"`
 
 	// Role Organization role only; it grants no Project action.
-	Role   PermissionRole `json:"role"`
-	UserId *Id            `json:"userId,omitempty"`
+	Role PermissionRole `json:"role"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId *Id `json:"userId,omitempty"`
 
 	// Username Optional explicit username for the email form; derived from the email local part when omitted.
 	Username *Username `json:"username,omitempty"`
@@ -11724,9 +12121,15 @@ type CreateOrganizationMember struct {
 // CreateProject defines model for CreateProject.
 type CreateProject struct {
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	DefaultLocale  Locale `json:"defaultLocale"`
-	Name           Name   `json:"name"`
-	OrganizationId Id     `json:"organizationId"`
+	DefaultLocale Locale `json:"defaultLocale"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 
 	// Template One-time initialization of an empty Project; omission means blank. No permanent Project type or Site template. Other templates require separately specified defaults.
 	Template *CreateProjectTemplate `json:"template,omitempty"`
@@ -11753,13 +12156,19 @@ type CreatePublicationBuild struct {
 // CreateRevision defines model for CreateRevision.
 type CreateRevision struct {
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
-	ExpectedApprovedRevision   nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
-	ExpectedWorkingCopyVersion VersionToken                              `json:"expectedWorkingCopyVersion"`
+	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
+
+	// ExpectedWorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	ExpectedWorkingCopyVersion VersionToken `json:"expectedWorkingCopyVersion"`
 }
 
 // CreateSite defines model for CreateSite.
 type CreateSite struct {
-	Name        string             `json:"name"`
+	Name string `json:"name"`
+
+	// OwnerUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	OwnerUserId Id                 `json:"ownerUserId"`
 	Template    CreateSiteTemplate `json:"template"`
 }
@@ -11769,13 +12178,19 @@ type CreateSiteTemplate string
 
 // CreateSiteEntrypoint defines model for CreateSiteEntrypoint.
 type CreateSiteEntrypoint struct {
-	BasePath     *string                       `json:"basePath,omitempty"`
-	Host         *string                       `json:"host,omitempty"`
-	Kind         SiteEntrypointKind            `json:"kind"`
-	Priority     *int                          `json:"priority,omitempty"`
-	RuntimeId    nullable.Nullable[NullableId] `json:"runtimeId,omitempty"`
-	Scheme       *SiteEntrypointScheme         `json:"scheme,omitempty"`
-	SetAsPrimary *bool                         `json:"setAsPrimary,omitempty"`
+	BasePath *string `json:"basePath,omitempty"`
+	Host     *string `json:"host,omitempty"`
+
+	// Kind Classification of a Site entrypoint (`managed_default`, `custom_domain`, or `external`).
+	Kind     SiteEntrypointKind `json:"kind"`
+	Priority *int               `json:"priority,omitempty"`
+
+	// RuntimeId Optional entity identifier (`Id`) or `null` when unset.
+	RuntimeId nullable.Nullable[NullableId] `json:"runtimeId,omitempty"`
+
+	// Scheme Public URL scheme (`http` or `https`) served by a Site entrypoint.
+	Scheme       *SiteEntrypointScheme `json:"scheme,omitempty"`
+	SetAsPrimary *bool                 `json:"setAsPrimary,omitempty"`
 }
 
 // CreateSitePreview defines model for CreateSitePreview.
@@ -11786,20 +12201,26 @@ type CreateSitePublication = map[string]interface{}
 
 // CreateSiteRedirect defines model for CreateSiteRedirect.
 type CreateSiteRedirect struct {
-	Note       *string                 `json:"note,omitempty"`
-	SourcePath string                  `json:"sourcePath"`
+	Note       *string `json:"note,omitempty"`
+	SourcePath string  `json:"sourcePath"`
+
+	// StatusCode HTTP redirect status code (`301`, `302`, `307`, or `308`) emitted for a matched Site path redirect rule.
 	StatusCode *SiteRedirectStatusCode `json:"statusCode,omitempty"`
 	TargetPath string                  `json:"targetPath"`
 }
 
 // CreateSiteRuntime defines model for CreateSiteRuntime.
 type CreateSiteRuntime struct {
-	InternalUrl   nullable.Nullable[AbsoluteUrl] `json:"internalUrl,omitempty"`
-	IsDefault     *bool                          `json:"isDefault,omitempty"`
-	Kind          SiteRuntimeKind                `json:"kind"`
-	Name          string                         `json:"name"`
-	PublicBaseUrl AbsoluteUrl                    `json:"publicBaseUrl"`
-	RoutingMode   *SiteRuntimeRoutingMode        `json:"routingMode,omitempty"`
+	InternalUrl nullable.Nullable[AbsoluteUrl] `json:"internalUrl,omitempty"`
+	IsDefault   *bool                          `json:"isDefault,omitempty"`
+
+	// Kind Deployment architecture of a Site runtime (`managed_multi_site` or `external_static`).
+	Kind          SiteRuntimeKind `json:"kind"`
+	Name          string          `json:"name"`
+	PublicBaseUrl AbsoluteUrl     `json:"publicBaseUrl"`
+
+	// RoutingMode How a managed multi-site runtime routes Sites (`path` prefix or `subdomain` host).
+	RoutingMode *SiteRuntimeRoutingMode `json:"routingMode,omitempty"`
 }
 
 // CreateSnippet defines model for CreateSnippet.
@@ -11814,6 +12235,7 @@ type CreateSnippet struct {
 
 // CreateSpace Name is trimmed. Omitted settings default to a generated slug, an empty description, Customer classification, Project language inheritance and no maintainers. Defaults apply solely when initializing new Documents.
 type CreateSpace struct {
+	// CoverImageAssetId Optional entity identifier (`Id`) or `null` when unset.
 	CoverImageAssetId nullable.Nullable[NullableId] `json:"coverImageAssetId,omitempty"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -11823,9 +12245,15 @@ type CreateSpace struct {
 	DefaultLocale nullable.Nullable[SpaceDefaultLocale] `json:"defaultLocale,omitempty"`
 
 	// Description Plain text, rendered as text; whitespace-only input is stored as an empty string
-	Description *SpaceDescription             `json:"description,omitempty"`
-	Name        Name                          `json:"name"`
+	Description *SpaceDescription `json:"description,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// OwnerTeamId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId,omitempty"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 
 	// Slug Empty or omitted requests server generation; a duplicate returns slug_taken on /slug
@@ -11835,8 +12263,12 @@ type CreateSpace struct {
 // CreateSpaceFolder New folder in the path Space. Omitted or null parentNodeId creates at the Space root; a present parentNodeId must reference an existing folder in the same Space (folders may not be placed under documents).
 type CreateSpaceFolder struct {
 	// Labels Optional per-locale display names keyed by BCP-47 locale.
-	Labels       *map[string]string            `json:"labels,omitempty"`
-	Name         Name                          `json:"name"`
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
 
 	// Position Optional 1-based target slot among siblings; omitted appends at the end
@@ -11860,11 +12292,15 @@ type CreationProblem struct {
 
 // CursorProblem defines model for CursorProblem.
 type CursorProblem struct {
-	Code    CursorProblemCode   `json:"code"`
-	Status  CursorProblemStatus `json:"status"`
-	Title   CursorProblemTitle  `json:"title"`
-	TraceId Id                  `json:"traceId"`
-	Type    CursorProblemType   `json:"type"`
+	Code   CursorProblemCode   `json:"code"`
+	Status CursorProblemStatus `json:"status"`
+	Title  CursorProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                `json:"traceId"`
+	Type    CursorProblemType `json:"type"`
 }
 
 // CursorProblemCode defines model for CursorProblem.Code.
@@ -11879,16 +12315,20 @@ type CursorProblemTitle string
 // CursorProblemType defines model for CursorProblem.Type.
 type CursorProblemType string
 
-// CursorToken defines model for CursorToken.
+// CursorToken Opaque keyset pagination cursor returned by list endpoints as `nextCursor`.
 type CursorToken = string
 
 // DefaultRuntimeRequiredProblem defines model for DefaultRuntimeRequiredProblem.
 type DefaultRuntimeRequiredProblem struct {
-	Code    DefaultRuntimeRequiredProblemCode   `json:"code"`
-	Status  DefaultRuntimeRequiredProblemStatus `json:"status"`
-	Title   DefaultRuntimeRequiredProblemTitle  `json:"title"`
-	TraceId Id                                  `json:"traceId"`
-	Type    DefaultRuntimeRequiredProblemType   `json:"type"`
+	Code   DefaultRuntimeRequiredProblemCode   `json:"code"`
+	Status DefaultRuntimeRequiredProblemStatus `json:"status"`
+	Title  DefaultRuntimeRequiredProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                `json:"traceId"`
+	Type    DefaultRuntimeRequiredProblemType `json:"type"`
 }
 
 // DefaultRuntimeRequiredProblemCode defines model for DefaultRuntimeRequiredProblem.Code.
@@ -11910,6 +12350,9 @@ type DeleteApiDefinitionRequest struct {
 
 // DeleteApiDefinitionResult defines model for DeleteApiDefinitionResult.
 type DeleteApiDefinitionResult struct {
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ApiDefinitionId Id        `json:"apiDefinitionId"`
 	DeletedAt       time.Time `json:"deletedAt"`
 	UnboundSiteIds  []Id      `json:"unboundSiteIds"`
@@ -11917,45 +12360,66 @@ type DeleteApiDefinitionResult struct {
 
 // DeleteDocumentRequest defines model for DeleteDocumentRequest.
 type DeleteDocumentRequest struct {
+	// ChildrenStrategy How child Space tree nodes are handled when soft-deleting a parent Document (`promote` to parent or `cascade` into trash).
 	ChildrenStrategy *ChildrenDeletionStrategy `json:"childrenStrategy,omitempty"`
 	Force            *bool                     `json:"force,omitempty"`
 }
 
 // DeleteDocumentResult defines model for DeleteDocumentResult.
 type DeleteDocumentResult struct {
-	DeletedAt          time.Time `json:"deletedAt"`
-	DocumentId         Id        `json:"documentId"`
-	PromotedChildCount int       `json:"promotedChildCount"`
-	TrashedCount       int       `json:"trashedCount"`
-	UnboundSiteIds     []Id      `json:"unboundSiteIds"`
+	DeletedAt time.Time `json:"deletedAt"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId         Id   `json:"documentId"`
+	PromotedChildCount int  `json:"promotedChildCount"`
+	TrashedCount       int  `json:"trashedCount"`
+	UnboundSiteIds     []Id `json:"unboundSiteIds"`
 }
 
 // DeleteFaqResult defines model for DeleteFaqResult.
 type DeleteFaqResult struct {
 	DeletedAt time.Time `json:"deletedAt"`
-	FaqId     Id        `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 }
 
 // DeletedDocumentVariantSummary defines model for DeletedDocumentVariantSummary.
 type DeletedDocumentVariantSummary struct {
-	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedAt time.Time `json:"deletedAt"`
+
+	// DeletedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DeletedBy     Id                        `json:"deletedBy"`
 	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale Locale `json:"locale"`
-	Title  Name   `json:"title"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
 // DeletedFaqVariantSummary defines model for DeletedFaqVariantSummary.
 type DeletedFaqVariantSummary struct {
-	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedAt time.Time `json:"deletedAt"`
+
+	// DeletedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DeletedBy     Id                        `json:"deletedBy"`
 	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale   Locale `json:"locale"`
-	Question Name   `json:"question"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
 }
 
 // Document Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale.
@@ -11969,7 +12433,11 @@ type Document struct {
 
 	// DeletedVariants Soft-deleted locale variants available for restore/purge while the Document remains active
 	DeletedVariants *[]DeletedDocumentVariantSummary `json:"deletedVariants,omitempty"`
-	DocumentId      Id                               `json:"documentId"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
 
 	// OwnerUserId Optional metadata label only; confers no permissions
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
@@ -11978,8 +12446,12 @@ type Document struct {
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
 
 	// Position 1-based sibling slot under the Document's effective parent node
-	Position  int `json:"position"`
-	ProjectId Id  `json:"projectId"`
+	Position int `json:"position"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 
 	// RestoredParentNodeId Present on restoreDocument responses when the Document had to be placed at Space root because its original parent was absent/trashed
 	RestoredParentNodeId nullable.Nullable[NullableId] `json:"restoredParentNodeId,omitempty"`
@@ -11989,7 +12461,11 @@ type Document struct {
 
 	// SlugReallocated Present and true on restoreDocument responses when the Document's previous slug had been claimed while in trash and was reallocated
 	SlugReallocated *bool `json:"slugReallocated,omitempty"`
-	SpaceId         Id    `json:"spaceId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 
 	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
 	SpaceLifecycle *Lifecycle       `json:"spaceLifecycle,omitempty"`
@@ -12006,14 +12482,19 @@ type DocumentAnnotationAnchor struct {
 type DocumentAnnotationAnchorContext struct {
 	// RevisionNumber Exact revision for this Document/Locale, or null when none
 	RevisionNumber nullable.Nullable[NullableRevisionNumber] `json:"revisionNumber,omitempty"`
-	Source         DocumentAnnotationAnchorContextSource     `json:"source"`
+
+	// Source Content snapshot source (`working_copy` or `revision`) against which an annotation anchor was resolved.
+	Source DocumentAnnotationAnchorContextSource `json:"source"`
 }
 
-// DocumentAnnotationAnchorContextSource defines model for DocumentAnnotationAnchorContextSource.
+// DocumentAnnotationAnchorContextSource Content snapshot source (`working_copy` or `revision`) against which an annotation anchor was resolved.
 type DocumentAnnotationAnchorContextSource string
 
 // DocumentAnnotationBlockAnchor defines model for DocumentAnnotationBlockAnchor.
 type DocumentAnnotationBlockAnchor struct {
+	// BlockId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	BlockId   Id                                `json:"blockId"`
 	BlockType string                            `json:"blockType"`
 	Excerpt   string                            `json:"excerpt"`
@@ -12029,22 +12510,37 @@ type DocumentAnnotationComment struct {
 	Body      string                                           `json:"body"`
 	CanDelete bool                                             `json:"canDelete"`
 	CanEdit   bool                                             `json:"canEdit"`
-	CommentId Id                                               `json:"commentId"`
-	CreatedAt time.Time                                        `json:"createdAt"`
-	DeletedAt nullable.Nullable[time.Time]                     `json:"deletedAt"`
-	EditedAt  nullable.Nullable[time.Time]                     `json:"editedAt"`
-	Etag      StrongETag                                       `json:"etag"`
-	IsRoot    bool                                             `json:"isRoot"`
-	Mentions  []DocumentAnnotationMentionSummary               `json:"mentions"`
-	ThreadId  Id                                               `json:"threadId"`
-	UpdatedAt time.Time                                        `json:"updatedAt"`
+
+	// CommentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CommentId Id                           `json:"commentId"`
+	CreatedAt time.Time                    `json:"createdAt"`
+	DeletedAt nullable.Nullable[time.Time] `json:"deletedAt"`
+	EditedAt  nullable.Nullable[time.Time] `json:"editedAt"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag     StrongETag                         `json:"etag"`
+	IsRoot   bool                               `json:"isRoot"`
+	Mentions []DocumentAnnotationMentionSummary `json:"mentions"`
+
+	// ThreadId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ThreadId  Id        `json:"threadId"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // DocumentAnnotationMentionCandidate defines model for DocumentAnnotationMentionCandidate.
 type DocumentAnnotationMentionCandidate struct {
-	DisplayName Name                        `json:"displayName"`
-	UserId      Id                          `json:"userId"`
-	Username    nullable.Nullable[Username] `json:"username"`
+	// DisplayName Non-empty human-readable display name.
+	DisplayName Name `json:"displayName"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId   Id                          `json:"userId"`
+	Username nullable.Nullable[Username] `json:"username"`
 }
 
 // DocumentAnnotationMentionCandidateList defines model for DocumentAnnotationMentionCandidateList.
@@ -12054,22 +12550,34 @@ type DocumentAnnotationMentionCandidateList struct {
 
 // DocumentAnnotationMentionSummary defines model for DocumentAnnotationMentionSummary.
 type DocumentAnnotationMentionSummary struct {
+	// DisplayName Non-empty human-readable display name.
 	DisplayName Name                         `json:"displayName"`
 	ReadAt      nullable.Nullable[time.Time] `json:"readAt"`
-	UserId      Id                           `json:"userId"`
-	Username    nullable.Nullable[Username]  `json:"username"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId   Id                          `json:"userId"`
+	Username nullable.Nullable[Username] `json:"username"`
 }
 
 // DocumentAnnotationTextRangeAnchor defines model for DocumentAnnotationTextRangeAnchor.
 type DocumentAnnotationTextRangeAnchor struct {
-	EndBlockId   Id                                    `json:"endBlockId"`
-	EndOffset    int                                   `json:"endOffset"`
-	ExactText    string                                `json:"exactText"`
-	Kind         DocumentAnnotationTextRangeAnchorKind `json:"kind"`
-	Prefix       string                                `json:"prefix"`
-	StartBlockId Id                                    `json:"startBlockId"`
-	StartOffset  int                                   `json:"startOffset"`
-	Suffix       string                                `json:"suffix"`
+	// EndBlockId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	EndBlockId Id                                    `json:"endBlockId"`
+	EndOffset  int                                   `json:"endOffset"`
+	ExactText  string                                `json:"exactText"`
+	Kind       DocumentAnnotationTextRangeAnchorKind `json:"kind"`
+	Prefix     string                                `json:"prefix"`
+
+	// StartBlockId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	StartBlockId Id     `json:"startBlockId"`
+	StartOffset  int    `json:"startOffset"`
+	Suffix       string `json:"suffix"`
 }
 
 // DocumentAnnotationTextRangeAnchorKind defines model for DocumentAnnotationTextRangeAnchor.Kind.
@@ -12077,32 +12585,55 @@ type DocumentAnnotationTextRangeAnchorKind string
 
 // DocumentAnnotationThread defines model for DocumentAnnotationThread.
 type DocumentAnnotationThread struct {
-	Anchor         DocumentAnnotationAnchor                           `json:"anchor"`
-	AnchorContext  nullable.Nullable[DocumentAnnotationAnchorContext] `json:"anchorContext"`
-	CanDelete      bool                                               `json:"canDelete"`
-	CanReopen      bool                                               `json:"canReopen"`
-	CanResolve     bool                                               `json:"canResolve"`
-	CommentCount   int                                                `json:"commentCount"`
-	Comments       []DocumentAnnotationComment                        `json:"comments"`
-	CreatedAt      time.Time                                          `json:"createdAt"`
-	CreatedBy      nullable.Nullable[DocumentAnnotationUserSummary]   `json:"createdBy"`
-	DocumentId     Id                                                 `json:"documentId"`
-	Etag           StrongETag                                         `json:"etag"`
-	LastActivityAt time.Time                                          `json:"lastActivityAt"`
+	Anchor        DocumentAnnotationAnchor                           `json:"anchor"`
+	AnchorContext nullable.Nullable[DocumentAnnotationAnchorContext] `json:"anchorContext"`
+	CanDelete     bool                                               `json:"canDelete"`
+	CanReopen     bool                                               `json:"canReopen"`
+	CanResolve    bool                                               `json:"canResolve"`
+	CommentCount  int                                                `json:"commentCount"`
+	Comments      []DocumentAnnotationComment                        `json:"comments"`
+	CreatedAt     time.Time                                          `json:"createdAt"`
+	CreatedBy     nullable.Nullable[DocumentAnnotationUserSummary]   `json:"createdBy"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag           StrongETag `json:"etag"`
+	LastActivityAt time.Time  `json:"lastActivityAt"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale         Locale                                           `json:"locale"`
-	OrganizationId Id                                               `json:"organizationId"`
-	ProjectId      Id                                               `json:"projectId"`
-	ResolvedAt     nullable.Nullable[time.Time]                     `json:"resolvedAt"`
-	ResolvedBy     nullable.Nullable[DocumentAnnotationUserSummary] `json:"resolvedBy"`
-	Status         DocumentAnnotationThreadStatus                   `json:"status"`
-	ThreadId       Id                                               `json:"threadId"`
-	UpdatedAt      time.Time                                        `json:"updatedAt"`
+	Locale Locale `json:"locale"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId  Id                                               `json:"projectId"`
+	ResolvedAt nullable.Nullable[time.Time]                     `json:"resolvedAt"`
+	ResolvedBy nullable.Nullable[DocumentAnnotationUserSummary] `json:"resolvedBy"`
+
+	// Status Lifecycle state of a Document annotation thread (`open` or `resolved`).
+	Status DocumentAnnotationThreadStatus `json:"status"`
+
+	// ThreadId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ThreadId  Id        `json:"threadId"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // DocumentAnnotationThreadList defines model for DocumentAnnotationThreadList.
 type DocumentAnnotationThreadList struct {
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId Id                         `json:"documentId"`
 	Items      []DocumentAnnotationThread `json:"items"`
 
@@ -12112,17 +12643,22 @@ type DocumentAnnotationThreadList struct {
 	ResolvedCount int    `json:"resolvedCount"`
 }
 
-// DocumentAnnotationThreadStatus defines model for DocumentAnnotationThreadStatus.
+// DocumentAnnotationThreadStatus Lifecycle state of a Document annotation thread (`open` or `resolved`).
 type DocumentAnnotationThreadStatus string
 
-// DocumentAnnotationThreadStatusFilter defines model for DocumentAnnotationThreadStatusFilter.
+// DocumentAnnotationThreadStatusFilter Query filter for listing Document annotation threads (`open`, `resolved`, or `all`).
 type DocumentAnnotationThreadStatusFilter string
 
 // DocumentAnnotationUserSummary defines model for DocumentAnnotationUserSummary.
 type DocumentAnnotationUserSummary struct {
-	DisplayName Name                        `json:"displayName"`
-	UserId      Id                          `json:"userId"`
-	Username    nullable.Nullable[Username] `json:"username"`
+	// DisplayName Non-empty human-readable display name.
+	DisplayName Name `json:"displayName"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId   Id                          `json:"userId"`
+	Username nullable.Nullable[Username] `json:"username"`
 }
 
 // DocumentConflict defines model for DocumentConflict.
@@ -12131,8 +12667,12 @@ type DocumentConflict struct {
 	Conflict ConflictContext        `json:"conflict"`
 	Status   DocumentConflictStatus `json:"status"`
 	Title    DocumentConflictTitle  `json:"title"`
-	TraceId  Id                     `json:"traceId"`
-	Type     DocumentConflictType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                   `json:"traceId"`
+	Type    DocumentConflictType `json:"type"`
 }
 
 // DocumentConflictCode defines model for DocumentConflict.Code.
@@ -12149,21 +12689,28 @@ type DocumentConflictType string
 
 // DocumentDeletePreflight defines model for DocumentDeletePreflight.
 type DocumentDeletePreflight struct {
-	ActiveSiteBindings                 []SiteDeletionBinding    `json:"activeSiteBindings"`
-	CanForceUnbindSites                bool                     `json:"canForceUnbindSites"`
-	ChildrenStrategy                   ChildrenDeletionStrategy `json:"childrenStrategy"`
-	DescendantCount                    int                      `json:"descendantCount"`
-	DirectChildCount                   int                      `json:"directChildCount"`
-	DocumentId                         Id                       `json:"documentId"`
-	HasHiddenOrUnauthorizedDescendants bool                     `json:"hasHiddenOrUnauthorizedDescendants"`
-	ReferencingDocumentCount           int                      `json:"referencingDocumentCount"`
+	ActiveSiteBindings  []SiteDeletionBinding `json:"activeSiteBindings"`
+	CanForceUnbindSites bool                  `json:"canForceUnbindSites"`
+
+	// ChildrenStrategy How child Space tree nodes are handled when soft-deleting a parent Document (`promote` to parent or `cascade` into trash).
+	ChildrenStrategy ChildrenDeletionStrategy `json:"childrenStrategy"`
+	DescendantCount  int                      `json:"descendantCount"`
+	DirectChildCount int                      `json:"directChildCount"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId                         Id   `json:"documentId"`
+	HasHiddenOrUnauthorizedDescendants bool `json:"hasHiddenOrUnauthorizedDescendants"`
+	ReferencingDocumentCount           int  `json:"referencingDocumentCount"`
 }
 
-// DocumentExportFormat defines model for DocumentExportFormat.
+// DocumentExportFormat Synchronous single-Document export format (`markdown` or `docx`).
 type DocumentExportFormat string
 
 // DocumentExportRequest Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`.
 type DocumentExportRequest struct {
+	// Format Synchronous single-Document export format (`markdown` or `docx`).
 	Format DocumentExportFormat `json:"format"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -12179,6 +12726,9 @@ type DocumentExportSource string
 
 // DocumentGovernance Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match.
 type DocumentGovernance struct {
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId Id `json:"documentId"`
 
 	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
@@ -12201,8 +12751,12 @@ type DocumentGovernance struct {
 
 // DocumentHealth Read-time derived health for current content only. It never changes editorial state, a Revision, the Site Draft or a Publication and never writes a Core event or search projection. Contexts and issues are sorted deterministically; repeated same-day calls are byte-identical.
 type DocumentHealth struct {
-	Contexts   []HealthContext `json:"contexts"`
-	DocumentId Id              `json:"documentId"`
+	Contexts []HealthContext `json:"contexts"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
 
 	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
 	EvaluatedOn BusinessDate `json:"evaluatedOn"`
@@ -12237,8 +12791,12 @@ type DocumentImportApplyResultRevisionCreated bool
 // DocumentImportPreview Overwrite assessment for one exact Document/Locale draft. The diff source pair is the client's current draft body plus this `body`; `workingCopyVersion` is the value to quote into the apply `If-Match`.
 type DocumentImportPreview struct {
 	// Body The exact KDoc V1 body an apply would write, with each `image` node carrying its reference's `placeholderAssetId`; the apply substitutes the real `assetId`.
-	Body       EditorialKDoc               `json:"body"`
-	ByteSize   int                         `json:"byteSize"`
+	Body     EditorialKDoc `json:"body"`
+	ByteSize int           `json:"byteSize"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId Id                          `json:"documentId"`
 	Format     DocumentImportPreviewFormat `json:"format"`
 	Images     []ImportImageRef            `json:"images"`
@@ -12247,10 +12805,12 @@ type DocumentImportPreview struct {
 	Locale Locale `json:"locale"`
 
 	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
-	SourceSha256       Sha256            `json:"sourceSha256"`
-	SuggestedTitle     string            `json:"suggestedTitle"`
-	Warnings           ImportWarningList `json:"warnings"`
-	WorkingCopyVersion VersionToken      `json:"workingCopyVersion"`
+	SourceSha256   Sha256            `json:"sourceSha256"`
+	SuggestedTitle string            `json:"suggestedTitle"`
+	Warnings       ImportWarningList `json:"warnings"`
+
+	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
 // DocumentImportPreviewFormat defines model for DocumentImportPreview.Format.
@@ -12286,8 +12846,12 @@ type DocumentPrecondition struct {
 	Conflict ConflictContext            `json:"conflict"`
 	Status   DocumentPreconditionStatus `json:"status"`
 	Title    DocumentPreconditionTitle  `json:"title"`
-	TraceId  Id                         `json:"traceId"`
-	Type     DocumentPreconditionType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                       `json:"traceId"`
+	Type    DocumentPreconditionType `json:"type"`
 }
 
 // DocumentPreconditionCode defines model for DocumentPrecondition.Code.
@@ -12319,8 +12883,12 @@ type DrawingPayloadTooLargeProblem struct {
 	Part       DrawingPayloadTooLargeProblemPart   `json:"part"`
 	Status     DrawingPayloadTooLargeProblemStatus `json:"status"`
 	Title      DrawingPayloadTooLargeProblemTitle  `json:"title"`
-	TraceId    Id                                  `json:"traceId"`
-	Type       DrawingPayloadTooLargeProblemType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                `json:"traceId"`
+	Type    DrawingPayloadTooLargeProblemType `json:"type"`
 }
 
 // DrawingPayloadTooLargeProblemCode defines model for DrawingPayloadTooLargeProblem.Code.
@@ -12346,35 +12914,50 @@ type DrawingRejectedProblem struct {
 // DrawingRevision defines model for DrawingRevision.
 type DrawingRevision struct {
 	CreatedAt time.Time `json:"createdAt"`
-	DrawingId Id        `json:"drawingId"`
-	HasPng    bool      `json:"hasPng"`
-	HeightPx  int       `json:"heightPx"`
+
+	// DrawingId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DrawingId Id   `json:"drawingId"`
+	HasPng    bool `json:"hasPng"`
+	HeightPx  int  `json:"heightPx"`
 
 	// SvgSha256 Lowercase hex SHA-256 of the exact stored bytes
-	SvgSha256 Sha256         `json:"svgSha256"`
-	Title     string         `json:"title"`
-	Version   RevisionNumber `json:"version"`
-	WidthPx   int            `json:"widthPx"`
+	SvgSha256 Sha256 `json:"svgSha256"`
+	Title     string `json:"title"`
+
+	// Version 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Version RevisionNumber `json:"version"`
+	WidthPx int            `json:"widthPx"`
 }
 
 // DrawingRevisionSchema defines model for DrawingRevisionSchema.
 type DrawingRevisionSchema struct {
+	// DrawingId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DrawingId  Id     `json:"drawingId"`
 	SchemaJson string `json:"schemaJson"`
 
 	// SchemaSha256 Lowercase hex SHA-256 of the exact stored bytes
-	SchemaSha256 Sha256         `json:"schemaSha256"`
-	Title        string         `json:"title"`
-	Version      RevisionNumber `json:"version"`
+	SchemaSha256 Sha256 `json:"schemaSha256"`
+	Title        string `json:"title"`
+
+	// Version 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Version RevisionNumber `json:"version"`
 }
 
 // DrawingSchemaInvalidProblem defines model for DrawingSchemaInvalidProblem.
 type DrawingSchemaInvalidProblem struct {
-	Code    DrawingSchemaInvalidProblemCode   `json:"code"`
-	Status  DrawingSchemaInvalidProblemStatus `json:"status"`
-	Title   DrawingSchemaInvalidProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    DrawingSchemaInvalidProblemType   `json:"type"`
+	Code   DrawingSchemaInvalidProblemCode   `json:"code"`
+	Status DrawingSchemaInvalidProblemStatus `json:"status"`
+	Title  DrawingSchemaInvalidProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    DrawingSchemaInvalidProblemType `json:"type"`
 }
 
 // DrawingSchemaInvalidProblemCode defines model for DrawingSchemaInvalidProblem.Code.
@@ -12391,11 +12974,15 @@ type DrawingSchemaInvalidProblemType string
 
 // DrawingSvgUnsafeProblem defines model for DrawingSvgUnsafeProblem.
 type DrawingSvgUnsafeProblem struct {
-	Code    DrawingSvgUnsafeProblemCode   `json:"code"`
-	Status  DrawingSvgUnsafeProblemStatus `json:"status"`
-	Title   DrawingSvgUnsafeProblemTitle  `json:"title"`
-	TraceId Id                            `json:"traceId"`
-	Type    DrawingSvgUnsafeProblemType   `json:"type"`
+	Code   DrawingSvgUnsafeProblemCode   `json:"code"`
+	Status DrawingSvgUnsafeProblemStatus `json:"status"`
+	Title  DrawingSvgUnsafeProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                          `json:"traceId"`
+	Type    DrawingSvgUnsafeProblemType `json:"type"`
 }
 
 // DrawingSvgUnsafeProblemCode defines model for DrawingSvgUnsafeProblem.Code.
@@ -12447,8 +13034,12 @@ type Editorial struct {
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
 	Decisions        []EditorialDecision                       `json:"decisions"`
-	DocumentId       Id                                        `json:"documentId"`
-	EditorialState   EditorialEditorialState                   `json:"editorialState"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId     Id                      `json:"documentId"`
+	EditorialState EditorialEditorialState `json:"editorialState"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale Locale `json:"locale"`
@@ -12479,13 +13070,19 @@ type EditorialActionAction string
 type EditorialDecision struct {
 	Action           EditorialDecisionAction   `json:"action"`
 	ActorDisplayName nullable.Nullable[string] `json:"actorDisplayName,omitempty"`
-	ActorId          Id                        `json:"actorId"`
-	CreatedAt        time.Time                 `json:"createdAt"`
-	Reason           nullable.Nullable[string] `json:"reason"`
+
+	// ActorId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ActorId   Id                        `json:"actorId"`
+	CreatedAt time.Time                 `json:"createdAt"`
+	Reason    nullable.Nullable[string] `json:"reason"`
 
 	// Revision Exact revision for this Document/Locale, or null when none
 	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision"`
-	Sequence RevisionNumber                            `json:"sequence"`
+
+	// Sequence 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Sequence RevisionNumber `json:"sequence"`
 }
 
 // EditorialDecisionAction defines model for EditorialDecision.Action.
@@ -12496,11 +13093,15 @@ type EditorialKDoc = KDoc
 
 // EditorialProblem defines model for EditorialProblem.
 type EditorialProblem struct {
-	Code    EditorialProblemCode   `json:"code"`
-	Status  EditorialProblemStatus `json:"status"`
-	Title   EditorialProblemTitle  `json:"title"`
-	TraceId Id                     `json:"traceId"`
-	Type    EditorialProblemType   `json:"type"`
+	Code   EditorialProblemCode   `json:"code"`
+	Status EditorialProblemStatus `json:"status"`
+	Title  EditorialProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                   `json:"traceId"`
+	Type    EditorialProblemType `json:"type"`
 }
 
 // EditorialProblemCode defines model for EditorialProblem.Code.
@@ -12524,8 +13125,10 @@ type EffectivePermissionExplanation struct {
 	BlockedReason nullable.Nullable[EffectivePermissionExplanationBlockedReason] `json:"blockedReason"`
 
 	// DirectRole Direct grant at the requested scope; inherited sources survive its removal.
-	DirectRole           nullable.Nullable[PermissionRole] `json:"directRole"`
-	DisplayName          string                            `json:"displayName"`
+	DirectRole  nullable.Nullable[PermissionRole] `json:"directRole"`
+	DisplayName string                            `json:"displayName"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
 	DocumentId           nullable.Nullable[NullableId]     `json:"documentId"`
 	EffectiveActions     []PermissionAction                `json:"effectiveActions"`
 	EffectiveProjectRole nullable.Nullable[PermissionRole] `json:"effectiveProjectRole"`
@@ -12533,14 +13136,28 @@ type EffectivePermissionExplanation struct {
 	// LastAdministrator Target is the only effective Project administrator.
 	LastAdministrator bool                               `json:"lastAdministrator"`
 	Mode              EffectivePermissionExplanationMode `json:"mode"`
-	OrganizationId    Id                                 `json:"organizationId"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 
 	// OrganizationRole Enterprise back-office role; never a Project role.
-	OrganizationRole PermissionRole                `json:"organizationRole"`
-	ProjectId        Id                            `json:"projectId"`
-	Sources          []EffectivePermissionSource   `json:"sources"`
-	SpaceId          nullable.Nullable[NullableId] `json:"spaceId"`
-	UserId           Id                            `json:"userId"`
+	OrganizationRole PermissionRole `json:"organizationRole"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id                          `json:"projectId"`
+	Sources   []EffectivePermissionSource `json:"sources"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId nullable.Nullable[NullableId] `json:"spaceId"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 }
 
 // EffectivePermissionExplanationBlockedReason defines model for EffectivePermissionExplanation.BlockedReason.
@@ -12555,12 +13172,18 @@ type EffectivePermissionSource struct {
 	Inherited bool `json:"inherited"`
 
 	// Kind organization is admission only and never supplies a Project role or an action; direct and team identify the stored grant row.
-	Kind     EffectivePermissionSourceKind  `json:"kind"`
-	Role     PermissionRole                 `json:"role"`
-	Scope    EffectivePermissionSourceScope `json:"scope"`
-	ScopeId  Id                             `json:"scopeId"`
-	TeamId   nullable.Nullable[Id]          `json:"teamId,omitempty"`
-	TeamName nullable.Nullable[string]      `json:"teamName,omitempty"`
+	Kind EffectivePermissionSourceKind `json:"kind"`
+
+	// Role Default RBAC role assigned at Organization, Project, Space, or Document scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do not bypass server-side effective action resolution.
+	Role  PermissionRole                 `json:"role"`
+	Scope EffectivePermissionSourceScope `json:"scope"`
+
+	// ScopeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ScopeId  Id                        `json:"scopeId"`
+	TeamId   nullable.Nullable[Id]     `json:"teamId,omitempty"`
+	TeamName nullable.Nullable[string] `json:"teamName,omitempty"`
 }
 
 // EffectivePermissionSourceKind organization is admission only and never supplies a Project role or an action; direct and team identify the stored grant row.
@@ -12571,12 +13194,18 @@ type EffectivePermissionSourceScope string
 
 // EmptyProjectApiDefinitionTrashResult defines model for EmptyProjectApiDefinitionTrashResult.
 type EmptyProjectApiDefinitionTrashResult struct {
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ProjectId   Id  `json:"projectId"`
 	PurgedCount int `json:"purgedCount"`
 }
 
 // EmptyProjectFaqTrashResult defines model for EmptyProjectFaqTrashResult.
 type EmptyProjectFaqTrashResult struct {
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ProjectId      Id  `json:"projectId"`
 	PurgedFaqs     int `json:"purgedFaqs"`
 	PurgedVariants int `json:"purgedVariants"`
@@ -12587,16 +13216,24 @@ type EmptySpaceTrashResult struct {
 	PurgedDocuments int `json:"purgedDocuments"`
 	PurgedVariants  int `json:"purgedVariants"`
 	SkippedCount    int `json:"skippedCount"`
-	SpaceId         Id  `json:"spaceId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 }
 
 // EntrypointConflictProblem defines model for EntrypointConflictProblem.
 type EntrypointConflictProblem struct {
-	Code    EntrypointConflictProblemCode   `json:"code"`
-	Status  EntrypointConflictProblemStatus `json:"status"`
-	Title   EntrypointConflictProblemTitle  `json:"title"`
-	TraceId Id                              `json:"traceId"`
-	Type    EntrypointConflictProblemType   `json:"type"`
+	Code   EntrypointConflictProblemCode   `json:"code"`
+	Status EntrypointConflictProblemStatus `json:"status"`
+	Title  EntrypointConflictProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    EntrypointConflictProblemType `json:"type"`
 }
 
 // EntrypointConflictProblemCode defines model for EntrypointConflictProblem.Code.
@@ -12613,11 +13250,15 @@ type EntrypointConflictProblemType string
 
 // EntrypointManagedDerivedProblem defines model for EntrypointManagedDerivedProblem.
 type EntrypointManagedDerivedProblem struct {
-	Code    EntrypointManagedDerivedProblemCode   `json:"code"`
-	Status  EntrypointManagedDerivedProblemStatus `json:"status"`
-	Title   EntrypointManagedDerivedProblemTitle  `json:"title"`
-	TraceId Id                                    `json:"traceId"`
-	Type    EntrypointManagedDerivedProblemType   `json:"type"`
+	Code   EntrypointManagedDerivedProblemCode   `json:"code"`
+	Status EntrypointManagedDerivedProblemStatus `json:"status"`
+	Title  EntrypointManagedDerivedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                  `json:"traceId"`
+	Type    EntrypointManagedDerivedProblemType `json:"type"`
 }
 
 // EntrypointManagedDerivedProblemCode defines model for EntrypointManagedDerivedProblem.Code.
@@ -12634,11 +13275,15 @@ type EntrypointManagedDerivedProblemType string
 
 // EntrypointNotRevokedProblem defines model for EntrypointNotRevokedProblem.
 type EntrypointNotRevokedProblem struct {
-	Code    EntrypointNotRevokedProblemCode   `json:"code"`
-	Status  EntrypointNotRevokedProblemStatus `json:"status"`
-	Title   EntrypointNotRevokedProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    EntrypointNotRevokedProblemType   `json:"type"`
+	Code   EntrypointNotRevokedProblemCode   `json:"code"`
+	Status EntrypointNotRevokedProblemStatus `json:"status"`
+	Title  EntrypointNotRevokedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    EntrypointNotRevokedProblemType `json:"type"`
 }
 
 // EntrypointNotRevokedProblemCode defines model for EntrypointNotRevokedProblem.Code.
@@ -12655,11 +13300,15 @@ type EntrypointNotRevokedProblemType string
 
 // EntrypointNotVerifiedProblem defines model for EntrypointNotVerifiedProblem.
 type EntrypointNotVerifiedProblem struct {
-	Code    EntrypointNotVerifiedProblemCode   `json:"code"`
-	Status  EntrypointNotVerifiedProblemStatus `json:"status"`
-	Title   EntrypointNotVerifiedProblemTitle  `json:"title"`
-	TraceId Id                                 `json:"traceId"`
-	Type    EntrypointNotVerifiedProblemType   `json:"type"`
+	Code   EntrypointNotVerifiedProblemCode   `json:"code"`
+	Status EntrypointNotVerifiedProblemStatus `json:"status"`
+	Title  EntrypointNotVerifiedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                               `json:"traceId"`
+	Type    EntrypointNotVerifiedProblemType `json:"type"`
 }
 
 // EntrypointNotVerifiedProblemCode defines model for EntrypointNotVerifiedProblem.Code.
@@ -12676,11 +13325,15 @@ type EntrypointNotVerifiedProblemType string
 
 // EntrypointReleasedProblem defines model for EntrypointReleasedProblem.
 type EntrypointReleasedProblem struct {
-	Code    EntrypointReleasedProblemCode   `json:"code"`
-	Status  EntrypointReleasedProblemStatus `json:"status"`
-	Title   EntrypointReleasedProblemTitle  `json:"title"`
-	TraceId Id                              `json:"traceId"`
-	Type    EntrypointReleasedProblemType   `json:"type"`
+	Code   EntrypointReleasedProblemCode   `json:"code"`
+	Status EntrypointReleasedProblemStatus `json:"status"`
+	Title  EntrypointReleasedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    EntrypointReleasedProblemType `json:"type"`
 }
 
 // EntrypointReleasedProblemCode defines model for EntrypointReleasedProblem.Code.
@@ -12697,11 +13350,15 @@ type EntrypointReleasedProblemType string
 
 // EntrypointRevokedProblem defines model for EntrypointRevokedProblem.
 type EntrypointRevokedProblem struct {
-	Code    EntrypointRevokedProblemCode   `json:"code"`
-	Status  EntrypointRevokedProblemStatus `json:"status"`
-	Title   EntrypointRevokedProblemTitle  `json:"title"`
-	TraceId Id                             `json:"traceId"`
-	Type    EntrypointRevokedProblemType   `json:"type"`
+	Code   EntrypointRevokedProblemCode   `json:"code"`
+	Status EntrypointRevokedProblemStatus `json:"status"`
+	Title  EntrypointRevokedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                           `json:"traceId"`
+	Type    EntrypointRevokedProblemType `json:"type"`
 }
 
 // EntrypointRevokedProblemCode defines model for EntrypointRevokedProblem.Code.
@@ -12731,11 +13388,15 @@ type EpubOptions struct {
 
 // ExportEmptyScopeProblem defines model for ExportEmptyScopeProblem.
 type ExportEmptyScopeProblem struct {
-	Code    ExportEmptyScopeProblemCode   `json:"code"`
-	Status  ExportEmptyScopeProblemStatus `json:"status"`
-	Title   ExportEmptyScopeProblemTitle  `json:"title"`
-	TraceId Id                            `json:"traceId"`
-	Type    ExportEmptyScopeProblemType   `json:"type"`
+	Code   ExportEmptyScopeProblemCode   `json:"code"`
+	Status ExportEmptyScopeProblemStatus `json:"status"`
+	Title  ExportEmptyScopeProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                          `json:"traceId"`
+	Type    ExportEmptyScopeProblemType `json:"type"`
 }
 
 // ExportEmptyScopeProblemCode defines model for ExportEmptyScopeProblem.Code.
@@ -12752,11 +13413,15 @@ type ExportEmptyScopeProblemType string
 
 // ExportRendererUnavailableProblem defines model for ExportRendererUnavailableProblem.
 type ExportRendererUnavailableProblem struct {
-	Code    ExportRendererUnavailableProblemCode   `json:"code"`
-	Status  ExportRendererUnavailableProblemStatus `json:"status"`
-	Title   ExportRendererUnavailableProblemTitle  `json:"title"`
-	TraceId Id                                     `json:"traceId"`
-	Type    ExportRendererUnavailableProblemType   `json:"type"`
+	Code   ExportRendererUnavailableProblemCode   `json:"code"`
+	Status ExportRendererUnavailableProblemStatus `json:"status"`
+	Title  ExportRendererUnavailableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                   `json:"traceId"`
+	Type    ExportRendererUnavailableProblemType `json:"type"`
 }
 
 // ExportRendererUnavailableProblemCode defines model for ExportRendererUnavailableProblem.Code.
@@ -12802,9 +13467,17 @@ type Faq struct {
 
 	// DeletedVariants Soft-deleted locale variants available for restore/purge while the FAQ remains active.
 	DeletedVariants *[]DeletedFaqVariantSummary `json:"deletedVariants,omitempty"`
-	FaqId           Id                          `json:"faqId"`
-	Locales         []Locale                    `json:"locales"`
-	ProjectId       Id                          `json:"projectId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId   Id       `json:"faqId"`
+	Locales []Locale `json:"locales"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 
 	// Variants Additive optional read-only per-Locale editorial summary in Locale order (same identity, never a duplicate FAQ). Each entry mirrors the per-Locale WorkingCopy question and editorial pointers; consumers must not infer a published, indexed or site-usage state from it.
 	Variants *[]FaqVariantSummary `json:"variants,omitempty"`
@@ -12814,12 +13487,22 @@ type Faq struct {
 type FaqCategory struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
-	CategoryId    Id                   `json:"categoryId"`
-	FaqCount      *int                 `json:"faqCount,omitempty"`
-	Lifecycle     FaqCategoryLifecycle `json:"lifecycle"`
-	Name          Name                 `json:"name"`
-	ProjectId     Id                   `json:"projectId"`
-	SortOrder     int                  `json:"sortOrder"`
+
+	// CategoryId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CategoryId Id                   `json:"categoryId"`
+	FaqCount   *int                 `json:"faqCount,omitempty"`
+	Lifecycle  FaqCategoryLifecycle `json:"lifecycle"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id  `json:"projectId"`
+	SortOrder int `json:"sortOrder"`
 }
 
 // FaqCategoryLifecycle defines model for FaqCategory.Lifecycle.
@@ -12829,8 +13512,14 @@ type FaqCategoryLifecycle string
 type FaqCategoryAssignments struct {
 	// Categories Ordered (sortOrder, name, categoryId); zero items means uncategorized. No Primary field exists.
 	Categories []FaqCategorySummary `json:"categories"`
-	FaqId      Id                   `json:"faqId"`
-	Version    VersionToken         `json:"version"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
+
+	// Version Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	Version VersionToken `json:"version"`
 }
 
 // FaqCategoryList defines model for FaqCategoryList.
@@ -12842,9 +13531,14 @@ type FaqCategoryList struct {
 
 // FaqCategorySummary Project-owned FAQ organization metadata. Never a Collection, ACL, Publication selector or permission boundary.
 type FaqCategorySummary struct {
-	CategoryId Id   `json:"categoryId"`
-	Name       Name `json:"name"`
-	SortOrder  int  `json:"sortOrder"`
+	// CategoryId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CategoryId Id `json:"categoryId"`
+
+	// Name Non-empty human-readable display name.
+	Name      Name `json:"name"`
+	SortOrder int  `json:"sortOrder"`
 }
 
 // FaqConflict defines model for FaqConflict.
@@ -12853,8 +13547,12 @@ type FaqConflict struct {
 	Conflict FaqConflictContext `json:"conflict"`
 	Status   FaqConflictStatus  `json:"status"`
 	Title    FaqConflictTitle   `json:"title"`
-	TraceId  Id                 `json:"traceId"`
-	Type     FaqConflictType    `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id              `json:"traceId"`
+	Type    FaqConflictType `json:"type"`
 }
 
 // FaqConflictCode defines model for FaqConflict.Code.
@@ -12876,8 +13574,14 @@ type FaqConflictContext struct {
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
-	FaqId                    Id                                        `json:"faqId"`
-	LatestETag               StrongETag                                `json:"latestETag"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
+
+	// LatestETag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	LatestETag StrongETag `json:"latestETag"`
 
 	// LatestWorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
 	LatestWorkingCopy FaqWorkingCopy `json:"latestWorkingCopy"`
@@ -12892,7 +13596,11 @@ type FaqEditorial struct {
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
 	Decisions        []EditorialDecision                       `json:"decisions"`
 	EditorialState   FaqEditorialEditorialState                `json:"editorialState"`
-	FaqId            Id                                        `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale Locale `json:"locale"`
@@ -12917,8 +13625,12 @@ type FaqPrecondition struct {
 	Conflict FaqConflictContext    `json:"conflict"`
 	Status   FaqPreconditionStatus `json:"status"`
 	Title    FaqPreconditionTitle  `json:"title"`
-	TraceId  Id                    `json:"traceId"`
-	Type     FaqPreconditionType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                  `json:"traceId"`
+	Type    FaqPreconditionType `json:"type"`
 }
 
 // FaqPreconditionCode defines model for FaqPrecondition.Code.
@@ -12935,7 +13647,14 @@ type FaqPreconditionType string
 
 // FaqRelatedDocument One documentRef occurrence resolved against the same Project. available and archived expose display metadata; unavailable and missing expose neither title, summary nor spaceId. Document editorial state does not gate this resolution.
 type FaqRelatedDocument struct {
-	DocumentId    Id                      `json:"documentId"`
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// ReferenceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ReferenceId   Id                      `json:"referenceId"`
 	SpaceId       nullable.Nullable[Id]   `json:"spaceId,omitempty"`
 	State         FaqRelatedDocumentState `json:"state"`
@@ -12949,6 +13668,9 @@ type FaqRelatedDocumentState string
 
 // FaqRelatedDocuments defines model for FaqRelatedDocuments.
 type FaqRelatedDocuments struct {
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	FaqId Id                   `json:"faqId"`
 	Items []FaqRelatedDocument `json:"items"`
 
@@ -12970,13 +13692,23 @@ type FaqRevision struct {
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
-	FaqId    Id       `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale                   Locale         `json:"locale"`
-	Question                 Name           `json:"question"`
-	Revision                 RevisionNumber `json:"revision"`
-	SourceWorkingCopyVersion VersionToken   `json:"sourceWorkingCopyVersion"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SourceWorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	SourceWorkingCopyVersion VersionToken `json:"sourceWorkingCopyVersion"`
 }
 
 // FaqRevisionList defines model for FaqRevisionList.
@@ -12993,13 +13725,23 @@ type FaqRevisionListItem struct {
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
-	FaqId    Id       `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale                   Locale         `json:"locale"`
-	Question                 Name           `json:"question"`
-	Revision                 RevisionNumber `json:"revision"`
-	SourceWorkingCopyVersion VersionToken   `json:"sourceWorkingCopyVersion"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SourceWorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	SourceWorkingCopyVersion VersionToken `json:"sourceWorkingCopyVersion"`
 }
 
 // FaqSaveWorkingCopy Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field.
@@ -13012,7 +13754,9 @@ type FaqSaveWorkingCopy struct {
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
-	Question                 Name                                      `json:"question"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
 }
 
 // FaqVariantSummary One FAQ Locale variant summary derived from faq_variants and the current WorkingCopy question. editorialState is display only; an open review binds the exact reviewRevision and never follows the WorkingCopy. No owner, publication or index state exists on the FAQ contract.
@@ -13025,8 +13769,10 @@ type FaqVariantSummary struct {
 	EditorialState FaqVariantSummaryEditorialState `json:"editorialState"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale   Locale `json:"locale"`
-	Question Name   `json:"question"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
 
 	// ReviewRevision Exact immutable target of an open review for this Locale; never follows WorkingCopy.
 	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
@@ -13045,21 +13791,33 @@ type FaqWorkingCopy struct {
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
-	FaqId    Id       `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale             Locale       `json:"locale"`
-	Question           Name         `json:"question"`
+	Locale Locale `json:"locale"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
+
+	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
 // FolderNotEmptyProblem defines model for FolderNotEmptyProblem.
 type FolderNotEmptyProblem struct {
-	Code    FolderNotEmptyProblemCode   `json:"code"`
-	Status  FolderNotEmptyProblemStatus `json:"status"`
-	Title   FolderNotEmptyProblemTitle  `json:"title"`
-	TraceId Id                          `json:"traceId"`
-	Type    FolderNotEmptyProblemType   `json:"type"`
+	Code   FolderNotEmptyProblemCode   `json:"code"`
+	Status FolderNotEmptyProblemStatus `json:"status"`
+	Title  FolderNotEmptyProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                        `json:"traceId"`
+	Type    FolderNotEmptyProblemType `json:"type"`
 }
 
 // FolderNotEmptyProblemCode defines model for FolderNotEmptyProblem.Code.
@@ -13076,11 +13834,15 @@ type FolderNotEmptyProblemType string
 
 // ForbiddenProblem Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged.
 type ForbiddenProblem struct {
-	Code    string                 `json:"code"`
-	Status  ForbiddenProblemStatus `json:"status"`
-	Title   string                 `json:"title"`
-	TraceId Id                     `json:"traceId"`
-	Type    string                 `json:"type"`
+	Code   string                 `json:"code"`
+	Status ForbiddenProblemStatus `json:"status"`
+	Title  string                 `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id     `json:"traceId"`
+	Type    string `json:"type"`
 }
 
 // ForbiddenProblemStatus defines model for ForbiddenProblem.Status.
@@ -13095,9 +13857,15 @@ type GenerateApiGuideRequest struct {
 	Locale Locale `json:"locale"`
 
 	// OperationIds Optional operation subset; every value must exist in the exact revision.
-	OperationIds  *[]string                     `json:"operationIds,omitempty"`
-	ParentNodeId  nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
-	TargetSpaceId Id                            `json:"targetSpaceId"`
+	OperationIds *[]string `json:"operationIds,omitempty"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+
+	// TargetSpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TargetSpaceId Id `json:"targetSpaceId"`
 }
 
 // GenerateApiGuideRequestGuideStyle defines model for GenerateApiGuideRequest.GuideStyle.
@@ -13125,16 +13893,24 @@ type GenerateFaqDraftsRequestBasis string
 
 // GovernanceDocument One Document identity in the governance list. Governance metadata and markers are Document-level; variants only describe the visible Locale summaries. Broken and unverified counts use the same current-content contexts as getDocumentHealth. No Publication state is implied: an active Publication keeps serving its frozen snapshot.
 type GovernanceDocument struct {
-	BrokenReferences int                                     `json:"brokenReferences"`
-	DocumentId       Id                                      `json:"documentId"`
-	ExpirationDate   nullable.Nullable[NullableBusinessDate] `json:"expirationDate"`
-	Expired          bool                                    `json:"expired"`
-	NeedsReview      bool                                    `json:"needsReview"`
+	BrokenReferences int `json:"brokenReferences"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId     Id                                      `json:"documentId"`
+	ExpirationDate nullable.Nullable[NullableBusinessDate] `json:"expirationDate"`
+	Expired        bool                                    `json:"expired"`
+	NeedsReview    bool                                    `json:"needsReview"`
 
 	// OwnerUserId Optional metadata label only; confers no permissions
 	OwnerUserId nullable.Nullable[NullableId]           `json:"ownerUserId"`
 	ReviewDate  nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
-	SpaceId     Id                                      `json:"spaceId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 
 	// Unassigned ownerUserId is null
 	Unassigned           bool             `json:"unassigned"`
@@ -13234,7 +14010,9 @@ type HealthIssueSummary struct {
 // HealthReferenceType KDoc V1 reference kind; block_link is an in-document
 type HealthReferenceType string
 
-// Id defines model for Id.
+// Id Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type Id = string
 
 // IdempotencyProblem defines model for IdempotencyProblem.
@@ -13252,7 +14030,11 @@ type IdentityProviderAccount struct {
 	DisplayName string    `json:"displayName"`
 	LinkedAt    time.Time `json:"linkedAt"`
 	Subject     string    `json:"subject"`
-	UserId      Id        `json:"userId"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 }
 
 // IdentityProviderAccountBinding defines model for IdentityProviderAccountBinding.
@@ -13269,11 +14051,15 @@ type IdentityProviderAccountList struct {
 
 // IdentityProviderDisabledProblem defines model for IdentityProviderDisabledProblem.
 type IdentityProviderDisabledProblem struct {
-	Code    IdentityProviderDisabledProblemCode   `json:"code"`
-	Status  IdentityProviderDisabledProblemStatus `json:"status"`
-	Title   IdentityProviderDisabledProblemTitle  `json:"title"`
-	TraceId Id                                    `json:"traceId"`
-	Type    IdentityProviderDisabledProblemType   `json:"type"`
+	Code   IdentityProviderDisabledProblemCode   `json:"code"`
+	Status IdentityProviderDisabledProblemStatus `json:"status"`
+	Title  IdentityProviderDisabledProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                  `json:"traceId"`
+	Type    IdentityProviderDisabledProblemType `json:"type"`
 }
 
 // IdentityProviderDisabledProblemCode defines model for IdentityProviderDisabledProblem.Code.
@@ -13290,11 +14076,15 @@ type IdentityProviderDisabledProblemType string
 
 // IdentityProviderExistsProblem defines model for IdentityProviderExistsProblem.
 type IdentityProviderExistsProblem struct {
-	Code    IdentityProviderExistsProblemCode   `json:"code"`
-	Status  IdentityProviderExistsProblemStatus `json:"status"`
-	Title   IdentityProviderExistsProblemTitle  `json:"title"`
-	TraceId Id                                  `json:"traceId"`
-	Type    IdentityProviderExistsProblemType   `json:"type"`
+	Code   IdentityProviderExistsProblemCode   `json:"code"`
+	Status IdentityProviderExistsProblemStatus `json:"status"`
+	Title  IdentityProviderExistsProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                `json:"traceId"`
+	Type    IdentityProviderExistsProblemType `json:"type"`
 }
 
 // IdentityProviderExistsProblemCode defines model for IdentityProviderExistsProblem.Code.
@@ -13311,11 +14101,15 @@ type IdentityProviderExistsProblemType string
 
 // IdentityProviderHasAccountsProblem defines model for IdentityProviderHasAccountsProblem.
 type IdentityProviderHasAccountsProblem struct {
-	Code    IdentityProviderHasAccountsProblemCode   `json:"code"`
-	Status  IdentityProviderHasAccountsProblemStatus `json:"status"`
-	Title   IdentityProviderHasAccountsProblemTitle  `json:"title"`
-	TraceId Id                                       `json:"traceId"`
-	Type    IdentityProviderHasAccountsProblemType   `json:"type"`
+	Code   IdentityProviderHasAccountsProblemCode   `json:"code"`
+	Status IdentityProviderHasAccountsProblemStatus `json:"status"`
+	Title  IdentityProviderHasAccountsProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                     `json:"traceId"`
+	Type    IdentityProviderHasAccountsProblemType `json:"type"`
 }
 
 // IdentityProviderHasAccountsProblemCode defines model for IdentityProviderHasAccountsProblem.Code.
@@ -13357,11 +14151,15 @@ type ImportArchiveState string
 
 // ImportArchiveUnsafeProblem defines model for ImportArchiveUnsafeProblem.
 type ImportArchiveUnsafeProblem struct {
-	Code    ImportArchiveUnsafeProblemCode   `json:"code"`
-	Status  ImportArchiveUnsafeProblemStatus `json:"status"`
-	Title   ImportArchiveUnsafeProblemTitle  `json:"title"`
-	TraceId Id                               `json:"traceId"`
-	Type    ImportArchiveUnsafeProblemType   `json:"type"`
+	Code   ImportArchiveUnsafeProblemCode   `json:"code"`
+	Status ImportArchiveUnsafeProblemStatus `json:"status"`
+	Title  ImportArchiveUnsafeProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                             `json:"traceId"`
+	Type    ImportArchiveUnsafeProblemType `json:"type"`
 }
 
 // ImportArchiveUnsafeProblemCode defines model for ImportArchiveUnsafeProblem.Code.
@@ -13383,8 +14181,10 @@ type ImportAssetFromUrl struct {
 
 	// FolderId Optional primary folder for the new Asset. Omitted or null means "未分组". An absent or cross-Project folder is a masked 404.
 	FolderId nullable.Nullable[Id] `json:"folderId,omitempty"`
-	Name     *Name                 `json:"name,omitempty"`
-	Url      string                `json:"url"`
+
+	// Name Non-empty human-readable display name.
+	Name *Name  `json:"name,omitempty"`
+	Url  string `json:"url"`
 }
 
 // ImportBlockingCode The one closed import refusal vocabulary. `IMPORT_UNSUPPORTED_FORMAT` (422), `IMPORT_ARCHIVE_UNSAFE` (422), `IMPORT_TREE_DEPTH_EXCEEDED` (422) and `IMPORT_PAYLOAD_TOO_LARGE` (413) also appear as `blockingErrors[]` codes when the archive is still enumerable; `IMPORT_PREVIEW_EXPIRED` (410) is commit-only.
@@ -13415,10 +14215,14 @@ type ImportImageRef struct {
 	ByteSize nullable.Nullable[int]     `json:"byteSize"`
 
 	// Kind `embedded` is an OOXML `word/media/*` part, `local` a same-archive relative image, `external` an `http(s)://` reference.
-	Kind               ImportImageKind              `json:"kind"`
-	MediaType          nullable.Nullable[MediaType] `json:"mediaType"`
-	PlaceholderAssetId Id                           `json:"placeholderAssetId"`
-	ResolvedAssetId    nullable.Nullable[Id]        `json:"resolvedAssetId"`
+	Kind      ImportImageKind              `json:"kind"`
+	MediaType nullable.Nullable[MediaType] `json:"mediaType"`
+
+	// PlaceholderAssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PlaceholderAssetId Id                    `json:"placeholderAssetId"`
+	ResolvedAssetId    nullable.Nullable[Id] `json:"resolvedAssetId"`
 
 	// SourceRef Archive path, OOXML part name or absolute URL
 	SourceRef string `json:"sourceRef"`
@@ -13450,8 +14254,12 @@ type ImportPayloadTooLargeProblem struct {
 	Scope      ImportPayloadTooLargeProblemScope  `json:"scope"`
 	Status     ImportPayloadTooLargeProblemStatus `json:"status"`
 	Title      ImportPayloadTooLargeProblemTitle  `json:"title"`
-	TraceId    Id                                 `json:"traceId"`
-	Type       ImportPayloadTooLargeProblemType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                               `json:"traceId"`
+	Type    ImportPayloadTooLargeProblemType `json:"type"`
 }
 
 // ImportPayloadTooLargeProblemCode defines model for ImportPayloadTooLargeProblem.Code.
@@ -13471,11 +14279,15 @@ type ImportPayloadTooLargeProblemType string
 
 // ImportPreviewExpiredProblem defines model for ImportPreviewExpiredProblem.
 type ImportPreviewExpiredProblem struct {
-	Code    ImportPreviewExpiredProblemCode   `json:"code"`
-	Status  ImportPreviewExpiredProblemStatus `json:"status"`
-	Title   ImportPreviewExpiredProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    ImportPreviewExpiredProblemType   `json:"type"`
+	Code   ImportPreviewExpiredProblemCode   `json:"code"`
+	Status ImportPreviewExpiredProblemStatus `json:"status"`
+	Title  ImportPreviewExpiredProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    ImportPreviewExpiredProblemType `json:"type"`
 }
 
 // ImportPreviewExpiredProblemCode defines model for ImportPreviewExpiredProblem.Code.
@@ -13505,8 +14317,12 @@ type ImportTreeDepthExceededProblem struct {
 	MaxDepth ImportTreeDepthExceededProblemMaxDepth `json:"maxDepth"`
 	Status   ImportTreeDepthExceededProblemStatus   `json:"status"`
 	Title    ImportTreeDepthExceededProblemTitle    `json:"title"`
-	TraceId  Id                                     `json:"traceId"`
-	Type     ImportTreeDepthExceededProblemType     `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                 `json:"traceId"`
+	Type    ImportTreeDepthExceededProblemType `json:"type"`
 }
 
 // ImportTreeDepthExceededProblemCode defines model for ImportTreeDepthExceededProblem.Code.
@@ -13532,9 +14348,13 @@ type ImportTreeNode struct {
 	DirectoryFolded bool                      `json:"directoryFolded"`
 	DocumentCount   int                       `json:"documentCount"`
 	EntryPath       nullable.Nullable[string] `json:"entryPath"`
-	Kind            SpaceNodeKind             `json:"kind"`
-	Path            string                    `json:"path"`
-	Title           Name                      `json:"title"`
+
+	// Kind Node kind inside a single-parent unified Space tree (`space_nodes`). `folder` nodes may only live at the Space root or under another `folder`.
+	Kind SpaceNodeKind `json:"kind"`
+	Path string        `json:"path"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
 // ImportUnsupportedFormatProblem defines model for ImportUnsupportedFormatProblem.
@@ -13543,8 +14363,12 @@ type ImportUnsupportedFormatProblem struct {
 	Code            ImportUnsupportedFormatProblemCode   `json:"code"`
 	Status          ImportUnsupportedFormatProblemStatus `json:"status"`
 	Title           ImportUnsupportedFormatProblemTitle  `json:"title"`
-	TraceId         Id                                   `json:"traceId"`
-	Type            ImportUnsupportedFormatProblemType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                 `json:"traceId"`
+	Type    ImportUnsupportedFormatProblemType `json:"type"`
 }
 
 // ImportUnsupportedFormatProblemCode defines model for ImportUnsupportedFormatProblem.Code.
@@ -13577,20 +14401,35 @@ type ImportWarningList = []ImportWarning
 
 // ImportedDocument The exact draft Document one synchronous import created. `ETag` quotes `workingCopyVersion`, exactly like `createDocument` and `saveWorkingCopy`; no Revision exists yet and no editorial state advanced.
 type ImportedDocument struct {
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId Id `json:"documentId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale       Locale                `json:"locale"`
 	ParentNodeId nullable.Nullable[Id] `json:"parentNodeId"`
 	Position     int                   `json:"position"`
-	ProjectId    Id                    `json:"projectId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug               ContentSlug       `json:"slug"`
-	SpaceId            Id                `json:"spaceId"`
-	Title              Name              `json:"title"`
-	Warnings           ImportWarningList `json:"warnings"`
-	WorkingCopyVersion VersionToken      `json:"workingCopyVersion"`
+	Slug ContentSlug `json:"slug"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
+
+	// Title Non-empty human-readable display name.
+	Title    Name              `json:"title"`
+	Warnings ImportWarningList `json:"warnings"`
+
+	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
 // InputIssue defines model for InputIssue.
@@ -13604,12 +14443,16 @@ type InputIssueCode string
 
 // InvalidProblem defines model for InvalidProblem.
 type InvalidProblem struct {
-	Code    InvalidProblemCode   `json:"code"`
-	Errors  []InputIssue         `json:"errors"`
-	Status  InvalidProblemStatus `json:"status"`
-	Title   InvalidProblemTitle  `json:"title"`
-	TraceId Id                   `json:"traceId"`
-	Type    InvalidProblemType   `json:"type"`
+	Code   InvalidProblemCode   `json:"code"`
+	Errors []InputIssue         `json:"errors"`
+	Status InvalidProblemStatus `json:"status"`
+	Title  InvalidProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                 `json:"traceId"`
+	Type    InvalidProblemType `json:"type"`
 }
 
 // InvalidProblemCode defines model for InvalidProblem.Code.
@@ -14222,11 +15065,15 @@ type KDocUnderline struct {
 
 // KeyPendingProblem defines model for KeyPendingProblem.
 type KeyPendingProblem struct {
-	Code    KeyPendingProblemCode   `json:"code"`
-	Status  KeyPendingProblemStatus `json:"status"`
-	Title   KeyPendingProblemTitle  `json:"title"`
-	TraceId Id                      `json:"traceId"`
-	Type    KeyPendingProblemType   `json:"type"`
+	Code   KeyPendingProblemCode   `json:"code"`
+	Status KeyPendingProblemStatus `json:"status"`
+	Title  KeyPendingProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                    `json:"traceId"`
+	Type    KeyPendingProblemType `json:"type"`
 }
 
 // KeyPendingProblemCode defines model for KeyPendingProblem.Code.
@@ -14243,11 +15090,15 @@ type KeyPendingProblemType string
 
 // KeyReusedProblem defines model for KeyReusedProblem.
 type KeyReusedProblem struct {
-	Code    KeyReusedProblemCode   `json:"code"`
-	Status  KeyReusedProblemStatus `json:"status"`
-	Title   KeyReusedProblemTitle  `json:"title"`
-	TraceId Id                     `json:"traceId"`
-	Type    KeyReusedProblemType   `json:"type"`
+	Code   KeyReusedProblemCode   `json:"code"`
+	Status KeyReusedProblemStatus `json:"status"`
+	Title  KeyReusedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                   `json:"traceId"`
+	Type    KeyReusedProblemType `json:"type"`
 }
 
 // KeyReusedProblemCode defines model for KeyReusedProblem.Code.
@@ -14264,11 +15115,15 @@ type KeyReusedProblemType string
 
 // LastActiveVariantProblem defines model for LastActiveVariantProblem.
 type LastActiveVariantProblem struct {
-	Code    LastActiveVariantProblemCode   `json:"code"`
-	Status  LastActiveVariantProblemStatus `json:"status"`
-	Title   LastActiveVariantProblemTitle  `json:"title"`
-	TraceId Id                             `json:"traceId"`
-	Type    LastActiveVariantProblemType   `json:"type"`
+	Code   LastActiveVariantProblemCode   `json:"code"`
+	Status LastActiveVariantProblemStatus `json:"status"`
+	Title  LastActiveVariantProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                           `json:"traceId"`
+	Type    LastActiveVariantProblemType `json:"type"`
 }
 
 // LastActiveVariantProblemCode defines model for LastActiveVariantProblem.Code.
@@ -14285,11 +15140,15 @@ type LastActiveVariantProblemType string
 
 // LastAdministratorProblem defines model for LastAdministratorProblem.
 type LastAdministratorProblem struct {
-	Code    LastAdministratorProblemCode   `json:"code"`
-	Status  LastAdministratorProblemStatus `json:"status"`
-	Title   LastAdministratorProblemTitle  `json:"title"`
-	TraceId Id                             `json:"traceId"`
-	Type    LastAdministratorProblemType   `json:"type"`
+	Code   LastAdministratorProblemCode   `json:"code"`
+	Status LastAdministratorProblemStatus `json:"status"`
+	Title  LastAdministratorProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                           `json:"traceId"`
+	Type    LastAdministratorProblemType `json:"type"`
 }
 
 // LastAdministratorProblemCode defines model for LastAdministratorProblem.Code.
@@ -14304,7 +15163,7 @@ type LastAdministratorProblemTitle string
 // LastAdministratorProblemType defines model for LastAdministratorProblem.Type.
 type LastAdministratorProblemType string
 
-// Lifecycle defines model for Lifecycle.
+// Lifecycle Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
 type Lifecycle string
 
 // Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -14324,11 +15183,15 @@ type LocaleResolution struct {
 
 // MalformedProblem defines model for MalformedProblem.
 type MalformedProblem struct {
-	Code    MalformedProblemCode   `json:"code"`
-	Status  MalformedProblemStatus `json:"status"`
-	Title   MalformedProblemTitle  `json:"title"`
-	TraceId Id                     `json:"traceId"`
-	Type    MalformedProblemType   `json:"type"`
+	Code   MalformedProblemCode   `json:"code"`
+	Status MalformedProblemStatus `json:"status"`
+	Title  MalformedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                   `json:"traceId"`
+	Type    MalformedProblemType `json:"type"`
 }
 
 // MalformedProblemCode defines model for MalformedProblem.Code.
@@ -14388,15 +15251,21 @@ type MermaidRenderMissingItem struct {
 // MermaidRenderMissingRequest Either probe explicit `hashes`, or resolve missing diagrams inside one Document scope (`documentId`, `locale`, `source`, `revision`) or one Space/subtree scope (`spaceId`, `rootNodeId`, `locale`, `contentMode`).
 type MermaidRenderMissingRequest struct {
 	ContentMode nullable.Nullable[SpaceContentMode] `json:"contentMode,omitempty"`
-	DocumentId  nullable.Nullable[NullableId]       `json:"documentId,omitempty"`
-	Hashes      nullable.Nullable[[]Sha256]         `json:"hashes,omitempty"`
-	Locale      nullable.Nullable[Locale]           `json:"locale,omitempty"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
+	DocumentId nullable.Nullable[NullableId] `json:"documentId,omitempty"`
+	Hashes     nullable.Nullable[[]Sha256]   `json:"hashes,omitempty"`
+	Locale     nullable.Nullable[Locale]     `json:"locale,omitempty"`
 
 	// Revision Exact revision for this Document/Locale, or null when none
-	Revision   nullable.Nullable[NullableRevisionNumber] `json:"revision,omitempty"`
-	RootNodeId nullable.Nullable[NullableId]             `json:"rootNodeId,omitempty"`
-	Source     nullable.Nullable[DocumentExportSource]   `json:"source,omitempty"`
-	SpaceId    nullable.Nullable[NullableId]             `json:"spaceId,omitempty"`
+	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision,omitempty"`
+
+	// RootNodeId Optional entity identifier (`Id`) or `null` when unset.
+	RootNodeId nullable.Nullable[NullableId]           `json:"rootNodeId,omitempty"`
+	Source     nullable.Nullable[DocumentExportSource] `json:"source,omitempty"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId nullable.Nullable[NullableId] `json:"spaceId,omitempty"`
 }
 
 // MermaidRenderMissingResponse defines model for MermaidRenderMissingResponse.
@@ -14421,11 +15290,14 @@ type MoveAssetsResult struct {
 	MovedCount int                   `json:"movedCount"`
 }
 
-// Name defines model for Name.
+// Name Non-empty human-readable display name.
 type Name = string
 
 // NavigationAvailableDocument defines model for NavigationAvailableDocument.
 type NavigationAvailableDocument struct {
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId  Id     `json:"documentId"`
 	Fallback    bool   `json:"fallback"`
 	Label       string `json:"label"`
@@ -14442,8 +15314,14 @@ type NavigationAvailableEntry struct {
 	Documents     []NavigationAvailableDocument `json:"documents"`
 	Kind          NavigationAvailableEntryKind  `json:"kind"`
 	Label         string                        `json:"label"`
-	RootNodeId    nullable.Nullable[NullableId] `json:"rootNodeId"`
-	SpaceId       Id                            `json:"spaceId"`
+
+	// RootNodeId Optional entity identifier (`Id`) or `null` when unset.
+	RootNodeId nullable.Nullable[NullableId] `json:"rootNodeId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 }
 
 // NavigationAvailableEntryKind defines model for NavigationAvailableEntry.Kind.
@@ -14451,10 +15329,19 @@ type NavigationAvailableEntryKind string
 
 // NavigationLostSource defines model for NavigationLostSource.
 type NavigationLostSource struct {
-	NodeId     Id                            `json:"nodeId"`
-	Reason     NavigationLostSourceReason    `json:"reason"`
+	// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	NodeId Id                         `json:"nodeId"`
+	Reason NavigationLostSourceReason `json:"reason"`
+
+	// RootNodeId Optional entity identifier (`Id`) or `null` when unset.
 	RootNodeId nullable.Nullable[NullableId] `json:"rootNodeId"`
-	SpaceId    Id                            `json:"spaceId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 }
 
 // NavigationLostSourceReason defines model for NavigationLostSource.Reason.
@@ -14469,7 +15356,7 @@ type NavigationRouteConflict struct {
 	Route   NavigationRoute `json:"route"`
 }
 
-// NavigationUnusableReason defines model for NavigationUnusableReason.
+// NavigationUnusableReason Reason why a navigation item cannot be published for the requested Locale (`missing_approved_translation`, `no_approved_revision`, or `archived_variant`).
 type NavigationUnusableReason string
 
 // NodeInUseProblem defines model for NodeInUseProblem.
@@ -14479,8 +15366,12 @@ type NodeInUseProblem struct {
 	Code     NodeInUseProblemCode   `json:"code"`
 	Status   NodeInUseProblemStatus `json:"status"`
 	Title    NodeInUseProblemTitle  `json:"title"`
-	TraceId  Id                     `json:"traceId"`
-	Type     NodeInUseProblemType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                   `json:"traceId"`
+	Type    NodeInUseProblemType `json:"type"`
 }
 
 // NodeInUseProblemCode defines model for NodeInUseProblem.Code.
@@ -14497,11 +15388,15 @@ type NodeInUseProblemType string
 
 // NotFoundProblem defines model for NotFoundProblem.
 type NotFoundProblem struct {
-	Code    NotFoundProblemCode   `json:"code"`
-	Status  NotFoundProblemStatus `json:"status"`
-	Title   NotFoundProblemTitle  `json:"title"`
-	TraceId Id                    `json:"traceId"`
-	Type    NotFoundProblemType   `json:"type"`
+	Code   NotFoundProblemCode   `json:"code"`
+	Status NotFoundProblemStatus `json:"status"`
+	Title  NotFoundProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                  `json:"traceId"`
+	Type    NotFoundProblemType `json:"type"`
 }
 
 // NotFoundProblemCode defines model for NotFoundProblem.Code.
@@ -14518,11 +15413,15 @@ type NotFoundProblemType string
 
 // NotInTrashProblem defines model for NotInTrashProblem.
 type NotInTrashProblem struct {
-	Code    NotInTrashProblemCode   `json:"code"`
-	Status  NotInTrashProblemStatus `json:"status"`
-	Title   NotInTrashProblemTitle  `json:"title"`
-	TraceId Id                      `json:"traceId"`
-	Type    NotInTrashProblemType   `json:"type"`
+	Code   NotInTrashProblemCode   `json:"code"`
+	Status NotInTrashProblemStatus `json:"status"`
+	Title  NotInTrashProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                    `json:"traceId"`
+	Type    NotInTrashProblemType `json:"type"`
 }
 
 // NotInTrashProblemCode defines model for NotInTrashProblem.Code.
@@ -14537,7 +15436,7 @@ type NotInTrashProblemTitle string
 // NotInTrashProblemType defines model for NotInTrashProblem.Type.
 type NotInTrashProblemType string
 
-// NotificationSmtpSecurity defines model for NotificationSmtpSecurity.
+// NotificationSmtpSecurity Transport security mode (`starttls`, `tls`, or `none`) for Organization SMTP notification settings.
 type NotificationSmtpSecurity string
 
 // NotificationSmtpSettings defines model for NotificationSmtpSettings.
@@ -14553,12 +15452,18 @@ type NotificationSmtpSettings struct {
 	Host string `json:"host"`
 
 	// MetadataVersion Opaque settings basis returned as the strong ETag; a concurrent administrator write rotates it.
-	MetadataVersion string                    `json:"metadataVersion"`
-	OrganizationId  Id                        `json:"organizationId"`
-	Port            int                       `json:"port"`
-	Security        NotificationSmtpSecurity  `json:"security"`
-	UpdatedAt       time.Time                 `json:"updatedAt"`
-	Username        nullable.Nullable[string] `json:"username,omitempty"`
+	MetadataVersion string `json:"metadataVersion"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id  `json:"organizationId"`
+	Port           int `json:"port"`
+
+	// Security Transport security mode (`starttls`, `tls`, or `none`) for Organization SMTP notification settings.
+	Security  NotificationSmtpSecurity  `json:"security"`
+	UpdatedAt time.Time                 `json:"updatedAt"`
+	Username  nullable.Nullable[string] `json:"username,omitempty"`
 }
 
 // NotificationSmtpSettingsUpdateRequest defines model for NotificationSmtpSettingsUpdateRequest.
@@ -14571,7 +15476,9 @@ type NotificationSmtpSettingsUpdateRequest struct {
 	// Password Write-only SMTP password; omitted keeps the stored one, null clears it, and responses only ever return `hasPassword`.
 	Password nullable.Nullable[string] `json:"password,omitempty"`
 	Port     int                       `json:"port"`
-	Security NotificationSmtpSecurity  `json:"security"`
+
+	// Security Transport security mode (`starttls`, `tls`, or `none`) for Organization SMTP notification settings.
+	Security NotificationSmtpSecurity `json:"security"`
 
 	// Username Authentication user; null clears the stored credential pair and must be accompanied by a null or omitted `password`.
 	Username nullable.Nullable[string] `json:"username,omitempty"`
@@ -14580,7 +15487,7 @@ type NotificationSmtpSettingsUpdateRequest struct {
 // NullableBusinessDate defines model for NullableBusinessDate.
 type NullableBusinessDate = BusinessDate
 
-// NullableId defines model for NullableId.
+// NullableId Optional entity identifier (`Id`) or `null` when unset.
 type NullableId = Id
 
 // NullableRevisionNumber Exact revision for this Document/Locale, or null when none
@@ -14588,11 +15495,15 @@ type NullableRevisionNumber = int
 
 // OidcStateProblem defines model for OidcStateProblem.
 type OidcStateProblem struct {
-	Code    OidcStateProblemCode   `json:"code"`
-	Status  OidcStateProblemStatus `json:"status"`
-	Title   OidcStateProblemTitle  `json:"title"`
-	TraceId Id                     `json:"traceId"`
-	Type    OidcStateProblemType   `json:"type"`
+	Code   OidcStateProblemCode   `json:"code"`
+	Status OidcStateProblemStatus `json:"status"`
+	Title  OidcStateProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                   `json:"traceId"`
+	Type    OidcStateProblemType `json:"type"`
 }
 
 // OidcStateProblemCode defines model for OidcStateProblem.Code.
@@ -14609,11 +15520,15 @@ type OidcStateProblemType string
 
 // OidcTokenInvalidProblem defines model for OidcTokenInvalidProblem.
 type OidcTokenInvalidProblem struct {
-	Code    OidcTokenInvalidProblemCode   `json:"code"`
-	Status  OidcTokenInvalidProblemStatus `json:"status"`
-	Title   OidcTokenInvalidProblemTitle  `json:"title"`
-	TraceId Id                            `json:"traceId"`
-	Type    OidcTokenInvalidProblemType   `json:"type"`
+	Code   OidcTokenInvalidProblemCode   `json:"code"`
+	Status OidcTokenInvalidProblemStatus `json:"status"`
+	Title  OidcTokenInvalidProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                          `json:"traceId"`
+	Type    OidcTokenInvalidProblemType `json:"type"`
 }
 
 // OidcTokenInvalidProblemCode defines model for OidcTokenInvalidProblem.Code.
@@ -14630,11 +15545,15 @@ type OidcTokenInvalidProblemType string
 
 // OrganizationAccessDeniedProblem defines model for OrganizationAccessDeniedProblem.
 type OrganizationAccessDeniedProblem struct {
-	Code    OrganizationAccessDeniedProblemCode   `json:"code"`
-	Status  OrganizationAccessDeniedProblemStatus `json:"status"`
-	Title   OrganizationAccessDeniedProblemTitle  `json:"title"`
-	TraceId Id                                    `json:"traceId"`
-	Type    OrganizationAccessDeniedProblemType   `json:"type"`
+	Code   OrganizationAccessDeniedProblemCode   `json:"code"`
+	Status OrganizationAccessDeniedProblemStatus `json:"status"`
+	Title  OrganizationAccessDeniedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                  `json:"traceId"`
+	Type    OrganizationAccessDeniedProblemType `json:"type"`
 }
 
 // OrganizationAccessDeniedProblemCode defines model for OrganizationAccessDeniedProblem.Code.
@@ -14656,23 +15575,40 @@ type OrganizationAiSettings struct {
 	Enabled                bool                                 `json:"enabled"`
 	EnvChatConfigured      *bool                                `json:"envChatConfigured,omitempty"`
 	EnvEmbeddingConfigured *bool                                `json:"envEmbeddingConfigured,omitempty"`
-	OrganizationId         Id                                   `json:"organizationId"`
-	UpdatedAt              nullable.Nullable[time.Time]         `json:"updatedAt"`
-	Vision                 nullable.Nullable[AiVisionConfig]    `json:"vision"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id                                `json:"organizationId"`
+	UpdatedAt      nullable.Nullable[time.Time]      `json:"updatedAt"`
+	Vision         nullable.Nullable[AiVisionConfig] `json:"vision"`
 }
 
 // OrganizationApiToken defines model for OrganizationApiToken.
 type OrganizationApiToken struct {
-	AccessScope     ApiTokenAccessScope          `json:"accessScope"`
-	CreatedAt       time.Time                    `json:"createdAt"`
-	ExpiresAt       time.Time                    `json:"expiresAt"`
-	Name            string                       `json:"name"`
-	OrganizationId  Id                           `json:"organizationId"`
-	Prefix          string                       `json:"prefix"`
-	RevokedAt       nullable.Nullable[time.Time] `json:"revokedAt,omitempty"`
-	TokenId         Id                           `json:"tokenId"`
-	UserDisplayName string                       `json:"userDisplayName"`
-	UserId          Id                           `json:"userId"`
+	// AccessScope Organization API token permission scope (`read_only` rejects mutations and Try-It proxy requests).
+	AccessScope ApiTokenAccessScope `json:"accessScope"`
+	CreatedAt   time.Time           `json:"createdAt"`
+	ExpiresAt   time.Time           `json:"expiresAt"`
+	Name        string              `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id                           `json:"organizationId"`
+	Prefix         string                       `json:"prefix"`
+	RevokedAt      nullable.Nullable[time.Time] `json:"revokedAt,omitempty"`
+
+	// TokenId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TokenId         Id     `json:"tokenId"`
+	UserDisplayName string `json:"userDisplayName"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 }
 
 // OrganizationApiTokenList defines model for OrganizationApiTokenList.
@@ -14695,9 +15631,13 @@ type OrganizationCounts struct {
 	Members        int  `json:"members"`
 	OidcConfigured bool `json:"oidcConfigured"`
 	OidcEnabled    bool `json:"oidcEnabled"`
-	OrganizationId Id   `json:"organizationId"`
-	Projects       int  `json:"projects"`
-	Teams          int  `json:"teams"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id  `json:"organizationId"`
+	Projects       int `json:"projects"`
+	Teams          int `json:"teams"`
 }
 
 // OrganizationDescription Plain text. Whitespace-only input is saved as an empty string. Render as text.
@@ -14711,7 +15651,11 @@ type OrganizationIdentityProvider struct {
 	Enabled           bool          `json:"enabled"`
 	HasClientSecret   bool          `json:"hasClientSecret"`
 	Issuer            string        `json:"issuer"`
-	OrganizationId    Id            `json:"organizationId"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 }
 
 // OrganizationMember defines model for OrganizationMember.
@@ -14738,7 +15682,11 @@ type OrganizationMember struct {
 
 	// Status Account status. Returned only to Organization administrators.
 	Status *OrganizationMemberStatus `json:"status,omitempty"`
-	UserId Id                        `json:"userId"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 
 	// Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
 	Username *Username `json:"username,omitempty"`
@@ -14757,21 +15705,36 @@ type OrganizationMemberList struct {
 // OrganizationProfile defines model for OrganizationProfile.
 type OrganizationProfile struct {
 	Authorization struct {
-		PrincipalId Id             `json:"principalId"`
-		Role        PermissionRole `json:"role"`
+		// PrincipalId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+		//
+		// Examples: prj_01J9EXAMPLE
+		PrincipalId Id `json:"principalId"`
+
+		// Role Default RBAC role assigned at Organization, Project, Space, or Document scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do not bypass server-side effective action resolution.
+		Role PermissionRole `json:"role"`
 	} `json:"authorization"`
 
 	// Description Plain text. Whitespace-only input is saved as an empty string. Render as text.
-	Description    OrganizationDescription `json:"description"`
-	Name           Name                    `json:"name"`
-	OrganizationId Id                      `json:"organizationId"`
+	Description OrganizationDescription `json:"description"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 }
 
 // PasswordLoginRequest Exactly one of username or email identifies the global account. Sending both or neither is invalid (/email). The password bound is checked by the password policy at runtime.
 type PasswordLoginRequest struct {
-	Email          *string `json:"email,omitempty"`
-	OrganizationId *Id     `json:"organizationId,omitempty"`
-	Password       string  `json:"password"`
+	Email *string `json:"email,omitempty"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId *Id    `json:"organizationId,omitempty"`
+	Password       string `json:"password"`
 
 	// Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
 	Username *Username `json:"username,omitempty"`
@@ -14807,31 +15770,39 @@ type PdfOptions struct {
 	IncludeToc           *bool                     `json:"includeToc,omitempty"`
 	NumberSections       *bool                     `json:"numberSections,omitempty"`
 	PageBreakPerDocument *bool                     `json:"pageBreakPerDocument,omitempty"`
-	PaperSize            *PdfPaperSize             `json:"paperSize,omitempty"`
+
+	// PaperSize Paper size preset (`A4` or `Letter`) for Typst PDF export.
+	PaperSize *PdfPaperSize `json:"paperSize,omitempty"`
 
 	// Template Built-in Typst PDF template preset (ADR-061 D4). Defaults to `technical_handbook` when omitted.
 	Template *PdfTemplate `json:"template,omitempty"`
 	TocDepth *int         `json:"tocDepth,omitempty"`
 }
 
-// PdfPaperSize defines model for PdfPaperSize.
+// PdfPaperSize Paper size preset (`A4` or `Letter`) for Typst PDF export.
 type PdfPaperSize string
 
 // PdfTemplate Built-in Typst PDF template preset (ADR-061 D4). Defaults to `technical_handbook` when omitted.
 type PdfTemplate string
 
-// PermissionAction defines model for PermissionAction.
+// PermissionAction Fine-grained server-resolved permission action (`read`, `edit`, `submit_review`, `approve`, `manage_permissions`, `manage_project`, `build`, `activate`, `rollback`).
 type PermissionAction string
 
-// PermissionRole defines model for PermissionRole.
+// PermissionRole Default RBAC role assigned at Organization, Project, Space, or Document scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do not bypass server-side effective action resolution.
 type PermissionRole string
 
 // PermissionSource defines model for PermissionSource.
 type PermissionSource struct {
-	Inherited bool                  `json:"inherited"`
-	Role      PermissionRole        `json:"role"`
-	Scope     PermissionSourceScope `json:"scope"`
-	ScopeId   Id                    `json:"scopeId"`
+	Inherited bool `json:"inherited"`
+
+	// Role Default RBAC role assigned at Organization, Project, Space, or Document scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do not bypass server-side effective action resolution.
+	Role  PermissionRole        `json:"role"`
+	Scope PermissionSourceScope `json:"scope"`
+
+	// ScopeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ScopeId Id `json:"scopeId"`
 
 	// TeamId Present only when the role comes from a Team; omission means a direct user grant.
 	TeamId *Id `json:"teamId,omitempty"`
@@ -14850,9 +15821,13 @@ type PermissionUpdate struct {
 
 // PermissionUpdate0 defines model for PermissionUpdate.0.
 type PermissionUpdate0 struct {
-	Mode   *PermissionUpdate0Mode            `json:"mode,omitempty"`
-	Role   nullable.Nullable[PermissionRole] `json:"role"`
-	UserId Id                                `json:"userId"`
+	Mode *PermissionUpdate0Mode            `json:"mode,omitempty"`
+	Role nullable.Nullable[PermissionRole] `json:"role"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 }
 
 // PermissionUpdate0Mode defines model for PermissionUpdate.0.Mode.
@@ -14880,14 +15855,30 @@ type PermissionUpdate2Mode string
 
 // PermissionView defines model for PermissionView.
 type PermissionView struct {
-	Actions        []PermissionAction            `json:"actions"`
-	DocumentId     nullable.Nullable[NullableId] `json:"documentId"`
-	Mode           PermissionViewMode            `json:"mode"`
-	OrganizationId Id                            `json:"organizationId"`
-	PrincipalId    Id                            `json:"principalId"`
-	ProjectId      Id                            `json:"projectId"`
-	Sources        []PermissionSource            `json:"sources"`
-	SpaceId        nullable.Nullable[NullableId] `json:"spaceId"`
+	Actions []PermissionAction `json:"actions"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
+	DocumentId nullable.Nullable[NullableId] `json:"documentId"`
+	Mode       PermissionViewMode            `json:"mode"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// PrincipalId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PrincipalId Id `json:"principalId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id                 `json:"projectId"`
+	Sources   []PermissionSource `json:"sources"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId nullable.Nullable[NullableId] `json:"spaceId"`
 }
 
 // PermissionViewMode defines model for PermissionView.Mode.
@@ -14895,11 +15886,15 @@ type PermissionViewMode string
 
 // PreconditionRequiredProblem defines model for PreconditionRequiredProblem.
 type PreconditionRequiredProblem struct {
-	Code    PreconditionRequiredProblemCode   `json:"code"`
-	Status  PreconditionRequiredProblemStatus `json:"status"`
-	Title   PreconditionRequiredProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    PreconditionRequiredProblemType   `json:"type"`
+	Code   PreconditionRequiredProblemCode   `json:"code"`
+	Status PreconditionRequiredProblemStatus `json:"status"`
+	Title  PreconditionRequiredProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    PreconditionRequiredProblemType `json:"type"`
 }
 
 // PreconditionRequiredProblemCode defines model for PreconditionRequiredProblem.Code.
@@ -14921,11 +15916,15 @@ type PreflightApiDefinitionRevision struct {
 
 // PreviewStaleProblem defines model for PreviewStaleProblem.
 type PreviewStaleProblem struct {
-	Code    interface{}               `json:"code"`
-	Status  PreviewStaleProblemStatus `json:"status"`
-	Title   PreviewStaleProblemTitle  `json:"title"`
-	TraceId Id                        `json:"traceId"`
-	Type    interface{}               `json:"type"`
+	Code   interface{}               `json:"code"`
+	Status PreviewStaleProblemStatus `json:"status"`
+	Title  PreviewStaleProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id          `json:"traceId"`
+	Type    interface{} `json:"type"`
 }
 
 // PreviewStaleProblemStatus defines model for PreviewStaleProblem.Status.
@@ -14936,9 +15935,13 @@ type PreviewStaleProblemTitle string
 
 // Problem Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description.
 type Problem struct {
-	Code    string `json:"code"`
-	Status  int    `json:"status"`
-	Title   string `json:"title"`
+	Code   string `json:"code"`
+	Status int    `json:"status"`
+	Title  string `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	TraceId Id     `json:"traceId"`
 	Type    string `json:"type"`
 }
@@ -14949,21 +15952,41 @@ type Project struct {
 	Authorization AuthorizationContext `json:"authorization"`
 
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	DefaultLocale  Locale    `json:"defaultLocale"`
-	Lifecycle      Lifecycle `json:"lifecycle"`
-	Name           Name      `json:"name"`
-	OrganizationId Id        `json:"organizationId"`
-	ProjectId      Id        `json:"projectId"`
+	DefaultLocale Locale `json:"defaultLocale"`
+
+	// Lifecycle Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
+	Lifecycle Lifecycle `json:"lifecycle"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 }
 
 // ProjectAiSettings defines model for ProjectAiSettings.
 type ProjectAiSettings struct {
-	AuthoringEnabled          bool                         `json:"authoringEnabled"`
-	KnowledgeAssistantEnabled bool                         `json:"knowledgeAssistantEnabled"`
-	OrganizationAiEnabled     bool                         `json:"organizationAiEnabled"`
-	OrganizationId            Id                           `json:"organizationId"`
-	ProjectId                 Id                           `json:"projectId"`
-	UpdatedAt                 nullable.Nullable[time.Time] `json:"updatedAt"`
+	AuthoringEnabled          bool `json:"authoringEnabled"`
+	KnowledgeAssistantEnabled bool `json:"knowledgeAssistantEnabled"`
+	OrganizationAiEnabled     bool `json:"organizationAiEnabled"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id                           `json:"projectId"`
+	UpdatedAt nullable.Nullable[time.Time] `json:"updatedAt"`
 }
 
 // ProjectAnalytics defines model for ProjectAnalytics.
@@ -14974,8 +15997,12 @@ type ProjectAnalytics struct {
 
 // ProjectApiDefinitionTrashList defines model for ProjectApiDefinitionTrashList.
 type ProjectApiDefinitionTrashList struct {
-	Items     []TrashedApiDefinitionItem `json:"items"`
-	ProjectId Id                         `json:"projectId"`
+	Items []TrashedApiDefinitionItem `json:"items"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 }
 
 // ProjectCounts defines model for ProjectCounts.
@@ -14986,15 +16013,23 @@ type ProjectCounts struct {
 	Faqs                   int `json:"faqs"`
 	Members                int `json:"members"`
 	PendingReviewDocuments int `json:"pendingReviewDocuments"`
-	ProjectId              Id  `json:"projectId"`
-	Sites                  int `json:"sites"`
-	Snippets               int `json:"snippets"`
-	Spaces                 int `json:"spaces"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id  `json:"projectId"`
+	Sites     int `json:"sites"`
+	Snippets  int `json:"snippets"`
+	Spaces    int `json:"spaces"`
 }
 
 // ProjectFaqTrashList defines model for ProjectFaqTrashList.
 type ProjectFaqTrashList struct {
-	Faqs      []TrashedFaqItem        `json:"faqs"`
+	Faqs []TrashedFaqItem `json:"faqs"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ProjectId Id                      `json:"projectId"`
 	Variants  []TrashedFaqVariantItem `json:"variants"`
 }
@@ -15005,7 +16040,11 @@ type ProjectGovernance struct {
 	EvaluatedOn BusinessDate                   `json:"evaluatedOn"`
 	Items       []GovernanceDocument           `json:"items"`
 	NextCursor  nullable.Nullable[CursorToken] `json:"nextCursor"`
-	ProjectId   Id                             `json:"projectId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 
 	// Summary Complete counts over every Document visible to the caller. Filters and pagination never change this summary. issues is the sum of the four marker counts, so one Document may contribute more than once; affectedDocuments counts each marked Document once. brokenReferences and unverifiedReferences are reference counts, not Document counts.
 	Summary GovernanceSummary `json:"summary"`
@@ -15023,10 +16062,16 @@ type ProjectList struct {
 
 // ProjectMember defines model for ProjectMember.
 type ProjectMember struct {
-	DisplayName string                `json:"displayName"`
-	Role        PermissionRole        `json:"role"`
-	Sources     []ProjectMemberSource `json:"sources"`
-	UserId      Id                    `json:"userId"`
+	DisplayName string `json:"displayName"`
+
+	// Role Default RBAC role assigned at Organization, Project, Space, or Document scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do not bypass server-side effective action resolution.
+	Role    PermissionRole        `json:"role"`
+	Sources []ProjectMemberSource `json:"sources"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 }
 
 // ProjectMemberList defines model for ProjectMemberList.
@@ -15038,8 +16083,12 @@ type ProjectMemberList struct {
 
 // ProjectMemberSource defines model for ProjectMemberSource.
 type ProjectMemberSource struct {
-	Kind     ProjectMemberSourceKind       `json:"kind"`
-	Role     PermissionRole                `json:"role"`
+	Kind ProjectMemberSourceKind `json:"kind"`
+
+	// Role Default RBAC role assigned at Organization, Project, Space, or Document scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do not bypass server-side effective action resolution.
+	Role PermissionRole `json:"role"`
+
+	// TeamId Optional entity identifier (`Id`) or `null` when unset.
 	TeamId   nullable.Nullable[NullableId] `json:"teamId,omitempty"`
 	TeamName nullable.Nullable[string]     `json:"teamName,omitempty"`
 }
@@ -15063,6 +16112,9 @@ type ProjectSearchHighlights struct {
 
 // ProjectSearchHit One admin search hit. Document and FAQ hits carry locale and editorial state; API definition hits are locale-neutral and carry exact definition revision metadata instead. API definitions are Project-owned, so an api_contract hit has no spaceId, documentId, faqId, audience, ownerUserId or editorialState.
 type ProjectSearchHit struct {
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ApiDefinitionId   *Id                       `json:"apiDefinitionId,omitempty"`
 	ApiDefinitionName nullable.Nullable[string] `json:"apiDefinitionName,omitempty"`
 	ApiVersion        *string                   `json:"apiVersion,omitempty"`
@@ -15071,13 +16123,21 @@ type ProjectSearchHit struct {
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision,omitempty"`
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience    *Audience `json:"audience,omitempty"`
-	BlockId     *Id       `json:"blockId,omitempty"`
-	BodySnippet string    `json:"bodySnippet"`
+	Audience *Audience `json:"audience,omitempty"`
+
+	// BlockId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BlockId     *Id    `json:"blockId,omitempty"`
+	BodySnippet string `json:"bodySnippet"`
 
 	// DefinitionRevision Exact revision for this Document/Locale, or null when none
 	DefinitionRevision nullable.Nullable[NullableRevisionNumber] `json:"definitionRevision,omitempty"`
-	DocumentId         *Id                                       `json:"documentId,omitempty"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId *Id `json:"documentId,omitempty"`
 
 	// DocumentKey Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use admf:<projectId>:<faqId>:<locale>; API definitions use the locale-neutral adma:<projectId>:<apiDefinitionId> family.
 	DocumentKey    string                          `json:"documentKey"`
@@ -15087,10 +16147,14 @@ type ProjectSearchHit struct {
 	FaqCategoryIds *[]Id `json:"faqCategoryIds,omitempty"`
 
 	// FaqCategoryNames FAQ-only: human-readable Project category names hydrated by Core.
-	FaqCategoryNames *[]string               `json:"faqCategoryNames,omitempty"`
-	FaqId            *Id                     `json:"faqId,omitempty"`
-	HeadingPath      *[]string               `json:"headingPath,omitempty"`
-	Highlights       ProjectSearchHighlights `json:"highlights"`
+	FaqCategoryNames *[]string `json:"faqCategoryNames,omitempty"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId       *Id                     `json:"faqId,omitempty"`
+	HeadingPath *[]string               `json:"headingPath,omitempty"`
+	Highlights  ProjectSearchHighlights `json:"highlights"`
 
 	// IndexId Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs, adma-… for API definitions).
 	IndexId string               `json:"indexId"`
@@ -15100,17 +16164,27 @@ type ProjectSearchHit struct {
 	Lifecycle *ProjectSearchHitLifecycle `json:"lifecycle,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale         *Locale                       `json:"locale,omitempty"`
-	OpenapiVersion *string                       `json:"openapiVersion,omitempty"`
-	OwnerUserId    nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
-	ProjectId      Id                            `json:"projectId"`
+	Locale         *Locale `json:"locale,omitempty"`
+	OpenapiVersion *string `json:"openapiVersion,omitempty"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 
 	// ReviewRevision Exact revision for this Document/Locale, or null when none
 	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision,omitempty"`
-	SpaceId        *Id                                       `json:"spaceId,omitempty"`
-	SpaceName      nullable.Nullable[string]                 `json:"spaceName,omitempty"`
-	Title          string                                    `json:"title"`
-	UpdatedAt      time.Time                                 `json:"updatedAt"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId   *Id                       `json:"spaceId,omitempty"`
+	SpaceName nullable.Nullable[string] `json:"spaceName,omitempty"`
+	Title     string                    `json:"title"`
+	UpdatedAt time.Time                 `json:"updatedAt"`
 
 	// ValidationState API-only: the latest revision's import-time validation result. An invalid revision is never persisted, so this describes the exact indexed revision.
 	ValidationState    *ProjectSearchHitValidationState `json:"validationState,omitempty"`
@@ -15143,27 +16217,66 @@ type ProjectSearchResult struct {
 
 // PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1/V2 for historical snapshots, V3 for new snapshots without productVersion). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).
 type PublicSitePublication struct {
+	// BuildId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	BuildId        Id            `json:"buildId"`
 	EffectiveTheme ThemeTokenSet `json:"effectiveTheme"`
 
 	// Manifest Publication Manifest V1, V2, or V3 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2/V3 add top-level excerpts frozen from documentRef targets; V3 retires productVersion.
-	Manifest      map[string]interface{} `json:"manifest"`
-	PublicationId Id                     `json:"publicationId"`
-	SiteId        Id                     `json:"siteId"`
+	Manifest map[string]interface{} `json:"manifest"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // PublicationActivation defines model for PublicationActivation.
 type PublicationActivation struct {
-	ActivatedAt           time.Time                     `json:"activatedAt"`
-	ActivatedByUserId     Id                            `json:"activatedByUserId"`
-	ActivationId          Id                            `json:"activationId"`
-	BuildId               Id                            `json:"buildId"`
-	Mode                  PublicationActivationMode     `json:"mode"`
-	PreviousBuildId       nullable.Nullable[NullableId] `json:"previousBuildId"`
+	ActivatedAt time.Time `json:"activatedAt"`
+
+	// ActivatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ActivatedByUserId Id `json:"activatedByUserId"`
+
+	// ActivationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ActivationId Id `json:"activationId"`
+
+	// BuildId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BuildId Id                        `json:"buildId"`
+	Mode    PublicationActivationMode `json:"mode"`
+
+	// PreviousBuildId Optional entity identifier (`Id`) or `null` when unset.
+	PreviousBuildId nullable.Nullable[NullableId] `json:"previousBuildId"`
+
+	// PreviousPublicationId Optional entity identifier (`Id`) or `null` when unset.
 	PreviousPublicationId nullable.Nullable[NullableId] `json:"previousPublicationId"`
-	ProjectId             Id                            `json:"projectId"`
-	PublicationId         Id                            `json:"publicationId"`
-	SiteId                Id                            `json:"siteId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // PublicationActivationMode defines model for PublicationActivation.Mode.
@@ -15171,24 +16284,44 @@ type PublicationActivationMode string
 
 // PublicationBuild defines model for PublicationBuild.
 type PublicationBuild struct {
-	Artifact             nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
-	BuildId              Id                                          `json:"buildId"`
-	BuildNo              *int                                        `json:"buildNo,omitempty"`
-	CreatedAt            time.Time                                   `json:"createdAt"`
-	CreatedByDisplayName nullable.Nullable[string]                   `json:"createdByDisplayName,omitempty"`
-	CreatedByUserId      Id                                          `json:"createdByUserId"`
-	Error                nullable.Nullable[PublicationBuildError]    `json:"error"`
-	History              []struct {
+	Artifact nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
+
+	// BuildId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BuildId              Id                        `json:"buildId"`
+	BuildNo              *int                      `json:"buildNo,omitempty"`
+	CreatedAt            time.Time                 `json:"createdAt"`
+	CreatedByDisplayName nullable.Nullable[string] `json:"createdByDisplayName,omitempty"`
+
+	// CreatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CreatedByUserId Id                                       `json:"createdByUserId"`
+	Error           nullable.Nullable[PublicationBuildError] `json:"error"`
+	History         []struct {
 		At    time.Time                    `json:"at"`
 		State PublicationBuildHistoryState `json:"state"`
 	} `json:"history"`
-	ProjectId     Id                         `json:"projectId"`
-	PublicationId Id                         `json:"publicationId"`
-	RetryOf       nullable.Nullable[Id]      `json:"retryOf"`
-	SiteId        Id                         `json:"siteId"`
-	State         PublicationBuildState      `json:"state"`
-	UpdatedAt     time.Time                  `json:"updatedAt"`
-	Warnings      []PublicationBuildWarnings `json:"warnings"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id                    `json:"publicationId"`
+	RetryOf       nullable.Nullable[Id] `json:"retryOf"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId    Id                         `json:"siteId"`
+	State     PublicationBuildState      `json:"state"`
+	UpdatedAt time.Time                  `json:"updatedAt"`
+	Warnings  []PublicationBuildWarnings `json:"warnings"`
 }
 
 // PublicationBuildError defines model for PublicationBuild.Error.
@@ -15215,6 +16348,9 @@ type PublicationBuildArtifactMediaType string
 
 // PublicationBuildContent defines model for PublicationBuildContent.
 type PublicationBuildContent struct {
+	// BuildId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	BuildId       Id                               `json:"buildId"`
 	ByteSize      int                              `json:"byteSize"`
 	ContentBase64 []byte                           `json:"contentBase64"`
@@ -15227,11 +16363,15 @@ type PublicationBuildContentMediaType string
 
 // PublicationBuildInProgressProblem defines model for PublicationBuildInProgressProblem.
 type PublicationBuildInProgressProblem struct {
-	Code    PublicationBuildInProgressProblemCode   `json:"code"`
-	Status  PublicationBuildInProgressProblemStatus `json:"status"`
-	Title   PublicationBuildInProgressProblemTitle  `json:"title"`
-	TraceId Id                                      `json:"traceId"`
-	Type    PublicationBuildInProgressProblemType   `json:"type"`
+	Code   PublicationBuildInProgressProblemCode   `json:"code"`
+	Status PublicationBuildInProgressProblemStatus `json:"status"`
+	Title  PublicationBuildInProgressProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                    `json:"traceId"`
+	Type    PublicationBuildInProgressProblemType `json:"type"`
 }
 
 // PublicationBuildInProgressProblemCode defines model for PublicationBuildInProgressProblem.Code.
@@ -15255,24 +16395,44 @@ type PublicationBuildList struct {
 
 // PublicationBuildListItem defines model for PublicationBuildListItem.
 type PublicationBuildListItem struct {
-	Artifact             nullable.Nullable[PublicationBuildArtifact]      `json:"artifact"`
-	BuildId              Id                                               `json:"buildId"`
-	BuildNo              *int                                             `json:"buildNo,omitempty"`
-	CreatedAt            time.Time                                        `json:"createdAt"`
-	CreatedByDisplayName nullable.Nullable[string]                        `json:"createdByDisplayName,omitempty"`
-	CreatedByUserId      Id                                               `json:"createdByUserId"`
-	Error                nullable.Nullable[PublicationBuildListItemError] `json:"error"`
-	History              *[]struct {
+	Artifact nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
+
+	// BuildId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BuildId              Id                        `json:"buildId"`
+	BuildNo              *int                      `json:"buildNo,omitempty"`
+	CreatedAt            time.Time                 `json:"createdAt"`
+	CreatedByDisplayName nullable.Nullable[string] `json:"createdByDisplayName,omitempty"`
+
+	// CreatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CreatedByUserId Id                                               `json:"createdByUserId"`
+	Error           nullable.Nullable[PublicationBuildListItemError] `json:"error"`
+	History         *[]struct {
 		At    time.Time                            `json:"at"`
 		State PublicationBuildListItemHistoryState `json:"state"`
 	} `json:"history,omitempty"`
-	ProjectId     Id                                  `json:"projectId"`
-	PublicationId Id                                  `json:"publicationId"`
-	RetryOf       nullable.Nullable[Id]               `json:"retryOf"`
-	SiteId        Id                                  `json:"siteId"`
-	State         PublicationBuildListItemState       `json:"state"`
-	UpdatedAt     time.Time                           `json:"updatedAt"`
-	Warnings      *[]PublicationBuildListItemWarnings `json:"warnings,omitempty"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id                    `json:"publicationId"`
+	RetryOf       nullable.Nullable[Id] `json:"retryOf"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId    Id                                  `json:"siteId"`
+	State     PublicationBuildListItemState       `json:"state"`
+	UpdatedAt time.Time                           `json:"updatedAt"`
+	Warnings  *[]PublicationBuildListItemWarnings `json:"warnings,omitempty"`
 }
 
 // PublicationBuildListItemError defines model for PublicationBuildListItem.Error.
@@ -15321,9 +16481,17 @@ type PublicationHealth struct {
 	EvaluatedOn     BusinessDate             `json:"evaluatedOn"`
 	Issues          []PublicationHealthIssue `json:"issues"`
 	IssuesTruncated bool                     `json:"issuesTruncated"`
-	PublicationId   Id                       `json:"publicationId"`
-	SiteId          Id                       `json:"siteId"`
-	Status          PublicationHealthStatus  `json:"status"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id                      `json:"siteId"`
+	Status PublicationHealthStatus `json:"status"`
 
 	// Summary Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken.
 	Summary HealthIssueSummary `json:"summary"`
@@ -15334,32 +16502,47 @@ type PublicationHealthStatus string
 
 // PublicationHealthIssue Snapshot-internal closure problem. pointer locates the frozen manifest or payload entry; targetId is the pinned ID already stored in the snapshot.
 type PublicationHealthIssue struct {
-	BlockExcerpt  nullable.Nullable[string]      `json:"blockExcerpt,omitempty"`
-	Pointer       string                         `json:"pointer"`
-	Reason        PublicationHealthReason        `json:"reason"`
+	BlockExcerpt nullable.Nullable[string] `json:"blockExcerpt,omitempty"`
+	Pointer      string                    `json:"pointer"`
+
+	// Reason Diagnostic reason code explaining why a frozen Publication reference is degraded or unresolved.
+	Reason PublicationHealthReason `json:"reason"`
+
+	// ReferenceType Category of frozen cross-entity binding checked by Publication health diagnostics.
 	ReferenceType PublicationHealthReferenceType `json:"referenceType"`
 	SourceTitle   nullable.Nullable[string]      `json:"sourceTitle,omitempty"`
 	TargetId      string                         `json:"targetId"`
 	TargetTitle   nullable.Nullable[string]      `json:"targetTitle,omitempty"`
 }
 
-// PublicationHealthReason defines model for PublicationHealthReason.
+// PublicationHealthReason Diagnostic reason code explaining why a frozen Publication reference is degraded or unresolved.
 type PublicationHealthReason string
 
-// PublicationHealthReferenceType defines model for PublicationHealthReferenceType.
+// PublicationHealthReferenceType Category of frozen cross-entity binding checked by Publication health diagnostics.
 type PublicationHealthReferenceType string
 
 // PublicationHistory defines model for PublicationHistory.
 type PublicationHistory struct {
-	CurrentBuildId       nullable.Nullable[NullableId] `json:"currentBuildId"`
-	CurrentBuildNo       nullable.Nullable[int]        `json:"currentBuildNo,omitempty"`
+	// CurrentBuildId Optional entity identifier (`Id`) or `null` when unset.
+	CurrentBuildId nullable.Nullable[NullableId] `json:"currentBuildId"`
+	CurrentBuildNo nullable.Nullable[int]        `json:"currentBuildNo,omitempty"`
+
+	// CurrentPublicationId Optional entity identifier (`Id`) or `null` when unset.
 	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
 	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
 	Items                []PublicationHistoryEntry     `json:"items"`
 	NextCursor           nullable.Nullable[string]     `json:"nextCursor"`
-	ProjectId            Id                            `json:"projectId"`
-	SiteId               Id                            `json:"siteId"`
-	Total                *int                          `json:"total,omitempty"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id   `json:"siteId"`
+	Total  *int `json:"total,omitempty"`
 }
 
 // PublicationHistoryEntry defines model for PublicationHistoryEntry.
@@ -15382,11 +16565,15 @@ type PublicationHistoryEntryDisabledReason string
 
 // PublicationInUseProblem defines model for PublicationInUseProblem.
 type PublicationInUseProblem struct {
-	Code    PublicationInUseProblemCode   `json:"code"`
-	Status  PublicationInUseProblemStatus `json:"status"`
-	Title   PublicationInUseProblemTitle  `json:"title"`
-	TraceId Id                            `json:"traceId"`
-	Type    PublicationInUseProblemType   `json:"type"`
+	Code   PublicationInUseProblemCode   `json:"code"`
+	Status PublicationInUseProblemStatus `json:"status"`
+	Title  PublicationInUseProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                          `json:"traceId"`
+	Type    PublicationInUseProblemType `json:"type"`
 }
 
 // PublicationInUseProblemCode defines model for PublicationInUseProblem.Code.
@@ -15415,9 +16602,15 @@ type PublicationReferenceDiagnostic struct {
 
 	// BlockExcerpt Plain-text excerpt of the source block when target is readable; null when reason is target_unavailable.
 	BlockExcerpt nullable.Nullable[string] `json:"blockExcerpt,omitempty"`
-	BlockId      Id                        `json:"blockId"`
+
+	// BlockId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BlockId Id `json:"blockId"`
 
 	// OccurrenceId Present for an inline link; blockId identifies its source text block.
+	//
+	// Examples: prj_01J9EXAMPLE
 	OccurrenceId *Id `json:"occurrenceId,omitempty"`
 
 	// Pointer RFC 6901 pointer to the KDoc node or first mark of an occurrence in the exact source revision.
@@ -15426,14 +16619,22 @@ type PublicationReferenceDiagnostic struct {
 
 	// ReferenceKind Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
 	ReferenceKind *PublicationReferenceDiagnosticReferenceKind `json:"referenceKind,omitempty"`
-	Revision      RevisionNumber                               `json:"revision"`
-	SourceId      Id                                           `json:"sourceId"`
-	SourceKind    PublicationReferenceDiagnosticSourceKind     `json:"sourceKind"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SourceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SourceId   Id                                       `json:"sourceId"`
+	SourceKind PublicationReferenceDiagnosticSourceKind `json:"sourceKind"`
 
 	// SourceTitle Source document, FAQ question, or snippet display name.
 	SourceTitle nullable.Nullable[string] `json:"sourceTitle,omitempty"`
 
 	// TargetDocumentId Present only when the caller can read the target Document.
+	//
+	// Examples: prj_01J9EXAMPLE
 	TargetDocumentId *Id `json:"targetDocumentId,omitempty"`
 
 	// TargetLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -15460,8 +16661,12 @@ type PublicationReferenceProblem struct {
 	ReferenceDiagnostics []PublicationReferenceDiagnostic  `json:"referenceDiagnostics"`
 	Status               PublicationReferenceProblemStatus `json:"status"`
 	Title                PublicationReferenceProblemTitle  `json:"title"`
-	TraceId              Id                                `json:"traceId"`
-	Type                 PublicationReferenceProblemType   `json:"type"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    PublicationReferenceProblemType `json:"type"`
 }
 
 // PublicationReferenceProblemCode defines model for PublicationReferenceProblem.Code.
@@ -15478,6 +16683,9 @@ type PublicationReferenceProblemType string
 
 // PublicationResourceContent One manifest-pinned resource of the activation head artifact, served anonymously with its verified digest; readers decode content and re-check sha256 before use.
 type PublicationResourceContent struct {
+	// BuildId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	BuildId  Id  `json:"buildId"`
 	ByteSize int `json:"byteSize"`
 
@@ -15485,40 +16693,91 @@ type PublicationResourceContent struct {
 	Content Base64Content `json:"content"`
 
 	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
-	MediaType     MediaType `json:"mediaType"`
-	Path          string    `json:"path"`
-	PublicationId Id        `json:"publicationId"`
+	MediaType MediaType `json:"mediaType"`
+	Path      string    `json:"path"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
 
 	// Sha256 Lowercase hex SHA-256 of the exact stored bytes
 	Sha256 Sha256 `json:"sha256"`
-	SiteId Id     `json:"siteId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // PublicationRollback defines model for PublicationRollback.
 type PublicationRollback struct {
-	BuildId               Id                            `json:"buildId"`
-	PolicyChanged         bool                          `json:"policyChanged"`
-	PolicyConfirmed       bool                          `json:"policyConfirmed"`
-	PreviousBuildId       nullable.Nullable[NullableId] `json:"previousBuildId"`
+	// BuildId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BuildId         Id   `json:"buildId"`
+	PolicyChanged   bool `json:"policyChanged"`
+	PolicyConfirmed bool `json:"policyConfirmed"`
+
+	// PreviousBuildId Optional entity identifier (`Id`) or `null` when unset.
+	PreviousBuildId nullable.Nullable[NullableId] `json:"previousBuildId"`
+
+	// PreviousPublicationId Optional entity identifier (`Id`) or `null` when unset.
 	PreviousPublicationId nullable.Nullable[NullableId] `json:"previousPublicationId"`
-	ProjectId             Id                            `json:"projectId"`
-	PublicationId         Id                            `json:"publicationId"`
-	Reason                string                        `json:"reason"`
-	RollbackId            Id                            `json:"rollbackId"`
-	RolledBackAt          time.Time                     `json:"rolledBackAt"`
-	RolledBackByUserId    Id                            `json:"rolledBackByUserId"`
-	SiteId                Id                            `json:"siteId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id     `json:"publicationId"`
+	Reason        string `json:"reason"`
+
+	// RollbackId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	RollbackId   Id        `json:"rollbackId"`
+	RolledBackAt time.Time `json:"rolledBackAt"`
+
+	// RolledBackByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	RolledBackByUserId Id `json:"rolledBackByUserId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // PublicationSnapshot defines model for PublicationSnapshot.
 type PublicationSnapshot struct {
-	CreatedAt       time.Time                  `json:"createdAt"`
-	CreatedByUserId Id                         `json:"createdByUserId"`
-	ProjectId       Id                         `json:"projectId"`
-	PublicationId   Id                         `json:"publicationId"`
-	SiteId          Id                         `json:"siteId"`
-	SnapshotNo      *int                       `json:"snapshotNo,omitempty"`
-	Summary         PublicationSnapshotSummary `json:"summary"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CreatedByUserId Id `json:"createdByUserId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId     Id                         `json:"siteId"`
+	SnapshotNo *int                       `json:"snapshotNo,omitempty"`
+	Summary    PublicationSnapshotSummary `json:"summary"`
 }
 
 // PublicationSnapshotApiSummary defines model for PublicationSnapshotApiSummary.
@@ -15534,21 +16793,37 @@ type PublicationSnapshotApiSummary struct {
 
 // PublicationSnapshotDetail defines model for PublicationSnapshotDetail.
 type PublicationSnapshotDetail struct {
-	CreatedAt            time.Time     `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	CreatedByUserId      Id            `json:"createdByUserId"`
 	DiagnosticsTruncated *bool         `json:"diagnosticsTruncated,omitempty"`
 	EffectiveTheme       ThemeTokenSet `json:"effectiveTheme"`
 
 	// Manifest Publication Manifest V1, V2, or V3 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V3 and carry top-level excerpts without productVersion.
-	Manifest      map[string]interface{} `json:"manifest"`
-	ProjectId     Id                     `json:"projectId"`
-	PublicationId Id                     `json:"publicationId"`
+	Manifest map[string]interface{} `json:"manifest"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
 
 	// ReferenceDiagnostics Build-time document link and excerpt resolution findings for this exact snapshot, with masked target visibility. Publisher-only read model; never part of the reader artifact.
 	ReferenceDiagnostics *[]PublicationReferenceDiagnostic `json:"referenceDiagnostics,omitempty"`
-	SiteId               Id                                `json:"siteId"`
-	SnapshotNo           *int                              `json:"snapshotNo,omitempty"`
-	Summary              PublicationSnapshotSummary        `json:"summary"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId     Id                         `json:"siteId"`
+	SnapshotNo *int                       `json:"snapshotNo,omitempty"`
+	Summary    PublicationSnapshotSummary `json:"summary"`
 }
 
 // PublicationSnapshotFaqSummary defines model for PublicationSnapshotFaqSummary.
@@ -15636,11 +16911,15 @@ type ReaderFeedbackTally struct {
 
 // RedirectNotAllowedProblem defines model for RedirectNotAllowedProblem.
 type RedirectNotAllowedProblem struct {
-	Code    RedirectNotAllowedProblemCode   `json:"code"`
-	Status  RedirectNotAllowedProblemStatus `json:"status"`
-	Title   RedirectNotAllowedProblemTitle  `json:"title"`
-	TraceId Id                              `json:"traceId"`
-	Type    RedirectNotAllowedProblemType   `json:"type"`
+	Code   RedirectNotAllowedProblemCode   `json:"code"`
+	Status RedirectNotAllowedProblemStatus `json:"status"`
+	Title  RedirectNotAllowedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    RedirectNotAllowedProblemType `json:"type"`
 }
 
 // RedirectNotAllowedProblemCode defines model for RedirectNotAllowedProblem.Code.
@@ -15685,8 +16964,10 @@ type ReplaceAsset struct {
 // ReplaceDocumentGovernance Full replacement of owner and dates, with optional slug change. Omitted required or extra fields are rejected. The same values are a no-op: no metadata_version rotation, no Core change event and the same ETag. ownerUserId must be a member of this Project and its Organization. The two dates are independent; no ordering or automatic cycle is imposed.
 type ReplaceDocumentGovernance struct {
 	ExpirationDate nullable.Nullable[NullableBusinessDate] `json:"expirationDate"`
-	OwnerUserId    nullable.Nullable[NullableId]           `json:"ownerUserId"`
-	ReviewDate     nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerUserId nullable.Nullable[NullableId]           `json:"ownerUserId"`
+	ReviewDate  nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
 
 	// Slug Omit to preserve the current slug. An unavailable value is rejected.
 	Slug *ContentSlug `json:"slug,omitempty"`
@@ -15772,21 +17053,31 @@ type ResetOrganizationMemberPasswordResult struct {
 
 // ResolvedNavigationNode defines model for ResolvedNavigationNode.
 type ResolvedNavigationNode struct {
-	Children         nullable.Nullable[[]ResolvedNavigationNode] `json:"children"`
-	DocumentId       nullable.Nullable[NullableId]               `json:"documentId"`
-	Fallback         bool                                        `json:"fallback"`
-	GeneratedCount   int                                         `json:"generatedCount"`
-	Kind             ResolvedNavigationNodeKind                  `json:"kind"`
-	Label            string                                      `json:"label"`
-	Labels           *map[string]string                          `json:"labels,omitempty"`
-	NodeId           Id                                          `json:"nodeId"`
-	Publishable      bool                                        `json:"publishable"`
-	PublishableCount int                                         `json:"publishableCount"`
-	RootNodeId       nullable.Nullable[NullableId]               `json:"rootNodeId"`
-	Route            NavigationRoute                             `json:"route"`
-	SpaceId          nullable.Nullable[NullableId]               `json:"spaceId"`
-	State            ResolvedNavigationNodeState                 `json:"state"`
-	UnusableReason   nullable.Nullable[NavigationUnusableReason] `json:"unusableReason"`
+	Children nullable.Nullable[[]ResolvedNavigationNode] `json:"children"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
+	DocumentId     nullable.Nullable[NullableId] `json:"documentId"`
+	Fallback       bool                          `json:"fallback"`
+	GeneratedCount int                           `json:"generatedCount"`
+	Kind           ResolvedNavigationNodeKind    `json:"kind"`
+	Label          string                        `json:"label"`
+	Labels         *map[string]string            `json:"labels,omitempty"`
+
+	// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	NodeId           Id   `json:"nodeId"`
+	Publishable      bool `json:"publishable"`
+	PublishableCount int  `json:"publishableCount"`
+
+	// RootNodeId Optional entity identifier (`Id`) or `null` when unset.
+	RootNodeId nullable.Nullable[NullableId] `json:"rootNodeId"`
+	Route      NavigationRoute               `json:"route"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId        nullable.Nullable[NullableId]               `json:"spaceId"`
+	State          ResolvedNavigationNodeState                 `json:"state"`
+	UnusableReason nullable.Nullable[NavigationUnusableReason] `json:"unusableReason"`
 }
 
 // ResolvedNavigationNodeKind defines model for ResolvedNavigationNode.Kind.
@@ -15797,11 +17088,15 @@ type ResolvedNavigationNodeState string
 
 // ResourcePreconditionProblem defines model for ResourcePreconditionProblem.
 type ResourcePreconditionProblem struct {
-	Code    ResourcePreconditionProblemCode   `json:"code"`
-	Status  ResourcePreconditionProblemStatus `json:"status"`
-	Title   ResourcePreconditionProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    ResourcePreconditionProblemType   `json:"type"`
+	Code   ResourcePreconditionProblemCode   `json:"code"`
+	Status ResourcePreconditionProblemStatus `json:"status"`
+	Title  ResourcePreconditionProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    ResourcePreconditionProblemType `json:"type"`
 }
 
 // ResourcePreconditionProblemCode defines model for ResourcePreconditionProblem.Code.
@@ -15818,6 +17113,7 @@ type ResourcePreconditionProblemType string
 
 // RestoreDocumentRequest defines model for RestoreDocumentRequest.
 type RestoreDocumentRequest struct {
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
 }
 
@@ -15830,14 +17126,24 @@ type Revision struct {
 	Audience Audience `json:"audience"`
 
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
-	Body       EditorialKDoc `json:"body"`
-	DocumentId Id            `json:"documentId"`
+	Body EditorialKDoc `json:"body"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale                   Locale         `json:"locale"`
-	Revision                 RevisionNumber `json:"revision"`
-	SourceWorkingCopyVersion VersionToken   `json:"sourceWorkingCopyVersion"`
-	Title                    Name           `json:"title"`
+	Locale Locale `json:"locale"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SourceWorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	SourceWorkingCopyVersion VersionToken `json:"sourceWorkingCopyVersion"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
 // RevisionList defines model for RevisionList.
@@ -15853,17 +17159,27 @@ type RevisionListItem struct {
 	Audience Audience `json:"audience"`
 
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
-	Body       *EditorialKDoc `json:"body,omitempty"`
-	DocumentId Id             `json:"documentId"`
+	Body *EditorialKDoc `json:"body,omitempty"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale                   Locale         `json:"locale"`
-	Revision                 RevisionNumber `json:"revision"`
-	SourceWorkingCopyVersion VersionToken   `json:"sourceWorkingCopyVersion"`
-	Title                    Name           `json:"title"`
+	Locale Locale `json:"locale"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SourceWorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
+	SourceWorkingCopyVersion VersionToken `json:"sourceWorkingCopyVersion"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
-// RevisionNumber defines model for RevisionNumber.
+// RevisionNumber 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
 type RevisionNumber = int
 
 // RevisionProblem defines model for RevisionProblem.
@@ -15886,11 +17202,19 @@ type RollbackComparison struct {
 	CurrentBuild    PublicationBuild          `json:"currentBuild"`
 	CurrentPolicy   RollbackPolicy            `json:"currentPolicy"`
 	PolicyChanged   bool                      `json:"policyChanged"`
-	ProjectId       Id                        `json:"projectId"`
-	SiteId          Id                        `json:"siteId"`
-	Target          PublicationSnapshotDetail `json:"target"`
-	TargetBuild     PublicationBuild          `json:"targetBuild"`
-	TargetPolicy    RollbackPolicy            `json:"targetPolicy"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId       Id                        `json:"siteId"`
+	Target       PublicationSnapshotDetail `json:"target"`
+	TargetBuild  PublicationBuild          `json:"targetBuild"`
+	TargetPolicy RollbackPolicy            `json:"targetPolicy"`
 }
 
 // RollbackPolicy defines model for RollbackPolicy.
@@ -15909,21 +17233,37 @@ type RollbackPolicyAudiences string
 
 // RuntimeEntrypointResolution defines model for RuntimeEntrypointResolution.
 type RuntimeEntrypointResolution struct {
-	AccessMode          RuntimeEntrypointResolutionAccessMode       `json:"accessMode"`
-	ActiveBuildId       nullable.Nullable[NullableId]               `json:"activeBuildId"`
-	ActivePublicationId nullable.Nullable[NullableId]               `json:"activePublicationId"`
-	CanonicalBaseUrl    string                                      `json:"canonicalBaseUrl"`
-	Distribution        *RuntimeSiteDistribution                    `json:"distribution,omitempty"`
-	EntrypointId        Id                                          `json:"entrypointId"`
-	Matched             RuntimeEntrypointResolutionMatched          `json:"matched"`
-	MountPrefix         string                                      `json:"mountPrefix"`
-	OrganizationId      Id                                          `json:"organizationId"`
-	ReaderQaEnabled     *bool                                       `json:"readerQaEnabled,omitempty"`
-	Redirect            nullable.Nullable[RuntimeRedirectDirective] `json:"redirect,omitempty"`
+	AccessMode RuntimeEntrypointResolutionAccessMode `json:"accessMode"`
+
+	// ActiveBuildId Optional entity identifier (`Id`) or `null` when unset.
+	ActiveBuildId nullable.Nullable[NullableId] `json:"activeBuildId"`
+
+	// ActivePublicationId Optional entity identifier (`Id`) or `null` when unset.
+	ActivePublicationId nullable.Nullable[NullableId] `json:"activePublicationId"`
+	CanonicalBaseUrl    string                        `json:"canonicalBaseUrl"`
+	Distribution        *RuntimeSiteDistribution      `json:"distribution,omitempty"`
+
+	// EntrypointId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	EntrypointId Id                                 `json:"entrypointId"`
+	Matched      RuntimeEntrypointResolutionMatched `json:"matched"`
+	MountPrefix  string                             `json:"mountPrefix"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId  Id                                          `json:"organizationId"`
+	ReaderQaEnabled *bool                                       `json:"readerQaEnabled,omitempty"`
+	Redirect        nullable.Nullable[RuntimeRedirectDirective] `json:"redirect,omitempty"`
 
 	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 	ServingState ServingState `json:"servingState"`
-	SiteId       Id           `json:"siteId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // RuntimeEntrypointResolutionAccessMode defines model for RuntimeEntrypointResolution.AccessMode.
@@ -15934,7 +17274,9 @@ type RuntimeEntrypointResolutionMatched bool
 
 // RuntimeRedirectDirective defines model for RuntimeRedirectDirective.
 type RuntimeRedirectDirective struct {
-	Location   string                 `json:"location"`
+	Location string `json:"location"`
+
+	// StatusCode HTTP redirect status code (`301`, `302`, `307`, or `308`) emitted for a matched Site path redirect rule.
 	StatusCode SiteRedirectStatusCode `json:"statusCode"`
 }
 
@@ -15968,7 +17310,9 @@ type SaveWorkingCopy struct {
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
-	Title                    Name                                      `json:"title"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
 // SearchMode Search execution mode reported by Project and Site search results (P9-T008).
@@ -15976,11 +17320,15 @@ type SearchMode string
 
 // SearchUnavailableProblem defines model for SearchUnavailableProblem.
 type SearchUnavailableProblem struct {
-	Code    SearchUnavailableProblemCode   `json:"code"`
-	Status  SearchUnavailableProblemStatus `json:"status"`
-	Title   SearchUnavailableProblemTitle  `json:"title"`
-	TraceId Id                             `json:"traceId"`
-	Type    SearchUnavailableProblemType   `json:"type"`
+	Code   SearchUnavailableProblemCode   `json:"code"`
+	Status SearchUnavailableProblemStatus `json:"status"`
+	Title  SearchUnavailableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                           `json:"traceId"`
+	Type    SearchUnavailableProblemType `json:"type"`
 }
 
 // SearchUnavailableProblemCode defines model for SearchUnavailableProblem.Code.
@@ -15997,6 +17345,9 @@ type SearchUnavailableProblemType string
 
 // SelectLoginOrganizationRequest defines model for SelectLoginOrganizationRequest.
 type SelectLoginOrganizationRequest struct {
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	OrganizationId Id     `json:"organizationId"`
 	SelectionToken string `json:"selectionToken"`
 }
@@ -16006,6 +17357,9 @@ type ServingState string
 
 // SetSiteDefaultRuntime defines model for SetSiteDefaultRuntime.
 type SetSiteDefaultRuntime struct {
+	// RuntimeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	RuntimeId Id `json:"runtimeId"`
 }
 
@@ -16043,51 +17397,87 @@ type SingleDocumentImportPreviewMode string
 // Site defines model for Site.
 type Site struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization        AuthorizationContext          `json:"authorization"`
+	Authorization AuthorizationContext `json:"authorization"`
+
+	// CurrentPublicationId Optional entity identifier (`Id`) or `null` when unset.
 	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
 	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
 
 	// DefaultEntrypoint Read-only derived platform address (the Site's single managed_default row); null when the Site has no usable managed runtime. Never an input field.
 	DefaultEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"defaultEntrypoint,omitempty"`
 	Draft             SiteDraft                                `json:"draft"`
-	Lifecycle         Lifecycle                                `json:"lifecycle"`
-	OwnerDisplayName  nullable.Nullable[string]                `json:"ownerDisplayName,omitempty"`
+
+	// Lifecycle Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
+	Lifecycle        Lifecycle                 `json:"lifecycle"`
+	OwnerDisplayName nullable.Nullable[string] `json:"ownerDisplayName,omitempty"`
+
+	// OwnerUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	OwnerUserId       Id                                       `json:"ownerUserId"`
 	PrimaryEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"primaryEntrypoint,omitempty"`
-	ProjectId         Id                                       `json:"projectId"`
-	ServingReady      *bool                                    `json:"servingReady,omitempty"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId    Id    `json:"projectId"`
+	ServingReady *bool `json:"servingReady,omitempty"`
 
 	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 	ServingState ServingState `json:"servingState"`
-	SiteId       Id           `json:"siteId"`
-	Slug         *SiteSlug    `json:"slug,omitempty"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id        `json:"siteId"`
+	Slug   *SiteSlug `json:"slug,omitempty"`
 }
 
 // SiteAiSettings defines model for SiteAiSettings.
 type SiteAiSettings struct {
-	HybridSearchEnabled   bool                         `json:"hybridSearchEnabled"`
-	MaxRateLimitRpm       int                          `json:"maxRateLimitRpm"`
-	OrganizationAiEnabled bool                         `json:"organizationAiEnabled"`
-	ProjectId             Id                           `json:"projectId"`
-	RateLimitRpm          int                          `json:"rateLimitRpm"`
-	ReaderQaEnabled       bool                         `json:"readerQaEnabled"`
-	SiteId                Id                           `json:"siteId"`
-	UpdatedAt             nullable.Nullable[time.Time] `json:"updatedAt"`
+	HybridSearchEnabled   bool `json:"hybridSearchEnabled"`
+	MaxRateLimitRpm       int  `json:"maxRateLimitRpm"`
+	OrganizationAiEnabled bool `json:"organizationAiEnabled"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId       Id   `json:"projectId"`
+	RateLimitRpm    int  `json:"rateLimitRpm"`
+	ReaderQaEnabled bool `json:"readerQaEnabled"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId    Id                           `json:"siteId"`
+	UpdatedAt nullable.Nullable[time.Time] `json:"updatedAt"`
 }
 
 // SiteAppearance defines model for SiteAppearance.
 type SiteAppearance struct {
-	Announcement    nullable.Nullable[SiteAppearanceAnnouncement] `json:"announcement,omitempty"`
-	BrandSubtitle   nullable.Nullable[string]                     `json:"brandSubtitle,omitempty"`
-	ColorMode       SiteColorMode                                 `json:"colorMode"`
-	ContentWidth    SiteContentWidth                              `json:"contentWidth"`
-	DarkLogoAssetId nullable.Nullable[NullableId]                 `json:"darkLogoAssetId,omitempty"`
-	FaviconAssetId  nullable.Nullable[NullableId]                 `json:"faviconAssetId,omitempty"`
-	Footer          nullable.Nullable[SiteAppearanceFooter]       `json:"footer,omitempty"`
-	HeaderLinks     *[]SiteAppearanceLink                         `json:"headerLinks,omitempty"`
-	Hero            nullable.Nullable[SiteAppearanceHero]         `json:"hero,omitempty"`
-	HomeMode        SiteHomeMode                                  `json:"homeMode"`
-	LogoAssetId     nullable.Nullable[NullableId]                 `json:"logoAssetId,omitempty"`
+	Announcement  nullable.Nullable[SiteAppearanceAnnouncement] `json:"announcement,omitempty"`
+	BrandSubtitle nullable.Nullable[string]                     `json:"brandSubtitle,omitempty"`
+
+	// ColorMode Default reader color scheme preference (`light`, `dark`, or `system`).
+	ColorMode SiteColorMode `json:"colorMode"`
+
+	// ContentWidth Reader article column width preset (`standard` or `wide`).
+	ContentWidth SiteContentWidth `json:"contentWidth"`
+
+	// DarkLogoAssetId Optional entity identifier (`Id`) or `null` when unset.
+	DarkLogoAssetId nullable.Nullable[NullableId] `json:"darkLogoAssetId,omitempty"`
+
+	// FaviconAssetId Optional entity identifier (`Id`) or `null` when unset.
+	FaviconAssetId nullable.Nullable[NullableId]           `json:"faviconAssetId,omitempty"`
+	Footer         nullable.Nullable[SiteAppearanceFooter] `json:"footer,omitempty"`
+	HeaderLinks    *[]SiteAppearanceLink                   `json:"headerLinks,omitempty"`
+	Hero           nullable.Nullable[SiteAppearanceHero]   `json:"hero,omitempty"`
+
+	// HomeMode Reader site landing route mode (`portal` home page or `first-doc` redirect).
+	HomeMode SiteHomeMode `json:"homeMode"`
+
+	// LogoAssetId Optional entity identifier (`Id`) or `null` when unset.
+	LogoAssetId nullable.Nullable[NullableId] `json:"logoAssetId,omitempty"`
 }
 
 // SiteAppearanceAnnouncement defines model for SiteAppearanceAnnouncement.
@@ -16128,30 +17518,53 @@ type SiteAppearanceLink struct {
 type SiteAudienceConfirmation struct {
 	ConfirmedAt            time.Time                 `json:"confirmedAt"`
 	ConfirmedByDisplayName nullable.Nullable[string] `json:"confirmedByDisplayName,omitempty"`
-	ConfirmedByUserId      Id                        `json:"confirmedByUserId"`
-	Covered                []SiteAudienceCoverage    `json:"covered"`
+
+	// ConfirmedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ConfirmedByUserId Id                     `json:"confirmedByUserId"`
+	Covered           []SiteAudienceCoverage `json:"covered"`
 }
 
 // SiteAudienceConfirmationRecord defines model for SiteAudienceConfirmationRecord.
 type SiteAudienceConfirmationRecord struct {
 	ConfirmedAt            time.Time                 `json:"confirmedAt"`
 	ConfirmedByDisplayName nullable.Nullable[string] `json:"confirmedByDisplayName,omitempty"`
-	ConfirmedByUserId      Id                        `json:"confirmedByUserId"`
-	Covered                []SiteAudienceCoverage    `json:"covered"`
-	SiteId                 Id                        `json:"siteId"`
+
+	// ConfirmedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ConfirmedByUserId Id                     `json:"confirmedByUserId"`
+	Covered           []SiteAudienceCoverage `json:"covered"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // SiteAudienceCoverage defines model for SiteAudienceCoverage.
 type SiteAudienceCoverage struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience   Audience `json:"audience"`
-	DocumentId *Id      `json:"documentId,omitempty"`
-	FaqId      *Id      `json:"faqId,omitempty"`
-	union      json.RawMessage
+	Audience Audience `json:"audience"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId *Id `json:"documentId,omitempty"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId *Id `json:"faqId,omitempty"`
+	union json.RawMessage
 }
 
 // SiteAudienceCoverage0 defines model for SiteAudienceCoverage.0.
 type SiteAudienceCoverage0 struct {
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId Id          `json:"documentId"`
 	FaqId      interface{} `json:"faqId,omitempty"`
 }
@@ -16159,21 +17572,36 @@ type SiteAudienceCoverage0 struct {
 // SiteAudienceCoverage1 defines model for SiteAudienceCoverage.1.
 type SiteAudienceCoverage1 struct {
 	DocumentId interface{} `json:"documentId,omitempty"`
-	FaqId      Id          `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 }
 
 // SiteAudienceExposure defines model for SiteAudienceExposure.
 type SiteAudienceExposure struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience   Audience `json:"audience"`
-	DocumentId *Id      `json:"documentId,omitempty"`
-	FaqId      *Id      `json:"faqId,omitempty"`
-	Title      string   `json:"title"`
-	union      json.RawMessage
+	Audience Audience `json:"audience"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId *Id `json:"documentId,omitempty"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId *Id    `json:"faqId,omitempty"`
+	Title string `json:"title"`
+	union json.RawMessage
 }
 
 // SiteAudienceExposure0 defines model for SiteAudienceExposure.0.
 type SiteAudienceExposure0 struct {
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId Id          `json:"documentId"`
 	FaqId      interface{} `json:"faqId,omitempty"`
 }
@@ -16181,7 +17609,11 @@ type SiteAudienceExposure0 struct {
 // SiteAudienceExposure1 defines model for SiteAudienceExposure.1.
 type SiteAudienceExposure1 struct {
 	DocumentId interface{} `json:"documentId,omitempty"`
-	FaqId      Id          `json:"faqId"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
 }
 
 // SiteAudienceRisk Classification exposure report for the frozen rule that Audience is a label, never an ACL or authentication. flagged lists the exact (documentId, audience) pairs an anonymous public site would publish right now; it is empty unless the draft access mode is public. stale reports that a stored confirmation no longer covers every flagged pair; the snapshot gate enforces this under the Site lock regardless of this advisory read.
@@ -16189,59 +17621,105 @@ type SiteAudienceRisk struct {
 	AccessMode   SiteAudienceRiskAccessMode                  `json:"accessMode"`
 	Confirmation nullable.Nullable[SiteAudienceConfirmation] `json:"confirmation"`
 	Flagged      []SiteAudienceExposure                      `json:"flagged"`
-	ProjectId    Id                                          `json:"projectId"`
-	SiteId       Id                                          `json:"siteId"`
-	Stale        bool                                        `json:"stale"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id   `json:"siteId"`
+	Stale  bool `json:"stale"`
 }
 
 // SiteAudienceRiskAccessMode defines model for SiteAudienceRisk.AccessMode.
 type SiteAudienceRiskAccessMode string
 
-// SiteColorMode defines model for SiteColorMode.
+// SiteColorMode Default reader color scheme preference (`light`, `dark`, or `system`).
 type SiteColorMode string
 
-// SiteContentWidth defines model for SiteContentWidth.
+// SiteContentWidth Reader article column width preset (`standard` or `wide`).
 type SiteContentWidth string
 
 // SiteDeactivation defines model for SiteDeactivation.
 type SiteDeactivation struct {
+	// BuildId Optional entity identifier (`Id`) or `null` when unset.
 	BuildId                  nullable.Nullable[NullableId] `json:"buildId"`
 	DeactivatedAt            time.Time                     `json:"deactivatedAt"`
 	DeactivatedByDisplayName nullable.Nullable[string]     `json:"deactivatedByDisplayName,omitempty"`
-	DeactivatedByUserId      Id                            `json:"deactivatedByUserId"`
-	DeactivationId           Id                            `json:"deactivationId"`
-	ProjectId                Id                            `json:"projectId"`
-	PublicationId            nullable.Nullable[NullableId] `json:"publicationId"`
-	Reason                   string                        `json:"reason"`
-	SiteId                   Id                            `json:"siteId"`
+
+	// DeactivatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DeactivatedByUserId Id `json:"deactivatedByUserId"`
+
+	// DeactivationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DeactivationId Id `json:"deactivationId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Optional entity identifier (`Id`) or `null` when unset.
+	PublicationId nullable.Nullable[NullableId] `json:"publicationId"`
+	Reason        string                        `json:"reason"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // SiteDeletionBinding defines model for SiteDeletionBinding.
 type SiteDeletionBinding struct {
-	BindingKind SiteDeletionBindingKind       `json:"bindingKind"`
-	CanUnbind   bool                          `json:"canUnbind"`
-	DocumentId  nullable.Nullable[NullableId] `json:"documentId,omitempty"`
-	NodeId      nullable.Nullable[NullableId] `json:"nodeId,omitempty"`
-	Route       nullable.Nullable[string]     `json:"route,omitempty"`
-	SiteId      Id                            `json:"siteId"`
-	SiteName    Name                          `json:"siteName"`
+	// BindingKind Kind of active Site reference blocking deletion unless force-unbound.
+	BindingKind SiteDeletionBindingKind `json:"bindingKind"`
+	CanUnbind   bool                    `json:"canUnbind"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
+	DocumentId nullable.Nullable[NullableId] `json:"documentId,omitempty"`
+
+	// NodeId Optional entity identifier (`Id`) or `null` when unset.
+	NodeId nullable.Nullable[NullableId] `json:"nodeId,omitempty"`
+	Route  nullable.Nullable[string]     `json:"route,omitempty"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
+
+	// SiteName Non-empty human-readable display name.
+	SiteName Name `json:"siteName"`
 }
 
-// SiteDeletionBindingKind defines model for SiteDeletionBindingKind.
+// SiteDeletionBindingKind Kind of active Site reference blocking deletion unless force-unbound.
 type SiteDeletionBindingKind string
 
 // SiteDistributionSettings defines model for SiteDistributionSettings.
 type SiteDistributionSettings struct {
-	LlmsFullMaxBytes         int                          `json:"llmsFullMaxBytes"`
-	LlmsFullTxtEnabled       bool                         `json:"llmsFullTxtEnabled"`
-	LlmsTxtEnabled           bool                         `json:"llmsTxtEnabled"`
-	MarkdownEndpointsEnabled bool                         `json:"markdownEndpointsEnabled"`
-	McpEnabled               bool                         `json:"mcpEnabled"`
-	ProjectId                Id                           `json:"projectId"`
-	RobotsDisallowAll        bool                         `json:"robotsDisallowAll"`
-	RobotsExtraRules         string                       `json:"robotsExtraRules"`
-	SiteId                   Id                           `json:"siteId"`
-	UpdatedAt                nullable.Nullable[time.Time] `json:"updatedAt"`
+	LlmsFullMaxBytes         int  `json:"llmsFullMaxBytes"`
+	LlmsFullTxtEnabled       bool `json:"llmsFullTxtEnabled"`
+	LlmsTxtEnabled           bool `json:"llmsTxtEnabled"`
+	MarkdownEndpointsEnabled bool `json:"markdownEndpointsEnabled"`
+	McpEnabled               bool `json:"mcpEnabled"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId         Id     `json:"projectId"`
+	RobotsDisallowAll bool   `json:"robotsDisallowAll"`
+	RobotsExtraRules  string `json:"robotsExtraRules"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId    Id                           `json:"siteId"`
+	UpdatedAt nullable.Nullable[time.Time] `json:"updatedAt"`
 }
 
 // SiteDraft defines model for SiteDraft.
@@ -16268,27 +17746,47 @@ type SiteDraftMissingLocalePolicy string
 
 // SiteEntrypoint defines model for SiteEntrypoint.
 type SiteEntrypoint struct {
-	BasePath          string                              `json:"basePath"`
-	CreatedAt         time.Time                           `json:"createdAt"`
-	EntrypointId      Id                                  `json:"entrypointId"`
-	Host              string                              `json:"host"`
-	IsPrimary         bool                                `json:"isPrimary"`
-	Kind              SiteEntrypointKind                  `json:"kind"`
-	Priority          int                                 `json:"priority"`
-	ProjectId         Id                                  `json:"projectId"`
-	ReleasedAt        nullable.Nullable[time.Time]        `json:"releasedAt"`
-	RevokedAt         nullable.Nullable[time.Time]        `json:"revokedAt"`
-	RuntimeId         nullable.Nullable[NullableId]       `json:"runtimeId"`
-	RuntimeKind       nullable.Nullable[SiteRuntimeKind]  `json:"runtimeKind"`
-	RuntimeName       nullable.Nullable[string]           `json:"runtimeName"`
-	RuntimeState      nullable.Nullable[SiteRuntimeState] `json:"runtimeState"`
-	Scheme            SiteEntrypointScheme                `json:"scheme"`
-	SiteId            Id                                  `json:"siteId"`
-	State             SiteEntrypointState                 `json:"state"`
-	Url               string                              `json:"url"`
-	VerificationToken nullable.Nullable[string]           `json:"verificationToken"`
-	Verified          bool                                `json:"verified"`
-	VerifiedAt        nullable.Nullable[time.Time]        `json:"verifiedAt"`
+	BasePath  string    `json:"basePath"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EntrypointId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	EntrypointId Id     `json:"entrypointId"`
+	Host         string `json:"host"`
+	IsPrimary    bool   `json:"isPrimary"`
+
+	// Kind Classification of a Site entrypoint (`managed_default`, `custom_domain`, or `external`).
+	Kind     SiteEntrypointKind `json:"kind"`
+	Priority int                `json:"priority"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId  Id                           `json:"projectId"`
+	ReleasedAt nullable.Nullable[time.Time] `json:"releasedAt"`
+	RevokedAt  nullable.Nullable[time.Time] `json:"revokedAt"`
+
+	// RuntimeId Optional entity identifier (`Id`) or `null` when unset.
+	RuntimeId    nullable.Nullable[NullableId]       `json:"runtimeId"`
+	RuntimeKind  nullable.Nullable[SiteRuntimeKind]  `json:"runtimeKind"`
+	RuntimeName  nullable.Nullable[string]           `json:"runtimeName"`
+	RuntimeState nullable.Nullable[SiteRuntimeState] `json:"runtimeState"`
+
+	// Scheme Public URL scheme (`http` or `https`) served by a Site entrypoint.
+	Scheme SiteEntrypointScheme `json:"scheme"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
+
+	// State Lifecycle state of a Site entrypoint (`active`, `revoked`, or `released`).
+	State             SiteEntrypointState          `json:"state"`
+	Url               string                       `json:"url"`
+	VerificationToken nullable.Nullable[string]    `json:"verificationToken"`
+	Verified          bool                         `json:"verified"`
+	VerifiedAt        nullable.Nullable[time.Time] `json:"verifiedAt"`
 }
 
 // SiteEntrypointCreateConflictProblem defines model for SiteEntrypointCreateConflictProblem.
@@ -16296,15 +17794,23 @@ type SiteEntrypointCreateConflictProblem struct {
 	union json.RawMessage
 }
 
-// SiteEntrypointKind defines model for SiteEntrypointKind.
+// SiteEntrypointKind Classification of a Site entrypoint (`managed_default`, `custom_domain`, or `external`).
 type SiteEntrypointKind string
 
 // SiteEntrypointList defines model for SiteEntrypointList.
 type SiteEntrypointList struct {
-	Items     []SiteEntrypoint `json:"items"`
-	ProjectId Id               `json:"projectId"`
-	SiteId    Id               `json:"siteId"`
-	SiteSlug  SiteSlug         `json:"siteSlug"`
+	Items []SiteEntrypoint `json:"items"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId   Id       `json:"siteId"`
+	SiteSlug SiteSlug `json:"siteSlug"`
 }
 
 // SiteEntrypointPrimaryConflictProblem defines model for SiteEntrypointPrimaryConflictProblem.
@@ -16327,24 +17833,34 @@ type SiteEntrypointRevokeConflictProblem struct {
 	union json.RawMessage
 }
 
-// SiteEntrypointScheme defines model for SiteEntrypointScheme.
+// SiteEntrypointScheme Public URL scheme (`http` or `https`) served by a Site entrypoint.
 type SiteEntrypointScheme string
 
-// SiteEntrypointState defines model for SiteEntrypointState.
+// SiteEntrypointState Lifecycle state of a Site entrypoint (`active`, `revoked`, or `released`).
 type SiteEntrypointState string
 
 // SiteEntrypointSummary defines model for SiteEntrypointSummary.
 type SiteEntrypointSummary struct {
-	BasePath     string                             `json:"basePath"`
-	EntrypointId Id                                 `json:"entrypointId"`
-	Host         string                             `json:"host"`
-	Kind         SiteEntrypointKind                 `json:"kind"`
-	RuntimeId    nullable.Nullable[NullableId]      `json:"runtimeId"`
-	RuntimeKind  nullable.Nullable[SiteRuntimeKind] `json:"runtimeKind"`
-	RuntimeName  nullable.Nullable[string]          `json:"runtimeName"`
-	Scheme       SiteEntrypointScheme               `json:"scheme"`
-	Url          string                             `json:"url"`
-	Verified     bool                               `json:"verified"`
+	BasePath string `json:"basePath"`
+
+	// EntrypointId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	EntrypointId Id     `json:"entrypointId"`
+	Host         string `json:"host"`
+
+	// Kind Classification of a Site entrypoint (`managed_default`, `custom_domain`, or `external`).
+	Kind SiteEntrypointKind `json:"kind"`
+
+	// RuntimeId Optional entity identifier (`Id`) or `null` when unset.
+	RuntimeId   nullable.Nullable[NullableId]      `json:"runtimeId"`
+	RuntimeKind nullable.Nullable[SiteRuntimeKind] `json:"runtimeKind"`
+	RuntimeName nullable.Nullable[string]          `json:"runtimeName"`
+
+	// Scheme Public URL scheme (`http` or `https`) served by a Site entrypoint.
+	Scheme   SiteEntrypointScheme `json:"scheme"`
+	Url      string               `json:"url"`
+	Verified bool                 `json:"verified"`
 }
 
 // SiteEntrypointVerifyConflictProblem defines model for SiteEntrypointVerifyConflictProblem.
@@ -16352,7 +17868,7 @@ type SiteEntrypointVerifyConflictProblem struct {
 	union json.RawMessage
 }
 
-// SiteHomeMode defines model for SiteHomeMode.
+// SiteHomeMode Reader site landing route mode (`portal` home page or `first-doc` redirect).
 type SiteHomeMode string
 
 // SiteList defines model for SiteList.
@@ -16365,44 +17881,78 @@ type SiteList struct {
 // SiteListItem defines model for SiteListItem.
 type SiteListItem struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization        AuthorizationContext          `json:"authorization"`
+	Authorization AuthorizationContext `json:"authorization"`
+
+	// CurrentPublicationId Optional entity identifier (`Id`) or `null` when unset.
 	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
 	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
 
 	// DefaultEntrypoint Read-only derived platform address (the Site's single managed_default row); null when the Site has no usable managed runtime. Never an input field.
 	DefaultEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"defaultEntrypoint,omitempty"`
 	Draft             *SiteDraft                               `json:"draft,omitempty"`
-	Lifecycle         Lifecycle                                `json:"lifecycle"`
-	OwnerDisplayName  nullable.Nullable[string]                `json:"ownerDisplayName,omitempty"`
+
+	// Lifecycle Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
+	Lifecycle        Lifecycle                 `json:"lifecycle"`
+	OwnerDisplayName nullable.Nullable[string] `json:"ownerDisplayName,omitempty"`
+
+	// OwnerUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	OwnerUserId       Id                                       `json:"ownerUserId"`
 	PrimaryEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"primaryEntrypoint,omitempty"`
-	ProjectId         Id                                       `json:"projectId"`
-	ServingReady      *bool                                    `json:"servingReady,omitempty"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId    Id    `json:"projectId"`
+	ServingReady *bool `json:"servingReady,omitempty"`
 
 	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 	ServingState ServingState `json:"servingState"`
-	SiteId       Id           `json:"siteId"`
-	Slug         *SiteSlug    `json:"slug,omitempty"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id        `json:"siteId"`
+	Slug   *SiteSlug `json:"slug,omitempty"`
 }
 
 // SiteNavigation defines model for SiteNavigation.
 type SiteNavigation struct {
-	Nodes     []SiteNavigationNode `json:"nodes"`
-	ProjectId Id                   `json:"projectId"`
-	SiteId    Id                   `json:"siteId"`
+	Nodes []SiteNavigationNode `json:"nodes"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // SiteNavigationNode defines model for SiteNavigationNode.
 type SiteNavigationNode struct {
-	Children   nullable.Nullable[[]SiteNavigationNode] `json:"children"`
-	DocumentId nullable.Nullable[NullableId]           `json:"documentId"`
-	Kind       SiteNavigationNodeKind                  `json:"kind"`
-	Label      string                                  `json:"label"`
-	Labels     *map[string]string                      `json:"labels,omitempty"`
-	NodeId     Id                                      `json:"nodeId"`
-	RootNodeId nullable.Nullable[NullableId]           `json:"rootNodeId"`
-	Route      NavigationRoute                         `json:"route"`
-	SpaceId    nullable.Nullable[NullableId]           `json:"spaceId"`
+	Children nullable.Nullable[[]SiteNavigationNode] `json:"children"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
+	DocumentId nullable.Nullable[NullableId] `json:"documentId"`
+	Kind       SiteNavigationNodeKind        `json:"kind"`
+	Label      string                        `json:"label"`
+	Labels     *map[string]string            `json:"labels,omitempty"`
+
+	// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	NodeId Id `json:"nodeId"`
+
+	// RootNodeId Optional entity identifier (`Id`) or `null` when unset.
+	RootNodeId nullable.Nullable[NullableId] `json:"rootNodeId"`
+	Route      NavigationRoute               `json:"route"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId nullable.Nullable[NullableId] `json:"spaceId"`
 }
 
 // SiteNavigationNodeKind defines model for SiteNavigationNode.Kind.
@@ -16420,8 +17970,16 @@ type SiteNavigationResolution struct {
 	LostSources         []NavigationLostSource                      `json:"lostSources"`
 	MissingLocalePolicy SiteNavigationResolutionMissingLocalePolicy `json:"missingLocalePolicy"`
 	Nodes               []ResolvedNavigationNode                    `json:"nodes"`
-	ProjectId           Id                                          `json:"projectId"`
-	SiteId              Id                                          `json:"siteId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // SiteNavigationResolutionMissingLocalePolicy defines model for SiteNavigationResolution.MissingLocalePolicy.
@@ -16429,25 +17987,48 @@ type SiteNavigationResolutionMissingLocalePolicy string
 
 // SitePins defines model for SitePins.
 type SitePins struct {
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ProjectId Id   `json:"projectId"`
 	SiteIds   []Id `json:"siteIds"`
 }
 
 // SitePreview Immutable snapshot plus live expiry. Replay preserves identity but recomputes expiry. Any Project editorial content change conservatively expires the preview; Project defaults and new builds do not.
 type SitePreview struct {
-	CreatedAt       time.Time `json:"createdAt"`
-	CreatedByUserId Id        `json:"createdByUserId"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CreatedByUserId Id `json:"createdByUserId"`
 
 	// FaqPayloads Exact write-once FAQ Payload V1 values for entries in this preview manifest, from the same Publication.
-	FaqPayloads   *[]map[string]interface{} `json:"faqPayloads,omitempty"`
-	PreviewId     Id                        `json:"previewId"`
-	ProjectId     Id                        `json:"projectId"`
-	PublicationId Id                        `json:"publicationId"`
-	SiteId        Id                        `json:"siteId"`
-	Snapshot      PublicationSnapshotDetail `json:"snapshot"`
-	SnapshotNo    *int                      `json:"snapshotNo,omitempty"`
-	Stale         bool                      `json:"stale"`
-	StaleReasons  []SitePreviewStaleReasons `json:"staleReasons"`
+	FaqPayloads *[]map[string]interface{} `json:"faqPayloads,omitempty"`
+
+	// PreviewId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PreviewId Id `json:"previewId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId       Id                        `json:"siteId"`
+	Snapshot     PublicationSnapshotDetail `json:"snapshot"`
+	SnapshotNo   *int                      `json:"snapshotNo,omitempty"`
+	Stale        bool                      `json:"stale"`
+	StaleReasons []SitePreviewStaleReasons `json:"staleReasons"`
 }
 
 // SitePreviewStaleReasons defines model for SitePreview.StaleReasons.
@@ -16455,15 +18036,35 @@ type SitePreviewStaleReasons string
 
 // SitePreviewSummary Identity and derived staleness of one immutable draft preview record; the full frozen snapshot body is only on the single-preview read.
 type SitePreviewSummary struct {
-	CreatedAt       time.Time                        `json:"createdAt"`
-	CreatedByUserId Id                               `json:"createdByUserId"`
-	PreviewId       Id                               `json:"previewId"`
-	ProjectId       Id                               `json:"projectId"`
-	PublicationId   Id                               `json:"publicationId"`
-	SiteId          Id                               `json:"siteId"`
-	SnapshotNo      *int                             `json:"snapshotNo,omitempty"`
-	Stale           bool                             `json:"stale"`
-	StaleReasons    []SitePreviewSummaryStaleReasons `json:"staleReasons"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CreatedByUserId Id `json:"createdByUserId"`
+
+	// PreviewId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PreviewId Id `json:"previewId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// PublicationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PublicationId Id `json:"publicationId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId       Id                               `json:"siteId"`
+	SnapshotNo   *int                             `json:"snapshotNo,omitempty"`
+	Stale        bool                             `json:"stale"`
+	StaleReasons []SitePreviewSummaryStaleReasons `json:"staleReasons"`
 }
 
 // SitePreviewSummaryStaleReasons defines model for SitePreviewSummary.StaleReasons.
@@ -16476,13 +18077,29 @@ type SitePreviewSummaryList struct {
 
 // SiteRedirect defines model for SiteRedirect.
 type SiteRedirect struct {
-	CreatedAt  time.Time              `json:"createdAt"`
-	Etag       StrongETag             `json:"etag"`
-	Note       string                 `json:"note"`
-	ProjectId  Id                     `json:"projectId"`
-	RedirectId Id                     `json:"redirectId"`
-	SiteId     Id                     `json:"siteId"`
-	SourcePath string                 `json:"sourcePath"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag StrongETag `json:"etag"`
+	Note string     `json:"note"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// RedirectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	RedirectId Id `json:"redirectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId     Id     `json:"siteId"`
+	SourcePath string `json:"sourcePath"`
+
+	// StatusCode HTTP redirect status code (`301`, `302`, `307`, or `308`) emitted for a matched Site path redirect rule.
 	StatusCode SiteRedirectStatusCode `json:"statusCode"`
 	TargetPath string                 `json:"targetPath"`
 	UpdatedAt  time.Time              `json:"updatedAt"`
@@ -16490,11 +18107,15 @@ type SiteRedirect struct {
 
 // SiteRedirectConflictProblem defines model for SiteRedirectConflictProblem.
 type SiteRedirectConflictProblem struct {
-	Code    SiteRedirectConflictProblemCode   `json:"code"`
-	Status  SiteRedirectConflictProblemStatus `json:"status"`
-	Title   SiteRedirectConflictProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    SiteRedirectConflictProblemType   `json:"type"`
+	Code   SiteRedirectConflictProblemCode   `json:"code"`
+	Status SiteRedirectConflictProblemStatus `json:"status"`
+	Title  SiteRedirectConflictProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    SiteRedirectConflictProblemType `json:"type"`
 }
 
 // SiteRedirectConflictProblemCode defines model for SiteRedirectConflictProblem.Code.
@@ -16516,12 +18137,16 @@ type SiteRedirectCreateConflictProblem struct {
 
 // SiteRedirectCycleProblem defines model for SiteRedirectCycleProblem.
 type SiteRedirectCycleProblem struct {
-	Code    SiteRedirectCycleProblemCode   `json:"code"`
-	Errors  *[]InputIssue                  `json:"errors,omitempty"`
-	Status  SiteRedirectCycleProblemStatus `json:"status"`
-	Title   SiteRedirectCycleProblemTitle  `json:"title"`
-	TraceId Id                             `json:"traceId"`
-	Type    SiteRedirectCycleProblemType   `json:"type"`
+	Code   SiteRedirectCycleProblemCode   `json:"code"`
+	Errors *[]InputIssue                  `json:"errors,omitempty"`
+	Status SiteRedirectCycleProblemStatus `json:"status"`
+	Title  SiteRedirectCycleProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                           `json:"traceId"`
+	Type    SiteRedirectCycleProblemType `json:"type"`
 }
 
 // SiteRedirectCycleProblemCode defines model for SiteRedirectCycleProblem.Code.
@@ -16538,11 +18163,15 @@ type SiteRedirectCycleProblemType string
 
 // SiteRedirectLimitExceededProblem defines model for SiteRedirectLimitExceededProblem.
 type SiteRedirectLimitExceededProblem struct {
-	Code    SiteRedirectLimitExceededProblemCode   `json:"code"`
-	Status  SiteRedirectLimitExceededProblemStatus `json:"status"`
-	Title   SiteRedirectLimitExceededProblemTitle  `json:"title"`
-	TraceId Id                                     `json:"traceId"`
-	Type    SiteRedirectLimitExceededProblemType   `json:"type"`
+	Code   SiteRedirectLimitExceededProblemCode   `json:"code"`
+	Status SiteRedirectLimitExceededProblemStatus `json:"status"`
+	Title  SiteRedirectLimitExceededProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                   `json:"traceId"`
+	Type    SiteRedirectLimitExceededProblemType `json:"type"`
 }
 
 // SiteRedirectLimitExceededProblemCode defines model for SiteRedirectLimitExceededProblem.Code.
@@ -16561,9 +18190,17 @@ type SiteRedirectLimitExceededProblemType string
 type SiteRedirectList struct {
 	Items      []SiteRedirect                 `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
-	ProjectId  Id                             `json:"projectId"`
-	SiteId     Id                             `json:"siteId"`
-	Total      int                            `json:"total"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id  `json:"siteId"`
+	Total  int `json:"total"`
 }
 
 // SiteRedirectRejectedProblem defines model for SiteRedirectRejectedProblem.
@@ -16571,7 +18208,7 @@ type SiteRedirectRejectedProblem struct {
 	union json.RawMessage
 }
 
-// SiteRedirectStatusCode defines model for SiteRedirectStatusCode.
+// SiteRedirectStatusCode HTTP redirect status code (`301`, `302`, `307`, or `308`) emitted for a matched Site path redirect rule.
 type SiteRedirectStatusCode int
 
 // SiteRedirectUpdateConflictProblem defines model for SiteRedirectUpdateConflictProblem.
@@ -16586,18 +18223,32 @@ type SiteRedirectUpdateRejectedProblem struct {
 
 // SiteRuntime defines model for SiteRuntime.
 type SiteRuntime struct {
-	CreatedAt      time.Time                      `json:"createdAt"`
-	InternalUrl    nullable.Nullable[AbsoluteUrl] `json:"internalUrl"`
-	IsDefault      bool                           `json:"isDefault"`
-	Kind           SiteRuntimeKind                `json:"kind"`
-	Name           string                         `json:"name"`
-	OrganizationId Id                             `json:"organizationId"`
-	PublicBaseUrl  AbsoluteUrl                    `json:"publicBaseUrl"`
-	RoutingMode    SiteRuntimeRoutingMode         `json:"routingMode"`
-	RuntimeId      Id                             `json:"runtimeId"`
-	SiteCount      int                            `json:"siteCount"`
-	State          SiteRuntimeState               `json:"state"`
-	UpdatedAt      time.Time                      `json:"updatedAt"`
+	CreatedAt   time.Time                      `json:"createdAt"`
+	InternalUrl nullable.Nullable[AbsoluteUrl] `json:"internalUrl"`
+	IsDefault   bool                           `json:"isDefault"`
+
+	// Kind Deployment architecture of a Site runtime (`managed_multi_site` or `external_static`).
+	Kind SiteRuntimeKind `json:"kind"`
+	Name string          `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id          `json:"organizationId"`
+	PublicBaseUrl  AbsoluteUrl `json:"publicBaseUrl"`
+
+	// RoutingMode How a managed multi-site runtime routes Sites (`path` prefix or `subdomain` host).
+	RoutingMode SiteRuntimeRoutingMode `json:"routingMode"`
+
+	// RuntimeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	RuntimeId Id  `json:"runtimeId"`
+	SiteCount int `json:"siteCount"`
+
+	// State Operational state of a Site runtime (`active` or `disabled`).
+	State     SiteRuntimeState `json:"state"`
+	UpdatedAt time.Time        `json:"updatedAt"`
 }
 
 // SiteRuntimeConflictProblem defines model for SiteRuntimeConflictProblem.
@@ -16610,29 +18261,43 @@ type SiteRuntimeHealthResult struct {
 	CheckedAt      time.Time                 `json:"checkedAt"`
 	DiagnosticCode nullable.Nullable[string] `json:"diagnosticCode"`
 	LatencyMs      nullable.Nullable[int]    `json:"latencyMs"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	OrganizationId Id                        `json:"organizationId"`
 	RendererMode   nullable.Nullable[string] `json:"rendererMode"`
-	RuntimeId      Id                        `json:"runtimeId"`
-	Status         SiteRuntimeHealthStatus   `json:"status"`
-	Version        nullable.Nullable[string] `json:"version"`
+
+	// RuntimeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	RuntimeId Id `json:"runtimeId"`
+
+	// Status Latest health probe verdict for a Site runtime (`healthy`, `unhealthy`, or `external`).
+	Status  SiteRuntimeHealthStatus   `json:"status"`
+	Version nullable.Nullable[string] `json:"version"`
 }
 
-// SiteRuntimeHealthStatus defines model for SiteRuntimeHealthStatus.
+// SiteRuntimeHealthStatus Latest health probe verdict for a Site runtime (`healthy`, `unhealthy`, or `external`).
 type SiteRuntimeHealthStatus string
 
-// SiteRuntimeKind defines model for SiteRuntimeKind.
+// SiteRuntimeKind Deployment architecture of a Site runtime (`managed_multi_site` or `external_static`).
 type SiteRuntimeKind string
 
 // SiteRuntimeList defines model for SiteRuntimeList.
 type SiteRuntimeList struct {
-	Items          []SiteRuntime `json:"items"`
-	OrganizationId Id            `json:"organizationId"`
+	Items []SiteRuntime `json:"items"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 }
 
-// SiteRuntimeRoutingMode defines model for SiteRuntimeRoutingMode.
+// SiteRuntimeRoutingMode How a managed multi-site runtime routes Sites (`path` prefix or `subdomain` host).
 type SiteRuntimeRoutingMode string
 
-// SiteRuntimeState defines model for SiteRuntimeState.
+// SiteRuntimeState Operational state of a Site runtime (`active` or `disabled`).
 type SiteRuntimeState string
 
 // SiteSearchFacets Facet counts over the exact queried publication family. kinds carries document, faq and api_contract; locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
@@ -16651,14 +18316,30 @@ type SiteSearchHighlights struct {
 // SiteSearchHit One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId; API definition hits carry apiDefinitionId, use revision as the exact published DefinitionRevision and use the frozen manifest route.
 type SiteSearchHit struct {
 	// ActualLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	ActualLocale    Locale `json:"actualLocale"`
-	ApiDefinitionId *Id    `json:"apiDefinitionId,omitempty"`
+	ActualLocale Locale `json:"actualLocale"`
+
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ApiDefinitionId *Id `json:"apiDefinitionId,omitempty"`
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience    Audience  `json:"audience"`
-	BlockId     *Id       `json:"blockId,omitempty"`
-	BodySnippet string    `json:"bodySnippet"`
-	DocumentId  *Id       `json:"documentId,omitempty"`
+	Audience Audience `json:"audience"`
+
+	// BlockId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BlockId     *Id    `json:"blockId,omitempty"`
+	BodySnippet string `json:"bodySnippet"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId *Id `json:"documentId,omitempty"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	FaqId       *Id       `json:"faqId,omitempty"`
 	HeadingPath *[]string `json:"headingPath,omitempty"`
 
@@ -16669,11 +18350,13 @@ type SiteSearchHit struct {
 	Kind SiteSearchHitKind `json:"kind"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale         Locale          `json:"locale"`
-	LocaleFallback bool            `json:"localeFallback"`
-	Revision       RevisionNumber  `json:"revision"`
-	Route          NavigationRoute `json:"route"`
-	Title          string          `json:"title"`
+	Locale         Locale `json:"locale"`
+	LocaleFallback bool   `json:"localeFallback"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber  `json:"revision"`
+	Route    NavigationRoute `json:"route"`
+	Title    string          `json:"title"`
 }
 
 // SiteSearchHitKind The reader projection types of the current active publication: documents, FAQs and API definitions.
@@ -16702,11 +18385,15 @@ type SiteSlugConflictProblem struct {
 
 // SiteSlugExistsProblem defines model for SiteSlugExistsProblem.
 type SiteSlugExistsProblem struct {
-	Code    SiteSlugExistsProblemCode   `json:"code"`
-	Status  SiteSlugExistsProblemStatus `json:"status"`
-	Title   SiteSlugExistsProblemTitle  `json:"title"`
-	TraceId Id                          `json:"traceId"`
-	Type    SiteSlugExistsProblemType   `json:"type"`
+	Code   SiteSlugExistsProblemCode   `json:"code"`
+	Status SiteSlugExistsProblemStatus `json:"status"`
+	Title  SiteSlugExistsProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                        `json:"traceId"`
+	Type    SiteSlugExistsProblemType `json:"type"`
 }
 
 // SiteSlugExistsProblemCode defines model for SiteSlugExistsProblem.Code.
@@ -16723,12 +18410,17 @@ type SiteSlugExistsProblemType string
 
 // SiteSource defines model for SiteSource.
 type SiteSource struct {
+	// ApiDefinitionId Optional entity identifier (`Id`) or `null` when unset.
 	ApiDefinitionId nullable.Nullable[NullableId] `json:"apiDefinitionId,omitempty"`
-	CategoryId      nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
-	Kind            SiteSourceKind                `json:"kind"`
-	Label           string                        `json:"label"`
-	RootNodeId      nullable.Nullable[NullableId] `json:"rootNodeId"`
-	SpaceId         nullable.Nullable[Id]         `json:"spaceId"`
+
+	// CategoryId Optional entity identifier (`Id`) or `null` when unset.
+	CategoryId nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
+	Kind       SiteSourceKind                `json:"kind"`
+	Label      string                        `json:"label"`
+
+	// RootNodeId Optional entity identifier (`Id`) or `null` when unset.
+	RootNodeId nullable.Nullable[NullableId] `json:"rootNodeId"`
+	SpaceId    nullable.Nullable[Id]         `json:"spaceId"`
 }
 
 // SiteSourceKind defines model for SiteSource.Kind.
@@ -16786,10 +18478,18 @@ type SiteSourceResolution struct {
 	Faq                 *SiteSourceFaqResolution                `json:"faq,omitempty"`
 	Locales             []LocaleResolution                      `json:"locales"`
 	MissingLocalePolicy SiteSourceResolutionMissingLocalePolicy `json:"missingLocalePolicy"`
-	ProjectId           Id                                      `json:"projectId"`
-	RawReferences       int                                     `json:"rawReferences"`
-	SiteId              Id                                      `json:"siteId"`
-	Sources             []SiteSourceResolutionEntry             `json:"sources"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId     Id  `json:"projectId"`
+	RawReferences int `json:"rawReferences"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId  Id                          `json:"siteId"`
+	Sources []SiteSourceResolutionEntry `json:"sources"`
 }
 
 // SiteSourceResolutionMissingLocalePolicy defines model for SiteSourceResolution.MissingLocalePolicy.
@@ -16797,16 +18497,22 @@ type SiteSourceResolutionMissingLocalePolicy string
 
 // SiteSourceResolutionEntry defines model for SiteSourceResolutionEntry.
 type SiteSourceResolutionEntry struct {
-	Api              nullable.Nullable[SiteSourceApiEntry] `json:"api,omitempty"`
-	ApiDefinitionId  nullable.Nullable[NullableId]         `json:"apiDefinitionId,omitempty"`
-	ArchivedCategory *bool                                 `json:"archivedCategory,omitempty"`
-	ArchivedSpace    bool                                  `json:"archivedSpace"`
-	Candidates       int                                   `json:"candidates"`
-	CategoryId       nullable.Nullable[NullableId]         `json:"categoryId,omitempty"`
-	Kind             SiteSourceResolutionEntryKind         `json:"kind"`
-	Label            string                                `json:"label"`
-	RootNodeId       nullable.Nullable[NullableId]         `json:"rootNodeId"`
-	SpaceId          nullable.Nullable[Id]                 `json:"spaceId"`
+	Api nullable.Nullable[SiteSourceApiEntry] `json:"api,omitempty"`
+
+	// ApiDefinitionId Optional entity identifier (`Id`) or `null` when unset.
+	ApiDefinitionId  nullable.Nullable[NullableId] `json:"apiDefinitionId,omitempty"`
+	ArchivedCategory *bool                         `json:"archivedCategory,omitempty"`
+	ArchivedSpace    bool                          `json:"archivedSpace"`
+	Candidates       int                           `json:"candidates"`
+
+	// CategoryId Optional entity identifier (`Id`) or `null` when unset.
+	CategoryId nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
+	Kind       SiteSourceResolutionEntryKind `json:"kind"`
+	Label      string                        `json:"label"`
+
+	// RootNodeId Optional entity identifier (`Id`) or `null` when unset.
+	RootNodeId nullable.Nullable[NullableId] `json:"rootNodeId"`
+	SpaceId    nullable.Nullable[Id]         `json:"spaceId"`
 }
 
 // SiteSourceResolutionEntryKind defines model for SiteSourceResolutionEntry.Kind.
@@ -16814,9 +18520,16 @@ type SiteSourceResolutionEntryKind string
 
 // SiteSources defines model for SiteSources.
 type SiteSources struct {
-	ProjectId Id           `json:"projectId"`
-	SiteId    Id           `json:"siteId"`
-	Sources   []SiteSource `json:"sources"`
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId  Id           `json:"siteId"`
+	Sources []SiteSource `json:"sources"`
 }
 
 // SiteTheme defines model for SiteTheme.
@@ -16824,43 +18537,73 @@ type SiteTheme struct {
 	Appearance *SiteAppearance     `json:"appearance,omitempty"`
 	Overrides  ThemeTokenOverrides `json:"overrides"`
 	PresetKey  *string             `json:"presetKey,omitempty"`
-	ProjectId  Id                  `json:"projectId"`
-	SiteId     Id                  `json:"siteId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // SiteThemeResolution defines model for SiteThemeResolution.
 type SiteThemeResolution struct {
-	ActiveAppearance    nullable.Nullable[SiteAppearance] `json:"activeAppearance,omitempty"`
-	ActivePublicationId nullable.Nullable[NullableId]     `json:"activePublicationId"`
-	ActiveSnapshotNo    nullable.Nullable[int]            `json:"activeSnapshotNo,omitempty"`
-	ActiveTokens        nullable.Nullable[ThemeTokenSet]  `json:"activeTokens"`
-	Appearance          *SiteAppearance                   `json:"appearance,omitempty"`
-	Contrast            []ThemeContrastCheck              `json:"contrast"`
-	DarkTokens          *ThemeTokenSet                    `json:"darkTokens,omitempty"`
-	EffectiveTokens     ThemeTokenSet                     `json:"effectiveTokens"`
-	Overrides           ThemeTokenOverrides               `json:"overrides"`
-	Preset              ThemePreset                       `json:"preset"`
-	ProjectId           Id                                `json:"projectId"`
-	SiteId              Id                                `json:"siteId"`
+	ActiveAppearance nullable.Nullable[SiteAppearance] `json:"activeAppearance,omitempty"`
+
+	// ActivePublicationId Optional entity identifier (`Id`) or `null` when unset.
+	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
+	ActiveSnapshotNo    nullable.Nullable[int]           `json:"activeSnapshotNo,omitempty"`
+	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
+	Appearance          *SiteAppearance                  `json:"appearance,omitempty"`
+	Contrast            []ThemeContrastCheck             `json:"contrast"`
+	DarkTokens          *ThemeTokenSet                   `json:"darkTokens,omitempty"`
+	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`
+	Overrides           ThemeTokenOverrides              `json:"overrides"`
+	Preset              ThemePreset                      `json:"preset"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId Id `json:"siteId"`
 }
 
 // SiteThemeResolutionV2 defines model for SiteThemeResolutionV2.
 type SiteThemeResolutionV2 struct {
-	ActiveAppearance    nullable.Nullable[SiteAppearance] `json:"activeAppearance,omitempty"`
-	ActiveBuildId       nullable.Nullable[NullableId]     `json:"activeBuildId"`
-	ActiveBuildNo       nullable.Nullable[int]            `json:"activeBuildNo,omitempty"`
-	ActivePublicationId nullable.Nullable[NullableId]     `json:"activePublicationId"`
-	ActiveSnapshotNo    nullable.Nullable[int]            `json:"activeSnapshotNo,omitempty"`
-	ActiveTokens        nullable.Nullable[ThemeTokenSet]  `json:"activeTokens"`
-	Appearance          *SiteAppearance                   `json:"appearance,omitempty"`
-	Contrast            []ThemeContrastCheck              `json:"contrast"`
-	DarkTokens          *ThemeTokenSet                    `json:"darkTokens,omitempty"`
-	EffectiveTokens     ThemeTokenSet                     `json:"effectiveTokens"`
-	Overrides           ThemeTokenOverrides               `json:"overrides"`
-	Preset              ThemePreset                       `json:"preset"`
-	ProjectId           Id                                `json:"projectId"`
-	SiteId              Id                                `json:"siteId"`
-	Version             SiteThemeResolutionV2Version      `json:"version"`
+	ActiveAppearance nullable.Nullable[SiteAppearance] `json:"activeAppearance,omitempty"`
+
+	// ActiveBuildId Optional entity identifier (`Id`) or `null` when unset.
+	ActiveBuildId nullable.Nullable[NullableId] `json:"activeBuildId"`
+	ActiveBuildNo nullable.Nullable[int]        `json:"activeBuildNo,omitempty"`
+
+	// ActivePublicationId Optional entity identifier (`Id`) or `null` when unset.
+	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
+	ActiveSnapshotNo    nullable.Nullable[int]           `json:"activeSnapshotNo,omitempty"`
+	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
+	Appearance          *SiteAppearance                  `json:"appearance,omitempty"`
+	Contrast            []ThemeContrastCheck             `json:"contrast"`
+	DarkTokens          *ThemeTokenSet                   `json:"darkTokens,omitempty"`
+	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`
+	Overrides           ThemeTokenOverrides              `json:"overrides"`
+	Preset              ThemePreset                      `json:"preset"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SiteId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SiteId  Id                           `json:"siteId"`
+	Version SiteThemeResolutionV2Version `json:"version"`
 }
 
 // SiteThemeResolutionV2Version defines model for SiteThemeResolutionV2.Version.
@@ -16874,12 +18617,22 @@ type Snippet struct {
 	Authorization        AuthorizationContext `json:"authorization"`
 	HasUnapprovedChanges *bool                `json:"hasUnapprovedChanges,omitempty"`
 	LatestRevision       *int                 `json:"latestRevision,omitempty"`
-	Lifecycle            Lifecycle            `json:"lifecycle"`
-	Locales              *[]Locale            `json:"locales,omitempty"`
-	Name                 string               `json:"name"`
-	ProjectId            Id                   `json:"projectId"`
-	ReferenceCount       *int                 `json:"referenceCount,omitempty"`
-	SnippetId            Id                   `json:"snippetId"`
+
+	// Lifecycle Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
+	Lifecycle Lifecycle `json:"lifecycle"`
+	Locales   *[]Locale `json:"locales,omitempty"`
+	Name      string    `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId      Id   `json:"projectId"`
+	ReferenceCount *int `json:"referenceCount,omitempty"`
+
+	// SnippetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SnippetId Id `json:"snippetId"`
 }
 
 // SnippetDraft defines model for SnippetDraft.
@@ -16891,7 +18644,11 @@ type SnippetDraft struct {
 	Body EditorialKDoc `json:"body"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale             Locale `json:"locale"`
+	Locale Locale `json:"locale"`
+
+	// SnippetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	SnippetId          Id     `json:"snippetId"`
 	WorkingCopyVersion string `json:"workingCopyVersion"`
 }
@@ -16910,8 +18667,16 @@ type SnippetProblem struct {
 
 // SnippetReference defines model for SnippetReference.
 type SnippetReference struct {
-	BlockExcerpt  nullable.Nullable[string] `json:"blockExcerpt,omitempty"`
-	BlockId       Id                        `json:"blockId"`
+	BlockExcerpt nullable.Nullable[string] `json:"blockExcerpt,omitempty"`
+
+	// BlockId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	BlockId Id `json:"blockId"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DocumentId    Id                        `json:"documentId"`
 	DocumentTitle nullable.Nullable[string] `json:"documentTitle,omitempty"`
 
@@ -16920,10 +18685,16 @@ type SnippetReference struct {
 	Pointer string `json:"pointer"`
 
 	// Revision Exact revision for this Document/Locale, or null when none
-	Revision        nullable.Nullable[NullableRevisionNumber] `json:"revision"`
-	SnippetId       Id                                        `json:"snippetId"`
-	SnippetRevision RevisionNumber                            `json:"snippetRevision"`
-	Source          SnippetReferenceSource                    `json:"source"`
+	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision"`
+
+	// SnippetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SnippetId Id `json:"snippetId"`
+
+	// SnippetRevision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	SnippetRevision RevisionNumber         `json:"snippetRevision"`
+	Source          SnippetReferenceSource `json:"source"`
 }
 
 // SnippetReferenceSource defines model for SnippetReference.Source.
@@ -16938,7 +18709,9 @@ type SnippetReferenceList struct {
 
 // SnippetRevision defines model for SnippetRevision.
 type SnippetRevision struct {
-	ApprovedAt nullable.Nullable[time.Time]  `json:"approvedAt"`
+	ApprovedAt nullable.Nullable[time.Time] `json:"approvedAt"`
+
+	// ApprovedBy Optional entity identifier (`Id`) or `null` when unset.
 	ApprovedBy nullable.Nullable[NullableId] `json:"approvedBy"`
 
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
@@ -16946,9 +18719,15 @@ type SnippetRevision struct {
 	CreatedAt time.Time     `json:"createdAt"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale    Locale         `json:"locale"`
-	Revision  RevisionNumber `json:"revision"`
-	SnippetId Id             `json:"snippetId"`
+	Locale Locale `json:"locale"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SnippetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SnippetId Id `json:"snippetId"`
 }
 
 // SnippetRevisionList defines model for SnippetRevisionList.
@@ -16960,7 +18739,9 @@ type SnippetRevisionList struct {
 
 // SnippetRevisionListItem defines model for SnippetRevisionListItem.
 type SnippetRevisionListItem struct {
-	ApprovedAt nullable.Nullable[time.Time]  `json:"approvedAt"`
+	ApprovedAt nullable.Nullable[time.Time] `json:"approvedAt"`
+
+	// ApprovedBy Optional entity identifier (`Id`) or `null` when unset.
 	ApprovedBy nullable.Nullable[NullableId] `json:"approvedBy"`
 
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
@@ -16968,15 +18749,23 @@ type SnippetRevisionListItem struct {
 	CreatedAt time.Time      `json:"createdAt"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale    Locale         `json:"locale"`
-	Revision  RevisionNumber `json:"revision"`
-	SnippetId Id             `json:"snippetId"`
+	Locale Locale `json:"locale"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+
+	// SnippetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SnippetId Id `json:"snippetId"`
 }
 
 // Space Maintenance IDs are historical associations; resolve current names through the eligible candidate query.
 type Space struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization     AuthorizationContext          `json:"authorization"`
+	Authorization AuthorizationContext `json:"authorization"`
+
+	// CoverImageAssetId Optional entity identifier (`Id`) or `null` when unset.
 	CoverImageAssetId nullable.Nullable[NullableId] `json:"coverImageAssetId,omitempty"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -16986,18 +18775,34 @@ type Space struct {
 	DefaultLocale nullable.Nullable[SpaceDefaultLocale] `json:"defaultLocale"`
 
 	// Description Plain text, rendered as text; whitespace-only input is stored as an empty string
-	Description   SpaceDescription              `json:"description"`
-	DocumentCount *int                          `json:"documentCount,omitempty"`
-	FolderCount   *int                          `json:"folderCount,omitempty"`
-	Lifecycle     Lifecycle                     `json:"lifecycle"`
-	Name          Name                          `json:"name"`
-	OwnerTeamId   nullable.Nullable[NullableId] `json:"ownerTeamId"`
-	OwnerUserId   nullable.Nullable[NullableId] `json:"ownerUserId"`
-	ProjectId     Id                            `json:"projectId"`
+	Description   SpaceDescription `json:"description"`
+	DocumentCount *int             `json:"documentCount,omitempty"`
+	FolderCount   *int             `json:"folderCount,omitempty"`
+
+	// Lifecycle Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
+	Lifecycle Lifecycle `json:"lifecycle"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// OwnerTeamId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 
 	// Slug Project-unique immutable identifier, independent of management and reader URLs
-	Slug    SpaceSlug `json:"slug"`
-	SpaceId Id        `json:"spaceId"`
+	Slug SpaceSlug `json:"slug"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 }
 
 // SpaceContentMode Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
@@ -17009,7 +18814,7 @@ type SpaceDefaultLocale = Locale
 // SpaceDescription Plain text, rendered as text; whitespace-only input is stored as an empty string
 type SpaceDescription = string
 
-// SpaceExportFormat defines model for SpaceExportFormat.
+// SpaceExportFormat Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
 type SpaceExportFormat string
 
 // SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub` so a caller cannot believe non-PDF output honoured PDF layout. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats.
@@ -17017,7 +18822,9 @@ type SpaceExportRequest struct {
 	// ContentMode Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
 	ContentMode SpaceContentMode               `json:"contentMode"`
 	EpubOptions nullable.Nullable[EpubOptions] `json:"epubOptions,omitempty"`
-	Format      SpaceExportFormat              `json:"format"`
+
+	// Format Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
+	Format SpaceExportFormat `json:"format"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale     Locale                        `json:"locale"`
@@ -17061,7 +18868,9 @@ type SpaceImportCommitRequest struct {
 
 	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
 	SourceSha256 *Sha256 `json:"sourceSha256,omitempty"`
-	Title        *Name   `json:"title,omitempty"`
+
+	// Title Non-empty human-readable display name.
+	Title *Name `json:"title,omitempty"`
 }
 
 // SpaceImportPreview `mode` selects the shape. A single file never returns a tree or a staging id; an archive never returns a single body.
@@ -17087,41 +18896,71 @@ type SpaceList struct {
 // SpaceNode Unified single-parent Space tree node (folder or document). Folders are pure structural containers placed only at the Space root or under another folder (never under a document); documents carry id=documentId and may sit at Space root, under a folder, or under another document.
 type SpaceNode struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization AuthorizationContext          `json:"authorization"`
-	DocumentId    nullable.Nullable[NullableId] `json:"documentId"`
-	Kind          SpaceNodeKind                 `json:"kind"`
+	Authorization AuthorizationContext `json:"authorization"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
+	DocumentId nullable.Nullable[NullableId] `json:"documentId"`
+
+	// Kind Node kind inside a single-parent unified Space tree (`space_nodes`). `folder` nodes may only live at the Space root or under another `folder`.
+	Kind SpaceNodeKind `json:"kind"`
 
 	// Labels Optional per-locale display names for folder nodes.
-	Labels       *map[string]string            `json:"labels,omitempty"`
-	Name         nullable.Nullable[Name]       `json:"name"`
-	NodeId       Id                            `json:"nodeId"`
+	Labels *map[string]string      `json:"labels,omitempty"`
+	Name   nullable.Nullable[Name] `json:"name"`
+
+	// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	NodeId Id `json:"nodeId"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
 
 	// Position Dense 1-based sibling slot under (spaceId, parentNodeId)
-	Position  int `json:"position"`
-	ProjectId Id  `json:"projectId"`
+	Position int `json:"position"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug    *ContentSlug `json:"slug,omitempty"`
-	SpaceId Id           `json:"spaceId"`
+	Slug *ContentSlug `json:"slug,omitempty"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
 }
 
 // SpaceNodeAncestor Visible ancestor node ordered from Space root down to the Document's effective parent. Restricted intermediate ancestor Documents are omitted and readable descendants float upward.
 type SpaceNodeAncestor struct {
-	Kind   SpaceNodeKind `json:"kind"`
-	NodeId Id            `json:"nodeId"`
+	// Kind Node kind inside a single-parent unified Space tree (`space_nodes`). `folder` nodes may only live at the Space root or under another `folder`.
+	Kind SpaceNodeKind `json:"kind"`
+
+	// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	NodeId Id `json:"nodeId"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug  *ContentSlug `json:"slug,omitempty"`
-	Title Name         `json:"title"`
+	Slug *ContentSlug `json:"slug,omitempty"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
-// SpaceNodeKind defines model for SpaceNodeKind.
+// SpaceNodeKind Node kind inside a single-parent unified Space tree (`space_nodes`). `folder` nodes may only live at the Space root or under another `folder`.
 type SpaceNodeKind string
 
 // SpaceOwnerCandidate defines model for SpaceOwnerCandidate.
 type SpaceOwnerCandidate struct {
-	Id   Id   `json:"id"`
+	// Id Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	Id Id `json:"id"`
+
+	// Name Non-empty human-readable display name.
 	Name Name `json:"name"`
 }
 
@@ -17137,28 +18976,50 @@ type SpaceSlug = string
 
 // SpaceTrashList defines model for SpaceTrashList.
 type SpaceTrashList struct {
-	Documents []TrashedDocumentItem        `json:"documents"`
-	ProjectId Id                           `json:"projectId"`
-	SpaceId   Id                           `json:"spaceId"`
-	Variants  []TrashedDocumentVariantItem `json:"variants"`
+	Documents []TrashedDocumentItem `json:"documents"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId  Id                           `json:"spaceId"`
+	Variants []TrashedDocumentVariantItem `json:"variants"`
 }
 
 // SpaceTreeNode Permission-masked node entry returned by GET /spaces/{spaceId}/tree. Carries strong ETag for If-Match operations and optional locale-projected summary metadata for document nodes.
 type SpaceTreeNode struct {
-	DisplayTitle   nullable.Nullable[Name]           `json:"displayTitle"`
+	DisplayTitle nullable.Nullable[Name] `json:"displayTitle"`
+
+	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
 	DocumentId     nullable.Nullable[NullableId]     `json:"documentId"`
 	EditorialState nullable.Nullable[EditorialState] `json:"editorialState"`
-	Etag           StrongETag                        `json:"etag"`
-	Kind           SpaceNodeKind                     `json:"kind"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag StrongETag `json:"etag"`
+
+	// Kind Node kind inside a single-parent unified Space tree (`space_nodes`). `folder` nodes may only live at the Space root or under another `folder`.
+	Kind SpaceNodeKind `json:"kind"`
 
 	// Labels Optional per-locale display names for folder nodes.
-	Labels                 *map[string]string            `json:"labels,omitempty"`
-	MissingRequestedLocale bool                          `json:"missingRequestedLocale"`
-	Name                   nullable.Nullable[Name]       `json:"name"`
-	NodeId                 Id                            `json:"nodeId"`
-	OwnerUserId            nullable.Nullable[NullableId] `json:"ownerUserId"`
-	ParentNodeId           nullable.Nullable[NullableId] `json:"parentNodeId"`
-	Position               int                           `json:"position"`
+	Labels                 *map[string]string      `json:"labels,omitempty"`
+	MissingRequestedLocale bool                    `json:"missingRequestedLocale"`
+	Name                   nullable.Nullable[Name] `json:"name"`
+
+	// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	NodeId Id `json:"nodeId"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
+	Position     int                           `json:"position"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
 	Slug     *ContentSlug     `json:"slug,omitempty"`
@@ -17171,12 +19032,20 @@ type SpaceTreeResponse struct {
 	Authorization AuthorizationContext `json:"authorization"`
 
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	DefaultLocale   Locale                    `json:"defaultLocale"`
-	Nodes           []SpaceTreeNode           `json:"nodes"`
+	DefaultLocale Locale          `json:"defaultLocale"`
+	Nodes         []SpaceTreeNode `json:"nodes"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ProjectId       Id                        `json:"projectId"`
 	RequestedLocale nullable.Nullable[Locale] `json:"requestedLocale"`
-	SpaceId         Id                        `json:"spaceId"`
-	Summary         SpaceTreeSummary          `json:"summary"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id               `json:"spaceId"`
+	Summary SpaceTreeSummary `json:"summary"`
 }
 
 // SpaceTreeSummary defines model for SpaceTreeSummary.
@@ -17188,11 +19057,15 @@ type SpaceTreeSummary struct {
 
 // StorageUnavailableProblem defines model for StorageUnavailableProblem.
 type StorageUnavailableProblem struct {
-	Code    StorageUnavailableProblemCode   `json:"code"`
-	Status  StorageUnavailableProblemStatus `json:"status"`
-	Title   StorageUnavailableProblemTitle  `json:"title"`
-	TraceId Id                              `json:"traceId"`
-	Type    StorageUnavailableProblemType   `json:"type"`
+	Code   StorageUnavailableProblemCode   `json:"code"`
+	Status StorageUnavailableProblemStatus `json:"status"`
+	Title  StorageUnavailableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    StorageUnavailableProblemType `json:"type"`
 }
 
 // StorageUnavailableProblemCode defines model for StorageUnavailableProblem.Code.
@@ -17207,16 +19080,20 @@ type StorageUnavailableProblemTitle string
 // StorageUnavailableProblemType defines model for StorageUnavailableProblem.Type.
 type StorageUnavailableProblemType string
 
-// StrongETag defines model for StrongETag.
+// StrongETag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
 type StrongETag = string
 
 // SubjectAlreadyLinkedProblem defines model for SubjectAlreadyLinkedProblem.
 type SubjectAlreadyLinkedProblem struct {
-	Code    SubjectAlreadyLinkedProblemCode   `json:"code"`
-	Status  SubjectAlreadyLinkedProblemStatus `json:"status"`
-	Title   SubjectAlreadyLinkedProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    SubjectAlreadyLinkedProblemType   `json:"type"`
+	Code   SubjectAlreadyLinkedProblemCode   `json:"code"`
+	Status SubjectAlreadyLinkedProblemStatus `json:"status"`
+	Title  SubjectAlreadyLinkedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    SubjectAlreadyLinkedProblemType `json:"type"`
 }
 
 // SubjectAlreadyLinkedProblemCode defines model for SubjectAlreadyLinkedProblem.Code.
@@ -17233,16 +19110,27 @@ type SubjectAlreadyLinkedProblemType string
 
 // SwitchAuthOrganizationRequest defines model for SwitchAuthOrganizationRequest.
 type SwitchAuthOrganizationRequest struct {
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	OrganizationId Id `json:"organizationId"`
 }
 
 // Team defines model for Team.
 type Team struct {
-	Description    string       `json:"description"`
-	Members        []TeamMember `json:"members"`
-	Name           string       `json:"name"`
-	OrganizationId Id           `json:"organizationId"`
-	TeamId         Id           `json:"teamId"`
+	Description string       `json:"description"`
+	Members     []TeamMember `json:"members"`
+	Name        string       `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// TeamId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TeamId Id `json:"teamId"`
 }
 
 // TeamList defines model for TeamList.
@@ -17255,16 +19143,28 @@ type TeamList struct {
 // TeamMember defines model for TeamMember.
 type TeamMember struct {
 	DisplayName string `json:"displayName"`
-	UserId      Id     `json:"userId"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId Id `json:"userId"`
 }
 
 // TeamSummary defines model for TeamSummary.
 type TeamSummary struct {
-	Description    string `json:"description"`
-	MemberCount    int    `json:"memberCount"`
-	Name           string `json:"name"`
-	OrganizationId Id     `json:"organizationId"`
-	TeamId         Id     `json:"teamId"`
+	Description string `json:"description"`
+	MemberCount int    `json:"memberCount"`
+	Name        string `json:"name"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// TeamId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TeamId Id `json:"teamId"`
 }
 
 // ThemeColor defines model for ThemeColor.
@@ -17272,29 +19172,38 @@ type ThemeColor = string
 
 // ThemeContrastCheck defines model for ThemeContrastCheck.
 type ThemeContrastCheck struct {
-	Background ThemeTokenKey      `json:"background"`
-	Foreground ThemeTokenKey      `json:"foreground"`
-	Level      ThemeContrastLevel `json:"level"`
-	Ratio      float32            `json:"ratio"`
+	// Background Semantic theme color token identifier used in reader site theme presets and overrides.
+	Background ThemeTokenKey `json:"background"`
+
+	// Foreground Semantic theme color token identifier used in reader site theme presets and overrides.
+	Foreground ThemeTokenKey `json:"foreground"`
+
+	// Level WCAG contrast check verdict (`ok`, `warn`, or `fail`) for a foreground/background token pair.
+	Level ThemeContrastLevel `json:"level"`
+	Ratio float32            `json:"ratio"`
 }
 
-// ThemeContrastLevel defines model for ThemeContrastLevel.
+// ThemeContrastLevel WCAG contrast check verdict (`ok`, `warn`, or `fail`) for a foreground/background token pair.
 type ThemeContrastLevel string
 
 // ThemePreset defines model for ThemePreset.
 type ThemePreset struct {
-	DarkTokens          *ThemeTokenSet    `json:"darkTokens,omitempty"`
-	Description         *string           `json:"description,omitempty"`
-	Key                 string            `json:"key"`
-	Label               string            `json:"label"`
-	LightTokens         *ThemeTokenSet    `json:"lightTokens,omitempty"`
-	Recognized          bool              `json:"recognized"`
-	RecommendedHomeMode *SiteHomeMode     `json:"recommendedHomeMode,omitempty"`
-	RecommendedWidth    *SiteContentWidth `json:"recommendedWidth,omitempty"`
-	Tokens              ThemeTokenSet     `json:"tokens"`
+	DarkTokens  *ThemeTokenSet `json:"darkTokens,omitempty"`
+	Description *string        `json:"description,omitempty"`
+	Key         string         `json:"key"`
+	Label       string         `json:"label"`
+	LightTokens *ThemeTokenSet `json:"lightTokens,omitempty"`
+	Recognized  bool           `json:"recognized"`
+
+	// RecommendedHomeMode Reader site landing route mode (`portal` home page or `first-doc` redirect).
+	RecommendedHomeMode *SiteHomeMode `json:"recommendedHomeMode,omitempty"`
+
+	// RecommendedWidth Reader article column width preset (`standard` or `wide`).
+	RecommendedWidth *SiteContentWidth `json:"recommendedWidth,omitempty"`
+	Tokens           ThemeTokenSet     `json:"tokens"`
 }
 
-// ThemeTokenKey defines model for ThemeTokenKey.
+// ThemeTokenKey Semantic theme color token identifier used in reader site theme presets and overrides.
 type ThemeTokenKey string
 
 // ThemeTokenOverrides defines model for ThemeTokenOverrides.
@@ -17323,11 +19232,15 @@ type ThemeTokenSet struct {
 
 // TooManyAttemptsProblem defines model for TooManyAttemptsProblem.
 type TooManyAttemptsProblem struct {
-	Code    TooManyAttemptsProblemCode   `json:"code"`
-	Status  TooManyAttemptsProblemStatus `json:"status"`
-	Title   TooManyAttemptsProblemTitle  `json:"title"`
-	TraceId Id                           `json:"traceId"`
-	Type    TooManyAttemptsProblemType   `json:"type"`
+	Code   TooManyAttemptsProblemCode   `json:"code"`
+	Status TooManyAttemptsProblemStatus `json:"status"`
+	Title  TooManyAttemptsProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                         `json:"traceId"`
+	Type    TooManyAttemptsProblemType `json:"type"`
 }
 
 // TooManyAttemptsProblemCode defines model for TooManyAttemptsProblem.Code.
@@ -17344,11 +19257,15 @@ type TooManyAttemptsProblemType string
 
 // TransferArtifactExpiredProblem defines model for TransferArtifactExpiredProblem.
 type TransferArtifactExpiredProblem struct {
-	Code    TransferArtifactExpiredProblemCode   `json:"code"`
-	Status  TransferArtifactExpiredProblemStatus `json:"status"`
-	Title   TransferArtifactExpiredProblemTitle  `json:"title"`
-	TraceId Id                                   `json:"traceId"`
-	Type    TransferArtifactExpiredProblemType   `json:"type"`
+	Code   TransferArtifactExpiredProblemCode   `json:"code"`
+	Status TransferArtifactExpiredProblemStatus `json:"status"`
+	Title  TransferArtifactExpiredProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                 `json:"traceId"`
+	Type    TransferArtifactExpiredProblemType `json:"type"`
 }
 
 // TransferArtifactExpiredProblemCode defines model for TransferArtifactExpiredProblem.Code.
@@ -17365,11 +19282,15 @@ type TransferArtifactExpiredProblemType string
 
 // TransferArtifactUnavailableProblem defines model for TransferArtifactUnavailableProblem.
 type TransferArtifactUnavailableProblem struct {
-	Code    TransferArtifactUnavailableProblemCode   `json:"code"`
-	Status  TransferArtifactUnavailableProblemStatus `json:"status"`
-	Title   TransferArtifactUnavailableProblemTitle  `json:"title"`
-	TraceId Id                                       `json:"traceId"`
-	Type    TransferArtifactUnavailableProblemType   `json:"type"`
+	Code   TransferArtifactUnavailableProblemCode   `json:"code"`
+	Status TransferArtifactUnavailableProblemStatus `json:"status"`
+	Title  TransferArtifactUnavailableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                     `json:"traceId"`
+	Type    TransferArtifactUnavailableProblemType `json:"type"`
 }
 
 // TransferArtifactUnavailableProblemCode defines model for TransferArtifactUnavailableProblem.Code.
@@ -17401,17 +19322,29 @@ type TransferJob struct {
 
 	// ImportResult Final statistics of an `import_markdown_zip` job only. An export job, a staged `pending_confirm` preview and every not-yet-finished import job answer null.
 	ImportResult nullable.Nullable[ImportJobResult] `json:"importResult,omitempty"`
-	JobId        Id                                 `json:"jobId"`
+
+	// JobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	JobId Id `json:"jobId"`
 
 	// JobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
-	JobType         TransferJobType           `json:"jobType"`
-	Locale          nullable.Nullable[Locale] `json:"locale"`
-	MaxAttempts     int                       `json:"maxAttempts"`
-	OrganizationId  Id                        `json:"organizationId"`
-	ProgressCurrent int                       `json:"progressCurrent"`
-	ProgressTotal   int                       `json:"progressTotal"`
-	ProjectId       Id                        `json:"projectId"`
-	SpaceId         nullable.Nullable[Id]     `json:"spaceId"`
+	JobType     TransferJobType           `json:"jobType"`
+	Locale      nullable.Nullable[Locale] `json:"locale"`
+	MaxAttempts int                       `json:"maxAttempts"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId  Id  `json:"organizationId"`
+	ProgressCurrent int `json:"progressCurrent"`
+	ProgressTotal   int `json:"progressTotal"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id                    `json:"projectId"`
+	SpaceId   nullable.Nullable[Id] `json:"spaceId"`
 
 	// Status `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
 	Status    TransferJobStatus `json:"status"`
@@ -17447,17 +19380,25 @@ type TransferJobDirection string
 type TransferJobList struct {
 	Items      []TransferJob                  `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
-	ProjectId  Id                             `json:"projectId"`
-	Total      *int                           `json:"total,omitempty"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id   `json:"projectId"`
+	Total     *int `json:"total,omitempty"`
 }
 
 // TransferJobNotCancellableProblem defines model for TransferJobNotCancellableProblem.
 type TransferJobNotCancellableProblem struct {
-	Code    TransferJobNotCancellableProblemCode   `json:"code"`
-	Status  TransferJobNotCancellableProblemStatus `json:"status"`
-	Title   TransferJobNotCancellableProblemTitle  `json:"title"`
-	TraceId Id                                     `json:"traceId"`
-	Type    TransferJobNotCancellableProblemType   `json:"type"`
+	Code   TransferJobNotCancellableProblemCode   `json:"code"`
+	Status TransferJobNotCancellableProblemStatus `json:"status"`
+	Title  TransferJobNotCancellableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                   `json:"traceId"`
+	Type    TransferJobNotCancellableProblemType `json:"type"`
 }
 
 // TransferJobNotCancellableProblemCode defines model for TransferJobNotCancellableProblem.Code.
@@ -17474,11 +19415,15 @@ type TransferJobNotCancellableProblemType string
 
 // TransferJobNotDeletableProblem defines model for TransferJobNotDeletableProblem.
 type TransferJobNotDeletableProblem struct {
-	Code    TransferJobNotDeletableProblemCode   `json:"code"`
-	Status  TransferJobNotDeletableProblemStatus `json:"status"`
-	Title   TransferJobNotDeletableProblemTitle  `json:"title"`
-	TraceId Id                                   `json:"traceId"`
-	Type    TransferJobNotDeletableProblemType   `json:"type"`
+	Code   TransferJobNotDeletableProblemCode   `json:"code"`
+	Status TransferJobNotDeletableProblemStatus `json:"status"`
+	Title  TransferJobNotDeletableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                 `json:"traceId"`
+	Type    TransferJobNotDeletableProblemType `json:"type"`
 }
 
 // TransferJobNotDeletableProblemCode defines model for TransferJobNotDeletableProblem.Code.
@@ -17506,6 +19451,7 @@ type TranslateDocumentVariantConflictProblem struct {
 
 // TranslateDocumentVariantRequest defines model for TranslateDocumentVariantRequest.
 type TranslateDocumentVariantRequest struct {
+	// Basis Source content basis used when translating a Document into another Locale (`working_copy` or `approved_revision`).
 	Basis *AiVariantTranslationBasis `json:"basis,omitempty"`
 
 	// SourceLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -17517,16 +19463,33 @@ type TranslateDocumentVariantRequest struct {
 
 // TrashedApiDefinitionItem defines model for TrashedApiDefinitionItem.
 type TrashedApiDefinitionItem struct {
+	// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ApiDefinitionId Id `json:"apiDefinitionId"`
 
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization AuthorizationContext                 `json:"authorization"`
-	DeletedAt     time.Time                            `json:"deletedAt"`
-	DeletedBy     Id                                   `json:"deletedBy"`
-	DeletedByName nullable.Nullable[string]            `json:"deletedByName,omitempty"`
-	Etag          StrongETag                           `json:"etag"`
-	Lifecycle     ApiDefinitionLifecycle               `json:"lifecycle"`
-	Name          Name                                 `json:"name"`
+	Authorization AuthorizationContext `json:"authorization"`
+	DeletedAt     time.Time            `json:"deletedAt"`
+
+	// DeletedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DeletedBy     Id                        `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag StrongETag `json:"etag"`
+
+	// Lifecycle Lifecycle state of a Project-level API definition (`active` or `archived`).
+	Lifecycle ApiDefinitionLifecycle `json:"lifecycle"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	ProjectId     Id                                   `json:"projectId"`
 	RevisionCount int                                  `json:"revisionCount"`
 	Slug          nullable.Nullable[ApiDefinitionSlug] `json:"slug"`
@@ -17535,75 +19498,159 @@ type TrashedApiDefinitionItem struct {
 // TrashedDocumentItem defines model for TrashedDocumentItem.
 type TrashedDocumentItem struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization           AuthorizationContext           `json:"authorization"`
-	DeletedAt               time.Time                      `json:"deletedAt"`
-	DeletedBy               Id                             `json:"deletedBy"`
-	DeletedByName           nullable.Nullable[string]      `json:"deletedByName,omitempty"`
-	DeletedFromParentNodeId nullable.Nullable[NullableId]  `json:"deletedFromParentNodeId"`
-	DocumentId              Id                             `json:"documentId"`
-	Etag                    StrongETag                     `json:"etag"`
-	Locales                 []Locale                       `json:"locales"`
-	ParentNodeId            nullable.Nullable[NullableId]  `json:"parentNodeId"`
-	ProjectId               Id                             `json:"projectId"`
-	Slug                    nullable.Nullable[ContentSlug] `json:"slug"`
-	SpaceId                 Id                             `json:"spaceId"`
-	Title                   Name                           `json:"title"`
-	VariantCount            int                            `json:"variantCount"`
+	Authorization AuthorizationContext `json:"authorization"`
+	DeletedAt     time.Time            `json:"deletedAt"`
+
+	// DeletedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DeletedBy     Id                        `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
+
+	// DeletedFromParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	DeletedFromParentNodeId nullable.Nullable[NullableId] `json:"deletedFromParentNodeId"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag    StrongETag `json:"etag"`
+	Locales []Locale   `json:"locales"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id                             `json:"projectId"`
+	Slug      nullable.Nullable[ContentSlug] `json:"slug"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
+
+	// Title Non-empty human-readable display name.
+	Title        Name `json:"title"`
+	VariantCount int  `json:"variantCount"`
 }
 
 // TrashedDocumentVariantItem defines model for TrashedDocumentVariantItem.
 type TrashedDocumentVariantItem struct {
-	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedAt time.Time `json:"deletedAt"`
+
+	// DeletedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DeletedBy     Id                        `json:"deletedBy"`
 	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
-	DocumentId    Id                        `json:"documentId"`
-	DocumentTitle Name                      `json:"documentTitle"`
-	Etag          StrongETag                `json:"etag"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// DocumentTitle Non-empty human-readable display name.
+	DocumentTitle Name `json:"documentTitle"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag StrongETag `json:"etag"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale    Locale `json:"locale"`
-	ProjectId Id     `json:"projectId"`
-	SpaceId   Id     `json:"spaceId"`
-	Title     Name   `json:"title"`
+	Locale Locale `json:"locale"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
 // TrashedFaqItem defines model for TrashedFaqItem.
 type TrashedFaqItem struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization AuthorizationContext      `json:"authorization"`
-	DeletedAt     time.Time                 `json:"deletedAt"`
+	Authorization AuthorizationContext `json:"authorization"`
+	DeletedAt     time.Time            `json:"deletedAt"`
+
+	// DeletedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DeletedBy     Id                        `json:"deletedBy"`
 	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
-	Etag          StrongETag                `json:"etag"`
-	FaqId         Id                        `json:"faqId"`
-	LocaleCount   int                       `json:"localeCount"`
-	Locales       []Locale                  `json:"locales"`
-	ProjectId     Id                        `json:"projectId"`
-	Question      Name                      `json:"question"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag StrongETag `json:"etag"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId       Id       `json:"faqId"`
+	LocaleCount int      `json:"localeCount"`
+	Locales     []Locale `json:"locales"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
 }
 
 // TrashedFaqVariantItem defines model for TrashedFaqVariantItem.
 type TrashedFaqVariantItem struct {
-	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedAt time.Time `json:"deletedAt"`
+
+	// DeletedBy Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	DeletedBy     Id                        `json:"deletedBy"`
 	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
-	Etag          StrongETag                `json:"etag"`
-	FaqId         Id                        `json:"faqId"`
-	FaqQuestion   Name                      `json:"faqQuestion"`
+
+	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
+	Etag StrongETag `json:"etag"`
+
+	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	FaqId Id `json:"faqId"`
+
+	// FaqQuestion Non-empty human-readable display name.
+	FaqQuestion Name `json:"faqQuestion"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale    Locale `json:"locale"`
-	ProjectId Id     `json:"projectId"`
-	Question  Name   `json:"question"`
+	Locale Locale `json:"locale"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// Question Non-empty human-readable display name.
+	Question Name `json:"question"`
 }
 
 // UnauthenticatedProblem defines model for UnauthenticatedProblem.
 type UnauthenticatedProblem struct {
-	Code    UnauthenticatedProblemCode   `json:"code"`
-	Status  UnauthenticatedProblemStatus `json:"status"`
-	Title   UnauthenticatedProblemTitle  `json:"title"`
-	TraceId Id                           `json:"traceId"`
-	Type    UnauthenticatedProblemType   `json:"type"`
+	Code   UnauthenticatedProblemCode   `json:"code"`
+	Status UnauthenticatedProblemStatus `json:"status"`
+	Title  UnauthenticatedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                         `json:"traceId"`
+	Type    UnauthenticatedProblemType `json:"type"`
 }
 
 // UnauthenticatedProblemCode defines model for UnauthenticatedProblem.Code.
@@ -17620,9 +19667,15 @@ type UnauthenticatedProblemType string
 
 // UpdateApiDefinition defines model for UpdateApiDefinition.
 type UpdateApiDefinition struct {
-	Description *string                       `json:"description,omitempty"`
-	Name        *Name                         `json:"name,omitempty"`
+	Description *string `json:"description,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name *Name `json:"name,omitempty"`
+
+	// OwnerTeamId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId,omitempty"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 }
 
@@ -17630,7 +19683,9 @@ type UpdateApiDefinition struct {
 type UpdateAsset struct {
 	// DefaultAltText Library default AltText; empty means no default. A Document image node may override it per reference.
 	DefaultAltText *AltText `json:"defaultAltText,omitempty"`
-	Name           *Name    `json:"name,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name *Name `json:"name,omitempty"`
 }
 
 // UpdateDocumentAnnotationCommentRequest defines model for UpdateDocumentAnnotationCommentRequest.
@@ -17641,6 +19696,7 @@ type UpdateDocumentAnnotationCommentRequest struct {
 
 // UpdateFaqCategory defines model for UpdateFaqCategory.
 type UpdateFaqCategory struct {
+	// Name Non-empty human-readable display name.
 	Name      *Name `json:"name,omitempty"`
 	SortOrder *int  `json:"sortOrder,omitempty"`
 }
@@ -17674,18 +19730,25 @@ type UpdateOrganizationProfile struct {
 type UpdateProject struct {
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	DefaultLocale *Locale `json:"defaultLocale,omitempty"`
-	Name          *Name   `json:"name,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name *Name `json:"name,omitempty"`
 }
 
 // UpdateSite defines model for UpdateSite.
 type UpdateSite struct {
+	// OwnerUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
 	OwnerUserId Id `json:"ownerUserId"`
 }
 
 // UpdateSiteRedirect defines model for UpdateSiteRedirect.
 type UpdateSiteRedirect struct {
-	Note       *string                 `json:"note,omitempty"`
-	SourcePath *string                 `json:"sourcePath,omitempty"`
+	Note       *string `json:"note,omitempty"`
+	SourcePath *string `json:"sourcePath,omitempty"`
+
+	// StatusCode HTTP redirect status code (`301`, `302`, `307`, or `308`) emitted for a matched Site path redirect rule.
 	StatusCode *SiteRedirectStatusCode `json:"statusCode,omitempty"`
 	TargetPath *string                 `json:"targetPath,omitempty"`
 }
@@ -17696,8 +19759,12 @@ type UpdateSiteRuntime struct {
 	IsDefault     *bool                          `json:"isDefault,omitempty"`
 	Name          *string                        `json:"name,omitempty"`
 	PublicBaseUrl *AbsoluteUrl                   `json:"publicBaseUrl,omitempty"`
-	RoutingMode   *SiteRuntimeRoutingMode        `json:"routingMode,omitempty"`
-	State         *SiteRuntimeState              `json:"state,omitempty"`
+
+	// RoutingMode How a managed multi-site runtime routes Sites (`path` prefix or `subdomain` host).
+	RoutingMode *SiteRuntimeRoutingMode `json:"routingMode,omitempty"`
+
+	// State Operational state of a Site runtime (`active` or `disabled`).
+	State *SiteRuntimeState `json:"state,omitempty"`
 }
 
 // UpdateSiteSlug defines model for UpdateSiteSlug.
@@ -17710,6 +19777,7 @@ type UpdateSiteSlug struct {
 
 // UpdateSpace Space-owned settings only. Omitted fields are retained; null clears the language override, cover image or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event.
 type UpdateSpace struct {
+	// CoverImageAssetId Optional entity identifier (`Id`) or `null` when unset.
 	CoverImageAssetId nullable.Nullable[NullableId] `json:"coverImageAssetId,omitempty"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -17719,17 +19787,27 @@ type UpdateSpace struct {
 	DefaultLocale nullable.Nullable[SpaceDefaultLocale] `json:"defaultLocale,omitempty"`
 
 	// Description Plain text, rendered as text; whitespace-only input is stored as an empty string
-	Description *SpaceDescription             `json:"description,omitempty"`
-	Name        *Name                         `json:"name,omitempty"`
+	Description *SpaceDescription `json:"description,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name *Name `json:"name,omitempty"`
+
+	// OwnerTeamId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId,omitempty"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 }
 
 // UpdateSpaceNode Rename/re-slug/re-localize a folder or move/reorder any node in the Space. name, slug and labels apply to folder nodes only. Moving a folder under a document or forming a cycle is rejected.
 type UpdateSpaceNode struct {
 	// Labels Optional complete replacement map of per-locale folder display names ({} clears all; folder nodes only).
-	Labels       *map[string]string            `json:"labels,omitempty"`
-	Name         *Name                         `json:"name,omitempty"`
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Name Non-empty human-readable display name.
+	Name *Name `json:"name,omitempty"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
 
 	// Position 1-based target slot among the resulting siblings
@@ -17750,11 +19828,15 @@ type Username = string
 
 // VariantAlreadyExistsProblem defines model for VariantAlreadyExistsProblem.
 type VariantAlreadyExistsProblem struct {
-	Code    VariantAlreadyExistsProblemCode   `json:"code"`
-	Status  VariantAlreadyExistsProblemStatus `json:"status"`
-	Title   VariantAlreadyExistsProblemTitle  `json:"title"`
-	TraceId Id                                `json:"traceId"`
-	Type    VariantAlreadyExistsProblemType   `json:"type"`
+	Code   VariantAlreadyExistsProblemCode   `json:"code"`
+	Status VariantAlreadyExistsProblemStatus `json:"status"`
+	Title  VariantAlreadyExistsProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    VariantAlreadyExistsProblemType `json:"type"`
 }
 
 // VariantAlreadyExistsProblemCode defines model for VariantAlreadyExistsProblem.Code.
@@ -17788,7 +19870,9 @@ type VariantSummary struct {
 
 	// ReviewRevision Exact immutable target of an open review for this Locale; never follows WorkingCopy
 	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
-	Title          Name                                      `json:"title"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
 }
 
 // VariantSummaryEditorialState Editorial display only; no global published state and no API-definition review state
@@ -17802,10 +19886,10 @@ type VerifySiteEntrypoint struct {
 // VerifySiteEntrypointMode defines model for VerifySiteEntrypoint.Mode.
 type VerifySiteEntrypointMode string
 
-// VersionToken defines model for VersionToken.
+// VersionToken Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
 type VersionToken = string
 
-// WebhookBusinessEventKind defines model for WebhookBusinessEventKind.
+// WebhookBusinessEventKind Closed catalogue of user-subscribable business notification events (`ADR-071`).
 type WebhookBusinessEventKind string
 
 // WebhookDelivery defines model for WebhookDelivery.
@@ -17814,8 +19898,12 @@ type WebhookDelivery struct {
 	AvailableAt time.Time                    `json:"availableAt"`
 	CompletedAt nullable.Nullable[time.Time] `json:"completedAt,omitempty"`
 	CreatedAt   time.Time                    `json:"createdAt"`
-	DeliveryId  Id                           `json:"deliveryId"`
-	DurationMs  nullable.Nullable[int]       `json:"durationMs,omitempty"`
+
+	// DeliveryId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DeliveryId Id                     `json:"deliveryId"`
+	DurationMs nullable.Nullable[int] `json:"durationMs,omitempty"`
 
 	// ErrorCode Closed adapter code (`CHANNEL_CONFIG_INVALID`, `CHANNEL_AUTH_FAILED`, `CHANNEL_RATE_LIMITED`, `CHANNEL_UNAVAILABLE`, `CHANNEL_RESPONSE_INVALID`, `SSRF_BLOCKED`, `PAYLOAD_TOO_LARGE`, `INTERNAL_ERROR`), never the channel response.
 	ErrorCode nullable.Nullable[string] `json:"errorCode,omitempty"`
@@ -17830,18 +19918,28 @@ type WebhookDelivery struct {
 	EventType string `json:"eventType"`
 
 	// IsTest True for a synthetic test delivery; it is never retried.
-	IsTest         bool                         `json:"isTest"`
-	LastAttemptAt  nullable.Nullable[time.Time] `json:"lastAttemptAt,omitempty"`
-	MaxAttempts    int                          `json:"maxAttempts"`
-	OrganizationId Id                           `json:"organizationId"`
+	IsTest        bool                         `json:"isTest"`
+	LastAttemptAt nullable.Nullable[time.Time] `json:"lastAttemptAt,omitempty"`
+	MaxAttempts   int                          `json:"maxAttempts"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 
 	// ProjectId Owning Project of the event; null for an Organization event.
 	ProjectId nullable.Nullable[Id] `json:"projectId,omitempty"`
 
 	// ResponseStatus Channel HTTP status of the last attempt, when there was one.
 	ResponseStatus nullable.Nullable[int] `json:"responseStatus,omitempty"`
-	State          WebhookDeliveryState   `json:"state"`
-	SubscriptionId Id                     `json:"subscriptionId"`
+
+	// State Asynchronous webhook delivery attempt state (`pending`, `succeeded`, or `dead`).
+	State WebhookDeliveryState `json:"state"`
+
+	// SubscriptionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SubscriptionId Id `json:"subscriptionId"`
 }
 
 // WebhookDeliveryEventKind Business kind of a delivery, or `subscription.test` for the synthetic event that `POST .../tests` enqueues. The test kind is never produced by a business event source and cannot be selected in `eventFilters.business`.
@@ -17854,7 +19952,7 @@ type WebhookDeliveryList struct {
 	Total      *int                           `json:"total,omitempty"`
 }
 
-// WebhookDeliveryState defines model for WebhookDeliveryState.
+// WebhookDeliveryState Asynchronous webhook delivery attempt state (`pending`, `succeeded`, or `dead`).
 type WebhookDeliveryState string
 
 // WebhookEventFilters defines model for WebhookEventFilters.
@@ -17868,17 +19966,26 @@ type WebhookEventFilters struct {
 
 // WebhookSubscription defines model for WebhookSubscription.
 type WebhookSubscription struct {
-	Channel         WebhookSubscriptionChannel `json:"channel"`
-	CreatedAt       time.Time                  `json:"createdAt"`
-	CreatedByUserId Id                         `json:"createdByUserId"`
-	Enabled         bool                       `json:"enabled"`
-	EventFilters    WebhookEventFilters        `json:"eventFilters"`
-	HasSecret       bool                       `json:"hasSecret"`
+	// Channel Outbound notification delivery channel (`webhook`, `feishu`, `wecom`, `dingtalk`, `slack`, or `smtp`).
+	Channel   WebhookSubscriptionChannel `json:"channel"`
+	CreatedAt time.Time                  `json:"createdAt"`
+
+	// CreatedByUserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CreatedByUserId Id                  `json:"createdByUserId"`
+	Enabled         bool                `json:"enabled"`
+	EventFilters    WebhookEventFilters `json:"eventFilters"`
+	HasSecret       bool                `json:"hasSecret"`
 
 	// MetadataVersion Opaque subscription metadata basis, returned as the strong ETag. Resend the exact value in `If-Match` to update; a concurrent change rotates it and turns the write into `412 RESOURCE_CONFLICT`.
 	MetadataVersion string `json:"metadataVersion"`
 	Name            string `json:"name"`
-	OrganizationId  Id     `json:"organizationId"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
 
 	// ProjectId Owning Project of a Project-scoped subscription; null for an Organization-scoped subscription, which observes every Project.
 	ProjectId nullable.Nullable[Id] `json:"projectId,omitempty"`
@@ -17887,19 +19994,24 @@ type WebhookSubscription struct {
 	Recipients nullable.Nullable[[]string] `json:"recipients,omitempty"`
 
 	// SecretPrefix Masked leading characters of the stored signing secret, or null when the channel has no secret. The secret itself and its ciphertext are never returned by any read.
-	SecretPrefix   nullable.Nullable[string] `json:"secretPrefix,omitempty"`
-	SubscriptionId Id                        `json:"subscriptionId"`
+	SecretPrefix nullable.Nullable[string] `json:"secretPrefix,omitempty"`
+
+	// SubscriptionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SubscriptionId Id `json:"subscriptionId"`
 
 	// TargetUrl Delivery endpoint of every non-`smtp` channel; null for `smtp`, which renders to `recipients`. Never carries userinfo and is shown only to an administrator of this scope.
 	TargetUrl nullable.Nullable[string] `json:"targetUrl,omitempty"`
 	UpdatedAt time.Time                 `json:"updatedAt"`
 }
 
-// WebhookSubscriptionChannel defines model for WebhookSubscriptionChannel.
+// WebhookSubscriptionChannel Outbound notification delivery channel (`webhook`, `feishu`, `wecom`, `dingtalk`, `slack`, or `smtp`).
 type WebhookSubscriptionChannel string
 
 // WebhookSubscriptionCreateRequest defines model for WebhookSubscriptionCreateRequest.
 type WebhookSubscriptionCreateRequest struct {
+	// Channel Outbound notification delivery channel (`webhook`, `feishu`, `wecom`, `dingtalk`, `slack`, or `smtp`).
 	Channel WebhookSubscriptionChannel `json:"channel"`
 
 	// Enabled New subscriptions start enabled unless this is false.
@@ -17940,8 +20052,12 @@ type WebhookSubscriptionSecret struct {
 	Secret string `json:"secret"`
 
 	// SecretPrefix Masked leading characters shown by every later read.
-	SecretPrefix   string `json:"secretPrefix"`
-	SubscriptionId Id     `json:"subscriptionId"`
+	SecretPrefix string `json:"secretPrefix"`
+
+	// SubscriptionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SubscriptionId Id `json:"subscriptionId"`
 }
 
 // WebhookSubscriptionUpdateRequest defines model for WebhookSubscriptionUpdateRequest.
@@ -17959,8 +20075,13 @@ type WebhookSubscriptionUpdateRequest struct {
 
 // WebhookTestDelivery defines model for WebhookTestDelivery.
 type WebhookTestDelivery struct {
-	DeliveryId Id                   `json:"deliveryId"`
-	State      WebhookDeliveryState `json:"state"`
+	// DeliveryId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DeliveryId Id `json:"deliveryId"`
+
+	// State Asynchronous webhook delivery attempt state (`pending`, `succeeded`, or `dead`).
+	State WebhookDeliveryState `json:"state"`
 }
 
 // WorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
@@ -17972,70 +20093,98 @@ type WorkingCopy struct {
 	Audience Audience `json:"audience"`
 
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
-	Body       EditorialKDoc `json:"body"`
-	DocumentId Id            `json:"documentId"`
+	Body EditorialKDoc `json:"body"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale             Locale       `json:"locale"`
-	Title              Name         `json:"title"`
+	Locale Locale `json:"locale"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
+
+	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
-// AnnotationCommentId defines model for AnnotationCommentId.
+// AnnotationCommentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type AnnotationCommentId = Id
 
-// AnnotationThreadId defines model for AnnotationThreadId.
+// AnnotationThreadId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type AnnotationThreadId = Id
 
-// ApiDefinitionId defines model for ApiDefinitionId.
+// ApiDefinitionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type ApiDefinitionId = Id
 
-// ApiTokenId defines model for ApiTokenId.
+// ApiTokenId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type ApiTokenId = Id
 
-// AssetId defines model for AssetId.
+// AssetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type AssetId = Id
 
 // AssetVersionPath Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
 type AssetVersionPath = AssetVersionNumber
 
-// Cursor defines model for Cursor.
+// Cursor Opaque keyset pagination cursor returned by list endpoints as `nextCursor`.
 type Cursor = CursorToken
 
-// DocumentId defines model for DocumentId.
+// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type DocumentId = Id
 
-// DrawingId defines model for DrawingId.
+// DrawingId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type DrawingId = Id
 
-// DrawingVersion defines model for DrawingVersion.
+// DrawingVersion 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
 type DrawingVersion = RevisionNumber
 
-// EntrypointId defines model for EntrypointId.
+// EntrypointId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type EntrypointId = Id
 
-// FaqId defines model for FaqId.
+// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type FaqId = Id
 
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
-// IfMatch defines model for IfMatch.
+// IfMatch Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
 type IfMatch = StrongETag
 
-// IfMatchOptional defines model for IfMatchOptional.
+// IfMatchOptional Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
 type IfMatchOptional = StrongETag
 
-// IfMatchOptionalAnnotation defines model for IfMatchOptionalAnnotation.
+// IfMatchOptionalAnnotation Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
 type IfMatchOptionalAnnotation = StrongETag
 
 // IfNoneMatch defines model for IfNoneMatch.
 type IfNoneMatch string
 
-// IfNoneMatchETag defines model for IfNoneMatchETag.
+// IfNoneMatchETag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
 type IfNoneMatchETag = StrongETag
 
-// JobId defines model for JobId.
+// JobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type JobId = Id
 
 // Limit defines model for Limit.
@@ -18044,40 +20193,62 @@ type Limit = int
 // LocalePath BCP47 shape only; producer normalizes casing, not an IANA registry validator
 type LocalePath = Locale
 
-// NodeId defines model for NodeId.
+// NodeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type NodeId = Id
 
-// OrganizationId defines model for OrganizationId.
+// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type OrganizationId = Id
 
-// ProjectId defines model for ProjectId.
+// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type ProjectId = Id
 
-// RedirectId defines model for RedirectId.
+// RedirectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type RedirectId = Id
 
-// RuntimeId defines model for RuntimeId.
+// RuntimeId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type RuntimeId = Id
 
-// SnippetId defines model for SnippetId.
+// SnippetId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type SnippetId = Id
 
-// SnippetRevisionPath defines model for SnippetRevisionPath.
+// SnippetRevisionPath 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
 type SnippetRevisionPath = RevisionNumber
 
-// SpaceId defines model for SpaceId.
+// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type SpaceId = Id
 
-// SubscriptionId defines model for SubscriptionId.
+// SubscriptionId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type SubscriptionId = Id
 
-// TeamId defines model for TeamId.
+// TeamId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type TeamId = Id
 
-// TransferJobId defines model for TransferJobId.
+// TransferJobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type TransferJobId = Id
 
-// UserId defines model for UserId.
+// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
 type UserId = Id
 
 // AiCommitConflict defines model for AiCommitConflict.
@@ -19130,11 +21301,17 @@ type GenerateProjectFaqDraftsParams struct {
 // ListProjectAiJobsParams defines parameters for ListProjectAiJobs.
 type ListProjectAiJobsParams struct {
 	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
-	Cursor         *Cursor      `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit          *Limit       `form:"limit,omitempty" json:"limit,omitempty"`
-	Status         *AiJobStatus `form:"status,omitempty" json:"status,omitempty"`
-	JobType        *AiJobType   `form:"jobType,omitempty" json:"jobType,omitempty"`
-	IncludePayload *bool        `form:"includePayload,omitempty" json:"includePayload,omitempty"`
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Status Filter jobs by current lifecycle status (`queued`, `running`, `succeeded`, `failed`, or `cancelled`).
+	Status *AiJobStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// JobType Filter jobs by closed AI job type vocabulary.
+	JobType *AiJobType `form:"jobType,omitempty" json:"jobType,omitempty"`
+
+	// IncludePayload When `true`, includes `inputPayload` and `resultPayload` JSON objects in returned job items.
+	IncludePayload *bool `form:"includePayload,omitempty" json:"includePayload,omitempty"`
 }
 
 // GetProjectAiSettingsParams defines parameters for GetProjectAiSettings.

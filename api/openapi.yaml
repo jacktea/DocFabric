@@ -194,18 +194,39 @@ security:
   - cookieAuth: []
 tags:
   - name: Projects
+    description: Project containers, counts, governance summaries, and archival lifecycle.
   - name: Spaces
+    description: Single-parent hierarchical Spaces (`space_nodes` with `folder` and `document` entries).
   - name: Documents
+    description: Document identities, Locale variants, WorkingCopy drafts, immutable Revisions, and editorial state transitions.
   - name: Assets
+    description: Project-owned Asset library, immutable versioned binaries, and flat Asset folders.
+  - name: Snippets
+    description: Reusable content Snippets with exact Revision pinning and editorial approval.
+  - name: FAQ
+    description: Project-owned FAQ items, Locale variants, categories, and editorial workflows.
   - name: API Definitions
-  - name: Teams
-  - name: Identity
+    description: OpenAPI/Swagger definition identities, immutable Revisions, normalized contracts, and admin Try-It proxy.
+  - name: Sites
+    description: Published reader Sites, source/navigation/theme configuration, snapshots, builds, activation, rollback, runtimes, and public reads.
   - name: Organizations
+    description: Organization profiles, counts, identity providers, API tokens, and outbound webhook/SMTP settings.
+  - name: Members
+    description: Organization membership lifecycle, role grants, and password resets.
+  - name: Teams
+    description: Organization-scoped Teams and Team-derived Project/Space authorization grants.
+  - name: Identity
+    description: Password, OIDC login, Organization session switching, and session inspection endpoints.
   - name: Analytics
+    description: Anonymous reader page views, feedback submission, and aggregated Project analytics.
   - name: AI
+    description: AI settings, connection tests, async AI jobs, streaming authoring, variant translation, cross-entity draft generation, and grounded RAG Q&A.
   - name: Transfers
+    description: Synchronous Document export, asynchronous PDF/ZIP export/import jobs, and Mermaid render cache.
   - name: Annotations
+    description: Inline text-range and block annotations, threaded comments, `@mentions`, and Project inbox.
   - name: Drawings
+    description: Project-scoped append-only Drawing Board revisions (ViewSchema JSON and sanitized SVG).
 paths:
   /sites/{siteId}/history:
     {
@@ -2029,6 +2050,10 @@ paths:
       tags: [Projects]
       operationId: getProject
       summary: Read a visible Project
+      description: >-
+        Returns the Project metadata, lifecycle state, default locale, and the
+        caller's effective authorization context. Returns `404` when the Project
+        does not exist or is outside the caller's Organization/Project scope.
       parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
@@ -2108,6 +2133,10 @@ paths:
       tags: [Spaces]
       operationId: listSpaces
       summary: List authorized Spaces in a Project
+      description: >-
+        Returns cursor-paginated Spaces inside the Project filtered to those the
+        caller is permitted to read, with optional `q`, `lifecycle`,
+        `ownerUserId`, `includeCounts`, `sort`, and `order` parameters.
       parameters:
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
@@ -3401,6 +3430,10 @@ paths:
       tags: [Documents]
       operationId: getDocument
       summary: Read Document identity, Space tree location and Locale summaries
+      description: >-
+        Returns the Document's Space tree location, effective authorization
+        context, and per-Locale summaries (latest WorkingCopy and approved
+        Revision pointers without substituting drafts for approved Revisions).
       parameters:
         - name: projectId
           in: query
@@ -3890,6 +3923,10 @@ paths:
       tags: [Documents]
       operationId: getEditorial
       summary: Read exact editorial pointers and immutable decision history
+      description: >-
+        Returns the exact pending, approved, and archived editorial pointers
+        plus immutable review decision history for one `(documentId, locale)`
+        variant along with a strong actor-bound `ETag`.
       parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
@@ -7526,6 +7563,10 @@ paths:
       tags: [API Definitions]
       operationId: listProjectApiDefinitionTrash
       summary: List trashed API definitions in a Project
+      description: >-
+        Lists soft-deleted API definitions currently held in the Project's API
+        trash, including deletion timestamps, actors, and strong `ETag` values
+        needed for restore or permanent purge.
       responses:
         "200":
           description: Project API definition trash items
@@ -7547,6 +7588,11 @@ paths:
       tags: [API Definitions]
       operationId: emptyProjectApiDefinitionTrash
       summary: Permanently purge all trashed API definitions in a Project
+      description: >-
+        Requires Project administration/edit authorization, an unarchived
+        Project, and explicit confirmation. Permanently purges all trashed API
+        definitions and their source revisions without altering frozen published
+        Site snapshots.
       requestBody:
         required: true
         content:
@@ -7576,6 +7622,11 @@ paths:
       tags: [API Definitions]
       operationId: getApiDefinitionDeletePreflight
       summary: Inspect revisions, document apiRef soft references, and active Site bindings before deletion
+      description: >-
+        Read-only preflight check returning the stored revision count, count of
+        Documents referencing this definition via `apiRef`, and active Site
+        bindings (`activeSiteBindings`) that would block deletion unless
+        `force=true` is authorized.
       responses:
         "200":
           description: API definition deletion impact summary
@@ -7597,6 +7648,11 @@ paths:
       tags: [API Definitions]
       operationId: restoreApiDefinition
       summary: Restore a trashed API definition back to Project definitions (reallocating slug if taken)
+      description: >-
+        Requires strong `If-Match`, Project `edit` permission, and an unarchived
+        Project. Restores a soft-deleted API definition back to active Project
+        definitions and sets `slugReallocated: true` if its previous slug was
+        claimed while in trash.
       parameters:
         - { $ref: "#/components/parameters/IfMatch" }
       responses:
@@ -7632,6 +7688,11 @@ paths:
       tags: [API Definitions]
       operationId: purgeApiDefinition
       summary: Permanently purge a trashed API definition and its source revisions without disturbing published snapshots
+      description: >-
+        Requires strong `If-Match`, Project `edit` permission, an unarchived
+        Project, and explicit trash-purge confirmation. Permanently deletes the
+        trashed API definition and its stored revisions; published Site
+        snapshots retain their pinned immutable payloads.
       parameters:
         - { $ref: "#/components/parameters/IfMatch" }
       requestBody:
@@ -7970,6 +8031,13 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ApiTryItRequest" }
+            example:
+              method: GET
+              url: "https://api.example.invalid/v1/projects"
+              headers:
+                - name: Accept
+                  value: application/json
+              body: null
       responses:
         "200":
           description: Try-It execution result (upstream HTTP response or structured proxy diagnostic)
@@ -7978,6 +8046,43 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiTryItResult" }
+              examples:
+                upstreamOk:
+                  summary: Upstream 200 JSON response
+                  value:
+                    apiDefinitionId: apd_01J9EXAMPLE
+                    revision: 1
+                    ok: true
+                    method: GET
+                    requestUrl: "https://api.example.invalid/v1/projects"
+                    status: 200
+                    statusText: "200 OK"
+                    headers:
+                      - name: Content-Type
+                        value: application/json
+                    body: '{"items":[]}'
+                    bodyTruncated: false
+                    latencyMs: 42
+                    diagnosticCode: null
+                    errorMessage: null
+                    executedAt: "2026-12-14T08:00:00Z"
+                ssrfBlocked:
+                  summary: SSRF-blocked target diagnostic
+                  value:
+                    apiDefinitionId: apd_01J9EXAMPLE
+                    revision: 1
+                    ok: false
+                    method: GET
+                    requestUrl: "http://169.254.169.254/latest/meta-data/"
+                    status: null
+                    statusText: null
+                    headers: []
+                    body: null
+                    bodyTruncated: false
+                    latencyMs: 1
+                    diagnosticCode: SSRF_BLOCKED
+                    errorMessage: "target host resolves to a blocked metadata or private network address"
+                    executedAt: "2026-12-14T08:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -9710,13 +9815,17 @@ paths:
         - { $ref: "#/components/parameters/Limit" }
         - name: status
           in: query
+          description: Filter jobs by current lifecycle status (`queued`, `running`, `succeeded`, `failed`, or `cancelled`).
           schema: { $ref: "#/components/schemas/AiJobStatus" }
+          example: running
         - name: jobType
           in: query
+          description: Filter jobs by closed AI job type vocabulary.
           schema: { $ref: "#/components/schemas/AiJobType" }
         - name: includePayload
           in: query
           required: false
+          description: When `true`, includes `inputPayload` and `resultPayload` JSON objects in returned job items.
           schema: { type: boolean }
       responses:
         "200":
@@ -13112,6 +13221,7 @@ components:
     PdfPaperSize:
       type: string
       enum: [A4, Letter]
+      description: Paper size preset (`A4` or `Letter`) for Typst PDF export.
     PdfTemplate:
       type: string
       enum: [technical_handbook, executive_report, compact_print]
@@ -13249,6 +13359,7 @@ components:
     DocumentExportFormat:
       type: string
       enum: [markdown, docx]
+      description: Synchronous single-Document export format (`markdown` or `docx`).
     DocumentExportRequest:
       type: object
       additionalProperties: false
@@ -13305,6 +13416,7 @@ components:
     SpaceExportFormat:
       type: string
       enum: [pdf, docx_zip, markdown_zip, epub]
+      description: Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
     SpaceContentMode:
       type: string
       enum: [approved, latest_draft]
@@ -13903,6 +14015,7 @@ components:
     ActivationAutoStatus:
       {
         "type": "string",
+        "description": "Outcome state of an optional pre-requested automatic activation attached to a Publication build.",
         "enum":
           [
             "not_requested",
@@ -14522,8 +14635,16 @@ components:
     PermissionRole:
       type: string
       enum: [administrator, editor, reviewer, viewer]
+      description: >-
+        Default RBAC role assigned at Organization, Project, Space, or Document
+        scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do
+        not bypass server-side effective action resolution.
     PermissionAction:
       type: string
+      description: >-
+        Fine-grained server-resolved permission action (`read`, `edit`,
+        `submit_review`, `approve`, `manage_permissions`, `manage_project`,
+        `build`, `activate`, `rollback`).
       enum:
         [
           read,
@@ -14733,19 +14854,25 @@ components:
       minLength: 1
       maxLength: 128
       pattern: "^[A-Za-z0-9_-]+$"
+      description: Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
     StrongETag:
       type: string
       pattern: '^"[A-Za-z0-9_-]{1,128}"$'
+      description: Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
     CursorToken:
       type: string
       minLength: 1
       maxLength: 2048
       pattern: "^[A-Za-z0-9_-]+$"
+      description: Opaque keyset pagination cursor returned by list endpoints as `nextCursor`.
     Id:
       type: string
       minLength: 1
       maxLength: 128
       pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+      description: Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+      examples:
+        - prj_01J9EXAMPLE
     Username:
       type: string
       minLength: 3
@@ -14762,18 +14889,21 @@ components:
       type: integer
       minimum: 1
       maximum: 9007199254740991
+      description: 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
     NullableRevisionNumber:
       type: [integer, "null"]
       minimum: 1
       maximum: 9007199254740991
       description: Exact revision for this Document/Locale, or null when none
     NullableId:
+      description: Optional entity identifier (`Id`) or `null` when unset.
       anyOf:
         - { $ref: "#/components/schemas/Id" }
         - { type: "null" }
     Name:
       type: string
       minLength: 1
+      description: Non-empty human-readable display name.
     Audience:
       type: string
       enum: [Public, Customer, Partner, Internal, Private]
@@ -14781,6 +14911,9 @@ components:
     Lifecycle:
       type: string
       enum: [active, archived]
+      description: >-
+        Project or Space lifecycle state. `archived` freezes creation, editing,
+        and new Publication builds while preserving existing live Sites.
     ServingState:
       type: string
       enum: [serving, deactivated]
@@ -14966,6 +15099,9 @@ components:
     SpaceNodeKind:
       type: string
       enum: [folder, document]
+      description: >-
+        Node kind inside a single-parent unified Space tree (`space_nodes`).
+        `folder` nodes may only live at the Space root or under another `folder`.
     SpaceNodeAncestor:
       type: object
       additionalProperties: false
@@ -15689,6 +15825,7 @@ components:
         summary: { $ref: "#/components/schemas/HealthIssueSummary" }
     PublicationHealthReferenceType:
       type: string
+      description: Category of frozen cross-entity binding checked by Publication health diagnostics.
       enum:
         [
           document_reference,
@@ -15699,6 +15836,7 @@ components:
         ]
     PublicationHealthReason:
       type: string
+      description: Diagnostic reason code explaining why a frozen Publication reference is degraded or unresolved.
       enum:
         [
           missing_manifest_document,
@@ -16332,8 +16470,10 @@ components:
     AssetPreviewState:
       type: string
       enum: [pending, retrying, ready, unavailable, failed]
+      description: Asynchronous thumbnail/large preview generation state for an Asset version.
     AssetPreviewIssue:
       type: string
+      description: Closed diagnostic reason when an Asset preview cannot be generated.
       enum:
         [
           unsupportedSvg,
@@ -16691,9 +16831,11 @@ components:
       type: string
       enum: [name, byteSize, addedAt, updatedAt]
       default: updatedAt
+      description: Field used to sort Project Asset query results (`name`, `byteSize`, `addedAt`, or `updatedAt`).
     AssetQueryDirection:
       type: string
       enum: [asc, desc]
+      description: Sort direction (`asc` or `desc`) for Project Asset queries.
     AssetQueryItem:
       type: object
       additionalProperties: false
@@ -18968,6 +19110,7 @@ components:
       }
     NavigationUnusableReason:
       {
+        "description": "Reason why a navigation item cannot be published for the requested Locale (`missing_approved_translation`, `no_approved_revision`, or `archived_variant`).",
         "enum":
           [
             "missing_approved_translation",
@@ -19346,6 +19489,7 @@ components:
     ThemeColor: { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
     ThemeTokenKey:
       {
+        "description": "Semantic theme color token identifier used in reader site theme presets and overrides.",
         "enum":
           [
             "brandPrimary",
@@ -19470,9 +19614,24 @@ components:
               { "$ref": "#/components/schemas/ThemeColor" },
           },
       }
-    SiteColorMode: { "type": "string", "enum": ["light", "dark", "system"] }
-    SiteHomeMode: { "type": "string", "enum": ["portal", "first-doc"] }
-    SiteContentWidth: { "type": "string", "enum": ["standard", "wide"] }
+    SiteColorMode:
+      {
+        "type": "string",
+        "enum": ["light", "dark", "system"],
+        "description": "Default reader color scheme preference (`light`, `dark`, or `system`).",
+      }
+    SiteHomeMode:
+      {
+        "type": "string",
+        "enum": ["portal", "first-doc"],
+        "description": "Reader site landing route mode (`portal` home page or `first-doc` redirect).",
+      }
+    SiteContentWidth:
+      {
+        "type": "string",
+        "enum": ["standard", "wide"],
+        "description": "Reader article column width preset (`standard` or `wide`).",
+      }
     SiteAppearanceLink:
       {
         "type": "object",
@@ -19694,7 +19853,12 @@ components:
               { "$ref": "#/components/schemas/SiteContentWidth" },
           },
       }
-    ThemeContrastLevel: { "enum": ["ok", "warn", "fail"], "type": "string" }
+    ThemeContrastLevel:
+      {
+        "enum": ["ok", "warn", "fail"],
+        "type": "string",
+        "description": "WCAG contrast check verdict (`ok`, `warn`, or `fail`) for a foreground/background token pair.",
+      }
     ThemeContrastCheck:
       {
         "type": "object",
@@ -20737,9 +20901,11 @@ components:
     ApiDefinitionLifecycle:
       type: string
       enum: [active, archived]
+      description: Lifecycle state of a Project-level API definition (`active` or `archived`).
     ApiDefinitionSourceFormat:
       type: string
       enum: [yaml, json]
+      description: Server-detected serialization format (`yaml` or `json`) of an imported OpenAPI document.
     ApiDefinitionStats:
       type: object
       additionalProperties: false
@@ -20974,6 +21140,7 @@ components:
       type: object
       additionalProperties: false
       required: [name, description, operationCount]
+      description: Normalized OpenAPI tag group with optional Markdown description and operation count.
       properties:
         name: { type: string, minLength: 1, maxLength: 128 }
         description:
@@ -20985,6 +21152,9 @@ components:
       type: object
       additionalProperties: false
       required: [minLength, maxLength, minimum, maximum, pattern, default]
+      description: >-
+        Normalized JSON Schema validation and default constraints extracted from
+        a schema, property, parameter, header, or `$ref` target.
       properties:
         minLength:
           anyOf:
@@ -21046,6 +21216,7 @@ components:
       type: object
       additionalProperties: false
       required: [name, value]
+      description: Named OpenAPI `examples` entry with optional summary, Markdown description, and parsed value.
       properties:
         name: { type: string, minLength: 1, maxLength: 128 }
         summary:
@@ -21060,6 +21231,7 @@ components:
     ApiContractVariantKind:
       type: string
       enum: [oneOf, anyOf, allOf]
+      description: Composition keyword (`oneOf`, `anyOf`, or `allOf`) preserved when normalizing schema branches.
       x-enum-varnames:
         - ApiContractVariantKindOneOf
         - ApiContractVariantKindAnyOf
@@ -21120,6 +21292,10 @@ components:
     ApiContractSchemaProperty:
       type: object
       additionalProperties: false
+      description: >-
+        Normalized object property or inline branch property, including resolved
+        `$ref` metadata, constraints, array `items`, dictionary
+        `additionalProperties`, and cycle markers.
       required:
         [
           name,
@@ -21185,6 +21361,10 @@ components:
     ApiContractSchema:
       type: object
       additionalProperties: false
+      description: >-
+        Normalized top-level `components.schemas` entry. Preserves both object
+        properties and non-object models (`enum`, scalar aliases, arrays,
+        dictionaries, and `oneOf`/`anyOf`/`allOf` compositions).
       required:
         [
           name,
@@ -21263,6 +21443,7 @@ components:
     ApiContractParameter:
       type: object
       additionalProperties: false
+      description: Normalized operation or path-level parameter (`path`, `query`, `header`, or `cookie`) with resolved schema constraints and example.
       required: [name, in, required, deprecated, description, schema]
       properties:
         name: { type: string, minLength: 1, maxLength: 256 }
@@ -21280,6 +21461,7 @@ components:
     ApiContractMediaType:
       type: object
       additionalProperties: false
+      description: Normalized per-media-type schema and native examples for a request body or response status.
       required: [contentType, schema]
       properties:
         contentType: { type: string, minLength: 1, maxLength: 256 }
@@ -21292,6 +21474,7 @@ components:
     ApiContractHeader:
       type: object
       additionalProperties: false
+      description: Normalized HTTP response header definition extracted from an OpenAPI response object.
       required: [name, required, deprecated, description, schema]
       properties:
         name: { type: string, minLength: 1, maxLength: 256 }
@@ -21306,6 +21489,7 @@ components:
     ApiContractRequestBody:
       type: object
       additionalProperties: false
+      description: Normalized operation request body with primary media schema, per-content-type schemas, and native example.
       required: [required, description, contentTypes, schema]
       properties:
         required: { type: boolean }
@@ -21326,6 +21510,7 @@ components:
     ApiContractResponse:
       type: object
       additionalProperties: false
+      description: Normalized operation response status entry with media types, response headers, and native example.
       required: [status, description, contentTypes, schema]
       properties:
         status: { type: string, minLength: 1, maxLength: 16 }
@@ -21358,6 +21543,7 @@ components:
     ApiContractOperation:
       type: object
       additionalProperties: false
+      description: Normalized HTTP path operation or OpenAPI 3.1 webhook entry with parameters, body, responses, and security requirements.
       required:
         [
           method,
@@ -21421,6 +21607,7 @@ components:
     ApiContractSecurityScope:
       type: object
       additionalProperties: false
+      description: OAuth 2.0 scope name and optional description declared inside a security flow.
       required: [name, description]
       properties:
         name: { type: string, minLength: 1, maxLength: 256 }
@@ -21431,6 +21618,7 @@ components:
     ApiContractSecurityFlow:
       type: object
       additionalProperties: false
+      description: Normalized OAuth 2.0 flow configuration (`implicit`, `password`, `clientCredentials`, or `authorizationCode`).
       required: [name, authorizationUrl, tokenUrl, refreshUrl, scopes]
       properties:
         name:
@@ -21508,6 +21696,7 @@ components:
     ApiContractServer:
       type: object
       additionalProperties: false
+      description: Normalized OpenAPI `servers` entry providing a base URL and optional description.
       required: [url, description]
       properties:
         url: { type: string, minLength: 1, maxLength: 1024 }
@@ -21518,6 +21707,7 @@ components:
     ApiContractUnresolvedReference:
       type: object
       additionalProperties: false
+      description: Non-local or missing `$ref` recorded during normalization without failing contract reads.
       required: [path, ref]
       properties:
         path: { type: string, minLength: 1, maxLength: 1024 }
@@ -21579,9 +21769,11 @@ components:
     ApiTryItMethod:
       type: string
       enum: [GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS]
+      description: HTTP method supported by the authenticated admin Try-It proxy (`ADR-075`).
     ApiTryItHeader:
       type: object
       additionalProperties: false
+      description: Single HTTP header name/value pair sent or received by the Try-It proxy.
       required: [name, value]
       properties:
         name: { type: string, minLength: 1, maxLength: 128 }
@@ -21589,7 +21781,15 @@ components:
     ApiTryItRequest:
       type: object
       additionalProperties: false
+      description: Authenticated admin Try-It proxy request payload. Ephemeral and never persisted (`ADR-075`).
       required: [method, url]
+      examples:
+        - method: GET
+          url: "https://api.example.invalid/v1/projects"
+          headers:
+            - name: Accept
+              value: application/json
+          body: null
       properties:
         method: { $ref: "#/components/schemas/ApiTryItMethod" }
         url: { type: string, minLength: 1, maxLength: 2048 }
@@ -21604,6 +21804,10 @@ components:
     ApiTryItResult:
       type: object
       additionalProperties: false
+      description: >-
+        Try-It proxy execution result encapsulating either the upstream HTTP
+        response (with `bodyTruncated` flag above 512 KiB) or a structured
+        transport/SSRF diagnostic (`diagnosticCode`).
       required:
         [
           apiDefinitionId,
@@ -21690,6 +21894,7 @@ components:
     ApiDefinitionStatsDelta:
       type: object
       additionalProperties: false
+      description: Signed change in operations, tags, and schemas compared with the latest stored revision.
       required: [operations, tags, schemas]
       properties:
         operations: { type: integer }
@@ -22054,6 +22259,7 @@ components:
     ApiTokenAccessScope:
       type: string
       enum: [read_only, read_write]
+      description: Organization API token permission scope (`read_only` rejects mutations and Try-It proxy requests).
       x-enum-varnames:
         - ApiTokenAccessScopeReadOnly
         - ApiTokenAccessScopeReadWrite
@@ -22449,24 +22655,31 @@ components:
     SiteRuntimeKind:
       type: string
       enum: [managed_multi_site, external_static]
+      description: Deployment architecture of a Site runtime (`managed_multi_site` or `external_static`).
     SiteRuntimeRoutingMode:
       type: string
       enum: [path, subdomain]
+      description: How a managed multi-site runtime routes Sites (`path` prefix or `subdomain` host).
     SiteRuntimeState:
       type: string
       enum: [active, disabled]
+      description: Operational state of a Site runtime (`active` or `disabled`).
     SiteEntrypointKind:
       type: string
       enum: [managed_default, custom_domain, external]
+      description: Classification of a Site entrypoint (`managed_default`, `custom_domain`, or `external`).
     SiteEntrypointScheme:
       type: string
       enum: [http, https]
+      description: Public URL scheme (`http` or `https`) served by a Site entrypoint.
     SiteEntrypointState:
       type: string
       enum: [active, revoked, released]
+      description: Lifecycle state of a Site entrypoint (`active`, `revoked`, or `released`).
     SiteRuntimeHealthStatus:
       type: string
       enum: [healthy, unhealthy, external]
+      description: Latest health probe verdict for a Site runtime (`healthy`, `unhealthy`, or `external`).
     SiteEntrypointSummary:
       type: object
       additionalProperties: false
@@ -22959,6 +23172,7 @@ components:
     AiProviderType:
       type: string
       enum: [openai_compatible]
+      description: Supported AI provider transport adapter (`openai_compatible`).
     AiChatConfig:
       type: object
       additionalProperties: false
@@ -23236,9 +23450,17 @@ components:
     AiJobStatus:
       type: string
       enum: [queued, running, succeeded, failed, cancelled]
+      description: >-
+        Lifecycle status of an asynchronous AI job (`queued` -> `running` ->
+        terminal `succeeded`, `failed`, or `cancelled`).
+      examples:
+        - running
     AiJob:
       type: object
       additionalProperties: false
+      description: >-
+        Asynchronous AI background job record tracking progress, retry
+        attempts, optional staged payload, and terminal error or apply state.
       required:
         [
           jobId,
@@ -23297,6 +23519,7 @@ components:
     AiJobList:
       type: object
       additionalProperties: false
+      description: Cursor-paginated list of Project-scoped asynchronous AI jobs.
       required: [projectId, items, nextCursor]
       properties:
         projectId: { $ref: "#/components/schemas/Id" }
@@ -23422,6 +23645,7 @@ components:
     AiAuthoringTargetType:
       type: string
       enum: [document, faq]
+      description: Target entity kind for inline AI authoring (`document` or `faq`).
     AiAuthoringAction:
       type: string
       enum:
@@ -23437,12 +23661,15 @@ components:
           translate_selection,
           structurize,
         ]
+      description: Supported inline AI authoring transformation action.
     AiAuthoringTone:
       type: string
       enum: [formal, plain, technical]
+      description: Target writing tone applied when `action=tone`.
     AiAuthoringScope:
       type: string
       enum: [selection, document]
+      description: Whether inline AI authoring operates on the active selection or whole document.
     AiAuthoringStreamRequest:
       type: object
       additionalProperties: false
@@ -23502,6 +23729,7 @@ components:
     AiVariantTranslationBasis:
       type: string
       enum: [working_copy, approved_revision]
+      description: Source content basis used when translating a Document into another Locale (`working_copy` or `approved_revision`).
     TranslateDocumentVariantRequest:
       type: object
       additionalProperties: false
@@ -23916,8 +24144,10 @@ components:
     ChildrenDeletionStrategy:
       type: string
       enum: [promote, cascade]
+      description: How child Space tree nodes are handled when soft-deleting a parent Document (`promote` to parent or `cascade` into trash).
     SiteDeletionBindingKind:
       type: string
+      description: Kind of active Site reference blocking deletion unless force-unbound.
       enum:
         [
           site_source_subtree,
@@ -24242,6 +24472,7 @@ components:
     ApiDefinitionDeletePreflight:
       type: object
       additionalProperties: false
+      description: Pre-deletion impact summary showing stored revisions, Document `apiRef` references, and active Site bindings.
       required:
         [
           apiDefinitionId,
@@ -24331,6 +24562,7 @@ components:
     AiAskHistoryRole:
       type: string
       enum: [user, assistant]
+      description: Speaker role in a multi-turn AI Q&A conversation history (`user` or `assistant`).
     AiAskHistoryTurn:
       type: object
       additionalProperties: false
@@ -25047,12 +25279,15 @@ components:
     DocumentAnnotationThreadStatus:
       type: string
       enum: [open, resolved]
+      description: Lifecycle state of a Document annotation thread (`open` or `resolved`).
     DocumentAnnotationThreadStatusFilter:
       type: string
       enum: [open, resolved, all]
+      description: Query filter for listing Document annotation threads (`open`, `resolved`, or `all`).
     DocumentAnnotationAnchorKind:
       type: string
       enum: [text_range, block]
+      description: Dual-factor anchor kind attaching an annotation thread to a Document (`text_range` or `block`).
     DocumentAnnotationTextRangeAnchor:
       type: object
       additionalProperties: false
@@ -25096,6 +25331,7 @@ components:
     DocumentAnnotationAnchorContextSource:
       type: string
       enum: [working_copy, revision]
+      description: Content snapshot source (`working_copy` or `revision`) against which an annotation anchor was resolved.
     DocumentAnnotationAnchorContext:
       type: object
       additionalProperties: false
@@ -25323,6 +25559,7 @@ components:
     AnnotationInboxScope:
       type: string
       enum: [mentioned, participating, all_open]
+      description: Scope filter for the Project annotation inbox (`mentioned`, `participating`, or `all_open`).
     AnnotationInboxItem:
       type: object
       additionalProperties: false
@@ -25623,6 +25860,7 @@ components:
     SiteRedirectStatusCode:
       type: integer
       enum: [301, 302, 307, 308]
+      description: HTTP redirect status code (`301`, `302`, `307`, or `308`) emitted for a matched Site path redirect rule.
       x-enum-varnames:
         - SiteRedirectStatusCode301
         - SiteRedirectStatusCode302
@@ -25788,10 +26026,12 @@ components:
     WebhookSubscriptionChannel:
       type: string
       enum: [webhook, feishu, wecom, dingtalk, slack, smtp]
+      description: Outbound notification delivery channel (`webhook`, `feishu`, `wecom`, `dingtalk`, `slack`, or `smtp`).
       x-enum-varnames: [Webhook, Feishu, Wecom, Dingtalk, Slack, Smtp]
     WebhookDeliveryState:
       type: string
       enum: [pending, succeeded, dead]
+      description: Asynchronous webhook delivery attempt state (`pending`, `succeeded`, or `dead`).
       x-enum-varnames:
         - WebhookDeliveryStatePending
         - WebhookDeliveryStateSucceeded
@@ -25799,12 +26039,14 @@ components:
     NotificationSmtpSecurity:
       type: string
       enum: [starttls, tls, none]
+      description: Transport security mode (`starttls`, `tls`, or `none`) for Organization SMTP notification settings.
       x-enum-varnames:
         - NotificationSmtpSecurityStarttls
         - NotificationSmtpSecurityTls
         - NotificationSmtpSecurityNone
     WebhookBusinessEventKind:
       type: string
+      description: Closed catalogue of user-subscribable business notification events (`ADR-071`).
       enum:
         [
           revision.submitted,

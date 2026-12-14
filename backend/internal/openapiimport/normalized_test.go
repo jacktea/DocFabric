@@ -908,13 +908,151 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
 		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)
 	}
+	if len(contract.Tags) != 17 {
+		t.Fatalf("tags=%d, want 17", len(contract.Tags))
+	}
+	for _, tag := range contract.Tags {
+		desc, err := tag.Description.Get()
+		if err != nil || desc == "" {
+			t.Fatalf("tag %q missing description: %#v", tag.Name, tag)
+		}
+		if tag.OperationCount <= 0 {
+			t.Fatalf("tag %q has non-positive operationCount: %d", tag.Name, tag.OperationCount)
+		}
+	}
 
+	// 1. Top-level enum models (with description & native example)
 	aiJobStatus := findSchema(contract, "AiJobStatus")
 	if aiJobStatus.Type != "string" || aiJobStatus.Enum == nil || len(*aiJobStatus.Enum) != 5 {
 		t.Fatalf("AiJobStatus=%#v", aiJobStatus)
 	}
+	if desc, err := aiJobStatus.Description.Get(); err != nil || desc == "" {
+		t.Fatalf("AiJobStatus.Description missing: %#v", aiJobStatus.Description)
+	}
+	if aiJobStatus.Example == nil || *aiJobStatus.Example != "running" {
+		t.Fatalf("AiJobStatus.Example=%#v", aiJobStatus.Example)
+	}
+
+	aiJobType := findSchema(contract, "AiJobType")
+	if aiJobType.Type != "string" || aiJobType.Enum == nil || len(*aiJobType.Enum) != 4 {
+		t.Fatalf("AiJobType=%#v", aiJobType)
+	}
+	if desc, err := aiJobType.Description.Get(); err != nil || desc == "" {
+		t.Fatalf("AiJobType.Description missing: %#v", aiJobType.Description)
+	}
+
+	permRole := findSchema(contract, "PermissionRole")
+	if permRole.Type != "string" || permRole.Enum == nil || !reflect.DeepEqual(*permRole.Enum, []string{"administrator", "editor", "reviewer", "viewer"}) {
+		t.Fatalf("PermissionRole=%#v", permRole)
+	}
+	if desc, err := permRole.Description.Get(); err != nil || desc == "" {
+		t.Fatalf("PermissionRole.Description missing")
+	}
+
+	redirectCode := findSchema(contract, "SiteRedirectStatusCode")
+	if redirectCode.Type != "integer" || redirectCode.Enum == nil || !reflect.DeepEqual(*redirectCode.Enum, []string{"301", "302", "307", "308"}) {
+		t.Fatalf("SiteRedirectStatusCode=%#v", redirectCode)
+	}
+
+	// 2. Top-level scalar/array/dictionary constraints & native examples
+	idSchema := findSchema(contract, "Id")
+	if idSchema.Constraints == nil {
+		t.Fatal("Id.Constraints missing")
+	}
+	if v, err := idSchema.Constraints.MinLength.Get(); err != nil || v != 1 {
+		t.Fatalf("Id.MinLength=%v, %v", v, err)
+	}
+	if v, err := idSchema.Constraints.MaxLength.Get(); err != nil || v != 128 {
+		t.Fatalf("Id.MaxLength=%v, %v", v, err)
+	}
+	if v, err := idSchema.Constraints.Pattern.Get(); err != nil || v == "" {
+		t.Fatalf("Id.Pattern=%v, %v", v, err)
+	}
+	if idSchema.Example == nil || *idSchema.Example != "prj_01J9EXAMPLE" {
+		t.Fatalf("Id.Example=%#v", idSchema.Example)
+	}
+
+	revSchema := findSchema(contract, "RevisionNumber")
+	if revSchema.Constraints == nil {
+		t.Fatal("RevisionNumber.Constraints missing")
+	}
+	if v, err := revSchema.Constraints.Minimum.Get(); err != nil || v != 1 {
+		t.Fatalf("RevisionNumber.Minimum=%v, %v", v, err)
+	}
+	if v, err := revSchema.Constraints.Maximum.Get(); err != nil || v <= 0 {
+		t.Fatalf("RevisionNumber.Maximum=%v, %v", v, err)
+	}
+
+	assetQuerySort := findSchema(contract, "AssetQuerySort")
+	if assetQuerySort.Constraints == nil {
+		t.Fatal("AssetQuerySort.Constraints missing")
+	}
+	if v, err := assetQuerySort.Constraints.Default.Get(); err != nil || v != "updatedAt" {
+		t.Fatalf("AssetQuerySort.Default=%q, %v", v, err)
+	}
+
+	exportWarningList := findSchema(contract, "ExportWarningList")
+	if exportWarningList.Type != "array" || exportWarningList.Constraints == nil {
+		t.Fatalf("ExportWarningList=%#v", exportWarningList)
+	}
+	if v, err := exportWarningList.Constraints.MaxItems.Get(); err != nil || v != 1000 {
+		t.Fatalf("ExportWarningList.MaxItems=%v, %v", v, err)
+	}
+	exportWarningItem, err := exportWarningList.Items.Get()
+	if err != nil {
+		t.Fatalf("ExportWarningList.Items missing: %v", err)
+	}
+	if ref, _ := exportWarningItem.Ref.Get(); ref != "ExportWarning" || exportWarningItem.Type != "object" {
+		t.Fatalf("ExportWarningList.Items=%#v", exportWarningItem)
+	}
+
+	putMermaid := findSchema(contract, "PutMermaidRenderCacheRequest")
+	putMermaidItems := findProperty(putMermaid, "items")
+	if v, err := putMermaidItems.Constraints.MinItems.Get(); err != nil || v != 1 {
+		t.Fatalf("PutMermaidRenderCacheRequest.items.MinItems=%v, %v", v, err)
+	}
+	if v, err := putMermaidItems.Constraints.MaxItems.Get(); err != nil || v != 20 {
+		t.Fatalf("PutMermaidRenderCacheRequest.items.MaxItems=%v, %v", v, err)
+	}
+
+	rollbackPolicy := findSchema(contract, "RollbackPolicy")
+	audiencesProp := findProperty(rollbackPolicy, "audiences")
+	if v, err := audiencesProp.Constraints.UniqueItems.Get(); err != nil || !v {
+		t.Fatalf("RollbackPolicy.audiences.UniqueItems=%v, %v", v, err)
+	}
+
+	assetImageInspection := findSchema(contract, "AssetImageInspection")
+	widthProp := findProperty(assetImageInspection, "width")
+	if v, err := widthProp.Constraints.ExclusiveMinimum.Get(); err != nil || v != 0 {
+		t.Fatalf("AssetImageInspection.width.ExclusiveMinimum=%v, %v", v, err)
+	}
+
+	lastAdminProblem := findSchema(contract, "LastAdministratorProblem")
+	codeProp := findProperty(lastAdminProblem, "code")
+	if v, err := codeProp.Constraints.Const.Get(); err != nil || v != "LAST_ADMINISTRATOR" {
+		t.Fatalf("LastAdministratorProblem.code.Const=%q, %v", v, err)
+	}
+
+	secReq := findSchema(contract, "ApiContractSecurityRequirement")
+	secReqAP, err := secReq.AdditionalProperties.Get()
+	if err != nil || secReqAP.Type != "array" {
+		t.Fatalf("ApiContractSecurityRequirement.AdditionalProperties=%#v, %v", secReqAP, err)
+	}
+	if secReqItem, err := secReqAP.Items.Get(); err != nil || secReqItem.Type != "string" {
+		t.Fatalf("ApiContractSecurityRequirement.AdditionalProperties.Items=%#v, %v", secReqItem, err)
+	}
+
+	// 3. OpenAPI 3.1 anyOf/oneOf nullability, ref penetration, array items & unions
+	nullableID := findSchema(contract, "NullableId")
+	if nullableID.Type != "string" || !nullableID.Nullable || nullableID.Constraints == nil {
+		t.Fatalf("NullableId=%#v", nullableID)
+	}
 
 	aiJob := findSchema(contract, "AiJob")
+	projectIDProp := findProperty(aiJob, "projectId")
+	if ref, _ := projectIDProp.Ref.Get(); ref != "NullableId" || projectIDProp.Type != "string" || !projectIDProp.Nullable {
+		t.Fatalf("AiJob.projectId=%#v", projectIDProp)
+	}
 	statusProp := findProperty(aiJob, "status")
 	if statusProp.Type != "string" || len(statusProp.Enum) != 5 {
 		t.Fatalf("AiJob.status=%#v", statusProp)
@@ -922,6 +1060,16 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	errorCodeProp := findProperty(aiJob, "errorCode")
 	if errorCodeProp.Type != "string" || !errorCodeProp.Nullable {
 		t.Fatalf("AiJob.errorCode=%#v", errorCodeProp)
+	}
+	if v, err := errorCodeProp.Constraints.MaxLength.Get(); err != nil || v != 64 {
+		t.Fatalf("AiJob.errorCode.MaxLength=%v, %v", v, err)
+	}
+	inputPayloadProp := findProperty(aiJob, "inputPayload")
+	if inputPayloadProp.Type != "object" || !inputPayloadProp.Nullable {
+		t.Fatalf("AiJob.inputPayload=%#v", inputPayloadProp)
+	}
+	if ap, err := inputPayloadProp.AdditionalProperties.Get(); err != nil || ap.Type != "any" {
+		t.Fatalf("AiJob.inputPayload.AdditionalProperties=%#v, %v", ap, err)
 	}
 
 	aiJobList := findSchema(contract, "AiJobList")
@@ -937,12 +1085,19 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if nextCursorProp.Type != "string" || !nextCursorProp.Nullable {
 		t.Fatalf("AiJobList.nextCursor=%#v", nextCursorProp)
 	}
+	if ref, _ := nextCursorProp.Ref.Get(); ref != "CursorToken" {
+		t.Fatalf("AiJobList.nextCursor.Ref=%q", ref)
+	}
 
 	conflict := findSchema(contract, "AiJobConflictProblem")
 	if conflict.Type != "union" || conflict.Variants == nil || len(*conflict.Variants) != 2 {
 		t.Fatalf("AiJobConflictProblem=%#v", conflict)
 	}
+	if vk, err := conflict.VariantKind.Get(); err != nil || string(vk) != "oneOf" {
+		t.Fatalf("AiJobConflictProblem.VariantKind=%v, %v", vk, err)
+	}
 
+	// 4. Multi Content-Type, response headers & native examples on real operations
 	exportOp := findOperation(contract, "POST", "/documents/{documentId}/export")
 	if exportOp == nil {
 		t.Fatal("missing exportDocument operation")
@@ -957,11 +1112,122 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if export200 == nil || export200.MediaTypes == nil || len(*export200.MediaTypes) != 3 {
 		t.Fatalf("exportDocument 200 mediaTypes=%#v", export200)
 	}
-	if export200.Headers == nil || len(*export200.Headers) < 2 {
+	wantExportMedia := []string{
+		"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+		"application/zip",
+		"text/markdown",
+	}
+	gotExportMedia := []string{(*export200.MediaTypes)[0].ContentType, (*export200.MediaTypes)[1].ContentType, (*export200.MediaTypes)[2].ContentType}
+	if !reflect.DeepEqual(gotExportMedia, wantExportMedia) {
+		t.Fatalf("exportDocument 200 mediaTypes=%v, want %v", gotExportMedia, wantExportMedia)
+	}
+	if export200.Headers == nil || len(*export200.Headers) != 3 {
 		t.Fatalf("exportDocument 200 headers=%#v", export200.Headers)
+	}
+	if (*export200.Headers)[0].Name != "Cache-Control" || (*export200.Headers)[1].Name != "Content-Disposition" || (*export200.Headers)[2].Name != "X-DocFabric-Export-Warnings" {
+		t.Fatalf("exportDocument 200 header names=%#v", *export200.Headers)
+	}
+
+	artifactOp := findOperation(contract, "GET", "/transfer-jobs/{jobId}/artifact")
+	if artifactOp == nil {
+		t.Fatal("missing getTransferJobArtifact operation")
+	}
+	if len(artifactOp.Responses) == 0 || artifactOp.Responses[0].Status != "200" || artifactOp.Responses[0].MediaTypes == nil || len(*artifactOp.Responses[0].MediaTypes) != 3 {
+		t.Fatalf("getTransferJobArtifact 200 mediaTypes=%#v", artifactOp.Responses)
+	}
+
+	listJobsOp := findOperation(contract, "GET", "/projects/{projectId}/ai/jobs")
+	if listJobsOp == nil {
+		t.Fatal("missing listProjectAiJobs operation")
+	}
+	var statusParam *coreapi.ApiContractParameter
+	for i := range listJobsOp.Parameters {
+		if listJobsOp.Parameters[i].Name == "status" {
+			statusParam = &listJobsOp.Parameters[i]
+			break
+		}
+	}
+	if statusParam == nil || statusParam.Example == nil || *statusParam.Example != "running" {
+		t.Fatalf("listProjectAiJobs status parameter example=%#v", statusParam)
+	}
+	if statusParam.Schema.Enum == nil || len(*statusParam.Schema.Enum) != 5 {
+		t.Fatalf("listProjectAiJobs status parameter enum=%#v", statusParam.Schema.Enum)
+	}
+
+	tryItOp := findOperation(contract, "POST", "/api-definitions/{apiDefinitionId}/revisions/{revision}/try-it")
+	if tryItOp == nil {
+		t.Fatal("missing executeApiDefinitionTryIt operation")
+	}
+	tryItReq, err := tryItOp.RequestBody.Get()
+	if err != nil || tryItReq.Example == nil {
+		t.Fatalf("executeApiDefinitionTryIt requestBody example missing: %#v, %v", tryItReq, err)
+	}
+	if tryItOp.Responses[0].Status != "200" || tryItOp.Responses[0].MediaTypes == nil || len(*tryItOp.Responses[0].MediaTypes) != 1 {
+		t.Fatalf("executeApiDefinitionTryIt 200 mediaTypes=%#v", tryItOp.Responses[0])
+	}
+	tryItMedia := (*tryItOp.Responses[0].MediaTypes)[0]
+	if tryItMedia.Examples == nil || len(*tryItMedia.Examples) != 2 {
+		t.Fatalf("executeApiDefinitionTryIt 200 named examples=%#v", tryItMedia.Examples)
+	}
+	if (*tryItMedia.Examples)[0].Name != "ssrfBlocked" || (*tryItMedia.Examples)[1].Name != "upstreamOk" {
+		t.Fatalf("executeApiDefinitionTryIt 200 named example names=%#v", *tryItMedia.Examples)
+	}
+	if tryItOp.Responses[0].Example == nil {
+		t.Fatal("executeApiDefinitionTryIt 200 primary example missing")
 	}
 
 	if _, err := json.Marshal(contract); err != nil {
 		t.Fatalf("json.Marshal(contract): %v", err)
+	}
+}
+
+func TestContractNormalizesNumericExclusiveAndMultipleOfConstraints(t *testing.T) {
+	doc := `{
+  "openapi": "3.1.0",
+  "info": {"title": "NumericConstraints", "version": "1.0.0"},
+  "paths": {},
+  "components": {"schemas": {
+    "Rating": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 10,
+      "multipleOf": 0.5
+    },
+    "LegacyDraft04Range": {
+      "type": "integer",
+      "minimum": 1,
+      "exclusiveMinimum": true,
+      "maximum": 100,
+      "exclusiveMaximum": true
+    }
+  }}
+}`
+	contract, err := Contract(doc)
+	if err != nil {
+		t.Fatalf("Contract: %v", err)
+	}
+	rating := findSchema(contract, "Rating")
+	if rating.Constraints == nil {
+		t.Fatal("Rating.Constraints missing")
+	}
+	if v, err := rating.Constraints.ExclusiveMinimum.Get(); err != nil || v != 0 {
+		t.Fatalf("Rating.ExclusiveMinimum=%v, %v", v, err)
+	}
+	if v, err := rating.Constraints.ExclusiveMaximum.Get(); err != nil || v != 10 {
+		t.Fatalf("Rating.ExclusiveMaximum=%v, %v", v, err)
+	}
+	if v, err := rating.Constraints.MultipleOf.Get(); err != nil || v != 0.5 {
+		t.Fatalf("Rating.MultipleOf=%v, %v", v, err)
+	}
+
+	legacy := findSchema(contract, "LegacyDraft04Range")
+	if legacy.Constraints == nil {
+		t.Fatal("LegacyDraft04Range.Constraints missing")
+	}
+	if v, err := legacy.Constraints.ExclusiveMinimum.Get(); err != nil || v != 1 {
+		t.Fatalf("LegacyDraft04Range.ExclusiveMinimum=%v, %v", v, err)
+	}
+	if v, err := legacy.Constraints.ExclusiveMaximum.Get(); err != nil || v != 100 {
+		t.Fatalf("LegacyDraft04Range.ExclusiveMaximum=%v, %v", v, err)
 	}
 }

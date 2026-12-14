@@ -434,7 +434,10 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** Read a visible Project */
+    /**
+     * Read a visible Project
+     * @description Returns the Project metadata, lifecycle state, default locale, and the caller's effective authorization context. Returns `404` when the Project does not exist or is outside the caller's Organization/Project scope.
+     */
     get: operations["getProject"];
     put?: never;
     post?: never;
@@ -479,7 +482,10 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** List authorized Spaces in a Project */
+    /**
+     * List authorized Spaces in a Project
+     * @description Returns cursor-paginated Spaces inside the Project filtered to those the caller is permitted to read, with optional `q`, `lifecycle`, `ownerUserId`, `includeCounts`, `sort`, and `order` parameters.
+     */
     get: operations["listSpaces"];
     put?: never;
     /**
@@ -1054,7 +1060,10 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** Read Document identity, Space tree location and Locale summaries */
+    /**
+     * Read Document identity, Space tree location and Locale summaries
+     * @description Returns the Document's Space tree location, effective authorization context, and per-Locale summaries (latest WorkingCopy and approved Revision pointers without substituting drafts for approved Revisions).
+     */
     get: operations["getDocument"];
     put?: never;
     post?: never;
@@ -1302,7 +1311,10 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** Read exact editorial pointers and immutable decision history */
+    /**
+     * Read exact editorial pointers and immutable decision history
+     * @description Returns the exact pending, approved, and archived editorial pointers plus immutable review decision history for one `(documentId, locale)` variant along with a strong actor-bound `ETag`.
+     */
     get: operations["getEditorial"];
     put?: never;
     /**
@@ -2419,7 +2431,10 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** List trashed API definitions in a Project */
+    /**
+     * List trashed API definitions in a Project
+     * @description Lists soft-deleted API definitions currently held in the Project's API trash, including deletion timestamps, actors, and strong `ETag` values needed for restore or permanent purge.
+     */
     get: operations["listProjectApiDefinitionTrash"];
     put?: never;
     post?: never;
@@ -2440,7 +2455,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Permanently purge all trashed API definitions in a Project */
+    /**
+     * Permanently purge all trashed API definitions in a Project
+     * @description Requires Project administration/edit authorization, an unarchived Project, and explicit confirmation. Permanently purges all trashed API definitions and their source revisions without altering frozen published Site snapshots.
+     */
     post: operations["emptyProjectApiDefinitionTrash"];
     delete?: never;
     options?: never;
@@ -2457,7 +2475,10 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** Inspect revisions, document apiRef soft references, and active Site bindings before deletion */
+    /**
+     * Inspect revisions, document apiRef soft references, and active Site bindings before deletion
+     * @description Read-only preflight check returning the stored revision count, count of Documents referencing this definition via `apiRef`, and active Site bindings (`activeSiteBindings`) that would block deletion unless `force=true` is authorized.
+     */
     get: operations["getApiDefinitionDeletePreflight"];
     put?: never;
     post?: never;
@@ -2478,7 +2499,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Restore a trashed API definition back to Project definitions (reallocating slug if taken) */
+    /**
+     * Restore a trashed API definition back to Project definitions (reallocating slug if taken)
+     * @description Requires strong `If-Match`, Project `edit` permission, and an unarchived Project. Restores a soft-deleted API definition back to active Project definitions and sets `slugReallocated: true` if its previous slug was claimed while in trash.
+     */
     post: operations["restoreApiDefinition"];
     delete?: never;
     options?: never;
@@ -2498,7 +2522,10 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** Permanently purge a trashed API definition and its source revisions without disturbing published snapshots */
+    /**
+     * Permanently purge a trashed API definition and its source revisions without disturbing published snapshots
+     * @description Requires strong `If-Match`, Project `edit` permission, an unarchived Project, and explicit trash-purge confirmation. Permanently deletes the trashed API definition and its stored revisions; published Site snapshots retain their pinned immutable payloads.
+     */
     delete: operations["purgeApiDefinition"];
     options?: never;
     head?: never;
@@ -4924,7 +4951,10 @@ export interface components {
       documentIds: components["schemas"]["Id"][];
     };
     ExportWarningList: components["schemas"]["ExportWarning"][];
-    /** @enum {string} */
+    /**
+     * @description Paper size preset (`A4` or `Letter`) for Typst PDF export.
+     * @enum {string}
+     */
     PdfPaperSize: "A4" | "Letter";
     /**
      * @description Built-in Typst PDF template preset (ADR-061 D4). Defaults to `technical_handbook` when omitted.
@@ -4970,7 +5000,10 @@ export interface components {
      * @enum {string}
      */
     DocumentExportSource: "working_copy" | "approved" | "revision";
-    /** @enum {string} */
+    /**
+     * @description Synchronous single-Document export format (`markdown` or `docx`).
+     * @enum {string}
+     */
     DocumentExportFormat: "markdown" | "docx";
     /** @description Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`. */
     DocumentExportRequest: {
@@ -4985,7 +5018,10 @@ export interface components {
       revision: components["schemas"]["RevisionNumber"] | null;
       pdfOptions: components["schemas"]["PdfOptions"] | null;
     } & unknown;
-    /** @enum {string} */
+    /**
+     * @description Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
+     * @enum {string}
+     */
     SpaceExportFormat: "pdf" | "docx_zip" | "markdown_zip" | "epub";
     /**
      * @description Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
@@ -5254,7 +5290,10 @@ export interface components {
       retryOf: components["schemas"]["Id"] | null;
       autoActivate: boolean;
     };
-    /** @enum {string} */
+    /**
+     * @description Outcome state of an optional pre-requested automatic activation attached to a Publication build.
+     * @enum {string}
+     */
     ActivationAutoStatus:
       | "not_requested"
       | "pending"
@@ -5518,9 +5557,15 @@ export interface components {
       mediaType: "application/zip";
       contentBase64: string;
     };
-    /** @enum {string} */
+    /**
+     * @description Default RBAC role assigned at Organization, Project, Space, or Document scope (`administrator`, `editor`, `reviewer`, `viewer`). Role labels do not bypass server-side effective action resolution.
+     * @enum {string}
+     */
     PermissionRole: "administrator" | "editor" | "reviewer" | "viewer";
-    /** @enum {string} */
+    /**
+     * @description Fine-grained server-resolved permission action (`read`, `edit`, `submit_review`, `approve`, `manage_permissions`, `manage_project`, `build`, `activate`, `rollback`).
+     * @enum {string}
+     */
     PermissionAction:
       | "read"
       | "edit"
@@ -5637,25 +5682,38 @@ export interface components {
       code: "MEMBERSHIP_EXISTS";
       traceId: components["schemas"]["Id"];
     };
+    /** @description Opaque server-issued optimistic concurrency token for mutable metadata or drafts. */
     VersionToken: string;
+    /** @description Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions. */
     StrongETag: string;
+    /** @description Opaque keyset pagination cursor returned by list endpoints as `nextCursor`. */
     CursorToken: string;
+    /**
+     * @description Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+     * @example prj_01J9EXAMPLE
+     */
     Id: string;
     /** @description Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one. */
     Username: string;
     /** @description BCP47 shape only; producer normalizes casing, not an IANA registry validator */
     Locale: string;
+    /** @description 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition. */
     RevisionNumber: number;
     /** @description Exact revision for this Document/Locale, or null when none */
     NullableRevisionNumber: number | null;
+    /** @description Optional entity identifier (`Id`) or `null` when unset. */
     NullableId: components["schemas"]["Id"] | null;
+    /** @description Non-empty human-readable display name. */
     Name: string;
     /**
      * @description Classification only, never an ACL, Site access mode or public-risk confirmation
      * @enum {string}
      */
     Audience: "Public" | "Customer" | "Partner" | "Internal" | "Private";
-    /** @enum {string} */
+    /**
+     * @description Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
+     * @enum {string}
+     */
     Lifecycle: "active" | "archived";
     /**
      * @description Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
@@ -5754,7 +5812,10 @@ export interface components {
      * @enum {string}
      */
     EditorialState: "draft" | "in_review" | "approved" | "archived";
-    /** @enum {string} */
+    /**
+     * @description Node kind inside a single-parent unified Space tree (`space_nodes`). `folder` nodes may only live at the Space root or under another `folder`.
+     * @enum {string}
+     */
     SpaceNodeKind: "folder" | "document";
     /** @description Visible ancestor node ordered from Space root down to the Document's effective parent. Restricted intermediate ancestor Documents are omitted and readable descendants float upward. */
     SpaceNodeAncestor: {
@@ -6077,14 +6138,20 @@ export interface components {
       contexts: components["schemas"]["HealthContext"][];
       summary: components["schemas"]["HealthIssueSummary"];
     };
-    /** @enum {string} */
+    /**
+     * @description Category of frozen cross-entity binding checked by Publication health diagnostics.
+     * @enum {string}
+     */
     PublicationHealthReferenceType:
       | "document_reference"
       | "snippet_reference"
       | "asset_reference"
       | "api_reference"
       | "faq_payload";
-    /** @enum {string} */
+    /**
+     * @description Diagnostic reason code explaining why a frozen Publication reference is degraded or unresolved.
+     * @enum {string}
+     */
     PublicationHealthReason:
       | "missing_manifest_document"
       | "invalid_document_binding"
@@ -6368,10 +6435,16 @@ export interface components {
       /** Format: double */
       height?: number;
     };
-    /** @enum {string} */
+    /**
+     * @description Asynchronous thumbnail/large preview generation state for an Asset version.
+     * @enum {string}
+     */
     AssetPreviewState:
       "pending" | "retrying" | "ready" | "unavailable" | "failed";
-    /** @enum {string} */
+    /**
+     * @description Closed diagnostic reason when an Asset preview cannot be generated.
+     * @enum {string}
+     */
     AssetPreviewIssue:
       | "unsupportedSvg"
       | "budgetExceeded"
@@ -6547,11 +6620,15 @@ export interface components {
       total?: number;
     };
     /**
+     * @description Field used to sort Project Asset query results (`name`, `byteSize`, `addedAt`, or `updatedAt`).
      * @default updatedAt
      * @enum {string}
      */
     AssetQuerySort: "name" | "byteSize" | "addedAt" | "updatedAt";
-    /** @enum {string} */
+    /**
+     * @description Sort direction (`asc` or `desc`) for Project Asset queries.
+     * @enum {string}
+     */
     AssetQueryDirection: "asc" | "desc";
     AssetQueryItem: {
       assetId: components["schemas"]["Id"];
@@ -7414,7 +7491,10 @@ export interface components {
       archivedCategories: components["schemas"]["Id"][];
     };
     NavigationRoute: string;
-    /** @enum {string} */
+    /**
+     * @description Reason why a navigation item cannot be published for the requested Locale (`missing_approved_translation`, `no_approved_revision`, or `archived_variant`).
+     * @enum {string}
+     */
     NavigationUnusableReason:
       | "missing_approved_translation"
       | "no_approved_revision"
@@ -7504,7 +7584,10 @@ export interface components {
       available: components["schemas"]["NavigationAvailableEntry"][];
     };
     ThemeColor: string;
-    /** @enum {string} */
+    /**
+     * @description Semantic theme color token identifier used in reader site theme presets and overrides.
+     * @enum {string}
+     */
     ThemeTokenKey:
       | "brandPrimary"
       | "pageBackground"
@@ -7534,11 +7617,20 @@ export interface components {
       borderDivider: components["schemas"]["ThemeColor"];
       containerBackground: components["schemas"]["ThemeColor"];
     };
-    /** @enum {string} */
+    /**
+     * @description Default reader color scheme preference (`light`, `dark`, or `system`).
+     * @enum {string}
+     */
     SiteColorMode: "light" | "dark" | "system";
-    /** @enum {string} */
+    /**
+     * @description Reader site landing route mode (`portal` home page or `first-doc` redirect).
+     * @enum {string}
+     */
     SiteHomeMode: "portal" | "first-doc";
-    /** @enum {string} */
+    /**
+     * @description Reader article column width preset (`standard` or `wide`).
+     * @enum {string}
+     */
     SiteContentWidth: "standard" | "wide";
     SiteAppearanceLink: {
       label: string;
@@ -7600,7 +7692,10 @@ export interface components {
       recommendedHomeMode?: components["schemas"]["SiteHomeMode"];
       recommendedWidth?: components["schemas"]["SiteContentWidth"];
     };
-    /** @enum {string} */
+    /**
+     * @description WCAG contrast check verdict (`ok`, `warn`, or `fail`) for a foreground/background token pair.
+     * @enum {string}
+     */
     ThemeContrastLevel: "ok" | "warn" | "fail";
     ThemeContrastCheck: {
       foreground: components["schemas"]["ThemeTokenKey"];
@@ -7940,9 +8035,15 @@ export interface components {
     };
     /** @description Project-unique, immutable API definition identifier. Never a Space id, route, Publication selector or editable display name. */
     ApiDefinitionSlug: string;
-    /** @enum {string} */
+    /**
+     * @description Lifecycle state of a Project-level API definition (`active` or `archived`).
+     * @enum {string}
+     */
     ApiDefinitionLifecycle: "active" | "archived";
-    /** @enum {string} */
+    /**
+     * @description Server-detected serialization format (`yaml` or `json`) of an imported OpenAPI document.
+     * @enum {string}
+     */
     ApiDefinitionSourceFormat: "yaml" | "json";
     ApiDefinitionStats: {
       operations: number;
@@ -8061,11 +8162,13 @@ export interface components {
       nextCursor: components["schemas"]["CursorToken"] | null;
       total?: number;
     };
+    /** @description Normalized OpenAPI tag group with optional Markdown description and operation count. */
     ApiContractTag: {
       name: string;
       description: string | null;
       operationCount: number;
     };
+    /** @description Normalized JSON Schema validation and default constraints extracted from a schema, property, parameter, header, or `$ref` target. */
     ApiContractConstraints: {
       minLength: number | null;
       maxLength: number | null;
@@ -8083,13 +8186,17 @@ export interface components {
     };
     /** @description Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null). */
     ApiContractExampleValue: unknown;
+    /** @description Named OpenAPI `examples` entry with optional summary, Markdown description, and parsed value. */
     ApiContractNamedExample: {
       name: string;
       summary?: string | null;
       description?: string | null;
       value: components["schemas"]["ApiContractExampleValue"];
     };
-    /** @enum {string} */
+    /**
+     * @description Composition keyword (`oneOf`, `anyOf`, or `allOf`) preserved when normalizing schema branches.
+     * @enum {string}
+     */
     ApiContractVariantKind: "oneOf" | "anyOf" | "allOf";
     /** @description Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown". */
     ApiContractTypeRef: {
@@ -8108,6 +8215,7 @@ export interface components {
       variants?: components["schemas"]["ApiContractTypeRef"][];
       example?: components["schemas"]["ApiContractExampleValue"];
     };
+    /** @description Normalized object property or inline branch property, including resolved `$ref` metadata, constraints, array `items`, dictionary `additionalProperties`, and cycle markers. */
     ApiContractSchemaProperty: {
       name: string;
       type: string;
@@ -8129,6 +8237,7 @@ export interface components {
       variants?: components["schemas"]["ApiContractTypeRef"][];
       example?: components["schemas"]["ApiContractExampleValue"];
     };
+    /** @description Normalized top-level `components.schemas` entry. Preserves both object properties and non-object models (`enum`, scalar aliases, arrays, dictionaries, and `oneOf`/`anyOf`/`allOf` compositions). */
     ApiContractSchema: {
       name: string;
       type: string;
@@ -8151,6 +8260,7 @@ export interface components {
       variants?: components["schemas"]["ApiContractTypeRef"][];
       example?: components["schemas"]["ApiContractExampleValue"];
     };
+    /** @description Normalized operation or path-level parameter (`path`, `query`, `header`, or `cookie`) with resolved schema constraints and example. */
     ApiContractParameter: {
       name: string;
       /** @enum {string} */
@@ -8161,12 +8271,14 @@ export interface components {
       schema: components["schemas"]["ApiContractTypeRef"];
       example?: components["schemas"]["ApiContractExampleValue"];
     };
+    /** @description Normalized per-media-type schema and native examples for a request body or response status. */
     ApiContractMediaType: {
       contentType: string;
       schema: components["schemas"]["ApiContractTypeRef"];
       example?: components["schemas"]["ApiContractExampleValue"];
       examples?: components["schemas"]["ApiContractNamedExample"][];
     };
+    /** @description Normalized HTTP response header definition extracted from an OpenAPI response object. */
     ApiContractHeader: {
       name: string;
       required: boolean;
@@ -8175,6 +8287,7 @@ export interface components {
       schema: components["schemas"]["ApiContractTypeRef"];
       example?: components["schemas"]["ApiContractExampleValue"];
     };
+    /** @description Normalized operation request body with primary media schema, per-content-type schemas, and native example. */
     ApiContractRequestBody: {
       required: boolean;
       description: string | null;
@@ -8183,6 +8296,7 @@ export interface components {
       mediaTypes?: components["schemas"]["ApiContractMediaType"][];
       example?: components["schemas"]["ApiContractExampleValue"];
     };
+    /** @description Normalized operation response status entry with media types, response headers, and native example. */
     ApiContractResponse: {
       status: string;
       description: string | null;
@@ -8196,6 +8310,7 @@ export interface components {
     ApiContractSecurityRequirement: {
       [key: string]: string[];
     };
+    /** @description Normalized HTTP path operation or OpenAPI 3.1 webhook entry with parameters, body, responses, and security requirements. */
     ApiContractOperation: {
       method: string;
       path: string;
@@ -8213,10 +8328,12 @@ export interface components {
       /** @description True when the operation declared security itself. */
       securityExplicit: boolean;
     };
+    /** @description OAuth 2.0 scope name and optional description declared inside a security flow. */
     ApiContractSecurityScope: {
       name: string;
       description: string | null;
     };
+    /** @description Normalized OAuth 2.0 flow configuration (`implicit`, `password`, `clientCredentials`, or `authorizationCode`). */
     ApiContractSecurityFlow: {
       /** @enum {string} */
       name: "implicit" | "password" | "clientCredentials" | "authorizationCode";
@@ -8247,10 +8364,12 @@ export interface components {
       flows: components["schemas"]["ApiContractSecurityFlow"][];
       openIdConnectUrl: string | null;
     };
+    /** @description Normalized OpenAPI `servers` entry providing a base URL and optional description. */
     ApiContractServer: {
       url: string;
       description: string | null;
     };
+    /** @description Non-local or missing `$ref` recorded during normalization without failing contract reads. */
     ApiContractUnresolvedReference: {
       path: string;
       ref: string;
@@ -8269,19 +8388,38 @@ export interface components {
       servers: components["schemas"]["ApiContractServer"][];
       unresolvedReferences: components["schemas"]["ApiContractUnresolvedReference"][];
     };
-    /** @enum {string} */
+    /**
+     * @description HTTP method supported by the authenticated admin Try-It proxy (`ADR-075`).
+     * @enum {string}
+     */
     ApiTryItMethod:
       "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+    /** @description Single HTTP header name/value pair sent or received by the Try-It proxy. */
     ApiTryItHeader: {
       name: string;
       value: string;
     };
+    /**
+     * @description Authenticated admin Try-It proxy request payload. Ephemeral and never persisted (`ADR-075`).
+     * @example {
+     *       "method": "GET",
+     *       "url": "https://api.example.invalid/v1/projects",
+     *       "headers": [
+     *         {
+     *           "name": "Accept",
+     *           "value": "application/json"
+     *         }
+     *       ],
+     *       "body": null
+     *     }
+     */
     ApiTryItRequest: {
       method: components["schemas"]["ApiTryItMethod"];
       url: string;
       headers?: components["schemas"]["ApiTryItHeader"][];
       body?: string | null;
     };
+    /** @description Try-It proxy execution result encapsulating either the upstream HTTP response (with `bodyTruncated` flag above 512 KiB) or a structured transport/SSRF diagnostic (`diagnosticCode`). */
     ApiTryItResult: {
       apiDefinitionId: components["schemas"]["Id"];
       revision: components["schemas"]["RevisionNumber"];
@@ -8314,6 +8452,7 @@ export interface components {
     PreflightApiDefinitionRevision: {
       document: string;
     };
+    /** @description Signed change in operations, tags, and schemas compared with the latest stored revision. */
     ApiDefinitionStatsDelta: {
       operations: number;
       tags: number;
@@ -8485,7 +8624,10 @@ export interface components {
       temporaryPassword?: string;
       mustChangePassword: boolean;
     };
-    /** @enum {string} */
+    /**
+     * @description Organization API token permission scope (`read_only` rejects mutations and Try-It proxy requests).
+     * @enum {string}
+     */
     ApiTokenAccessScope: "read_only" | "read_write";
     OrganizationApiToken: {
       tokenId: components["schemas"]["Id"];
@@ -8731,19 +8873,40 @@ export interface components {
       traceId: components["schemas"]["Id"];
     };
     SiteSlug: string;
-    /** @enum {string} */
+    /**
+     * @description Deployment architecture of a Site runtime (`managed_multi_site` or `external_static`).
+     * @enum {string}
+     */
     SiteRuntimeKind: "managed_multi_site" | "external_static";
-    /** @enum {string} */
+    /**
+     * @description How a managed multi-site runtime routes Sites (`path` prefix or `subdomain` host).
+     * @enum {string}
+     */
     SiteRuntimeRoutingMode: "path" | "subdomain";
-    /** @enum {string} */
+    /**
+     * @description Operational state of a Site runtime (`active` or `disabled`).
+     * @enum {string}
+     */
     SiteRuntimeState: "active" | "disabled";
-    /** @enum {string} */
+    /**
+     * @description Classification of a Site entrypoint (`managed_default`, `custom_domain`, or `external`).
+     * @enum {string}
+     */
     SiteEntrypointKind: "managed_default" | "custom_domain" | "external";
-    /** @enum {string} */
+    /**
+     * @description Public URL scheme (`http` or `https`) served by a Site entrypoint.
+     * @enum {string}
+     */
     SiteEntrypointScheme: "http" | "https";
-    /** @enum {string} */
+    /**
+     * @description Lifecycle state of a Site entrypoint (`active`, `revoked`, or `released`).
+     * @enum {string}
+     */
     SiteEntrypointState: "active" | "revoked" | "released";
-    /** @enum {string} */
+    /**
+     * @description Latest health probe verdict for a Site runtime (`healthy`, `unhealthy`, or `external`).
+     * @enum {string}
+     */
     SiteRuntimeHealthStatus: "healthy" | "unhealthy" | "external";
     SiteEntrypointSummary: {
       entrypointId: components["schemas"]["Id"];
@@ -9010,7 +9173,10 @@ export interface components {
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["SiteSlugExistsProblem"]
       | components["schemas"]["EntrypointConflictProblem"];
-    /** @enum {string} */
+    /**
+     * @description Supported AI provider transport adapter (`openai_compatible`).
+     * @enum {string}
+     */
     AiProviderType: "openai_compatible";
     AiChatConfig: {
       providerType: components["schemas"]["AiProviderType"];
@@ -9132,8 +9298,13 @@ export interface components {
       | "generate_faq_drafts"
       | "generate_api_guide"
       | "generate_asset_alt_text";
-    /** @enum {string} */
+    /**
+     * @description Lifecycle status of an asynchronous AI job (`queued` -> `running` -> terminal `succeeded`, `failed`, or `cancelled`).
+     * @example running
+     * @enum {string}
+     */
     AiJobStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+    /** @description Asynchronous AI background job record tracking progress, retry attempts, optional staged payload, and terminal error or apply state. */
     AiJob: {
       jobId: components["schemas"]["Id"];
       organizationId: components["schemas"]["Id"];
@@ -9161,6 +9332,7 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
+    /** @description Cursor-paginated list of Project-scoped asynchronous AI jobs. */
     AiJobList: {
       projectId: components["schemas"]["Id"];
       items: components["schemas"]["AiJob"][];
@@ -9237,9 +9409,15 @@ export interface components {
       byFeature: components["schemas"]["AiUsageByFeature"][];
       byModel: components["schemas"]["AiUsageByModel"][];
     };
-    /** @enum {string} */
+    /**
+     * @description Target entity kind for inline AI authoring (`document` or `faq`).
+     * @enum {string}
+     */
     AiAuthoringTargetType: "document" | "faq";
-    /** @enum {string} */
+    /**
+     * @description Supported inline AI authoring transformation action.
+     * @enum {string}
+     */
     AiAuthoringAction:
       | "draft"
       | "continue"
@@ -9251,9 +9429,15 @@ export interface components {
       | "fix_grammar"
       | "translate_selection"
       | "structurize";
-    /** @enum {string} */
+    /**
+     * @description Target writing tone applied when `action=tone`.
+     * @enum {string}
+     */
     AiAuthoringTone: "formal" | "plain" | "technical";
-    /** @enum {string} */
+    /**
+     * @description Whether inline AI authoring operates on the active selection or whole document.
+     * @enum {string}
+     */
     AiAuthoringScope: "selection" | "document";
     AiAuthoringStreamRequest: {
       targetType: components["schemas"]["AiAuthoringTargetType"];
@@ -9270,7 +9454,10 @@ export interface components {
       tone?: components["schemas"]["AiAuthoringTone"] | null;
       useProjectKnowledge?: boolean;
     } & (unknown & unknown);
-    /** @enum {string} */
+    /**
+     * @description Source content basis used when translating a Document into another Locale (`working_copy` or `approved_revision`).
+     * @enum {string}
+     */
     AiVariantTranslationBasis: "working_copy" | "approved_revision";
     TranslateDocumentVariantRequest: {
       sourceLocale: components["schemas"]["Locale"];
@@ -9508,9 +9695,15 @@ export interface components {
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["PublicationInUseProblem"]
       | components["schemas"]["PublicationBuildInProgressProblem"];
-    /** @enum {string} */
+    /**
+     * @description How child Space tree nodes are handled when soft-deleting a parent Document (`promote` to parent or `cascade` into trash).
+     * @enum {string}
+     */
     ChildrenDeletionStrategy: "promote" | "cascade";
-    /** @enum {string} */
+    /**
+     * @description Kind of active Site reference blocking deletion unless force-unbound.
+     * @enum {string}
+     */
     SiteDeletionBindingKind:
       | "site_source_subtree"
       | "site_navigation_subtree"
@@ -9667,6 +9860,7 @@ export interface components {
       purgedFaqs: number;
       purgedVariants: number;
     };
+    /** @description Pre-deletion impact summary showing stored revisions, Document `apiRef` references, and active Site bindings. */
     ApiDefinitionDeletePreflight: {
       apiDefinitionId: components["schemas"]["Id"];
       revisionCount: number;
@@ -9711,7 +9905,10 @@ export interface components {
      * @enum {string}
      */
     SearchMode: "hybrid" | "keyword_fallback";
-    /** @enum {string} */
+    /**
+     * @description Speaker role in a multi-turn AI Q&A conversation history (`user` or `assistant`).
+     * @enum {string}
+     */
     AiAskHistoryRole: "user" | "assistant";
     AiAskHistoryTurn: {
       role: components["schemas"]["AiAskHistoryRole"];
@@ -10032,11 +10229,20 @@ export interface components {
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["KeyReusedProblem"]
       | components["schemas"]["KeyPendingProblem"];
-    /** @enum {string} */
+    /**
+     * @description Lifecycle state of a Document annotation thread (`open` or `resolved`).
+     * @enum {string}
+     */
     DocumentAnnotationThreadStatus: "open" | "resolved";
-    /** @enum {string} */
+    /**
+     * @description Query filter for listing Document annotation threads (`open`, `resolved`, or `all`).
+     * @enum {string}
+     */
     DocumentAnnotationThreadStatusFilter: "open" | "resolved" | "all";
-    /** @enum {string} */
+    /**
+     * @description Dual-factor anchor kind attaching an annotation thread to a Document (`text_range` or `block`).
+     * @enum {string}
+     */
     DocumentAnnotationAnchorKind: "text_range" | "block";
     DocumentAnnotationTextRangeAnchor: {
       /** @enum {string} */
@@ -10059,7 +10265,10 @@ export interface components {
     DocumentAnnotationAnchor:
       | components["schemas"]["DocumentAnnotationTextRangeAnchor"]
       | components["schemas"]["DocumentAnnotationBlockAnchor"];
-    /** @enum {string} */
+    /**
+     * @description Content snapshot source (`working_copy` or `revision`) against which an annotation anchor was resolved.
+     * @enum {string}
+     */
     DocumentAnnotationAnchorContextSource: "working_copy" | "revision";
     DocumentAnnotationAnchorContext: {
       source: components["schemas"]["DocumentAnnotationAnchorContextSource"];
@@ -10150,7 +10359,10 @@ export interface components {
     DocumentAnnotationMentionCandidateList: {
       items: components["schemas"]["DocumentAnnotationMentionCandidate"][];
     };
-    /** @enum {string} */
+    /**
+     * @description Scope filter for the Project annotation inbox (`mentioned`, `participating`, or `all_open`).
+     * @enum {string}
+     */
     AnnotationInboxScope: "mentioned" | "participating" | "all_open";
     AnnotationInboxItem: {
       threadId: components["schemas"]["Id"];
@@ -10317,7 +10529,10 @@ export interface components {
       markdownEndpointsEnabled: boolean;
       mcpEnabled: boolean;
     };
-    /** @enum {integer} */
+    /**
+     * @description HTTP redirect status code (`301`, `302`, `307`, or `308`) emitted for a matched Site path redirect rule.
+     * @enum {integer}
+     */
     SiteRedirectStatusCode: 301 | 302 | 307 | 308;
     SiteRedirect: {
       redirectId: components["schemas"]["Id"];
@@ -10414,14 +10629,26 @@ export interface components {
     SiteRedirectUpdateRejectedProblem:
       | components["schemas"]["InvalidProblem"]
       | components["schemas"]["SiteRedirectCycleProblem"];
-    /** @enum {string} */
+    /**
+     * @description Outbound notification delivery channel (`webhook`, `feishu`, `wecom`, `dingtalk`, `slack`, or `smtp`).
+     * @enum {string}
+     */
     WebhookSubscriptionChannel:
       "webhook" | "feishu" | "wecom" | "dingtalk" | "slack" | "smtp";
-    /** @enum {string} */
+    /**
+     * @description Asynchronous webhook delivery attempt state (`pending`, `succeeded`, or `dead`).
+     * @enum {string}
+     */
     WebhookDeliveryState: "pending" | "succeeded" | "dead";
-    /** @enum {string} */
+    /**
+     * @description Transport security mode (`starttls`, `tls`, or `none`) for Organization SMTP notification settings.
+     * @enum {string}
+     */
     NotificationSmtpSecurity: "starttls" | "tls" | "none";
-    /** @enum {string} */
+    /**
+     * @description Closed catalogue of user-subscribable business notification events (`ADR-071`).
+     * @enum {string}
+     */
     WebhookBusinessEventKind:
       | "revision.submitted"
       | "revision.returned"
@@ -18363,6 +18590,19 @@ export interface operations {
     };
     requestBody: {
       content: {
+        /**
+         * @example {
+         *       "method": "GET",
+         *       "url": "https://api.example.invalid/v1/projects",
+         *       "headers": [
+         *         {
+         *           "name": "Accept",
+         *           "value": "application/json"
+         *         }
+         *       ],
+         *       "body": null
+         *     }
+         */
         "application/json": components["schemas"]["ApiTryItRequest"];
       };
     };
@@ -20190,8 +20430,14 @@ export interface operations {
         /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
+        /**
+         * @description Filter jobs by current lifecycle status (`queued`, `running`, `succeeded`, `failed`, or `cancelled`).
+         * @example running
+         */
         status?: components["schemas"]["AiJobStatus"];
+        /** @description Filter jobs by closed AI job type vocabulary. */
         jobType?: components["schemas"]["AiJobType"];
+        /** @description When `true`, includes `inputPayload` and `resultPayload` JSON objects in returned job items. */
         includePayload?: boolean;
       };
       header?: never;
