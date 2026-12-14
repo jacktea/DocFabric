@@ -317,7 +317,16 @@ export function privatePayloadPlan(
   }
 
   const props = index.routeProps(normalized);
-  if (!props) return plan;
+  if (!props) {
+    const apiMatch = index.apiForSubpageSlug(normalized);
+    if (apiMatch) {
+      seeApi({
+        path: apiMatch.api.payload.path,
+        sha256: apiMatch.api.payload.sha256,
+      });
+    }
+    return plan;
+  }
   if (props.document) {
     collectApiPins(
       manifest,

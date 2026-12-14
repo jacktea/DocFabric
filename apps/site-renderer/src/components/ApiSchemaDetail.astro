@@ -1,0 +1,145 @@
+---
+import type {
+  ApiContractOperation,
+  ApiContractSchema,
+  ApiDefinitionContract,
+} from "../types";
+import {
+  formatTypeSignature,
+  operationAnchor,
+  referencingOperations,
+  schemaAnchor,
+  schemaReferences,
+  schemaSummaryMeta,
+  schemaToTypeRef,
+  type SchemaUsage,
+} from "../lib/api";
+import { readerMessages } from "../lib/readerI18n";
+import { renderSafeMarkdownHtml } from "../lib/safeMarkdown";
+import ApiSchemaStructure from "./ApiSchemaStructure.astro";
+
+interface Props {
+  contract: ApiDefinitionContract;
+  schema: ApiContractSchema;
+  openByDefault: boolean;
+  usage: Map<string, SchemaUsage>;
+  operationIndexMap: Map<ApiContractOperation, number>;
+  searchData?: string;
+  uiLocale: string;
+  schemaHref?: (name: string) => string;
+  operationHref?: (operation: ApiContractOperation, index: number) => string;
+}
+
+const {
+  contract,
+  schema,
+  openByDefault,
+  usage,
+  operationIndexMap,
+  searchData,
+  uiLocale,
+  schemaHref = (name: string) => `#${schemaAnchor(name)}`,
+  operationHref = (op: ApiContractOperation, idx: number) =>
+    `#${operationAnchor(op, idx)}`,
+} = Astro.props;
+
+const t = readerMessages(uiLocale);
+const references = schemaReferences(contract, schema.name);
+const usedOps = referencingOperations(contract, schema.name);
+const used = usage.get(schema.name);
+const schemaDescHtml = schema.description
+  ? renderSafeMarkdownHtml(schema.description)
+  : "";
+---
+
+<article
+  class="api-schema"
+  id={schemaAnchor(schema.name)}
+  data-api-schema
+  data-search={searchData}
+>
+  <details class="api-schema-details" open={openByDefault}>
+    <summary class="api-schema-head">
+      <h3>{schema.name}</h3>
+      <span class="api-type">{formatTypeSignature(schema)}</span>
+      <span class="api-chip">{schemaSummaryMeta(schema, uiLocale)}</span>
+      {schema.nullable && <span class="api-null">null</span>}
+      {schema.deprecated && (
+        <span class="api-deprecated">{t.api.deprecated}</span>
+      )}
+      {schema.cycle && <span class="api-chip">{t.api.cycle}</span>}
+      {used?.request && <span class="api-chip">{t.api.usedInRequest}</span>}
+      {used?.response && <span class="api-chip">{t.api.usedInResponse}</span>}
+    </summary>
+    <div class="api-schema-body">
+      {schemaDescHtml && (
+        <div class="api-schema-desc" set:html={schemaDescHtml} />
+      )}
+      <ApiSchemaStructure
+        contract={contract}
+        typeRef={schemaToTypeRef(schema)}
+        schema={schema}
+        allowGenerated={true}
+        uiLocale={uiLocale}
+        showSchemaLink={false}
+        schemaHref={schemaHref}
+      />
+      {(references.inbound.length > 0 ||
+        references.outbound.length > 0 ||
+        usedOps.length > 0) && (
+        <div class="api-refs">
+          {references.inbound.length > 0 && (
+            <div class="api-refs-row">
+              <span class="api-refs-label">{t.api.referencedBy}</span>
+              <div class="api-refs-links">
+                {references.inbound.map((name) => (
+                  <a class="api-ref-pill" href={schemaHref(name)}>
+                    {name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+          {references.outbound.length > 0 && (
+            <div class="api-refs-row">
+              <span class="api-refs-label">{t.api.references}</span>
+              <div class="api-refs-links">
+                {references.outbound.map((name) => (
+                  <a class="api-ref-pill" href={schemaHref(name)}>
+                    {name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+          {usedOps.length > 0 && (
+            <div class="api-refs-row">
+              <span class="api-refs-label">{t.api.usedByOperations}</span>
+              <div class="api-refs-links">
+                {usedOps.map((op) => {
+                  const opIdx = operationIndexMap.get(op) ?? 0;
+                  return (
+                    <a
+                      class="api-ref-pill api-ref-pill-op"
+                      href={operationHref(op, opIdx)}
+                    >
+                      <span
+                        class:list={[
+                          "api-method",
+                          `api-method-${op.method.toLowerCase()}`,
+                        ]}
+                      >
+                        {op.method}
+                      </span>
+                      <span>{op.path}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  </details>
+</article>

@@ -7,7 +7,11 @@
 import type { NavNode, PublicationManifest } from "../types.ts";
 import type { ReaderSource } from "./loader.ts";
 import { loadApiPayload, remoteReaderConfig } from "./loader.ts";
-import { operationAnchor } from "./api.ts";
+import {
+  buildApiSubpageIndex,
+  operationAnchor,
+  shouldSplitApiPages,
+} from "./api.ts";
 import { orderedPages, tocOf } from "./site.ts";
 import { gatewaySearchEndpoint } from "./sameOriginGateway.ts";
 import { withMountPrefix } from "./mountPrefix.ts";
@@ -143,9 +147,15 @@ export function buildQuickSearchIndex(source: ReaderSource): QuickSearchItem[] {
       // the reference page either, so its endpoints are not searchable.
       continue;
     }
+    const subIndex = shouldSplitApiPages(payload.contract)
+      ? buildApiSubpageIndex(api, payload.contract)
+      : null;
     payload.contract.operations.forEach((operation, index) => {
       const summary = operation.summary?.trim();
       const endpoint = `${operation.method.toUpperCase()} ${operation.path}`;
+      const opRoute =
+        subIndex?.operationRoutes[index] ??
+        `${api.route}#${operationAnchor(operation, index)}`;
       items.push({
         kind: "api_operation",
         title:
@@ -154,7 +164,7 @@ export function buildQuickSearchIndex(source: ReaderSource): QuickSearchItem[] {
           endpoint ||
           readerMessages(locale).api.unnamedOperation,
         subtitle: endpoint,
-        route: `${api.route}#${operationAnchor(operation, index)}`,
+        route: opRoute,
         locale,
       });
     });

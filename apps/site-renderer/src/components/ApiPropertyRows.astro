@@ -7,9 +7,14 @@ import { renderSafeMarkdownHtml } from "../lib/safeMarkdown";
 interface Props {
   rows: NestedPropertyRow[];
   uiLocale: string;
+  schemaHref?: (name: string) => string;
 }
 
-const { rows, uiLocale } = Astro.props;
+const {
+  rows,
+  uiLocale,
+  schemaHref = (name: string) => `#${schemaAnchor(name)}`,
+} = Astro.props;
 const t = readerMessages(uiLocale);
 ---
 
@@ -74,7 +79,7 @@ const t = readerMessages(uiLocale);
                 {refSchemaName ? (
                   <a
                     class="api-type api-type-link"
-                    href={`#${schemaAnchor(refSchemaName)}`}
+                    href={schemaHref(refSchemaName)}
                   >
                     {label}
                   </a>
@@ -140,7 +145,7 @@ const t = readerMessages(uiLocale);
                         {variant.ref ? (
                           <a
                             class="api-type api-type-link"
-                            href={`#${schemaAnchor(variant.ref)}`}
+                            href={schemaHref(variant.ref)}
                           >
                             {variant.label}
                           </a>

@@ -392,12 +392,12 @@ export function ApiContractOperationsTab({
       >
         <SheetContent
           side="right"
-          className="w-full overflow-y-auto sm:max-w-xl"
+          className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl"
         >
           {inspectedSchema && (
-            <div className="space-y-4">
-              <SheetHeader>
-                <div className="flex flex-wrap items-center gap-2 pr-6">
+            <>
+              <SheetHeader className="border-b border-border px-5 pt-5 pb-3.5">
+                <div className="flex flex-wrap items-center gap-2 pr-7">
                   {inspectorHistory.length > 1 && (
                     <Button
                       type="button"
@@ -424,36 +424,34 @@ export function ApiContractOperationsTab({
                 </SheetDescription>
               </SheetHeader>
 
-              {inspectedSchema.description && (
-                <MarkdownText text={inspectedSchema.description} compact />
-              )}
+              <div className="space-y-4 p-5">
+                <SchemaStructureView
+                  contract={contract}
+                  typeRef={schemaToTypeRef(inspectedSchema)}
+                  defaultView="tree"
+                  onInspectSchema={openSchemaInspector}
+                />
 
-              <SchemaStructureView
-                contract={contract}
-                typeRef={schemaToTypeRef(inspectedSchema)}
-                defaultView="tree"
-                onInspectSchema={openSchemaInspector}
-              />
-
-              {onOpenSchemaTab && (
-                <div className="flex justify-end border-t border-border pt-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const target = inspectedSchema.name;
-                      setInspectorHistory([]);
-                      onOpenSchemaTab(target);
-                    }}
-                    className="gap-1.5"
-                  >
-                    <ConsoleIcon name="open_in_new" size={14} />
-                    前往「数据模型」页签完整查看
-                  </Button>
-                </div>
-              )}
-            </div>
+                {onOpenSchemaTab && (
+                  <div className="flex justify-end border-t border-border pt-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const target = inspectedSchema.name;
+                        setInspectorHistory([]);
+                        onOpenSchemaTab(target);
+                      }}
+                      className="gap-1.5"
+                    >
+                      <ConsoleIcon name="open_in_new" size={14} />
+                      前往「数据模型」页签完整查看
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </SheetContent>
       </Sheet>

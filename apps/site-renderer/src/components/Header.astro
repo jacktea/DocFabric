@@ -72,12 +72,14 @@ const apiHref =
     ? (apiIndex ?? apiEntries[0]?.route ?? manifest.apis[0]?.route ?? null)
     : null;
 const currentApi = currentRoute
-  ? manifest.apis.find((entry) => entry.route === currentRoute)
+  ? manifest.apis.find(
+      (entry) =>
+        currentRoute === entry.route ||
+        currentRoute.startsWith(`${entry.route}/`),
+    )
   : undefined;
 const onApi =
-  currentRoute !== null &&
-  (currentRoute === apiIndex ||
-    manifest.apis.some((entry) => entry.route === currentRoute));
+  currentRoute !== null && (currentRoute === apiIndex || Boolean(currentApi));
 const onApiIndex = apiIndex !== null && currentRoute === apiIndex;
 
 const logoUrl = appearance.logoPath
@@ -116,7 +118,12 @@ const apiLocaleAlternative = (
 ): { route: string; fallback: boolean } | null => {
   if (currentApi) {
     const entry = apiAlternative(manifest, currentApi, locale);
-    return entry ? { route: entry.route, fallback: false } : null;
+    if (!entry) return null;
+    const suffix =
+      currentRoute && currentRoute.startsWith(`${currentApi.route}/`)
+        ? currentRoute.slice(currentApi.route.length)
+        : "";
+    return { route: `${entry.route}${suffix}`, fallback: false };
   }
   if (onApiIndex) {
     const route = apiIndexRoute(manifest, locale);

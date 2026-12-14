@@ -795,6 +795,9 @@ function VariantDetailBox({
   );
 }
 
+const FIELD_TREE_GRID_COLS =
+  "grid-cols-1 @[460px]:grid-cols-[minmax(200px,42%)_minmax(0,1fr)] @[680px]:grid-cols-[minmax(250px,38%)_minmax(0,1fr)] @[960px]:grid-cols-[minmax(280px,34%)_minmax(0,1fr)]";
+
 export function SchemaFieldTree({
   contract,
   schemaName,
@@ -834,7 +837,15 @@ export function SchemaFieldTree({
             )}
           </div>
         )}
-      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+      <div className="@container divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+        <div
+          className={`hidden @[460px]:grid ${FIELD_TREE_GRID_COLS} bg-muted/50 text-[11px] font-medium text-muted-foreground`}
+        >
+          <div className="px-3 py-1.5">字段</div>
+          <div className="border-l border-border/50 px-3 py-1.5">
+            说明与约束
+          </div>
+        </div>
         {fields.map((node) => (
           <SchemaFieldRow
             key={node.key}
@@ -875,112 +886,141 @@ function SchemaFieldRow({
     ? constraintLabels(node.items.constraints)
     : [];
   const itemEnums = node.items?.enum ?? [];
+  const effectiveDepth = Math.min(depth, 4);
+  const hasRightDetails = Boolean(
+    node.description ||
+    node.enumValues.length > 0 ||
+    node.constraints.length > 0 ||
+    itemEnums.length > 0 ||
+    itemConstraints.length > 0 ||
+    node.example !== undefined ||
+    hasVariants ||
+    node.unionRefs.length > 0,
+  );
 
   return (
     <div className="text-xs">
-      <div
-        className="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2 hover:bg-muted/30"
-        style={{ paddingLeft: `${12 + depth * 18}px` }}
-      >
-        <div className="flex min-w-[190px] flex-wrap items-center gap-1.5">
-          {isExpandable ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-expanded={expanded}
-              aria-label={`${expanded ? "收起" : "展开"} ${node.name} 子字段`}
-              onClick={() => setExpanded((prev) => !prev)}
-              className="size-5 p-0 text-muted-foreground"
-            >
-              <ConsoleIcon
-                name={expanded ? "expand_more" : "chevron_right"}
-                size={14}
-              />
-            </Button>
-          ) : (
-            <span className="inline-block w-5 shrink-0" aria-hidden="true" />
-          )}
-          <span className="font-mono font-medium text-secondary-foreground">
-            {node.name}
-          </span>
-          {node.required && (
-            <span className="font-bold text-destructive" title="必填">
-              *
-            </span>
-          )}
-          {node.ref ? (
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
-              onClick={() => onInspectSchema?.(node.ref!)}
-              className="h-auto p-0 font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2"
-            >
-              {node.type}
-            </Button>
-          ) : node.itemRef ? (
-            <span className="inline-flex items-center font-mono text-[11px] text-muted-foreground">
-              <span>array&lt;</span>
+      <div className={`grid ${FIELD_TREE_GRID_COLS} hover:bg-muted/30`}>
+        <div className="min-w-0 px-3 py-2">
+          <div
+            className={`flex min-w-0 items-start gap-1.5 ${
+              effectiveDepth > 0 ? "border-l border-border/70 pl-2" : ""
+            }`}
+            style={
+              effectiveDepth > 0
+                ? { marginLeft: `${10 + (effectiveDepth - 1) * 19}px` }
+                : undefined
+            }
+          >
+            {isExpandable ? (
               <Button
                 type="button"
-                variant="link"
+                variant="ghost"
                 size="xs"
-                onClick={() => onInspectSchema?.(node.itemRef!)}
-                className="h-auto p-0 font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2"
+                aria-expanded={expanded}
+                aria-label={`${expanded ? "收起" : "展开"} ${node.name} 子字段`}
+                onClick={() => setExpanded((prev) => !prev)}
+                className="mt-0.5 size-5 shrink-0 p-0 text-muted-foreground"
               >
-                {node.itemRef}
+                <ConsoleIcon
+                  name={expanded ? "expand_more" : "chevron_right"}
+                  size={14}
+                />
               </Button>
-              <span>&gt;</span>
-            </span>
-          ) : node.additionalPropertiesRef ? (
-            <span className="inline-flex items-center font-mono text-[11px] text-muted-foreground">
-              <span>map&lt;string, </span>
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                onClick={() => onInspectSchema?.(node.additionalPropertiesRef!)}
-                className="h-auto p-0 font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2"
-              >
-                {node.additionalPropertiesRef}
-              </Button>
-              <span>&gt;</span>
-            </span>
-          ) : (
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {node.type}
-              {node.format ? `<${node.format}>` : ""}
-            </span>
-          )}
-          {node.nullable && (
-            <span className="rounded border border-primary/30 bg-accent px-1 text-[10px] text-primary">
-              null
-            </span>
-          )}
-          {node.readOnly && (
-            <StatusBadge tone="neutral" className="text-[10px]">
-              只读
-            </StatusBadge>
-          )}
-          {node.writeOnly && (
-            <StatusBadge tone="neutral" className="text-[10px]">
-              只写
-            </StatusBadge>
-          )}
-          {node.deprecated && (
-            <StatusBadge tone="warning" className="text-[10px]">
-              已弃用
-            </StatusBadge>
-          )}
-          {node.cycleFolded && (
-            <StatusBadge tone="accent" className="text-[10px]">
-              循环引用已折叠
-            </StatusBadge>
-          )}
+            ) : (
+              <span className="inline-block w-5 shrink-0" aria-hidden="true" />
+            )}
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className="inline-flex max-w-full items-baseline gap-0.5 font-mono font-medium text-secondary-foreground">
+                <span className="[overflow-wrap:anywhere]">{node.name}</span>
+                {node.required && (
+                  <span
+                    className="shrink-0 font-bold text-destructive"
+                    title="必填"
+                  >
+                    *
+                  </span>
+                )}
+              </span>
+              {node.ref ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  onClick={() => onInspectSchema?.(node.ref!)}
+                  className="h-auto max-w-full shrink whitespace-normal [overflow-wrap:anywhere] p-0 text-left font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2"
+                >
+                  {node.type}
+                </Button>
+              ) : node.itemRef ? (
+                <span className="inline-flex max-w-full flex-wrap items-baseline font-mono text-[11px] text-muted-foreground">
+                  <span>array&lt;</span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={() => onInspectSchema?.(node.itemRef!)}
+                    className="h-auto max-w-full shrink whitespace-normal [overflow-wrap:anywhere] p-0 text-left font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2"
+                  >
+                    {node.itemRef}
+                  </Button>
+                  <span>&gt;</span>
+                </span>
+              ) : node.additionalPropertiesRef ? (
+                <span className="inline-flex max-w-full flex-wrap items-baseline font-mono text-[11px] text-muted-foreground">
+                  <span>map&lt;string, </span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={() =>
+                      onInspectSchema?.(node.additionalPropertiesRef!)
+                    }
+                    className="h-auto max-w-full shrink whitespace-normal [overflow-wrap:anywhere] p-0 text-left font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2"
+                  >
+                    {node.additionalPropertiesRef}
+                  </Button>
+                  <span>&gt;</span>
+                </span>
+              ) : (
+                <span className="min-w-0 [overflow-wrap:anywhere] font-mono text-[11px] text-muted-foreground">
+                  {node.type}
+                  {node.format ? `<${node.format}>` : ""}
+                </span>
+              )}
+              {node.nullable && (
+                <span className="rounded border border-primary/30 bg-accent px-1 text-[10px] text-primary">
+                  null
+                </span>
+              )}
+              {node.readOnly && (
+                <StatusBadge tone="neutral" className="text-[10px]">
+                  只读
+                </StatusBadge>
+              )}
+              {node.writeOnly && (
+                <StatusBadge tone="neutral" className="text-[10px]">
+                  只写
+                </StatusBadge>
+              )}
+              {node.deprecated && (
+                <StatusBadge tone="warning" className="text-[10px]">
+                  已弃用
+                </StatusBadge>
+              )}
+              {node.cycleFolded && (
+                <StatusBadge tone="accent" className="text-[10px]">
+                  循环引用已折叠
+                </StatusBadge>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1 text-[11px] text-muted-foreground">
+        <div className="min-w-0 space-y-1 px-3 pb-2 pl-10 text-[11px] text-muted-foreground @[460px]:border-l @[460px]:border-border/50 @[460px]:py-2 @[460px]:pl-3">
+          {!hasRightDetails && (
+            <span className="text-muted-foreground/50">—</span>
+          )}
           {node.description && <MarkdownText text={node.description} compact />}
 
           {(node.enumValues.length > 0 ||
@@ -1109,7 +1149,6 @@ function SchemaFieldRow({
             <FieldVariantPanel
               key={`${variant.label}-${idx}`}
               variant={variant}
-              depth={depth}
               onInspectSchema={onInspectSchema}
             />
           ))}
@@ -1134,11 +1173,9 @@ function SchemaFieldRow({
 
 function FieldVariantPanel({
   variant,
-  depth,
   onInspectSchema,
 }: {
   variant: SchemaFieldVariant;
-  depth: number;
   onInspectSchema?: (name: string) => void;
 }) {
   return (
@@ -1199,12 +1236,12 @@ function FieldVariantPanel({
         </div>
       )}
       {variant.children.length > 0 && (
-        <div className="divide-y divide-border overflow-hidden rounded border border-border/70">
+        <div className="@container divide-y divide-border overflow-hidden rounded border border-border/70 bg-background">
           {variant.children.map((child) => (
             <SchemaFieldRow
               key={child.key}
               node={child}
-              depth={depth + 1}
+              depth={0}
               onInspectSchema={onInspectSchema}
             />
           ))}

@@ -525,6 +525,9 @@ test("Step 2: admin-web API viewer components uphold Step 2 UX & layout guardrai
   assert.match(schemaView, /@container/);
   assert.match(schemaView, /并排对照/);
   assert.match(schemaView, /NonObjectSummaryBlock/);
+  assert.match(schemaView, /FIELD_TREE_GRID_COLS/);
+  assert.match(schemaView, /说明与约束/);
+  assert.doesNotMatch(schemaView, /min-w-\[190px\]/);
   assert.match(schemasTab, /schemaSummaryMeta/);
   assert.match(schemasTab, /NonObjectSummaryBlock/);
   assert.match(opsTab, /ResponseHeadersBlock/);

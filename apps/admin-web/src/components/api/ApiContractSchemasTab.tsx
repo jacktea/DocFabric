@@ -24,6 +24,7 @@ import {
   NonObjectSummaryBlock,
   SchemaFieldTree,
 } from "./SchemaStructureView.tsx";
+import { MethodBadge } from "./ApiContractOperationsTab.tsx";
 
 const CATEGORY_LABELS: { key: SchemaCategory; label: string }[] = [
   { key: "all", label: "全部" },
@@ -550,24 +551,50 @@ function SchemaDetail({
               没有接口引用该模型。
             </p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="divide-y divide-border/60">
               {operations.map((operation) => {
                 const key = operationKey(operation);
+                const rowContent = (
+                  <>
+                    <span className="mt-0.5 shrink-0">
+                      <MethodBadge method={operation.method} />
+                    </span>
+                    <span className="min-w-0 flex-1 space-y-0.5 text-left">
+                      <span className="block break-all font-mono text-[11px] font-medium text-primary decoration-dotted underline-offset-2 group-hover:underline">
+                        {operation.path}
+                      </span>
+                      {operation.summary && (
+                        <span
+                          className="block truncate text-[11px] text-muted-foreground"
+                          title={operation.summary}
+                        >
+                          {operation.summary}
+                        </span>
+                      )}
+                    </span>
+                    {onOpenOperationTab && (
+                      <ConsoleIcon
+                        name="chevron_right"
+                        size={14}
+                        className="mt-0.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                      />
+                    )}
+                  </>
+                );
                 return (
-                  <li key={key} className="text-[11px] text-muted-foreground">
+                  <li key={key} className="py-1.5 first:pt-0 last:pb-0">
                     {onOpenOperationTab ? (
                       <button
                         type="button"
                         onClick={() => onOpenOperationTab(key)}
-                        className="font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="group -mx-1.5 flex w-[calc(100%+0.75rem)] items-start gap-2 rounded-md px-1.5 py-1 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        {operation.method} {operation.path}
-                        {operation.summary ? ` · ${operation.summary}` : ""}
+                        {rowContent}
                       </button>
                     ) : (
-                      <span>
-                        {operation.method} {operation.path}
-                      </span>
+                      <div className="flex items-start gap-2 px-1 py-0.5">
+                        {rowContent}
+                      </div>
                     )}
                   </li>
                 );

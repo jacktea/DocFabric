@@ -255,7 +255,12 @@ export function apiPayload(): ApiPayload {
   const document =
     "openapi: 3.1.0\ninfo:\n  title: Platform API\n  version: 1.0.0\n";
   const documentBytes = Buffer.from(document, "utf8");
-  const operation = (method: string, opPath: string, summary: string) => ({
+  const operation = (
+    method: string,
+    opPath: string,
+    summary: string,
+    responses: ApiPayload["contract"]["operations"][number]["responses"] = [],
+  ) => ({
     method,
     path: opPath,
     operationId: null,
@@ -265,7 +270,7 @@ export function apiPayload(): ApiPayload {
     tags: ["Sites"],
     parameters: [],
     requestBody: null,
-    responses: [],
+    responses,
     security: null,
     securityExplicit: false,
   });
@@ -294,6 +299,44 @@ export function apiPayload(): ApiPayload {
           "GET",
           "/api/v1/sites/{siteId}/publications",
           "List publications",
+          [
+            {
+              status: "200",
+              description: "OK",
+              contentTypes: ["application/json"],
+              schema: {
+                type: "object",
+                format: null,
+                nullable: false,
+                ref: null,
+                items: null,
+              },
+              headers: [
+                {
+                  name: "Cache-Control",
+                  required: true,
+                  deprecated: false,
+                  description: "Cache policy",
+                  schema: {
+                    type: "string",
+                    format: null,
+                    nullable: false,
+                    ref: null,
+                    items: null,
+                    constraints: {
+                      minLength: null,
+                      maxLength: null,
+                      minimum: null,
+                      maximum: null,
+                      pattern: null,
+                      default: null,
+                      const: "no-store",
+                    },
+                  },
+                },
+              ],
+            },
+          ],
         ),
         operation(
           "POST",

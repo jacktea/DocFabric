@@ -15,6 +15,7 @@
 // credential per request, so the index stays request-scoped (WeakMap keyed by
 // the source object). Public/remote builds are immutable and bounded by
 // `MAX_BUILD_INDEXES`.
+import type { ApiSubpageIndex } from "./api.ts";
 import type {
   ApiPayload,
   AssetBinding,
@@ -574,6 +575,7 @@ export class ManifestIndex {
   readonly payloadBytes = new Map<string, Buffer>();
   readonly faqPayloads = new Map<string, FaqPayload>();
   readonly apiPayloads = new Map<string, ApiPayload>();
+  readonly apiSubroutes = new Map<string, ApiSubpageIndex>();
 
   constructor(source: ManifestIndexSource) {
     this.manifest = source.manifest;
@@ -761,6 +763,34 @@ export class ManifestIndex {
     const exact = this.routeMap.get(slug);
     if (exact) return exact;
     return this.legacyAliases.get(slug) ?? null;
+  }
+
+  /** Match a subpage slug (`<api.route>/...`, including legacy basePath aliases)
+   * back to its owning PublicationApi without reading any payload yet. */
+  apiForSubpageSlug(
+    slug: string,
+  ): { api: PublicationApi; canonicalSlug: string } | null {
+    const normalized = slug.replace(/^\/+|\/+$/g, "");
+    if (!normalized) return null;
+    for (const api of this.manifest.apis) {
+      const apiSlug = api.route.replace(/^\/+|\/+$/g, "");
+      if (apiSlug && normalized.startsWith(`${apiSlug}/`)) {
+        return { api, canonicalSlug: normalized };
+      }
+      if (this.legacyBasePath) {
+        const legacyPrefix = `${this.legacyBasePath.replace(/^\/+/, "")}/`;
+        if (apiSlug.startsWith(legacyPrefix)) {
+          const aliasApiSlug = apiSlug.slice(legacyPrefix.length);
+          if (aliasApiSlug && normalized.startsWith(`${aliasApiSlug}/`)) {
+            return {
+              api,
+              canonicalSlug: `${legacyPrefix}${normalized}`,
+            };
+          }
+        }
+      }
+    }
+    return null;
   }
 }
 

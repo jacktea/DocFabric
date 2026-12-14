@@ -2,15 +2,25 @@
 // api-payload; identity/digest mismatches are hard failures, and examples are
 // deterministic contract-derived documentation rather than runnable clients.
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { ensureSiteRendererBuild } from "./_build-cache.ts";
-import { loadApiPayload, loadPublicationFixture } from "../lib/loader.ts";
+import { renderMarkdownPageDetails } from "../lib/aiDistribution.ts";
+import {
+  loadApiPayload,
+  loadPublicationFixture,
+  type ReaderSource,
+} from "../lib/loader.ts";
+import { privatePayloadPlan } from "../lib/private.ts";
+import { buildQuickSearchIndex } from "../lib/quickSearchServer.ts";
+import { readerRouteProps, readerRoutes } from "../lib/routes.ts";
 import {
   apiAlternative,
   apiEntriesForLocale,
   apiIndexRoute,
+  buildApiSubpageIndex,
   buildSampleCandidates,
   codeSamples,
   constraintLabels,
@@ -40,6 +50,7 @@ import {
   securityLabel,
   shouldCollapseSchemas,
   shouldCollapseTagGroups,
+  shouldSplitApiPages,
   typeLabel,
   typeRefPropertyRows,
   typeRefSchemaName,
@@ -54,6 +65,8 @@ import {
 import type {
   ApiContractOperation,
   ApiDefinitionContract,
+  ApiPayload,
+  PublicationApi,
   PublicationManifest,
 } from "../types.ts";
 
@@ -1182,4 +1195,227 @@ test("SSG rendered ApiReference preserves legacy compatibility and Step 3 UX str
   assert.ok(apiHtml.includes("api-enum-pill"));
   // No misleading empty-property error
   assert.ok(!apiHtml.includes("未声明属性"));
+});
+
+test("large API contracts (1,000 operations + 50 schemas) split into per-endpoint and per-schema routes", () => {
+  assert.equal(shouldSplitApiPages(contract), false);
+
+  const manyOperations: ApiContractOperation[] = Array.from(
+    { length: 1000 },
+    (_, index) => ({
+      method: index % 2 === 0 ? "GET" : "POST",
+      path: `/v1/resources/${index}`,
+      operationId: `op_${index}`,
+      summary: `Operation ${index}`,
+      description: `Detailed docs for operation ${index}`,
+      deprecated: false,
+      tags: [`Group${index % 10}`],
+      parameters: [],
+      requestBody: null,
+      responses: [
+        {
+          status: "200",
+          description: "OK",
+          contentTypes: ["application/json"],
+          schema: {
+            type: "object",
+            format: null,
+            nullable: false,
+            ref: `Model${index % 50}`,
+            items: null,
+          },
+        },
+      ],
+      security: null,
+      securityExplicit: false,
+    }),
+  );
+
+  const manySchemas = Array.from({ length: 50 }, (_, index) => ({
+    name: `Model${index}`,
+    type: "object",
+    format: null,
+    nullable: false,
+    description: `Schema model ${index}`,
+    deprecated: false,
+    cycle: false,
+    required: ["id"],
+    allOf: [],
+    oneOf: [],
+    anyOf: [],
+    properties: [
+      {
+        name: "id",
+        type: "string",
+        format: "uuid",
+        nullable: false,
+        required: true,
+        description: "Identifier",
+        deprecated: false,
+        readOnly: true,
+        writeOnly: false,
+        ref: null,
+        items: null,
+        enum: [],
+        constraints: {
+          minLength: null,
+          maxLength: null,
+          minimum: null,
+          maximum: null,
+          pattern: null,
+          default: null,
+        },
+        cycle: false,
+      },
+    ],
+  }));
+
+  const largeContract: ApiDefinitionContract = {
+    ...contract,
+    tags: Array.from({ length: 10 }, (_, idx) => ({
+      name: `Group${idx}`,
+      description: null,
+      operationCount: 100,
+    })),
+    operations: manyOperations,
+    schemas: manySchemas,
+  };
+  assert.equal(shouldSplitApiPages(largeContract), true);
+
+  const docText =
+    "openapi: 3.1.0\ninfo:\n  title: Large API\n  version: 1.0.0\n";
+  const docBytes = Buffer.from(docText, "utf8");
+  const docSha = crypto.createHash("sha256").update(docBytes).digest("hex");
+  const largePayload: ApiPayload = {
+    schema: "api-payload",
+    version: 1,
+    projectId: "prj_large",
+    apiDefinitionId: "api_large",
+    definitionRevision: 1,
+    apiVersion: "1.0.0",
+    openapiVersion: "3.1.0",
+    sourceFormat: "yaml",
+    title: "Large API",
+    description: "Thousand endpoint API contract",
+    locale: { target: "en", actual: "en", fallback: false },
+    validationState: "valid",
+    document: docText,
+    documentSha256: docSha,
+    documentByteSize: docBytes.length,
+    contract: largeContract,
+  };
+  const payloadBytes = Buffer.from(JSON.stringify(largePayload), "utf8");
+  const payloadSha = crypto
+    .createHash("sha256")
+    .update(payloadBytes)
+    .digest("hex");
+
+  const apiEntry: PublicationApi = {
+    scope: "project",
+    projectId: "prj_large",
+    apiDefinitionId: "api_large",
+    definitionRevision: 1,
+    apiVersion: "1.0.0",
+    locale: { target: "en", actual: "en", fallback: false },
+    audience: "Public",
+    title: "Large API",
+    route: "/en/api/large",
+    payload: {
+      path: "apis/large.json",
+      sha256: payloadSha,
+      mediaType: "application/json",
+    },
+  };
+
+  const manifest: PublicationManifest = {
+    schema: "publication",
+    version: 3,
+    publicationId: "pub_large",
+    site: {
+      siteId: "site_large",
+      projectId: "prj_large",
+      name: "Large Site",
+      access: { mode: "public" },
+    },
+    theme: {
+      name: "default",
+      tokens: {
+        brandPrimary: "#2563EB",
+        brandPrimaryDark: "#60A5FA",
+        surfacePage: "#FFFFFF",
+        surfacePageDark: "#0B0F17",
+        textPrimary: "#0F172A",
+        textPrimaryDark: "#F1F5F9",
+        surfaceSidebar: "#F8FAFC",
+        surfaceSidebarDark: "#111827",
+      },
+    },
+    locales: { default: "en", targets: ["en"], missingTranslation: "hide" },
+    navigation: [{ targetLocale: "en", items: [] }],
+    documents: [],
+    excerpts: [],
+    snippets: [],
+    faqs: [],
+    apis: [apiEntry],
+    assets: [],
+    resolution: { hidden: [], archivedSpaces: [] },
+  };
+
+  const source: ReaderSource = {
+    mode: "private",
+    buildId: null,
+    publicationId: "pub_large",
+    effectiveTheme: null,
+    assetPrefix: "/assets",
+    manifest,
+    payloads: new Map([[apiEntry.payload.path, payloadBytes]]),
+  };
+
+  const subIndex = buildApiSubpageIndex(apiEntry, largeContract);
+  assert.equal(subIndex.operationRoutes.length, 1000);
+  assert.equal(subIndex.schemaRoutes.length, 50);
+  assert.equal(new Set(subIndex.operationRoutes).size, 1000);
+  assert.equal(new Set(subIndex.schemaRoutes).size, 50);
+
+  const routes = readerRoutes(source);
+  // overview + apiIndex + schemas directory + 1,000 operations + 50 schemas
+  assert.equal(routes.length, 1053);
+
+  const op999Route = subIndex.operationRoutes[999]!;
+  const opProps = readerRouteProps(source, op999Route);
+  assert.equal(opProps?.api?.apiDefinitionId, "api_large");
+  assert.deepEqual(opProps?.apiPage, {
+    kind: "operation",
+    operationIndex: 999,
+  });
+
+  const schemasProps = readerRouteProps(source, subIndex.schemasRoute);
+  assert.deepEqual(schemasProps?.apiPage, { kind: "schemas" });
+
+  const schemaProps = readerRouteProps(source, subIndex.schemaRoutes[12]!);
+  assert.deepEqual(schemaProps?.apiPage, { kind: "schema", schemaIndex: 12 });
+
+  assert.equal(
+    readerRouteProps(source, "/en/api/large/op-99999-missing"),
+    null,
+  );
+
+  // Private runtime payload plan resolves API pin from subpage route prefix
+  const plan = privatePayloadPlan(manifest, op999Route);
+  assert.equal(plan.apiPins.length, 1);
+  assert.equal(plan.apiPins[0]?.path, apiEntry.payload.path);
+
+  // Quick search points to per-endpoint subpages instead of giant single-page hash
+  const searchItems = buildQuickSearchIndex(source);
+  const opSearch = searchItems.find(
+    (item) => item.kind === "api_operation" && item.title === "Operation 999",
+  );
+  assert.equal(opSearch?.route, op999Route);
+
+  // Markdown endpoint for a single operation emits only that endpoint
+  const opMarkdown = renderMarkdownPageDetails(source, `${op999Route}.md`);
+  assert.ok(opMarkdown);
+  assert.ok(opMarkdown.markdown.includes("Operation 999"));
+  assert.ok(!opMarkdown.markdown.includes("Operation 0"));
+  assert.ok(opMarkdown.markdown.length < 2000);
 });

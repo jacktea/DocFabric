@@ -171,6 +171,114 @@ export function shouldCollapseSchemas(schemas: ApiContractSchema[]): boolean {
   return schemas.length > 30;
 }
 
+/**
+ * 超过此阈值的 API 契约不再把所有端点与 Schema 一次性吐入单页 HTML，
+ * 而是按概览 / 单端点 / 模型目录 / 单模型拆分为独立路由，避免百兆级 DOM 卡死浏览器。
+ */
+export const API_SPLIT_OPERATION_THRESHOLD = 20;
+export const API_SPLIT_SCHEMA_THRESHOLD = 40;
+
+export function shouldSplitApiPages(
+  contract: Pick<ApiDefinitionContract, "operations" | "schemas">,
+): boolean {
+  return (
+    contract.operations.length > API_SPLIT_OPERATION_THRESHOLD ||
+    contract.schemas.length > API_SPLIT_SCHEMA_THRESHOLD
+  );
+}
+
+export type ApiSubpageTarget =
+  | { kind: "operation"; operationIndex: number }
+  | { kind: "schemas" }
+  | { kind: "schema"; schemaIndex: number };
+
+export interface ApiSubpageRouteEntry {
+  slug: string;
+  route: string;
+  apiPage: ApiSubpageTarget;
+}
+
+export interface ApiSubpageIndex {
+  schemasRoute: string;
+  operationRoutes: string[];
+  schemaRoutes: string[];
+  schemaRouteByName: Map<string, string>;
+  anchorToRoute: Map<string, string>;
+  subpageBySlug: Map<string, ApiSubpageTarget>;
+  entries: ApiSubpageRouteEntry[];
+}
+
+export function buildApiSubpageIndex(
+  api: Pick<PublicationApi, "route">,
+  contract: Pick<ApiDefinitionContract, "operations" | "schemas">,
+): ApiSubpageIndex {
+  const baseRoute = api.route.replace(/\/+$/, "");
+  const baseSlug = baseRoute.replace(/^\/+/, "");
+  const schemasRoute = `${baseRoute}/schemas`;
+  const schemasSlug = baseSlug ? `${baseSlug}/schemas` : "schemas";
+
+  const subpageBySlug = new Map<string, ApiSubpageTarget>();
+  const anchorToRoute = new Map<string, string>();
+  const entries: ApiSubpageRouteEntry[] = [];
+
+  subpageBySlug.set(schemasSlug, { kind: "schemas" });
+  entries.push({
+    slug: schemasSlug,
+    route: schemasRoute,
+    apiPage: { kind: "schemas" },
+  });
+
+  const usedSlugs = new Set<string>([schemasSlug]);
+  const operationRoutes: string[] = [];
+  contract.operations.forEach((operation, operationIndex) => {
+    const anchor = operationAnchor(operation, operationIndex);
+    let subSlug = anchor;
+    if (usedSlugs.has(`${baseSlug}/${subSlug}`)) {
+      subSlug = `${anchor}-${operationIndex}`;
+    }
+    const route = `${baseRoute}/${subSlug}`;
+    const slug = baseSlug ? `${baseSlug}/${subSlug}` : subSlug;
+    usedSlugs.add(slug);
+    operationRoutes.push(route);
+    const apiPage: ApiSubpageTarget = { kind: "operation", operationIndex };
+    subpageBySlug.set(slug, apiPage);
+    anchorToRoute.set(anchor, route);
+    entries.push({ slug, route, apiPage });
+  });
+
+  const schemaRoutes: string[] = [];
+  const schemaRouteByName = new Map<string, string>();
+  contract.schemas.forEach((schema, schemaIndex) => {
+    const anchor = schemaAnchor(schema.name);
+    let subSlug = anchor;
+    const candidateSlug = baseSlug ? `${baseSlug}/${subSlug}` : subSlug;
+    if (usedSlugs.has(candidateSlug)) {
+      subSlug = `${anchor}-${schemaIndex}`;
+    }
+    const route = `${baseRoute}/${subSlug}`;
+    const slug = baseSlug ? `${baseSlug}/${subSlug}` : subSlug;
+    usedSlugs.add(slug);
+    schemaRoutes.push(route);
+    schemaRouteByName.set(schema.name, route);
+    const apiPage: ApiSubpageTarget = { kind: "schema", schemaIndex };
+    subpageBySlug.set(slug, apiPage);
+    if (!anchorToRoute.has(anchor)) {
+      anchorToRoute.set(anchor, route);
+    }
+    entries.push({ slug, route, apiPage });
+  });
+
+  return {
+    schemasRoute,
+    operationRoutes,
+    schemaRoutes,
+    schemaRouteByName,
+    anchorToRoute,
+    subpageBySlug,
+    entries,
+  };
+}
+
 export function filterOperations(
   operations: ApiContractOperation[],
   query: string,

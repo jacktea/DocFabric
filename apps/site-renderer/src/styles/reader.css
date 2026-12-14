@@ -1756,8 +1756,8 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 /* P6-T006: the Developer Portal API Reference needs a wider canvas for the
    API sidebar, operation tables and code panel. */
 .article-container-wide {
-  max-width: 1200px;
-  padding: 2rem 2.25rem 2.5rem;
+  max-width: 1440px;
+  padding: 1.75rem 2rem 2.5rem;
 }
 
 .home-container {

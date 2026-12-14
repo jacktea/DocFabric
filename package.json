@@ -16,6 +16,7 @@
     "worker:smoke": "node scripts/worker-smoke.mjs",
     "codegen": "node scripts/api-codegen.mjs write",
     "codegen:check": "node scripts/api-codegen.mjs check",
+    "openapi:bundle": "node scripts/openapi-bundle.mjs",
     "lint": "node scripts/toolchain.mjs lint",
     "format": "node scripts/toolchain.mjs format",
     "test": "node scripts/toolchain.mjs test",

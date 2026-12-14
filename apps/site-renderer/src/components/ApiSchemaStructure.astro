@@ -31,6 +31,8 @@ interface Props {
   uiLocale: string;
   showSchemaLink?: boolean;
   exampleCaption?: string;
+  defaultView?: "split" | "structure" | "example";
+  schemaHref?: (name: string) => string;
 }
 
 const {
@@ -44,6 +46,8 @@ const {
   uiLocale,
   showSchemaLink = true,
   exampleCaption,
+  defaultView = "split",
+  schemaHref = (name: string) => `#${schemaAnchor(name)}`,
 } = Astro.props;
 
 const t = readerMessages(uiLocale);
@@ -127,7 +131,7 @@ const candidates = buildSampleCandidates(contract, typeRef, {
 const hasExample = candidates.length > 0;
 const canSplit = hasStructuralDetails && hasExample;
 const initialView = canSplit
-  ? "split"
+  ? defaultView
   : hasStructuralDetails
     ? "structure"
     : "example";
@@ -172,7 +176,7 @@ const sourceLabelFor = (
             {schemaName && resolvedSchema ? (
               <p class="api-schema-ref">
                 {t.api.referencedSchema}{" "}
-                <a href={`#${schemaAnchor(resolvedSchema.name)}`}>
+                <a href={schemaHref(resolvedSchema.name)}>
                   {isArray
                     ? `array<${resolvedSchema.name}>`
                     : isMap
@@ -203,8 +207,8 @@ const sourceLabelFor = (
             role="tab"
             class="api-view-tab"
             data-api-split-tab="split"
-            aria-selected="true"
-            tabindex="0"
+            aria-selected={initialView === "split" ? "true" : "false"}
+            tabindex={initialView === "split" ? "0" : "-1"}
           >
             {t.api.viewSplit}
           </button>
@@ -213,8 +217,8 @@ const sourceLabelFor = (
             role="tab"
             class="api-view-tab"
             data-api-split-tab="structure"
-            aria-selected="false"
-            tabindex="-1"
+            aria-selected={initialView === "structure" ? "true" : "false"}
+            tabindex={initialView === "structure" ? "0" : "-1"}
           >
             {t.api.viewStructure}
           </button>
@@ -223,8 +227,8 @@ const sourceLabelFor = (
             role="tab"
             class="api-view-tab"
             data-api-split-tab="example"
-            aria-selected="false"
-            tabindex="-1"
+            aria-selected={initialView === "example" ? "true" : "false"}
+            tabindex={initialView === "example" ? "0" : "-1"}
           >
             {t.api.viewExample}
           </button>
@@ -235,7 +239,11 @@ const sourceLabelFor = (
 
   <div class:list={["api-split-grid", canSplit && "api-split-grid-both"]}>
     {hasStructuralDetails && (
-      <div class="api-split-pane" data-api-split-pane="structure">
+      <div
+        class="api-split-pane"
+        data-api-split-pane="structure"
+        hidden={initialView === "example"}
+      >
         {hasNonObjectMeta && (
           <div class="api-non-object-stack">
             {effectiveEnums.length > 0 && (
@@ -273,7 +281,7 @@ const sourceLabelFor = (
                   {effectiveItems.ref ? (
                     <a
                       class="api-type api-type-link"
-                      href={`#${schemaAnchor(effectiveItems.ref)}`}
+                      href={schemaHref(effectiveItems.ref)}
                     >
                       {effectiveItems.ref}
                     </a>
@@ -310,7 +318,7 @@ const sourceLabelFor = (
                   {effectiveAdditional.ref ? (
                     <a
                       class="api-type api-type-link"
-                      href={`#${schemaAnchor(effectiveAdditional.ref)}`}
+                      href={schemaHref(effectiveAdditional.ref)}
                     >
                       {effectiveAdditional.ref}
                     </a>
@@ -386,7 +394,7 @@ const sourceLabelFor = (
                         {variant.ref ? (
                           <a
                             class="api-type api-type-link"
-                            href={`#${schemaAnchor(variant.ref)}`}
+                            href={schemaHref(variant.ref)}
                           >
                             {variant.ref}
                           </a>
@@ -424,6 +432,7 @@ const sourceLabelFor = (
                         <ApiPropertyRows
                           rows={variantRows}
                           uiLocale={uiLocale}
+                          schemaHref={schemaHref}
                         />
                       )}
                     </div>
@@ -437,10 +446,7 @@ const sourceLabelFor = (
                 <div class="api-meta-box-row">
                   <span class="api-meta-box-label">{u.kind}</span>
                   {u.refs.map((ref) => (
-                    <a
-                      class="api-type api-type-link"
-                      href={`#${schemaAnchor(ref)}`}
-                    >
+                    <a class="api-type api-type-link" href={schemaHref(ref)}>
                       {ref}
                     </a>
                   ))}
@@ -466,7 +472,13 @@ const sourceLabelFor = (
           </p>
         )}
 
-        {rows.length > 0 && <ApiPropertyRows rows={rows} uiLocale={uiLocale} />}
+        {rows.length > 0 && (
+          <ApiPropertyRows
+            rows={rows}
+            uiLocale={uiLocale}
+            schemaHref={schemaHref}
+          />
+        )}
       </div>
     )}
 
@@ -475,6 +487,7 @@ const sourceLabelFor = (
         class="api-split-pane api-example-pane"
         data-api-split-pane="example"
         data-api-sample-root
+        hidden={initialView === "structure"}
       >
         <div class="api-example-bar">
           <div class="api-example-meta">

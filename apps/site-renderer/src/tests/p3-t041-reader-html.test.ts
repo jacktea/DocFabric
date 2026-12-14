@@ -331,6 +331,8 @@ test("every page type carries the palette; pages without a document tree render 
   const api = await page("/s/tree/en/api/platform");
   assert.equal(api.status, 200);
   assertPaletteHooks(api.body);
+  assert.match(api.body, /class="api-response-headers"/);
+  assert.match(api.body, /class="api-constraint-pill"[^>]*>\s*Const no-store/);
   const search = await page("/s/tree/search");
   assert.equal(search.status, 200);
   assertPaletteHooks(search.body);

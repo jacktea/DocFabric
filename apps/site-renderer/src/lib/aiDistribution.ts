@@ -24,7 +24,12 @@ import type {
   PublicationFaq,
   PublicationManifest,
 } from "../types";
-import { typeLabel } from "./api.ts";
+import {
+  buildApiSubpageIndex,
+  shouldSplitApiPages,
+  type ApiSubpageTarget,
+  typeLabel,
+} from "./api.ts";
 import {
   findExcerpt,
   reachableBlockIds,
@@ -484,19 +489,113 @@ function formatOperationMarkdown(op: ApiContractOperation): string {
   return lines.join("\n");
 }
 
-function renderApiMarkdown(
+function renderApiPageMarkdown(
   source: ReaderSource,
   api: PublicationApi,
   includeFrontmatter = true,
-): string {
+  apiPage?: ApiSubpageTarget,
+): { title: string; route: string; markdown: string } {
   const manifest = source.manifest;
   const payload = loadApiPayload(source, api);
   const contract = payload.contract;
-  const title = payload.title || api.title;
+  const baseTitle = payload.title || api.title;
+  const splitPages = shouldSplitApiPages(contract);
+  const subIndex = splitPages ? buildApiSubpageIndex(api, contract) : null;
+
+  if (apiPage && subIndex) {
+    if (apiPage.kind === "operation") {
+      const op = contract.operations[apiPage.operationIndex];
+      const opRoute =
+        subIndex.operationRoutes[apiPage.operationIndex] ?? api.route;
+      const opTitle =
+        op?.summary?.trim() || op?.operationId || op?.path || baseTitle;
+      const title = `${opTitle} — ${baseTitle}`;
+      const header = includeFrontmatter
+        ? formatFrontmatter({
+            title,
+            route: opRoute,
+            locale: api.locale.actual || api.locale.target,
+            updatedAt: manifestUpdatedAt(manifest),
+            url: canonicalOrMountedPageUrl(source, opRoute),
+          })
+        : null;
+      const sections: string[] = [
+        ...(header ? [header] : []),
+        `# ${baseTitle} — ${opTitle}`,
+        `- API Version: ${payload.apiVersion}\n- OpenAPI Version: ${payload.openapiVersion}`,
+        ...(op ? [formatOperationMarkdown(op)] : []),
+      ];
+      return { title, route: opRoute, markdown: `${sections.join("\n\n")}\n` };
+    }
+    if (apiPage.kind === "schemas") {
+      const title = `Data Models — ${baseTitle}`;
+      const header = includeFrontmatter
+        ? formatFrontmatter({
+            title,
+            route: subIndex.schemasRoute,
+            locale: api.locale.actual || api.locale.target,
+            updatedAt: manifestUpdatedAt(manifest),
+            url: canonicalOrMountedPageUrl(source, subIndex.schemasRoute),
+          })
+        : null;
+      const schemaLines = contract.schemas.map((schema, idx) => {
+        const mdHref = rewriteRouteToMarkdownHref(
+          subIndex.schemaRoutes[idx] ?? subIndex.schemasRoute,
+        );
+        return `- [${schema.name}](${mdHref}) (\`${typeLabel(schema)}\`)`;
+      });
+      const sections: string[] = [
+        ...(header ? [header] : []),
+        `# ${title}`,
+        schemaLines.join("\n"),
+      ];
+      return {
+        title,
+        route: subIndex.schemasRoute,
+        markdown: `${sections.join("\n\n")}\n`,
+      };
+    }
+    const schema = contract.schemas[apiPage.schemaIndex];
+    const schemaRoute = subIndex.schemaRoutes[apiPage.schemaIndex] ?? api.route;
+    const schemaName = schema?.name ?? baseTitle;
+    const title = `${schemaName} — ${baseTitle}`;
+    const header = includeFrontmatter
+      ? formatFrontmatter({
+          title,
+          route: schemaRoute,
+          locale: api.locale.actual || api.locale.target,
+          updatedAt: manifestUpdatedAt(manifest),
+          url: canonicalOrMountedPageUrl(source, schemaRoute),
+        })
+      : null;
+    const sections: string[] = [
+      ...(header ? [header] : []),
+      `# ${schemaName} (\`${schema ? typeLabel(schema) : "object"}\`)`,
+    ];
+    if (schema?.description?.trim()) sections.push(schema.description.trim());
+    if (schema && schema.properties.length > 0) {
+      const propLines = [
+        "| Property | Type | Required | Description |",
+        "| --- | --- | --- | --- |",
+        ...schema.properties.map((prop) => {
+          const desc = (prop.description ?? "")
+            .replace(/\r?\n/g, " ")
+            .replace(/\|/g, "\\|");
+          return `| \`${prop.name}\` | \`${typeLabel(prop)}\` | ${prop.required ? "yes" : "no"} | ${desc} |`;
+        }),
+      ];
+      sections.push(propLines.join("\n"));
+    }
+    return {
+      title,
+      route: schemaRoute,
+      markdown: `${sections.join("\n\n")}\n`,
+    };
+  }
 
   const header = includeFrontmatter
     ? formatFrontmatter({
-        title,
+        title: baseTitle,
         route: api.route,
         locale: api.locale.actual || api.locale.target,
         updatedAt: manifestUpdatedAt(manifest),
@@ -506,7 +605,7 @@ function renderApiMarkdown(
 
   const sections: string[] = [
     ...(header ? [header] : []),
-    `# ${title}`,
+    `# ${baseTitle}`,
     `- API Version: ${payload.apiVersion}\n- OpenAPI Version: ${payload.openapiVersion}`,
   ];
 
@@ -521,6 +620,27 @@ function renderApiMarkdown(
         : `- \`${srv.url}\``,
     );
     sections.push(`## Servers\n\n${serverLines.join("\n")}`);
+  }
+
+  if (subIndex) {
+    const opLinks = contract.operations.map((op, index) => {
+      const opRoute = subIndex.operationRoutes[index] ?? api.route;
+      const summary = op.summary?.trim() || op.operationId || op.path;
+      return `- [${op.method.toUpperCase()} ${op.path}](${rewriteRouteToMarkdownHref(opRoute)}) — ${summary}`;
+    });
+    if (opLinks.length > 0) {
+      sections.push(`## Operations\n\n${opLinks.join("\n")}`);
+    }
+    if (contract.schemas.length > 0) {
+      sections.push(
+        `## Schemas\n\n- [Data Models (${contract.schemas.length})](${rewriteRouteToMarkdownHref(subIndex.schemasRoute)})`,
+      );
+    }
+    return {
+      title: baseTitle,
+      route: api.route,
+      markdown: `${sections.join("\n\n")}\n`,
+    };
   }
 
   if (contract.operations.length > 0) {
@@ -547,7 +667,19 @@ function renderApiMarkdown(
     sections.push(`## Schemas\n\n${schemaLines.join("\n")}`);
   }
 
-  return `${sections.join("\n\n")}\n`;
+  return {
+    title: baseTitle,
+    route: api.route,
+    markdown: `${sections.join("\n\n")}\n`,
+  };
+}
+
+function renderApiMarkdown(
+  source: ReaderSource,
+  api: PublicationApi,
+  includeFrontmatter = true,
+): string {
+  return renderApiPageMarkdown(source, api, includeFrontmatter).markdown;
 }
 
 function renderFaqIndexMarkdown(
@@ -765,14 +897,19 @@ export function renderMarkdownPageDetails(
     };
   }
   if (props.api) {
-    const payload = loadApiPayload(source, props.api);
+    const rendered = renderApiPageMarkdown(
+      source,
+      props.api,
+      includeFrontmatter,
+      props.apiPage,
+    );
     return {
       kind: "api",
-      title: payload.title || props.api.title,
-      route: props.api.route,
+      title: rendered.title,
+      route: rendered.route,
       locale: props.api.locale.actual || props.api.locale.target,
       ...(updatedAt ? { updatedAt } : {}),
-      markdown: renderApiMarkdown(source, props.api, includeFrontmatter),
+      markdown: rendered.markdown,
     };
   }
   if (props.faqIndex) {

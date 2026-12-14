@@ -1,5 +1,4 @@
 ---
-import { highlightCode } from "@docfabric/kdoc-renderer";
 import type {
   ApiContractOperation,
   ApiContractSchema,
@@ -8,45 +7,30 @@ import type {
   PublicationManifest,
 } from "../types";
 import {
-  codeSampleNotes,
-  codeSamples,
-  effectiveSecurity,
-  formatInlineExample,
+  buildApiSubpageIndex,
   formatTypeSignature,
-  isJsonMediaType,
   operationAnchor,
   operationGroups,
-  parameterConstraints,
-  parameterEnumValues,
-  parameterExampleText,
-  preferredMediaIndex,
-  primaryResponse,
-  referencingOperations,
   requirementIsAnonymous,
-  requirementLabel,
   requirementSchemes,
-  resolveMediaTypes,
-  responseExample,
-  responseStatusLabel,
   schemaAnchor,
-  schemaReferences,
   schemaSummaryMeta,
-  schemaToTypeRef,
   schemaUsage,
   schemeTypeLabel,
-  securityLabel,
   securitySchemeFor,
   shouldCollapseSchemas,
   shouldCollapseTagGroups,
-  typeRefSchemaName,
+  shouldSplitApiPages,
   validationStateLabel,
+  type ApiSubpageTarget,
 } from "../lib/api";
 import "../styles/api.css";
 import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
 import type { ReaderSource } from "../lib/loader";
 import { markdownPlainText, renderSafeMarkdownHtml } from "../lib/safeMarkdown";
-import ApiSchemaStructure from "./ApiSchemaStructure.astro";
+import ApiOperationDetail from "./ApiOperationDetail.astro";
+import ApiSchemaDetail from "./ApiSchemaDetail.astro";
 import CopyMarkdownButton from "./CopyMarkdownButton.astro";
 
 interface Props {
@@ -56,6 +40,7 @@ interface Props {
   source?: ReaderSource;
   indexRoute: string | null;
   mountPrefix?: string;
+  apiPage?: ApiSubpageTarget;
 }
 
 const {
@@ -65,12 +50,15 @@ const {
   source,
   indexRoute,
   mountPrefix = "",
+  apiPage,
 } = Astro.props;
 // Shell copy follows the Locale this page is actually read in; contract prose
 // (summaries, descriptions, schema fields) stays exactly as published.
 const uiLocale = payload.locale.actual;
 const t = readerMessages(uiLocale);
 const contract = payload.contract;
+const splitPages = shouldSplitApiPages(contract);
+const subIndex = splitPages ? buildApiSubpageIndex(api, contract) : null;
 const groups = operationGroups(contract, contract.operations, uiLocale);
 const collapseTagsByDefault = shouldCollapseTagGroups(
   groups,
@@ -84,33 +72,123 @@ contract.operations.forEach((op, idx) => {
   operationIndexMap.set(op, idx);
 });
 
+const activeOpIndex =
+  splitPages && apiPage?.kind === "operation" ? apiPage.operationIndex : null;
+const activeSchemaIndex =
+  splitPages && apiPage?.kind === "schema" ? apiPage.schemaIndex : null;
+const isSchemasDirectory = splitPages && apiPage?.kind === "schemas";
+const isSubpage = splitPages && Boolean(apiPage);
+
+const activeGroupTag =
+  activeOpIndex !== null
+    ? (groups.find((group) =>
+        group.operations.some(
+          (op) => operationIndexMap.get(op) === activeOpIndex,
+        ),
+      )?.tag ?? null)
+    : null;
+
 const groupedOperations = groups.map((group, groupIndex) => ({
   group,
-  defaultOpen: !collapseTagsByDefault || groupIndex === 0,
+  defaultOpen: splitPages
+    ? activeGroupTag !== null
+      ? group.tag === activeGroupTag
+      : groupIndex === 0
+    : !collapseTagsByDefault || groupIndex === 0,
   entries: group.operations.map((operation) => {
     const index = operationIndexMap.get(operation) ?? 0;
-    const primary = primaryResponse(operation);
     return {
       operation,
+      index,
       anchor: operationAnchor(operation, index),
-      samples: codeSamples(contract, operation),
-      notes: codeSampleNotes(contract, operation, uiLocale),
-      primary,
-      responseExample: primary ? responseExample(contract, primary) : null,
     };
   }),
 }));
 
-const parameterLocations = ["path", "query", "header", "cookie"] as const;
-const parametersFor = (operation: ApiContractOperation) =>
-  parameterLocations
-    .map((location) => ({
-      location,
-      items: operation.parameters.filter(
-        (parameter) => parameter.in === location,
-      ),
-    }))
-    .filter((group) => group.items.length > 0);
+// Flat sequence matching sidebar group order for prev/next endpoint navigation.
+const orderedOpIndices = groupedOperations.flatMap((g) =>
+  g.entries.map((e) => e.index),
+);
+
+const overviewHref = withMountPrefix(mountPrefix, api.route);
+const schemasIndexHref = subIndex
+  ? withMountPrefix(mountPrefix, subIndex.schemasRoute)
+  : null;
+const resolveOpHref = (index: number, anchor?: string): string => {
+  if (subIndex) {
+    const route = subIndex.operationRoutes[index];
+    if (route) return withMountPrefix(mountPrefix, route);
+  }
+  const op = contract.operations[index];
+  return `#${anchor ?? (op ? operationAnchor(op, index) : "")}`;
+};
+const resolveSchemaHref = (name: string): string => {
+  if (subIndex) {
+    const route = subIndex.schemaRouteByName.get(name);
+    if (route) return withMountPrefix(mountPrefix, route);
+  }
+  return `#${schemaAnchor(name)}`;
+};
+const resolveOpHrefFromObj = (
+  op: ApiContractOperation,
+  index: number,
+): string => resolveOpHref(index, operationAnchor(op, index));
+
+const activePageRoute =
+  subIndex && apiPage
+    ? apiPage.kind === "operation"
+      ? (subIndex.operationRoutes[apiPage.operationIndex] ?? api.route)
+      : apiPage.kind === "schemas"
+        ? subIndex.schemasRoute
+        : (subIndex.schemaRoutes[apiPage.schemaIndex] ?? api.route)
+    : api.route;
+
+const activeOperation =
+  activeOpIndex !== null ? (contract.operations[activeOpIndex] ?? null) : null;
+const activeSchema =
+  activeSchemaIndex !== null
+    ? (contract.schemas[activeSchemaIndex] ?? null)
+    : null;
+
+let prevOperationEntry: {
+  href: string;
+  method: string;
+  label: string;
+  path: string;
+} | null = null;
+let nextOperationEntry: {
+  href: string;
+  method: string;
+  label: string;
+  path: string;
+} | null = null;
+if (activeOpIndex !== null) {
+  const pos = orderedOpIndices.indexOf(activeOpIndex);
+  if (pos > 0) {
+    const prevIdx = orderedOpIndices[pos - 1]!;
+    const prevOp = contract.operations[prevIdx];
+    if (prevOp) {
+      prevOperationEntry = {
+        href: resolveOpHref(prevIdx),
+        method: prevOp.method,
+        label: prevOp.summary ?? prevOp.operationId ?? prevOp.path,
+        path: prevOp.path,
+      };
+    }
+  }
+  if (pos >= 0 && pos < orderedOpIndices.length - 1) {
+    const nextIdx = orderedOpIndices[pos + 1]!;
+    const nextOp = contract.operations[nextIdx];
+    if (nextOp) {
+      nextOperationEntry = {
+        href: resolveOpHref(nextIdx),
+        method: nextOp.method,
+        label: nextOp.summary ?? nextOp.operationId ?? nextOp.path,
+        path: nextOp.path,
+      };
+    }
+  }
+}
 
 const operationSearchText = (operation: ApiContractOperation) =>
   [
@@ -118,7 +196,6 @@ const operationSearchText = (operation: ApiContractOperation) =>
     operation.path,
     operation.operationId ?? "",
     operation.summary ?? "",
-    operation.description ?? "",
     ...operation.tags,
   ].join(" ");
 
@@ -127,80 +204,130 @@ const schemaSearchText = (schema: ApiContractSchema) =>
     schema.name,
     schema.type,
     schema.format ?? "",
-    schema.description ?? "",
     ...(schema.enum ?? []),
     schema.items?.ref ?? "",
     schema.additionalProperties?.ref ?? "",
     ...schema.properties.map((property) => property.name),
   ].join(" ");
 
+// Only anchors whose subpage slug differs from `<overviewHref>/<anchor>` need an
+// explicit entry in the overview hash-redirect map, keeping the map near zero bytes.
+const hashRedirectOverrides: Record<string, string> = {};
+if (subIndex) {
+  for (const [anchor, targetRoute] of subIndex.anchorToRoute) {
+    const expected = `${api.route.replace(/\/+$/, "")}/${anchor}`;
+    if (targetRoute !== expected) {
+      hashRedirectOverrides[anchor] = withMountPrefix(mountPrefix, targetRoute);
+    }
+  }
+}
+
 const siteName = manifest.site.name;
 const rootSecurity = contract.security;
-const sampleHighlightLang = (id: string): string => {
-  if (id === "curl") return "bash";
-  if (id === "javascript") return "js";
-  return id;
-};
 
-const heroDescriptionHtml = payload.description
-  ? renderSafeMarkdownHtml(payload.description)
-  : "";
+const heroDescriptionHtml =
+  !isSubpage && payload.description
+    ? renderSafeMarkdownHtml(payload.description)
+    : "";
 ---
 
 <section
   class="api-reference"
   data-test="api-reference"
   data-api-reference
+  data-api-split={splitPages ? "true" : "false"}
   lang={payload.locale.actual}
 >
-  <header class="api-hero">
-    <p class="api-eyebrow">
-      {t.api.catalogEyebrow(siteName)}
-      {indexRoute && (
-        <a
-          class="api-catalog-link"
-          href={withMountPrefix(mountPrefix, indexRoute)}
-        >
-          {t.api.allSpecs}
+  {isSubpage ? (
+    <header class="api-hero api-hero-compact">
+      <div class="api-subpage-bar">
+        <a class="api-back-overview" href={overviewHref}>
+          {t.api.backToOverview}
         </a>
-      )}
-    </p>
-    <h1 class="api-title">{payload.title}</h1>
-    <div class="article-meta-bar">
-      <div class="api-meta">
-        <span class="meta-chip" data-test="api-version">
-          {t.api.catalogVersion(payload.apiVersion)}
-        </span>
-        <span class="meta-chip">OpenAPI {payload.openapiVersion}</span>
-        <span
-          class:list={[
-            "meta-chip",
-            payload.validationState === "warning" && "api-state-warning",
-          ]}
-        >
-          {validationStateLabel(payload.validationState, uiLocale)}
-        </span>
-        {api.audience === "Public" && (
-          <span class="meta-chip">{t.api.public}</span>
+        {activeSchema && schemasIndexHref && (
+          <a class="api-back-overview" href={schemasIndexHref}>
+            {t.api.schemaDirectoryTitle}
+          </a>
+        )}
+        <span class="api-subpage-spec">{payload.title}</span>
+      </div>
+      <div class="article-meta-bar">
+        <div class="api-meta">
+          <span class="meta-chip" data-test="api-version">
+            {t.api.catalogVersion(payload.apiVersion)}
+          </span>
+          <span class="meta-chip">OpenAPI {payload.openapiVersion}</span>
+          <span
+            class:list={[
+              "meta-chip",
+              payload.validationState === "warning" && "api-state-warning",
+            ]}
+          >
+            {validationStateLabel(payload.validationState, uiLocale)}
+          </span>
+          {api.audience === "Public" && (
+            <span class="meta-chip">{t.api.public}</span>
+          )}
+        </div>
+        {source && (
+          <CopyMarkdownButton
+            source={source}
+            route={activePageRoute}
+            uiLocale={uiLocale}
+          />
         )}
       </div>
-      {source && (
-        <CopyMarkdownButton
-          source={source}
-          route={api.route}
-          uiLocale={uiLocale}
-        />
-      )}
-    </div>
-    {heroDescriptionHtml && (
-      <div class="api-description" set:html={heroDescriptionHtml} />
-    )}
-    {contract.unresolvedReferences.length > 0 && (
-      <p class="api-alert" role="status">
-        {t.api.unresolved(contract.unresolvedReferences.length)}
+    </header>
+  ) : (
+    <header class="api-hero">
+      <p class="api-eyebrow">
+        {t.api.catalogEyebrow(siteName)}
+        {indexRoute && (
+          <a
+            class="api-catalog-link"
+            href={withMountPrefix(mountPrefix, indexRoute)}
+          >
+            {t.api.allSpecs}
+          </a>
+        )}
       </p>
-    )}
-  </header>
+      <h1 class="api-title">{payload.title}</h1>
+      <div class="article-meta-bar">
+        <div class="api-meta">
+          <span class="meta-chip" data-test="api-version">
+            {t.api.catalogVersion(payload.apiVersion)}
+          </span>
+          <span class="meta-chip">OpenAPI {payload.openapiVersion}</span>
+          <span
+            class:list={[
+              "meta-chip",
+              payload.validationState === "warning" && "api-state-warning",
+            ]}
+          >
+            {validationStateLabel(payload.validationState, uiLocale)}
+          </span>
+          {api.audience === "Public" && (
+            <span class="meta-chip">{t.api.public}</span>
+          )}
+        </div>
+        {source && (
+          <CopyMarkdownButton
+            source={source}
+            route={api.route}
+            uiLocale={uiLocale}
+          />
+        )}
+      </div>
+      {heroDescriptionHtml && (
+        <div class="api-description" set:html={heroDescriptionHtml} />
+      )}
+      {contract.unresolvedReferences.length > 0 && (
+        <p class="api-alert" role="status">
+          {t.api.unresolved(contract.unresolvedReferences.length)}
+        </p>
+      )}
+    </header>
+  )}
 
   <button
     type="button"
@@ -225,36 +352,84 @@ const heroDescriptionHtml = payload.description
           OpenAPI {payload.openapiVersion}
         </span>
       </div>
-      <label class="sr-only" for="api-filter">
-        {t.api.filterLabel}
-      </label>
-      <input
-        id="api-filter"
-        class="api-filter"
-        type="search"
-        placeholder={t.api.filterPlaceholder}
-        maxlength="200"
-        data-api-filter
-      />
-      <div class="api-tags" role="group" aria-label={t.api.filterTagsAria}>
-        <button
-          type="button"
-          class="api-tag active"
-          data-api-tag=""
-          aria-pressed="true"
-        >
-          {t.api.allTags(contract.operations.length)}
-        </button>
-        {contract.tags.map((tag) => (
-          <button
-            type="button"
-            class="api-tag"
-            data-api-tag={tag.name}
-            aria-pressed="false"
+      {splitPages && (
+        <nav class="api-sidebar-shortcuts" aria-label={t.api.sidebarTitle}>
+          <a
+            href={overviewHref}
+            class:list={["api-shortcut-link", !isSubpage && "is-active"]}
+            aria-current={!isSubpage ? "page" : undefined}
           >
-            {t.api.tagLabel(tag.name, tag.operationCount)}
-          </button>
-        ))}
+            <span>{t.api.overviewTab}</span>
+          </a>
+          {schemasIndexHref && (
+            <a
+              href={schemasIndexHref}
+              class:list={[
+                "api-shortcut-link",
+                (isSchemasDirectory || activeSchema !== null) && "is-active",
+              ]}
+              aria-current={isSchemasDirectory ? "page" : undefined}
+            >
+              <span>{t.api.schemaDirectoryTitle}</span>
+              <span class="api-nav-count">{contract.schemas.length}</span>
+            </a>
+          )}
+        </nav>
+      )}
+      <div class="api-sidebar-controls">
+        <label class="sr-only" for="api-filter">
+          {t.api.filterLabel}
+        </label>
+        <input
+          id="api-filter"
+          class="api-filter"
+          type="search"
+          placeholder={t.api.filterPlaceholder}
+          maxlength="200"
+          data-api-filter
+        />
+        {contract.tags.length > 5 ? (
+          <div class="api-tag-select-wrap">
+            <label class="sr-only" for="api-tag-select">
+              {t.api.filterTagsAria}
+            </label>
+            <select
+              id="api-tag-select"
+              class="api-tag-select"
+              data-api-tag-select
+            >
+              <option value="">
+                {t.api.allTags(contract.operations.length)}
+              </option>
+              {contract.tags.map((tag) => (
+                <option value={tag.name}>
+                  {t.api.tagLabel(tag.name, tag.operationCount)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div class="api-tags" role="group" aria-label={t.api.filterTagsAria}>
+            <button
+              type="button"
+              class="api-tag active"
+              data-api-tag=""
+              aria-pressed="true"
+            >
+              {t.api.allTags(contract.operations.length)}
+            </button>
+            {contract.tags.map((tag) => (
+              <button
+                type="button"
+                class="api-tag"
+                data-api-tag={tag.name}
+                aria-pressed="false"
+              >
+                {t.api.tagLabel(tag.name, tag.operationCount)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div class="api-nav" data-api-nav>
         {groupedOperations.map(({ group, defaultOpen, entries }) => (
@@ -269,67 +444,78 @@ const heroDescriptionHtml = payload.description
                 {entries.length}
               </span>
             </summary>
-            {group.description && (
+            {group.description && !splitPages && (
               <p class="api-nav-desc">{markdownPlainText(group.description)}</p>
             )}
             <ul class="api-nav-list">
-              {entries.map(({ operation, anchor }) => (
-                <li
-                  class="api-nav-item"
-                  data-api-nav-item
-                  data-search={operationSearchText(operation)}
-                  data-tag={operation.tags.join(" ")}
-                >
-                  <a
-                    class="api-nav-link"
-                    href={`#${anchor}`}
-                    data-api-anchor={anchor}
+              {entries.map(({ operation, index, anchor }) => {
+                const isCurrentOp = activeOpIndex === index;
+                return (
+                  <li
+                    class="api-nav-item"
+                    data-api-nav-item
+                    data-search={operationSearchText(operation)}
+                    data-tag={operation.tags.join(" ")}
                   >
-                    <span class="api-nav-link-top">
-                      <span
-                        class:list={[
-                          "api-method",
-                          `api-method-${operation.method.toLowerCase()}`,
-                        ]}
-                      >
-                        {operation.method}
+                    <a
+                      class:list={["api-nav-link", isCurrentOp && "is-active"]}
+                      href={resolveOpHref(index, anchor)}
+                      data-api-anchor={splitPages ? undefined : anchor}
+                      aria-current={isCurrentOp ? "page" : undefined}
+                    >
+                      <span class="api-nav-link-top">
+                        <span
+                          class:list={[
+                            "api-method",
+                            `api-method-${operation.method.toLowerCase()}`,
+                          ]}
+                        >
+                          {operation.method}
+                        </span>
+                        <span class="api-nav-summary">
+                          {operation.summary ??
+                            operation.operationId ??
+                            t.api.unnamedOperation}
+                        </span>
+                        {operation.deprecated && (
+                          <span class="api-deprecated">{t.api.deprecated}</span>
+                        )}
                       </span>
-                      <span class="api-nav-summary">
-                        {operation.summary ??
-                          operation.operationId ??
-                          t.api.unnamedOperation}
-                      </span>
-                      {operation.deprecated && (
-                        <span class="api-deprecated">{t.api.deprecated}</span>
-                      )}
-                    </span>
-                    <span class="api-nav-path">{operation.path}</span>
-                  </a>
-                </li>
-              ))}
+                      <span class="api-nav-path">{operation.path}</span>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </details>
         ))}
       </div>
-      <details class="api-schema-nav" open>
-        <summary class="api-nav-head">
-          <span class="api-nav-head-label">{t.api.schemasNav}</span>
-          <span class="api-nav-count">{contract.schemas.length}</span>
-        </summary>
-        <ul class="api-schema-chips">
-          {contract.schemas.map((schema) => (
-            <li data-api-schema-nav data-search={schemaSearchText(schema)}>
-              <a
-                href={`#${schemaAnchor(schema.name)}`}
-                data-api-anchor={schemaAnchor(schema.name)}
-              >
-                {schema.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </details>
-      <p class="api-nav-status" data-api-filter-status aria-live="polite">
+      {!splitPages && (
+        <details class="api-schema-nav" open>
+          <summary class="api-nav-head">
+            <span class="api-nav-head-label">{t.api.schemasNav}</span>
+            <span class="api-nav-count">{contract.schemas.length}</span>
+          </summary>
+          <ul class="api-schema-chips">
+            {contract.schemas.map((schema) => (
+              <li data-api-schema-nav data-search={schemaSearchText(schema)}>
+                <a
+                  href={`#${schemaAnchor(schema.name)}`}
+                  data-api-anchor={schemaAnchor(schema.name)}
+                >
+                  {schema.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p
+        class="api-nav-status"
+        data-api-filter-status
+        data-total-schemas={String(contract.schemas.length)}
+        aria-live="polite"
+      >
         {t.api.navStatus(contract.operations.length, contract.schemas.length)}
       </p>
       <p class="api-nav-empty" data-api-nav-empty hidden role="status">
@@ -338,1060 +524,794 @@ const heroDescriptionHtml = payload.description
     </aside>
 
     <div class="api-main">
-      <section class="api-security-summary" aria-labelledby="api-root-security">
-        <h2 id="api-root-security">{t.api.rootSecurityTitle}</h2>
-        {rootSecurity.length === 0 ? (
-          <p class="api-note">{t.api.rootSecurityNone}</p>
-        ) : (
-          <>
-            <p class="api-note">
-              {t.api.rootSecurityGroups(rootSecurity.length)}
-            </p>
-            <ol class="api-requirements">
-              {rootSecurity.map((requirement, index) => (
-                <li>
-                  <span class="api-requirement-index">
-                    {t.api.schemeIndex(index)}
-                  </span>
-                  {requirementIsAnonymous(requirement) ? (
-                    <span>{t.api.anonymous}</span>
-                  ) : (
-                    requirementSchemes(requirement).map(({ name, scopes }) => {
-                      const scheme = securitySchemeFor(contract, name);
-                      return (
-                        <span class="api-scheme-pill">
-                          <strong>{name}</strong>
-                          {scheme && (
-                            <span class="api-scheme-type">
-                              {schemeTypeLabel(scheme.type, uiLocale)}
-                            </span>
-                          )}
-                          {scopes.length > 0 && (
-                            <span class="api-scopes">
-                              {t.api.requiredScopes(scopes.join(", "))}
-                            </span>
-                          )}
-                        </span>
-                      );
-                    })
-                  )}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        <p class="api-contract-note" data-test="api-contract-note">
-          {t.api.contractNote}
-        </p>
-        {contract.servers.length > 0 ? (
-          <div class="api-servers">
-            <span class="api-servers-label">{t.api.servers}</span>
-            {contract.servers.map((server) => (
-              <code class="api-server">{server.url}</code>
-            ))}
-          </div>
-        ) : (
-          <p class="api-note">{t.api.noServers}</p>
-        )}
-      </section>
-
-      <section aria-labelledby="api-operations-title">
-        <div class="api-section-head">
-          <div class="api-section-title-wrap">
-            <h2 id="api-operations-title">{t.api.operations}</h2>
-            <span class="api-section-count">
-              {t.api.operationCount(contract.operations.length)}
-            </span>
-          </div>
-          {groups.length > 1 && (
-            <div class="api-section-actions">
-              <button
-                type="button"
-                class="api-group-action"
-                data-api-expand-all-tags
-              >
-                {t.api.expandAllTags}
-              </button>
-              <button
-                type="button"
-                class="api-group-action"
-                data-api-collapse-all-tags
-              >
-                {t.api.collapseAllTags}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {contract.operations.length === 0 ? (
-          <p class="api-empty-state" data-test="api-operations-empty">
-            {t.api.noOperations}
-          </p>
-        ) : (
-          groupedOperations.map(({ group, defaultOpen, entries }) => (
-            <details
-              class="api-tag-group"
-              data-api-tag-group={group.tag}
-              open={defaultOpen}
-            >
-              <summary
-                class="api-tag-group-summary"
-                aria-label={t.api.tagGroupToggleAria(group.tag, entries.length)}
-              >
-                <span class="api-tag-group-title">{group.tag}</span>
-                {group.description && (
-                  <span class="api-tag-group-snippet">
-                    {markdownPlainText(group.description)}
-                  </span>
-                )}
-                <span class="api-tag-group-count">
-                  {t.api.operationCount(entries.length)}
-                </span>
-              </summary>
-              <div class="api-tag-group-body">
-                {group.description && (
-                  <div
-                    class="api-tag-group-desc"
-                    set:html={renderSafeMarkdownHtml(group.description)}
-                  />
-                )}
-                {entries.map(
-                  ({
-                    operation,
-                    anchor,
-                    samples,
-                    notes,
-                    primary,
-                    responseExample: primaryRespExample,
-                  }) => {
-                    const effective = effectiveSecurity(
-                      operation,
-                      rootSecurity,
-                    );
-                    const reqMediaTypes = operation.requestBody
-                      ? resolveMediaTypes(operation.requestBody)
-                      : [];
-                    const reqPreferredIdx = preferredMediaIndex(reqMediaTypes);
-                    return (
-                      <article
-                        class="api-operation"
-                        id={anchor}
-                        data-api-operation
-                        data-search={operationSearchText(operation)}
-                      >
-                        <header class="api-op-header">
-                          <div class="api-op-heading-row">
-                            <h3 class="api-op-title">
-                              <a class="api-op-anchor-link" href={`#${anchor}`}>
-                                {operation.summary ??
-                                  operation.operationId ??
-                                  t.api.unnamedOperation}
-                              </a>
-                            </h3>
-                            {operation.deprecated && (
-                              <span class="api-deprecated">
-                                {t.api.deprecated}
+      {!splitPages ? (
+        <>
+          <section
+            class="api-security-summary"
+            aria-labelledby="api-root-security"
+          >
+            <h2 id="api-root-security">{t.api.rootSecurityTitle}</h2>
+            {rootSecurity.length === 0 ? (
+              <p class="api-note">{t.api.rootSecurityNone}</p>
+            ) : (
+              <>
+                <p class="api-note">
+                  {t.api.rootSecurityGroups(rootSecurity.length)}
+                </p>
+                <ol class="api-requirements">
+                  {rootSecurity.map((requirement, index) => (
+                    <li>
+                      <span class="api-requirement-index">
+                        {t.api.schemeIndex(index)}
+                      </span>
+                      {requirementIsAnonymous(requirement) ? (
+                        <span>{t.api.anonymous}</span>
+                      ) : (
+                        requirementSchemes(requirement).map(
+                          ({ name, scopes }) => {
+                            const scheme = securitySchemeFor(contract, name);
+                            return (
+                              <span class="api-scheme-pill">
+                                <strong>{name}</strong>
+                                {scheme && (
+                                  <span class="api-scheme-type">
+                                    {schemeTypeLabel(scheme.type, uiLocale)}
+                                  </span>
+                                )}
+                                {scopes.length > 0 && (
+                                  <span class="api-scopes">
+                                    {t.api.requiredScopes(scopes.join(", "))}
+                                  </span>
+                                )}
                               </span>
-                            )}
-                          </div>
-                          <div class="api-op-line">
-                            <span
-                              class:list={[
-                                "api-method",
-                                `api-method-${operation.method.toLowerCase()}`,
-                              ]}
-                            >
-                              {operation.method}
-                            </span>
-                            <code class="api-op-path">{operation.path}</code>
-                          </div>
-                          {operation.description && (
-                            <div
-                              class="api-op-desc"
-                              set:html={renderSafeMarkdownHtml(
-                                operation.description,
-                              )}
-                            />
+                            );
+                          },
+                        )
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+            <p class="api-contract-note" data-test="api-contract-note">
+              {t.api.contractNote}
+            </p>
+            {contract.servers.length > 0 ? (
+              <div class="api-servers">
+                <span class="api-servers-label">{t.api.servers}</span>
+                {contract.servers.map((server) => (
+                  <code class="api-server">{server.url}</code>
+                ))}
+              </div>
+            ) : (
+              <p class="api-note">{t.api.noServers}</p>
+            )}
+          </section>
+
+          <section aria-labelledby="api-operations-title">
+            <div class="api-section-head">
+              <div class="api-section-title-wrap">
+                <h2 id="api-operations-title">{t.api.operations}</h2>
+                <span class="api-section-count">
+                  {t.api.operationCount(contract.operations.length)}
+                </span>
+              </div>
+              {groups.length > 1 && (
+                <div class="api-section-actions">
+                  <button
+                    type="button"
+                    class="api-group-action"
+                    data-api-expand-all-tags
+                  >
+                    {t.api.expandAllTags}
+                  </button>
+                  <button
+                    type="button"
+                    class="api-group-action"
+                    data-api-collapse-all-tags
+                  >
+                    {t.api.collapseAllTags}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {contract.operations.length === 0 ? (
+              <p class="api-empty-state" data-test="api-operations-empty">
+                {t.api.noOperations}
+              </p>
+            ) : (
+              groupedOperations.map(({ group, defaultOpen, entries }) => (
+                <details
+                  class="api-tag-group"
+                  data-api-tag-group={group.tag}
+                  open={defaultOpen}
+                >
+                  <summary
+                    class="api-tag-group-summary"
+                    aria-label={t.api.tagGroupToggleAria(
+                      group.tag,
+                      entries.length,
+                    )}
+                  >
+                    <span class="api-tag-group-title">{group.tag}</span>
+                    {group.description && (
+                      <span class="api-tag-group-snippet">
+                        {markdownPlainText(group.description)}
+                      </span>
+                    )}
+                    <span class="api-tag-group-count">
+                      {t.api.operationCount(entries.length)}
+                    </span>
+                  </summary>
+                  <div class="api-tag-group-body">
+                    {group.description && (
+                      <div
+                        class="api-tag-group-desc"
+                        set:html={renderSafeMarkdownHtml(group.description)}
+                      />
+                    )}
+                    {entries.map(({ operation, anchor }) => (
+                      <ApiOperationDetail
+                        contract={contract}
+                        operation={operation}
+                        anchor={anchor}
+                        searchData={operationSearchText(operation)}
+                        uiLocale={uiLocale}
+                      />
+                    ))}
+                  </div>
+                </details>
+              ))
+            )}
+          </section>
+
+          <section aria-labelledby="api-schemas-title" class="api-schemas">
+            <div class="api-section-head">
+              <div class="api-section-title-wrap">
+                <h2 id="api-schemas-title">{t.api.schemas}</h2>
+                <span class="api-section-count">
+                  {t.api.schemaCount(contract.schemas.length)}
+                </span>
+              </div>
+            </div>
+            {contract.schemas.length === 0 ? (
+              <p class="api-empty-state" data-test="api-schemas-empty">
+                {t.api.noSchemas}
+              </p>
+            ) : (
+              contract.schemas.map((schema, schemaIndex) => (
+                <ApiSchemaDetail
+                  contract={contract}
+                  schema={schema}
+                  openByDefault={!collapseSchemasByDefault || schemaIndex < 10}
+                  usage={usage}
+                  operationIndexMap={operationIndexMap}
+                  searchData={schemaSearchText(schema)}
+                  uiLocale={uiLocale}
+                />
+              ))
+            )}
+          </section>
+
+          <section aria-labelledby="api-security-schemes-title">
+            <div class="api-section-head">
+              <div class="api-section-title-wrap">
+                <h2 id="api-security-schemes-title">{t.api.securitySchemes}</h2>
+                <span class="api-section-count">
+                  {t.api.securitySchemeCount(contract.securitySchemes.length)}
+                </span>
+              </div>
+            </div>
+            {contract.securitySchemes.length === 0 ? (
+              <p class="api-empty-state" data-test="api-security-empty">
+                {t.api.noSecuritySchemes}
+              </p>
+            ) : (
+              contract.securitySchemes.map((scheme) => (
+                <article class="api-scheme">
+                  <header class="api-scheme-head">
+                    <h3>{scheme.name}</h3>
+                    <span class="api-chip">
+                      {schemeTypeLabel(scheme.type, uiLocale)}
+                    </span>
+                    {scheme.deprecated && (
+                      <span class="api-deprecated">{t.api.deprecated}</span>
+                    )}
+                  </header>
+                  {scheme.description && (
+                    <div
+                      class="api-scheme-desc"
+                      set:html={renderSafeMarkdownHtml(scheme.description, {
+                        compact: true,
+                      })}
+                    />
+                  )}
+                  <dl class="api-scheme-meta">
+                    {scheme.scheme && (
+                      <>
+                        <dt>scheme</dt>
+                        <dd>{scheme.scheme}</dd>
+                      </>
+                    )}
+                    {scheme.bearerFormat && (
+                      <>
+                        <dt>bearerFormat</dt>
+                        <dd>{scheme.bearerFormat}</dd>
+                      </>
+                    )}
+                    {scheme.in && (
+                      <>
+                        <dt>{t.api.location}</dt>
+                        <dd>{scheme.in}</dd>
+                      </>
+                    )}
+                    {scheme.paramName && (
+                      <>
+                        <dt>{t.api.parameterName}</dt>
+                        <dd>{scheme.paramName}</dd>
+                      </>
+                    )}
+                    {scheme.openIdConnectUrl && (
+                      <>
+                        <dt>OpenID Connect</dt>
+                        <dd>{scheme.openIdConnectUrl}</dd>
+                      </>
+                    )}
+                  </dl>
+                  {scheme.flows.length > 0 && (
+                    <div class="api-flows">
+                      {scheme.flows.map((flow) => (
+                        <div class="api-flow">
+                          <h4>{flow.name}</h4>
+                          {flow.authorizationUrl && (
+                            <p class="api-note">
+                              authorizationUrl：{flow.authorizationUrl}
+                            </p>
                           )}
-                          <p class="api-op-meta">
-                            {t.api.operationId(
-                              operation.operationId ?? t.api.notDeclared,
-                            )}
-                            <span class="api-meta-divider">·</span>
-                            {t.api.security(
-                              securityLabel(operation, rootSecurity, uiLocale),
-                            )}
-                          </p>
-                        </header>
-
-                        <div class="api-op-grid">
-                          <div class="api-op-detail">
-                            <section
-                              class="api-block"
-                              aria-label={t.api.effectiveSecurity}
-                            >
-                              <h4>{t.api.effectiveSecurity}</h4>
-                              {effective.requirements.length === 0 ? (
-                                <p class="api-note">
-                                  {effective.source === "operation"
-                                    ? t.api.securityDisabled
-                                    : t.api.securityRootNone}
-                                </p>
-                              ) : (
-                                <ul class="api-requirements api-requirements-compact">
-                                  {effective.requirements.map((requirement) => (
-                                    <li>
-                                      {requirementIsAnonymous(requirement)
-                                        ? t.api.anonymous
-                                        : requirementLabel(
-                                            requirement,
-                                            uiLocale,
-                                          )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                              <p class="api-note">
-                                {effective.source === "operation"
-                                  ? t.api.securitySourceOperation
-                                  : t.api.securitySourceRoot}
-                              </p>
-                            </section>
-
-                            <section
-                              class="api-block"
-                              aria-label={t.api.parameters(
-                                operation.parameters.length,
-                              )}
-                            >
-                              <h4>
-                                {t.api.parameters(operation.parameters.length)}
-                              </h4>
-                              {operation.parameters.length === 0 ? (
-                                <p class="api-note">{t.api.noParameters}</p>
-                              ) : (
-                                parametersFor(operation).map((paramGroup) => (
-                                  <div class="api-param-group">
-                                    <h5 class="api-subhead">
-                                      {t.api.parameterGroup(
-                                        paramGroup.location,
-                                      )}
-                                    </h5>
-                                    <div class="api-table-scroll" tabindex="0">
-                                      <table class="api-table">
-                                        <thead>
-                                          <tr>
-                                            <th>{t.api.name}</th>
-                                            <th>{t.api.type}</th>
-                                            <th>{t.api.required}</th>
-                                            <th>{t.api.description}</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          {paramGroup.items.map((parameter) => {
-                                            const paramSchemaRef =
-                                              typeRefSchemaName(
-                                                parameter.schema,
-                                              );
-                                            const paramEnums =
-                                              parameterEnumValues(
-                                                contract,
-                                                parameter,
-                                              );
-                                            const paramConstraints =
-                                              parameterConstraints(
-                                                contract,
-                                                parameter,
-                                                uiLocale,
-                                              );
-                                            const paramExample =
-                                              parameterExampleText(parameter);
-                                            const paramDescHtml =
-                                              parameter.description
-                                                ? renderSafeMarkdownHtml(
-                                                    parameter.description,
-                                                    { compact: true },
-                                                  )
-                                                : "";
-                                            return (
-                                              <tr>
-                                                <td class="api-cell-name">
-                                                  <span>{parameter.name}</span>
-                                                  {parameter.deprecated && (
-                                                    <span class="api-deprecated">
-                                                      {t.api.deprecated}
-                                                    </span>
-                                                  )}
-                                                </td>
-                                                <td>
-                                                  <div class="api-type-cell">
-                                                    {paramSchemaRef ? (
-                                                      <a
-                                                        class="api-type api-type-link"
-                                                        href={`#${schemaAnchor(paramSchemaRef)}`}
-                                                      >
-                                                        {formatTypeSignature(
-                                                          parameter.schema,
-                                                        )}
-                                                      </a>
-                                                    ) : (
-                                                      <span class="api-type">
-                                                        {formatTypeSignature(
-                                                          parameter.schema,
-                                                        )}
-                                                      </span>
-                                                    )}
-                                                    {parameter.schema
-                                                      .nullable && (
-                                                      <span class="api-null">
-                                                        null
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                  {paramEnums.length > 0 && (
-                                                    <div class="api-inline-pills">
-                                                      {paramEnums.map((val) => (
-                                                        <code class="api-enum-pill">
-                                                          {val}
-                                                        </code>
-                                                      ))}
-                                                    </div>
-                                                  )}
-                                                </td>
-                                                <td>
-                                                  {parameter.required
-                                                    ? t.api.yes
-                                                    : t.api.no}
-                                                </td>
-                                                <td>
-                                                  {paramDescHtml ? (
-                                                    <div
-                                                      class="api-cell-md"
-                                                      set:html={paramDescHtml}
-                                                    />
-                                                  ) : (
-                                                    <span class="api-note">
-                                                      {t.api.none}
-                                                    </span>
-                                                  )}
-                                                  {paramConstraints.length >
-                                                    0 && (
-                                                    <div class="api-constraints-list">
-                                                      {paramConstraints.map(
-                                                        (c) => (
-                                                          <span class="api-constraint-pill">
-                                                            {c}
-                                                          </span>
-                                                        ),
-                                                      )}
-                                                    </div>
-                                                  )}
-                                                  {paramExample !== null && (
-                                                    <div class="api-inline-example">
-                                                      <code>
-                                                        {t.api.exampleValue(
-                                                          paramExample,
-                                                        )}
-                                                      </code>
-                                                    </div>
-                                                  )}
-                                                </td>
-                                              </tr>
-                                            );
-                                          })}
-                                        </tbody>
-                                      </table>
-                                    </div>
-                                  </div>
-                                ))
-                              )}
-                            </section>
-
-                            <section
-                              class="api-block"
-                              aria-label={t.api.requestBody}
-                            >
-                              <h4>{t.api.requestBody}</h4>
-                              {operation.requestBody ? (
-                                <div class="api-carrier" data-api-media-root>
-                                  <div class="api-carrier-head">
-                                    <span class="api-chip">
-                                      {operation.requestBody.required
-                                        ? t.api.requiredBody
-                                        : t.api.optionalBody}
-                                    </span>
-                                    {reqMediaTypes.length === 1 && (
-                                      <code class="api-media-single">
-                                        {reqMediaTypes[0].contentType}
-                                      </code>
-                                    )}
-                                    {reqMediaTypes.length === 0 && (
-                                      <span class="api-note">
-                                        {t.api.noContentType}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {operation.requestBody.description && (
-                                    <div
-                                      class="api-carrier-desc"
-                                      set:html={renderSafeMarkdownHtml(
-                                        operation.requestBody.description,
-                                        { compact: true },
-                                      )}
-                                    />
-                                  )}
-                                  {reqMediaTypes.length > 1 && (
-                                    <div
-                                      class="api-media-tabs"
-                                      role="tablist"
-                                      aria-label={t.api.mediaTypeAria}
-                                    >
-                                      {reqMediaTypes.map((media, idx) => (
-                                        <button
-                                          type="button"
-                                          role="tab"
-                                          class="api-media-tab"
-                                          data-api-media-tab={String(idx)}
-                                          aria-selected={
-                                            idx === reqPreferredIdx
-                                              ? "true"
-                                              : "false"
-                                          }
-                                          tabindex={
-                                            idx === reqPreferredIdx ? "0" : "-1"
-                                          }
-                                        >
-                                          {media.contentType}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  )}
-                                  {reqMediaTypes.map((media, idx) => (
-                                    <div
-                                      class="api-media-panel"
-                                      data-api-media-panel={String(idx)}
-                                      hidden={idx !== reqPreferredIdx}
-                                    >
-                                      <ApiSchemaStructure
-                                        contract={contract}
-                                        typeRef={media.schema}
-                                        mediaExample={media.example}
-                                        mediaExamples={media.examples}
-                                        fallbackExample={
-                                          operation.requestBody!.example
-                                        }
-                                        allowGenerated={isJsonMediaType(
-                                          media.contentType,
-                                        )}
-                                        uiLocale={uiLocale}
-                                      />
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : (
-                                <p class="api-note">{t.api.noRequestBody}</p>
-                              )}
-                            </section>
-
-                            <section
-                              class="api-block"
-                              aria-label={t.api.responses(
-                                operation.responses.length,
-                              )}
-                            >
-                              <h4>
-                                {t.api.responses(operation.responses.length)}
-                              </h4>
-                              {operation.responses.length === 0 ? (
-                                <p class="api-note">{t.api.noResponses}</p>
-                              ) : (
-                                operation.responses.map((response) => {
-                                  const respMediaTypes =
-                                    resolveMediaTypes(response);
-                                  const respPreferredIdx =
-                                    preferredMediaIndex(respMediaTypes);
-                                  const respHeaders = response.headers ?? [];
-                                  const plainDesc = response.description
-                                    ? markdownPlainText(response.description)
-                                    : "";
-                                  return (
-                                    <details
-                                      class="api-response"
-                                      open={/^2\d\d$/.test(response.status)}
-                                    >
-                                      <summary>
-                                        <span class="api-status">
-                                          {responseStatusLabel(
-                                            response.status,
-                                            uiLocale,
-                                          )}
-                                        </span>
-                                        <span class="api-response-desc">
-                                          {plainDesc || t.api.none}
-                                        </span>
-                                      </summary>
-                                      <div
-                                        class="api-response-body"
-                                        data-api-media-root
-                                      >
-                                        {response.description && (
+                          {flow.tokenUrl && (
+                            <p class="api-note">tokenUrl：{flow.tokenUrl}</p>
+                          )}
+                          {flow.refreshUrl && (
+                            <p class="api-note">
+                              refreshUrl：{flow.refreshUrl}
+                            </p>
+                          )}
+                          {flow.scopes.length > 0 && (
+                            <div class="api-table-scroll" tabindex="0">
+                              <table class="api-table">
+                                <thead>
+                                  <tr>
+                                    <th>{t.api.scopes}</th>
+                                    <th>{t.api.explanation}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {flow.scopes.map((scope) => (
+                                    <tr>
+                                      <td class="api-cell-name">
+                                        {scope.name}
+                                      </td>
+                                      <td>
+                                        {scope.description ? (
                                           <div
-                                            class="api-carrier-desc"
+                                            class="api-cell-md"
                                             set:html={renderSafeMarkdownHtml(
-                                              response.description,
+                                              scope.description,
                                               { compact: true },
                                             )}
                                           />
-                                        )}
-
-                                        {respHeaders.length > 0 && (
-                                          <div class="api-response-headers">
-                                            <h5 class="api-subhead">
-                                              {t.api.responseHeaders(
-                                                respHeaders.length,
-                                              )}
-                                            </h5>
-                                            <div
-                                              class="api-table-scroll"
-                                              tabindex="0"
-                                            >
-                                              <table class="api-table">
-                                                <thead>
-                                                  <tr>
-                                                    <th>{t.api.name}</th>
-                                                    <th>{t.api.type}</th>
-                                                    <th>{t.api.required}</th>
-                                                    <th>{t.api.description}</th>
-                                                  </tr>
-                                                </thead>
-                                                <tbody>
-                                                  {respHeaders.map((header) => {
-                                                    const hdrRef =
-                                                      typeRefSchemaName(
-                                                        header.schema,
-                                                      );
-                                                    const hdrConstraints =
-                                                      constraintLabels(
-                                                        header.schema
-                                                          .constraints,
-                                                        uiLocale,
-                                                      );
-                                                    const hdrExample =
-                                                      formatInlineExample(
-                                                        header.example !==
-                                                          undefined
-                                                          ? header.example
-                                                          : header.schema
-                                                              .example,
-                                                      );
-                                                    return (
-                                                      <tr>
-                                                        <td class="api-cell-name">
-                                                          <span>
-                                                            {header.name}
-                                                          </span>
-                                                          {header.deprecated && (
-                                                            <span class="api-deprecated">
-                                                              {t.api.deprecated}
-                                                            </span>
-                                                          )}
-                                                        </td>
-                                                        <td>
-                                                          <div class="api-type-cell">
-                                                            {hdrRef ? (
-                                                              <a
-                                                                class="api-type api-type-link"
-                                                                href={`#${schemaAnchor(hdrRef)}`}
-                                                              >
-                                                                {formatTypeSignature(
-                                                                  header.schema,
-                                                                )}
-                                                              </a>
-                                                            ) : (
-                                                              <span class="api-type">
-                                                                {formatTypeSignature(
-                                                                  header.schema,
-                                                                )}
-                                                              </span>
-                                                            )}
-                                                            {header.schema
-                                                              .nullable && (
-                                                              <span class="api-null">
-                                                                null
-                                                              </span>
-                                                            )}
-                                                          </div>
-                                                        </td>
-                                                        <td>
-                                                          {header.required
-                                                            ? t.api.yes
-                                                            : t.api.no}
-                                                        </td>
-                                                        <td>
-                                                          {header.description ? (
-                                                            <div
-                                                              class="api-cell-md"
-                                                              set:html={renderSafeMarkdownHtml(
-                                                                header.description,
-                                                                {
-                                                                  compact: true,
-                                                                },
-                                                              )}
-                                                            />
-                                                          ) : (
-                                                            <span class="api-note">
-                                                              {t.api.none}
-                                                            </span>
-                                                          )}
-                                                          {hdrConstraints.length >
-                                                            0 && (
-                                                            <div class="api-constraints-list">
-                                                              {hdrConstraints.map(
-                                                                (c) => (
-                                                                  <span class="api-constraint-pill">
-                                                                    {c}
-                                                                  </span>
-                                                                ),
-                                                              )}
-                                                            </div>
-                                                          )}
-                                                          {hdrExample !==
-                                                            null && (
-                                                            <div class="api-inline-example">
-                                                              <code>
-                                                                {t.api.exampleValue(
-                                                                  hdrExample,
-                                                                )}
-                                                              </code>
-                                                            </div>
-                                                          )}
-                                                        </td>
-                                                      </tr>
-                                                    );
-                                                  })}
-                                                </tbody>
-                                              </table>
-                                            </div>
-                                          </div>
-                                        )}
-
-                                        <div class="api-carrier-head">
-                                          <span class="api-note">
-                                            Content-Type:
-                                          </span>
-                                          {respMediaTypes.length === 1 && (
-                                            <code class="api-media-single">
-                                              {respMediaTypes[0].contentType}
-                                            </code>
-                                          )}
-                                          {respMediaTypes.length === 0 && (
-                                            <span class="api-note">
-                                              {t.api.notDeclared}
-                                            </span>
-                                          )}
-                                        </div>
-                                        {respMediaTypes.length > 1 && (
-                                          <div
-                                            class="api-media-tabs"
-                                            role="tablist"
-                                            aria-label={t.api.mediaTypeAria}
-                                          >
-                                            {respMediaTypes.map(
-                                              (media, idx) => (
-                                                <button
-                                                  type="button"
-                                                  role="tab"
-                                                  class="api-media-tab"
-                                                  data-api-media-tab={String(
-                                                    idx,
-                                                  )}
-                                                  aria-selected={
-                                                    idx === respPreferredIdx
-                                                      ? "true"
-                                                      : "false"
-                                                  }
-                                                  tabindex={
-                                                    idx === respPreferredIdx
-                                                      ? "0"
-                                                      : "-1"
-                                                  }
-                                                >
-                                                  {media.contentType}
-                                                </button>
-                                              ),
-                                            )}
-                                          </div>
-                                        )}
-                                        {respMediaTypes.length > 0 ? (
-                                          respMediaTypes.map((media, idx) => (
-                                            <div
-                                              class="api-media-panel"
-                                              data-api-media-panel={String(idx)}
-                                              hidden={idx !== respPreferredIdx}
-                                            >
-                                              <ApiSchemaStructure
-                                                contract={contract}
-                                                typeRef={media.schema}
-                                                mediaExample={media.example}
-                                                mediaExamples={media.examples}
-                                                fallbackExample={
-                                                  response.example
-                                                }
-                                                allowGenerated={
-                                                  isJsonMediaType(
-                                                    media.contentType,
-                                                  ) &&
-                                                  media.schema.type !==
-                                                    "unknown"
-                                                }
-                                                uiLocale={uiLocale}
-                                                exampleCaption={
-                                                  t.api.responseExample
-                                                }
-                                              />
-                                            </div>
-                                          ))
                                         ) : (
-                                          <p class="api-note">
-                                            {t.api.noJsonExample}
-                                          </p>
+                                          t.api.none
                                         )}
-                                      </div>
-                                    </details>
-                                  );
-                                })
-                              )}
-                            </section>
-                          </div>
-
-                          <aside class="api-code-panel" data-api-code-panel>
-                            {/* A tablist may only contain tabs, so the copy action
-                                  sits beside the list, not inside it (axe
-                                  aria-required-children). */}
-                            <div class="api-code-bar">
-                              <div
-                                class="api-code-tabs"
-                                role="tablist"
-                                aria-label={t.api.codeSamplesAria}
-                              >
-                                {samples.map((sample, index) => (
-                                  <button
-                                    type="button"
-                                    role="tab"
-                                    class="api-code-tab"
-                                    data-api-lang={sample.id}
-                                    aria-selected={
-                                      index === 0 ? "true" : "false"
-                                    }
-                                    tabindex={index === 0 ? "0" : "-1"}
-                                  >
-                                    {sample.label}
-                                  </button>
-                                ))}
-                              </div>
-                              <button
-                                type="button"
-                                class="api-copy"
-                                data-api-copy
-                                aria-label={t.api.copySample}
-                                data-copy-label={t.common.copy}
-                                data-copied-label={t.common.copied}
-                                data-copy-failed-label={t.common.copyFailed}
-                              >
-                                {t.common.copy}
-                              </button>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
                             </div>
-                            {samples.map((sample, index) => <pre
-                              class="api-code"
-                              data-api-code={sample.id}
-                              tabindex="0"
-                              hidden={index !== 0}
-                            ><code set:html={highlightCode(sample.code, sampleHighlightLang(sample.id))} /></pre>)}
-                            <div class="api-code-notes">
-                              {notes.map((note) => (
-                                <p class="api-note">{note}</p>
-                              ))}
-                            </div>
-                            {primary && (
-                              <div class="api-primary-response">
-                                <div class="api-primary-head">
-                                  <span class="api-status">
-                                    {responseStatusLabel(
-                                      primary.status,
-                                      uiLocale,
-                                    )}
-                                  </span>
-                                  <span class="api-primary-label">
-                                    {t.api.responseExample}
-                                  </span>
-                                </div>
-                                {primaryRespExample ? (
-                                  <pre
-                                    class="api-primary-code"
-                                    tabindex="0"
-                                  ><code set:html={highlightCode(primaryRespExample, "json")} /></pre>
-                                ) : (
-                                  <p class="api-note">{t.api.noJsonExample}</p>
-                                )}
-                              </div>
-                            )}
-                          </aside>
+                          )}
                         </div>
-                      </article>
-                    );
-                  },
-                )}
-              </div>
-            </details>
-          ))
-        )}
-      </section>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </section>
 
-      <section aria-labelledby="api-schemas-title" class="api-schemas">
-        <div class="api-section-head">
-          <div class="api-section-title-wrap">
-            <h2 id="api-schemas-title">{t.api.schemas}</h2>
-            <span class="api-section-count">
-              {t.api.schemaCount(contract.schemas.length)}
-            </span>
-          </div>
-        </div>
-        {contract.schemas.length === 0 ? (
-          <p class="api-empty-state" data-test="api-schemas-empty">
-            {t.api.noSchemas}
-          </p>
-        ) : (
-          contract.schemas.map((schema, schemaIndex) => {
-            const references = schemaReferences(contract, schema.name);
-            const usedOps = referencingOperations(contract, schema.name);
-            const used = usage.get(schema.name);
-            const schemaDescHtml = schema.description
-              ? renderSafeMarkdownHtml(schema.description)
-              : "";
-            const openByDefault = !collapseSchemasByDefault || schemaIndex < 10;
-            return (
-              <article
-                class="api-schema"
-                id={schemaAnchor(schema.name)}
-                data-api-schema
-                data-search={schemaSearchText(schema)}
-              >
-                <details class="api-schema-details" open={openByDefault}>
-                  <summary class="api-schema-head">
-                    <h3>{schema.name}</h3>
-                    <span class="api-type">{formatTypeSignature(schema)}</span>
-                    <span class="api-chip">
-                      {schemaSummaryMeta(schema, uiLocale)}
+          {contract.unresolvedReferences.length > 0 && (
+            <section
+              class="api-unresolved"
+              aria-labelledby="api-unresolved-title"
+            >
+              <h2 id="api-unresolved-title">{t.api.unresolvedTitle}</h2>
+              <ul>
+                {contract.unresolvedReferences.map((reference) => (
+                  <li>
+                    <code>{reference.ref}</code>
+                    <span class="api-note">{reference.path}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      ) : activeOperation && activeOpIndex !== null ? (
+        <>
+          <ApiOperationDetail
+            contract={contract}
+            operation={activeOperation}
+            anchor={operationAnchor(activeOperation, activeOpIndex)}
+            operationHref={resolveOpHref(activeOpIndex)}
+            uiLocale={uiLocale}
+            schemaHref={resolveSchemaHref}
+          />
+          {(prevOperationEntry || nextOperationEntry) && (
+            <nav class="api-op-pager" aria-label={t.api.operations}>
+              {prevOperationEntry ? (
+                <a class="api-pager-card" href={prevOperationEntry.href}>
+                  <span class="api-pager-dir">← {t.api.prevOperation}</span>
+                  <span class="api-pager-title">
+                    <span
+                      class:list={[
+                        "api-method",
+                        `api-method-${prevOperationEntry.method.toLowerCase()}`,
+                      ]}
+                    >
+                      {prevOperationEntry.method}
                     </span>
-                    {schema.nullable && <span class="api-null">null</span>}
-                    {schema.deprecated && (
-                      <span class="api-deprecated">{t.api.deprecated}</span>
-                    )}
-                    {schema.cycle && (
-                      <span class="api-chip">{t.api.cycle}</span>
-                    )}
-                    {used?.request && (
-                      <span class="api-chip">{t.api.usedInRequest}</span>
-                    )}
-                    {used?.response && (
-                      <span class="api-chip">{t.api.usedInResponse}</span>
-                    )}
-                  </summary>
-                  <div class="api-schema-body">
-                    {schemaDescHtml && (
-                      <div class="api-schema-desc" set:html={schemaDescHtml} />
-                    )}
-                    <ApiSchemaStructure
-                      contract={contract}
-                      typeRef={schemaToTypeRef(schema)}
-                      schema={schema}
-                      allowGenerated={true}
-                      uiLocale={uiLocale}
-                      showSchemaLink={false}
-                    />
-                    {(references.inbound.length > 0 ||
-                      references.outbound.length > 0 ||
-                      usedOps.length > 0) && (
-                      <div class="api-refs">
-                        {references.inbound.length > 0 && (
-                          <p>
-                            <span class="api-refs-label">
-                              {t.api.referencedBy}
-                            </span>
-                            {references.inbound.map((name) => (
-                              <a href={`#${schemaAnchor(name)}`}>{name}</a>
-                            ))}
-                          </p>
+                    <span>{prevOperationEntry.label}</span>
+                  </span>
+                </a>
+              ) : (
+                <span />
+              )}
+              {nextOperationEntry && (
+                <a
+                  class="api-pager-card api-pager-next"
+                  href={nextOperationEntry.href}
+                >
+                  <span class="api-pager-dir">{t.api.nextOperation} →</span>
+                  <span class="api-pager-title">
+                    <span
+                      class:list={[
+                        "api-method",
+                        `api-method-${nextOperationEntry.method.toLowerCase()}`,
+                      ]}
+                    >
+                      {nextOperationEntry.method}
+                    </span>
+                    <span>{nextOperationEntry.label}</span>
+                  </span>
+                </a>
+              )}
+            </nav>
+          )}
+        </>
+      ) : isSchemasDirectory ? (
+        <section
+          class="api-schemas"
+          aria-labelledby="api-schemas-directory-title"
+        >
+          <div class="api-section-head">
+            <div class="api-section-title-wrap">
+              <h1 id="api-schemas-directory-title">
+                {t.api.schemaDirectoryTitle}
+              </h1>
+              <span class="api-section-count">
+                {t.api.schemaCount(contract.schemas.length)}
+              </span>
+            </div>
+          </div>
+          <p class="api-note">
+            {t.api.schemaDirectoryDesc(contract.schemas.length)}
+          </p>
+          {contract.schemas.length === 0 ? (
+            <p class="api-empty-state" data-test="api-schemas-empty">
+              {t.api.noSchemas}
+            </p>
+          ) : (
+            <>
+              <div class="api-schema-dir-toolbar">
+                <label class="sr-only" for="api-schema-dir-filter">
+                  {t.api.schemaFilterPlaceholder}
+                </label>
+                <input
+                  id="api-schema-dir-filter"
+                  class="api-filter"
+                  type="search"
+                  placeholder={t.api.schemaFilterPlaceholder}
+                  maxlength="200"
+                  data-api-schema-dir-filter
+                />
+              </div>
+              <div class="api-schema-dir-list" data-api-schema-dir-list>
+                {contract.schemas.map((schema) => {
+                  const used = usage.get(schema.name);
+                  const summaryText = schema.description
+                    ? markdownPlainText(schema.description).slice(0, 180)
+                    : "";
+                  return (
+                    <a
+                      href={resolveSchemaHref(schema.name)}
+                      class="api-schema-dir-card"
+                      data-api-schema-dir-item
+                      data-search={schemaSearchText(schema).toLowerCase()}
+                    >
+                      <div class="api-schema-dir-head">
+                        <strong class="api-schema-dir-name">
+                          {schema.name}
+                        </strong>
+                        <span class="api-type">
+                          {formatTypeSignature(schema)}
+                        </span>
+                        <span class="api-chip">
+                          {schemaSummaryMeta(schema, uiLocale)}
+                        </span>
+                        {schema.deprecated && (
+                          <span class="api-deprecated">{t.api.deprecated}</span>
                         )}
-                        {references.outbound.length > 0 && (
-                          <p>
-                            <span class="api-refs-label">
-                              {t.api.references}
-                            </span>
-                            {references.outbound.map((name) => (
-                              <a href={`#${schemaAnchor(name)}`}>{name}</a>
-                            ))}
-                          </p>
+                        {used?.request && (
+                          <span class="api-chip">{t.api.usedInRequest}</span>
                         )}
-                        {usedOps.length > 0 && (
-                          <p>
-                            <span class="api-refs-label">
-                              {t.api.usedByOperations}
-                            </span>
-                            {usedOps.map((op) => {
-                              const opIdx = operationIndexMap.get(op) ?? 0;
-                              return (
-                                <a href={`#${operationAnchor(op, opIdx)}`}>
-                                  {op.method} {op.path}
-                                </a>
-                              );
-                            })}
-                          </p>
+                        {used?.response && (
+                          <span class="api-chip">{t.api.usedInResponse}</span>
                         )}
                       </div>
-                    )}
-                  </div>
-                </details>
-              </article>
-            );
-          })
-        )}
-      </section>
+                      {summaryText && (
+                        <p class="api-schema-dir-desc">{summaryText}</p>
+                      )}
+                    </a>
+                  );
+                })}
+              </div>
+              <p
+                class="api-empty-state"
+                data-api-schema-dir-empty
+                hidden
+                role="status"
+              >
+                {t.api.schemaFilterEmpty}
+              </p>
+            </>
+          )}
+        </section>
+      ) : activeSchema ? (
+        <section class="api-schemas" aria-labelledby="api-single-schema-title">
+          <h2 id="api-single-schema-title" class="sr-only">
+            {activeSchema.name}
+          </h2>
+          <ApiSchemaDetail
+            contract={contract}
+            schema={activeSchema}
+            openByDefault={true}
+            usage={usage}
+            operationIndexMap={operationIndexMap}
+            uiLocale={uiLocale}
+            schemaHref={resolveSchemaHref}
+            operationHref={resolveOpHrefFromObj}
+          />
+        </section>
+      ) : (
+        <>
+          <section
+            class="api-security-summary"
+            aria-labelledby="api-root-security"
+          >
+            <h2 id="api-root-security">{t.api.rootSecurityTitle}</h2>
+            {rootSecurity.length === 0 ? (
+              <p class="api-note">{t.api.rootSecurityNone}</p>
+            ) : (
+              <>
+                <p class="api-note">
+                  {t.api.rootSecurityGroups(rootSecurity.length)}
+                </p>
+                <ol class="api-requirements">
+                  {rootSecurity.map((requirement, index) => (
+                    <li>
+                      <span class="api-requirement-index">
+                        {t.api.schemeIndex(index)}
+                      </span>
+                      {requirementIsAnonymous(requirement) ? (
+                        <span>{t.api.anonymous}</span>
+                      ) : (
+                        requirementSchemes(requirement).map(
+                          ({ name, scopes }) => {
+                            const scheme = securitySchemeFor(contract, name);
+                            return (
+                              <span class="api-scheme-pill">
+                                <strong>{name}</strong>
+                                {scheme && (
+                                  <span class="api-scheme-type">
+                                    {schemeTypeLabel(scheme.type, uiLocale)}
+                                  </span>
+                                )}
+                                {scopes.length > 0 && (
+                                  <span class="api-scopes">
+                                    {t.api.requiredScopes(scopes.join(", "))}
+                                  </span>
+                                )}
+                              </span>
+                            );
+                          },
+                        )
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+            <p class="api-contract-note" data-test="api-contract-note">
+              {t.api.contractNote}
+            </p>
+            {contract.servers.length > 0 ? (
+              <div class="api-servers">
+                <span class="api-servers-label">{t.api.servers}</span>
+                {contract.servers.map((server) => (
+                  <code class="api-server">{server.url}</code>
+                ))}
+              </div>
+            ) : (
+              <p class="api-note">{t.api.noServers}</p>
+            )}
+          </section>
 
-      <section aria-labelledby="api-security-schemes-title">
-        <div class="api-section-head">
-          <div class="api-section-title-wrap">
-            <h2 id="api-security-schemes-title">{t.api.securitySchemes}</h2>
-            <span class="api-section-count">
-              {t.api.securitySchemeCount(contract.securitySchemes.length)}
-            </span>
-          </div>
-        </div>
-        {contract.securitySchemes.length === 0 ? (
-          <p class="api-empty-state" data-test="api-security-empty">
-            {t.api.noSecuritySchemes}
-          </p>
-        ) : (
-          contract.securitySchemes.map((scheme) => (
-            <article class="api-scheme">
-              <header class="api-scheme-head">
-                <h3>{scheme.name}</h3>
-                <span class="api-chip">
-                  {schemeTypeLabel(scheme.type, uiLocale)}
+          <section aria-labelledby="api-operations-title">
+            <div class="api-section-head">
+              <div class="api-section-title-wrap">
+                <h2 id="api-operations-title">{t.api.operations}</h2>
+                <span class="api-section-count">
+                  {t.api.operationCount(contract.operations.length)}
                 </span>
-                {scheme.deprecated && (
-                  <span class="api-deprecated">{t.api.deprecated}</span>
-                )}
-              </header>
-              {scheme.description && (
-                <div
-                  class="api-scheme-desc"
-                  set:html={renderSafeMarkdownHtml(scheme.description, {
-                    compact: true,
-                  })}
-                />
+              </div>
+              {schemasIndexHref && (
+                <a class="api-group-action" href={schemasIndexHref}>
+                  {t.api.allSchemasLink(contract.schemas.length)}
+                </a>
               )}
-              <dl class="api-scheme-meta">
-                {scheme.scheme && (
-                  <>
-                    <dt>scheme</dt>
-                    <dd>{scheme.scheme}</dd>
-                  </>
-                )}
-                {scheme.bearerFormat && (
-                  <>
-                    <dt>bearerFormat</dt>
-                    <dd>{scheme.bearerFormat}</dd>
-                  </>
-                )}
-                {scheme.in && (
-                  <>
-                    <dt>{t.api.location}</dt>
-                    <dd>{scheme.in}</dd>
-                  </>
-                )}
-                {scheme.paramName && (
-                  <>
-                    <dt>{t.api.parameterName}</dt>
-                    <dd>{scheme.paramName}</dd>
-                  </>
-                )}
-                {scheme.openIdConnectUrl && (
-                  <>
-                    <dt>OpenID Connect</dt>
-                    <dd>{scheme.openIdConnectUrl}</dd>
-                  </>
-                )}
-              </dl>
-              {scheme.flows.length > 0 && (
-                <div class="api-flows">
-                  {scheme.flows.map((flow) => (
-                    <div class="api-flow">
-                      <h4>{flow.name}</h4>
-                      {flow.authorizationUrl && (
-                        <p class="api-note">
-                          authorizationUrl：{flow.authorizationUrl}
+            </div>
+
+            {contract.operations.length === 0 ? (
+              <p class="api-empty-state" data-test="api-operations-empty">
+                {t.api.noOperations}
+              </p>
+            ) : (
+              <div class="api-overview-groups">
+                {groupedOperations.map(({ group, entries }) => {
+                  const firstEntry = entries[0];
+                  const previewEntries = entries.slice(0, 4);
+                  const remaining = entries.length - previewEntries.length;
+                  return (
+                    <article class="api-overview-group-card">
+                      <header class="api-overview-group-head">
+                        <h3>{group.tag}</h3>
+                        <span class="api-tag-group-count">
+                          {t.api.operationCount(entries.length)}
+                        </span>
+                      </header>
+                      {group.description && (
+                        <p class="api-overview-group-desc">
+                          {markdownPlainText(group.description)}
                         </p>
                       )}
-                      {flow.tokenUrl && (
-                        <p class="api-note">tokenUrl：{flow.tokenUrl}</p>
-                      )}
-                      {flow.refreshUrl && (
-                        <p class="api-note">refreshUrl：{flow.refreshUrl}</p>
-                      )}
-                      {flow.scopes.length > 0 && (
-                        <div class="api-table-scroll" tabindex="0">
-                          <table class="api-table">
-                            <thead>
-                              <tr>
-                                <th>{t.api.scopes}</th>
-                                <th>{t.api.explanation}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {flow.scopes.map((scope) => (
-                                <tr>
-                                  <td class="api-cell-name">{scope.name}</td>
-                                  <td>
-                                    {scope.description ? (
-                                      <div
-                                        class="api-cell-md"
-                                        set:html={renderSafeMarkdownHtml(
-                                          scope.description,
-                                          { compact: true },
-                                        )}
-                                      />
-                                    ) : (
-                                      t.api.none
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                      <ul class="api-overview-op-list">
+                        {previewEntries.map(({ operation, index }) => (
+                          <li>
+                            <a
+                              class="api-overview-op-link"
+                              href={resolveOpHref(index)}
+                            >
+                              <span
+                                class:list={[
+                                  "api-method",
+                                  `api-method-${operation.method.toLowerCase()}`,
+                                ]}
+                              >
+                                {operation.method}
+                              </span>
+                              <span class="api-overview-op-summary">
+                                {operation.summary ??
+                                  operation.operationId ??
+                                  operation.path}
+                              </span>
+                              <code class="api-overview-op-path">
+                                {operation.path}
+                              </code>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                      {firstEntry && (
+                        <div class="api-overview-group-foot">
+                          {remaining > 0 && (
+                            <span class="api-note">
+                              {t.api.moreInTag(remaining)}
+                            </span>
+                          )}
+                          <a
+                            class="api-overview-group-cta"
+                            href={resolveOpHref(firstEntry.index)}
+                          >
+                            {t.api.tagEndpoints(entries.length)}
+                          </a>
                         </div>
                       )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </article>
-          ))
-        )}
-      </section>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-      {contract.unresolvedReferences.length > 0 && (
-        <section class="api-unresolved" aria-labelledby="api-unresolved-title">
-          <h2 id="api-unresolved-title">{t.api.unresolvedTitle}</h2>
-          <ul>
-            {contract.unresolvedReferences.map((reference) => (
-              <li>
-                <code>{reference.ref}</code>
-                <span class="api-note">{reference.path}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+          <section aria-labelledby="api-security-schemes-title">
+            <div class="api-section-head">
+              <div class="api-section-title-wrap">
+                <h2 id="api-security-schemes-title">{t.api.securitySchemes}</h2>
+                <span class="api-section-count">
+                  {t.api.securitySchemeCount(contract.securitySchemes.length)}
+                </span>
+              </div>
+            </div>
+            {contract.securitySchemes.length === 0 ? (
+              <p class="api-empty-state" data-test="api-security-empty">
+                {t.api.noSecuritySchemes}
+              </p>
+            ) : (
+              contract.securitySchemes.map((scheme) => (
+                <article class="api-scheme">
+                  <header class="api-scheme-head">
+                    <h3>{scheme.name}</h3>
+                    <span class="api-chip">
+                      {schemeTypeLabel(scheme.type, uiLocale)}
+                    </span>
+                    {scheme.deprecated && (
+                      <span class="api-deprecated">{t.api.deprecated}</span>
+                    )}
+                  </header>
+                  {scheme.description && (
+                    <div
+                      class="api-scheme-desc"
+                      set:html={renderSafeMarkdownHtml(scheme.description, {
+                        compact: true,
+                      })}
+                    />
+                  )}
+                  <dl class="api-scheme-meta">
+                    {scheme.scheme && (
+                      <>
+                        <dt>scheme</dt>
+                        <dd>{scheme.scheme}</dd>
+                      </>
+                    )}
+                    {scheme.bearerFormat && (
+                      <>
+                        <dt>bearerFormat</dt>
+                        <dd>{scheme.bearerFormat}</dd>
+                      </>
+                    )}
+                    {scheme.in && (
+                      <>
+                        <dt>{t.api.location}</dt>
+                        <dd>{scheme.in}</dd>
+                      </>
+                    )}
+                    {scheme.paramName && (
+                      <>
+                        <dt>{t.api.parameterName}</dt>
+                        <dd>{scheme.paramName}</dd>
+                      </>
+                    )}
+                    {scheme.openIdConnectUrl && (
+                      <>
+                        <dt>OpenID Connect</dt>
+                        <dd>{scheme.openIdConnectUrl}</dd>
+                      </>
+                    )}
+                  </dl>
+                  {scheme.flows.length > 0 && (
+                    <div class="api-flows">
+                      {scheme.flows.map((flow) => (
+                        <div class="api-flow">
+                          <h4>{flow.name}</h4>
+                          {flow.authorizationUrl && (
+                            <p class="api-note">
+                              authorizationUrl：{flow.authorizationUrl}
+                            </p>
+                          )}
+                          {flow.tokenUrl && (
+                            <p class="api-note">tokenUrl：{flow.tokenUrl}</p>
+                          )}
+                          {flow.refreshUrl && (
+                            <p class="api-note">
+                              refreshUrl：{flow.refreshUrl}
+                            </p>
+                          )}
+                          {flow.scopes.length > 0 && (
+                            <div class="api-table-scroll" tabindex="0">
+                              <table class="api-table">
+                                <thead>
+                                  <tr>
+                                    <th>{t.api.scopes}</th>
+                                    <th>{t.api.explanation}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {flow.scopes.map((scope) => (
+                                    <tr>
+                                      <td class="api-cell-name">
+                                        {scope.name}
+                                      </td>
+                                      <td>
+                                        {scope.description ? (
+                                          <div
+                                            class="api-cell-md"
+                                            set:html={renderSafeMarkdownHtml(
+                                              scope.description,
+                                              { compact: true },
+                                            )}
+                                          />
+                                        ) : (
+                                          t.api.none
+                                        )}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </section>
+
+          {contract.unresolvedReferences.length > 0 && (
+            <section
+              class="api-unresolved"
+              aria-labelledby="api-unresolved-title"
+            >
+              <h2 id="api-unresolved-title">{t.api.unresolvedTitle}</h2>
+              <ul>
+                {contract.unresolvedReferences.map((reference) => (
+                  <li>
+                    <code>{reference.ref}</code>
+                    <span class="api-note">{reference.path}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <script
+            is:inline
+            define:vars={{
+              overviewHref,
+              hashRedirectOverrides,
+            }}
+          >
+            (function () {
+              var hash = window.location.hash;
+              if (!hash || hash.length <= 1) return;
+              var id = hash.slice(1);
+              if (
+                !id.startsWith("op-") &&
+                !id.startsWith("schema-") &&
+                id !== "schemas"
+              ) {
+                return;
+              }
+              var target =
+                hashRedirectOverrides[id] ||
+                overviewHref.replace(/\/+$/, "") + "/" + id;
+              window.location.replace(target);
+            })();
+          </script>
+        </>
       )}
     </div>
   </div>
@@ -1404,9 +1324,13 @@ const heroDescriptionHtml = payload.description
   if (page) {
     // Shell copy follows the page Locale the server rendered with.
     const t = readerMessages(uiLocaleOf(document.documentElement));
+    const isSplitMode = page.getAttribute("data-api-split") === "true";
     const filter = page.querySelector<HTMLInputElement>("[data-api-filter]");
     const tagButtons = Array.from(
       page.querySelectorAll<HTMLButtonElement>("[data-api-tag]"),
+    );
+    const tagSelect = page.querySelector<HTMLSelectElement>(
+      "[data-api-tag-select]",
     );
     const navGroups = Array.from(
       page.querySelectorAll<HTMLDetailsElement>("[data-api-nav-group]"),
@@ -1503,9 +1427,18 @@ const heroDescriptionHtml = payload.description
       }
 
       if (status) {
-        status.textContent = t.api.navStatus(visibleOps, visibleSchemas);
+        const totalSchemas = Number(
+          status.getAttribute("data-total-schemas") ?? schemaNav.length,
+        );
+        status.textContent = t.api.navStatus(
+          visibleOps,
+          isSplitMode ? totalSchemas : visibleSchemas,
+        );
       }
-      if (empty) empty.hidden = visibleOps !== 0 || visibleSchemas !== 0;
+      if (empty) {
+        empty.hidden =
+          visibleOps !== 0 || (!isSplitMode && visibleSchemas !== 0);
+      }
     };
 
     filter?.addEventListener("input", applyFilter);
@@ -1515,6 +1448,52 @@ const heroDescriptionHtml = payload.description
         filter.value = "";
         applyFilter();
       }
+    });
+
+    const schemaDirFilter = page.querySelector<HTMLInputElement>(
+      "[data-api-schema-dir-filter]",
+    );
+    const schemaDirItems = Array.from(
+      page.querySelectorAll<HTMLElement>("[data-api-schema-dir-item]"),
+    );
+    const schemaDirEmpty = page.querySelector<HTMLElement>(
+      "[data-api-schema-dir-empty]",
+    );
+    if (schemaDirFilter) {
+      const applySchemaDirFilter = () => {
+        const query = schemaDirFilter.value.trim().toLowerCase();
+        let visible = 0;
+        for (const item of schemaDirItems) {
+          const search = item.getAttribute("data-search") ?? "";
+          const matched = !query || search.includes(query);
+          item.hidden = !matched;
+          if (matched) visible += 1;
+        }
+        if (schemaDirEmpty) schemaDirEmpty.hidden = visible !== 0;
+      };
+      schemaDirFilter.addEventListener("input", applySchemaDirFilter);
+      schemaDirFilter.addEventListener("keydown", (event) => {
+        if (
+          event.key === "Escape" &&
+          !event.isComposing &&
+          schemaDirFilter.value
+        ) {
+          event.preventDefault();
+          schemaDirFilter.value = "";
+          applySchemaDirFilter();
+        }
+      });
+    }
+
+    tagSelect?.addEventListener("change", () => {
+      activeTag = tagSelect.value;
+      if (activeTag) {
+        const navGroup = navGroups.find(
+          (group) => group.getAttribute("data-api-nav-group") === activeTag,
+        );
+        if (navGroup) navGroup.open = true;
+      }
+      applyFilter();
     });
 
     for (const button of tagButtons) {
@@ -1706,45 +1685,47 @@ const heroDescriptionHtml = payload.description
       });
     }
 
-    // Anchor jump auto-expand + click handling
-    page.addEventListener("click", (event) => {
-      const link =
-        event.target instanceof Element
-          ? event.target.closest<HTMLAnchorElement>('a[href^="#"]')
-          : null;
-      if (!link) return;
-      const href = link.getAttribute("href") ?? "";
-      if (href.length <= 1) return;
-      revealTargetById(href.slice(1), false);
-    });
+    if (!isSplitMode) {
+      // Anchor jump auto-expand + click handling (single-page mode)
+      page.addEventListener("click", (event) => {
+        const link =
+          event.target instanceof Element
+            ? event.target.closest<HTMLAnchorElement>('a[href^="#"]')
+            : null;
+        if (!link) return;
+        const href = link.getAttribute("href") ?? "";
+        if (href.length <= 1) return;
+        revealTargetById(href.slice(1), false);
+      });
 
-    window.addEventListener("hashchange", () => {
+      window.addEventListener("hashchange", () => {
+        if (window.location.hash.length > 1) {
+          revealTargetById(window.location.hash.slice(1), true);
+        }
+      });
+
       if (window.location.hash.length > 1) {
         revealTargetById(window.location.hash.slice(1), true);
       }
-    });
 
-    if (window.location.hash.length > 1) {
-      revealTargetById(window.location.hash.slice(1), true);
-    }
-
-    if (typeof IntersectionObserver !== "undefined") {
-      const targets = page.querySelectorAll<HTMLElement>(
-        "[data-api-operation], [data-api-schema]",
-      );
-      const observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting && entry.target.id) {
-              setActiveAnchor(entry.target.id);
-              break;
+      if (typeof IntersectionObserver !== "undefined") {
+        const targets = page.querySelectorAll<HTMLElement>(
+          "[data-api-operation], [data-api-schema]",
+        );
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting && entry.target.id) {
+                setActiveAnchor(entry.target.id);
+                break;
+              }
             }
-          }
-        },
-        { rootMargin: "-15% 0px -70% 0px" },
-      );
-      for (const target of targets) {
-        observer.observe(target);
+          },
+          { rootMargin: "-15% 0px -70% 0px" },
+        );
+        for (const target of targets) {
+          observer.observe(target);
+        }
       }
     }
 

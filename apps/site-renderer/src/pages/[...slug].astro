@@ -31,7 +31,12 @@ import {
 } from "../lib/routes";
 import { readerMessages } from "../lib/readerI18n";
 import { isStaticRendererMode } from "../lib/runtime";
-import { apiIndexRoute } from "../lib/api";
+import {
+  apiIndexRoute,
+  buildApiSubpageIndex,
+  shouldSplitApiPages,
+  type ApiSubpageTarget,
+} from "../lib/api";
 import {
   breadcrumbLabel,
   documentBreadcrumb,
@@ -66,6 +71,7 @@ export async function getStaticPaths() {
 interface Props {
   document?: PublicationDocument;
   api?: PublicationApi;
+  apiPage?: ApiSubpageTarget;
   faq?: PublicationFaq;
   faqIndex?: FaqIndexProps;
   apiIndex?: ApiIndexProps;
@@ -96,6 +102,7 @@ const props: Props = requestScoped
   : (Astro.props as Props);
 const document = props.document;
 const api = props.api;
+const apiPage = props.apiPage;
 const faq = props.faq;
 const faqIndex = props.faqIndex;
 const apiIndex = props.apiIndex;
@@ -176,25 +183,85 @@ if (document) {
   isFallback = document.locale.fallback;
   pages = orderedPages(manifest, document.locale.target);
 } else if (api) {
-  title = api.title;
-  route = api.route;
   targetLocale = api.locale.target;
   actualLocale = api.locale.actual;
   apiPayload = loadApiPayload(source, api);
   const catalogRoute = apiIndexRoute(manifest, targetLocale);
-  breadcrumbTrail = [
-    { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
-    {
-      label: t.nav.api,
-      href: withMountPrefix(mountPrefix, catalogRoute ?? api.route),
-    },
-    { label: api.title },
-  ];
+  const subIndex = shouldSplitApiPages(apiPayload.contract)
+    ? buildApiSubpageIndex(api, apiPayload.contract)
+    : null;
+  if (apiPage && subIndex) {
+    if (apiPage.kind === "operation") {
+      const op = apiPayload.contract.operations[apiPage.operationIndex];
+      const opLabel = op?.summary ?? op?.operationId ?? op?.path ?? api.title;
+      title = `${opLabel} — ${api.title}`;
+      route = subIndex.operationRoutes[apiPage.operationIndex] ?? api.route;
+      breadcrumbTrail = [
+        { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
+        {
+          label: t.nav.api,
+          href: withMountPrefix(mountPrefix, catalogRoute ?? api.route),
+        },
+        { label: api.title, href: withMountPrefix(mountPrefix, api.route) },
+        { label: opLabel },
+      ];
+      seoDescription =
+        op?.description?.trim() ||
+        op?.summary?.trim() ||
+        (op ? `${op.method} ${op.path}` : api.title);
+    } else if (apiPage.kind === "schemas") {
+      title = `${t.api.schemaDirectoryTitle} — ${api.title}`;
+      route = subIndex.schemasRoute;
+      breadcrumbTrail = [
+        { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
+        {
+          label: t.nav.api,
+          href: withMountPrefix(mountPrefix, catalogRoute ?? api.route),
+        },
+        { label: api.title, href: withMountPrefix(mountPrefix, api.route) },
+        { label: t.api.schemaDirectoryTitle },
+      ];
+      seoDescription = t.api.schemaDirectoryDesc(
+        apiPayload.contract.schemas.length,
+      );
+    } else {
+      const schema = apiPayload.contract.schemas[apiPage.schemaIndex];
+      const schemaName = schema?.name ?? t.api.schemaDirectoryTitle;
+      title = `${schemaName} — ${api.title}`;
+      route = subIndex.schemaRoutes[apiPage.schemaIndex] ?? api.route;
+      breadcrumbTrail = [
+        { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
+        {
+          label: t.nav.api,
+          href: withMountPrefix(mountPrefix, catalogRoute ?? api.route),
+        },
+        { label: api.title, href: withMountPrefix(mountPrefix, api.route) },
+        {
+          label: t.api.schemaDirectoryTitle,
+          href: withMountPrefix(mountPrefix, subIndex.schemasRoute),
+        },
+        { label: schemaName },
+      ];
+      seoDescription =
+        schema?.description?.trim() || `${schemaName} (${api.title})`;
+    }
+  } else {
+    title = api.title;
+    route = api.route;
+    breadcrumbTrail = [
+      { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
+      {
+        label: t.nav.api,
+        href: withMountPrefix(mountPrefix, catalogRoute ?? api.route),
+      },
+      { label: api.title },
+    ];
+    seoDescription =
+      apiPayload.description?.trim() ||
+      apiPayload.contract.operations[0]?.summary?.trim() ||
+      `${api.title} (${api.apiVersion})`;
+  }
   seoPageKind = "api";
-  seoDescription =
-    apiPayload.description?.trim() ||
-    apiPayload.contract.operations[0]?.summary?.trim() ||
-    `${api.title} (${api.apiVersion})`;
 } else if (apiIndex) {
   title = t.nav.api;
   route = apiIndexRoute(manifest, apiIndex.locale) ?? "";
@@ -339,6 +406,7 @@ function relatedDocsForPayload(
       source={source}
       indexRoute={apiIndexRoute(manifest, targetLocale)}
       mountPrefix={mountPrefix}
+      apiPage={apiPage}
     />
   ) : faqIndex ? (
     <section class="faq-view" lang={actualLocale} data-test="faq-view">
