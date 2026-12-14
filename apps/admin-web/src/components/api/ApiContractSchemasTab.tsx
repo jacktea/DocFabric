@@ -5,18 +5,25 @@ import type {
 } from "../../services/apiContractTypes.ts";
 import {
   type SchemaCategory,
-  buildSampleJsonText,
-  constraintLabels,
+  buildSampleCandidates,
+  buildSchemaFieldTree,
+  buildTypeRefFieldTree,
   filterSchemas,
+  formatTypeSignature,
   operationKey,
   referencingOperations,
   schemaReferences,
+  schemaSummaryMeta,
+  schemaToTypeRef,
   schemaUsage,
-  typeLabel,
 } from "./apiContract.ts";
 import { AsyncState, StatusBadge } from "../patterns/index.ts";
 import { Button, ConsoleIcon, Input, toast } from "@docfabric/ui";
-import { TypePill } from "./ApiContractOperationsTab.tsx";
+import {
+  MarkdownText,
+  NonObjectSummaryBlock,
+  SchemaFieldTree,
+} from "./SchemaStructureView.tsx";
 
 const CATEGORY_LABELS: { key: SchemaCategory; label: string }[] = [
   { key: "all", label: "全部" },
@@ -25,7 +32,7 @@ const CATEGORY_LABELS: { key: SchemaCategory; label: string }[] = [
   { key: "response", label: "响应" },
 ];
 
-/** P6-T004 & ADR-075 数据模型阅读：独立分栏滚动、过滤、属性表、JSON 示例、引用关系与导航回退。 */
+/** P6-T004 & ADR-075 数据模型阅读：独立分栏滚动、非对象/枚举/数组/联合完整呈现、并排对照、引用关系与导航回退。 */
 export function ApiContractSchemasTab({
   contract,
   selectedSchemaName,
@@ -149,7 +156,7 @@ export function ApiContractSchemasTab({
               setQuery(event.target.value);
               setSelectedName(null);
             }}
-            placeholder="模型名、描述或属性"
+            placeholder="模型名、枚举、描述或属性"
           />
           <div className="flex flex-wrap gap-1.5">
             {CATEGORY_LABELS.map((entry) => (
@@ -208,7 +215,7 @@ export function ApiContractSchemasTab({
                     >
                       <span className="flex items-center gap-1.5">
                         <span
-                          className={`truncate text-xs font-medium ${
+                          className={`truncate font-mono text-xs font-medium ${
                             isActive
                               ? "text-accent-foreground"
                               : "text-secondary-foreground"
@@ -240,7 +247,7 @@ export function ApiContractSchemasTab({
                             : "text-muted-foreground"
                         }`}
                       >
-                        {schema.type} · {schema.properties.length} 个属性
+                        {schemaSummaryMeta(schema)}
                       </span>
                     </button>
                   </li>
@@ -253,7 +260,7 @@ export function ApiContractSchemasTab({
       <div
         ref={detailScrollRef}
         data-testid="api-schema-detail"
-        className="min-w-0 flex-1 p-5 xl:min-h-0 xl:overflow-y-auto"
+        className="@container min-w-0 flex-1 p-5 xl:min-h-0 xl:overflow-y-auto"
       >
         {active ? (
           <SchemaDetail
@@ -266,7 +273,7 @@ export function ApiContractSchemasTab({
           />
         ) : (
           <p className="text-xs text-muted-foreground">
-            选择左侧数据模型查看属性与引用。
+            选择左侧数据模型查看结构、约束与引用关系。
           </p>
         )}
       </div>
@@ -289,20 +296,43 @@ function SchemaDetail({
   onSelectRef: (name: string) => void;
   onOpenOperationTab?: (opKey: string) => void;
 }) {
-  const [showSample, setShowSample] = useState(false);
-  const references = schemaReferences(contract, schema.name);
-  const operations = referencingOperations(contract, schema.name);
-  const sampleJson = useMemo(
-    () =>
-      buildSampleJsonText(contract, {
-        type: schema.type,
-        format: schema.format,
-        nullable: schema.nullable,
-        ref: schema.name,
-        items: null,
-      }),
-    [contract, schema],
+  const [view, setView] = useState<"split" | "structure" | "example">("split");
+  const references = useMemo(
+    () => schemaReferences(contract, schema.name),
+    [contract, schema.name],
   );
+  const operations = useMemo(
+    () => referencingOperations(contract, schema.name),
+    [contract, schema.name],
+  );
+  const fields = useMemo(
+    () => buildSchemaFieldTree(contract, schema.name),
+    [contract, schema.name],
+  );
+  const itemFields = useMemo(
+    () =>
+      fields.length === 0 && schema.items
+        ? buildTypeRefFieldTree(contract, schema.items)
+        : [],
+    [contract, fields.length, schema.items],
+  );
+  const additionalFields = useMemo(
+    () =>
+      fields.length === 0 && !schema.items && schema.additionalProperties
+        ? buildTypeRefFieldTree(contract, schema.additionalProperties)
+        : [],
+    [contract, fields.length, schema.items, schema.additionalProperties],
+  );
+
+  const typeRef = useMemo(() => schemaToTypeRef(schema), [schema]);
+  const sampleCandidates = useMemo(
+    () => buildSampleCandidates(contract, typeRef),
+    [contract, typeRef],
+  );
+  const activeSample = sampleCandidates[0] ?? null;
+  const sampleJson = activeSample?.jsonText ?? null;
+
+  const effectiveView = !sampleJson ? "structure" : view;
 
   return (
     <article className="space-y-5">
@@ -321,20 +351,22 @@ function SchemaDetail({
                 返回上一模型
               </Button>
             )}
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="font-mono text-base font-semibold text-foreground">
               {schema.name}
             </h2>
-            <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
-              {schema.type}
+            <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-secondary-foreground">
+              {formatTypeSignature(schema)}
             </span>
+            {schema.nullable && (
+              <StatusBadge tone="accent" className="text-[10px]">
+                nullable
+              </StatusBadge>
+            )}
             <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
               JSON Schema 2020-12
             </span>
             <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
               OpenAPI {contract.openapiVersion}
-            </span>
-            <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-              只读契约快照
             </span>
             {schema.deprecated && (
               <StatusBadge
@@ -346,16 +378,33 @@ function SchemaDetail({
             )}
           </div>
           {sampleJson && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               <Button
                 type="button"
-                variant={showSample ? "secondary" : "outline"}
+                variant={effectiveView === "split" ? "secondary" : "ghost"}
                 size="xs"
-                onClick={() => setShowSample((prev) => !prev)}
-                className="gap-1"
+                onClick={() => setView("split")}
+                className="h-6 px-2 text-[11px]"
               >
-                <ConsoleIcon name="code" size={12} />
-                {showSample ? "隐藏 JSON 示例" : "查看 JSON 示例"}
+                并排对照
+              </Button>
+              <Button
+                type="button"
+                variant={effectiveView === "structure" ? "secondary" : "ghost"}
+                size="xs"
+                onClick={() => setView("structure")}
+                className="h-6 px-2 text-[11px]"
+              >
+                结构定义
+              </Button>
+              <Button
+                type="button"
+                variant={effectiveView === "example" ? "secondary" : "ghost"}
+                size="xs"
+                onClick={() => setView("example")}
+                className="h-6 px-2 text-[11px]"
+              >
+                JSON 示例
               </Button>
               <Button
                 type="button"
@@ -367,7 +416,7 @@ function SchemaDetail({
                     .then(() => toast.success("已复制模型 JSON 示例"))
                     .catch(() => toast.error("复制失败"));
                 }}
-                className="gap-1"
+                className="h-6 gap-1 px-2 text-[11px]"
               >
                 <ConsoleIcon name="copy" size={12} />
                 复制
@@ -375,178 +424,121 @@ function SchemaDetail({
             </div>
           )}
         </div>
-        {schema.description && (
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {schema.description}
-          </p>
-        )}
+        {schema.description && <MarkdownText text={schema.description} />}
         {schema.cycle && (
           <p className="rounded-lg border border-primary/30 bg-accent px-3 py-2 text-[11px] text-primary">
-            该模型存在循环引用：引用闭环在属性表中折叠显示，不会无限展开。
+            该模型存在循环引用：引用闭环在属性树中折叠显示，不会无限展开。
           </p>
         )}
       </header>
 
-      {showSample && sampleJson && (
-        <section aria-label="模型 JSON 示例">
-          <pre
-            tabIndex={0}
-            className="max-h-72 overflow-auto rounded-xl border border-border bg-muted/20 p-3 font-mono text-[11px] leading-relaxed text-foreground"
+      <div
+        className={
+          effectiveView === "split"
+            ? "grid grid-cols-1 gap-4 @[660px]:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)] @[660px]:items-start"
+            : "space-y-4"
+        }
+      >
+        {effectiveView !== "example" && (
+          <section
+            aria-labelledby="schema-properties"
+            className="min-w-0 space-y-3"
           >
-            <code>{sampleJson}</code>
-          </pre>
-        </section>
-      )}
+            <h3
+              id="schema-properties"
+              className="text-xs font-semibold text-muted-foreground"
+            >
+              {fields.length > 0
+                ? `属性结构（${fields.length}）`
+                : "模型定义与约束"}
+            </h3>
 
-      <section aria-labelledby="schema-properties">
-        <h3
-          id="schema-properties"
-          className="mb-2 text-xs font-semibold text-muted-foreground"
-        >
-          属性（{schema.properties.length}）
-        </h3>
-        {schema.properties.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">
-            该模型未声明属性。
-          </p>
-        ) : (
-          <div
-            tabIndex={0}
-            className="overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
-          >
-            <table className="min-w-full text-xs">
-              <thead className="bg-muted/60 text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">属性名</th>
-                  <th className="px-3 py-2 text-left font-medium">类型</th>
-                  <th className="px-3 py-2 text-left font-medium">约束条件</th>
-                  <th className="px-3 py-2 text-left font-medium">描述说明</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border align-top">
-                {schema.properties.map((property) => (
-                  <tr key={property.name}>
-                    <td className="px-3 py-2">
-                      <span className="font-medium text-secondary-foreground">
-                        {property.name}
-                      </span>
-                      {property.required && (
-                        <span className="ml-1 text-destructive" title="必填">
-                          *
-                        </span>
-                      )}
-                      {property.readOnly && (
-                        <StatusBadge
-                          tone="neutral"
-                          className="ml-1.5 text-[10px]"
-                        >
-                          只读
-                        </StatusBadge>
-                      )}
-                      {property.deprecated && (
-                        <StatusBadge
-                          tone="warning"
-                          className="ml-1.5 text-[10px]"
-                        >
-                          已弃用
-                        </StatusBadge>
-                      )}
-                    </td>
-                    <td className="px-3 py-2">
-                      {property.ref ? (
-                        <button
-                          type="button"
-                          onClick={() => onSelectRef(property.ref as string)}
-                          className="font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {typeLabel(property)}
-                          {property.nullable && (
-                            <span className="ml-1 rounded border border-primary/30 bg-accent px-1 text-[10px] text-primary">
-                              null
-                            </span>
-                          )}
-                        </button>
-                      ) : (
-                        <TypePill
-                          type={typeLabel(property)}
-                          nullable={property.nullable}
-                        />
-                      )}
-                      {property.cycle && (
-                        <StatusBadge
-                          tone="accent"
-                          className="ml-1 rounded-full px-1.5 py-0.5 text-[10px]"
-                        >
-                          循环引用已折叠
-                        </StatusBadge>
-                      )}
-                    </td>
-                    <td className="px-3 py-2">
-                      {constraintLabels(property).length === 0 &&
-                      property.enum.length === 0 ? (
-                        <span className="text-muted-foreground">—</span>
-                      ) : (
-                        <span className="flex flex-wrap gap-1">
-                          {property.enum.length > 0 && (
-                            <span className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                              枚举 {property.enum.join(" | ")}
-                            </span>
-                          )}
-                          {constraintLabels(property).map((label) => (
-                            <span
-                              key={label}
-                              className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground"
-                            >
-                              {label}
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {property.description ?? "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+            <NonObjectSummaryBlock
+              contract={contract}
+              schema={schema}
+              hasFields={
+                fields.length > 0 ||
+                itemFields.length > 0 ||
+                additionalFields.length > 0
+              }
+              onInspectSchema={onSelectRef}
+            />
+
+            {fields.length > 0 && (
+              <SchemaFieldTree
+                contract={contract}
+                schemaName={schema.name}
+                fields={fields}
+                onInspectSchema={onSelectRef}
+              />
+            )}
+
+            {itemFields.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  数组元素字段结构
+                </p>
+                <SchemaFieldTree
+                  contract={contract}
+                  schemaName={schema.items?.ref ?? undefined}
+                  fields={itemFields}
+                  onInspectSchema={onSelectRef}
+                />
+              </div>
+            )}
+
+            {additionalFields.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  字典值字段结构
+                </p>
+                <SchemaFieldTree
+                  contract={contract}
+                  schemaName={schema.additionalProperties?.ref ?? undefined}
+                  fields={additionalFields}
+                  onInspectSchema={onSelectRef}
+                />
+              </div>
+            )}
+
+            {schema.allOf.length > 0 && (
+              <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-2.5">
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  继承组合（allOf）
+                </span>
+                <CompositionRow
+                  label="allOf"
+                  refs={schema.allOf}
+                  onSelectRef={onSelectRef}
+                />
+              </div>
+            )}
+          </section>
         )}
-      </section>
 
-      {(schema.allOf.length > 0 ||
-        schema.oneOf.length > 0 ||
-        schema.anyOf.length > 0) && (
-        <section aria-labelledby="schema-composition" className="space-y-1.5">
-          <h3
-            id="schema-composition"
-            className="text-xs font-semibold text-muted-foreground"
-          >
-            组合模型
-          </h3>
-          {schema.allOf.length > 0 && (
-            <CompositionRow
-              label="allOf"
-              refs={schema.allOf}
-              onSelectRef={onSelectRef}
-            />
-          )}
-          {schema.oneOf.length > 0 && (
-            <CompositionRow
-              label="oneOf"
-              refs={schema.oneOf}
-              onSelectRef={onSelectRef}
-            />
-          )}
-          {schema.anyOf.length > 0 && (
-            <CompositionRow
-              label="anyOf"
-              refs={schema.anyOf}
-              onSelectRef={onSelectRef}
-            />
-          )}
-        </section>
-      )}
+        {effectiveView !== "structure" && sampleJson && activeSample && (
+          <section aria-label="模型 JSON 示例" className="min-w-0 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-muted-foreground">
+                JSON 示例
+              </h3>
+              <StatusBadge
+                tone={activeSample.isNative ? "accent" : "neutral"}
+                className="text-[10px]"
+              >
+                {activeSample.isNative ? "原生示例" : "Schema 生成示例"}
+              </StatusBadge>
+            </div>
+            <pre
+              tabIndex={0}
+              data-testid="schema-detail-sample-json"
+              className="max-h-96 overflow-auto rounded-xl border border-border bg-muted/20 p-3 font-mono text-[11px] leading-relaxed text-foreground"
+            >
+              <code>{sampleJson}</code>
+            </pre>
+          </section>
+        )}
+      </div>
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-xl border border-border p-3">
@@ -570,6 +562,7 @@ function SchemaDetail({
                         className="font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {operation.method} {operation.path}
+                        {operation.summary ? ` · ${operation.summary}` : ""}
                       </button>
                     ) : (
                       <span>

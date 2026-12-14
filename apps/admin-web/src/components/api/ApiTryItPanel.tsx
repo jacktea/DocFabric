@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiDefinitionService } from "../../services/apiDefinitionService.ts";
 import type {
   ApiContractOperation,
+  ApiContractParameter,
   ApiDefinitionContract,
   ApiTryItHeader,
   ApiTryItMethod,
@@ -9,10 +10,17 @@ import type {
 } from "../../services/apiContractTypes.ts";
 import {
   buildCurlCommand,
-  buildSampleJsonText,
+  buildSampleCandidates,
   buildTryItUrl,
+  constraintLabels,
   effectiveSecurity,
+  formatTypeSignature,
+  parameterEnumValues,
+  parameterExampleText,
+  preferredMediaIndex,
+  resolveMediaTypes,
 } from "./apiContract.ts";
+import { markdownPlainText } from "./safeMarkdown.ts";
 import {
   Alert,
   AlertDescription,
@@ -70,6 +78,7 @@ function formatResponseBody(raw: string | null): string {
 /**
  * 管理端在线调试执行面板（ADR-075）：
  * 通过服务端受控代理发送目标请求；所有调试凭证仅保留于当前内存会话，绝不落库。
+ * 支持枚举参数快捷选择、约束提示、多 Content-Type 与规范原生 example 优先填充。
  */
 export function ApiTryItPanel({
   apiDefinitionId,
@@ -84,18 +93,54 @@ export function ApiTryItPanel({
   const [pathParams, setPathParams] = useState<Record<string, string>>({});
   const [queryParams, setQueryParams] = useState<Record<string, string>>({});
   const [headerParams, setHeaderParams] = useState<Record<string, string>>({});
+
+  const reqMediaList = useMemo(
+    () =>
+      operation.requestBody ? resolveMediaTypes(operation.requestBody) : [],
+    [operation.requestBody],
+  );
+  const defaultMedia = useMemo(
+    () => reqMediaList[preferredMediaIndex(reqMediaList)] ?? null,
+    [reqMediaList],
+  );
+  const [selectedContentType, setSelectedContentType] = useState<string>(
+    defaultMedia?.contentType ?? "",
+  );
+
+  const activeMedia = useMemo(
+    () =>
+      reqMediaList.find((m) => m.contentType === selectedContentType) ??
+      defaultMedia,
+    [reqMediaList, selectedContentType, defaultMedia],
+  );
+
+  const bodyCandidates = useMemo(() => {
+    if (!operation.requestBody) return [];
+    const targetSchema = activeMedia?.schema ?? operation.requestBody.schema;
+    return buildSampleCandidates(contract, targetSchema, {
+      mediaExample: activeMedia?.example,
+      mediaExamples: activeMedia?.examples,
+      fallbackExample: operation.requestBody.example,
+    });
+  }, [contract, operation.requestBody, activeMedia]);
+
+  const [selectedSampleId, setSelectedSampleId] = useState<string>(
+    bodyCandidates[0]?.id ?? "",
+  );
+  const activeSampleCandidate =
+    bodyCandidates.find((c) => c.id === selectedSampleId) ??
+    bodyCandidates[0] ??
+    null;
+
   const [customHeaders, setCustomHeaders] = useState<ApiTryItHeader[]>(() => {
-    const contentType = operation.requestBody?.contentTypes[0];
-    return contentType ? [{ name: "Content-Type", value: contentType }] : [];
+    const ct =
+      defaultMedia?.contentType ?? operation.requestBody?.contentTypes[0];
+    return ct ? [{ name: "Content-Type", value: ct }] : [];
   });
   const [bearerToken, setBearerToken] = useState("");
   const [apiKeyValues, setApiKeyValues] = useState<Record<string, string>>({});
 
-  const initialSampleBody = useMemo(() => {
-    if (!operation.requestBody) return "";
-    return buildSampleJsonText(contract, operation.requestBody.schema) ?? "";
-  }, [contract, operation.requestBody]);
-
+  const initialSampleBody = activeSampleCandidate?.jsonText ?? "";
   const [bodyText, setBodyText] = useState(initialSampleBody);
   const [sending, setSending] = useState(false);
   const [proxyError, setProxyError] = useState<string | null>(null);
@@ -110,21 +155,68 @@ export function ApiTryItPanel({
     setPathParams({});
     setQueryParams({});
     setHeaderParams({});
-    const contentType = operation.requestBody?.contentTypes[0];
-    setCustomHeaders(
-      contentType ? [{ name: "Content-Type", value: contentType }] : [],
-    );
-    setBodyText(
-      operation.requestBody
-        ? (buildSampleJsonText(contract, operation.requestBody.schema) ?? "")
-        : "",
-    );
+    const nextMedia = reqMediaList[preferredMediaIndex(reqMediaList)] ?? null;
+    const nextCt =
+      nextMedia?.contentType ?? operation.requestBody?.contentTypes[0] ?? "";
+    setSelectedContentType(nextCt);
+    setCustomHeaders(nextCt ? [{ name: "Content-Type", value: nextCt }] : []);
+    if (operation.requestBody) {
+      const candidates = buildSampleCandidates(
+        contract,
+        nextMedia?.schema ?? operation.requestBody.schema,
+        {
+          mediaExample: nextMedia?.example,
+          mediaExamples: nextMedia?.examples,
+          fallbackExample: operation.requestBody.example,
+        },
+      );
+      setSelectedSampleId(candidates[0]?.id ?? "");
+      setBodyText(candidates[0]?.jsonText ?? "");
+    } else {
+      setSelectedSampleId("");
+      setBodyText("");
+    }
     setResult(null);
     setProxyError(null);
     setSending(false);
-  }, [contract, operation, revision]);
+  }, [contract, operation, revision, reqMediaList]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  const handleSelectContentType = (nextCt: string) => {
+    setSelectedContentType(nextCt);
+    setCustomHeaders((prev) => {
+      const idx = prev.findIndex(
+        (h) => h.name.trim().toLowerCase() === "content-type",
+      );
+      if (idx === -1) {
+        return [{ name: "Content-Type", value: nextCt }, ...prev];
+      }
+      return prev.map((h, i) => (i === idx ? { ...h, value: nextCt } : h));
+    });
+    if (operation.requestBody) {
+      const nextMedia = reqMediaList.find((m) => m.contentType === nextCt);
+      const candidates = buildSampleCandidates(
+        contract,
+        nextMedia?.schema ?? operation.requestBody.schema,
+        {
+          mediaExample: nextMedia?.example,
+          mediaExamples: nextMedia?.examples,
+          fallbackExample: operation.requestBody.example,
+        },
+      );
+      setSelectedSampleId(candidates[0]?.id ?? "");
+      setBodyText(candidates[0]?.jsonText ?? "");
+    }
+  };
+
+  const handleSelectSampleCandidate = (candidateId: string) => {
+    setSelectedSampleId(candidateId);
+    const chosen = bodyCandidates.find((c) => c.id === candidateId);
+    if (chosen) {
+      setBodyText(chosen.jsonText);
+    }
+  };
 
   const method = normalizeTryItMethod(operation.method);
   const supportsBody = method !== "GET" && method !== "HEAD";
@@ -469,88 +561,40 @@ export function ApiTryItPanel({
         headerDefs.length > 0) && (
         <div className="grid gap-3 md:grid-cols-2">
           {pathDefs.map((p) => (
-            <div key={`path-${p.name}`} className="space-y-1">
-              <label
-                htmlFor={`try-it-path-${p.name}`}
-                className="block text-[11px] font-medium text-secondary-foreground"
-              >
-                {p.name}{" "}
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  (path)
-                </span>
-                {p.required && (
-                  <span className="ml-0.5 text-destructive">*</span>
-                )}
-              </label>
-              <Input
-                id={`try-it-path-${p.name}`}
-                size="sm"
-                value={pathParams[p.name] ?? ""}
-                onChange={(e) =>
-                  setPathParams((prev) => ({
-                    ...prev,
-                    [p.name]: e.target.value,
-                  }))
-                }
-                placeholder={p.description ?? `输入 ${p.name}`}
-              />
-            </div>
+            <TryItParamInput
+              key={`path-${p.name}`}
+              contract={contract}
+              param={p}
+              inputId={`try-it-path-${p.name}`}
+              value={pathParams[p.name] ?? ""}
+              onChange={(val) =>
+                setPathParams((prev) => ({ ...prev, [p.name]: val }))
+              }
+            />
           ))}
           {queryDefs.map((p) => (
-            <div key={`query-${p.name}`} className="space-y-1">
-              <label
-                htmlFor={`try-it-query-${p.name}`}
-                className="block text-[11px] font-medium text-secondary-foreground"
-              >
-                {p.name}{" "}
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  (query)
-                </span>
-                {p.required && (
-                  <span className="ml-0.5 text-destructive">*</span>
-                )}
-              </label>
-              <Input
-                id={`try-it-query-${p.name}`}
-                size="sm"
-                value={queryParams[p.name] ?? ""}
-                onChange={(e) =>
-                  setQueryParams((prev) => ({
-                    ...prev,
-                    [p.name]: e.target.value,
-                  }))
-                }
-                placeholder={p.description ?? `输入 ${p.name}`}
-              />
-            </div>
+            <TryItParamInput
+              key={`query-${p.name}`}
+              contract={contract}
+              param={p}
+              inputId={`try-it-query-${p.name}`}
+              value={queryParams[p.name] ?? ""}
+              onChange={(val) =>
+                setQueryParams((prev) => ({ ...prev, [p.name]: val }))
+              }
+            />
           ))}
           {headerDefs.map((p) => (
-            <div key={`header-${p.name}`} className="space-y-1">
-              <label
-                htmlFor={`try-it-header-${p.name}`}
-                className="block text-[11px] font-medium text-secondary-foreground"
-              >
-                {p.name}{" "}
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  (header)
-                </span>
-                {p.required && (
-                  <span className="ml-0.5 text-destructive">*</span>
-                )}
-              </label>
-              <Input
-                id={`try-it-header-${p.name}`}
-                size="sm"
-                value={headerParams[p.name] ?? ""}
-                onChange={(e) =>
-                  setHeaderParams((prev) => ({
-                    ...prev,
-                    [p.name]: e.target.value,
-                  }))
-                }
-                placeholder={p.description ?? `输入 ${p.name}`}
-              />
-            </div>
+            <TryItParamInput
+              key={`header-${p.name}`}
+              contract={contract}
+              param={p}
+              inputId={`try-it-header-${p.name}`}
+              value={headerParams[p.name] ?? ""}
+              onChange={(val) =>
+                setHeaderParams((prev) => ({ ...prev, [p.name]: val }))
+              }
+            />
           ))}
         </div>
       )}
@@ -627,24 +671,56 @@ export function ApiTryItPanel({
       {/* Request Body */}
       {supportsBody && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="try-it-body"
               className="text-[11px] font-medium text-muted-foreground"
             >
               请求体（Body）
             </label>
-            {initialSampleBody && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => setBodyText(initialSampleBody)}
-                className="h-6 px-2 text-[11px]"
-              >
-                重置为 Schema 示例
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {reqMediaList.length > 1 && (
+                <div className="w-44">
+                  <SelectControl
+                    aria-label="请求体 Content-Type"
+                    size="sm"
+                    value={activeMedia?.contentType ?? selectedContentType}
+                    onChange={handleSelectContentType}
+                    options={reqMediaList.map((m) => ({
+                      value: m.contentType,
+                      label: m.contentType,
+                    }))}
+                  />
+                </div>
+              )}
+              {bodyCandidates.length > 1 && (
+                <div className="w-44">
+                  <SelectControl
+                    aria-label="选择请求体示例"
+                    size="sm"
+                    value={activeSampleCandidate?.id ?? ""}
+                    onChange={handleSelectSampleCandidate}
+                    options={bodyCandidates.map((c) => ({
+                      value: c.id,
+                      label: c.label,
+                    }))}
+                  />
+                </div>
+              )}
+              {initialSampleBody && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setBodyText(initialSampleBody)}
+                  className="h-6 px-2 text-[11px]"
+                >
+                  {activeSampleCandidate?.isNative
+                    ? "重置为原生示例"
+                    : "重置为 Schema 示例"}
+                </Button>
+              )}
+            </div>
           </div>
           <Textarea
             id="try-it-body"
@@ -760,5 +836,91 @@ export function ApiTryItPanel({
         </div>
       )}
     </section>
+  );
+}
+
+function TryItParamInput({
+  contract,
+  param,
+  inputId,
+  value,
+  onChange,
+}: {
+  contract: ApiDefinitionContract;
+  param: ApiContractParameter;
+  inputId: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const enumValues = useMemo(
+    () => parameterEnumValues(contract, param),
+    [contract, param],
+  );
+  const constraints = useMemo(
+    () => constraintLabels(param.schema.constraints),
+    [param.schema.constraints],
+  );
+  const exampleTxt = useMemo(() => parameterExampleText(param), [param]);
+  const plainDesc = param.description
+    ? markdownPlainText(param.description)
+    : "";
+
+  const placeholder = exampleTxt
+    ? `示例: ${exampleTxt}`
+    : plainDesc || `输入 ${param.name}`;
+
+  const hintParts: string[] = [];
+  const sig = formatTypeSignature(param.schema);
+  if (sig && sig !== "unknown") hintParts.push(sig);
+  if (constraints.length > 0)
+    hintParts.push(constraints.slice(0, 3).join(" · "));
+  if (exampleTxt && enumValues.length > 0)
+    hintParts.push(`示例: ${exampleTxt}`);
+
+  return (
+    <div className="space-y-1">
+      <label
+        htmlFor={inputId}
+        className="block text-[11px] font-medium text-secondary-foreground"
+      >
+        {param.name}{" "}
+        <span className="font-mono text-[10px] text-muted-foreground">
+          ({param.in})
+        </span>
+        {param.required && <span className="ml-0.5 text-destructive">*</span>}
+      </label>
+      {enumValues.length > 0 ? (
+        <SelectControl
+          id={inputId}
+          aria-label={`${param.name} (${param.in})`}
+          size="sm"
+          value={value}
+          onChange={onChange}
+          options={[
+            {
+              value: "",
+              label: param.required ? "请选择枚举值" : "（不传 / 留空）",
+            },
+            ...enumValues.map((val) => ({
+              value: val,
+              label: val,
+            })),
+          ]}
+        />
+      ) : (
+        <Input
+          id={inputId}
+          size="sm"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+        />
+      )}
+      {hintParts.length > 0 && (
+        <p className="truncate font-mono text-[10px] text-muted-foreground">
+          {hintParts.join(" · ")}
+        </p>
+      )}
+    </div>
   );
 }

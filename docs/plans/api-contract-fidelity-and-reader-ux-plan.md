@@ -3,7 +3,7 @@
 - Date: 2026-12-14
 - Branch: `codex/api-ux-try-it`
 - Related: [ADR-037](../adr/ADR-037-read-only-derived-contract.md) · [ADR-075](../adr/ADR-075-admin-api-try-it-proxy.md)
-- Status: **In Progress（Step 1 已完成并提交；下一步：Step 2）**
+- Status: **In Progress（Step 1、Step 2 已完成并提交；下一步：Step 3）**
 
 ---
 
@@ -62,15 +62,18 @@ flowchart LR
   5. 执行 `pnpm codegen` 与 `pnpm validate-contracts`，补齐 `normalized_test.go` 单测（含对 `AiJobStatus`、`AiJobList`、`anyOf` nullability、响应头、原生 `example` 的真实解析测试）。
 - **向后兼容约束**：新增字段在 `site-renderer` 读取侧与 `Publication` 反序列化侧均做缺省兼容（历史已发布快照不含新字段时可零报错降级展示）。
 
-### Step 2：管理端 API 查看器可读性升级（Admin Web）
+### Step 2：管理端 API 查看器可读性升级（Admin Web） — **Done**
+
+- **完成摘要**：已完成管理端 API 查看器升级：新增纯 AST 安全 Markdown 解析器 `apps/admin-web/src/components/api/safeMarkdown.ts` 与 `<MarkdownText />`（白名单语法渲染、URL 协议校验与 XSS 中和，保留 `snake_case` 标识符）；升级 `apiContract.ts` 补全 13 项校验约束、数组 `items`/字典 `additionalProperties`/内联对象/联合 `variants` 递归树构建、全量引用追踪、非对象摘要元信息、原生 `example`/`examples` 优先级与多 `Content-Type` 工具；升级 `SchemaStructureView.tsx`、`ApiContractSchemasTab.tsx`、`ApiContractOperationsTab.tsx` 与 `ApiTryItPanel.tsx`，实现非对象模型（枚举/别名/数组/字典/联合）完整呈现并移除“未声明属性”误导提示、支持 `@container` 宽屏结构/示例并排对照、左侧 Summary 优先 + Tag 分组折叠、多 `Content-Type` 与响应 `Headers` 展示及 `Try It` 枚举下拉提示；在 `apiContractFixture.ts` 与 `api-contract.test.ts` 补齐单测并跑通 `@docfabric/admin-web` `lint`、`test` 与 `build`。
 
 - **核心文件**：
+  - `apps/admin-web/src/components/api/safeMarkdown.ts`
   - `apps/admin-web/src/components/api/apiContract.ts`
   - `apps/admin-web/src/components/api/SchemaStructureView.tsx`
   - `apps/admin-web/src/components/api/ApiContractOperationsTab.tsx`
   - `apps/admin-web/src/components/api/ApiContractSchemasTab.tsx`
   - `apps/admin-web/src/components/api/ApiTryItPanel.tsx`
-  - `apps/admin-web/src/fixtures/services/apiDefinitionServiceFixture.ts`、`apps/admin-web/src/tests/api-contract.test.ts`
+  - `apps/admin-web/src/services/apiContractFixture.ts`、`apps/admin-web/src/tests/api-contract.test.ts`
 - **关键改造**：
   1. **非对象模型与枚举完整呈现**：对 `enum`、基础类型别名、顶层数组、字典 Schema 展示完整类型签名、枚举值徽章列表、校验约束与示例，移除误导性的“未声明属性”空白提示；
   2. **参数表与属性树补全**：原地显示枚举值、`format`、长度/数值/正则/默认值约束、数组元素类型（`array<AiJob>` 可原地展开与跳转）与 `oneOf`/`anyOf` 分支；
