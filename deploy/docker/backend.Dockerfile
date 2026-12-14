@@ -66,11 +66,22 @@ RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharin
 # the repository is private, so the GitHub Release assets are not reachable
 # from a customer network or an intranet. The Release workflow passes the tag
 # as CLI_VERSION; any other build reports "dev". One script defines the
-# platform matrix for the workflows and this image. This is a separate stage so
-# the worker target never pays for the cross-compile (stages are built only
-# when the target depends on them).
-FROM build AS cli-dist
+# platform matrix for the workflows and this image.
+#
+# The stage runs on the build platform on purpose: building under TARGETPLATFORM
+# would compile the CLI under QEMU for the arm64 image variant, producing bytes
+# that differ from the (natively built) GitHub Release assets. The CLI is data
+# copied into both variants, so one native build serves both.
+FROM --platform=$BUILDPLATFORM golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d AS cli-dist
 
+ENV GOTOOLCHAIN=local \
+    CGO_ENABLED=0
+
+WORKDIR /src
+COPY backend/go.mod backend/go.sum ./
+RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod \
+    go mod download
+COPY backend/ ./
 ARG CLI_VERSION=dev
 COPY scripts/cli-dist.sh /src/scripts/cli-dist.sh
 RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked \
