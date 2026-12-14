@@ -61,11 +61,29 @@ RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharin
     go build -trimpath -ldflags="-s -w" -o /out/docfabric-server ./cmd/server \
  && go build -trimpath -ldflags="-s -w" -o /out/docfabric-worker ./cmd/worker
 
+# docfabric CLI for every supported platform (P3-T076 / ADR-076). The server
+# image ships this directory so the deployment itself can offer the downloads:
+# the repository is private, so the GitHub Release assets are not reachable
+# from a customer network or an intranet. The Release workflow passes the tag
+# as CLI_VERSION; any other build reports "dev". One script defines the
+# platform matrix for the workflows and this image. This is a separate stage so
+# the worker target never pays for the cross-compile (stages are built only
+# when the target depends on them).
+FROM build AS cli-dist
+
+ARG CLI_VERSION=dev
+COPY scripts/cli-dist.sh /src/scripts/cli-dist.sh
+RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked \
+    DOCFABRIC_BACKEND_DIR=/src bash /src/scripts/cli-dist.sh /out/cli "${CLI_VERSION}"
+
 # ------------------------------------------------------------------- server
 # Digest of the `:nonroot` variant: uid 65532, no shell.
 FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS server
 
 COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server
+# Served by the server at GET /api/v1/cli/downloads/{fileName}; the directory
+# is read at request time, so mounting a different one over it works too.
+COPY --from=cli-dist /out/cli /opt/docfabric/cli
 EXPOSE 8080
 # The compose healthcheck execs `docfabric-server healthcheck <url>` because a
 # distroless image has no shell, curl or wget.

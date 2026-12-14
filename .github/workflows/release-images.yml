@@ -15,8 +15,32 @@ permissions:
   contents: read
 
 jobs:
+  # P3-T076: one place resolves the version stamped into the docfabric CLI
+  # builds. The tag loses its leading "v" (`v1.0.8` -> `1.0.8`); a manual
+  # dispatch uses the requested image tag as is (`edge`).
+  version:
+    name: Resolve CLI version
+    runs-on: ubuntu-latest
+    outputs:
+      cli: ${{ steps.resolve.outputs.version }}
+    steps:
+      - name: Resolve version
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          DISPATCH_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            echo "version=${REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${DISPATCH_TAG#v}" >> "$GITHUB_OUTPUT"
+          fi
+
   images:
     name: Build and push multi-arch images (${{ matrix.name }})
+    needs: version
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,12 +52,16 @@ jobs:
           - name: docfabric-server
             dockerfile: deploy/docker/backend.Dockerfile
             target: server
+            # Backend images bundle the CLI builds; the renderer does not.
+            cli_build_arg: CLI_VERSION=${{ needs.version.outputs.cli }}
           - name: docfabric-worker
             dockerfile: deploy/docker/backend.Dockerfile
             target: worker
+            cli_build_arg: CLI_VERSION=${{ needs.version.outputs.cli }}
           - name: docfabric-site-renderer
             dockerfile: deploy/docker/site-renderer.Dockerfile
             target: ""
+            cli_build_arg: ""
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -83,6 +111,47 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          build-args: ${{ matrix.cli_build_arg }}
+
+  # P3-T076: the same docfabric CLI builds that the server image bundles are
+  # attached to the GitHub Release, so both stay on one platform matrix
+  # (scripts/cli-dist.sh). Runs in parallel with the image builds.
+  cli:
+    name: Build docfabric CLI (all platforms)
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+          cache: false
+
+      - name: Build every supported platform
+        run: scripts/cli-dist.sh "${RUNNER_TEMP}/cli-dist" "${{ needs.version.outputs.cli }}"
+
+      - name: Verify checksums and stamp
+        env:
+          EXPECTED_VERSION: ${{ needs.version.outputs.cli }}
+        run: |
+          set -euo pipefail
+          (cd "${RUNNER_TEMP}/cli-dist" && sha256sum -c SHA256SUMS)
+          ACTUAL_VERSION="$("${RUNNER_TEMP}/cli-dist/docfabric-linux-amd64" --version)"
+          echo "${ACTUAL_VERSION}"
+          test "${ACTUAL_VERSION}" = "docfabric ${EXPECTED_VERSION}"
+
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docfabric-cli
+          path: "${{ runner.temp }}/cli-dist"
+          retention-days: 14
+          if-no-files-found: error
 
   # Mirror the published GHCR images to Aliyun ACR. Required, not optional:
   # deploy/install.sh and compose.prod.yaml pull from ACR by default, so a
@@ -166,7 +235,7 @@ jobs:
   release:
     name: Create GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: images
+    needs: [images, cli]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -176,6 +245,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Download CLI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: docfabric-cli
+          path: cli-dist
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -184,6 +259,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
           ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
+          CLI_DIR: ${{ github.workspace }}/cli-dist
         run: |
           set -euo pipefail
           VERSION="${TAG_NAME#v}"
@@ -207,6 +283,16 @@ jobs:
           - \`ghcr.io/${OWNER_LOWER}/docfabric-worker:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
           - \`ghcr.io/${OWNER_LOWER}/docfabric-site-renderer:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
 
+          ## docfabric CLI
+
+          Static \`docfabric ${VERSION}\` binaries built from this tag (stdlib only, no runtime dependencies). The \`docfabric-server\` image bundles the same files, so a deployment also offers them from the admin console (API tokens page) and from \`GET /api/v1/cli/downloads\`:
+
+          - Linux: \`docfabric-linux-amd64\`, \`docfabric-linux-arm64\`
+          - macOS: \`docfabric-darwin-amd64\` (Intel), \`docfabric-darwin-arm64\` (Apple Silicon)
+          - Windows: \`docfabric-windows-amd64.exe\`, \`docfabric-windows-arm64.exe\`
+
+          Verify a download with \`sha256sum -c SHA256SUMS --ignore-missing\` (only the files you downloaded are checked), then rename it to \`docfabric\` (\`docfabric.exe\` on Windows).
+
           ## Quick Start (Sourceless Deployment)
 
           \`\`\`sh
@@ -215,14 +301,21 @@ jobs:
           EOF
           )"
           if gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
-            echo "Release $TAG_NAME already exists, skipping creation."
+            echo "Release $TAG_NAME already exists; refreshing its assets."
           else
             gh release create "$TAG_NAME" \
               --repo "$REPO" \
               --verify-tag \
               --title "$TAG_NAME" \
               --notes "$NOTES" \
-              --generate-notes \
-              "deploy/compose.prod.yaml#compose.prod.yaml" \
-              "deploy/install.sh#install.sh"
+              --generate-notes
           fi
+          # Assets are always (re)uploaded so a re-run that only rebuilt the
+          # CLI job still replaces the binaries on an existing release.
+          gh release upload "$TAG_NAME" \
+            --repo "$REPO" \
+            --clobber \
+            "deploy/compose.prod.yaml#compose.prod.yaml" \
+            "deploy/install.sh#install.sh" \
+            "${CLI_DIR}"/docfabric-* \
+            "${CLI_DIR}/SHA256SUMS"

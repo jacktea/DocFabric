@@ -44,3 +44,18 @@ jobs:
           GITEA_SHA: ${{ gitea.sha }}
       - name: Smoke version
         run: "${RUNNER_TEMP}/docfabric --version"
+      # P3-T076: same platform matrix as the GitHub workflow and the server
+      # image (scripts/cli-dist.sh). v3 of upload-artifact is used because not
+      # every act_runner version speaks the v4 artifact protocol; adjust it the
+      # same way as the action versions below if your runner requires it.
+      - name: Build every supported platform
+        run: scripts/cli-dist.sh "${RUNNER_TEMP}/cli-dist" "${GITEA_SHA::12}"
+        env:
+          GITEA_SHA: ${{ gitea.sha }}
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: docfabric-cli
+          path: ${{ runner.temp }}/cli-dist
+          retention-days: 14
+          if-no-files-found: error

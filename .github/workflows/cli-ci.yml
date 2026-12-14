@@ -1,4 +1,6 @@
 # P3-E13 CLI CI — build, vet and unit-test the stdlib-only docfabric binary.
+# P3-T076: also builds every supported platform with scripts/cli-dist.sh and
+# keeps the result as a workflow artifact (14 days) for download from the run.
 name: CLI CI
 
 on:
@@ -7,12 +9,14 @@ on:
       - "backend/cmd/docfabric/**"
       - "backend/go.mod"
       - "backend/go.sum"
+      - "scripts/cli-dist.sh"
       - ".github/workflows/cli-ci.yml"
   pull_request:
     paths:
       - "backend/cmd/docfabric/**"
       - "backend/go.mod"
       - "backend/go.sum"
+      - "scripts/cli-dist.sh"
       - ".github/workflows/cli-ci.yml"
 
 permissions:
@@ -56,3 +60,17 @@ jobs:
             -o "${RUNNER_TEMP}/docfabric" ./cmd/docfabric
       - name: Smoke version
         run: "${RUNNER_TEMP}/docfabric --version"
+      - name: Build every supported platform
+        run: scripts/cli-dist.sh "${RUNNER_TEMP}/cli-dist" "${GITHUB_SHA::12}"
+      - name: Smoke the multi-platform build
+        run: |
+          set -euo pipefail
+          "${RUNNER_TEMP}/cli-dist/docfabric-linux-amd64" --version
+          (cd "${RUNNER_TEMP}/cli-dist" && sha256sum -c SHA256SUMS)
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docfabric-cli-${{ github.sha }}
+          path: "${{ runner.temp }}/cli-dist"
+          retention-days: 14
+          if-no-files-found: error
