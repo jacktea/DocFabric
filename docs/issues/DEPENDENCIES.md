@@ -481,13 +481,13 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 
 ## 2026-12-14 P3-E17 Agent Skill 随 docfabric CLI 分发与一条命令安装
 
-`P3-T078`～`P3-T081` 于 2026-12-14 完成立项登记（[ADR-077](../adr/ADR-077-agent-skill-bundled-with-cli-and-one-command-install.md) · [功能规格](../design/agent-skill-install-spec.md) · [实施计划](../plans/agent-skill-install-plan.md)）。用户同日拍板开工；`P3-T078` 已完成，现 **`P3-T079`** 为 **`In Progress`**。
+`P3-T078`～`P3-T081` 于 2026-12-14 完成立项登记（[ADR-077](../adr/ADR-077-agent-skill-bundled-with-cli-and-one-command-install.md) · [功能规格](../design/agent-skill-install-spec.md) · [实施计划](../plans/agent-skill-install-plan.md)）。用户同日拍板开工；`P3-T078` 与 `P3-T079` 已完成，现 **`P3-T080`** 为 **`In Progress`**。
 
 | Issue | Depends on |
 | --- | --- |
 | [P3-T078](phase-3/P3-T078.md) | [P3-T077](phase-3/P3-T077.md)（Done）, [P3-T073](phase-3/P3-T073.md)（Done）→ **Done / `self_review_passed`**（[证据](evidence/P3-T078.md)） |
-| [P3-T079](phase-3/P3-T079.md) | [P3-T078](phase-3/P3-T078.md)（Done）→ **In Progress**（[交接](handoffs/P3-T079-next-session.md)） |
-| [P3-T080](phase-3/P3-T080.md) | [P3-T078](phase-3/P3-T078.md), [P3-T079](phase-3/P3-T079.md) |
+| [P3-T079](phase-3/P3-T079.md) | [P3-T078](phase-3/P3-T078.md)（Done）→ **Done / `self_review_passed`**（[证据](evidence/P3-T079.md)） |
+| [P3-T080](phase-3/P3-T080.md) | [P3-T078](phase-3/P3-T078.md)（Done）, [P3-T079](phase-3/P3-T079.md)（Done）→ **In Progress**（[交接](handoffs/P3-T080-next-session.md)） |
 | [P3-T081](phase-3/P3-T081.md) | [P3-T079](phase-3/P3-T079.md), [P3-T080](phase-3/P3-T080.md) |
 
 ## 2026-12-12 P8-E04～P8-E09 全系统性能、实现偏差与架构缺陷专项整改

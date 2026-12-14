@@ -66,6 +66,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return app.runAsset(commandArgs)
 	case "mcp":
 		return app.runMCP(commandArgs)
+	case "agent":
+		return app.runAgent(commandArgs, defaultAgentRunner())
 	default:
 		return app.reportError(usageErrorf("unknown command %q; run 'docfabric help'", command))
 	}
@@ -169,6 +171,8 @@ Commands:
   site build   create a candidate Publication build and wait for it
   asset upload upload one local image or PDF into a Project Asset library
   mcp          bridge a remote MCP HTTP endpoint to local stdio
+  agent        install the DocFabric Agent Skill and register the MCP bridge
+               (agent install | doctor | uninstall)
   version      print the CLI version
   help         print this help
 

@@ -6821,7 +6821,7 @@
       "phase": 3,
       "epic": "P3-E17",
       "title": "docfabric agent install / doctor / uninstall 一条命令安装",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T078"
@@ -6830,20 +6830,29 @@
       "owner": "ZCode (GLM-5.4)",
       "baseline": "codex/agent-skill-install@d9a1c3e5",
       "started_at": "2026-12-14",
-      "handoff": "handoffs/P3-T079-next-session.md"
+      "handoff": "handoffs/P3-T080-next-session.md",
+      "review": "self_review_passed",
+      "completed_at": "2026-12-14",
+      "evidence": [
+        "evidence/P3-T079.md"
+      ]
     },
     {
       "id": "P3-T080",
       "phase": 3,
       "epic": "P3-E17",
       "title": "管理端一条命令安装指引、未签名首次运行指引与文档同步",
-      "status": "Planned",
+      "status": "In Progress",
       "specification": "execution",
       "depends_on": [
         "P3-T078",
         "P3-T079"
       ],
-      "path": "phase-3/P3-T080.md"
+      "path": "phase-3/P3-T080.md",
+      "owner": "ZCode (GLM-5.4)",
+      "baseline": "codex/agent-skill-install@fa9355ff",
+      "started_at": "2026-12-14",
+      "handoff": "handoffs/P3-T080-next-session.md"
     },
     {
       "id": "P3-T081",

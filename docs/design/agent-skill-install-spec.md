@@ -57,20 +57,23 @@ usage: docfabric agent install [flags]
 
 flags:
   --base-url <url>          DocFabric 部署地址（或 config baseUrl / DOCFABRIC_BASE_URL）
-  --token-stdin             从标准输入读取一行令牌（不给则沿用既有 env / tokenFile 凭证）
-  --token-file <path>       使用已有令牌文件（不复制，config.tokenFile 指向该文件）
+  --token-stdin             从标准输入读取一行令牌（不给则沿用既有凭证）
   --client <a,b,...>        只处理列出的客户端（skill 链接与 MCP 注册）
   --no-register             只安装 skill 与配置，不注册 MCP
   --skills-dir <path>       覆盖 skill 真身目录（默认 ~/.agents/skills）
   --no-verify               安装后跳过连通性自检
   --json / --quiet / --help
+  （令牌文件沿用全局 flag --token-file <path>）
 ```
 
 执行顺序与语义：
 
 1. **解析部署地址**：flag → `DOCFABRIC_BASE_URL` → 配置文件；归一化为 `<origin>/api/v1`。缺失则退出码 `2`。
-2. **解析令牌**：`--token-stdin`（读一行，去首尾空白）→ `--token-file` → `DOCFABRIC_TOKEN` → 配置文件 `tokenFile`。四者皆无则提示后退出码 `2`。令牌不得经其他 flag 传入。
-3. **写配置**：读取 `~/.config/docfabric/config.json`（不存在则视为空对象），仅设置 `baseUrl` 与 `tokenFile`，其余字段原样保留，写回时保留 2 空格缩进。提供了新令牌且未用 `--token-file` 时，令牌写入配置目录下的 `token`（`0600`，已存在则覆盖）并把 `tokenFile` 设为相对路径 `token`。已设置 `DOCFABRIC_TOKEN` 且未显式提供令牌时不写令牌文件。
+2. **解析令牌**：`--token-stdin`（读一行，去首尾空白）→ 全局 flag `--token-file` → `DOCFABRIC_TOKEN` → 配置文件 `tokenFile`。四者皆无则提示后退出码 `2`。令牌不得经其他 flag 传入。
+3. **写配置**：读取 `~/.config/docfabric/config.json`（不存在则视为空对象），仅设置 `baseUrl` 与 `tokenFile`，其余字段原样保留，写回时保留 2 空格缩进。
+   - 令牌来自 `--token-stdin` 或 `DOCFABRIC_TOKEN` 时，写入配置目录下的 `token`（`0600`，已存在则覆盖）并把 `tokenFile` 设为相对路径 `token`。环境变量里的令牌也必须落盘：桥接进程由 Agent 客户端启动，**不继承用户 shell 的环境变量**，只留在环境里会让注册好的 MCP 服务器读不到令牌。
+   - 令牌来自 `--token-file` 时，`tokenFile` 设为该文件的绝对路径，不复制内容。
+   - 令牌来自配置文件已有的 `tokenFile` 时，`tokenFile` 改记为该文件的绝对路径，不新建、不改写令牌文件。
 4. **落 skill**：写入 `<skills-dir>/docfabric/`。目标已存在且其 `SKILL.md` 不含 `metadata.author: docfabric` 时拒绝（退出码 `5`），不覆盖客户自建的同名目录。
 5. **建链接**：对映射表内「客户端根目录已存在」的每个客户端，在 `<全局 skills 目录>/docfabric` 建指向真身目录的相对符号链接；已存在的同名链接或自家副本先移除再重建；该位置存在非自家内容时跳过并告警。符号链接创建失败时回退为复制目录。
 6. **注册 MCP**：未指定 `--no-register` 时，对「已安装且提供官方命令」的客户端执行注册（见 3.2）；其余已安装客户端输出粘贴片段。`--client` 同时限定第 5、6 步的客户端集合。
@@ -104,8 +107,9 @@ MCP 自动注册（仅当命令在 `PATH` 中可用时；服务器名固定 `doc
 | pi | `pi mcp remove docfabric` | `pi mcp add docfabric -- <exe> mcp --endpoint <url>` |
 
 - `<exe>` 为 `docfabric` 可执行文件的绝对路径；`<url>` 为 `<部署地址>/mcp/v1`。
-- 命令以参数数组直接执行，不经 shell；单条命令超时 30 秒；非零退出码记录为该客户端注册失败并继续处理其余客户端，整体退出码为 `1`。
-- 其余已安装客户端与 `--client` 中不支持的名称，输出通用 `mcpServers` 片段：
+- 命令以参数数组直接执行，不经 shell；移除与注册各自有 30 秒超时；`mcp add` 非零退出码记录为该客户端注册失败并继续处理其余客户端，整体退出码为 `1`，`mcp remove` 的失败忽略（重装幂等用）。
+- 自动发现的客户端以命令在 `PATH` 中可用为准，不可用则跳过。经 `--client` 显式点名但命令不可用时记为注册失败（退出码 `1`），不静默忽略。
+- 其余已安装客户端，以及 `--client` 中没有注册命令的客户端，输出通用 `mcpServers` 片段：
 
 ```json
 {
@@ -122,14 +126,14 @@ MCP 自动注册（仅当命令在 `PATH` 中可用时；服务器名固定 `doc
 
 1. 向 `<部署地址>/mcp/v1` 依次 `POST` `initialize` 与 `tools/list`（协议版本 `2025-06-18`，Bearer 令牌）。
 2. 报告：服务端名称与版本、可见工具数、令牌范围（只含只读工具 → `read_only`；含写工具 → `read_write`）。
-3. 对照预期集合：缺失任一注册表工具 → 告警「CLI 版本与服务端不一致，请升级 `docfabric`」；出现未知工具 → 提示「服务端较新，请升级 CLI 以更新 skill」。
-4. `doctor` 另核对：真身目录内容与嵌入内容一致；安装清单中每条链接或副本存在且指向正确；清单缺失时报告「未安装」并退出码 `1`。
-5. 失败映射：`401/403` → 退出码 `4`；连接失败或非 JSON-RPC 响应 → `1`；地址或令牌缺失 → `2`。
+3. 按令牌范围对应的集合比对（`read_only` 比对 14 个只读工具，`read_write` 比对全部 25 个；桥接注入的 `upload_local_asset` 不作要求）：缺失 → 告警「部署缺少 skill 记载的工具，可能低于本 CLI 版本」；出现未知工具 → 提示「服务端较新，请升级 CLI 以更新 skill」。两者都不改变退出码。
+4. `doctor` 另核对：真身目录内容与嵌入内容一致；安装清单中每条链接或副本存在且指向正确（路径比较先解析符号链接，兼容 `/var` → `/private/var` 一类系统链接）；清单缺失时报告「未安装」并退出码 `1`。
+5. 失败映射：`401/403` → 退出码 `4`；连接失败、端点不存在或非 JSON-RPC 响应 → `1`；地址或令牌缺失 → `2`。
 
 ### 3.4 `docfabric agent uninstall`
 
 - 按安装清单移除：MCP 注册（对支持的客户端执行其 `mcp remove`，忽略失败）、各客户端链接或副本、真身目录、清单文件。清单缺失时按默认路径尽力清理。
-- `--purge`：同时删除配置目录下的 `token` 文件并从 `config.json` 移除 `tokenFile` 与 `baseUrl`。
+- `--purge`：同时从 `config.json` 移除 `tokenFile` 与 `baseUrl`，并删除配置目录下由本命令写入的 `token` 文件。经 `--token-file` 或既有 `tokenFile` 指向的其他令牌文件可能是客户与其他工具共用的，一律保留并报告。
 - 不触碰 `config.json` 的其他字段，不删除客户自建内容（目标 `SKILL.md` 非自家时跳过并告警）。
 
 ## 4. 管理端
