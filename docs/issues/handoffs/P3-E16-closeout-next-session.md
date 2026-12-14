@@ -39,10 +39,11 @@ Owner / Review: ZCode (DeepSeek V4.1 Flash) · `self_review_passed`（自审，�
 
 ## 4. 后续候选方向（均需用户明确授权）
 
-1. **发布收口（下一优先）**：push `codex/mcp-stdio-cli-distribution` → 合并本地 `main`（可快进）→ 推 `origin/main` → 打 `v1.0.8` → 观察 Release 工作流（镜像 3/3、CLI 附件 7 个：6 二进制 + `SHA256SUMS`）→ 部署验证管理端下载区块与 `GET /api/v1/cli/downloads`。
-2. 审查项：镜像内 CLI 与 Release 附件的一致性（已固定 `--platform=$BUILDPLATFORM`，Re-run 时核对 sha256）。
+1. **发布收口（已完成 v1.0.8）**：`main@9fa6d296` 已推送，tag `v1.0.8` 已发布；Release 9 个附件齐全、3 镜像与 ACR 镜像全绿。发布后复核发现并修复的构建一致性问题：`scripts/cli-dist.sh` 已加 `-buildvcs=false`（v1.0.8 的镜像与附件仅相差 `vcs.revision` 元数据，功能一致；下一版本起部署内 SHA-256 可与 `SHA256SUMS` 互验）。
+2. 审查项：下一次打 tag 时复核镜像内 `/opt/docfabric/cli` 的 sha256 与 Release `SHA256SUMS` 完全一致。
 3. 可选后续：`docfabric-publish.yml` 增加「从目标部署下载 CLI」安装方式（ADR-076 Follow-ups）。
-4. `P9-E01`（Yjs 实时协同）维持 `Deferred`，不自动开始。
+4. 可选后续：把「docfabric CLI 下载」区块提供到所有成员可访问的页面（当前 UI 入口位于组织管理员可见的「API 令牌」页；接口本身对任意已认证主体开放）。
+5. `P9-E01`（Yjs 实时协同）维持 `Deferred`，不自动开始。
 
 ## 5. 可直接复制使用的下一会话启动提示词
 

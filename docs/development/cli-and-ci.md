@@ -29,7 +29,7 @@ docfabric --version
 
 - `docfabric-server` 镜像内置全部平台二进制（`/opt/docfabric/cli`）。任意已登录成员可在管理端「API 令牌 → docfabric CLI 下载」直接下载，或调用 `GET /api/v1/cli/downloads`（清单：平台、大小、SHA-256）与 `GET /api/v1/cli/downloads/{fileName}`（原始字节）。
 - GitHub Release（`v*` tag）附件提供同版本的同名二进制与 `SHA256SUMS`；镜像内文件与附件由同一脚本、同一版本构建。
-- 六个目标：`linux` / `darwin` / `windows` × `amd64` / `arm64`（`CGO_ENABLED=0` 静态链接）。平台矩阵唯一来源为 `scripts/cli-dist.sh <输出目录> [版本]`，CI、Release 与镜像构建共用。
+- 六个目标：`linux` / `darwin` / `windows` × `amd64` / `arm64`（`CGO_ENABLED=0` 静态链接）。平台矩阵唯一来源为 `scripts/cli-dist.sh <输出目录> [版本]`，CI、Release 与镜像构建共用；脚本固定 `-trimpath -buildvcs=false`，因此带 `.git` 的 CI checkout 与不含 `.git` 的 Docker 构建产出**相同字节**，部署内页面显示的 SHA-256 可直接与 Release 的 `SHA256SUMS` 互验。
 - 下载后先核对 SHA-256，再 `chmod +x` 安装为 `docfabric`（Windows 重命名为 `docfabric.exe`）并放入 PATH。
 
 ---

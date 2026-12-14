@@ -91,7 +91,11 @@ for target in "${targets[@]}"; do
   echo "building ${name} (${version})"
   (
     cd "$backend_dir"
-    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+    # -buildvcs=false: the GitHub checkout carries .git while the Docker build
+    # context does not. Without it the same source, tag and flags produce
+    # different bytes (one build embeds vcs.revision, the other cannot), so the
+    # in-app SHA-256 would never match the Release SHA256SUMS.
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -buildvcs=false \
       -ldflags "-s -w -X main.version=${version}" -o "${out}/${name}" ./cmd/docfabric
   )
   (cd "$out" && checksum "$name" >> SHA256SUMS)

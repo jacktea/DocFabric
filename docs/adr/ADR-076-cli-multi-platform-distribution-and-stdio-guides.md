@@ -31,6 +31,7 @@ Extends: [ADR-054](ADR-054-console-embedding-and-deployment-packaging.md)（镜�
 ## Consequences
 
 - server 镜像增加约 42 MB（6 × 6.6–7.3 MB，未压缩），Release 附件增加 7 个文件。
+- 同一脚本固定 `-trimpath -buildvcs=false`（并让 `cli-dist` stage 跑在 build platform），使带 `.git` 的 CI checkout 与不含 `.git` 的镜像构建产出相同字节；部署内显示的 SHA-256 可与 Release `SHA256SUMS` 互验（v1.0.8 是修复前发布的版本，仅相差 `vcs.revision` 元数据）。
 - 新增 2 个只读操作，须保持 `core:integration` 零豁免覆盖与 `pnpm validate-contracts` / `pnpm codegen:check` 全绿。
 - `cli-ci.yml` 每次路径命中时多约 3 分钟交叉编译；Release 的 `cli` job 与镜像构建并行，不延长关键路径。
 - ADR-070 的 CLI CI 模板（从源码构建）语义不变；模板是否改为优先下载部署内制品另立后续项。
