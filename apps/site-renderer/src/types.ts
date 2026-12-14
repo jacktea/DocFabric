@@ -167,6 +167,38 @@ export interface ApiContractConstraints {
   maximum: number | null;
   pattern: string | null;
   default: string | null;
+  minItems?: number | null;
+  maxItems?: number | null;
+  uniqueItems?: boolean | null;
+  exclusiveMinimum?: number | null;
+  exclusiveMaximum?: number | null;
+  multipleOf?: number | null;
+  const?: string | null;
+}
+
+export type ApiContractVariantKind = "oneOf" | "anyOf" | "allOf";
+
+export interface ApiContractNamedExample {
+  name: string;
+  summary?: string | null;
+  description?: string | null;
+  value: unknown;
+}
+
+export interface ApiContractMediaType {
+  contentType: string;
+  schema: ApiContractTypeRef;
+  example?: unknown;
+  examples?: ApiContractNamedExample[];
+}
+
+export interface ApiContractHeader {
+  name: string;
+  required: boolean;
+  deprecated: boolean;
+  description: string | null;
+  schema: ApiContractTypeRef;
+  example?: unknown;
 }
 
 export interface ApiContractTypeRef {
@@ -175,6 +207,15 @@ export interface ApiContractTypeRef {
   nullable: boolean;
   ref: string | null;
   items: ApiContractTypeRef | null;
+  description?: string | null;
+  enum?: string[];
+  constraints?: ApiContractConstraints;
+  additionalProperties?: ApiContractTypeRef | null;
+  required?: string[];
+  properties?: ApiContractSchemaProperty[];
+  variantKind?: ApiContractVariantKind | null;
+  variants?: ApiContractTypeRef[];
+  example?: unknown;
 }
 
 export interface ApiContractSchemaProperty {
@@ -185,11 +226,18 @@ export interface ApiContractSchemaProperty {
   ref: string | null;
   required: boolean;
   readOnly: boolean;
+  writeOnly?: boolean;
   deprecated: boolean;
   description: string | null;
   enum: string[];
   constraints: ApiContractConstraints;
   cycle: boolean;
+  items?: ApiContractTypeRef | null;
+  additionalProperties?: ApiContractTypeRef | null;
+  properties?: ApiContractSchemaProperty[];
+  variantKind?: ApiContractVariantKind | null;
+  variants?: ApiContractTypeRef[];
+  example?: unknown;
 }
 
 export interface ApiContractSchema {
@@ -205,6 +253,13 @@ export interface ApiContractSchema {
   oneOf: string[];
   anyOf: string[];
   cycle: boolean;
+  enum?: string[];
+  constraints?: ApiContractConstraints;
+  items?: ApiContractTypeRef | null;
+  additionalProperties?: ApiContractTypeRef | null;
+  variantKind?: ApiContractVariantKind | null;
+  variants?: ApiContractTypeRef[];
+  example?: unknown;
 }
 
 export interface ApiContractParameter {
@@ -214,6 +269,7 @@ export interface ApiContractParameter {
   deprecated: boolean;
   description: string | null;
   schema: ApiContractTypeRef;
+  example?: unknown;
 }
 
 export interface ApiContractRequestBody {
@@ -221,6 +277,8 @@ export interface ApiContractRequestBody {
   description: string | null;
   contentTypes: string[];
   schema: ApiContractTypeRef;
+  mediaTypes?: ApiContractMediaType[];
+  example?: unknown;
 }
 
 export interface ApiContractResponse {
@@ -228,6 +286,9 @@ export interface ApiContractResponse {
   description: string | null;
   contentTypes: string[];
   schema: ApiContractTypeRef;
+  mediaTypes?: ApiContractMediaType[];
+  headers?: ApiContractHeader[];
+  example?: unknown;
 }
 
 /** Schemes inside one requirement are ANDed; sibling requirements are ORed. */

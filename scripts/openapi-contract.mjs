@@ -1267,15 +1267,48 @@ export async function checkOpenAPI() {
     validator,
   );
   // Validate any examples embedded later in formal Schema Objects too.
-  walk(api.components.schemas, (schema) => {
+  /** @param {any} schema */
+  const walkSchema = (schema) => {
+    if (!schema || typeof schema !== "object") return;
+    const examplesList = Array.isArray(schema.examples) ? schema.examples : [];
     for (const example of [
-      ...(schema.examples ?? []),
+      ...examplesList,
       ...(Object.hasOwn(schema, "example") ? [schema.example] : []),
     ]) {
       const { valid, errors } = validator.validate(schema, example);
       assert(valid, `Invalid embedded example: ${errors.join("; ")}`);
     }
-  });
+    if (schema.properties && typeof schema.properties === "object") {
+      for (const propSchema of Object.values(schema.properties)) {
+        walkSchema(propSchema);
+      }
+    }
+    for (const mapKey of ["$defs", "definitions"]) {
+      if (schema[mapKey] && typeof schema[mapKey] === "object") {
+        for (const sub of Object.values(schema[mapKey])) walkSchema(sub);
+      }
+    }
+    for (const subKey of [
+      "items",
+      "additionalProperties",
+      "not",
+      "if",
+      "then",
+      "else",
+    ]) {
+      if (schema[subKey] && typeof schema[subKey] === "object") {
+        walkSchema(schema[subKey]);
+      }
+    }
+    for (const listKey of ["allOf", "oneOf", "anyOf", "prefixItems"]) {
+      if (Array.isArray(schema[listKey])) {
+        for (const sub of schema[listKey]) walkSchema(sub);
+      }
+    }
+  };
+  for (const schema of Object.values(api.components.schemas)) {
+    walkSchema(schema);
+  }
   return { ...report, protocol };
 }
 

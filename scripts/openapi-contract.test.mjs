@@ -1538,3 +1538,62 @@ test("0.103.0 additively defines executeApiDefinitionTryIt and ApiTryIt schemas"
     );
   }
 });
+
+test("0.103.0 additively extends ApiContract* read models for schema/media/header fidelity", async () => {
+  const api = await loadOpenAPI();
+  for (const name of [
+    "ApiContractExampleValue",
+    "ApiContractNamedExample",
+    "ApiContractVariantKind",
+    "ApiContractMediaType",
+    "ApiContractHeader",
+  ]) {
+    assert.ok(api.components.schemas[name], `${name} schema must exist`);
+  }
+  const constraintsProps =
+    api.components.schemas.ApiContractConstraints.properties;
+  for (const field of [
+    "minItems",
+    "maxItems",
+    "uniqueItems",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "multipleOf",
+    "const",
+  ]) {
+    assert.ok(
+      constraintsProps[field],
+      `ApiContractConstraints.${field} missing`,
+    );
+  }
+  const typeRefProps = api.components.schemas.ApiContractTypeRef.properties;
+  for (const field of [
+    "description",
+    "enum",
+    "constraints",
+    "additionalProperties",
+    "required",
+    "properties",
+    "variantKind",
+    "variants",
+    "example",
+  ]) {
+    assert.ok(typeRefProps[field], `ApiContractTypeRef.${field} missing`);
+  }
+  const schemaProps = api.components.schemas.ApiContractSchema.properties;
+  for (const field of [
+    "enum",
+    "constraints",
+    "items",
+    "additionalProperties",
+    "variantKind",
+    "variants",
+    "example",
+  ]) {
+    assert.ok(schemaProps[field], `ApiContractSchema.${field} missing`);
+  }
+  const respProps = api.components.schemas.ApiContractResponse.properties;
+  assert.ok(respProps.mediaTypes, "ApiContractResponse.mediaTypes missing");
+  assert.ok(respProps.headers, "ApiContractResponse.headers missing");
+  assert.ok(respProps.example, "ApiContractResponse.example missing");
+});

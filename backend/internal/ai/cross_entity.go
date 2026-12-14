@@ -1852,9 +1852,27 @@ func formatTypeRef(ref coreapi.ApiContractTypeRef) string {
 	}
 	if refName := nullableString(ref.Ref); refName != "" {
 		t = refName
+	} else if t == "union" && ref.Variants != nil && len(*ref.Variants) > 0 {
+		limit := min(4, len(*ref.Variants))
+		parts := make([]string, 0, limit)
+		for i := 0; i < limit; i++ {
+			parts = append(parts, formatTypeRef((*ref.Variants)[i]))
+		}
+		if len(*ref.Variants) > limit {
+			parts = append(parts, fmt.Sprintf("+%d", len(*ref.Variants)-limit))
+		}
+		t = strings.Join(parts, "|")
 	}
 	if itemRef, err := ref.Items.Get(); err == nil {
 		t = "array<" + formatTypeRef(itemRef) + ">"
+	}
+	if ref.Enum != nil && len(*ref.Enum) > 0 {
+		limit := min(5, len(*ref.Enum))
+		enumText := strings.Join((*ref.Enum)[:limit], "|")
+		if len(*ref.Enum) > limit {
+			enumText += "|..."
+		}
+		t += "[" + enumText + "]"
 	}
 	if ref.Nullable {
 		t += "|null"
@@ -1866,6 +1884,14 @@ func formatTypeRefWithSchemaHint(ref coreapi.ApiContractTypeRef, schemas map[str
 	base := formatTypeRef(ref)
 	refName := nullableString(ref.Ref)
 	if refName == "" {
+		if itemRef, err := ref.Items.Get(); err == nil {
+			if itemName := nullableString(itemRef.Ref); itemName != "" {
+				hint := formatTypeRefWithSchemaHint(itemRef, schemas)
+				if hint != formatTypeRef(itemRef) {
+					return strings.Replace(base, formatTypeRef(itemRef), hint, 1)
+				}
+			}
+		}
 		return base
 	}
 	schemaName := refName
@@ -1873,7 +1899,18 @@ func formatTypeRefWithSchemaHint(ref coreapi.ApiContractTypeRef, schemas map[str
 		schemaName = refName[idx+1:]
 	}
 	schema, ok := schemas[schemaName]
-	if !ok || len(schema.Properties) == 0 {
+	if !ok {
+		return base
+	}
+	if len(schema.Properties) == 0 {
+		if schema.Enum != nil && len(*schema.Enum) > 0 && !strings.Contains(base, "[") {
+			limit := min(5, len(*schema.Enum))
+			enumText := strings.Join((*schema.Enum)[:limit], "|")
+			if len(*schema.Enum) > limit {
+				enumText += "|..."
+			}
+			return fmt.Sprintf("%s enum[%s]", base, enumText)
+		}
 		return base
 	}
 	reqSet := make(map[string]bool, len(schema.Required))
@@ -1888,7 +1925,16 @@ func formatTypeRefWithSchemaHint(ref coreapi.ApiContractTypeRef, schemas map[str
 		if reqSet[prop.Name] {
 			mark = "*"
 		}
-		props = append(props, fmt.Sprintf("%s%s:%s", prop.Name, mark, prop.Type))
+		propType := prop.Type
+		if itemRef, err := prop.Items.Get(); err == nil {
+			propType = "array<" + formatTypeRef(itemRef) + ">"
+		} else if propRef := nullableString(prop.Ref); propRef != "" {
+			propType = propRef
+		}
+		if prop.Nullable {
+			propType += "|null"
+		}
+		props = append(props, fmt.Sprintf("%s%s:%s", prop.Name, mark, propType))
 	}
 	if len(schema.Properties) > maxProps {
 		props = append(props, fmt.Sprintf("+%d more", len(schema.Properties)-maxProps))

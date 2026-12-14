@@ -1224,6 +1224,27 @@ func (e ApiContractSecuritySchemeType) Valid() bool {
 	}
 }
 
+// Defines values for ApiContractVariantKind.
+const (
+	ApiContractVariantKindAllOf ApiContractVariantKind = "allOf"
+	ApiContractVariantKindAnyOf ApiContractVariantKind = "anyOf"
+	ApiContractVariantKindOneOf ApiContractVariantKind = "oneOf"
+)
+
+// Valid indicates whether the value is a known member of the ApiContractVariantKind enum.
+func (e ApiContractVariantKind) Valid() bool {
+	switch e {
+	case ApiContractVariantKindAllOf:
+		return true
+	case ApiContractVariantKindAnyOf:
+		return true
+	case ApiContractVariantKindOneOf:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApiDefinitionImportBlockedProblemCode.
 const (
 	APIDEFINITIONIMPORTBLOCKED ApiDefinitionImportBlockedProblemCode = "API_DEFINITION_IMPORT_BLOCKED"
@@ -10299,12 +10320,58 @@ type AnnotationRootCommentUndeletableProblemType string
 
 // ApiContractConstraints defines model for ApiContractConstraints.
 type ApiContractConstraints struct {
-	Default   nullable.Nullable[string]  `json:"default"`
-	MaxLength nullable.Nullable[int]     `json:"maxLength"`
-	Maximum   nullable.Nullable[float32] `json:"maximum"`
-	MinLength nullable.Nullable[int]     `json:"minLength"`
-	Minimum   nullable.Nullable[float32] `json:"minimum"`
-	Pattern   nullable.Nullable[string]  `json:"pattern"`
+	Const            nullable.Nullable[string]  `json:"const,omitempty"`
+	Default          nullable.Nullable[string]  `json:"default"`
+	ExclusiveMaximum nullable.Nullable[float32] `json:"exclusiveMaximum,omitempty"`
+	ExclusiveMinimum nullable.Nullable[float32] `json:"exclusiveMinimum,omitempty"`
+	MaxItems         nullable.Nullable[int]     `json:"maxItems,omitempty"`
+	MaxLength        nullable.Nullable[int]     `json:"maxLength"`
+	Maximum          nullable.Nullable[float32] `json:"maximum"`
+	MinItems         nullable.Nullable[int]     `json:"minItems,omitempty"`
+	MinLength        nullable.Nullable[int]     `json:"minLength"`
+	Minimum          nullable.Nullable[float32] `json:"minimum"`
+	MultipleOf       nullable.Nullable[float32] `json:"multipleOf,omitempty"`
+	Pattern          nullable.Nullable[string]  `json:"pattern"`
+	UniqueItems      nullable.Nullable[bool]    `json:"uniqueItems,omitempty"`
+}
+
+// ApiContractExampleValue Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+type ApiContractExampleValue = interface{}
+
+// ApiContractHeader defines model for ApiContractHeader.
+type ApiContractHeader struct {
+	Deprecated  bool                      `json:"deprecated"`
+	Description nullable.Nullable[string] `json:"description"`
+
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example  *ApiContractExampleValue `json:"example,omitempty"`
+	Name     string                   `json:"name"`
+	Required bool                     `json:"required"`
+
+	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
+	Schema ApiContractTypeRef `json:"schema"`
+}
+
+// ApiContractMediaType defines model for ApiContractMediaType.
+type ApiContractMediaType struct {
+	ContentType string `json:"contentType"`
+
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example  *ApiContractExampleValue   `json:"example,omitempty"`
+	Examples *[]ApiContractNamedExample `json:"examples,omitempty"`
+
+	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
+	Schema ApiContractTypeRef `json:"schema"`
+}
+
+// ApiContractNamedExample defines model for ApiContractNamedExample.
+type ApiContractNamedExample struct {
+	Description nullable.Nullable[string] `json:"description,omitempty"`
+	Name        string                    `json:"name"`
+	Summary     nullable.Nullable[string] `json:"summary,omitempty"`
+
+	// Value Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Value ApiContractExampleValue `json:"value"`
 }
 
 // ApiContractOperation defines model for ApiContractOperation.
@@ -10331,9 +10398,12 @@ type ApiContractOperation struct {
 type ApiContractParameter struct {
 	Deprecated  bool                      `json:"deprecated"`
 	Description nullable.Nullable[string] `json:"description"`
-	In          ApiContractParameterIn    `json:"in"`
-	Name        string                    `json:"name"`
-	Required    bool                      `json:"required"`
+
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example  *ApiContractExampleValue `json:"example,omitempty"`
+	In       ApiContractParameterIn   `json:"in"`
+	Name     string                   `json:"name"`
+	Required bool                     `json:"required"`
 
 	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
 	Schema ApiContractTypeRef `json:"schema"`
@@ -10346,7 +10416,11 @@ type ApiContractParameterIn string
 type ApiContractRequestBody struct {
 	ContentTypes []string                  `json:"contentTypes"`
 	Description  nullable.Nullable[string] `json:"description"`
-	Required     bool                      `json:"required"`
+
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example    *ApiContractExampleValue `json:"example,omitempty"`
+	MediaTypes *[]ApiContractMediaType  `json:"mediaTypes,omitempty"`
+	Required   bool                     `json:"required"`
 
 	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
 	Schema ApiContractTypeRef `json:"schema"`
@@ -10357,6 +10431,11 @@ type ApiContractResponse struct {
 	ContentTypes []string                  `json:"contentTypes"`
 	Description  nullable.Nullable[string] `json:"description"`
 
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example    *ApiContractExampleValue `json:"example,omitempty"`
+	Headers    *[]ApiContractHeader     `json:"headers,omitempty"`
+	MediaTypes *[]ApiContractMediaType  `json:"mediaTypes,omitempty"`
+
 	// Schema Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
 	Schema ApiContractTypeRef `json:"schema"`
 	Status string             `json:"status"`
@@ -10364,36 +10443,54 @@ type ApiContractResponse struct {
 
 // ApiContractSchema defines model for ApiContractSchema.
 type ApiContractSchema struct {
-	AllOf []string `json:"allOf"`
-	AnyOf []string `json:"anyOf"`
+	AdditionalProperties nullable.Nullable[ApiContractTypeRef] `json:"additionalProperties,omitempty"`
+	AllOf                []string                              `json:"allOf"`
+	AnyOf                []string                              `json:"anyOf"`
+	Constraints          *ApiContractConstraints               `json:"constraints,omitempty"`
 
 	// Cycle True when this schema reachably references itself. Cyclic property references are collapsed in the reader and never expanded infinitely.
-	Cycle       bool                        `json:"cycle"`
-	Deprecated  bool                        `json:"deprecated"`
-	Description nullable.Nullable[string]   `json:"description"`
-	Format      nullable.Nullable[string]   `json:"format"`
-	Name        string                      `json:"name"`
-	Nullable    bool                        `json:"nullable"`
-	OneOf       []string                    `json:"oneOf"`
-	Properties  []ApiContractSchemaProperty `json:"properties"`
-	Required    []string                    `json:"required"`
-	Type        string                      `json:"type"`
+	Cycle       bool                      `json:"cycle"`
+	Deprecated  bool                      `json:"deprecated"`
+	Description nullable.Nullable[string] `json:"description"`
+	Enum        *[]string                 `json:"enum,omitempty"`
+
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example     *ApiContractExampleValue                  `json:"example,omitempty"`
+	Format      nullable.Nullable[string]                 `json:"format"`
+	Items       nullable.Nullable[ApiContractTypeRef]     `json:"items,omitempty"`
+	Name        string                                    `json:"name"`
+	Nullable    bool                                      `json:"nullable"`
+	OneOf       []string                                  `json:"oneOf"`
+	Properties  []ApiContractSchemaProperty               `json:"properties"`
+	Required    []string                                  `json:"required"`
+	Type        string                                    `json:"type"`
+	VariantKind nullable.Nullable[ApiContractVariantKind] `json:"variantKind,omitempty"`
+	Variants    *[]ApiContractTypeRef                     `json:"variants,omitempty"`
 }
 
 // ApiContractSchemaProperty defines model for ApiContractSchemaProperty.
 type ApiContractSchemaProperty struct {
-	Constraints ApiContractConstraints    `json:"constraints"`
-	Cycle       bool                      `json:"cycle"`
-	Deprecated  bool                      `json:"deprecated"`
-	Description nullable.Nullable[string] `json:"description"`
-	Enum        []string                  `json:"enum"`
-	Format      nullable.Nullable[string] `json:"format"`
-	Name        string                    `json:"name"`
-	Nullable    bool                      `json:"nullable"`
-	ReadOnly    bool                      `json:"readOnly"`
-	Ref         nullable.Nullable[string] `json:"ref"`
-	Required    bool                      `json:"required"`
-	Type        string                    `json:"type"`
+	AdditionalProperties nullable.Nullable[ApiContractTypeRef] `json:"additionalProperties,omitempty"`
+	Constraints          ApiContractConstraints                `json:"constraints"`
+	Cycle                bool                                  `json:"cycle"`
+	Deprecated           bool                                  `json:"deprecated"`
+	Description          nullable.Nullable[string]             `json:"description"`
+	Enum                 []string                              `json:"enum"`
+
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example     *ApiContractExampleValue                  `json:"example,omitempty"`
+	Format      nullable.Nullable[string]                 `json:"format"`
+	Items       nullable.Nullable[ApiContractTypeRef]     `json:"items,omitempty"`
+	Name        string                                    `json:"name"`
+	Nullable    bool                                      `json:"nullable"`
+	Properties  *[]ApiContractSchemaProperty              `json:"properties,omitempty"`
+	ReadOnly    bool                                      `json:"readOnly"`
+	Ref         nullable.Nullable[string]                 `json:"ref"`
+	Required    bool                                      `json:"required"`
+	Type        string                                    `json:"type"`
+	VariantKind nullable.Nullable[ApiContractVariantKind] `json:"variantKind,omitempty"`
+	Variants    *[]ApiContractTypeRef                     `json:"variants,omitempty"`
+	WriteOnly   *bool                                     `json:"writeOnly,omitempty"`
 }
 
 // ApiContractSecurityFlow defines model for ApiContractSecurityFlow.
@@ -10454,11 +10551,22 @@ type ApiContractTag struct {
 
 // ApiContractTypeRef Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown".
 type ApiContractTypeRef struct {
-	Format   nullable.Nullable[string]             `json:"format"`
-	Items    nullable.Nullable[ApiContractTypeRef] `json:"items"`
-	Nullable bool                                  `json:"nullable"`
-	Ref      nullable.Nullable[string]             `json:"ref"`
-	Type     string                                `json:"type"`
+	AdditionalProperties nullable.Nullable[ApiContractTypeRef] `json:"additionalProperties,omitempty"`
+	Constraints          *ApiContractConstraints               `json:"constraints,omitempty"`
+	Description          nullable.Nullable[string]             `json:"description,omitempty"`
+	Enum                 *[]string                             `json:"enum,omitempty"`
+
+	// Example Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null).
+	Example     *ApiContractExampleValue                  `json:"example,omitempty"`
+	Format      nullable.Nullable[string]                 `json:"format"`
+	Items       nullable.Nullable[ApiContractTypeRef]     `json:"items"`
+	Nullable    bool                                      `json:"nullable"`
+	Properties  *[]ApiContractSchemaProperty              `json:"properties,omitempty"`
+	Ref         nullable.Nullable[string]                 `json:"ref"`
+	Required    *[]string                                 `json:"required,omitempty"`
+	Type        string                                    `json:"type"`
+	VariantKind nullable.Nullable[ApiContractVariantKind] `json:"variantKind,omitempty"`
+	Variants    *[]ApiContractTypeRef                     `json:"variants,omitempty"`
 }
 
 // ApiContractUnresolvedReference defines model for ApiContractUnresolvedReference.
@@ -10466,6 +10574,9 @@ type ApiContractUnresolvedReference struct {
 	Path string `json:"path"`
 	Ref  string `json:"ref"`
 }
+
+// ApiContractVariantKind defines model for ApiContractVariantKind.
+type ApiContractVariantKind string
 
 // ApiDefinition Project-level API identity. ownerUserId/ownerTeamId are mutable management metadata; they never enter an exact Revision, a derived contract or a publication payload. No spaceId, editorial state, publication state, indexed state or category ACL exists.
 type ApiDefinition struct {

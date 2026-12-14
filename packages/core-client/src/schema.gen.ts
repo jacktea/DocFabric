@@ -8073,7 +8073,24 @@ export interface components {
       maximum: number | null;
       pattern: string | null;
       default: string | null;
+      minItems?: number | null;
+      maxItems?: number | null;
+      uniqueItems?: boolean | null;
+      exclusiveMinimum?: number | null;
+      exclusiveMaximum?: number | null;
+      multipleOf?: number | null;
+      const?: string | null;
     };
+    /** @description Native example value extracted from the OpenAPI specification (object, array, string, number, integer, boolean, or null). */
+    ApiContractExampleValue: unknown;
+    ApiContractNamedExample: {
+      name: string;
+      summary?: string | null;
+      description?: string | null;
+      value: components["schemas"]["ApiContractExampleValue"];
+    };
+    /** @enum {string} */
+    ApiContractVariantKind: "oneOf" | "anyOf" | "allOf";
     /** @description Normalized JSON Schema reference. A 3.1 type array containing "null" becomes type plus nullable=true; the string "null" is never a type. Unresolved references keep ref and type "unknown". */
     ApiContractTypeRef: {
       type: string;
@@ -8081,6 +8098,15 @@ export interface components {
       nullable: boolean;
       ref: string | null;
       items: components["schemas"]["ApiContractTypeRef"] | null;
+      description?: string | null;
+      enum?: string[];
+      constraints?: components["schemas"]["ApiContractConstraints"];
+      additionalProperties?: components["schemas"]["ApiContractTypeRef"] | null;
+      required?: string[];
+      properties?: components["schemas"]["ApiContractSchemaProperty"][];
+      variantKind?: components["schemas"]["ApiContractVariantKind"] | null;
+      variants?: components["schemas"]["ApiContractTypeRef"][];
+      example?: components["schemas"]["ApiContractExampleValue"];
     };
     ApiContractSchemaProperty: {
       name: string;
@@ -8090,11 +8116,18 @@ export interface components {
       ref: string | null;
       required: boolean;
       readOnly: boolean;
+      writeOnly?: boolean;
       deprecated: boolean;
       description: string | null;
       enum: string[];
       constraints: components["schemas"]["ApiContractConstraints"];
       cycle: boolean;
+      items?: components["schemas"]["ApiContractTypeRef"] | null;
+      additionalProperties?: components["schemas"]["ApiContractTypeRef"] | null;
+      properties?: components["schemas"]["ApiContractSchemaProperty"][];
+      variantKind?: components["schemas"]["ApiContractVariantKind"] | null;
+      variants?: components["schemas"]["ApiContractTypeRef"][];
+      example?: components["schemas"]["ApiContractExampleValue"];
     };
     ApiContractSchema: {
       name: string;
@@ -8110,6 +8143,13 @@ export interface components {
       anyOf: string[];
       /** @description True when this schema reachably references itself. Cyclic property references are collapsed in the reader and never expanded infinitely. */
       cycle: boolean;
+      enum?: string[];
+      constraints?: components["schemas"]["ApiContractConstraints"];
+      items?: components["schemas"]["ApiContractTypeRef"] | null;
+      additionalProperties?: components["schemas"]["ApiContractTypeRef"] | null;
+      variantKind?: components["schemas"]["ApiContractVariantKind"] | null;
+      variants?: components["schemas"]["ApiContractTypeRef"][];
+      example?: components["schemas"]["ApiContractExampleValue"];
     };
     ApiContractParameter: {
       name: string;
@@ -8119,18 +8159,38 @@ export interface components {
       deprecated: boolean;
       description: string | null;
       schema: components["schemas"]["ApiContractTypeRef"];
+      example?: components["schemas"]["ApiContractExampleValue"];
+    };
+    ApiContractMediaType: {
+      contentType: string;
+      schema: components["schemas"]["ApiContractTypeRef"];
+      example?: components["schemas"]["ApiContractExampleValue"];
+      examples?: components["schemas"]["ApiContractNamedExample"][];
+    };
+    ApiContractHeader: {
+      name: string;
+      required: boolean;
+      deprecated: boolean;
+      description: string | null;
+      schema: components["schemas"]["ApiContractTypeRef"];
+      example?: components["schemas"]["ApiContractExampleValue"];
     };
     ApiContractRequestBody: {
       required: boolean;
       description: string | null;
       contentTypes: string[];
       schema: components["schemas"]["ApiContractTypeRef"];
+      mediaTypes?: components["schemas"]["ApiContractMediaType"][];
+      example?: components["schemas"]["ApiContractExampleValue"];
     };
     ApiContractResponse: {
       status: string;
       description: string | null;
       contentTypes: string[];
       schema: components["schemas"]["ApiContractTypeRef"];
+      mediaTypes?: components["schemas"]["ApiContractMediaType"][];
+      headers?: components["schemas"]["ApiContractHeader"][];
+      example?: components["schemas"]["ApiContractExampleValue"];
     };
     /** @description One security requirement object. Schemes inside this object are ANDed; sibling requirement objects are ORed. An empty object means anonymous. */
     ApiContractSecurityRequirement: {

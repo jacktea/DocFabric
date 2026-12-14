@@ -2,6 +2,9 @@ package openapiimport
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -377,4 +380,588 @@ func findScheme(contract *coreapi.ApiDefinitionContract, name string) *coreapi.A
 		}
 	}
 	return nil
+}
+
+func TestContractPreservesTopLevelEnumsConstraintsArraysAndMaps(t *testing.T) {
+	doc := `{
+  "openapi": "3.1.0",
+  "info": {"title": "Fidelity", "version": "1.0.0"},
+  "paths": {},
+  "components": {"schemas": {
+    "AiJobStatus": {
+      "type": "string",
+      "description": "Lifecycle state of an AI job.",
+      "enum": ["queued", "running", "succeeded", "failed", "cancelled"],
+      "example": "running"
+    },
+    "Id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "IdList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {"$ref": "#/components/schemas/Id"}
+    },
+    "StringMap": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "maxLength": 120}
+    },
+    "FreeForm": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }}
+}`
+	contract, err := Contract(doc)
+	if err != nil {
+		t.Fatalf("Contract: %v", err)
+	}
+
+	status := findSchema(contract, "AiJobStatus")
+	if status.Type != "string" {
+		t.Fatalf("AiJobStatus.Type=%q, want string", status.Type)
+	}
+	if status.Enum == nil || !reflect.DeepEqual(*status.Enum, []string{"queued", "running", "succeeded", "failed", "cancelled"}) {
+		t.Fatalf("AiJobStatus.Enum=%#v", status.Enum)
+	}
+	if desc, _ := status.Description.Get(); desc != "Lifecycle state of an AI job." {
+		t.Fatalf("AiJobStatus.Description=%q", desc)
+	}
+	if status.Example == nil || *status.Example != "running" {
+		t.Fatalf("AiJobStatus.Example=%#v", status.Example)
+	}
+
+	id := findSchema(contract, "Id")
+	if id.Constraints == nil {
+		t.Fatal("Id.Constraints must not be nil")
+	}
+	if v, err := id.Constraints.MinLength.Get(); err != nil || v != 1 {
+		t.Fatalf("Id.MinLength=%v, %v", v, err)
+	}
+	if v, err := id.Constraints.MaxLength.Get(); err != nil || v != 128 {
+		t.Fatalf("Id.MaxLength=%v, %v", v, err)
+	}
+	if v, err := id.Constraints.Pattern.Get(); err != nil || v == "" {
+		t.Fatalf("Id.Pattern=%v, %v", v, err)
+	}
+
+	idList := findSchema(contract, "IdList")
+	if idList.Type != "array" {
+		t.Fatalf("IdList.Type=%q", idList.Type)
+	}
+	listItems, err := idList.Items.Get()
+	if err != nil {
+		t.Fatalf("IdList.Items must be present: %v", err)
+	}
+	if itemRef, _ := listItems.Ref.Get(); itemRef != "Id" || listItems.Type != "string" {
+		t.Fatalf("IdList.Items=%#v", listItems)
+	}
+	if idList.Constraints == nil {
+		t.Fatal("IdList.Constraints must not be nil")
+	}
+	if v, err := idList.Constraints.MaxItems.Get(); err != nil || v != 50 {
+		t.Fatalf("IdList.MaxItems=%v, %v", v, err)
+	}
+	if v, err := idList.Constraints.UniqueItems.Get(); err != nil || !v {
+		t.Fatalf("IdList.UniqueItems=%v, %v", v, err)
+	}
+
+	strMap := findSchema(contract, "StringMap")
+	ap, err := strMap.AdditionalProperties.Get()
+	if err != nil || ap.Type != "string" || ap.Constraints == nil {
+		t.Fatalf("StringMap.AdditionalProperties=%#v, %v", ap, err)
+	}
+	if v, err := ap.Constraints.MaxLength.Get(); err != nil || v != 120 {
+		t.Fatalf("StringMap.AdditionalProperties.MaxLength=%v, %v", v, err)
+	}
+
+	freeForm := findSchema(contract, "FreeForm")
+	freeAP, err := freeForm.AdditionalProperties.Get()
+	if err != nil || freeAP.Type != "any" {
+		t.Fatalf("FreeForm.AdditionalProperties=%#v, %v", freeAP, err)
+	}
+}
+
+func TestContractPenetratesRefsUnwrapsNullUnionsAndKeepsItems(t *testing.T) {
+	doc := `{
+  "openapi": "3.1.0",
+  "info": {"title": "AiJobs", "version": "1.0.0"},
+  "paths": {},
+  "components": {"schemas": {
+    "Id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9_-]+$"},
+    "NullableId": {
+      "anyOf": [{"$ref": "#/components/schemas/Id"}, {"type": "null"}]
+    },
+    "CursorToken": {"type": "string", "minLength": 8, "maxLength": 512},
+    "AiJobStatus": {
+      "type": "string",
+      "description": "Default job status",
+      "enum": ["queued", "running", "succeeded", "failed", "cancelled"]
+    },
+    "AiJob": {
+      "type": "object",
+      "required": ["jobId", "status", "errorCode"],
+      "properties": {
+        "jobId": {"$ref": "#/components/schemas/Id"},
+        "projectId": {"$ref": "#/components/schemas/NullableId"},
+        "status": {"$ref": "#/components/schemas/AiJobStatus"},
+        "statusNote": {"$ref": "#/components/schemas/AiJobStatus", "description": "Explicit override", "readOnly": true},
+        "errorCode": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 64}, {"type": "null"}]},
+        "inputPayload": {"anyOf": [{"type": "object", "additionalProperties": true}, {"type": "null"}]},
+        "mixed": {"anyOf": [{"type": "string"}, {"type": "integer"}, {"type": "null"}]}
+      }
+    },
+    "AiJobList": {
+      "type": "object",
+      "required": ["items", "nextCursor"],
+      "properties": {
+        "items": {"type": "array", "items": {"$ref": "#/components/schemas/AiJob"}},
+        "nextCursor": {"oneOf": [{"type": "null"}, {"$ref": "#/components/schemas/CursorToken"}]}
+      }
+    }
+  }}
+}`
+	contract, err := Contract(doc)
+	if err != nil {
+		t.Fatalf("Contract: %v", err)
+	}
+
+	nullableID := findSchema(contract, "NullableId")
+	if nullableID.Type != "string" || !nullableID.Nullable {
+		t.Fatalf("NullableId=%#v", nullableID)
+	}
+	if nullableID.Constraints == nil {
+		t.Fatal("NullableId must inherit Id constraints")
+	}
+	if !reflect.DeepEqual(nullableID.AnyOf, []string{"Id"}) {
+		t.Fatalf("NullableId.AnyOf=%v", nullableID.AnyOf)
+	}
+
+	job := findSchema(contract, "AiJob")
+	jobID := findProperty(job, "jobId")
+	if jobID.Type != "string" {
+		t.Fatalf("jobId.Type=%q", jobID.Type)
+	}
+	if minLen, err := jobID.Constraints.MinLength.Get(); err != nil || minLen != 1 {
+		t.Fatalf("jobId.MinLength=%v, %v", minLen, err)
+	}
+	if pat, err := jobID.Constraints.Pattern.Get(); err != nil || pat != "^[a-z0-9_-]+$" {
+		t.Fatalf("jobId.Pattern=%q, %v", pat, err)
+	}
+
+	projectID := findProperty(job, "projectId")
+	if ref, _ := projectID.Ref.Get(); ref != "NullableId" || projectID.Type != "string" || !projectID.Nullable {
+		t.Fatalf("projectId=%#v", projectID)
+	}
+	if maxLen, err := projectID.Constraints.MaxLength.Get(); err != nil || maxLen != 128 {
+		t.Fatalf("projectId.MaxLength=%v, %v", maxLen, err)
+	}
+
+	status := findProperty(job, "status")
+	if status.Type != "string" || !reflect.DeepEqual(status.Enum, []string{"queued", "running", "succeeded", "failed", "cancelled"}) {
+		t.Fatalf("status=%#v", status)
+	}
+	if desc, _ := status.Description.Get(); desc != "Default job status" {
+		t.Fatalf("status.Description=%q", desc)
+	}
+
+	statusNote := findProperty(job, "statusNote")
+	if desc, _ := statusNote.Description.Get(); desc != "Explicit override" || !statusNote.ReadOnly {
+		t.Fatalf("statusNote override failed: %#v", statusNote)
+	}
+	if len(statusNote.Enum) != 5 {
+		t.Fatalf("statusNote.Enum=%v", statusNote.Enum)
+	}
+
+	errorCode := findProperty(job, "errorCode")
+	if errorCode.Type != "string" || !errorCode.Nullable {
+		t.Fatalf("errorCode=%#v", errorCode)
+	}
+	if maxLen, err := errorCode.Constraints.MaxLength.Get(); err != nil || maxLen != 64 {
+		t.Fatalf("errorCode.MaxLength=%v, %v", maxLen, err)
+	}
+
+	inputPayload := findProperty(job, "inputPayload")
+	if inputPayload.Type != "object" || !inputPayload.Nullable {
+		t.Fatalf("inputPayload=%#v", inputPayload)
+	}
+	if ap, err := inputPayload.AdditionalProperties.Get(); err != nil || ap.Type != "any" {
+		t.Fatalf("inputPayload.AdditionalProperties=%#v, %v", ap, err)
+	}
+
+	mixed := findProperty(job, "mixed")
+	if mixed.Type != "union" || !mixed.Nullable {
+		t.Fatalf("mixed=%#v", mixed)
+	}
+	if vk, err := mixed.VariantKind.Get(); err != nil || string(vk) != "anyOf" {
+		t.Fatalf("mixed.VariantKind=%v, %v", vk, err)
+	}
+	if mixed.Variants == nil || len(*mixed.Variants) != 2 {
+		t.Fatalf("mixed.Variants=%#v", mixed.Variants)
+	}
+
+	jobList := findSchema(contract, "AiJobList")
+	items := findProperty(jobList, "items")
+	if items.Type != "array" {
+		t.Fatalf("AiJobList.items.Type=%q", items.Type)
+	}
+	itemRef, err := items.Items.Get()
+	if err != nil {
+		t.Fatalf("AiJobList.items.Items missing: %v", err)
+	}
+	if target, _ := itemRef.Ref.Get(); target != "AiJob" || itemRef.Type != "object" {
+		t.Fatalf("AiJobList.items.Items=%#v", itemRef)
+	}
+
+	nextCursor := findProperty(jobList, "nextCursor")
+	if nextCursor.Type != "string" || !nextCursor.Nullable {
+		t.Fatalf("nextCursor=%#v", nextCursor)
+	}
+	if ref, _ := nextCursor.Ref.Get(); ref != "CursorToken" {
+		t.Fatalf("nextCursor.Ref=%q", ref)
+	}
+	if minLen, err := nextCursor.Constraints.MinLength.Get(); err != nil || minLen != 8 {
+		t.Fatalf("nextCursor.MinLength=%v, %v", minLen, err)
+	}
+}
+
+func TestContractExtractsInlineAllOfOneOfAndNestedObjectProperties(t *testing.T) {
+	doc := `{
+  "openapi": "3.1.0",
+  "info": {"title": "Compositions", "version": "1.0.0"},
+  "paths": {},
+  "components": {"schemas": {
+    "BaseEntity": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {"id": {"type": "string"}}
+    },
+    "ExtendedEntity": {
+      "allOf": [
+        {"$ref": "#/components/schemas/BaseEntity"},
+        {
+          "type": "object",
+          "required": ["extra"],
+          "properties": {
+            "extra": {"type": "string", "minLength": 2}
+          }
+        }
+      ]
+    },
+    "InlineEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "text"],
+          "properties": {
+            "kind": {"type": "string", "const": "note"},
+            "text": {"type": "string"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "count"],
+          "properties": {
+            "kind": {"type": "string", "const": "metric"},
+            "count": {"type": "integer", "minimum": 0}
+          }
+        }
+      ]
+    }
+  }}
+}`
+	contract, err := Contract(doc)
+	if err != nil {
+		t.Fatalf("Contract: %v", err)
+	}
+
+	extended := findSchema(contract, "ExtendedEntity")
+	if extended.Type != "object" || !reflect.DeepEqual(extended.AllOf, []string{"BaseEntity"}) {
+		t.Fatalf("ExtendedEntity=%#v", extended)
+	}
+	if vk, err := extended.VariantKind.Get(); err != nil || string(vk) != "allOf" {
+		t.Fatalf("ExtendedEntity.VariantKind=%v, %v", vk, err)
+	}
+	if extended.Variants == nil || len(*extended.Variants) != 2 {
+		t.Fatalf("ExtendedEntity.Variants=%#v", extended.Variants)
+	}
+	extra := findProperty(extended, "extra")
+	if !extra.Required || extra.Type != "string" {
+		t.Fatalf("inline allOf property missing: %#v", extra)
+	}
+	if minLen, err := extra.Constraints.MinLength.Get(); err != nil || minLen != 2 {
+		t.Fatalf("extra.MinLength=%v, %v", minLen, err)
+	}
+
+	event := findSchema(contract, "InlineEvent")
+	if event.Type != "union" {
+		t.Fatalf("InlineEvent.Type=%q", event.Type)
+	}
+	if vk, err := event.VariantKind.Get(); err != nil || string(vk) != "oneOf" {
+		t.Fatalf("InlineEvent.VariantKind=%v, %v", vk, err)
+	}
+	if event.Variants == nil || len(*event.Variants) != 2 {
+		t.Fatalf("InlineEvent.Variants=%#v", event.Variants)
+	}
+	v0 := (*event.Variants)[0]
+	if v0.Properties == nil || len(*v0.Properties) != 2 {
+		t.Fatalf("variant 0 inline properties lost: %#v", v0)
+	}
+	var kindProp *coreapi.ApiContractSchemaProperty
+	for i := range *v0.Properties {
+		if (*v0.Properties)[i].Name == "kind" {
+			kindProp = &(*v0.Properties)[i]
+			break
+		}
+	}
+	if kindProp == nil {
+		t.Fatal("variant 0 kind property missing")
+	}
+	if constVal, err := kindProp.Constraints.Const.Get(); err != nil || constVal != "note" {
+		t.Fatalf("kind.Const=%q, %v", constVal, err)
+	}
+}
+
+func TestContractExtractsParameterConstraintsExamplesMultiMediaAndResponseHeaders(t *testing.T) {
+	doc := `{
+  "openapi": "3.1.0",
+  "info": {"title": "RichOps", "version": "1.0.0"},
+  "paths": {
+    "/jobs": {
+      "post": {
+        "operationId": "runJob",
+        "parameters": [
+          {"$ref": "#/components/parameters/StatusParam"},
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+            "example": 50
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/JobInput"},
+              "example": {"name": "sync-docs"}
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {"file": {"type": "string", "format": "binary"}}
+              },
+              "examples": {
+                "sample": {"$ref": "#/components/examples/FormSample"}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {"$ref": "#/components/headers/ETagHeader"},
+              "X-Remaining": {
+                "required": false,
+                "description": "Remaining quota",
+                "schema": {"type": "integer", "minimum": 0},
+                "example": 42
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AiJobStatus"},
+                "examples": {
+                  "running": {"summary": "Running job", "value": "running"}
+                }
+              },
+              "text/plain": {
+                "schema": {"type": "string"},
+                "example": "running"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "StatusParam": {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": {"$ref": "#/components/schemas/AiJobStatus"},
+        "example": "queued"
+      }
+    },
+    "headers": {
+      "ETagHeader": {
+        "required": true,
+        "description": "Entity tag",
+        "schema": {"type": "string", "pattern": "^\"[^\"]+\"$"}
+      }
+    },
+    "examples": {
+      "FormSample": {
+        "summary": "Multipart payload",
+        "value": {"file": "<binary>"}
+      }
+    },
+    "schemas": {
+      "AiJobStatus": {"type": "string", "enum": ["queued", "running", "succeeded"]},
+      "JobInput": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {"name": {"type": "string", "minLength": 1}}
+      }
+    }
+  }
+}`
+	contract, err := Contract(doc)
+	if err != nil {
+		t.Fatalf("Contract: %v", err)
+	}
+	op := findOperation(contract, "POST", "/jobs")
+	if op == nil {
+		t.Fatal("missing POST /jobs")
+	}
+	if len(op.Parameters) != 2 {
+		t.Fatalf("parameters=%#v", op.Parameters)
+	}
+	statusParam := op.Parameters[0]
+	if statusParam.Schema.Enum == nil || len(*statusParam.Schema.Enum) != 3 {
+		t.Fatalf("statusParam.Schema.Enum=%#v", statusParam.Schema.Enum)
+	}
+	if statusParam.Example == nil || *statusParam.Example != "queued" {
+		t.Fatalf("statusParam.Example=%#v", statusParam.Example)
+	}
+	limitParam := op.Parameters[1]
+	if limitParam.Schema.Constraints == nil {
+		t.Fatal("limitParam.Schema.Constraints missing")
+	}
+	if defVal, err := limitParam.Schema.Constraints.Default.Get(); err != nil || defVal != "20" {
+		t.Fatalf("limitParam.Default=%q, %v", defVal, err)
+	}
+	if limitParam.Example == nil || *limitParam.Example != int64(50) {
+		t.Fatalf("limitParam.Example=%#v", limitParam.Example)
+	}
+
+	reqBody, err := op.RequestBody.Get()
+	if err != nil {
+		t.Fatal("missing requestBody")
+	}
+	if reqBody.MediaTypes == nil || len(*reqBody.MediaTypes) != 2 {
+		t.Fatalf("reqBody.MediaTypes=%#v", reqBody.MediaTypes)
+	}
+	if reqBody.Example == nil {
+		t.Fatal("reqBody.Example missing")
+	}
+	multipart := (*reqBody.MediaTypes)[1]
+	if multipart.ContentType != "multipart/form-data" || multipart.Examples == nil || len(*multipart.Examples) != 1 {
+		t.Fatalf("multipart=%#v", multipart)
+	}
+	if (*multipart.Examples)[0].Name != "sample" {
+		t.Fatalf("multipart example name=%q", (*multipart.Examples)[0].Name)
+	}
+
+	resp := op.Responses[0]
+	if resp.MediaTypes == nil || len(*resp.MediaTypes) != 2 {
+		t.Fatalf("resp.MediaTypes=%#v", resp.MediaTypes)
+	}
+	if resp.Example == nil || *resp.Example != "running" {
+		t.Fatalf("resp.Example=%#v", resp.Example)
+	}
+	if resp.Headers == nil || len(*resp.Headers) != 2 {
+		t.Fatalf("resp.Headers=%#v", resp.Headers)
+	}
+	etagHdr := (*resp.Headers)[0]
+	if etagHdr.Name != "ETag" || !etagHdr.Required || etagHdr.Schema.Constraints == nil {
+		t.Fatalf("etagHdr=%#v", etagHdr)
+	}
+	remHdr := (*resp.Headers)[1]
+	if remHdr.Name != "X-Remaining" || remHdr.Example == nil || *remHdr.Example != int64(42) {
+		t.Fatalf("remHdr=%#v", remHdr)
+	}
+}
+
+func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "api", "openapi.yaml")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Skipf("repository openapi.yaml not readable at %s: %v", path, err)
+	}
+	contract, err := Contract(string(raw))
+	if err != nil {
+		t.Fatalf("Contract(api/openapi.yaml): %v", err)
+	}
+	if len(contract.Operations) != 293 {
+		t.Fatalf("operations=%d, want 293", len(contract.Operations))
+	}
+	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
+		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)
+	}
+
+	aiJobStatus := findSchema(contract, "AiJobStatus")
+	if aiJobStatus.Type != "string" || aiJobStatus.Enum == nil || len(*aiJobStatus.Enum) != 5 {
+		t.Fatalf("AiJobStatus=%#v", aiJobStatus)
+	}
+
+	aiJob := findSchema(contract, "AiJob")
+	statusProp := findProperty(aiJob, "status")
+	if statusProp.Type != "string" || len(statusProp.Enum) != 5 {
+		t.Fatalf("AiJob.status=%#v", statusProp)
+	}
+	errorCodeProp := findProperty(aiJob, "errorCode")
+	if errorCodeProp.Type != "string" || !errorCodeProp.Nullable {
+		t.Fatalf("AiJob.errorCode=%#v", errorCodeProp)
+	}
+
+	aiJobList := findSchema(contract, "AiJobList")
+	itemsProp := findProperty(aiJobList, "items")
+	itemRef, err := itemsProp.Items.Get()
+	if err != nil {
+		t.Fatalf("AiJobList.items.Items missing: %v", err)
+	}
+	if ref, _ := itemRef.Ref.Get(); ref != "AiJob" {
+		t.Fatalf("AiJobList.items.Items=%#v", itemRef)
+	}
+	nextCursorProp := findProperty(aiJobList, "nextCursor")
+	if nextCursorProp.Type != "string" || !nextCursorProp.Nullable {
+		t.Fatalf("AiJobList.nextCursor=%#v", nextCursorProp)
+	}
+
+	conflict := findSchema(contract, "AiJobConflictProblem")
+	if conflict.Type != "union" || conflict.Variants == nil || len(*conflict.Variants) != 2 {
+		t.Fatalf("AiJobConflictProblem=%#v", conflict)
+	}
+
+	exportOp := findOperation(contract, "POST", "/documents/{documentId}/export")
+	if exportOp == nil {
+		t.Fatal("missing exportDocument operation")
+	}
+	var export200 *coreapi.ApiContractResponse
+	for i := range exportOp.Responses {
+		if exportOp.Responses[i].Status == "200" {
+			export200 = &exportOp.Responses[i]
+			break
+		}
+	}
+	if export200 == nil || export200.MediaTypes == nil || len(*export200.MediaTypes) != 3 {
+		t.Fatalf("exportDocument 200 mediaTypes=%#v", export200)
+	}
+	if export200.Headers == nil || len(*export200.Headers) < 2 {
+		t.Fatalf("exportDocument 200 headers=%#v", export200.Headers)
+	}
+
+	if _, err := json.Marshal(contract); err != nil {
+		t.Fatalf("json.Marshal(contract): %v", err)
+	}
 }

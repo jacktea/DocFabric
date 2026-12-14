@@ -21010,6 +21010,60 @@ components:
           anyOf:
             - { type: string, maxLength: 1024 }
             - { type: "null" }
+        minItems:
+          anyOf:
+            - { type: integer, minimum: 0, maximum: 2147483647 }
+            - { type: "null" }
+        maxItems:
+          anyOf:
+            - { type: integer, minimum: 0, maximum: 2147483647 }
+            - { type: "null" }
+        uniqueItems:
+          anyOf:
+            - { type: boolean }
+            - { type: "null" }
+        exclusiveMinimum:
+          anyOf:
+            - { type: number }
+            - { type: "null" }
+        exclusiveMaximum:
+          anyOf:
+            - { type: number }
+            - { type: "null" }
+        multipleOf:
+          anyOf:
+            - { type: number }
+            - { type: "null" }
+        const:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+    ApiContractExampleValue:
+      description: >-
+        Native example value extracted from the OpenAPI specification (object,
+        array, string, number, integer, boolean, or null).
+    ApiContractNamedExample:
+      type: object
+      additionalProperties: false
+      required: [name, value]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 128 }
+        summary:
+          anyOf:
+            - { type: string, maxLength: 1024 }
+            - { type: "null" }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        value: { $ref: "#/components/schemas/ApiContractExampleValue" }
+    ApiContractVariantKind:
+      type: string
+      enum: [oneOf, anyOf, allOf]
+      x-enum-varnames:
+        - ApiContractVariantKindOneOf
+        - ApiContractVariantKindAnyOf
+        - ApiContractVariantKindAllOf
     ApiContractTypeRef:
       type: object
       additionalProperties: false
@@ -21033,6 +21087,36 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/ApiContractTypeRef" }
             - { type: "null" }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        enum:
+          type: array
+          maxItems: 100
+          items: { type: string, maxLength: 512 }
+        constraints: { $ref: "#/components/schemas/ApiContractConstraints" }
+        additionalProperties:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractTypeRef" }
+            - { type: "null" }
+        required:
+          type: array
+          maxItems: 200
+          items: { type: string, minLength: 1, maxLength: 256 }
+        properties:
+          type: array
+          maxItems: 500
+          items: { $ref: "#/components/schemas/ApiContractSchemaProperty" }
+        variantKind:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractVariantKind" }
+            - { type: "null" }
+        variants:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
     ApiContractSchemaProperty:
       type: object
       additionalProperties: false
@@ -21065,6 +21149,7 @@ components:
             - { type: "null" }
         required: { type: boolean }
         readOnly: { type: boolean }
+        writeOnly: { type: boolean }
         deprecated: { type: boolean }
         description:
           anyOf:
@@ -21076,6 +21161,27 @@ components:
           items: { type: string, maxLength: 512 }
         constraints: { $ref: "#/components/schemas/ApiContractConstraints" }
         cycle: { type: boolean }
+        items:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractTypeRef" }
+            - { type: "null" }
+        additionalProperties:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractTypeRef" }
+            - { type: "null" }
+        properties:
+          type: array
+          maxItems: 500
+          items: { $ref: "#/components/schemas/ApiContractSchemaProperty" }
+        variantKind:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractVariantKind" }
+            - { type: "null" }
+        variants:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
     ApiContractSchema:
       type: object
       additionalProperties: false
@@ -21132,6 +21238,28 @@ components:
           description: >-
             True when this schema reachably references itself. Cyclic property
             references are collapsed in the reader and never expanded infinitely.
+        enum:
+          type: array
+          maxItems: 100
+          items: { type: string, maxLength: 512 }
+        constraints: { $ref: "#/components/schemas/ApiContractConstraints" }
+        items:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractTypeRef" }
+            - { type: "null" }
+        additionalProperties:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractTypeRef" }
+            - { type: "null" }
+        variantKind:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiContractVariantKind" }
+            - { type: "null" }
+        variants:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
     ApiContractParameter:
       type: object
       additionalProperties: false
@@ -21148,6 +21276,33 @@ components:
             - { type: string, maxLength: 4096 }
             - { type: "null" }
         schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
+    ApiContractMediaType:
+      type: object
+      additionalProperties: false
+      required: [contentType, schema]
+      properties:
+        contentType: { type: string, minLength: 1, maxLength: 256 }
+        schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
+        examples:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/ApiContractNamedExample" }
+    ApiContractHeader:
+      type: object
+      additionalProperties: false
+      required: [name, required, deprecated, description, schema]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 256 }
+        required: { type: boolean }
+        deprecated: { type: boolean }
+        description:
+          anyOf:
+            - { type: string, maxLength: 4096 }
+            - { type: "null" }
+        schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
     ApiContractRequestBody:
       type: object
       additionalProperties: false
@@ -21163,6 +21318,11 @@ components:
           maxItems: 50
           items: { type: string, minLength: 1, maxLength: 256 }
         schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        mediaTypes:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/ApiContractMediaType" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
     ApiContractResponse:
       type: object
       additionalProperties: false
@@ -21178,6 +21338,15 @@ components:
           maxItems: 50
           items: { type: string, minLength: 1, maxLength: 256 }
         schema: { $ref: "#/components/schemas/ApiContractTypeRef" }
+        mediaTypes:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/ApiContractMediaType" }
+        headers:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ApiContractHeader" }
+        example: { $ref: "#/components/schemas/ApiContractExampleValue" }
     ApiContractSecurityRequirement:
       type: object
       description: >-
