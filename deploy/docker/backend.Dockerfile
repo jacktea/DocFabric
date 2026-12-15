@@ -10,12 +10,20 @@
 #   docker build -f deploy/docker/backend.Dockerfile --target worker -t docfabric-worker .
 #
 # The server target embeds apps/admin-web at /admin/ (P3-T028). The worker
-# target shares the Go build stage and carries no console assets.
+# target carries no console assets and its stage chain never reaches the
+# console build: only the server target compiles with the embedded admin-web.
+#
+# Compile stages run on the build host ($BUILDPLATFORM) and cross-compile,
+# because CGO is disabled. BuildKit then builds each of them once per target
+# platform natively instead of running one of them under QEMU emulation, and
+# the arch-independent console build exactly once for all target platforms.
 
 # ---------------------------------------------------------------- console
 # Node stays in the build stage only; the runtime layers below contain nothing
 # but the two static Go binaries.
-FROM node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99 AS console
+# --platform=$BUILDPLATFORM: the admin-web build is pure JavaScript, so one
+# build on the build host serves every target platform.
+FROM --platform=$BUILDPLATFORM node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99 AS console
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
@@ -35,7 +43,9 @@ RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/st
 COPY apps ./apps
 COPY packages ./packages
 COPY scripts ./scripts
-COPY backend ./backend
+# backend/ is deliberately not copied here: nothing in the admin-web build
+# reads it (console-embed.mjs only writes backend/internal/console/dist), so a
+# backend-only change must not invalidate the expensive frontend layers below.
 # Workspace imports resolve to built JS/declarations (gitignored dist/), so the
 # admin-web dependency graph must be compiled before its own build. This is the
 # same prerequisite filter the root `pnpm lint`/`test` use.
@@ -44,7 +54,11 @@ RUN pnpm -r --filter "{./apps/admin-web}^..." run build
 RUN pnpm console:embed --skip-go
 
 # -------------------------------------------------------------------- go build
-FROM golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d AS build
+# Worker binary. Runs on the build host and cross-compiles with the automatic
+# TARGETOS/TARGETARCH arguments; the ARG line is placed after the shared steps
+# on purpose, so `go mod download` and the source copy are built once for all
+# target platforms and only the compile step runs per platform.
+FROM --platform=$BUILDPLATFORM golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d AS build
 
 # The repository pins Go 1.25.5 and disables toolchain switching (README).
 ENV GOTOOLCHAIN=local \
@@ -55,11 +69,24 @@ COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod \
     go mod download
 COPY backend/ ./
+ARG TARGETOS TARGETARCH
+# ${VAR:?} fails the build instead of silently falling back to the build host's
+# architecture if an automatic platform argument were ever empty.
+RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked \
+    GOOS="${TARGETOS:?}" GOARCH="${TARGETARCH:?}" \
+    go build -trimpath -ldflags="-s -w" -o /out/docfabric-worker ./cmd/worker
+
+# Server binary: the same toolchain plus the embedded admin console. It sits on
+# top of `build` so the shared build cache makes it an incremental compile; the
+# worker target does not depend on this stage.
+FROM --platform=$BUILDPLATFORM build AS build-server
+
+ARG TARGETOS TARGETARCH
 # Replace the tracked placeholder marker with the real admin-web build.
 COPY --from=console /src/backend/internal/console/dist ./internal/console/dist
 RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked \
-    go build -trimpath -ldflags="-s -w" -o /out/docfabric-server ./cmd/server \
- && go build -trimpath -ldflags="-s -w" -o /out/docfabric-worker ./cmd/worker
+    GOOS="${TARGETOS:?}" GOARCH="${TARGETARCH:?}" \
+    go build -trimpath -ldflags="-s -w" -o /out/docfabric-server ./cmd/server
 
 # docfabric CLI for every supported platform (P3-T076 / ADR-076). The server
 # image ships this directory so the deployment itself can offer the downloads:
@@ -91,7 +118,7 @@ RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharin
 # Digest of the `:nonroot` variant: uid 65532, no shell.
 FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS server
 
-COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server
+COPY --from=build-server /out/docfabric-server /usr/local/bin/docfabric-server
 # Served by the server at GET /api/v1/cli/downloads/{fileName}; the directory
 # is read at request time, so mounting a different one over it works too.
 COPY --from=cli-dist /out/cli /opt/docfabric/cli
