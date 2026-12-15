@@ -10,8 +10,13 @@
 name: CI
 
 on:
-  - push
-  - pull_request
+  push:
+    # Match every branch but exclude tag pushes: the same commit is already
+    # fully verified by the run on its branch, so a "v*" release tag would
+    # otherwise re-run the whole pipeline a second time.
+    branches:
+      - "**"
+  pull_request:
 
 permissions:
   contents: read

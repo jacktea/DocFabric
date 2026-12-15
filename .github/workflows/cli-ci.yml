@@ -5,6 +5,10 @@ name: CLI CI
 
 on:
   push:
+    # Exclude tag pushes: the tagged commit was already tested by the run on
+    # its branch, and release-images.yml owns the "v*" tag pipeline.
+    branches:
+      - "**"
     paths:
       - "backend/cmd/docfabric/**"
       - "backend/go.mod"
