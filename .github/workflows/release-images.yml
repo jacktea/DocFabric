@@ -176,6 +176,13 @@ jobs:
     name: Mirror image to Aliyun ACR (${{ matrix.name }})
     needs: images
     runs-on: ubuntu-latest
+    # Caps GitHub's 6-hour default so a dead mirror cannot hold a runner all
+    # day. The value is deliberately far above the usual ~1 minute: GHCR blob
+    # reads do stall mid-copy, but skopeo resumes and the job finishes. Slow
+    # mirrors that SUCCEEDED took 43 min (v1.0.10 server) and 69 min (v1.0.9
+    # worker), as runs of 13-20 min stalls each ended by "unexpected EOF,
+    # reconnecting". A 20-minute cap would have failed both of those releases.
+    timeout-minutes: 120
     permissions:
       contents: read
       packages: read
