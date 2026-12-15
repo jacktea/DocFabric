@@ -89,8 +89,12 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern=v{{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            # Floating channels follow stable releases only: a SemVer
+            # pre-release (e.g. v1.0.11-beta.1) always contains a hyphen, so
+            # it gets exact version tags while `latest` and major.minor keep
+            # pointing at the previous stable release.
+            type=semver,pattern={{major}}.{{minor}},enable=${{ !contains(github.ref, '-') }}
+            type=raw,value=latest,enable=${{ !contains(github.ref, '-') }}
             type=raw,value=${{ github.event.inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Build and push image
@@ -204,6 +208,8 @@ jobs:
       # --all copies the whole manifest list so linux/amd64 + linux/arm64 stay
       # intact on ACR; the tag set mirrors the metadata-action patterns of the
       # images job (semver, v-semver, major.minor, latest / dispatch input).
+      # Pre-release tags skip major.minor and latest, matching the gating in
+      # the images job, so only tags GHCR actually publishes are mirrored.
       - name: Mirror multi-arch images with skopeo
         env:
           ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
@@ -223,7 +229,11 @@ jobs:
             MAJOR="${VERSION%%.*}"
             MINOR="${VERSION#*.}"
             MINOR="${MINOR%%.*}"
-            TAGS=("$VERSION" "$REF_NAME" "$MAJOR.$MINOR" latest)
+            TAGS=("$VERSION" "$REF_NAME")
+            case "$VERSION" in
+              *-*) ;; # SemVer pre-release: GHCR has no floating tags for it
+              *) TAGS+=("$MAJOR.$MINOR" latest) ;;
+            esac
           else
             TAGS=("$DISPATCH_TAG")
           fi
@@ -264,24 +274,42 @@ jobs:
           set -euo pipefail
           VERSION="${TAG_NAME#v}"
           OWNER_LOWER="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          # SemVer pre-release (e.g. v1.0.11-beta.1): mark the GitHub Release
+          # as a pre-release so it never becomes the repo's "Latest" release,
+          # and keep the notes consistent with the images job (no `latest`
+          # claims for tags that only carry exact version tags).
+          case "$TAG_NAME" in
+            *-*)
+              PRERELEASE_ARGS=(--prerelease)
+              ALSO_TAGS="\`${TAG_NAME}\`"
+              PRERELEASE_NOTE="> **Pre-release.** The \`latest\` and floating version image tags still point at the previous stable release.
+
+          "
+              ;;
+            *)
+              PRERELEASE_ARGS=()
+              ALSO_TAGS="\`${TAG_NAME}\`, \`latest\`"
+              PRERELEASE_NOTE=""
+              ;;
+          esac
           ACR_SECTION=""
           if [ -n "$ACR_REGISTRY" ] && [ -n "$ACR_NAMESPACE" ]; then
             ACR_SECTION="Pull from Aliyun ACR (default for \`deploy/install.sh\` and \`compose.prod.yaml\`):
 
-          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-server:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
-          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-worker:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
-          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-site-renderer:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-server:${VERSION}\` (also ${ALSO_TAGS})
+          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-worker:${VERSION}\` (also ${ALSO_TAGS})
+          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-site-renderer:${VERSION}\` (also ${ALSO_TAGS})
 
           "
           fi
           NOTES="$(cat <<EOF
-          ## Container Images
+          ${PRERELEASE_NOTE}## Container Images
 
           ${ACR_SECTION}Multi-arch (\`linux/amd64\`, \`linux/arm64\`) images built by this workflow and mirrored to ACR above; the GitHub Container Registry copies are private and need a \`read:packages\` token:
 
-          - \`ghcr.io/${OWNER_LOWER}/docfabric-server:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
-          - \`ghcr.io/${OWNER_LOWER}/docfabric-worker:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
-          - \`ghcr.io/${OWNER_LOWER}/docfabric-site-renderer:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+          - \`ghcr.io/${OWNER_LOWER}/docfabric-server:${VERSION}\` (also ${ALSO_TAGS})
+          - \`ghcr.io/${OWNER_LOWER}/docfabric-worker:${VERSION}\` (also ${ALSO_TAGS})
+          - \`ghcr.io/${OWNER_LOWER}/docfabric-site-renderer:${VERSION}\` (also ${ALSO_TAGS})
 
           ## docfabric CLI
 
@@ -307,6 +335,7 @@ jobs:
               --repo "$REPO" \
               --verify-tag \
               --title "$TAG_NAME" \
+              "${PRERELEASE_ARGS[@]}" \
               --notes "$NOTES" \
               --generate-notes
           fi
