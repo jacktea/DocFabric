@@ -134,7 +134,8 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: .go-version
-          cache: false
+          cache: true
+          cache-dependency-path: backend/go.sum
 
       - name: Build every supported platform
         run: scripts/cli-dist.sh "${RUNNER_TEMP}/cli-dist" "${{ needs.version.outputs.cli }}"

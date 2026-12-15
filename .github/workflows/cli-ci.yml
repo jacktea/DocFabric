@@ -47,7 +47,8 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: .go-version
-          cache: false
+          cache: true
+          cache-dependency-path: backend/go.sum
       - name: Check gofmt
         run: test -z "$(gofmt -l backend/cmd/docfabric)"
       - name: Vet
