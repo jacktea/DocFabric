@@ -30,6 +30,13 @@ const tableNode = (rows: number, cols: number, seed = ""): JSONContent => ({
   })),
 });
 
+// Shared CI runners take ~2800ms for this diff against ~750-800ms in an
+// isolated local run, so the 3000ms budget passed there by ~200ms and a
+// slightly slower run failed at 3645ms (run 49673554331). Keep the strict
+// budget locally and widen it only on CI, so the gate still catches a real
+// regression.
+const tableDiffBudgetMs = process.env.CI ? 6000 : 3000;
+
 test("200x200 table diff completes in under one second", () => {
   const left = tableNode(200, 200);
   const right = tableNode(200, 200, " changed");
@@ -39,8 +46,8 @@ test("200x200 table diff completes in under one second", () => {
   assert.equal(result.blocks.length, 1);
   assert.equal(result.blocks[0]?.detail.kind, "table");
   assert.ok(
-    elapsed < 3000,
-    `200x200 table diff took ${elapsed.toFixed(1)}ms (expected < 3000ms; isolated local run ~750-800ms)`,
+    elapsed < tableDiffBudgetMs,
+    `200x200 table diff took ${elapsed.toFixed(1)}ms (expected < ${tableDiffBudgetMs}ms; isolated local run ~750-800ms)`,
   );
 });
 
