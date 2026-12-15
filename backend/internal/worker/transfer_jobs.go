@@ -13,13 +13,16 @@ package worker
 // operator may not read, and such a Document never enters warnings or counts.
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -73,17 +76,27 @@ type TransferStorage interface {
 	Delete(ctx context.Context, key string) error
 }
 
+type transferStreamGetter interface {
+	GetStream(ctx context.Context, key string, limit int64) (io.ReadCloser, error)
+}
+
+type transferStreamPutter interface {
+	PutStream(ctx context.Context, key string, body io.Reader, size int64, sha256Hex, mediaType string) error
+}
+
 // TransferJobConfig configures the export scheduler. A nil Compiler means the
 // offline Typst toolchain is missing; PDF jobs then fail with
 // EXPORT_RENDERER_UNAVAILABLE instead of pretending to succeed.
 type TransferJobConfig struct {
-	Store        TransferStorage
-	Compiler     *typst.Compiler
-	Logger       *slog.Logger
-	Concurrency  int
-	PollInterval time.Duration
-	RetryBackoff time.Duration
-	Lease        time.Duration
+	Store                             TransferStorage
+	Compiler                          *typst.Compiler
+	Logger                            *slog.Logger
+	Concurrency                       int
+	PollInterval                      time.Duration
+	RetryBackoff                      time.Duration
+	Lease                             time.Duration
+	ImportArchiveMaxBytes             int64
+	ImportArchiveMaxUncompressedBytes int64
 }
 
 // TransferScheduler claims and executes export jobs directly from PostgreSQL.
@@ -310,11 +323,22 @@ type transferJobInput struct {
 	EpubOptions *coreapi.EpubOptions `json:"epubOptions"`
 }
 
-// transferArtifact is one produced, uploadable artifact.
+// transferArtifact is one produced, uploadable artifact. Large ZIP exports
+// write directly to filePath instead of keeping full archive bytes in RAM.
 type transferArtifact struct {
 	data      []byte
+	filePath  string
+	size      int64
+	sha256    string
 	mediaType string
 	filename  string
+}
+
+func (a *transferArtifact) cleanup() {
+	if a != nil && a.filePath != "" {
+		_ = os.Remove(a.filePath)
+		a.filePath = ""
+	}
 }
 
 // errTransferFenced reports that this worker no longer owns the job: another
@@ -358,6 +382,7 @@ func (s *TransferScheduler) executeWithLease(ctx context.Context, job transferJo
 		return s.finishFailed(ctx, job, ErrorCodePayloadInvalid, "transfer job payload is not a valid export request", false)
 	}
 	artifact, warnings, progressTotal, err := s.produce(ctx, job, input)
+	defer artifact.cleanup()
 	if err != nil {
 		code, message, retryable := classifyTransferError(err)
 		return s.finishFailed(ctx, job, code, message, retryable)
@@ -436,6 +461,9 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		mode = transfer.ContentModeLatestDraft
 	}
 	loader := source.New(s.pool, s.cfg.Store, job.project, derefOrEmpty(job.createdBy), input.Locale, mode)
+	if job.jobType == "export_space_markdown_zip" || job.jobType == "export_space_docx_zip" {
+		loader.LazyAssets = true
+	}
 	// Re-check the initiator's live Project admission: a member removed after
 	// enqueue must not produce bytes from a stale captured scope.
 	if err := loader.ValidateOperator(ctx); err != nil {
@@ -486,17 +514,21 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		warnings := append(bundle.Warnings, result.Warnings...)
 		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, warnings, progressTotal, nil
 	case "export_space_markdown_zip":
-		result, err := markdown.ExportSpaceZip(bundle, markdown.Options{})
+		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
+			return markdown.ExportSpaceZipToWriter(ctx, dst, bundle, markdown.Options{})
+		})
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
-		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, bundle.Warnings, progressTotal, nil
+		return artifact, bundle.Warnings, progressTotal, nil
 	case "export_space_docx_zip":
-		result, err := docx.ExportSpaceZip(bundle, docx.Options{})
+		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
+			return docx.ExportSpaceZipToWriter(ctx, dst, bundle, docx.Options{})
+		})
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
-		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, bundle.Warnings, progressTotal, nil
+		return artifact, bundle.Warnings, progressTotal, nil
 	case "export_space_epub":
 		result, err := epub.ExportSpaceWithResolver(ctx, bundle, epub.Options{EpubOptions: input.EpubOptions}, loader)
 		if err != nil {
@@ -524,22 +556,91 @@ func derefOrEmpty(value *string) string {
 	return *value
 }
 
+type exportByteCounter int64
+
+func (c *exportByteCounter) Write(p []byte) (int, error) {
+	*c += exportByteCounter(len(p))
+	return len(p), nil
+}
+
+func writeExportToTempFile(writeFn func(io.Writer) (string, string, error)) (transferArtifact, error) {
+	tmpFile, err := os.CreateTemp("", "docfabric-export-*.zip")
+	if err != nil {
+		return transferArtifact{}, err
+	}
+	tmpPath := tmpFile.Name()
+	hasher := sha256.New()
+	var written exportByteCounter
+	mediaType, filename, writeErr := writeFn(io.MultiWriter(tmpFile, hasher, &written))
+	closeErr := tmpFile.Close()
+	if writeErr != nil {
+		_ = os.Remove(tmpPath)
+		return transferArtifact{}, writeErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(tmpPath)
+		return transferArtifact{}, closeErr
+	}
+	return transferArtifact{
+		filePath:  tmpPath,
+		size:      int64(written),
+		sha256:    hex.EncodeToString(hasher.Sum(nil)),
+		mediaType: mediaType,
+		filename:  filename,
+	}, nil
+}
+
 // upload writes the artifact under transfer/exports/<orgId>/<jobId>/<filename>
 // and returns the stored key, size and SHA-256.
 func (s *TransferScheduler) upload(ctx context.Context, job transferJobRecord, artifact transferArtifact) (string, int64, string, error) {
 	if s.cfg.Store == nil {
 		return "", 0, "", errors.New("object storage is not configured")
 	}
+	relative := "transfer/exports/" + job.organization + "/" + job.id + "/" + artifact.filename
+	key := s.cfg.Store.Key(relative)
+	if artifact.filePath != "" {
+		if artifact.size == 0 {
+			return "", 0, "", transfer.ErrEmptyScope
+		}
+		if putter, ok := s.cfg.Store.(transferStreamPutter); ok {
+			f, err := os.Open(artifact.filePath)
+			if err != nil {
+				return "", 0, "", err
+			}
+			putErr := putter.PutStream(ctx, key, f, artifact.size, artifact.sha256, artifact.mediaType)
+			closeErr := f.Close()
+			if putErr != nil {
+				return "", 0, "", putErr
+			}
+			if closeErr != nil {
+				return "", 0, "", closeErr
+			}
+			return key, artifact.size, artifact.sha256, nil
+		}
+		data, err := os.ReadFile(artifact.filePath)
+		if err != nil {
+			return "", 0, "", err
+		}
+		if err := s.cfg.Store.Put(ctx, key, data, artifact.mediaType); err != nil {
+			return "", 0, "", err
+		}
+		return key, artifact.size, artifact.sha256, nil
+	}
 	if len(artifact.data) == 0 {
 		return "", 0, "", transfer.ErrEmptyScope
 	}
-	digest := sha256.Sum256(artifact.data)
-	relative := "transfer/exports/" + job.organization + "/" + job.id + "/" + artifact.filename
-	key := s.cfg.Store.Key(relative)
+	sum := sha256.Sum256(artifact.data)
+	shaHex := hex.EncodeToString(sum[:])
+	if putter, ok := s.cfg.Store.(transferStreamPutter); ok {
+		if err := putter.PutStream(ctx, key, bytes.NewReader(artifact.data), int64(len(artifact.data)), shaHex, artifact.mediaType); err != nil {
+			return "", 0, "", err
+		}
+		return key, int64(len(artifact.data)), shaHex, nil
+	}
 	if err := s.cfg.Store.Put(ctx, key, artifact.data, artifact.mediaType); err != nil {
 		return "", 0, "", err
 	}
-	return key, int64(len(artifact.data)), hex.EncodeToString(digest[:]), nil
+	return key, int64(len(artifact.data)), shaHex, nil
 }
 
 // finishSucceeded records the artifact metadata, progress and warnings.

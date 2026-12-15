@@ -51,7 +51,7 @@ function readSrc(relPath: string): string {
   return documentEditorSource(path.join(srcRoot, relPath));
 }
 
-test("validateImportFileSelection enforces space/document formats and 20 MiB / 100 MiB limits", () => {
+test("validateImportFileSelection enforces space/document formats and 20 MiB / 2 GiB limits", () => {
   const okMd = validateImportFileSelection(
     { name: "guide.md", size: 1024 },
     "space",
@@ -121,7 +121,7 @@ test("validateImportFileSelection enforces space/document formats and 20 MiB / 1
     assert.equal(bigMd.limitBytes, IMPORT_SINGLE_FILE_MAX_BYTES);
   }
 
-  // Oversized ZIP (> 100 MiB)
+  // Oversized ZIP (> 2 GiB)
   const bigZip = validateImportFileSelection(
     { name: "huge.zip", size: IMPORT_ARCHIVE_MAX_BYTES + 1 },
     "space",
@@ -477,7 +477,7 @@ test("HttpTransferService maps all four import operations, If-Match, Idempotency
       scope: "archive_upload",
       limitBytes: IMPORT_ARCHIVE_MAX_BYTES,
     }),
-    /100\.00 MB/,
+    /2\.00 GB/,
   );
   assert.match(
     formatTransferErrorMessage(422, { code: "IMPORT_ARCHIVE_UNSAFE" }),

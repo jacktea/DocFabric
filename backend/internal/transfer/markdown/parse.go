@@ -67,6 +67,9 @@ type ParseOptions struct {
 	// parser). When nil, local relative images are recorded as unresolved-bytes
 	// placeholders with an image_unavailable warning.
 	ResolveLocalImage func(rawDest string) (resolvedSourceRef string, data []byte, mediaType string, ok bool)
+	// ResolveLocalImageMeta resolves relative image metadata without buffering
+	// image bytes in memory during streaming archive preflight/import.
+	ResolveLocalImageMeta func(rawDest string) (resolvedSourceRef string, byteSize int, mediaType string, ok bool)
 	// DeferLinks leaves relative/anchor links as internal __pendingLink marks so
 	// ParseArchive can resolve them in Phase 2 across all documents.
 	DeferLinks bool
@@ -1372,6 +1375,24 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 		}
 	}
 
+	// Local relative image path (metadata-only streaming mode).
+	if b.opts.ResolveLocalImageMeta != nil {
+		resolvedRef, byteSize, mediaType, ok := b.opts.ResolveLocalImageMeta(dest)
+		if !ok && hasUnescaped {
+			resolvedRef, byteSize, mediaType, ok = b.opts.ResolveLocalImageMeta(unescapedDest)
+		}
+		if !ok || !transfer.SupportedImportImageMediaTypes[mediaType] || byteSize <= 0 {
+			b.doc.addWarning(
+				coreapi.ImportWarningImageUnavailable,
+				fmt.Sprintf("referenced local image %q was missing or unsupported", dest),
+				b.opts.EntryPath,
+			)
+			return b.unavailableImageParagraph(alt)
+		}
+		placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, resolvedRef, alt, mediaType, byteSize, nil)
+		return b.makeImageBlock(placeholder, alt)
+	}
+
 	// Local relative image path.
 	if b.opts.ResolveLocalImage != nil {
 		resolvedRef, data, mediaType, ok := b.opts.ResolveLocalImage(dest)
@@ -1717,7 +1738,7 @@ func (b *kdocBuilder) recordImageRef(
 		SourceRef:          sourceRef,
 		AltText:            nullableStringIfNonEmpty(altText, 2000),
 		MediaType:          nullableStringIfNonEmpty(mediaType, 255),
-		ByteSize:           nullableIntIfPositive(byteSize, len(data) > 0),
+		ByteSize:           nullableIntIfPositive(byteSize, byteSize > 0 || len(data) > 0),
 		PlaceholderAssetId: placeholderID,
 	}
 	b.seenImgByKey[placeholderID] = len(b.doc.Images)

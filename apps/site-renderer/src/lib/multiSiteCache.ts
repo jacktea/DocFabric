@@ -454,6 +454,32 @@ const BUILD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const RESOURCE_FETCH_CONCURRENCY = 6;
 const RESOURCE_READ_CONCURRENCY = 8;
 
+function isLegacyJsonResourceResponse(response: Response): boolean {
+  if (response.headers.has("x-docfabric-sha256")) {
+    return false;
+  }
+  const mediaType =
+    response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ??
+    "";
+  return (
+    mediaType === "" ||
+    mediaType === "application/json" ||
+    mediaType === "text/json" ||
+    mediaType === "text/plain" ||
+    mediaType.endsWith("+json")
+  );
+}
+
+async function hashFileSha256(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha256");
+    const stream = fs.createReadStream(filePath);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.once("error", reject);
+    stream.once("end", () => resolve(hash.digest("hex")));
+  });
+}
+
 /** Bounded concurrency pool that preserves input order. */
 async function mapConcurrent<T, R>(
   items: readonly T[],
@@ -832,8 +858,16 @@ export class PublicationMaterializer {
       // independently before it can enter the immutable in-memory head.
       await mapConcurrent(entries, RESOURCE_READ_CONCURRENCY, async (entry) => {
         const filePath = path.join(directory, entry.safePath);
-        const bytes = await fs.promises.readFile(filePath);
-        const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+        let actual: string;
+        if (entry.safePath.endsWith(".json")) {
+          const bytes = await fs.promises.readFile(filePath);
+          actual = crypto.createHash("sha256").update(bytes).digest("hex");
+          if (actual === entry.sha256) {
+            payloads.set(entry.safePath, bytes);
+          }
+        } else {
+          actual = await hashFileSha256(filePath);
+        }
         if (actual !== entry.sha256) {
           throw new Error(
             `cached resource digest mismatch for ${entry.safePath}`,
@@ -843,9 +877,6 @@ export class PublicationMaterializer {
           sha256: entry.sha256,
           mediaType: entry.mediaType,
         });
-        if (entry.safePath.endsWith(".json")) {
-          payloads.set(entry.safePath, bytes);
-        }
       });
       if (resources.size !== byPath.size) {
         throw new Error("cache is missing pinned resources");
@@ -902,10 +933,11 @@ export class PublicationMaterializer {
     }
   }
 
-  private async fetchPinnedResource(
+  private async fetchPinnedResourceToFile(
     siteId: string,
     pin: PinnedResource,
-  ): Promise<Buffer> {
+    destination: string,
+  ): Promise<Buffer | null> {
     const url = new URL(
       `${this.coreBaseUrl}/public/sites/${siteId}/publication/resources`,
     );
@@ -913,7 +945,7 @@ export class PublicationMaterializer {
     let response: Response;
     try {
       response = await this.fetchImpl(url, {
-        headers: { accept: "application/json" },
+        headers: { accept: "application/octet-stream, application/json" },
         cache: "no-store",
         signal: AbortSignal.timeout(this.requestTimeoutMs),
       });
@@ -927,30 +959,117 @@ export class PublicationMaterializer {
         `public resource read failed: HTTP ${response.status} for ${pin.path}`,
       );
     }
-    let content: { sha256?: unknown; content?: unknown };
-    try {
-      content = (await response.json()) as {
-        sha256?: unknown;
-        content?: unknown;
-      };
-    } catch {
-      throw new PublicationMaterializationError(
-        `public resource payload is not JSON for ${pin.path}`,
-      );
+    await fs.promises.mkdir(path.dirname(destination), { recursive: true });
+    const keepInMemory = pin.path.endsWith(".json");
+
+    if (isLegacyJsonResourceResponse(response)) {
+      let content: { sha256?: unknown; content?: unknown };
+      try {
+        content = (await response.json()) as {
+          sha256?: unknown;
+          content?: unknown;
+        };
+      } catch {
+        throw new PublicationMaterializationError(
+          `public resource payload is not JSON for ${pin.path}`,
+        );
+      }
+      if (typeof content.content !== "string") {
+        throw new PublicationMaterializationError(
+          `public resource payload is malformed for ${pin.path}`,
+        );
+      }
+      const bytes = Buffer.from(content.content, "base64");
+      const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+      if (actual !== pin.sha256 || actual !== content.sha256) {
+        throw new PublicationMaterializationError(
+          `resource digest mismatch for ${pin.path}`,
+        );
+      }
+      await fs.promises.writeFile(destination, bytes);
+      return keepInMemory ? bytes : null;
     }
-    if (typeof content.content !== "string") {
-      throw new PublicationMaterializationError(
-        `public resource payload is malformed for ${pin.path}`,
-      );
-    }
-    const bytes = Buffer.from(content.content, "base64");
-    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-    if (actual !== pin.sha256 || actual !== content.sha256) {
+
+    const declaredSha = response.headers
+      .get("x-docfabric-sha256")
+      ?.trim()
+      .toLowerCase();
+    if (declaredSha && declaredSha !== pin.sha256) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Ignore stream cancel errors.
+      }
       throw new PublicationMaterializationError(
         `resource digest mismatch for ${pin.path}`,
       );
     }
-    return bytes;
+
+    const hash = crypto.createHash("sha256");
+    const chunks: Buffer[] = [];
+    let actual: string;
+    try {
+      if (response.body) {
+        const out = fs.createWriteStream(destination);
+        const reader = response.body.getReader();
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (!value || value.byteLength === 0) continue;
+            const buf = Buffer.from(
+              value.buffer,
+              value.byteOffset,
+              value.byteLength,
+            );
+            hash.update(buf);
+            if (keepInMemory) chunks.push(Buffer.from(buf));
+            if (!out.write(buf)) {
+              await new Promise<void>((resolve, reject) => {
+                const onDrain = () => {
+                  out.off("error", onError);
+                  resolve();
+                };
+                const onError = (err: Error) => {
+                  out.off("drain", onDrain);
+                  reject(err);
+                };
+                out.once("drain", onDrain);
+                out.once("error", onError);
+              });
+            }
+          }
+          await new Promise<void>((resolve, reject) => {
+            out.once("error", reject);
+            out.end(() => {
+              out.off("error", reject);
+              resolve();
+            });
+          });
+        } finally {
+          reader.releaseLock();
+        }
+        actual = hash.digest("hex");
+      } else {
+        const bytes = Buffer.from(await response.arrayBuffer());
+        actual = hash.update(bytes).digest("hex");
+        if (keepInMemory) chunks.push(bytes);
+        await fs.promises.writeFile(destination, bytes);
+      }
+    } catch (error) {
+      await fs.promises.rm(destination, { force: true }).catch(() => {});
+      if (error instanceof PublicationMaterializationError) throw error;
+      throw new PublicationMaterializationError(
+        `public resource write failed for ${pin.path}`,
+      );
+    }
+    if (actual !== pin.sha256 || (declaredSha && actual !== declaredSha)) {
+      await fs.promises.rm(destination, { force: true }).catch(() => {});
+      throw new PublicationMaterializationError(
+        `resource digest mismatch for ${pin.path}`,
+      );
+    }
+    return keepInMemory ? Buffer.concat(chunks) : null;
   }
 
   private async materializeFromCore(
@@ -961,16 +1080,9 @@ export class PublicationMaterializer {
     if (!BUILD_ID_PATTERN.test(buildId)) {
       throw new PublicationMaterializationError("invalid build id");
     }
-    const envelope = this.fetchEnvelope(siteId);
-    const fetched = await envelope;
+    const fetched = await this.fetchEnvelope(siteId);
     assertPublicEnvelope(siteId, publicationId, buildId, fetched);
     const pinned = pinnedResources(fetched.manifest);
-    // P8-T020: pinned resources are fetched through a bounded pool instead of
-    // one serial round trip after another.
-    const bytesByPath = new Map<string, Buffer>();
-    await mapConcurrent(pinned, RESOURCE_FETCH_CONCURRENCY, async (pin) => {
-      bytesByPath.set(pin.path, await this.fetchPinnedResource(siteId, pin));
-    });
 
     const directory = this.directoryFor(buildId);
     const temporary = path.join(
@@ -978,22 +1090,24 @@ export class PublicationMaterializer {
       `.tmp-${buildId}-${process.pid}-${crypto.randomBytes(6).toString("hex")}`,
     );
     await fs.promises.mkdir(temporary, { recursive: true });
+    const payloads = new Map<string, Buffer>();
     try {
       await fs.promises.writeFile(
         path.join(temporary, "envelope.json"),
         JSON.stringify(fetched),
       );
-      await mapConcurrent(
-        [...bytesByPath],
-        RESOURCE_READ_CONCURRENCY,
-        async ([resourcePath, bytes]) => {
-          const destination = path.join(temporary, resourcePath);
-          await fs.promises.mkdir(path.dirname(destination), {
-            recursive: true,
-          });
-          await fs.promises.writeFile(destination, bytes);
-        },
-      );
+      // P8-T020 + streaming refactor: bounded concurrency writes directly to disk,
+      // keeping only lightweight JSON payloads in memory.
+      await mapConcurrent(pinned, RESOURCE_FETCH_CONCURRENCY, async (pin) => {
+        const jsonBytes = await this.fetchPinnedResourceToFile(
+          siteId,
+          pin,
+          path.join(temporary, pin.path),
+        );
+        if (jsonBytes) {
+          payloads.set(pin.path, jsonBytes);
+        }
+      });
       const marker: VerifiedMarker = {
         siteId,
         publicationId,
@@ -1035,16 +1149,11 @@ export class PublicationMaterializer {
     }
 
     const resources = new Map<string, MaterializedResource>();
-    const payloads = new Map<string, Buffer>();
     for (const pin of pinned) {
       resources.set(pin.path, {
         sha256: pin.sha256,
         mediaType: pin.mediaType,
       });
-      if (pin.path.endsWith(".json")) {
-        const bytes = bytesByPath.get(pin.path);
-        if (bytes) payloads.set(pin.path, bytes);
-      }
     }
     void this.gcDisk(buildId);
     return {

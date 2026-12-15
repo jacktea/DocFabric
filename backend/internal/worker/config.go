@@ -100,6 +100,13 @@ type Config struct {
 	// TransferCleanupInterval is how often the 24h artifact retention sweep
 	// runs (P2-T106 / ADR-061 D2).
 	TransferCleanupInterval time.Duration
+	// PublicationMaxBytes optionally bounds the total size of a publication
+	// build archive (DOCFABRIC_PUBLICATION_MAX_BYTES). Zero means unlimited.
+	PublicationMaxBytes int64
+	// ImportArchiveMaxBytes and ImportArchiveMaxUncompressedBytes optionally
+	// bound Markdown ZIP archive import sizes (0 = unlimited).
+	ImportArchiveMaxBytes             int64
+	ImportArchiveMaxUncompressedBytes int64
 	// Webhook delivery loop (ADR-071 D4/D5). The loop is independent of the
 	// outbox claim loop: deliveries are created by the database fan-out trigger
 	// and consumed from webhook_deliveries only.
@@ -290,6 +297,27 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 	cfg.TransferCleanupInterval = cleanupInterval
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_PUBLICATION_MAX_BYTES"); ok {
+		maxBytes, parseErr := strconv.ParseInt(raw, 10, 64)
+		if parseErr != nil || maxBytes < 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_PUBLICATION_MAX_BYTES %q must be a non-negative integer", raw)
+		}
+		cfg.PublicationMaxBytes = maxBytes
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES"); ok {
+		maxBytes, parseErr := strconv.ParseInt(raw, 10, 64)
+		if parseErr != nil || maxBytes < 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES %q must be a non-negative integer", raw)
+		}
+		cfg.ImportArchiveMaxBytes = maxBytes
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES"); ok {
+		maxBytes, parseErr := strconv.ParseInt(raw, 10, 64)
+		if parseErr != nil || maxBytes < 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES %q must be a non-negative integer", raw)
+		}
+		cfg.ImportArchiveMaxUncompressedBytes = maxBytes
+	}
 
 	// Outbound webhook delivery loop (ADR-071 / P3-T066). Every setting has a
 	// production default; a blank value falls back like the other optionals.

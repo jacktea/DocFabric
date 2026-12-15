@@ -159,6 +159,9 @@ func TestLoadConfigWebhookOverrides(t *testing.T) {
 		"DOCFABRIC_WEBHOOK_ALLOW_PLAINTEXT_SMTP", "true",
 		"DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL", "6h",
 		"DOCFABRIC_WORKER_EXPIRY_WINDOW_DAYS", "14",
+		"DOCFABRIC_PUBLICATION_MAX_BYTES", "2147483648",
+		"DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES", "4294967296",
+		"DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES", "8589934592",
 	))
 	if err != nil {
 		t.Fatalf("valid overrides rejected: %v", err)
@@ -168,8 +171,11 @@ func TestLoadConfigWebhookOverrides(t *testing.T) {
 		cfg.WebhookRetentionDays != 7 ||
 		cfg.WebhookCleanupInterval != 2*time.Hour || cfg.WebhookTimeout != 45*time.Second ||
 		!cfg.WebhookAllowLoopback || !cfg.WebhookAllowPlaintextSMTP ||
-		cfg.ExpiryScanInterval != 6*time.Hour || cfg.ExpiryWindowDays != 14 {
-		t.Fatalf("webhook overrides not applied: %+v", cfg)
+		cfg.ExpiryScanInterval != 6*time.Hour || cfg.ExpiryWindowDays != 14 ||
+		cfg.PublicationMaxBytes != 2147483648 ||
+		cfg.ImportArchiveMaxBytes != 4294967296 ||
+		cfg.ImportArchiveMaxUncompressedBytes != 8589934592 {
+		t.Fatalf("webhook/publication overrides not applied: %+v", cfg)
 	}
 }
 
@@ -208,6 +214,12 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_WORKER_WEBHOOK_ENABLED", "maybe"},
 		{"DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL", "-1h"},
 		{"DOCFABRIC_WORKER_EXPIRY_WINDOW_DAYS", "0"},
+		{"DOCFABRIC_PUBLICATION_MAX_BYTES", "-1"},
+		{"DOCFABRIC_PUBLICATION_MAX_BYTES", "notanint"},
+		{"DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES", "-1"},
+		{"DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES", "notanint"},
+		{"DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES", "-5"},
+		{"DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES", "bad"},
 	}
 	for _, pair := range cases {
 		getenv := func(key string) (string, bool) {

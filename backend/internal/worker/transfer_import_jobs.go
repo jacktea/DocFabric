@@ -18,9 +18,13 @@ package worker
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 	"time"
 
@@ -82,21 +86,68 @@ func (s *TransferScheduler) runImportJob(ctx context.Context, job transferJobRec
 	if s.cfg.Store == nil {
 		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing, "object storage is not configured", true)
 	}
-	archiveBytes, err := s.cfg.Store.Get(ctx, input.StorageKey)
+	tmpFile, err := os.CreateTemp("", "docfabric-worker-import-*.zip")
 	if err != nil {
 		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
-			"the staged import archive could not be read from object storage", true)
+			"the worker could not create a temporary staging file for import", true)
 	}
-	if input.SourceSha256 != "" && transfer.SHA256Hex(archiveBytes) != input.SourceSha256 {
+	tmpPath := tmpFile.Name()
+	fileClosed := false
+	cleanupTmp := func() {
+		if !fileClosed {
+			_ = tmpFile.Close()
+			fileClosed = true
+		}
+		_ = os.Remove(tmpPath)
+	}
+	defer cleanupTmp()
+
+	hasher := sha256.New()
+	mw := io.MultiWriter(tmpFile, hasher)
+	var written int64
+	if getter, ok := s.cfg.Store.(transferStreamGetter); ok {
+		rc, getErr := getter.GetStream(ctx, input.StorageKey, 0)
+		if getErr != nil {
+			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+				"the staged import archive could not be read from object storage", true)
+		}
+		copied, copyErr := io.Copy(mw, rc)
+		closeErr := rc.Close()
+		if copyErr != nil || closeErr != nil {
+			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+				"the staged import archive could not be streamed from object storage", true)
+		}
+		written = copied
+	} else {
+		archiveBytes, getErr := s.cfg.Store.Get(ctx, input.StorageKey)
+		if getErr != nil {
+			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+				"the staged import archive could not be read from object storage", true)
+		}
+		n, writeErr := mw.Write(archiveBytes)
+		if writeErr != nil {
+			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+				"the staged import archive could not be buffered to temporary disk", true)
+		}
+		written = int64(n)
+	}
+
+	actualSha := hex.EncodeToString(hasher.Sum(nil))
+	if input.SourceSha256 != "" && actualSha != input.SourceSha256 {
 		return s.finishFailed(ctx, job, ErrorCodeImportSourceChanged,
 			"the staged import archive no longer matches the digest the preview was built from", false)
 	}
-	parsedArchive, err := markdown.ParseArchive(archiveBytes, markdown.ArchiveParseOptions{})
+	parsedArchive, err := markdown.ParseArchiveReader(tmpFile, written, actualSha, markdown.ArchiveParseOptions{
+		MaxCompressedBytes:   s.cfg.ImportArchiveMaxBytes,
+		MaxUncompressedBytes: s.cfg.ImportArchiveMaxUncompressedBytes,
+		SkipImageBytes:       true,
+	})
 	if err != nil || parsedArchive.State != coreapi.ImportArchiveStateReady {
 		return s.finishFailed(ctx, job, ErrorCodeImportArchiveUnsafe,
 			"the staged import archive can no longer be enumerated safely", false)
 	}
 	_, err = s.importArchive(ctx, job, input, parsedArchive)
+	cleanupTmp()
 	if err != nil {
 		if errors.Is(err, errTransferFenced) {
 			return err
@@ -180,7 +231,11 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 	}
 
 	// 2) External HTTP fetches and S3 object uploads run with ZERO DB transaction open.
+	// Load local archive images one entry at a time so multi-GiB ZIPs keep constant memory.
 	pipeline := core.NewImportImagePipeline(ctx, nil, s.cfg.Store, nil)
+	pipeline.SetImageLoader(func(placeholderAssetID string) ([]byte, error) {
+		return archive.ReadImageBytes(placeholderAssetID, core.MaxImportImageBytes)
+	})
 	pipeline.PrepareWorkerObjects(ctx, s.pool, project, archive.Images, archive.ImageBytes, input.ImportExternalImages, drawingSpecs)
 
 	// 3) Single short write transaction with strict lock order & fencing.

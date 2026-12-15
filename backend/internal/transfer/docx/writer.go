@@ -6,6 +6,7 @@ package docx
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"fmt"
 	"image"
 	_ "image/gif"
@@ -1045,7 +1046,7 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	caption := strings.TrimSpace(alt)
 	align, _ := blk.Attrs["align"].(string)
 
-	if blk.Unavailable || blk.Asset == nil || len(blk.Asset.Data) == 0 {
+	if blk.Unavailable || blk.Asset == nil || (len(blk.Asset.Data) == 0 && blk.Asset.OpenStream == nil) {
 		label := caption
 		if label == "" {
 			label = w.t("图片不可用", "Image unavailable")
@@ -1153,8 +1154,20 @@ func writeCaptionTextRuns(b *strings.Builder, caption string) {
 }
 
 func (w *docWriter) ensureEmbeddedImage(asset *transfer.ExportAsset, reqW, reqH int, maxWidthEMU int64) (rID string, cx, cy int64, ok bool) {
+	if existing, found := w.assetMedia["asset:"+asset.AssetID]; found {
+		cx, cy = scaleEMU(existing.widthPx, existing.heightPx, reqW, reqH, maxWidthEMU)
+		return existing.rID, cx, cy, true
+	}
+	data := asset.Data
+	if len(data) == 0 && asset.OpenStream != nil {
+		loaded, err := asset.LoadBytes(context.Background())
+		if err != nil || len(loaded) == 0 {
+			return "", 0, 0, false
+		}
+		data = loaded
+	}
 	ext := strings.TrimPrefix(strings.ToLower(path.Ext(asset.ZipPath)), ".")
-	return w.ensureEmbeddedBytes("asset:"+asset.AssetID, asset.Data, ext, asset.MediaType, reqW, reqH, maxWidthEMU)
+	return w.ensureEmbeddedBytes("asset:"+asset.AssetID, data, ext, asset.MediaType, reqW, reqH, maxWidthEMU)
 }
 
 func (w *docWriter) ensureEmbeddedBytes(cacheKey string, data []byte, ext, mediaType string, reqW, reqH int, maxWidthEMU int64) (rID string, cx, cy int64, ok bool) {

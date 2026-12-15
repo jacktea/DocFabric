@@ -124,8 +124,15 @@ type Config struct {
 	ExportTimeout     time.Duration
 	// ExportRetention is the artifact retention window (ADR-061 D2, 24h);
 	// MaxExportDocuments is the whole-scope document cap (default 1000).
-	ExportRetention    time.Duration
-	MaxExportDocuments int
+	ExportRetention     time.Duration
+	MaxExportDocuments  int
+	// PublicationMaxBytes optionally bounds publication archive verification
+	// size in bytes (DOCFABRIC_PUBLICATION_MAX_BYTES, 0 = unlimited).
+	PublicationMaxBytes int64
+	// ImportArchiveMaxBytes and ImportArchiveMaxUncompressedBytes optionally
+	// bound Markdown ZIP archive import sizes (0 = unlimited).
+	ImportArchiveMaxBytes             int64
+	ImportArchiveMaxUncompressedBytes int64
 	// AutoMigrate optionally applies embedded SQL migrations on server startup
 	// when DOCFABRIC_AUTO_MIGRATE=true (defaults to false: read-only schema check).
 	AutoMigrate bool
@@ -489,6 +496,27 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, err
 		}
 		cfg.TrustedProxies = prefixes
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_PUBLICATION_MAX_BYTES"); ok {
+		maxBytes, parseErr := strconv.ParseInt(raw, 10, 64)
+		if parseErr != nil || maxBytes < 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_PUBLICATION_MAX_BYTES %q must be a non-negative integer", raw)
+		}
+		cfg.PublicationMaxBytes = maxBytes
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES"); ok {
+		maxBytes, parseErr := strconv.ParseInt(raw, 10, 64)
+		if parseErr != nil || maxBytes < 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES %q must be a non-negative integer", raw)
+		}
+		cfg.ImportArchiveMaxBytes = maxBytes
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES"); ok {
+		maxBytes, parseErr := strconv.ParseInt(raw, 10, 64)
+		if parseErr != nil || maxBytes < 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES %q must be a non-negative integer", raw)
+		}
+		cfg.ImportArchiveMaxUncompressedBytes = maxBytes
 	}
 
 	return cfg, nil

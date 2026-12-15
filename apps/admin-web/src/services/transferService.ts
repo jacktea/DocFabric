@@ -137,7 +137,9 @@ export function formatBytesText(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024 * 1024)
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 export interface DocumentSyncExportResult {
@@ -1270,4 +1272,4 @@ export function validateImportFileSelection(
 
 export const IMPORT_SINGLE_FILE_MAX_BYTES = 20 * 1024 * 1024;
 
-export const IMPORT_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
+export const IMPORT_ARCHIVE_MAX_BYTES = 2 * 1024 * 1024 * 1024;

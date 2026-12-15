@@ -543,7 +543,7 @@ export const ImportSpaceWizardModal: React.FC<ImportSpaceWizardModalProps> = ({
 
             <ImportFileDropzone
               accept=".md,.markdown,.docx,.zip"
-              hint="单篇 .md / .docx 上限 20 MB；Markdown 目录树压缩包 .zip 上限 100 MB（最多 10 层目录、500 篇文档）。"
+              hint="单篇 .md / .docx 上限 20 MB；Markdown 目录树压缩包 .zip 浏览器单次上传上限 2 GB（最多 10 层目录、500 篇文档；更大包请使用 docfabric CLI 流式同步）。"
               selectedFile={selectedFile}
               loading={previewing}
               disabled={!targetSpaceId}

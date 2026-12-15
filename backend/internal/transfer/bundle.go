@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"path"
 	"sort"
 	"strings"
@@ -114,6 +115,30 @@ type ExportAsset struct {
 	MetadataOnly bool
 	// ZipPath is the canonical relative path inside an exported ZIP (e.g. "assets/diagram.png").
 	ZipPath string
+	// ObjectKey, SHA256, and OpenStream allow lazy streaming exporters to copy
+	// large assets straight from object storage without loading all Space assets
+	// into memory simultaneously.
+	ObjectKey  string
+	SHA256     string
+	OpenStream func(ctx context.Context) (io.ReadCloser, error)
+}
+
+// LoadBytes returns the asset payload, loading it once from OpenStream when
+// Data is empty. It does not cache loaded bytes back onto a.Data so large
+// exports can release memory immediately after use.
+func (a *ExportAsset) LoadBytes(ctx context.Context) ([]byte, error) {
+	if a == nil {
+		return nil, errors.New("transfer: nil export asset")
+	}
+	if len(a.Data) > 0 || a.OpenStream == nil {
+		return a.Data, nil
+	}
+	rc, err := a.OpenStream(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rc.Close() }()
+	return io.ReadAll(rc)
 }
 
 // ExportDrawing holds one immutable drawing revision resolved for export

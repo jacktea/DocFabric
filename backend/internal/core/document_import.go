@@ -27,6 +27,8 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +37,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"os"
 	"path"
 	"regexp"
 	"strconv"
@@ -151,20 +154,51 @@ func (s *projectSession) setAuditOperation(operation string) error {
 	return err
 }
 
-// importMultipart is one fully buffered upload: the single binary part plus
-// its short text fields.
+// importMultipart is one parsed upload: either an in-memory buffer for small
+// single-file requests or a streamed temporary file on disk for large archives.
 type importMultipart struct {
 	file     []byte
+	filePath string
+	fileSize int64
+	sha256   string
 	fileName string
 	fields   map[string]string
 }
 
 func (m importMultipart) value(name string) string { return m.fields[name] }
 
-// readImportMultipart buffers one multipart/form-data request under an exact
-// size ceiling. Only declared parts are accepted: anything else is a
-// hand-rolled shape and answers 422 at its own pointer. A payload above the
-// ceiling is 413 IMPORT_PAYLOAD_TOO_LARGE naming the scope that was exceeded.
+func (m importMultipart) hasFile() bool { return len(m.file) > 0 || m.filePath != "" }
+
+func (m importMultipart) size() int64 {
+	if m.filePath != "" {
+		return m.fileSize
+	}
+	return int64(len(m.file))
+}
+
+func (m importMultipart) digest() string {
+	if m.sha256 != "" {
+		return m.sha256
+	}
+	if len(m.file) > 0 {
+		return transfer.SHA256Hex(m.file)
+	}
+	return ""
+}
+
+func (m importMultipart) readSmallBytes() ([]byte, error) {
+	if m.file != nil {
+		return m.file, nil
+	}
+	if m.filePath != "" {
+		return os.ReadFile(m.filePath)
+	}
+	return nil, nil
+}
+
+// readImportMultipart reads one multipart/form-data request. Archive uploads are
+// streamed directly to a temporary file while hashing so multi-GiB ZIPs never
+// buffer in RAM; single-file uploads stay bounded by ImportSingleFileLimit.
 func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed map[string]bool, limit int64, scope string) (importMultipart, *projectResponse, error) {
 	// The authoritative pass of an import that writes objects runs the handler
 	// again on a request body the validation pass already consumed.
@@ -174,6 +208,12 @@ func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed m
 		}
 	}
 	out := importMultipart{fields: map[string]string{}}
+	cleanupUpload := func() {
+		if out.filePath != "" {
+			_ = os.Remove(out.filePath)
+			out.filePath = ""
+		}
+	}
 	if reader == nil {
 		return out, problem("MALFORMED_REQUEST"), nil
 	}
@@ -187,35 +227,93 @@ func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed m
 			break
 		}
 		if err != nil {
+			cleanupUpload()
 			return out, problem("MALFORMED_REQUEST"), nil
 		}
 		parts++
 		if parts > importMaxMultipartParts {
 			_ = part.Close()
+			cleanupUpload()
 			return out, problem("MALFORMED_REQUEST"), nil
 		}
 		name := part.FormName()
 		if !allowed[name] {
 			_ = part.Close()
+			cleanupUpload()
 			return out, invalid("/" + name), nil
 		}
 		if name == "file" {
-			if out.file != nil {
+			if out.hasFile() {
 				_ = part.Close()
+				cleanupUpload()
 				return out, invalid("/file"), nil
 			}
-			data, readErr := io.ReadAll(io.LimitReader(part, limit+1))
+			if scope == "archive_upload" {
+				tmpFile, createErr := os.CreateTemp("", "docfabric-import-*.upload")
+				if createErr != nil {
+					_ = part.Close()
+					cleanupUpload()
+					return out, nil, createErr
+				}
+				tmpPath := tmpFile.Name()
+				hasher := sha256.New()
+				mw := io.MultiWriter(tmpFile, hasher)
+				var written int64
+				var copyErr error
+				if limit > 0 {
+					written, copyErr = io.Copy(mw, io.LimitReader(part, limit+1))
+				} else {
+					written, copyErr = io.Copy(mw, part)
+				}
+				closeFileErr := tmpFile.Close()
+				_ = part.Close()
+				if limit > 0 && written > limit {
+					_ = os.Remove(tmpPath)
+					cleanupUpload()
+					return out, importPayloadTooLargeProblem(scope, limit), nil
+				}
+				if copyErr != nil || closeFileErr != nil {
+					_ = os.Remove(tmpPath)
+					cleanupUpload()
+					return out, problem("MALFORMED_REQUEST"), nil
+				}
+				if written == 0 {
+					_ = os.Remove(tmpPath)
+					cleanupUpload()
+					return out, invalid("/file"), nil
+				}
+				out.filePath = tmpPath
+				out.fileSize = written
+				out.sha256 = hex.EncodeToString(hasher.Sum(nil))
+				if filename := strings.TrimSpace(part.FileName()); filename != "" {
+					out.fileName = filename
+				}
+				continue
+			}
+
+			var data []byte
+			var readErr error
+			if limit > 0 {
+				data, readErr = io.ReadAll(io.LimitReader(part, limit+1))
+			} else {
+				data, readErr = io.ReadAll(part)
+			}
 			_ = part.Close()
-			if int64(len(data)) > limit {
+			if limit > 0 && int64(len(data)) > limit {
+				cleanupUpload()
 				return out, importPayloadTooLargeProblem(scope, limit), nil
 			}
 			if readErr != nil {
+				cleanupUpload()
 				return out, problem("MALFORMED_REQUEST"), nil
 			}
 			if len(data) == 0 {
+				cleanupUpload()
 				return out, invalid("/file"), nil
 			}
 			out.file = data
+			out.fileSize = int64(len(data))
+			out.sha256 = transfer.SHA256Hex(data)
 			if filename := strings.TrimSpace(part.FileName()); filename != "" {
 				out.fileName = filename
 			}
@@ -224,9 +322,11 @@ func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed m
 		value, readErr := io.ReadAll(io.LimitReader(part, importMaxFieldBytes+1))
 		_ = part.Close()
 		if readErr != nil || len(value) > importMaxFieldBytes {
+			cleanupUpload()
 			return out, invalid("/" + name), nil
 		}
 		if _, duplicate := out.fields[name]; duplicate {
+			cleanupUpload()
 			return out, invalid("/" + name), nil
 		}
 		text := strings.TrimSpace(string(value))
@@ -242,6 +342,68 @@ func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed m
 		s.wire.importUploads[scope] = out
 	}
 	return out, nil, nil
+}
+
+// importFormatOfFile sniffs the provider format from a disk-backed upload
+// without reading multi-GiB archives into RAM.
+func importFormatOfFile(fileName, filePath string, fileSize int64) string {
+	ext := strings.ToLower(path.Ext(strings.TrimSpace(fileName)))
+	f, err := os.Open(filePath)
+	if err != nil {
+		return ""
+	}
+	header := make([]byte, 4)
+	n, _ := io.ReadFull(f, header)
+	_ = f.Close()
+	isZip := n == 4 && bytes.HasPrefix(header, []byte("PK\x03\x04"))
+	switch ext {
+	case ".md", ".markdown":
+		if isZip {
+			return ""
+		}
+		if fileSize > ImportSingleFileLimit {
+			// Let the caller return 413 single_file rather than buffering an oversized file.
+			return "markdown"
+		}
+		raw, readErr := os.ReadFile(filePath)
+		if readErr != nil || !utf8.Valid(raw) {
+			return ""
+		}
+		return "markdown"
+	case ".docx":
+		if !isZip || !docxFileLooksValid(filePath) {
+			return ""
+		}
+		return "docx"
+	case ".zip":
+		if !isZip {
+			return ""
+		}
+		return "archive_markdown"
+	default:
+		return ""
+	}
+}
+
+func importFormatOfUpload(fileName string, upload importMultipart) string {
+	if upload.filePath != "" {
+		return importFormatOfFile(fileName, upload.filePath, upload.fileSize)
+	}
+	return importFormatOf(fileName, upload.file)
+}
+
+func docxFileLooksValid(filePath string) bool {
+	zr, err := zip.OpenReader(filePath)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = zr.Close() }()
+	for _, entry := range zr.File {
+		if entry.Name == "word/document.xml" {
+			return true
+		}
+	}
+	return false
 }
 
 // importFormatOf sniffs the provider format from the filename and the bytes
@@ -432,29 +594,34 @@ func (s *projectSession) previewSpaceImport(spaceID string, reader *multipart.Re
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	cfg := s.api.transferConfig()
 	upload, reject, err := s.readImportMultipart(reader, map[string]bool{
 		"file": true, "fileName": true, "contentSha256": true,
-	}, ImportArchiveLimit, "archive_upload")
+	}, cfg.ImportArchiveMaxBytes, "archive_upload")
 	if reject != nil || err != nil {
 		return reject, err
 	}
 	if upload.fileName == "" {
 		return invalid("/fileName"), nil
 	}
-	format := importFormatOf(upload.fileName, upload.file)
+	format := importFormatOfUpload(upload.fileName, upload)
 	if format == "" {
 		return importUnsupportedFormatProblem(), nil
 	}
 	if digest := upload.value("contentSha256"); digest != "" {
-		if !sha256Pattern.MatchString(digest) || digest != transfer.SHA256Hex(upload.file) {
+		if !sha256Pattern.MatchString(digest) || digest != upload.digest() {
 			return invalid("/contentSha256"), nil
 		}
 	}
-	if format != "archive_markdown" && int64(len(upload.file)) > ImportSingleFileLimit {
+	if format != "archive_markdown" && upload.size() > ImportSingleFileLimit {
 		return importPayloadTooLargeProblem("single_file", ImportSingleFileLimit), nil
 	}
 	if format != "archive_markdown" {
-		parsed, parseErr := parseSingleImport(format, upload.fileName, upload.file)
+		rawBytes, readErr := upload.readSmallBytes()
+		if readErr != nil {
+			return nil, readErr
+		}
+		parsed, parseErr := parseSingleImport(format, upload.fileName, rawBytes)
 		if parseErr != nil {
 			return invalid("/file"), nil
 		}
@@ -497,7 +664,7 @@ type archiveStageSummary struct {
 // pending_confirm job. A structurally unsafe archive is answered 200 with
 // state=blocked and no staging id, so it can never be committed.
 func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, upload importMultipart) (*projectResponse, error) {
-	fingerprint := digest("archive-preview|" + upload.fileName + "|" + transfer.SHA256Hex(upload.file))
+	fingerprint := digest("archive-preview|" + upload.fileName + "|" + upload.digest())
 	if replay, hit, err := s.findStagedArchivePreview(scope.project, key, fingerprint); err != nil || hit != nil {
 		if hit != nil {
 			return hit, nil
@@ -507,9 +674,39 @@ func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, 
 		}
 		return nil, err
 	}
-	parsed, err := markdown.ParseArchive(upload.file, markdown.ArchiveParseOptions{})
-	if err != nil {
-		return importArchiveUnsafeProblem(), nil
+	cfg := s.api.transferConfig()
+	parseOpts := markdown.ArchiveParseOptions{
+		MaxCompressedBytes:   cfg.ImportArchiveMaxBytes,
+		MaxUncompressedBytes: cfg.ImportArchiveMaxUncompressedBytes,
+		SkipImageBytes:       true,
+	}
+	var (
+		parsed *markdown.ParsedArchive
+		err    error
+	)
+	if upload.filePath != "" && s.wire != nil && s.wire.importArchivePreviews != nil {
+		parsed = s.wire.importArchivePreviews[upload.filePath]
+	}
+	if parsed == nil {
+		if upload.filePath != "" {
+			f, openErr := os.Open(upload.filePath)
+			if openErr != nil {
+				return nil, openErr
+			}
+			parsed, err = markdown.ParseArchiveReader(f, upload.fileSize, upload.sha256, parseOpts)
+			_ = f.Close()
+		} else {
+			parsed, err = markdown.ParseArchive(upload.file, parseOpts)
+		}
+		if err != nil {
+			return importArchiveUnsafeProblem(), nil
+		}
+		if upload.filePath != "" && s.wire != nil {
+			if s.wire.importArchivePreviews == nil {
+				s.wire.importArchivePreviews = map[string]*markdown.ParsedArchive{}
+			}
+			s.wire.importArchivePreviews[upload.filePath] = parsed
+		}
 	}
 	if parsed.State != coreapi.ImportArchiveStateReady {
 		// Fully explained but not committable: no staging id, no object, no row.
@@ -530,9 +727,15 @@ func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, 
 	storageKey := s.storage.Key("transfer/imports/" + orgID + "/" + jobID + "/upload.zip")
 	// The package is stored between the validation and the authoritative
 	// transaction, never while one is open.
-	if err := s.put(storageKey, upload.file, "application/zip"); err != nil {
-		if errors.Is(err, errStagedObjectsChanged) {
-			return nil, err
+	var putErr error
+	if upload.filePath != "" {
+		putErr = s.putFile(storageKey, upload.filePath, upload.fileSize, upload.sha256, "application/zip")
+	} else {
+		putErr = s.put(storageKey, upload.file, "application/zip")
+	}
+	if putErr != nil {
+		if errors.Is(putErr, errStagedObjectsChanged) {
+			return nil, putErr
 		}
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
@@ -637,12 +840,13 @@ func (s *projectSession) commitSpaceImport(spaceID string, reader *multipart.Rea
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	cfg := s.api.transferConfig()
 	upload, reject, err := s.readImportMultipart(reader, map[string]bool{
 		"source": true, "locale": true, "audience": true, "parentNodeId": true,
 		"position": true, "assetFolderId": true, "importExternalImages": true,
 		"previewJobId": true, "file": true, "fileName": true, "sourceSha256": true,
 		"title": true, "slug": true,
-	}, ImportArchiveLimit, "archive_upload")
+	}, cfg.ImportArchiveMaxBytes, "archive_upload")
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -695,7 +899,7 @@ func audienceAllowed(value string) bool {
 // own pointer.
 func parseSingleFileCommit(upload importMultipart) (singleFileCommitOptions, *projectResponse) {
 	var options singleFileCommitOptions
-	if upload.file == nil || upload.value("fileName") == "" {
+	if !upload.hasFile() || upload.value("fileName") == "" {
 		return options, invalid("/file")
 	}
 	if upload.value("sourceSha256") == "" {
@@ -753,14 +957,14 @@ func (s *projectSession) commitSingleFile(scope spaceImportScope, key string, up
 	if reject != nil {
 		return reject, nil
 	}
-	format := importFormatOf(upload.value("fileName"), upload.file)
+	format := importFormatOfUpload(upload.value("fileName"), upload)
 	if format == "" || format == "archive_markdown" {
 		return importUnsupportedFormatProblem(), nil
 	}
-	if int64(len(upload.file)) > ImportSingleFileLimit {
+	if upload.size() > ImportSingleFileLimit {
 		return importPayloadTooLargeProblem("single_file", ImportSingleFileLimit), nil
 	}
-	sourceSha := transfer.SHA256Hex(upload.file)
+	sourceSha := upload.digest()
 	if upload.value("sourceSha256") != sourceSha {
 		return invalid("/sourceSha256"), nil
 	}
@@ -776,7 +980,11 @@ func (s *projectSession) commitSingleFile(scope spaceImportScope, key string, up
 		}
 		return nil, err
 	}
-	parsed, err := parseSingleImport(format, upload.value("fileName"), upload.file)
+	rawBytes, readErr := upload.readSmallBytes()
+	if readErr != nil {
+		return nil, readErr
+	}
+	parsed, err := parseSingleImport(format, upload.value("fileName"), rawBytes)
 	if err != nil {
 		return invalid("/file"), nil
 	}
@@ -979,7 +1187,7 @@ func parseArchiveCommitOptions(upload importMultipart) (archiveCommitOptions, *p
 // commitArchivePreview advances one staged archive job from pending_confirm to
 // queued and writes the Worker dispatch event in this same transaction.
 func (s *projectSession) commitArchivePreview(scope spaceImportScope, key string, upload importMultipart) (*projectResponse, error) {
-	if upload.file != nil || upload.value("fileName") != "" || upload.value("title") != "" ||
+	if upload.hasFile() || upload.value("fileName") != "" || upload.value("title") != "" ||
 		upload.value("slug") != "" || upload.value("sourceSha256") != "" || upload.value("position") != "" {
 		return invalid("/source"), nil
 	}
@@ -1388,6 +1596,7 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 // than the generator's text/plain binding error.
 func (a *API) ImportHTTP(w http.ResponseWriter, r *http.Request, operation, id string) {
 	wire := &projectWire{request: r}
+	defer wire.cleanup()
 	ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 	reader, readerErr := r.MultipartReader()
 	if readerErr != nil {

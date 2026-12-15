@@ -965,3 +965,95 @@ test("P8-R2 P1: pre-304 disallows wildcard '*' and publicPageHeaders binds runti
   assert.notEqual(markdownChanged.etag, baseHeaders.etag);
   assert.notEqual(canonicalChanged.etag, baseHeaders.etag);
 });
+
+test("PublicationMaterializer streams binary octet-stream resources directly to disk and rejects tampered streams", async () => {
+  const cacheRoot = temporaryCacheRoot();
+  try {
+    const acceptHeaders: string[] = [];
+    const fetchImpl = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname.endsWith("/publication")) {
+        return jsonResponse(envelopeFor());
+      }
+      if (url.pathname.endsWith("/publication/resources")) {
+        const headers = new Headers(init?.headers);
+        acceptHeaders.push(headers.get("accept") ?? "");
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            const half = Math.floor(ASSET_BYTES.length / 2);
+            controller.enqueue(ASSET_BYTES.subarray(0, half));
+            controller.enqueue(ASSET_BYTES.subarray(half));
+            controller.close();
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: {
+            "content-type": "image/png",
+            "x-docfabric-sha256": ASSET_SHA,
+          },
+        });
+      }
+      return jsonResponse({ code: "NOT_FOUND" }, 404);
+    }) as typeof fetch;
+
+    const materializer = new PublicationMaterializer({
+      coreBaseUrl: "http://core.internal/api/v1",
+      cacheRoot,
+      fetchImpl,
+    });
+    const pub = await materializer.load("site_1", "pub_1", "bld_1");
+    assert.equal(pub.resources.get("assets/ast_1/v1.png")?.sha256, ASSET_SHA);
+    assert.match(acceptHeaders[0] ?? "", /application\/octet-stream/);
+
+    const resp = await servePublicResource({
+      materializer,
+      entrypoint: resolutionFor(),
+      requestedBuildId: "bld_1",
+      resourcePath: "assets/ast_1/v1.png",
+    });
+    assert.equal(resp.status, 200);
+    assert.deepEqual(Buffer.from(await resp.arrayBuffer()), ASSET_BYTES);
+
+    // Clear in-memory cache and re-load from disk to exercise streaming warm verification.
+    materializer.clear();
+    const fromDisk = await materializer.load("site_1", "pub_1", "bld_1");
+    assert.equal(
+      fromDisk.resources.get("assets/ast_1/v1.png")?.sha256,
+      ASSET_SHA,
+    );
+
+    // Tampered X-DocFabric-Sha256 or body must reject cleanly without leaving dirty build dir.
+    const badFetch = (async (input: string | URL | Request) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname.endsWith("/publication")) {
+        return jsonResponse(envelopeFor("site_1", "pub_bad", "bld_bad"));
+      }
+      if (url.pathname.endsWith("/publication/resources")) {
+        return new Response(Buffer.from("corrupted-stream"), {
+          status: 200,
+          headers: {
+            "content-type": "image/png",
+            "x-docfabric-sha256": ASSET_SHA,
+          },
+        });
+      }
+      return jsonResponse({ code: "NOT_FOUND" }, 404);
+    }) as typeof fetch;
+    const badMat = new PublicationMaterializer({
+      coreBaseUrl: "http://core.internal/api/v1",
+      cacheRoot,
+      fetchImpl: badFetch,
+    });
+    await assert.rejects(
+      () => badMat.load("site_1", "pub_bad", "bld_bad"),
+      (err) => err instanceof PublicationMaterializationError,
+    );
+    assert.equal(fs.existsSync(path.join(cacheRoot, "bld_bad")), false);
+  } finally {
+    fs.rmSync(cacheRoot, { recursive: true, force: true });
+  }
+});

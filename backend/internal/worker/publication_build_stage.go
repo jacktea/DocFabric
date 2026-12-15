@@ -13,12 +13,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"os"
 	"path/filepath"
 	"sort"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 // errBuildIntegrity marks bytes whose size or digest did not match the frozen
@@ -65,7 +67,7 @@ func (s *buildStaging) addInline(path, media, sha string, content []byte, limit 
 	if size < 1 {
 		return fmt.Errorf("%w: empty resource %q", errBuildIntegrity, path)
 	}
-	if s.total+size > limit {
+	if limit > 0 && s.total+size > limit {
 		return fmt.Errorf("%w: archive exceeds %d bytes", errBuildIntegrity, limit)
 	}
 	s.files[path] = &buildStagedFile{media: media, size: size, sha: sha, inline: content}
@@ -85,7 +87,7 @@ func (s *buildStaging) addStreamed(path, media, sha string, expectedSize int64, 
 	if expectedSize < 1 {
 		return 0, fmt.Errorf("%w: empty resource %q", errBuildIntegrity, path)
 	}
-	if s.total+expectedSize > limit {
+	if limit > 0 && s.total+expectedSize > limit {
 		return 0, fmt.Errorf("%w: archive exceeds %d bytes", errBuildIntegrity, limit)
 	}
 	dest := filepath.Join(s.dir, fmt.Sprintf("entry-%d.bin", len(s.order)))
@@ -213,6 +215,104 @@ func (c *countingWriter) Write(p []byte) (int, error) {
 	n, err := c.w.Write(p)
 	c.n += int64(n)
 	return n, err
+}
+
+// streamingZipWriter writes deterministic (sorted, stored) publication archive
+// entries directly into a single temporary ZIP file while computing its full
+// SHA-256 and verifying each streamed entry's length and digest in one pass.
+type streamingZipWriter struct {
+	file    *os.File
+	hasher  hash.Hash
+	counted *countingWriter
+	zw      *zip.Writer
+}
+
+func newStreamingZipWriter(dest string) (*streamingZipWriter, error) {
+	out, err := os.Create(dest)
+	if err != nil {
+		return nil, fmt.Errorf("create candidate archive: %w", err)
+	}
+	hasher := sha256.New()
+	counted := &countingWriter{w: io.MultiWriter(out, hasher)}
+	return &streamingZipWriter{
+		file:    out,
+		hasher:  hasher,
+		counted: counted,
+		zw:      zip.NewWriter(counted),
+	}, nil
+}
+
+func (w *streamingZipWriter) abort() {
+	if w == nil || w.file == nil {
+		return
+	}
+	_ = w.file.Close()
+	w.file = nil
+}
+
+func (w *streamingZipWriter) writeInline(path string, content []byte) error {
+	if int64(len(content)) < 1 {
+		return fmt.Errorf("%w: empty resource %q", errBuildIntegrity, path)
+	}
+	entry, err := w.zw.CreateHeader(&zip.FileHeader{Name: path, Method: zip.Store})
+	if err != nil {
+		return fmt.Errorf("create archive entry %q: %w", path, err)
+	}
+	if _, err = entry.Write(content); err != nil {
+		return fmt.Errorf("write archive entry %q: %w", path, err)
+	}
+	return nil
+}
+
+func (w *streamingZipWriter) writeStreamed(path, expectedSHA string, expectedSize int64, open func() (io.ReadCloser, error)) error {
+	if expectedSize < 1 {
+		return fmt.Errorf("%w: empty resource %q", errBuildIntegrity, path)
+	}
+	rc, err := open()
+	if err != nil {
+		return err
+	}
+	entry, err := w.zw.CreateHeader(&zip.FileHeader{Name: path, Method: zip.Store})
+	if err != nil {
+		_ = rc.Close()
+		return fmt.Errorf("create archive entry %q: %w", path, err)
+	}
+	entryHasher := sha256.New()
+	written, copyErr := io.Copy(io.MultiWriter(entry, entryHasher), io.LimitReader(rc, expectedSize+1))
+	closeErr := rc.Close()
+	if copyErr != nil {
+		if errors.Is(copyErr, storage.ErrBodyTooLarge) {
+			return fmt.Errorf("%w: %q exceeds manifest %d bytes", errBuildIntegrity, path, expectedSize)
+		}
+		return fmt.Errorf("stage %q: %w", path, copyErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close staged object %q: %w", path, closeErr)
+	}
+	if written != expectedSize {
+		return fmt.Errorf("%w: %q is %d bytes, manifest declares %d", errBuildIntegrity, path, written, expectedSize)
+	}
+	if hex.EncodeToString(entryHasher.Sum(nil)) != expectedSHA {
+		return fmt.Errorf("%w: %q sha256 mismatch", errBuildIntegrity, path)
+	}
+	return nil
+}
+
+func (w *streamingZipWriter) close() (int64, string, error) {
+	if w == nil || w.file == nil {
+		return 0, "", errors.New("candidate archive writer already closed")
+	}
+	if err := w.zw.Close(); err != nil {
+		_ = w.file.Close()
+		w.file = nil
+		return 0, "", fmt.Errorf("close candidate archive: %w", err)
+	}
+	if err := w.file.Close(); err != nil {
+		w.file = nil
+		return 0, "", fmt.Errorf("close candidate archive file: %w", err)
+	}
+	w.file = nil
+	return w.counted.n, hex.EncodeToString(w.hasher.Sum(nil)), nil
 }
 
 // readArchiveEntry opens one staged entry for a streaming upload. The caller

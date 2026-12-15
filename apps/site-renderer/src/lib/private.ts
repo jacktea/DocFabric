@@ -152,6 +152,33 @@ export async function fetchPrivatePublication(
   return (await response.json()) as PublicationEnvelope;
 }
 
+function isLegacyPrivateJsonResponse(response: Response): boolean {
+  if (response.headers.has("x-docfabric-sha256")) {
+    return false;
+  }
+  const mediaType =
+    response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ??
+    "";
+  return (
+    mediaType === "" ||
+    mediaType === "application/json" ||
+    mediaType === "text/json" ||
+    mediaType === "text/plain" ||
+    mediaType.endsWith("+json")
+  );
+}
+
+function mergePrivateResourceHeaders(
+  headers: Record<string, string>,
+): Record<string, string> {
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === "accept") {
+      return headers;
+    }
+  }
+  return { ...headers, accept: "application/octet-stream, application/json" };
+}
+
 /** Fetch and digest-verify one pinned FAQ/API payload for the same request. */
 export async function fetchPrivatePayload(
   config: PrivateReaderConfig,
@@ -162,20 +189,32 @@ export async function fetchPrivatePayload(
   const response = await fetchImpl(
     `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(pinned.path)}`,
     {
-      headers,
+      headers: mergePrivateResourceHeaders(headers),
       cache: "no-store",
       signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
     },
   );
   if (!response.ok)
     throw new PrivateAccessError(normalizeStatus(response.status));
-  const content = (await response.json()) as {
-    sha256: string;
-    content: string;
-  };
-  const bytes = Buffer.from(content.content, "base64");
+  if (isLegacyPrivateJsonResponse(response)) {
+    const content = (await response.json()) as {
+      sha256: string;
+      content: string;
+    };
+    const bytes = Buffer.from(content.content, "base64");
+    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (actual !== pinned.sha256 || actual !== content.sha256) {
+      throw new PrivateAccessError(503);
+    }
+    return bytes;
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
   const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-  if (actual !== pinned.sha256 || actual !== content.sha256) {
+  const declaredSha = response.headers
+    .get("x-docfabric-sha256")
+    ?.trim()
+    .toLowerCase();
+  if (actual !== pinned.sha256 || (declaredSha && actual !== declaredSha)) {
     throw new PrivateAccessError(503);
   }
   return bytes;
@@ -731,7 +770,7 @@ export async function fetchPrivateResource(
   const response = await fetchImpl(
     `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(path)}`,
     {
-      headers,
+      headers: mergePrivateResourceHeaders(headers),
       cache: "no-store",
       signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
     },
@@ -743,15 +782,30 @@ export async function fetchPrivateResource(
       bytes: Buffer.alloc(0),
     };
   }
-  const content = (await response.json()) as {
-    sha256: string;
-    mediaType: string;
-    content: string;
-  };
-  const bytes = Buffer.from(content.content, "base64");
+  if (isLegacyPrivateJsonResponse(response)) {
+    const content = (await response.json()) as {
+      sha256: string;
+      mediaType: string;
+      content: string;
+    };
+    const bytes = Buffer.from(content.content, "base64");
+    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (actual !== content.sha256) {
+      return { status: 503, mediaType: "", bytes: Buffer.alloc(0) };
+    }
+    return { status: 200, mediaType: content.mediaType, bytes };
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
   const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-  if (actual !== content.sha256) {
+  const declaredSha = response.headers
+    .get("x-docfabric-sha256")
+    ?.trim()
+    .toLowerCase();
+  if (declaredSha && actual !== declaredSha) {
     return { status: 503, mediaType: "", bytes: Buffer.alloc(0) };
   }
-  return { status: 200, mediaType: content.mediaType, bytes };
+  const mediaType =
+    response.headers.get("content-type")?.split(";")[0]?.trim() ||
+    "application/octet-stream";
+  return { status: 200, mediaType, bytes };
 }

@@ -22,6 +22,8 @@ import (
 type publicReaderPrincipalKey struct{}
 type publicReaderIfNoneMatchKey struct{}
 type publicReaderAuthStateKey struct{}
+type publicResourceAcceptKey struct{}
+type publicResourceFormatKey struct{}
 
 // WithIfNoneMatch stores the incoming If-None-Match header value on ctx so
 // strict server handlers can return 304 Not Modified without changing signatures.
@@ -35,6 +37,36 @@ func WithIfNoneMatch(ctx context.Context, value string) context.Context {
 
 func ifNoneMatchFrom(ctx context.Context) string {
 	v, _ := ctx.Value(publicReaderIfNoneMatchKey{}).(string)
+	return v
+}
+
+// WithPublicResourceAccept records the request Accept header for binary vs
+// base64 JSON content negotiation on public publication resource fetches.
+func WithPublicResourceAccept(ctx context.Context, value string) context.Context {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, publicResourceAcceptKey{}, value)
+}
+
+func publicResourceAcceptFrom(ctx context.Context) string {
+	v, _ := ctx.Value(publicResourceAcceptKey{}).(string)
+	return v
+}
+
+// WithPublicResourceFormat records an explicit format query parameter ("raw")
+// for binary streaming responses.
+func WithPublicResourceFormat(ctx context.Context, value string) context.Context {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, publicResourceFormatKey{}, value)
+}
+
+func publicResourceFormatFrom(ctx context.Context) string {
+	v, _ := ctx.Value(publicResourceFormatKey{}).(string)
 	return v
 }
 
@@ -116,6 +148,12 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 		}
 		if inm := strings.TrimSpace(r.Header.Get("If-None-Match")); inm != "" {
 			r = r.WithContext(WithIfNoneMatch(r.Context(), inm))
+		}
+		if accept := strings.TrimSpace(r.Header.Get("Accept")); accept != "" {
+			r = r.WithContext(WithPublicResourceAccept(r.Context(), accept))
+		}
+		if format := strings.TrimSpace(r.URL.Query().Get("format")); format != "" {
+			r = r.WithContext(WithPublicResourceFormat(r.Context(), format))
 		}
 		if readerPost {
 			// Reader writes (analytics/ask POSTs) need the principal before the

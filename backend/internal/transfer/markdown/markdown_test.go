@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -560,5 +561,81 @@ func TestExportMarkdownMermaidBlockRoundTrip(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("expected round-tripped mermaidBlock in %+v", blocks)
+	}
+}
+
+func TestExportSpaceZipToWriterLazyOpenStreamAndErrorPropagation(t *testing.T) {
+	t.Parallel()
+	imgBytes := []byte("fake-png-payload-for-streaming-zip")
+	build := func(lazy bool, injectErr error) *transfer.ExportBundle {
+		resolver := transfer.FuncResolver{
+			Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+				a := &transfer.ExportAsset{
+					AssetID:   assetID,
+					Filename:  "hero.png",
+					MediaType: "image/png",
+					ByteSize:  int64(len(imgBytes)),
+				}
+				if lazy {
+					a.OpenStream = func(context.Context) (io.ReadCloser, error) {
+						if injectErr != nil {
+							return nil, injectErr
+						}
+						return io.NopCloser(bytes.NewReader(imgBytes)), nil
+					}
+				} else {
+					a.Data = imgBytes
+				}
+				return a, nil
+			},
+		}
+		bundle, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+			SpaceID:   "spc_1",
+			SpaceName: "Handbook",
+			Locale:    "en",
+			Roots: []*transfer.TreeNodeInput{
+				{
+					ID: "n1", Kind: transfer.NodeKindDocument, DocumentID: "doc_1",
+					Readable: true, HasLocale: true,
+					Content: &transfer.DocumentContent{
+						DocumentID: "doc_1", Locale: "en", Title: "Home",
+						Body: map[string]any{
+							"schema": "kdoc", "version": float64(1), "type": "document",
+							"content": []any{
+								map[string]any{
+									"type":  "image",
+									"id":    "img_1",
+									"attrs": map[string]any{"assetId": "ast_1"},
+								},
+							},
+						},
+					},
+				},
+			},
+		}, resolver)
+		if err != nil {
+			t.Fatalf("BuildSpaceBundle: %v", err)
+		}
+		return bundle
+	}
+
+	eagerRes, err := markdown.ExportSpaceZip(build(false, nil), markdown.Options{})
+	if err != nil {
+		t.Fatalf("eager ExportSpaceZip: %v", err)
+	}
+	var streamed bytes.Buffer
+	mt, fn, err := markdown.ExportSpaceZipToWriter(context.Background(), &streamed, build(true, nil), markdown.Options{})
+	if err != nil {
+		t.Fatalf("lazy ExportSpaceZipToWriter: %v", err)
+	}
+	if mt != eagerRes.MediaType || fn != eagerRes.Filename || !bytes.Equal(streamed.Bytes(), eagerRes.Data) {
+		t.Fatalf("streamed ZIP differs from eager ExportSpaceZip (mt=%q/%q fn=%q/%q len=%d/%d)",
+			mt, eagerRes.MediaType, fn, eagerRes.Filename, streamed.Len(), len(eagerRes.Data))
+	}
+
+	// Stream open failure must propagate loudly instead of silently emitting corrupt ZIP.
+	wantErr := errors.New("corrupt stream")
+	if _, _, err := markdown.ExportSpaceZipToWriter(context.Background(), io.Discard, build(true, wantErr), markdown.Options{}); !errors.Is(err, wantErr) {
+		t.Fatalf("expected OpenStream error %v, got %v", wantErr, err)
 	}
 }

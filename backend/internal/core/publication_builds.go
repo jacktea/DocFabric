@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -230,8 +231,63 @@ func (s *projectSession) getBuild(site, id string, content bool) (*projectRespon
 	if notModified, done := s.notModifiedObject(sha); done {
 		return notModified, nil
 	}
+	rawDownload := false
+	if s.wire != nil && s.wire.request != nil {
+		if q := s.wire.request.URL.Query(); q.Has("download") {
+			switch q.Get("download") {
+			case "1", "true":
+				rawDownload = true
+			case "0", "false":
+				rawDownload = false
+			default:
+				return invalid("/download"), nil
+			}
+		} else {
+			rawDownload = acceptHeaderPrefersZipOrBinary(s.wire.request.Header.Get("Accept"))
+		}
+	}
 	// The archive is read once the transaction has committed.
 	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		if rawDownload {
+			if streamer, ok := storage.(ObjectStreamStore); ok {
+				if statter, hasStat := storage.(ObjectStatStore); hasStat {
+					if _, length, statErr := statter.StatMeta(ctx, key); statErr != nil || length != size {
+						return problem("STORAGE_UNAVAILABLE"), nil
+					}
+				}
+				rc, streamErr := streamer.GetStream(ctx, key, size)
+				if streamErr != nil {
+					return problem("STORAGE_UNAVAILABLE"), nil
+				}
+				return &projectResponse{
+					status:       200,
+					stream:       rc,
+					streamLength: size,
+					contentType:  media,
+					etag:         objectETag(sha),
+					cacheControl: immutableCacheControl,
+					headers: map[string]string{
+						"Content-Disposition": contentDisposition(id + ".zip"),
+						"X-DocFabric-Sha256":  sha,
+					},
+				}, nil
+			}
+			body, getErr := storage.Get(ctx, key)
+			if getErr != nil || int64(len(body)) != size || digest(string(body)) != sha {
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			return &projectResponse{
+				status:       200,
+				raw:          body,
+				contentType:  media,
+				etag:         objectETag(sha),
+				cacheControl: immutableCacheControl,
+				headers: map[string]string{
+					"Content-Disposition": contentDisposition(id + ".zip"),
+					"X-DocFabric-Sha256":  sha,
+				},
+			}, nil
+		}
 		body, err := storage.Get(ctx, key)
 		if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
 			return problem("STORAGE_UNAVAILABLE"), nil
@@ -239,6 +295,31 @@ func (s *projectSession) getBuild(site, id string, content bool) (*projectRespon
 		return &projectResponse{status: 200, body: map[string]any{"buildId": id, "sha256": sha, "byteSize": size, "mediaType": media, "contentBase64": base64.StdEncoding.EncodeToString(body)},
 			etag: objectETag(sha), cacheControl: immutableCacheControl}, nil
 	})
+}
+
+func acceptHeaderPrefersZipOrBinary(accept string) bool {
+	accept = strings.ToLower(strings.TrimSpace(accept))
+	if accept == "" || accept == "*/*" {
+		return false
+	}
+	jsonPos := -1
+	binPos := -1
+	for i, part := range strings.Split(accept, ",") {
+		media := strings.TrimSpace(strings.SplitN(part, ";", 2)[0])
+		if media == "application/json" || media == "text/json" {
+			if jsonPos < 0 {
+				jsonPos = i
+			}
+		} else if media == "application/zip" || media == "application/octet-stream" {
+			if binPos < 0 {
+				binPos = i
+			}
+		}
+	}
+	if binPos < 0 {
+		return false
+	}
+	return jsonPos < 0 || binPos < jsonPos
 }
 
 func (s *projectSession) listBuilds(site, publication string, q url.Values) (*projectResponse, error) {

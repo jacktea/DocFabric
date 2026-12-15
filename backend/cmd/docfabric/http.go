@@ -79,7 +79,26 @@ func (c *Client) DoMultipart(ctx context.Context, path string, payload []byte, c
 	return c.do(ctx, http.MethodPost, path, bytes.NewReader(payload), contentType, headers)
 }
 
+// DoMultipartStream sends a streaming multipart upload (e.g. large ZIP archives)
+// using an HTTP client with no request deadline so multi-GiB uploads never fail
+// on the default 60s JSON timeout.
+func (c *Client) DoMultipartStream(ctx context.Context, path string, payload io.Reader, contentType string, headers map[string]string) (*http.Response, []byte, error) {
+	var transport http.RoundTripper
+	if c.HTTP != nil {
+		transport = c.HTTP.Transport
+	}
+	streamClient := &http.Client{
+		Transport: transport,
+		Timeout:   0,
+	}
+	return c.doWithClient(ctx, streamClient, http.MethodPost, path, payload, contentType, headers)
+}
+
 func (c *Client) do(ctx context.Context, method, path string, payload io.Reader, contentType string, headers map[string]string) (*http.Response, []byte, error) {
+	return c.doWithClient(ctx, c.HTTP, method, path, payload, contentType, headers)
+}
+
+func (c *Client) doWithClient(ctx context.Context, httpClient *http.Client, method, path string, payload io.Reader, contentType string, headers map[string]string) (*http.Response, []byte, error) {
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}
@@ -99,7 +118,10 @@ func (c *Client) do(ctx context.Context, method, path string, payload io.Reader,
 		request.Header.Set(name, value)
 	}
 
-	response, err := c.HTTP.Do(request)
+	if httpClient == nil {
+		httpClient = http.DefaultClient
+	}
+	response, err := httpClient.Do(request)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, nil, ctx.Err()

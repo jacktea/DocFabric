@@ -737,3 +737,67 @@ func TestTransferCleanupReclaimsFailedImportAndTombstoneRetries(t *testing.T) {
 		t.Fatalf("expected tombstone removed after successful retry, got %d", tombCount)
 	}
 }
+
+type streamingTestTransferStore struct {
+	memoryTransferStore
+	streamCalls int
+	lastSize    int64
+	lastSHA     string
+}
+
+func (s *streamingTestTransferStore) PutStream(_ context.Context, key string, body io.Reader, size int64, sha256Hex, _ string) error {
+	s.streamCalls++
+	s.lastSize = size
+	s.lastSHA = sha256Hex
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		return err
+	}
+	if s.objects == nil {
+		s.objects = map[string][]byte{}
+	}
+	s.objects[key] = raw
+	return nil
+}
+
+func TestWriteExportToTempFileAndUploadStream(t *testing.T) {
+	payload := []byte("zip-archive-stream-bytes")
+	sum := sha256.Sum256(payload)
+	wantSHA := hex.EncodeToString(sum[:])
+
+	artifact, err := writeExportToTempFile(func(w io.Writer) (string, string, error) {
+		if _, err := w.Write(payload); err != nil {
+			return "", "", err
+		}
+		return "application/zip", "space-markdown.zip", nil
+	})
+	if err != nil {
+		t.Fatalf("writeExportToTempFile: %v", err)
+	}
+	if artifact.filePath == "" || artifact.size != int64(len(payload)) || artifact.sha256 != wantSHA {
+		t.Fatalf("unexpected temp artifact metadata: %+v", artifact)
+	}
+	tmpPath := artifact.filePath
+
+	store := &streamingTestTransferStore{}
+	scheduler := NewTransferScheduler(nil, TransferJobConfig{Store: store, Logger: NewLogger("error")})
+	key, size, digest, err := scheduler.upload(context.Background(), transferJobRecord{
+		id:           "trj_stream",
+		organization: "org_1",
+	}, artifact)
+	artifact.cleanup()
+
+	if err != nil {
+		t.Fatalf("scheduler.upload: %v", err)
+	}
+	if store.streamCalls != 1 || store.lastSize != int64(len(payload)) || store.lastSHA != wantSHA {
+		t.Fatalf("expected PutStream upload with verified size/sha, got calls=%d size=%d sha=%s",
+			store.streamCalls, store.lastSize, store.lastSHA)
+	}
+	if size != int64(len(payload)) || digest != wantSHA || !bytes.Equal(store.objects[key], payload) {
+		t.Fatalf("uploaded payload mismatch")
+	}
+	if _, statErr := os.Stat(tmpPath); !errors.Is(statErr, os.ErrNotExist) {
+		t.Fatalf("expected cleanup to remove temp file %s, stat=%v", tmpPath, statErr)
+	}
+}

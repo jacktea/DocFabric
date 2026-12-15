@@ -103,10 +103,25 @@ type API struct {
 	// trustedProxies lists reverse-proxy IP/CIDR ranges whose X-Forwarded-For /
 	// X-Real-IP headers may be trusted when extracting public client IP.
 	trustedProxies  []netip.Prefix
-	publicHeadOnce  sync.Once
-	publicHeadCache *publicHeadLRU
-	cursorSecret    []byte
-	cursorTTL       atomic.Int64
+	// publicationMaxBytes optionally bounds publication ZIP archive size
+	// (0 means unlimited).
+	publicationMaxBytes int64
+	publicHeadOnce      sync.Once
+	publicHeadCache     *publicHeadLRU
+	publicHeadFlightMu  sync.Mutex
+	publicHeadFlights   map[string]*publicHeadFlight
+	cursorSecret        []byte
+	cursorTTL           atomic.Int64
+}
+
+// WithPublicationMaxBytes sets an optional maximum archive size in bytes for
+// publication activation and public serving verification (<= 0 means unlimited).
+func (a *API) WithPublicationMaxBytes(limit int64) *API {
+	if limit < 0 {
+		limit = 0
+	}
+	a.publicationMaxBytes = limit
+	return a
 }
 
 // WithCursorSecret sets an explicit HMAC-SHA256 signing key for stateless

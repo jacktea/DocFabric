@@ -10,9 +10,13 @@ package core
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"hash"
+	"io"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -36,12 +40,14 @@ const (
 // retention, the whole-scope document cap and the optional Typst binary probe
 // used to refuse a PDF job that could never run (ADR-061 D2).
 type TransferConfig struct {
-	Retention         time.Duration
-	MaxScopeDocuments int
-	TypstBin          string
-	TypstFontDir      string
-	TypstPackageCache string
-	ExportTimeout     time.Duration
+	Retention                         time.Duration
+	MaxScopeDocuments                 int
+	TypstBin                          string
+	TypstFontDir                      string
+	TypstPackageCache                 string
+	ExportTimeout                     time.Duration
+	ImportArchiveMaxBytes             int64
+	ImportArchiveMaxUncompressedBytes int64
 }
 
 func (c TransferConfig) normalized() TransferConfig {
@@ -990,6 +996,30 @@ func (s *projectSession) getTransferJobArtifact(jobID string) (*projectResponse,
 	}
 	// The artifact is read once the transaction has committed.
 	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		if streamer, ok := storage.(ObjectStreamStore); ok && *row.artifactSize > inlineResourceVerifyLimit {
+			if statter, hasStat := storage.(ObjectStatStore); hasStat {
+				_, length, statErr := statter.StatMeta(ctx, *row.artifactKey)
+				if statErr != nil {
+					return problem("STORAGE_UNAVAILABLE"), nil
+				}
+				if length != *row.artifactSize {
+					return nil, errors.New("transfer artifact bytes differ from committed metadata")
+				}
+			}
+			rc, streamErr := streamer.GetStream(ctx, *row.artifactKey, *row.artifactSize)
+			if streamErr != nil {
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			return &projectResponse{
+				status:       200,
+				stream:       newSHA256VerifyReadCloser(rc, *row.artifactSize, *row.artifactSha),
+				streamLength: *row.artifactSize,
+				contentType:  *row.artifactMedia,
+				headers: map[string]string{
+					"Content-Disposition": contentDisposition(*row.artifactFilename),
+				},
+			}, nil
+		}
 		data, err := storage.Get(ctx, *row.artifactKey)
 		if err != nil {
 			return problem("STORAGE_UNAVAILABLE"), nil
@@ -1006,4 +1036,45 @@ func (s *projectSession) getTransferJobArtifact(jobID string) (*projectResponse,
 			},
 		}, nil
 	})
+}
+
+type sha256VerifyReadCloser struct {
+	rc       io.ReadCloser
+	hasher   hash.Hash
+	read     int64
+	wantSize int64
+	wantSHA  string
+}
+
+func newSHA256VerifyReadCloser(rc io.ReadCloser, wantSize int64, wantSHA string) io.ReadCloser {
+	return &sha256VerifyReadCloser{
+		rc:       rc,
+		hasher:   sha256.New(),
+		wantSize: wantSize,
+		wantSHA:  wantSHA,
+	}
+}
+
+func (v *sha256VerifyReadCloser) Read(p []byte) (int, error) {
+	n, err := v.rc.Read(p)
+	if n > 0 {
+		v.read += int64(n)
+		_, _ = v.hasher.Write(p[:n])
+		if v.wantSize >= 0 && v.read > v.wantSize {
+			return 0, errors.New("transfer artifact bytes differ from committed metadata")
+		}
+	}
+	if err == io.EOF {
+		if v.wantSize >= 0 && v.read != v.wantSize {
+			return 0, errors.New("transfer artifact bytes differ from committed metadata")
+		}
+		if v.wantSHA != "" && hex.EncodeToString(v.hasher.Sum(nil)) != v.wantSHA {
+			return 0, errors.New("transfer artifact bytes differ from committed metadata")
+		}
+	}
+	return n, err
+}
+
+func (v *sha256VerifyReadCloser) Close() error {
+	return v.rc.Close()
 }

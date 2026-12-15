@@ -123,3 +123,15 @@ DocFabric 已完成 Phase 0～8 全部主干、空间统一树（`P2-E18`）、�
 - 实施计划：[docs/plans/document-import-export-plan.md](../plans/document-import-export-plan.md)
 - Phase 2 任务目录：[docs/issues/phase-2/README.md](../issues/phase-2/README.md#p2-e24)
 - 首项就绪任务与交接提示词：[P2-T103](../issues/phase-2/P2-T103.md) · [P2-T103-next-session.md](../issues/handoffs/P2-T103-next-session.md)
+
+---
+
+## 2026-12-15 修订
+
+- **移除大 ZIP 导入 100/300/512 MiB 硬限制并实现全链路流式导入**：
+  - 压缩包上限与总解压上限改由环境变量 `DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES` 与 `DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES` 控制（默认 `0` 表示不限制）；同时保留对单篇 `.md`（20 MiB）、单张图片（8 MiB）、文档数（500）、文件数（`DefaultMaxZipFiles = 4000`）、目录树深度（10 层）及 `20:1` ZIP Bomb 膨胀比的安全校验。
+  - Core `readImportMultipart` 在 `archive_upload` 场景直接流式写入临时文件并同步计算 SHA-256，结合 `ParseArchiveReader(..., SkipImageBytes: true)`（仅抽取前 64 KiB 嗅探图片头与大小）和 `putFile`（超过 64 MiB 自动触发 S3 Multipart Upload）暂存到 RustFS，请求结束清理临时文件；Worker `runImportJob` 通过 `GetStream` 流式下载落盘并借助 `ImportImagePipeline.SetImageLoader` + `ParsedArchive.ReadImageBytes` 单张解压上传，峰值图片内存随单图上界受控。
+  - `docfabric doc sync` CLI 移除 100/512 MiB 拒绝逻辑，目录打包改为写临时 ZIP 文件并通过 `io.Pipe()` + `DoMultipartStream`（无固定 60s 请求超时）流式上传；`apps/admin-web`（`transferService.ts` / `ImportSpaceWizardModal.tsx`）将浏览器端 `.zip` 上传建议上限提升至 `2 GiB` 并提示更大归档使用 `docfabric CLI`。
+- **整库 ZIP 导出与大制品下载流式化**：
+  - `source.Loader` 在异步 `export_space_markdown_zip` / `export_space_docx_zip` 场景启用 `LazyAssets = true`（通过 `StatMeta` 预检并绑定按需 `OpenStream` 校验流），`markdown.ExportSpaceZipToWriter` 与 `docx.ExportSpaceZipToWriter` 将整库归档流式写入 Worker 临时文件后经 `PutStream` 上传（超过 64 MiB 自动分片）。
+  - Core `GET /api/v1/transfer-jobs/{jobId}/artifact` 对超过 `inlineResourceVerifyLimit`（32 MiB）的导出制品经 `StatMeta` + `GetStream` + `sha256VerifyReadCloser` 直接流式响应，不再经 `storage.Get` 整包读入内存。

@@ -497,6 +497,119 @@ function checkEnvelope(
   }
 }
 
+function isLegacyJsonResourceResponse(response: Response): boolean {
+  if (response.headers.has("x-docfabric-sha256")) {
+    return false;
+  }
+  const mediaType =
+    response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ??
+    "";
+  return (
+    mediaType === "" ||
+    mediaType === "application/json" ||
+    mediaType === "text/json" ||
+    mediaType === "text/plain" ||
+    mediaType.endsWith("+json")
+  );
+}
+
+async function syncPinnedResourceToDisk(
+  base: string,
+  siteId: string,
+  expected: { path: string; sha256: string },
+  syncRoot: string,
+  fetchImpl: typeof fetch,
+  label: string,
+): Promise<void> {
+  const resourceResponse = await fetchImpl(
+    `${base}/public/sites/${siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
+    { headers: { accept: "application/octet-stream, application/json" } },
+  );
+  if (!resourceResponse.ok) {
+    throw new Error(
+      `${label} read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
+    );
+  }
+  const destination = path.join(syncRoot, expected.path);
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+
+  if (isLegacyJsonResourceResponse(resourceResponse)) {
+    const content = (await resourceResponse.json()) as {
+      sha256: string;
+      content: string;
+    };
+    const bytes = Buffer.from(content.content, "base64");
+    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (actual !== expected.sha256 || actual !== content.sha256) {
+      throw new Error(`${label} digest mismatch for ${expected.path}`);
+    }
+    fs.writeFileSync(destination, bytes);
+    return;
+  }
+
+  const declaredSha = resourceResponse.headers
+    .get("x-docfabric-sha256")
+    ?.trim()
+    .toLowerCase();
+  if (declaredSha && declaredSha !== expected.sha256) {
+    await resourceResponse.body?.cancel().catch(() => {});
+    throw new Error(`${label} digest mismatch for ${expected.path}`);
+  }
+  const hash = crypto.createHash("sha256");
+  if (resourceResponse.body) {
+    const out = fs.createWriteStream(destination);
+    const reader = resourceResponse.body.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value || value.byteLength === 0) continue;
+        const buf = Buffer.from(
+          value.buffer,
+          value.byteOffset,
+          value.byteLength,
+        );
+        hash.update(buf);
+        if (!out.write(buf)) {
+          await new Promise<void>((resolve, reject) => {
+            const onDrain = () => {
+              out.off("error", onError);
+              resolve();
+            };
+            const onError = (err: Error) => {
+              out.off("drain", onDrain);
+              reject(err);
+            };
+            out.once("drain", onDrain);
+            out.once("error", onError);
+          });
+        }
+      }
+      await new Promise<void>((resolve, reject) => {
+        out.once("error", reject);
+        out.end(() => {
+          out.off("error", reject);
+          resolve();
+        });
+      });
+    } catch (error) {
+      fs.rmSync(destination, { force: true });
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
+  } else {
+    const bytes = Buffer.from(await resourceResponse.arrayBuffer());
+    hash.update(bytes);
+    fs.writeFileSync(destination, bytes);
+  }
+  const actual = hash.digest("hex");
+  if (actual !== expected.sha256 || (declaredSha && actual !== declaredSha)) {
+    fs.rmSync(destination, { force: true });
+    throw new Error(`${label} digest mismatch for ${expected.path}`);
+  }
+}
+
 /**
  * Fetch the activation head envelope and verify every pinned resource digest.
  * The envelope is cached verbatim for the Astro build phase, which re-runs all
@@ -522,104 +635,48 @@ export async function syncRemoteReader(
   const syncRoot = path.join(publicDir, REMOTE_SYNC_DIR);
   fs.rmSync(syncRoot, { recursive: true, force: true });
   for (const asset of envelope.manifest.assets) {
-    const expected = asset.resource;
-    const resourceResponse = await fetchImpl(
-      `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
-      { headers: { accept: "application/json" } },
+    await syncPinnedResourceToDisk(
+      base,
+      config.siteId,
+      asset.resource,
+      syncRoot,
+      fetchImpl,
+      "resource",
     );
-    if (!resourceResponse.ok) {
-      throw new Error(
-        `public resource read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
-      );
-    }
-    const content = (await resourceResponse.json()) as {
-      sha256: string;
-      content: string;
-    };
-    const bytes = Buffer.from(content.content, "base64");
-    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-    if (actual !== expected.sha256 || actual !== content.sha256) {
-      throw new Error(`resource digest mismatch for ${expected.path}`);
-    }
-    const destination = path.join(syncRoot, expected.path);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.writeFileSync(destination, bytes);
   }
   for (const faq of envelope.manifest.faqs) {
-    const expected = faq.payload;
-    const resourceResponse = await fetchImpl(
-      `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
-      { headers: { accept: "application/json" } },
+    await syncPinnedResourceToDisk(
+      base,
+      config.siteId,
+      faq.payload,
+      syncRoot,
+      fetchImpl,
+      "FAQ payload",
     );
-    if (!resourceResponse.ok) {
-      throw new Error(
-        `public FAQ payload read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
-      );
-    }
-    const content = (await resourceResponse.json()) as {
-      sha256: string;
-      content: string;
-    };
-    const bytes = Buffer.from(content.content, "base64");
-    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-    if (actual !== expected.sha256 || actual !== content.sha256) {
-      throw new Error(`FAQ payload digest mismatch for ${expected.path}`);
-    }
-    const destination = path.join(syncRoot, expected.path);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.writeFileSync(destination, bytes);
   }
   for (const api of envelope.manifest.apis) {
-    const expected = api.payload;
-    const resourceResponse = await fetchImpl(
-      `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
-      { headers: { accept: "application/json" } },
+    await syncPinnedResourceToDisk(
+      base,
+      config.siteId,
+      api.payload,
+      syncRoot,
+      fetchImpl,
+      "API payload",
     );
-    if (!resourceResponse.ok) {
-      throw new Error(
-        `public API payload read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
-      );
-    }
-    const content = (await resourceResponse.json()) as {
-      sha256: string;
-      content: string;
-    };
-    const bytes = Buffer.from(content.content, "base64");
-    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-    if (actual !== expected.sha256 || actual !== content.sha256) {
-      throw new Error(`API payload digest mismatch for ${expected.path}`);
-    }
-    const destination = path.join(syncRoot, expected.path);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.writeFileSync(destination, bytes);
   }
   if (
     envelope.manifest.version === 3 &&
     Array.isArray(envelope.manifest.drawings)
   ) {
     for (const drawing of envelope.manifest.drawings) {
-      const expected = drawing.resource;
-      const resourceResponse = await fetchImpl(
-        `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
-        { headers: { accept: "application/json" } },
+      await syncPinnedResourceToDisk(
+        base,
+        config.siteId,
+        drawing.resource,
+        syncRoot,
+        fetchImpl,
+        "drawing",
       );
-      if (!resourceResponse.ok) {
-        throw new Error(
-          `public drawing read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
-        );
-      }
-      const content = (await resourceResponse.json()) as {
-        sha256: string;
-        content: string;
-      };
-      const bytes = Buffer.from(content.content, "base64");
-      const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-      if (actual !== expected.sha256 || actual !== content.sha256) {
-        throw new Error(`drawing digest mismatch for ${expected.path}`);
-      }
-      const destination = path.join(syncRoot, expected.path);
-      fs.mkdirSync(path.dirname(destination), { recursive: true });
-      fs.writeFileSync(destination, bytes);
     }
   }
   fs.writeFileSync(remoteCachePath(config), JSON.stringify(envelope));

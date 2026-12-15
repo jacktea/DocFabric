@@ -61,6 +61,19 @@ type ObjectStatStore interface {
 	StatMeta(ctx context.Context, key string) (string, int64, error)
 }
 
+// ObjectRangeStore is the optional HTTP Range read surface used for random-access
+// ZIP Central Directory inspection and single-entry extraction without downloading
+// the entire archive.
+type ObjectRangeStore interface {
+	GetRange(ctx context.Context, key string, offset, length int64) (io.ReadCloser, error)
+}
+
+// ObjectMultipartStore is the optional multipart upload surface used when
+// streaming large or unknown-length payloads into object storage.
+type ObjectMultipartStore interface {
+	PutMultipart(ctx context.Context, key string, body io.Reader, mediaType string) (int64, string, error)
+}
+
 const maxAssetBytes = 8 << 20
 
 var mediaTypePattern = regexp.MustCompile(`^[a-z0-9.+-]+/[a-z0-9.+-]+$`)

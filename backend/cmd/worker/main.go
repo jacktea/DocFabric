@@ -116,12 +116,14 @@ func main() {
 	// directly; the outbox consumer only acknowledges the transfer.job.v1
 	// dispatch event and wakes an idle slot.
 	transferCfg := worker.TransferJobConfig{
-		Store:        store,
-		Compiler:     worker.NewTransferCompiler(cfg.TypstBin, cfg.TypstFontDir, cfg.TypstPackageCache, cfg.ExportTimeout),
-		Logger:       logger,
-		Concurrency:  cfg.TransferConcurrency,
-		PollInterval: cfg.PollInterval,
-		RetryBackoff: cfg.RetryBackoff,
+		Store:                             store,
+		Compiler:                          worker.NewTransferCompiler(cfg.TypstBin, cfg.TypstFontDir, cfg.TypstPackageCache, cfg.ExportTimeout),
+		Logger:                            logger,
+		Concurrency:                       cfg.TransferConcurrency,
+		PollInterval:                      cfg.PollInterval,
+		RetryBackoff:                      cfg.RetryBackoff,
+		ImportArchiveMaxBytes:             cfg.ImportArchiveMaxBytes,
+		ImportArchiveMaxUncompressedBytes: cfg.ImportArchiveMaxUncompressedBytes,
 	}
 	transferScheduler := worker.NewTransferScheduler(pool, transferCfg)
 	transferCfg.Concurrency = cfg.TransferConcurrency
@@ -132,7 +134,7 @@ func main() {
 		worker.AIJobEventType:        worker.AIJobHandler(pool, aiJobCfg),
 		worker.TransferJobEventType:  worker.TransferJobHandler(transferScheduler, pool, transferCfg),
 		worker.CoreChangeEventType: worker.RouteCoreChangeWithChunks(
-			worker.PublicationBuildHandler(pool, store),
+			worker.PublicationBuildHandlerWithMaxBytes(pool, store, cfg.PublicationMaxBytes),
 			worker.AdminSearchProjectionHandler(pool, engine, logger),
 			worker.ReaderSearchProjectionHandler(pool, engine, logger),
 			worker.NonBlockingChunkConsumer(pool, search.AdminChunkConsumer, chunkCfg, worker.AdminChunkProjectionHandler(pool, engine, chunkCfg)),

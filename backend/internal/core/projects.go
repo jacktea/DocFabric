@@ -80,6 +80,9 @@ type projectSession struct {
 // object is therefore always written before its metadata, and no connection
 // is held while object storage is busy.
 func (a *API) projectOperation(ctx context.Context, operation, id string, request any) (*projectResponse, error) {
+	if wire, ok := ctx.Value(projectWireKey{}).(*projectWire); ok && wire != nil {
+		defer wire.cleanup()
+	}
 	if a.db == nil {
 		return nil, ErrNotImplemented
 	}
@@ -257,6 +260,9 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 	}
 	if operation == "publication-build-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "summary": true}
+	}
+	if operation == "publication-build-content" {
+		allowed = map[string]bool{"download": true}
 	}
 	if operation == "publication-history" || operation == "publication-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}

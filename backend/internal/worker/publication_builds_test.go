@@ -228,12 +228,128 @@ func TestBuildStagingRejectsIntegrityMismatchAndOverflow(t *testing.T) {
 	if _, err = staging.addStreamed("assets/a/v2.png", "image/png", buildDigest(payload), int64(len(payload)), bytes.NewReader(payload), 512); !errors.Is(err, errBuildIntegrity) {
 		t.Fatalf("total limit error = %v", err)
 	}
-	// A truncated upload is caught by the size check.
+	// Truncated payload is caught by the size check.
 	_, err = staging.addStreamed("assets/a/v3.png", "image/png", buildDigest(payload[:10]), int64(len(payload)), bytes.NewReader(payload[:10]), 1<<20)
 	if !errors.Is(err, errBuildIntegrity) {
 		t.Fatalf("truncated payload error = %v", err)
 	}
+	// Limit <= 0 disables the archive ceiling cleanly.
+	if _, err = staging.addStreamed("assets/a/v4.png", "image/png", buildDigest(payload), int64(len(payload)), bytes.NewReader(payload), 0); err != nil {
+		t.Fatalf("unlimited staging rejected valid entry: %v", err)
+	}
 }
+
+type repeatByteReader struct {
+	remaining int64
+	b         byte
+}
+
+func (r *repeatByteReader) Read(p []byte) (int, error) {
+	if r.remaining <= 0 {
+		return 0, io.EOF
+	}
+	n := len(p)
+	if int64(n) > r.remaining {
+		n = int(r.remaining)
+	}
+	for i := 0; i < n; i++ {
+		p[i] = r.b
+	}
+	r.remaining -= int64(n)
+	return n, nil
+}
+
+func TestStreamingZipWriterMatchesLegacyAndHandlesLargePayloads(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>`)
+	files := map[string][]byte{
+		"effective-theme.json": []byte(`{}`),
+		"manifest.json":        []byte(`{"schema":"publication"}`),
+		"assets/a/v1.svg":      svg,
+	}
+	legacy, err := buildArchive(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	zipPath := filepath.Join(dir, "artifact.zip")
+	zw, err := newStreamingZipWriter(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer zw.abort()
+	if err := zw.writeStreamed("assets/a/v1.svg", buildDigest(svg), int64(len(svg)), func() (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(svg)), nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.writeInline("effective-theme.json", files["effective-theme.json"]); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.writeInline("manifest.json", files["manifest.json"]); err != nil {
+		t.Fatal(err)
+	}
+	size, sha, err := zw.close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotBytes, err := os.ReadFile(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if int64(len(gotBytes)) != size || buildDigest(gotBytes) != sha {
+		t.Fatalf("size/sha mismatch: %d/%s vs %d/%s", size, sha, len(gotBytes), buildDigest(gotBytes))
+	}
+	if buildDigest(gotBytes) != buildDigest(legacy) {
+		t.Fatalf("streamingZipWriter archive differs from legacy buildArchive")
+	}
+
+	// Verify > 128 MiB streamed archive works with minimal heap and detects ErrBodyTooLarge.
+	const chunkSize int64 = 36 << 20
+	h := sha256.New()
+	_, _ = io.Copy(h, &repeatByteReader{remaining: chunkSize, b: 'z'})
+	chunkSHA := hex.EncodeToString(h.Sum(nil))
+
+	largePath := filepath.Join(dir, "large.zip")
+	largeWriter, err := newStreamingZipWriter(largePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer largeWriter.abort()
+	for i := 0; i < 4; i++ { // 144 MiB total (> 128 MiB)
+		name := "assets/" + strings.Repeat("a", i+1) + "/v1.bin"
+		if err := largeWriter.writeStreamed(name, chunkSHA, chunkSize, func() (io.ReadCloser, error) {
+			return io.NopCloser(&repeatByteReader{remaining: chunkSize, b: 'z'}), nil
+		}); err != nil {
+			t.Fatalf("large writeStreamed %s failed: %v", name, err)
+		}
+	}
+	largeSize, largeSHA, err := largeWriter.close()
+	if err != nil {
+		t.Fatalf("close large zip: %v", err)
+	}
+	if largeSize <= 128<<20 || len(largeSHA) != 64 {
+		t.Fatalf("unexpected large archive metadata: size=%d sha=%q", largeSize, largeSHA)
+	}
+
+	// Verify ErrBodyTooLarge maps cleanly to errBuildIntegrity.
+	failPath := filepath.Join(dir, "fail.zip")
+	failWriter, err := newStreamingZipWriter(failPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer failWriter.abort()
+	err = failWriter.writeStreamed("assets/x/v1.bin", chunkSHA, 16, func() (io.ReadCloser, error) {
+		return io.NopCloser(errReader{err: storage.ErrBodyTooLarge}), nil
+	})
+	if !errors.Is(err, errBuildIntegrity) {
+		t.Fatalf("ErrBodyTooLarge error = %v, want errBuildIntegrity", err)
+	}
+}
+
+type errReader struct{ err error }
+
+func (e errReader) Read([]byte) (int, error) { return 0, e.err }
 
 func TestTransientStorageErrorClassification(t *testing.T) {
 	for _, tc := range []struct {

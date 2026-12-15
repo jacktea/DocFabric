@@ -267,14 +267,19 @@ export function PublicationBuildPanel({
   const download = async (build: PublicationBuild) => {
     setBusy(true);
     try {
-      const result = await client.buildContent(siteId, build.buildId);
+      let blob: Blob;
+      if (client.downloadBuildContent) {
+        blob = await client.downloadBuildContent(siteId, build.buildId);
+      } else {
+        const result = await client.buildContent(siteId, build.buildId);
+        if (!alive.current) return;
+        const bytes = Uint8Array.from(atob(result.value.contentBase64), (c) =>
+          c.charCodeAt(0),
+        );
+        blob = new Blob([bytes], { type: result.value.mediaType });
+      }
       if (!alive.current) return;
-      const bytes = Uint8Array.from(atob(result.value.contentBase64), (c) =>
-        c.charCodeAt(0),
-      );
-      const url = URL.createObjectURL(
-        new Blob([bytes], { type: result.value.mediaType }),
-      );
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = `${build.buildId}.zip`;

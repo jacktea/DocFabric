@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 )
 
 const (
@@ -66,6 +67,86 @@ func ReadZipEntryBounded(f *zip.File, maxBytes int64, maxRatio int, ratioThresho
 		return nil, fmt.Errorf("%w: entry %q", err, f.Name)
 	}
 	return data, nil
+}
+
+// CopyZipEntryBounded streams one ZIP entry into dst without holding the full
+// entry in memory. When maxBytes < 0, total size is unbounded unless the
+// expansion-ratio cap (maxRatio > 0 and CompressedSize64 > 0) triggers first.
+func CopyZipEntryBounded(dst io.Writer, f *zip.File, maxBytes int64, maxRatio int, ratioThreshold int64) (int64, error) {
+	if f == nil {
+		return 0, errors.New("transfer: nil zip entry")
+	}
+	if dst == nil {
+		dst = io.Discard
+	}
+	if ratioThreshold <= 0 {
+		ratioThreshold = ZipBombRatioThreshold
+	}
+	rc, err := f.Open()
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = rc.Close() }()
+
+	hasAllowance := false
+	var allowance int64
+	if maxBytes >= 0 {
+		hasAllowance = true
+		allowance = maxBytes
+	}
+	ratioBound := false
+	if maxRatio > 0 && f.CompressedSize64 > 0 {
+		ratioCap := int64(math.MaxInt64)
+		limitDiv := (math.MaxInt64 - ratioThreshold) / int64(maxRatio)
+		if f.CompressedSize64 <= uint64(limitDiv) {
+			ratioCap = ratioThreshold + int64(maxRatio)*int64(f.CompressedSize64)
+		}
+		if !hasAllowance || ratioCap < allowance {
+			allowance = ratioCap
+			hasAllowance = true
+			ratioBound = true
+		}
+	}
+
+	buf := make([]byte, zipEntryCopyChunk)
+	if !hasAllowance {
+		n, copyErr := io.CopyBuffer(dst, rc, buf)
+		if copyErr != nil {
+			return n, fmt.Errorf("%w: entry %q", copyErr, f.Name)
+		}
+		return n, nil
+	}
+
+	var written int64
+	for {
+		toRead := len(buf)
+		rem := allowance - written
+		if rem < 0 {
+			rem = 0
+		}
+		if rem < int64(toRead) {
+			toRead = int(rem) + 1
+		}
+		n, readErr := rc.Read(buf[:toRead])
+		if n > 0 {
+			if int64(n) > allowance-written {
+				if ratioBound {
+					return written, fmt.Errorf("%w: entry %q", ErrZipExpansionTooLarge, f.Name)
+				}
+				return written, fmt.Errorf("%w: entry %q", ErrZipEntryTooLarge, f.Name)
+			}
+			if _, werr := dst.Write(buf[:n]); werr != nil {
+				return written, werr
+			}
+			written += int64(n)
+		}
+		if readErr == io.EOF {
+			return written, nil
+		}
+		if readErr != nil {
+			return written, fmt.Errorf("%w: entry %q", readErr, f.Name)
+		}
+	}
 }
 
 // copyZipEntryBounded is the streaming core: it never asks the reader for more

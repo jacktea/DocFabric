@@ -44,8 +44,11 @@ const (
 	// ImportSingleFileLimit is the documented 20 MB ceiling for one .md/.docx
 	// upload (spec §4).
 	ImportSingleFileLimit int64 = 20 << 20
-	// ImportArchiveLimit is the documented 100 MB compressed archive ceiling.
-	ImportArchiveLimit int64 = 100 << 20
+	// ImportArchiveLimit is the default archive ceiling (0 means unlimited;
+	// operators can override via DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES).
+	ImportArchiveLimit int64 = 0
+	// MaxImportImageBytes caps one imported image asset (matches maxAssetBytes).
+	MaxImportImageBytes int64 = maxAssetBytes
 	// ImportPreviewTTL is the staged two-step preview window (ADR-061 D2).
 	ImportPreviewTTL = time.Hour
 )
@@ -96,11 +99,39 @@ type ImportImagePipeline struct {
 	// being written inside the transaction, and both passes of the operation
 	// share the identities by stable content/placeholder keys.
 	session          *projectSession
-	preparedExternal map[string]fetchedImportImage
-	preparedAssets   map[string]string
-	preparedDrawings map[string]string
-	preuploaded      map[string]bool
-	preparedFailed   map[string]bool
+	preparedExternal  map[string]fetchedImportImage
+	preparedAssets    map[string]string
+	preparedDrawings  map[string]string
+	preuploaded       map[string]bool
+	preparedFailed    map[string]bool
+	imageLoader       func(placeholderAssetID string) ([]byte, error)
+	preparedLocalMeta map[string]preparedLocalImageMeta
+}
+
+type preparedLocalImageMeta struct {
+	mediaType string
+	sha       string
+	size      int64
+	missing   bool
+	invalid   bool
+}
+
+// SetImageLoader configures an optional lazy per-image loader (used by Worker
+// streaming archive imports so only one image is held in memory at a time).
+func (p *ImportImagePipeline) SetImageLoader(fn func(placeholderAssetID string) ([]byte, error)) {
+	p.imageLoader = fn
+}
+
+func (p *ImportImagePipeline) loadLocalImage(placeholder string, bytesMap map[string][]byte) ([]byte, error) {
+	if bytesMap != nil {
+		if data := bytesMap[placeholder]; len(data) > 0 {
+			return data, nil
+		}
+	}
+	if p.imageLoader != nil {
+		return p.imageLoader(placeholder)
+	}
+	return nil, nil
 }
 
 // plannedEntityID names one imported identity. Inside projectOperation both
@@ -318,6 +349,10 @@ func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
 }
 
 func (p *ImportImagePipeline) createImportAsset(project string, folder *string, name, altText, mediaType, sha string, data []byte) (string, error) {
+	return p.createImportAssetWithSize(project, folder, name, altText, mediaType, sha, int64(len(data)), data)
+}
+
+func (p *ImportImagePipeline) createImportAssetWithSize(project string, folder *string, name, altText, mediaType, sha string, size int64, data []byte) (string, error) {
 	id := p.plannedEntityID("import-image-"+sha, "a")
 	key := importAssetObjectKey(p.store, project, id, 1, sha)
 	if err := p.storeObject(key, assetUpload{name: name, altText: altText, mediaType: mediaType, sha: sha, body: data}); err != nil {
@@ -328,7 +363,7 @@ func (p *ImportImagePipeline) createImportAsset(project string, folder *string, 
 		return "", err
 	}
 	if _, err := p.tx.Exec(p.ctx, `INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256)
- VALUES($1,1,$2,$3,$4,$5)`, id, key, mediaType, len(data), sha); err != nil {
+ VALUES($1,1,$2,$3,$4,$5)`, id, key, mediaType, size, sha); err != nil {
 		return "", err
 	}
 	return id, nil
@@ -345,6 +380,8 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 		var (
 			data      []byte
 			mediaType string
+			sha       string
+			size      int64
 		)
 		switch ref.Kind {
 		case coreapi.ImportImageKindExternal:
@@ -373,23 +410,44 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 				continue
 			}
 			data, mediaType = fetched.Data, fetched.MediaType
+			sum := sha256.Sum256(data)
+			sha = hex.EncodeToString(sum[:])
+			size = int64(len(data))
 		default:
-			data = bytes[placeholder]
-			if len(data) == 0 {
-				out.warn(coreapi.ImportWarningImageUnavailable,
-					fmt.Sprintf("image %q has no bytes in this upload and was degraded to text", sourceRef), sourceRef)
-				continue
+			if meta, hasMeta := p.preparedLocalMeta[placeholder]; hasMeta {
+				if meta.missing {
+					out.warn(coreapi.ImportWarningImageUnavailable,
+						fmt.Sprintf("image %q has no bytes in this upload and was degraded to text", sourceRef), sourceRef)
+					continue
+				}
+				if meta.invalid {
+					out.warn(coreapi.ImportWarningImageUnavailable,
+						fmt.Sprintf("image %q is not an allowed image format within the size ceiling and was degraded to text", sourceRef), sourceRef)
+					continue
+				}
+				mediaType = meta.mediaType
+				sha = meta.sha
+				size = meta.size
+			} else {
+				loaded, loadErr := p.loadLocalImage(placeholder, bytes)
+				if loadErr != nil || len(loaded) == 0 {
+					out.warn(coreapi.ImportWarningImageUnavailable,
+						fmt.Sprintf("image %q has no bytes in this upload and was degraded to text", sourceRef), sourceRef)
+					continue
+				}
+				detected, ok := ValidateImportImageBytes(loaded, sourceRef)
+				if !ok {
+					out.warn(coreapi.ImportWarningImageUnavailable,
+						fmt.Sprintf("image %q is not an allowed image format within the size ceiling and was degraded to text", sourceRef), sourceRef)
+					continue
+				}
+				data = loaded
+				mediaType = detected
+				sum := sha256.Sum256(data)
+				sha = hex.EncodeToString(sum[:])
+				size = int64(len(data))
 			}
-			detected, ok := ValidateImportImageBytes(data, sourceRef)
-			if !ok {
-				out.warn(coreapi.ImportWarningImageUnavailable,
-					fmt.Sprintf("image %q is not an allowed image format within the size ceiling and was degraded to text", sourceRef), sourceRef)
-				continue
-			}
-			mediaType = detected
 		}
-		sum := sha256.Sum256(data)
-		sha := hex.EncodeToString(sum[:])
 		existing, hit, err := FindImportAsset(p.ctx, p.tx, project, sha)
 		if err != nil {
 			return out, err
@@ -401,8 +459,22 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 				fmt.Sprintf("image %q reuses existing Asset %s with identical content", sourceRef, existing), sourceRef)
 			continue
 		}
+		if ref.Kind != coreapi.ImportImageKindExternal && len(data) == 0 {
+			candidateID := p.plannedEntityID("import-image-"+sha, "a")
+			candidateKey := importAssetObjectKey(p.store, project, candidateID, 1, sha)
+			if !(p.preuploaded != nil && p.preuploaded[candidateKey]) && !(p.preparedFailed != nil && p.preparedFailed[candidateKey]) {
+				loaded, loadErr := p.loadLocalImage(placeholder, bytes)
+				if loadErr != nil || len(loaded) == 0 {
+					out.warn(coreapi.ImportWarningImageUnavailable,
+						fmt.Sprintf("image %q has no bytes in this upload and was degraded to text", sourceRef), sourceRef)
+					continue
+				}
+				data = loaded
+				size = int64(len(data))
+			}
+		}
 		name := importImageRefName(ref, mediaType)
-		id, err := p.createImportAsset(project, folder, name, importAltText(ref), mediaType, sha, data)
+		id, err := p.createImportAssetWithSize(project, folder, name, importAltText(ref), mediaType, sha, size, data)
 		if errors.Is(err, ErrImportImageStorage) {
 			out.warn(coreapi.ImportWarningImageUnavailable,
 				fmt.Sprintf("image %q could not be stored because object storage is unavailable", sourceRef), sourceRef)
@@ -440,6 +512,9 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 	if p.preparedFailed == nil {
 		p.preparedFailed = map[string]bool{}
 	}
+	if p.preparedLocalMeta == nil {
+		p.preparedLocalMeta = map[string]preparedLocalImageMeta{}
+	}
 	registerWorkerCleanup := func(key string) {
 		store := p.store
 		p.cleanup = append(p.cleanup, func() {
@@ -462,6 +537,7 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 		})
 	}
 	for _, ref := range refs {
+		placeholder := string(ref.PlaceholderAssetId)
 		var data []byte
 		var mediaType string
 		switch ref.Kind {
@@ -485,18 +561,28 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 			}
 			data, mediaType = cached.image.Data, cached.image.MediaType
 		default:
-			data = bytes[string(ref.PlaceholderAssetId)]
-			if len(data) == 0 {
+			loaded, loadErr := p.loadLocalImage(placeholder, bytes)
+			if loadErr != nil || len(loaded) == 0 {
+				p.preparedLocalMeta[placeholder] = preparedLocalImageMeta{missing: true}
 				continue
 			}
-			detected, ok := ValidateImportImageBytes(data, ref.SourceRef)
+			detected, ok := ValidateImportImageBytes(loaded, ref.SourceRef)
 			if !ok {
+				p.preparedLocalMeta[placeholder] = preparedLocalImageMeta{invalid: true}
 				continue
 			}
+			data = loaded
 			mediaType = detected
 		}
 		sum := sha256.Sum256(data)
 		sha := hex.EncodeToString(sum[:])
+		if ref.Kind != coreapi.ImportImageKindExternal {
+			p.preparedLocalMeta[placeholder] = preparedLocalImageMeta{
+				mediaType: mediaType,
+				sha:       sha,
+				size:      int64(len(data)),
+			}
+		}
 		if p.preparedAssets[sha] != "" {
 			continue
 		}

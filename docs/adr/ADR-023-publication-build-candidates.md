@@ -77,3 +77,8 @@ warning/failure and success-pending-activation. Exact-snapshot build, explicit
 retry and candidate download use real Core. Current stage lists substitute for
 the prototype's full release history; activation/preview guards remain later
 issues. These scoped differences are recorded in execution evidence.
+
+## 2026-12-15 修订
+
+- **移除 128 MiB 硬编码限制**：Worker 与 Core 不再对候选归档施加上文中所述的固定 128 MiB 预算上限；改为由可选环境变量 `DOCFABRIC_PUBLICATION_MAX_BYTES`（默认 `0` 表示不限制）统一控制，单 Asset 仍保持既有的 `8 MiB` 限制。
+- **全链路流式构建、分片上传与按 Range 校验**：Worker 构建期使用 `streamingZipWriter` 与暂存文件直接流式生成单一 `artifact.zip`（超过 `DefaultMultipartThreshold = 64 MiB` 时经 `PutStream` / `PutMultipart` 分片上传）；Core 激活/校验改由 `verifyAndIndexPublicationArchive` 通过 HTTP Range 解析 ZIP Central Directory 并结合单遍顺序 `GetStream` 校验 CRC-32、长度与 SHA-256（大条目溢写临时文件，超过 `inlineResourceVerifyLimit = 32 MiB` 不常驻堆内存）；候选制品下载支持 `?download=1` 或 `Accept: application/zip` / `application/octet-stream` 流式直出，并保留默认 JSON base64 契约向后兼容。

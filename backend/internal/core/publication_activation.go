@@ -1,12 +1,9 @@
 package core
 
 import (
-	"archive/zip"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"reflect"
 	"strconv"
 
@@ -119,7 +116,11 @@ func (s *projectSession) activationCandidateMetadata(site, id string) (activatio
 	if err != nil {
 		return artifact, nil, err
 	}
-	if s.storage == nil || size < 1 || size > 128<<20 || media != "application/zip" {
+	maxBytes := int64(0)
+	if s.api != nil {
+		maxBytes = s.api.publicationMaxBytes
+	}
+	if s.storage == nil || size < 1 || (maxBytes > 0 && size > maxBytes) || media != "application/zip" {
 		return artifact, problem("STORAGE_UNAVAILABLE"), nil
 	}
 	return activationArtifact{
@@ -128,40 +129,12 @@ func (s *projectSession) activationCandidateMetadata(site, id string) (activatio
 	}, nil, nil
 }
 
-// verifyActivationArchive reads the archive and proves it: digest, size, the
-// manifest and theme binding of its Publication and every pinned resource.
-// The storage digest alone cannot prove the snapshot binding. It runs with no
-// transaction open.
-func verifyActivationArchive(ctx context.Context, storage ObjectStore, artifact activationArtifact) *projectResponse {
-	unavailable := problem("STORAGE_UNAVAILABLE")
-	body, err := storage.Get(ctx, artifact.key)
-	if err != nil || int64(len(body)) != artifact.size || digest(string(body)) != artifact.sha {
-		return unavailable
-	}
-	z, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
-	if err != nil {
-		return unavailable
-	}
-	files := map[string][]byte{}
-	total := 0
-	for _, f := range z.File {
-		if f.UncompressedSize64 > 128<<20 || files[f.Name] != nil {
-			return unavailable
-		}
-		r, e := f.Open()
-		if e != nil {
-			return unavailable
-		}
-		b, e := io.ReadAll(io.LimitReader(r, (128<<20)+1))
-		_ = r.Close()
-		total += len(b)
-		if e != nil || total > 128<<20 {
-			return unavailable
-		}
-		files[f.Name] = b
-	}
-	if !activationArchiveMatches(artifact.row.manifest, artifact.row.theme, files) {
-		return unavailable
+// verifyActivationArchive reads the archive in O(1) memory and proves it:
+// digest, size, the manifest and theme binding of its Publication and every
+// pinned resource. It runs with no transaction open.
+func verifyActivationArchive(ctx context.Context, storage ObjectStore, artifact activationArtifact, maxBytes int64) *projectResponse {
+	if _, err := verifyAndIndexPublicationArchive(ctx, storage, artifact.key, artifact.sha, artifact.size, maxBytes, artifact.row.manifest, artifact.row.theme); err != nil {
+		return problem("STORAGE_UNAVAILABLE")
 	}
 	return nil
 }
@@ -176,8 +149,12 @@ func (s *projectSession) activationCandidate(site, id string) (publicationRow, m
 	if reject != nil || err != nil {
 		return publicationRow{}, nil, reject, err
 	}
+	maxBytes := int64(0)
+	if s.api != nil {
+		maxBytes = s.api.publicationMaxBytes
+	}
 	if reject, err = s.verifyObject(artifact.identity, func(ctx context.Context, storage ObjectStore) *projectResponse {
-		return verifyActivationArchive(ctx, storage, artifact)
+		return verifyActivationArchive(ctx, storage, artifact, maxBytes)
 	}); reject != nil || err != nil {
 		return publicationRow{}, nil, reject, err
 	}
@@ -207,7 +184,11 @@ func (s *projectSession) artifactMetadataAvailable(site, id string, build map[st
 	}
 	size, _ := artifact["byteSize"].(float64)
 	media, _ := artifact["mediaType"].(string)
-	return size >= 1 && size <= 128<<20 && media == "application/zip"
+	maxBytes := int64(0)
+	if s.api != nil {
+		maxBytes = s.api.publicationMaxBytes
+	}
+	return size >= 1 && (maxBytes <= 0 || int64(size) <= maxBytes) && media == "application/zip"
 }
 
 func activationDetail(row publicationRow) map[string]any {
@@ -471,7 +452,7 @@ func PrepareAutoActivationVerification(ctx context.Context, db *pgxpool.Pool, st
 		return nil, err
 	}
 	var artifacts []activationArtifact
-	if candidate != nil && candidate.ObjectKey != "" && candidate.ByteSize >= 1 && candidate.ByteSize <= 128<<20 {
+	if candidate != nil && candidate.ObjectKey != "" && candidate.ByteSize >= 1 {
 		// Read manifest/effective_theme from PostgreSQL so identity hashes the exact
 		// jsonb-formatted bytes that activationCandidateMetadata will compute in tx.
 		manifestBytes := candidate.Manifest
@@ -504,7 +485,7 @@ func PrepareAutoActivationVerification(ctx context.Context, db *pgxpool.Pool, st
 	}
 	_ = tx.Rollback(ctx)
 	for _, artifact := range artifacts {
-		if verifyActivationArchive(ctx, store, artifact) == nil {
+		if verifyActivationArchive(ctx, store, artifact, 0) == nil {
 			verified[artifact.identity] = true
 		}
 	}

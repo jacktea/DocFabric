@@ -22,10 +22,15 @@ import (
 const (
 	DefaultRegion  = "us-east-1"
 	DefaultTimeout = 30 * time.Second
-	// DefaultTransferTimeout bounds one bulk object transfer while still
-	// allowing a 128 MiB artifact to finish on a slow link. It is deliberately
-	// separate from DefaultTimeout, which only bounds short metadata calls.
+	// DefaultTransferTimeout bounds one bulk object transfer part/non-multipart
+	// call while still allowing large artifacts to finish on a slow link.
 	DefaultTransferTimeout = 10 * time.Minute
+	// DefaultMultipartThreshold switches PutStream to S3 multipart upload above
+	// 64 MiB so multi-GiB objects stay streamable without S3 single-PUT limits.
+	DefaultMultipartThreshold int64 = 64 << 20
+	// DefaultMultipartPartSize is the fixed part size (16 MiB, >= 5 MiB S3 floor)
+	// buffered per part during multipart upload.
+	DefaultMultipartPartSize int64 = 16 << 20
 	// The metadata and transfer clients share one connection pool. A per-host
 	// idle pool large enough for parallel artifact requests avoids reconnecting
 	// for every segment-sized request.

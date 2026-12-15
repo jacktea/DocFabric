@@ -346,6 +346,52 @@ func TestLoadConfigApiTryItSettings(t *testing.T) {
 	}
 }
 
+func TestLoadConfigPublicationMaxBytes(t *testing.T) {
+	e := validEnv()
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.PublicationMaxBytes != 0 {
+		t.Fatalf("PublicationMaxBytes must default to 0, got %d", cfg.PublicationMaxBytes)
+	}
+	e["DOCFABRIC_PUBLICATION_MAX_BYTES"] = "2147483648"
+	if cfg, err = LoadConfig(e.getenv); err != nil || cfg.PublicationMaxBytes != 2147483648 {
+		t.Fatalf("DOCFABRIC_PUBLICATION_MAX_BYTES override failed: cfg=%d err=%v", cfg.PublicationMaxBytes, err)
+	}
+	e["DOCFABRIC_PUBLICATION_MAX_BYTES"] = "-10"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_PUBLICATION_MAX_BYTES") {
+		t.Fatalf("expected DOCFABRIC_PUBLICATION_MAX_BYTES error, got %v", err)
+	}
+}
+
+func TestLoadConfigImportArchiveLimits(t *testing.T) {
+	e := validEnv()
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.ImportArchiveMaxBytes != 0 || cfg.ImportArchiveMaxUncompressedBytes != 0 {
+		t.Fatalf("import archive limits must default to 0, got compressed=%d uncompressed=%d",
+			cfg.ImportArchiveMaxBytes, cfg.ImportArchiveMaxUncompressedBytes)
+	}
+	e["DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES"] = "4294967296"
+	e["DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES"] = "8589934592"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil || cfg.ImportArchiveMaxBytes != 4294967296 || cfg.ImportArchiveMaxUncompressedBytes != 8589934592 {
+		t.Fatalf("import archive overrides failed: cfg=%+v err=%v", cfg, err)
+	}
+	e["DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES"] = "-1"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES") {
+		t.Fatalf("expected DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES error, got %v", err)
+	}
+	delete(e, "DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES")
+	e["DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES"] = "-5"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES") {
+		t.Fatalf("expected DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES error, got %v", err)
+	}
+}
+
 func TestLoadConfigCliDistDir(t *testing.T) {
 	cfg, err := LoadConfig(validEnv().getenv)
 	if err != nil {

@@ -13,22 +13,39 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 )
 
 type projectWireKey struct{}
 type projectWire struct {
 	request *http.Request
 	body    map[string]json.RawMessage
-	// importUploads and importImages keep what the validation pass of an
-	// import read from the request and from external image URLs, so the
+	// importUploads, importArchivePreviews and importImages keep what the validation
+	// pass of an import read from the request and from external image URLs, so the
 	// authoritative pass judges exactly the same bytes.
-	importUploads map[string]importMultipart
-	importImages  map[string]fetchedImportImage
+	importUploads         map[string]importMultipart
+	importArchivePreviews map[string]*markdown.ParsedArchive
+	importImages          map[string]fetchedImportImage
+}
+
+func (w *projectWire) cleanup() {
+	if w == nil {
+		return
+	}
+	for k, upload := range w.importUploads {
+		if upload.filePath != "" {
+			_ = os.Remove(upload.filePath)
+			upload.filePath = ""
+			w.importUploads[k] = upload
+		}
+	}
+	w.importArchivePreviews = nil
 }
 
 // fetchedImportImage is one external image download, or its failure, as the
@@ -1706,8 +1723,10 @@ type projectResponse struct {
 	cacheControl string
 	// raw carries a non-JSON success body (an exported artifact or a binary
 	// document stream). contentType names its media type; body is ignored when
-	// raw is set.
+	// raw or stream is set.
 	raw         []byte
+	stream      io.ReadCloser
+	streamLength int64
 	contentType string
 	// location and setCookie support the OIDC redirect, session login/rotation
 	// and logout responses (P7-T003/P7-T008).
@@ -1836,6 +1855,21 @@ func (p *projectResponse) write(w http.ResponseWriter) error {
 	if p.status == http.StatusNoContent {
 		w.WriteHeader(p.status)
 		return nil
+	}
+	if p.stream != nil {
+		defer func() { _ = p.stream.Close() }()
+		if p.contentType != "" {
+			w.Header().Set("Content-Type", p.contentType)
+		}
+		if p.etag != "" {
+			w.Header().Set("ETag", p.etag)
+		}
+		if p.streamLength >= 0 {
+			w.Header().Set("Content-Length", strconv.FormatInt(p.streamLength, 10))
+		}
+		w.WriteHeader(p.status)
+		_, err := io.Copy(w, p.stream)
+		return err
 	}
 	if p.raw != nil {
 		if p.contentType != "" {

@@ -3,9 +3,11 @@ package core
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -16,6 +18,9 @@ import (
 type objectWrite struct {
 	key       string
 	body      []byte
+	filePath  string
+	size      int64
+	sha256    string
 	mediaType string
 	// bestEffort marks an object whose caller degrades to a warning when it
 	// cannot be stored, instead of failing the whole operation.
@@ -87,6 +92,37 @@ func (s *projectSession) put(key string, body []byte, mediaType string) error {
 		return s.storage.Put(s.ctx, key, body, mediaType)
 	}
 	return s.putObject(objectWrite{key: key, body: body, mediaType: mediaType})
+}
+
+// putFile stages one object write backed by an on-disk file so large uploads
+// stream via PutStream / multipart without keeping a full byte slice on heap.
+func (s *projectSession) putFile(key, filePath string, size int64, sha256Hex, mediaType string) error {
+	if s.objects == nil {
+		if streamer, ok := s.storage.(ObjectStreamStore); ok {
+			f, err := os.Open(filePath)
+			if err != nil {
+				return err
+			}
+			putErr := streamer.PutStream(s.ctx, key, io.NopCloser(f), size, sha256Hex, mediaType)
+			closeErr := f.Close()
+			if putErr != nil {
+				return putErr
+			}
+			return closeErr
+		}
+		data, err := os.ReadFile(filePath)
+		if err != nil {
+			return err
+		}
+		return s.storage.Put(s.ctx, key, data, mediaType)
+	}
+	return s.putObject(objectWrite{
+		key:       key,
+		filePath:  filePath,
+		size:      size,
+		sha256:    sha256Hex,
+		mediaType: mediaType,
+	})
 }
 
 // putBestEffort is put for an object whose absence the caller turns into a
@@ -190,7 +226,30 @@ func (a *API) writeObjects(ctx context.Context, objects []objectWrite, removals 
 		}
 	}
 	for i, object := range objects {
-		if err := a.storage.Put(ctx, object.key, object.body, object.mediaType); err != nil {
+		var err error
+		if object.filePath != "" {
+			if streamer, ok := a.storage.(ObjectStreamStore); ok {
+				f, openErr := os.Open(object.filePath)
+				if openErr != nil {
+					err = openErr
+				} else {
+					err = streamer.PutStream(ctx, object.key, io.NopCloser(f), object.size, object.sha256, object.mediaType)
+					if closeErr := f.Close(); closeErr != nil && err == nil {
+						err = closeErr
+					}
+				}
+			} else {
+				data, readErr := os.ReadFile(object.filePath)
+				if readErr != nil {
+					err = readErr
+				} else {
+					err = a.storage.Put(ctx, object.key, data, object.mediaType)
+				}
+			}
+		} else {
+			err = a.storage.Put(ctx, object.key, object.body, object.mediaType)
+		}
+		if err != nil {
 			if object.bestEffort {
 				slog.Default().Warn("object write failed; the operation continues without it", "operation", "put", "key", object.key, "error", err.Error())
 				unstored = append(unstored, object.key)

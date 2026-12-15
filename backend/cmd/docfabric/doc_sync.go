@@ -25,14 +25,12 @@ import (
 )
 
 const (
-	maxSingleImportBytes  = 20 << 20  // matches Core ImportSingleFileLimit
-	maxArchiveImportBytes = 100 << 20 // matches Core ImportArchiveLimit
+	maxSingleImportBytes = 20 << 20 // matches Core ImportSingleFileLimit
 
 	maxArchiveDocuments = 500
 	maxArchiveFolders   = 2000
 	maxArchiveImages    = 2000
 	maxArchiveEntries   = 20000
-	maxArchiveExpanded  = 512 << 20
 )
 
 type importWarning struct {
@@ -109,8 +107,18 @@ type transferJob struct {
 type syncInput struct {
 	kind     string // "single" or "archive"
 	data     []byte
+	filePath string
+	tempFile bool
+	size     int64
 	fileName string
 	sha256   string
+}
+
+func (s *syncInput) cleanup() {
+	if s != nil && s.tempFile && s.filePath != "" {
+		_ = os.Remove(s.filePath)
+		s.filePath = ""
+	}
 }
 
 func (a *App) runDocSync(args []string) int {
@@ -169,6 +177,7 @@ func (a *App) runDocSync(args []string) int {
 	if err != nil {
 		return a.reportError(err)
 	}
+	defer input.cleanup()
 
 	ctx := context.Background()
 	preview, err := previewImport(ctx, client, spaceID, input, newUUID())
@@ -310,7 +319,7 @@ func (a *App) reportDocSyncPreview(preview importPreview, input syncInput, dryRu
 			"file": map[string]any{
 				"name":   input.fileName,
 				"sha256": input.sha256,
-				"bytes":  len(input.data),
+				"bytes":  input.size,
 			},
 		})
 		return exitOK
@@ -356,12 +365,59 @@ func previewImport(ctx context.Context, client *Client, spaceID string, input sy
 		{"fileName", input.fileName},
 		{"contentSha256", input.sha256},
 	}
-	body, contentType, err := buildMultipart(fields, "file", input.fileName, input.data)
-	if err != nil {
-		return importPreview{}, err
+	endpoint := fmt.Sprintf("/spaces/%s/import/preview", url.PathEscape(spaceID))
+	var (
+		response []byte
+		err      error
+	)
+	if input.filePath != "" {
+		pr, pw := io.Pipe()
+		writer := multipart.NewWriter(pw)
+		contentType := writer.FormDataContentType()
+		pipeDone := make(chan struct{})
+		go func() {
+			defer close(pipeDone)
+			writeErr := func() error {
+				for _, field := range fields {
+					if err := writer.WriteField(field[0], field[1]); err != nil {
+						return fmt.Errorf("write multipart field %s: %w", field[0], err)
+					}
+				}
+				part, err := writer.CreateFormFile("file", input.fileName)
+				if err != nil {
+					return fmt.Errorf("create multipart file: %w", err)
+				}
+				src, err := os.Open(input.filePath)
+				if err != nil {
+					return fmt.Errorf("open archive %s: %w", input.filePath, err)
+				}
+				_, copyErr := io.Copy(part, src)
+				closeSrcErr := src.Close()
+				if copyErr != nil {
+					return fmt.Errorf("stream multipart file: %w", copyErr)
+				}
+				if closeSrcErr != nil {
+					return fmt.Errorf("close archive %s: %w", input.filePath, closeSrcErr)
+				}
+				if err := writer.Close(); err != nil {
+					return fmt.Errorf("close multipart body: %w", err)
+				}
+				return nil
+			}()
+			_ = pw.CloseWithError(writeErr)
+		}()
+		_, response, err = client.DoMultipartStream(ctx, endpoint, pr, contentType, map[string]string{"Idempotency-Key": key})
+		_ = pr.Close()
+		<-pipeDone
+	} else {
+		var body []byte
+		var contentType string
+		body, contentType, err = buildMultipart(fields, "file", input.fileName, input.data)
+		if err != nil {
+			return importPreview{}, err
+		}
+		_, response, err = client.DoMultipart(ctx, endpoint, body, contentType, map[string]string{"Idempotency-Key": key})
 	}
-	path := fmt.Sprintf("/spaces/%s/import/preview", url.PathEscape(spaceID))
-	_, response, err := client.DoMultipart(ctx, path, body, contentType, map[string]string{"Idempotency-Key": key})
 	if err != nil {
 		return importPreview{}, err
 	}
@@ -525,33 +581,51 @@ func readSyncInput(inputPath string) (syncInput, error) {
 		return syncInput{
 			kind:     "single",
 			data:     data,
+			size:     int64(len(data)),
 			fileName: filepath.Base(inputPath),
 			sha256:   hex.EncodeToString(sum[:]),
 		}, nil
 	case ".zip":
-		data, err := os.ReadFile(inputPath)
+		if info.Size() == 0 {
+			return syncInput{}, usageErrorf("%s is empty", inputPath)
+		}
+		if err := validateArchiveFile(inputPath); err != nil {
+			return syncInput{}, usageErrorf("%s: %v", inputPath, err)
+		}
+		sum, err := hashFileSHA256(inputPath)
 		if err != nil {
 			return syncInput{}, usageErrorf("read %s: %v", inputPath, err)
 		}
-		if len(data) == 0 {
-			return syncInput{}, usageErrorf("%s is empty", inputPath)
-		}
-		if len(data) > maxArchiveImportBytes {
-			return syncInput{}, usageErrorf("%s exceeds the 100 MiB archive limit", inputPath)
-		}
-		if err := validateArchive(data); err != nil {
-			return syncInput{}, usageErrorf("%s: %v", inputPath, err)
-		}
-		sum := sha256.Sum256(data)
 		return syncInput{
 			kind:     "archive",
-			data:     data,
+			filePath: inputPath,
+			size:     info.Size(),
 			fileName: filepath.Base(inputPath),
-			sha256:   hex.EncodeToString(sum[:]),
+			sha256:   sum,
 		}, nil
 	default:
 		return syncInput{}, usageErrorf("%s is not a .md or .zip file or a directory", inputPath)
 	}
+}
+
+type syncCountWriter int64
+
+func (w *syncCountWriter) Write(p []byte) (int, error) {
+	*w += syncCountWriter(len(p))
+	return len(p), nil
+}
+
+func hashFileSHA256(filePath string) (string, error) {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func buildArchiveFromDirectory(root string) (syncInput, error) {
@@ -562,7 +636,6 @@ func buildArchiveFromDirectory(root string) (syncInput, error) {
 	var entries []entry
 	documents := 0
 	images := 0
-	var expanded uint64
 
 	err := filepath.WalkDir(root, func(current string, item fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -599,14 +672,6 @@ func buildArchiveFromDirectory(root string) (syncInput, error) {
 		if relative == "" || strings.HasPrefix(relative, "/") || relative == ".." || strings.HasPrefix(relative, "../") {
 			return fmt.Errorf("unsafe archive path %q", relative)
 		}
-		info, err := item.Info()
-		if err != nil {
-			return err
-		}
-		expanded += uint64(info.Size())
-		if expanded > maxArchiveExpanded {
-			return fmt.Errorf("directory expands beyond %d bytes", maxArchiveExpanded)
-		}
 		if extension == ".md" {
 			documents++
 		} else {
@@ -632,56 +697,81 @@ func buildArchiveFromDirectory(root string) (syncInput, error) {
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].relative < entries[j].relative })
 
-	var buffer bytes.Buffer
-	writer := zip.NewWriter(&buffer)
+	tmpFile, err := os.CreateTemp("", "docfabric-sync-*.zip")
+	if err != nil {
+		return syncInput{}, fmt.Errorf("create temp archive: %w", err)
+	}
+	tmpPath := tmpFile.Name()
+	cleanupTemp := func() {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmpPath)
+	}
+	hasher := sha256.New()
+	var totalBytes syncCountWriter
+	mw := io.MultiWriter(tmpFile, hasher, &totalBytes)
+	writer := zip.NewWriter(mw)
 	for _, item := range entries {
-		data, err := os.ReadFile(item.absolute)
-		if err != nil {
-			writer.Close()
-			return syncInput{}, usageErrorf("read %s: %v", item.absolute, err)
+		src, openErr := os.Open(item.absolute)
+		if openErr != nil {
+			_ = writer.Close()
+			cleanupTemp()
+			return syncInput{}, usageErrorf("read %s: %v", item.absolute, openErr)
 		}
 		header := &zip.FileHeader{Name: item.relative, Method: zip.Deflate}
 		header.SetMode(0o644)
 		header.Modified = time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
-		part, err := writer.CreateHeader(header)
-		if err != nil {
-			writer.Close()
-			return syncInput{}, fmt.Errorf("create archive entry %s: %w", item.relative, err)
+		part, createErr := writer.CreateHeader(header)
+		if createErr != nil {
+			_ = src.Close()
+			_ = writer.Close()
+			cleanupTemp()
+			return syncInput{}, fmt.Errorf("create archive entry %s: %w", item.relative, createErr)
 		}
-		if _, err := part.Write(data); err != nil {
-			writer.Close()
-			return syncInput{}, fmt.Errorf("write archive entry %s: %w", item.relative, err)
+		_, copyErr := io.Copy(part, src)
+		closeSrcErr := src.Close()
+		if copyErr != nil {
+			_ = writer.Close()
+			cleanupTemp()
+			return syncInput{}, fmt.Errorf("write archive entry %s: %w", item.relative, copyErr)
+		}
+		if closeSrcErr != nil {
+			_ = writer.Close()
+			cleanupTemp()
+			return syncInput{}, usageErrorf("read %s: %v", item.absolute, closeSrcErr)
 		}
 	}
 	if err := writer.Close(); err != nil {
+		cleanupTemp()
 		return syncInput{}, fmt.Errorf("close archive: %w", err)
 	}
-	if buffer.Len() > maxArchiveImportBytes {
-		return syncInput{}, usageErrorf("generated archive exceeds the 100 MiB limit")
+	if err := tmpFile.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return syncInput{}, fmt.Errorf("flush archive: %w", err)
 	}
-	sum := sha256.Sum256(buffer.Bytes())
 	fileName := filepath.Base(filepath.Clean(root))
 	if fileName == "." || fileName == string(filepath.Separator) || fileName == "" {
 		fileName = "archive"
 	}
 	return syncInput{
 		kind:     "archive",
-		data:     buffer.Bytes(),
+		filePath: tmpPath,
+		tempFile: true,
+		size:     int64(totalBytes),
 		fileName: fileName + ".zip",
-		sha256:   hex.EncodeToString(sum[:]),
+		sha256:   hex.EncodeToString(hasher.Sum(nil)),
 	}, nil
 }
 
-func validateArchive(data []byte) error {
-	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+func validateArchiveFile(filePath string) error {
+	zr, err := zip.OpenReader(filePath)
 	if err != nil {
 		return fmt.Errorf("invalid ZIP archive: %w", err)
 	}
+	defer func() { _ = zr.Close() }()
 	documents := 0
 	images := 0
 	entries := 0
-	var expanded uint64
-	for _, item := range reader.File {
+	for _, item := range zr.File {
 		name := strings.ReplaceAll(item.Name, "\\", "/")
 		if unsafeArchivePath(name) {
 			return fmt.Errorf("unsafe ZIP entry %q", item.Name)
@@ -694,7 +784,6 @@ func validateArchive(data []byte) error {
 			continue
 		}
 		entries++
-		expanded += item.UncompressedSize64
 		switch strings.ToLower(path.Ext(cleaned)) {
 		case ".md":
 			documents++
@@ -716,9 +805,6 @@ func validateArchive(data []byte) error {
 	}
 	if entries > maxArchiveEntries {
 		return fmt.Errorf("ZIP archive contains %d entries; the limit is %d", entries, maxArchiveEntries)
-	}
-	if expanded > maxArchiveExpanded {
-		return fmt.Errorf("ZIP archive expands beyond %d bytes", maxArchiveExpanded)
 	}
 	return nil
 }

@@ -7,8 +7,6 @@ package core
 // Every request re-verifies the whole activation-head artifact, so a missing
 // or corrupted object answers 503 instead of a degraded success.
 import (
-	"archive/zip"
-	"bytes"
 	"container/list"
 	"context"
 	"encoding/base64"
@@ -17,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -31,8 +30,16 @@ const maxPublicHeadCacheEntries = 8
 type publicHead struct {
 	site, publication, build string
 	restricted               bool
+	objectKey                string
+	cacheKey                 string
 	manifest, theme          []byte
-	files                    map[string][]byte
+	archiveIndex             *publicationArchiveIndex
+}
+
+type publicHeadFlight struct {
+	done chan struct{}
+	head *publicHead
+	err  error
 }
 
 type cachedPublicHead struct {
@@ -149,6 +156,112 @@ func (r publicResource304Response) VisitGetPublicSitePublicationResourceResponse
 	}
 	w.WriteHeader(http.StatusNotModified)
 	return nil
+}
+
+type publicResourceRawResponse struct {
+	MediaType    string
+	SHA256       string
+	ETag         string
+	CacheControl string
+	Length       int64
+	Body         []byte
+	Stream       io.ReadCloser
+}
+
+func (r publicResourceRawResponse) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
+	if r.Stream != nil {
+		defer func() { _ = r.Stream.Close() }()
+	}
+	if r.MediaType != "" {
+		w.Header().Set("Content-Type", r.MediaType)
+	} else {
+		w.Header().Set("Content-Type", "application/octet-stream")
+	}
+	if r.ETag != "" {
+		w.Header().Set("ETag", r.ETag)
+	}
+	if r.CacheControl != "" {
+		w.Header().Set("Cache-Control", r.CacheControl)
+	}
+	if r.SHA256 != "" {
+		w.Header().Set("X-DocFabric-Sha256", r.SHA256)
+	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if r.Length >= 0 {
+		w.Header().Set("Content-Length", strconv.FormatInt(r.Length, 10))
+	}
+	w.WriteHeader(http.StatusOK)
+	if r.Body != nil {
+		_, err := w.Write(r.Body)
+		return err
+	}
+	if r.Stream != nil {
+		_, err := io.Copy(w, r.Stream)
+		return err
+	}
+	return nil
+}
+
+func prefersBinaryStream(ctx context.Context) bool {
+	if strings.EqualFold(publicResourceFormatFrom(ctx), "raw") {
+		return true
+	}
+	return acceptHeaderPrefersBinary(publicResourceAcceptFrom(ctx))
+}
+
+func acceptHeaderPrefersBinary(accept string) bool {
+	accept = strings.ToLower(strings.TrimSpace(accept))
+	if accept == "" || accept == "*/*" {
+		return false
+	}
+	jsonPos := -1
+	binPos := -1
+	for i, part := range strings.Split(accept, ",") {
+		media := strings.TrimSpace(strings.SplitN(part, ";", 2)[0])
+		if media == "application/json" || media == "text/json" {
+			if jsonPos < 0 {
+				jsonPos = i
+			}
+		} else if media == "application/octet-stream" {
+			if binPos < 0 {
+				binPos = i
+			}
+		}
+	}
+	if binPos < 0 {
+		return false
+	}
+	return jsonPos < 0 || binPos < jsonPos
+}
+
+func (a *API) loadPublicHeadSingleFlight(ctx context.Context, cacheKey string, loadFn func() (*publicHead, error)) (*publicHead, error) {
+	a.publicHeadFlightMu.Lock()
+	if a.publicHeadFlights == nil {
+		a.publicHeadFlights = make(map[string]*publicHeadFlight)
+	}
+	if flight, ok := a.publicHeadFlights[cacheKey]; ok {
+		a.publicHeadFlightMu.Unlock()
+		select {
+		case <-flight.done:
+			return flight.head, flight.err
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	flight := &publicHeadFlight{done: make(chan struct{})}
+	a.publicHeadFlights[cacheKey] = flight
+	a.publicHeadFlightMu.Unlock()
+
+	head, err := loadFn()
+	flight.head = head
+	flight.err = err
+	close(flight.done)
+
+	a.publicHeadFlightMu.Lock()
+	delete(a.publicHeadFlights, cacheKey)
+	a.publicHeadFlightMu.Unlock()
+
+	return head, err
 }
 
 func publicNotFoundProblem() *coreapi.NotFoundProblem {
@@ -280,9 +393,9 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 		return nil, err
 	}
 	// Release DB connection immediately before any object storage network I/O or
-	// ZIP decompression so slow S3 reads never hold PostgreSQL transactions open.
+	// ZIP verification so slow S3 reads never hold PostgreSQL transactions open.
 	_ = tx.Rollback(ctx)
-	if a.storage == nil || size < 1 || size > 128<<20 || media != "application/zip" {
+	if a.storage == nil || size < 1 || (a.publicationMaxBytes > 0 && size > a.publicationMaxBytes) || media != "application/zip" {
 		return nil, publicStorageProblem()
 	}
 	cacheKey := *build + ":" + sha
@@ -303,58 +416,42 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 			cache.evict(cacheKey)
 		}
 	}
-	body, err := a.storage.Get(ctx, key)
-	if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
-		cache.evict(cacheKey)
-		return nil, publicStorageProblem()
-	}
-	z, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
-	if err != nil {
-		return nil, publicStorageProblem()
-	}
-	files := map[string][]byte{}
-	total := 0
-	for _, f := range z.File {
-		if f.UncompressedSize64 > 128<<20 || files[f.Name] != nil {
+	pubID := *publication
+	buildID := *build
+	loaded, flightErr := a.loadPublicHeadSingleFlight(ctx, cacheKey, func() (*publicHead, error) {
+		idx, verifyErr := verifyAndIndexPublicationArchive(ctx, a.storage, key, sha, size, a.publicationMaxBytes, manifest, theme)
+		if verifyErr != nil {
+			cache.evict(cacheKey)
 			return nil, publicStorageProblem()
 		}
-		r, e := f.Open()
-		if e != nil {
-			return nil, publicStorageProblem()
+		head := &publicHead{
+			site:         site,
+			publication:  pubID,
+			build:        buildID,
+			objectKey:    key,
+			cacheKey:     cacheKey,
+			manifest:     manifest,
+			theme:        theme,
+			archiveIndex: idx,
 		}
-		b, e := io.ReadAll(io.LimitReader(r, (128<<20)+1))
-		_ = r.Close()
-		total += len(b)
-		if e != nil || total > 128<<20 {
-			return nil, publicStorageProblem()
+		if hasStat {
+			if etag, objSize, statErr := statStore.StatMeta(ctx, key); statErr == nil && etag != "" {
+				cache.put(cachedPublicHead{
+					key:        cacheKey,
+					objectETag: etag,
+					objectSize: objSize,
+					head:       head,
+				})
+			}
 		}
-		files[f.Name] = b
+		return head, nil
+	})
+	if flightErr != nil {
+		return nil, flightErr
 	}
-	if !jsonEqual(files["manifest.json"], manifest) {
-		return nil, publicStorageProblem()
-	}
-	// Same admission rule as activation/rollback: the frozen archive must be exactly
-	// the manifest's declared resources. A public head that no longer matches its
-	// snapshot is never served.
-	var resources frozenPublicationResources
-	if json.Unmarshal(manifest, &resources) != nil {
-		return nil, publicStorageProblem()
-	}
-	if !archiveMatchesManifest(resources, manifest, theme, files) {
-		return nil, publicStorageProblem()
-	}
-	head := &publicHead{site: site, publication: *publication, build: *build, restricted: restricted, manifest: manifest, theme: theme, files: files}
-	if hasStat {
-		if etag, objSize, statErr := statStore.StatMeta(ctx, key); statErr == nil && etag != "" {
-			cache.put(cachedPublicHead{
-				key:        cacheKey,
-				objectETag: etag,
-				objectSize: objSize,
-				head:       head,
-			})
-		}
-	}
-	return head, nil
+	hit := *loaded
+	hit.restricted = restricted
+	return &hit, nil
 }
 
 func (a *API) GetPublicSitePublication(ctx context.Context, r coreapi.GetPublicSitePublicationRequestObject) (coreapi.GetPublicSitePublicationResponseObject, error) {
@@ -494,10 +591,47 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 				CacheControl: cacheControl,
 			}, nil
 		}
-		body := head.files[pin.Path]
 		cacheControl := "public, max-age=60"
 		if head.restricted {
 			cacheControl = "no-store"
+		}
+		rc, bodyLen, inlineBytes, openErr := head.archiveIndex.openVerifiedEntry(ctx, a.storage, head.objectKey, pin.Path, pin.SHA)
+		if openErr != nil {
+			a.ensurePublicHeadCache().evict(head.cacheKey)
+			return coreapi.GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: publicStorageProblem().Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
+		}
+		if prefersBinaryStream(ctx) {
+			if inlineBytes != nil {
+				_ = rc.Close()
+				return publicResourceRawResponse{
+					MediaType:    pin.MediaType,
+					SHA256:       pin.SHA,
+					ETag:         etag,
+					CacheControl: cacheControl,
+					Length:       int64(len(inlineBytes)),
+					Body:         inlineBytes,
+				}, nil
+			}
+			return publicResourceRawResponse{
+				MediaType:    pin.MediaType,
+				SHA256:       pin.SHA,
+				ETag:         etag,
+				CacheControl: cacheControl,
+				Length:       bodyLen,
+				Stream:       rc,
+			}, nil
+		}
+		body := inlineBytes
+		if body == nil {
+			var readErr error
+			body, readErr = io.ReadAll(rc)
+			_ = rc.Close()
+			if readErr != nil {
+				a.ensurePublicHeadCache().evict(head.cacheKey)
+				return coreapi.GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: publicStorageProblem().Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
+			}
+		} else {
+			_ = rc.Close()
 		}
 		return coreapi.GetPublicSitePublicationResource200JSONResponse{
 			Headers: coreapi.GetPublicSitePublicationResource200ResponseHeaders{

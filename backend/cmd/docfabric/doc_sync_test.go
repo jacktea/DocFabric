@@ -320,3 +320,46 @@ func TestDocSyncRejectsTraversalArchive(t *testing.T) {
 		t.Fatalf("stderr=%q", result.stderr)
 	}
 }
+
+func TestDocSyncDirectoryStreamingTempCleanupAndContentDigest(t *testing.T) {
+	tmpRoot := t.TempDir()
+	t.Setenv("TMPDIR", tmpRoot)
+	docs := filepath.Join(t.TempDir(), "bundle")
+	if err := os.MkdirAll(docs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(docs, "index.md"), []byte("# Hello\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(docs, "pic.png"), bytes.Repeat([]byte{0x89, 'P', 'N', 'G'}, 64), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	server := &docSyncServer{t: t}
+	httpServer := httptest.NewServer(http.HandlerFunc(server.handler))
+	defer httpServer.Close()
+
+	result := runCLI(t, "--base-url", httpServer.URL, "--token-file", writeToken(t), "--json",
+		"doc", "sync", docs, "--space", "spc_1", "--locale", "en", "--dry-run")
+	if result.code != exitOK {
+		t.Fatalf("exit %d, stdout=%s stderr=%s", result.code, result.stdout, result.stderr)
+	}
+	payload := decodeJSON(t, result.stdout)
+	fileMeta, _ := payload["file"].(map[string]any)
+	server.mu.Lock()
+	uploaded := server.uploads[0]
+	server.mu.Unlock()
+	if gotBytes, ok := fileMeta["bytes"].(float64); !ok || int(gotBytes) != len(uploaded.file) {
+		t.Fatalf("reported file.bytes=%v, uploaded=%d", fileMeta["bytes"], len(uploaded.file))
+	}
+	if uploaded.fields["contentSha256"] != fileMeta["sha256"] {
+		t.Fatalf("contentSha256 mismatch: field=%v file=%v", uploaded.fields["contentSha256"], fileMeta["sha256"])
+	}
+	matches, err := filepath.Glob(filepath.Join(tmpRoot, "docfabric-sync-*.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) != 0 {
+		t.Fatalf("expected temp sync archives cleaned up, left: %v", matches)
+	}
+}

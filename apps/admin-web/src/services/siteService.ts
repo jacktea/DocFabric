@@ -222,6 +222,11 @@ export interface SiteService {
     buildId: string,
     signal?: AbortSignal,
   ): Promise<Tagged<PublicationBuildContent>>;
+  downloadBuildContent?(
+    siteId: string,
+    buildId: string,
+    signal?: AbortSignal,
+  ): Promise<Blob>;
   spaces(projectId: string, signal?: AbortSignal): Promise<Schemas["Space"][]>;
   spaceTree(
     spaceId: string,
@@ -624,6 +629,45 @@ export class HttpSiteService implements SiteService {
       {},
       signal,
     );
+  }
+  async downloadBuildContent(
+    site: string,
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    const url = `${this.baseUrl.replace(/\/+$/, "")}/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(id)}/content?download=1`;
+    const response = await apiFetch(url, {
+      method: "GET",
+      headers: {
+        ...this.headers(),
+        Accept:
+          "application/zip, application/octet-stream, application/json, application/problem+json",
+      },
+      cache: "no-store",
+      signal,
+    });
+    if (!response.ok) {
+      const problemBody = await response.json().catch(() => null);
+      throw siteProblemError(response.status, problemBody, url);
+    }
+    const contentType =
+      response.headers
+        .get("Content-Type")
+        ?.split(";")[0]
+        ?.trim()
+        .toLowerCase() ?? "";
+    if (contentType === "application/json" || contentType.endsWith("+json")) {
+      const payload = (await response.json()) as PublicationBuildContent;
+      const decoded = atob(payload.contentBase64);
+      const bytes = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i += 1) {
+        bytes[i] = decoded.charCodeAt(i);
+      }
+      return new Blob([bytes], {
+        type: payload.mediaType || "application/zip",
+      });
+    }
+    return response.blob();
   }
   createPreview(site: string, key: string) {
     return this.request<SitePreview>(

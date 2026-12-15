@@ -1,13 +1,20 @@
 package storage
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -265,5 +272,257 @@ func TestLoadConfigReadsTransferSettings(t *testing.T) {
 	bad["DOCFABRIC_S3_MAX_IDLE_PER_HOST"] = "0"
 	if _, err := LoadConfig(env(bad)); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_S3_MAX_IDLE_PER_HOST") {
 		t.Fatalf("invalid pool size not diagnosed: %v", err)
+	}
+}
+
+func TestGetRangeAndRangeReaderAt(t *testing.T) {
+	var zipBuf bytes.Buffer
+	zw := zip.NewWriter(&zipBuf)
+	for i := 0; i < 4; i++ {
+		w, err := zw.CreateHeader(&zip.FileHeader{
+			Name:   fmt.Sprintf("files/item-%d.bin", i),
+			Method: zip.Store,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		payload := bytes.Repeat([]byte{byte('a' + i)}, 32<<10)
+		if _, err := w.Write(payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	archive := zipBuf.Bytes()
+
+	var rangeCalls atomic.Int32
+	var bytesServed atomic.Int64
+	var sawRangeSigned atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rng := r.Header.Get("Range")
+		if rng == "" {
+			http.Error(w, "missing range header", http.StatusBadRequest)
+			return
+		}
+		if strings.Contains(r.Header.Get("Authorization"), "range") {
+			sawRangeSigned.Store(true)
+		}
+		spec := strings.TrimPrefix(rng, "bytes=")
+		parts := strings.Split(spec, "-")
+		start, err1 := strconv.ParseInt(parts[0], 10, 64)
+		end, err2 := strconv.ParseInt(parts[1], 10, 64)
+		if err1 != nil || err2 != nil || start < 0 || end >= int64(len(archive)) || start > end {
+			http.Error(w, "bad range", http.StatusRequestedRangeNotSatisfiable)
+			return
+		}
+		slice := archive[start : end+1]
+		rangeCalls.Add(1)
+		bytesServed.Add(int64(len(slice)))
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(archive)))
+		w.Header().Set("Content-Length", strconv.Itoa(len(slice)))
+		w.WriteHeader(http.StatusPartialContent)
+		_, _ = w.Write(slice)
+	}))
+	defer server.Close()
+
+	client := New(Config{Endpoint: server.URL, Region: "us-east-1", Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s", Timeout: time.Second})
+	if err := func() error {
+		_, err := client.GetRange(context.Background(), "archive.zip", -1, 10)
+		return err
+	}(); err == nil {
+		t.Fatal("negative offset must fail")
+	}
+
+	rr := NewRangeReaderAt(context.Background(), client, "archive.zip", int64(len(archive)))
+	zr, err := zip.NewReader(rr, int64(len(archive)))
+	if err != nil {
+		t.Fatalf("zip.NewReader(RangeReaderAt): %v", err)
+	}
+	if !sawRangeSigned.Load() {
+		t.Fatal("Range header was not included in SigV4 signed headers")
+	}
+	if got := bytesServed.Load(); got >= int64(len(archive)) {
+		t.Fatalf("reading Central Directory downloaded %d bytes of %d byte archive", got, len(archive))
+	}
+	if calls := rangeCalls.Load(); calls > 2 {
+		t.Fatalf("expected CD reads to coalesce in window cache (got %d calls)", calls)
+	}
+	// Verify reading a single entry from the middle without downloading the others.
+	target := zr.File[2]
+	rc, err := target.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := io.ReadAll(rc)
+	_ = rc.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := bytes.Repeat([]byte{'c'}, 32<<10)
+	if !bytes.Equal(got, want) {
+		t.Fatalf("entry payload mismatch: got %d bytes", len(got))
+	}
+	// HTTP 200 fallback when upstream ignores Range header.
+	fullServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("0123456789abcdef"))
+	}))
+	defer fullServer.Close()
+	fullClient := New(Config{Endpoint: fullServer.URL, Region: "us-east-1", Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s", Timeout: time.Second})
+	rc2, err := fullClient.GetRange(context.Background(), "obj", 4, 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub, err := io.ReadAll(rc2)
+	_ = rc2.Close()
+	if err != nil || string(sub) != "456789" {
+		t.Fatalf("200 fallback slice = %q, err=%v", string(sub), err)
+	}
+}
+
+func TestPutMultipartSuccessAndAbort(t *testing.T) {
+	type uploadSession struct {
+		parts map[int][]byte
+	}
+	var mu sync.Mutex
+	uploads := map[string]*uploadSession{}
+	objects := map[string][]byte{}
+	var failPart2 atomic.Bool
+	var abortedID atomic.Value
+	var partPutCount atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		key := strings.TrimPrefix(r.URL.Path, "/b/")
+		switch r.Method {
+		case http.MethodPost:
+			if q.Has("uploads") {
+				id := fmt.Sprintf("up-%d", len(uploads)+1)
+				mu.Lock()
+				uploads[id] = &uploadSession{parts: map[int][]byte{}}
+				mu.Unlock()
+				w.Header().Set("Content-Type", "application/xml")
+				_, _ = fmt.Fprintf(w, `<?xml version="1.0"?><InitiateMultipartUploadResult><Bucket>b</Bucket><Key>%s</Key><UploadId>%s</UploadId></InitiateMultipartUploadResult>`, key, id)
+				return
+			}
+			if uploadID := q.Get("uploadId"); uploadID != "" {
+				body, _ := io.ReadAll(r.Body)
+				var req completeMultipartRequest
+				if err := xml.Unmarshal(body, &req); err != nil {
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
+				mu.Lock()
+				sess := uploads[uploadID]
+				if sess == nil {
+					mu.Unlock()
+					http.Error(w, "NoSuchUpload", http.StatusNotFound)
+					return
+				}
+				var assembled bytes.Buffer
+				for _, part := range req.Parts {
+					assembled.Write(sess.parts[part.PartNumber])
+				}
+				objects[key] = assembled.Bytes()
+				delete(uploads, uploadID)
+				mu.Unlock()
+				w.Header().Set("Content-Type", "application/xml")
+				_, _ = fmt.Fprintf(w, `<?xml version="1.0"?><CompleteMultipartUploadResult><Key>%s</Key><ETag>"final"</ETag></CompleteMultipartUploadResult>`, key)
+				return
+			}
+		case http.MethodPut:
+			uploadID := q.Get("uploadId")
+			if uploadID == "" {
+				body, _ := io.ReadAll(r.Body)
+				mu.Lock()
+				objects[key] = body
+				mu.Unlock()
+				w.Header().Set("ETag", fmt.Sprintf(`"%s"`, hexSHA256(body)))
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			partNum, _ := strconv.Atoi(q.Get("partNumber"))
+			if failPart2.Load() && partNum == 2 {
+				http.Error(w, `<?xml version="1.0"?><Error><Code>InternalError</Code></Error>`, http.StatusInternalServerError)
+				return
+			}
+			body, _ := io.ReadAll(r.Body)
+			if r.Header.Get("x-amz-content-sha256") != hexSHA256(body) {
+				http.Error(w, "bad part digest", http.StatusBadRequest)
+				return
+			}
+			partPutCount.Add(1)
+			mu.Lock()
+			sess := uploads[uploadID]
+			if sess != nil {
+				sess.parts[partNum] = body
+			}
+			mu.Unlock()
+			w.Header().Set("ETag", fmt.Sprintf(`"p%d"`, partNum))
+			w.WriteHeader(http.StatusOK)
+			return
+		case http.MethodDelete:
+			if uploadID := q.Get("uploadId"); uploadID != "" {
+				abortedID.Store(uploadID)
+				mu.Lock()
+				delete(uploads, uploadID)
+				mu.Unlock()
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			mu.Lock()
+			delete(objects, key)
+			mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		http.Error(w, "unsupported", http.StatusMethodNotAllowed)
+	}))
+	defer server.Close()
+
+	client := New(Config{Endpoint: server.URL, Region: "us-east-1", Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s", Timeout: time.Second})
+	client.multipartThreshold = 64
+	client.multipartPartSize = 32
+
+	payload := bytes.Repeat([]byte("multipart-chunk-"), 7) // 112 bytes -> 32+32+32+16
+	size, sha, err := client.PutMultipart(context.Background(), "multi.zip", bytes.NewReader(payload), "application/zip")
+	if err != nil {
+		t.Fatalf("PutMultipart failed: %v", err)
+	}
+	if size != int64(len(payload)) || sha != hexSHA256(payload) {
+		t.Fatalf("PutMultipart size/sha = %d/%s, want %d/%s", size, sha, len(payload), hexSHA256(payload))
+	}
+	if partPutCount.Load() != 4 {
+		t.Fatalf("expected 4 uploaded parts, got %d", partPutCount.Load())
+	}
+	if !bytes.Equal(objects["multi.zip"], payload) {
+		t.Fatal("reassembled multipart payload differs from source")
+	}
+
+	// PutStream above threshold must transparently switch to multipart.
+	partPutCount.Store(0)
+	if err := client.PutStream(context.Background(), "stream.zip", bytes.NewReader(payload), int64(len(payload)), hexSHA256(payload), "application/zip"); err != nil {
+		t.Fatalf("PutStream multipart failed: %v", err)
+	}
+	if partPutCount.Load() != 4 || !bytes.Equal(objects["stream.zip"], payload) {
+		t.Fatalf("PutStream above threshold did not use multipart properly (parts=%d)", partPutCount.Load())
+	}
+
+	// Below one part falls back to single PUT without creating a multipart session.
+	partPutCount.Store(0)
+	small := []byte("small-payload")
+	sz, smallSha, err := client.PutMultipart(context.Background(), "small.bin", bytes.NewReader(small), "application/octet-stream")
+	if err != nil || sz != int64(len(small)) || smallSha != hexSHA256(small) || partPutCount.Load() != 0 {
+		t.Fatalf("small PutMultipart unexpected behavior: sz=%d err=%v parts=%d", sz, err, partPutCount.Load())
+	}
+
+	// Failing part upload must abort the multipart session.
+	failPart2.Store(true)
+	if _, _, err := client.PutMultipart(context.Background(), "aborted.zip", bytes.NewReader(payload), "application/zip"); err == nil {
+		t.Fatal("expected failure when part 2 errors")
+	}
+	if aborted, _ := abortedID.Load().(string); aborted == "" {
+		t.Fatal("failed multipart upload did not invoke AbortMultipartUpload")
 	}
 }

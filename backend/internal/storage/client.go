@@ -14,7 +14,9 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -43,16 +45,26 @@ var ErrBodyTooLarge = errors.New("object storage: body exceeds read limit")
 
 // Client talks to one bucket of one S3-compatible endpoint.
 type Client struct {
-	cfg      Config
-	http     *http.Client
-	transfer *http.Client
-	now      func() time.Time
+	cfg                Config
+	http               *http.Client
+	transfer           *http.Client
+	stream             *http.Client
+	multipartThreshold int64
+	multipartPartSize  int64
+	now                func() time.Time
 }
 
+// RangeGetter fetches an exact byte range from an object in storage.
+type RangeGetter interface {
+	GetRange(ctx context.Context, key string, offset, length int64) (io.ReadCloser, error)
+}
+
+const defaultRangeWindowSize int64 = 64 << 10
+
 // New validates nothing against the network; EnsureBucket/HeadBucket do.
-// Metadata calls keep the configured whole-request Timeout, while bulk
-// transfers use a separate, far longer bound and the same pooled Transport so
-// a 128 MiB artifact is never killed by a 30s whole-request timeout.
+// Metadata calls keep the configured whole-request Timeout, bulk single-request
+// transfers keep transfer.Timeout, and unbounded streams share the pooled
+// Transport with ResponseHeaderTimeout + caller ctx bounds.
 func New(cfg Config) *Client {
 	transferTimeout := cfg.TransferTimeout
 	if transferTimeout <= 0 {
@@ -74,10 +86,13 @@ func New(cfg Config) *Client {
 		ResponseHeaderTimeout: cfg.Timeout,
 	}
 	return &Client{
-		cfg:      cfg,
-		http:     &http.Client{Timeout: cfg.Timeout, Transport: transport},
-		transfer: &http.Client{Timeout: transferTimeout, Transport: transport},
-		now:      time.Now,
+		cfg:                cfg,
+		http:               &http.Client{Timeout: cfg.Timeout, Transport: transport},
+		transfer:           &http.Client{Timeout: transferTimeout, Transport: transport},
+		stream:             &http.Client{Timeout: 0, Transport: transport},
+		multipartThreshold: DefaultMultipartThreshold,
+		multipartPartSize:  DefaultMultipartPartSize,
+		now:                time.Now,
 	}
 }
 
@@ -100,9 +115,9 @@ func (c *Client) Put(ctx context.Context, key string, body []byte, mediaType str
 }
 
 // PutStream writes an object from a reader with a known length and precomputed
-// SHA-256 digest (hex). The digest is signed as the SigV4 payload hash, so the
-// store verifies exactly the bytes the caller hashed; the body itself is
-// streamed and never duplicated in memory.
+// SHA-256 digest (hex). Payloads above the multipart threshold automatically use
+// S3 multipart upload so multi-GiB objects stay bounded in memory and avoid the
+// single-PUT 5 GiB S3 limit.
 func (c *Client) PutStream(ctx context.Context, key string, body io.Reader, size int64, sha256Hex, mediaType string) error {
 	if body == nil {
 		return errors.New("object storage put: body is required")
@@ -113,12 +128,224 @@ func (c *Client) PutStream(ctx context.Context, key string, body io.Reader, size
 	if len(sha256Hex) != 64 || !isHexDigest(sha256Hex) {
 		return errors.New("object storage put: sha256 digest must be 64 lowercase hex characters")
 	}
+	threshold := c.multipartThreshold
+	if threshold <= 0 {
+		threshold = DefaultMultipartThreshold
+	}
+	if size > threshold {
+		written, gotSHA, err := c.PutMultipart(ctx, key, io.LimitReader(body, size+1), mediaType)
+		if err != nil {
+			return err
+		}
+		if written != size || gotSHA != sha256Hex {
+			delCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			_ = c.Delete(delCtx, key)
+			cancel()
+			return fmt.Errorf("object storage put-stream: uploaded payload %d/%s differs from declared %d/%s", written, gotSHA, size, sha256Hex)
+		}
+		return nil
+	}
+	return c.putSingleStream(ctx, key, body, size, sha256Hex, mediaType)
+}
+
+func (c *Client) putSingleStream(ctx context.Context, key string, body io.Reader, size int64, sha256Hex, mediaType string) error {
 	response, err := c.doWithClient(ctx, c.transfer, "PUT", c.objectPath(key), body, size, sha256Hex, map[string]string{"Content-Type": mediaType})
 	if err != nil {
 		return err
 	}
 	defer drain(response)
 	return c.status("put", response, 200)
+}
+
+type initiateMultipartResult struct {
+	UploadID string `xml:"UploadId"`
+}
+
+type completeMultipartPart struct {
+	PartNumber int    `xml:"PartNumber"`
+	ETag       string `xml:"ETag"`
+}
+
+type completeMultipartRequest struct {
+	XMLName xml.Name                `xml:"CompleteMultipartUpload"`
+	Parts   []completeMultipartPart `xml:"Part"`
+}
+
+type s3ErrorBody struct {
+	XMLName xml.Name `xml:"Error"`
+	Code    string   `xml:"Code"`
+	Message string   `xml:"Message"`
+}
+
+// PutMultipart uploads a stream of unknown or large size via S3 Multipart
+// Upload while computing the full-object SHA-256 on the fly. Streams smaller
+// than one part use a single PUT directly without multipart round trips.
+func (c *Client) PutMultipart(ctx context.Context, key string, body io.Reader, mediaType string) (int64, string, error) {
+	if body == nil {
+		return 0, "", errors.New("object storage put-multipart: body is required")
+	}
+	partSize := c.multipartPartSize
+	if partSize <= 0 {
+		partSize = DefaultMultipartPartSize
+	}
+	buf := make([]byte, partSize)
+	n, err := io.ReadFull(body, buf)
+	if err == io.EOF {
+		if putErr := c.putSingleStream(ctx, key, bytes.NewReader(nil), 0, emptyHash, mediaType); putErr != nil {
+			return 0, "", putErr
+		}
+		return 0, emptyHash, nil
+	}
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		chunk := buf[:n]
+		sum := hexSHA256(chunk)
+		if putErr := c.putSingleStream(ctx, key, bytes.NewReader(chunk), int64(n), sum, mediaType); putErr != nil {
+			return 0, "", putErr
+		}
+		return int64(n), sum, nil
+	}
+	if err != nil {
+		return 0, "", fmt.Errorf("object storage put-multipart: read initial part: %w", err)
+	}
+
+	uploadID, err := c.createMultipartUpload(ctx, key, mediaType)
+	if err != nil {
+		return 0, "", err
+	}
+	completed := false
+	defer func() {
+		if !completed {
+			_ = c.abortMultipartUpload(key, uploadID)
+		}
+	}()
+
+	wholeHasher := sha256.New()
+	var total int64
+	var parts []completeMultipartPart
+	partNum := 1
+	uploadChunk := func(chunk []byte) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		_, _ = wholeHasher.Write(chunk)
+		partHash := hexSHA256(chunk)
+		etag, uploadErr := c.uploadMultipartPart(ctx, key, uploadID, partNum, chunk, partHash)
+		if uploadErr != nil {
+			return uploadErr
+		}
+		parts = append(parts, completeMultipartPart{PartNumber: partNum, ETag: etag})
+		total += int64(len(chunk))
+		partNum++
+		return nil
+	}
+
+	if err := uploadChunk(buf[:n]); err != nil {
+		return 0, "", err
+	}
+	for {
+		n, readErr := io.ReadFull(body, buf)
+		if n > 0 {
+			if err := uploadChunk(buf[:n]); err != nil {
+				return 0, "", err
+			}
+		}
+		if readErr == io.EOF || errors.Is(readErr, io.ErrUnexpectedEOF) {
+			break
+		}
+		if readErr != nil {
+			return 0, "", fmt.Errorf("object storage put-multipart: read part %d: %w", partNum, readErr)
+		}
+	}
+	if err := c.completeMultipartUpload(ctx, key, uploadID, parts); err != nil {
+		return 0, "", err
+	}
+	completed = true
+	return total, hex.EncodeToString(wholeHasher.Sum(nil)), nil
+}
+
+func (c *Client) createMultipartUpload(ctx context.Context, key, mediaType string) (string, error) {
+	extra := map[string]string{}
+	if mediaType != "" {
+		extra["Content-Type"] = mediaType
+	}
+	response, err := c.doWithQuery(ctx, c.http, http.MethodPost, c.objectPath(key), url.Values{"uploads": {""}}, nil, 0, emptyHash, extra)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+	if err := c.status("create-multipart-upload", response, http.StatusOK); err != nil {
+		return "", err
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	if err != nil {
+		return "", fmt.Errorf("object storage create-multipart-upload: read body: %w", err)
+	}
+	var res initiateMultipartResult
+	if err := xml.Unmarshal(raw, &res); err != nil || strings.TrimSpace(res.UploadID) == "" {
+		return "", errors.New("object storage create-multipart-upload: missing UploadId in response")
+	}
+	return strings.TrimSpace(res.UploadID), nil
+}
+
+func (c *Client) uploadMultipartPart(ctx context.Context, key, uploadID string, partNumber int, chunk []byte, partHash string) (string, error) {
+	query := url.Values{
+		"partNumber": {strconv.Itoa(partNumber)},
+		"uploadId":   {uploadID},
+	}
+	response, err := c.doWithQuery(ctx, c.transfer, http.MethodPut, c.objectPath(key), query, bytes.NewReader(chunk), int64(len(chunk)), partHash, nil)
+	if err != nil {
+		return "", err
+	}
+	defer drain(response)
+	if err := c.status("upload-part", response, http.StatusOK); err != nil {
+		return "", err
+	}
+	etag := strings.TrimSpace(response.Header.Get("ETag"))
+	if etag == "" {
+		return "", fmt.Errorf("object storage upload-part %d: missing ETag", partNumber)
+	}
+	return etag, nil
+}
+
+func (c *Client) completeMultipartUpload(ctx context.Context, key, uploadID string, parts []completeMultipartPart) error {
+	payload, err := xml.Marshal(completeMultipartRequest{Parts: parts})
+	if err != nil {
+		return fmt.Errorf("object storage complete-multipart-upload: encode xml: %w", err)
+	}
+	query := url.Values{"uploadId": {uploadID}}
+	response, err := c.doWithQuery(ctx, c.transfer, http.MethodPost, c.objectPath(key), query, bytes.NewReader(payload), int64(len(payload)), hexSHA256(payload), map[string]string{
+		"Content-Type": "application/xml",
+	})
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if err := c.status("complete-multipart-upload", response, http.StatusOK); err != nil {
+		return err
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	if err != nil {
+		return fmt.Errorf("object storage complete-multipart-upload: read body: %w", err)
+	}
+	var errPayload s3ErrorBody
+	if xml.Unmarshal(raw, &errPayload) == nil && errPayload.Code != "" {
+		return &Error{Op: "complete-multipart-upload", Status: response.StatusCode, Code: errPayload.Code}
+	}
+	return nil
+}
+
+func (c *Client) abortMultipartUpload(key, uploadID string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	response, err := c.doWithQuery(ctx, c.http, http.MethodDelete, c.objectPath(key), url.Values{"uploadId": {uploadID}}, nil, 0, emptyHash, nil)
+	if err != nil {
+		return err
+	}
+	defer drain(response)
+	if response.StatusCode == http.StatusNotFound {
+		return nil
+	}
+	return c.status("abort-multipart-upload", response, http.StatusOK, http.StatusNoContent)
 }
 
 // Get reads the complete object bytes. Metadata (media type, digest, size)
@@ -137,7 +364,7 @@ func (c *Client) GetLimited(ctx context.Context, key string, limit int) ([]byte,
 // reading past the limit fails with ErrBodyTooLarge and never allocates the
 // remainder of the object. The caller owns Close.
 func (c *Client) GetStream(ctx context.Context, key string, limit int64) (io.ReadCloser, error) {
-	response, err := c.doWithClient(ctx, c.transfer, "GET", c.objectPath(key), nil, 0, emptyHash, nil)
+	response, err := c.doWithClient(ctx, c.stream, "GET", c.objectPath(key), nil, 0, emptyHash, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -149,6 +376,155 @@ func (c *Client) GetStream(ctx context.Context, key string, limit int64) (io.Rea
 		return &limitReadCloser{body: response.Body, remaining: limit}, nil
 	}
 	return response.Body, nil
+}
+
+// GetRange fetches a byte range [offset, offset+length) from the object.
+func (c *Client) GetRange(ctx context.Context, key string, offset, length int64) (io.ReadCloser, error) {
+	if offset < 0 || length <= 0 {
+		return nil, fmt.Errorf("object storage get-range: invalid offset %d or length %d", offset, length)
+	}
+	rangeHeader := fmt.Sprintf("bytes=%d-%d", offset, offset+length-1)
+	response, err := c.doWithQuery(ctx, c.stream, http.MethodGet, c.objectPath(key), nil, nil, 0, emptyHash, map[string]string{
+		"Range": rangeHeader,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := c.status("get-range", response, http.StatusPartialContent, http.StatusOK); err != nil {
+		_ = response.Body.Close()
+		return nil, err
+	}
+	if response.StatusCode == http.StatusPartialContent {
+		if response.ContentLength >= 0 && response.ContentLength != length {
+			_ = response.Body.Close()
+			return nil, fmt.Errorf("object storage get-range: response length %d != expected %d", response.ContentLength, length)
+		}
+		return &limitReadCloser{body: response.Body, remaining: length}, nil
+	}
+	if offset > 0 {
+		if _, err := io.CopyN(io.Discard, response.Body, offset); err != nil {
+			_ = response.Body.Close()
+			return nil, fmt.Errorf("object storage get-range: skip offset: %w", err)
+		}
+	}
+	return &struct {
+		io.Reader
+		io.Closer
+	}{
+		Reader: io.LimitReader(response.Body, length),
+		Closer: response.Body,
+	}, nil
+}
+
+// RangeReaderAt implements io.ReaderAt over an object via HTTP Range GETs with
+// a small window cache tuned for ZIP Central Directory parsing.
+type RangeReaderAt struct {
+	ctx        context.Context
+	store      RangeGetter
+	key        string
+	size       int64
+	windowSize int64
+
+	mu       sync.Mutex
+	bufStart int64
+	buf      []byte
+}
+
+// NewRangeReaderAt wraps store.GetRange in an io.ReaderAt of known byte size.
+func NewRangeReaderAt(ctx context.Context, store RangeGetter, key string, size int64) *RangeReaderAt {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return &RangeReaderAt{
+		ctx:        ctx,
+		store:      store,
+		key:        key,
+		size:       size,
+		windowSize: defaultRangeWindowSize,
+	}
+}
+
+// ReadAt satisfies io.ReaderAt over the remote object.
+func (r *RangeReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	if off < 0 {
+		return 0, errors.New("object storage range reader: negative offset")
+	}
+	if r.size <= 0 || off >= r.size {
+		return 0, io.EOF
+	}
+	if len(p) == 0 {
+		return 0, nil
+	}
+	if r.store == nil {
+		return 0, errors.New("object storage range reader: store is nil")
+	}
+	want := int64(len(p))
+	hitEOF := false
+	if off+want > r.size {
+		want = r.size - off
+		hitEOF = true
+	}
+	dst := p[:want]
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	win := r.windowSize
+	if win <= 0 {
+		win = defaultRangeWindowSize
+	}
+	copied := 0
+	for int64(copied) < want {
+		curOff := off + int64(copied)
+		if len(r.buf) > 0 && curOff >= r.bufStart && curOff < r.bufStart+int64(len(r.buf)) {
+			cacheIdx := int(curOff - r.bufStart)
+			n := copy(dst[copied:], r.buf[cacheIdx:])
+			copied += n
+			continue
+		}
+		remainingNeed := want - int64(copied)
+		fetchStart := curOff
+		fetchLen := remainingNeed
+		if fetchLen < win {
+			if curOff >= r.size-win {
+				fetchStart = r.size - win
+				if fetchStart < 0 {
+					fetchStart = 0
+				}
+				fetchLen = r.size - fetchStart
+			} else {
+				fetchLen = win
+				if fetchStart+fetchLen > r.size {
+					fetchLen = r.size - fetchStart
+				}
+			}
+		}
+		rc, err := r.store.GetRange(r.ctx, r.key, fetchStart, fetchLen)
+		if err != nil {
+			return copied, err
+		}
+		data, readErr := io.ReadAll(rc)
+		_ = rc.Close()
+		if readErr != nil {
+			return copied, readErr
+		}
+		if int64(len(data)) != fetchLen {
+			return copied, io.ErrUnexpectedEOF
+		}
+		if int64(len(data)) <= win*4 {
+			r.bufStart = fetchStart
+			r.buf = data
+		}
+		if curOff < fetchStart || curOff >= fetchStart+int64(len(data)) {
+			return copied, io.ErrUnexpectedEOF
+		}
+		n := copy(dst[copied:], data[int(curOff-fetchStart):])
+		copied += n
+	}
+	if hitEOF {
+		return copied, io.EOF
+	}
+	return copied, nil
 }
 
 func (c *Client) get(ctx context.Context, key string, limit *int) ([]byte, error) {
@@ -301,7 +677,15 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, paylo
 }
 
 func (c *Client) doWithClient(ctx context.Context, client *http.Client, method, path string, body io.Reader, contentLength int64, payloadHash string, extra map[string]string) (*http.Response, error) {
-	request, err := http.NewRequestWithContext(ctx, method, c.cfg.Endpoint+encodePath(path), body)
+	return c.doWithQuery(ctx, client, method, path, nil, body, contentLength, payloadHash, extra)
+}
+
+func (c *Client) doWithQuery(ctx context.Context, client *http.Client, method, path string, query url.Values, body io.Reader, contentLength int64, payloadHash string, extra map[string]string) (*http.Response, error) {
+	rawURL := c.cfg.Endpoint + encodePath(path)
+	if len(query) > 0 {
+		rawURL += "?" + canonicalQuery(query)
+	}
+	request, err := http.NewRequestWithContext(ctx, method, rawURL, body)
 	if err != nil {
 		return nil, fmt.Errorf("object storage %s: %w", strings.ToLower(method), err)
 	}

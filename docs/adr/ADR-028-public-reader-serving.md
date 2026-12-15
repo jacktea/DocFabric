@@ -31,3 +31,8 @@
 ## Follow-ups
 
 Phase 4 读者搜索按同一 head 边界索引并排除已停用站点；P7-T004 已按 ADR-041 增加受限站点的运行时鉴权与访问判定，P7-T005 再扩展受限搜索；Phase 8 反馈/分析独立成接口。
+
+## 2026-12-15 修订
+
+- **取消整包制品内存缓存与 128 MiB 上限**：Core 公开与受限站点读取路径移除 128 MiB 硬限制及 `publicHeadCache` 中的整包 `files` 内存映射；Head 索引仅缓存 Manifest、主题及 `publication_archive.go` 解析出的 ZIP 条目偏移索引（通过 Range 按需读取单个固定资源），并发同 head 回源通过 `loadPublicHeadSingleFlight` 去重。
+- **流式资源交付与落盘校验**：`GET /api/v1/public/sites/{siteId}/publication/resources` 在保持默认 JSON+base64 向后兼容的同时，支持通过 `Accept: application/octet-stream` 或 `?format=raw` 返回原始二进制流与 `X-DocFabric-Sha256`；`apps/site-renderer`（`multiSiteCache.ts` / `loader.ts` / `private.ts`）移除 `bytesByPath` 内存 Map，改为边流式写入磁盘边计算 SHA-256 并校验一致性。

@@ -163,6 +163,8 @@ func isPrecompressedMediaType(contentType string) bool {
 	case "text/event-stream",
 		"image/png", "image/jpeg", "image/webp", "image/avif", "image/gif",
 		"application/zip", "application/gzip", "application/pdf",
+		"application/epub+zip",
+		"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 		"application/octet-stream", "font/woff2", "font/woff":
 		return true
 	default:
@@ -372,17 +374,20 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	}
 	coreInstance := core.NewWithStorage(pool, store).
 		WithInlineDocumentLinks(cfg.InlineDocumentLinks).
-		WithTrustedProxies(cfg.TrustedProxies)
+		WithTrustedProxies(cfg.TrustedProxies).
+		WithPublicationMaxBytes(cfg.PublicationMaxBytes)
 	if searchClient != nil {
 		coreInstance = coreInstance.WithSearch(searchClient)
 	}
 	coreInstance = coreInstance.WithTransfer(core.TransferConfig{
-		Retention:         cfg.ExportRetention,
-		MaxScopeDocuments: cfg.MaxExportDocuments,
-		TypstBin:          cfg.TypstBin,
-		TypstFontDir:      cfg.TypstFontDir,
-		TypstPackageCache: cfg.TypstPackageCache,
-		ExportTimeout:     cfg.ExportTimeout,
+		Retention:                         cfg.ExportRetention,
+		MaxScopeDocuments:                 cfg.MaxExportDocuments,
+		TypstBin:                          cfg.TypstBin,
+		TypstFontDir:                      cfg.TypstFontDir,
+		TypstPackageCache:                 cfg.TypstPackageCache,
+		ExportTimeout:                     cfg.ExportTimeout,
+		ImportArchiveMaxBytes:             cfg.ImportArchiveMaxBytes,
+		ImportArchiveMaxUncompressedBytes: cfg.ImportArchiveMaxUncompressedBytes,
 	}).WithIdentity(core.IdentityConfig{
 		SecretKey:      cfg.OIDCSecretKey,
 		SessionTTL:     cfg.SessionTTL,

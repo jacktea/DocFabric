@@ -818,3 +818,85 @@ func TestParseDocFabricAssetURIAndSpaceEncodedPaths(t *testing.T) {
 		t.Fatalf("expected 2 deduplicated ZIP images, got count=%d bytes=%d", arch.ImageCount, len(arch.ImageBytes))
 	}
 }
+
+func TestParseArchiveReaderSkipImageBytesAndLazyRead(t *testing.T) {
+	t.Parallel()
+	pngBytes := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde}
+	svgDrawing := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80"><rect width="120" height="80"/></svg>`)
+	schemaDrawing := []byte(`{"schemaVersion":1,"viewport":{"width":120,"height":80},"elements":[{"id":"el_1","kind":"rectangle","text":"Node"}],"edges":[]}`)
+
+	var zipBuf bytes.Buffer
+	zw := zip.NewWriter(&zipBuf)
+	for name, content := range map[string][]byte{
+		"index.md":              []byte("# Guide\n\n![logo](assets/logo.png)\n\n![diagram](drawings/arch.svg)\n"),
+		"assets/logo.png":       pngBytes,
+		"drawings/arch.svg":     svgDrawing,
+		"drawings/arch.drawing.json": schemaDrawing,
+	} {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write(content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	rawZip := zipBuf.Bytes()
+
+	// Write to a temporary file to exercise *os.File io.ReaderAt + SkipImageBytes mode.
+	tmpFile, err := os.CreateTemp(t.TempDir(), "stream-parse-*.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tmpFile.Write(rawZip); err != nil {
+		t.Fatal(err)
+	}
+
+	parsed, err := markdown.ParseArchiveReader(tmpFile, int64(len(rawZip)), "", markdown.ArchiveParseOptions{
+		SkipImageBytes: true,
+	})
+	if err != nil {
+		t.Fatalf("ParseArchiveReader failed: %v", err)
+	}
+	if parsed.State != coreapi.ImportArchiveStateReady {
+		t.Fatalf("unexpected state %s: %+v", parsed.State, parsed.BlockingErrors)
+	}
+	if len(parsed.ImageBytes) != 0 {
+		t.Fatalf("expected zero buffered ImageBytes in SkipImageBytes mode, got %d", len(parsed.ImageBytes))
+	}
+	if parsed.ImageCount != 1 || len(parsed.Images) != 1 {
+		t.Fatalf("expected 1 image ref, got count=%d refs=%d", parsed.ImageCount, len(parsed.Images))
+	}
+	if parsed.Images[0].ByteSize.IsNull() || parsed.Images[0].ByteSize.MustGet() != len(pngBytes) {
+		t.Fatalf("expected accurate ByteSize=%d in metadata-only parse, got %+v", len(pngBytes), parsed.Images[0].ByteSize)
+	}
+	if len(parsed.Drawings) != 1 || !bytes.Equal(parsed.Drawings[0].SvgBytes, svgDrawing) {
+		t.Fatalf("expected paired drawing resolved in SkipImageBytes mode, got %+v", parsed.Drawings)
+	}
+
+	lazyImg, err := parsed.ReadImageBytes(string(parsed.Images[0].PlaceholderAssetId), 8<<20)
+	if err != nil {
+		t.Fatalf("ReadImageBytes failed: %v", err)
+	}
+	if !bytes.Equal(lazyImg, pngBytes) {
+		t.Fatalf("lazy image bytes mismatch")
+	}
+	if err := tmpFile.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Explicit compressed size limit must still return IMPORT_PAYLOAD_TOO_LARGE.
+	blocked, err := markdown.ParseArchiveReader(bytes.NewReader(rawZip), int64(len(rawZip)), "", markdown.ArchiveParseOptions{
+		MaxCompressedBytes: 10,
+		SkipImageBytes:     true,
+	})
+	if err != nil {
+		t.Fatalf("ParseArchiveReader(MaxCompressedBytes): %v", err)
+	}
+	if blocked.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(blocked.BlockingErrors, coreapi.ImportBlockingCodeImportPayloadTooLarge) {
+		t.Fatalf("expected IMPORT_PAYLOAD_TOO_LARGE, got %+v", blocked.BlockingErrors)
+	}
+}

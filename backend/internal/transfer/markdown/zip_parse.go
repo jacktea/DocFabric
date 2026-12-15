@@ -3,8 +3,12 @@ package markdown
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
+	"math"
 	"net/url"
 	"os"
 	"path"
@@ -18,35 +22,47 @@ import (
 )
 
 const (
-	DefaultMaxZipCompressedBytes   int64 = 100 * 1024 * 1024 // 100 MB
-	DefaultMaxZipUncompressedBytes int64 = 300 * 1024 * 1024 // 300 MB
-	DefaultMaxZipExpansionRatio    int   = 20                // 20:1
-	DefaultMaxZipFiles             int   = 2000
-	DefaultMaxZipDocuments         int   = 500
+	DefaultMaxZipCompressedBytes    int64 = 0        // 0 means unlimited unless explicitly capped
+	DefaultMaxZipUncompressedBytes  int64 = 0        // 0 means unlimited unless explicitly capped
+	DefaultMaxZipMarkdownEntryBytes int64 = 20 << 20 // 20 MiB per .md document entry
+	DefaultMaxZipExpansionRatio     int   = 20       // 20:1
+	DefaultMaxZipFiles              int   = 4000
+	DefaultMaxZipDocuments          int   = 500
 	// zipBombRatioThreshold prevents false positives on tiny (<64KB) test archives
 	// whose ZIP headers inflate small uncompressed strings slightly.
 	zipBombRatioThreshold int64 = 64 * 1024
+	zipImageSniffPrefix         = 64 << 10
 )
 
 var ErrInvalidZipArchive = errors.New("transfer/markdown: invalid or corrupt zip archive")
 
 // ArchiveParseOptions configures ZIP safety limits and Space parent depth.
 type ArchiveParseOptions struct {
-	MaxCompressedBytes   int64
+	// MaxCompressedBytes caps compressed archive size when > 0; 0 means unlimited.
+	MaxCompressedBytes int64
+	// MaxUncompressedBytes caps total expanded archive size when > 0; 0 means unlimited.
 	MaxUncompressedBytes int64
-	MaxExpansionRatio    int
-	MaxFiles             int
-	MaxDocuments         int
-	MaxTreeDepth         int
-	ParentDepth          int
+	// MaxMarkdownEntryBytes caps a single Markdown document entry; <= 0 defaults to 20 MiB.
+	MaxMarkdownEntryBytes int64
+	MaxExpansionRatio     int
+	MaxFiles              int
+	MaxDocuments          int
+	MaxTreeDepth          int
+	ParentDepth           int
+	// SkipImageBytes validates and sniffs images without retaining their raw bytes
+	// in memory; callers can later load individual images via ParsedArchive.ReadImageBytes.
+	SkipImageBytes bool
 }
 
 func (o ArchiveParseOptions) withDefaults() ArchiveParseOptions {
-	if o.MaxCompressedBytes <= 0 {
+	if o.MaxCompressedBytes < 0 {
 		o.MaxCompressedBytes = DefaultMaxZipCompressedBytes
 	}
-	if o.MaxUncompressedBytes <= 0 {
+	if o.MaxUncompressedBytes < 0 {
 		o.MaxUncompressedBytes = DefaultMaxZipUncompressedBytes
+	}
+	if o.MaxMarkdownEntryBytes <= 0 {
+		o.MaxMarkdownEntryBytes = DefaultMaxZipMarkdownEntryBytes
 	}
 	if o.MaxExpansionRatio <= 0 {
 		o.MaxExpansionRatio = DefaultMaxZipExpansionRatio
@@ -94,21 +110,52 @@ type ParsedArchiveNode struct {
 
 // ParsedArchive holds the complete result of parsing a Markdown ZIP archive.
 type ParsedArchive struct {
-	State          coreapi.ImportArchiveState
-	Tree           []*ParsedArchiveNode
-	Documents      map[string]*ParsedArchiveDocument // PlaceholderDocID -> doc
-	OrderedDocs    []*ParsedArchiveDocument
-	DocumentCount  int
-	FolderCount    int
-	ImageCount     int
-	Images         []coreapi.ImportImageRef
-	ImageBytes     map[string][]byte // PlaceholderAssetId -> raw bytes
-	Drawings       []ImportedDrawing
-	LinkStats      coreapi.ImportLinkStats
-	Warnings       []coreapi.ImportWarning
-	BlockingErrors []coreapi.ImportBlockingError
-	SourceSHA256   string
-	ByteSize       int
+	State             coreapi.ImportArchiveState
+	Tree              []*ParsedArchiveNode
+	Documents         map[string]*ParsedArchiveDocument // PlaceholderDocID -> doc
+	OrderedDocs       []*ParsedArchiveDocument
+	DocumentCount     int
+	FolderCount       int
+	ImageCount        int
+	Images            []coreapi.ImportImageRef
+	ImageBytes        map[string][]byte // PlaceholderAssetId -> raw bytes (empty in SkipImageBytes mode)
+	ImageEntryPaths   map[string]string // PlaceholderAssetId -> normalized archive entry path
+	Drawings          []ImportedDrawing
+	LinkStats         coreapi.ImportLinkStats
+	Warnings          []coreapi.ImportWarning
+	BlockingErrors    []coreapi.ImportBlockingError
+	SourceSHA256      string
+	ByteSize          int
+	ByteSize64        int64
+	zipFilesByPath    map[string]*zip.File
+	maxExpansionRatio int
+}
+
+// ReadImageBytes lazily loads the raw bytes of one archive-local image entry
+// without keeping all archive images resident in memory at once.
+func (a *ParsedArchive) ReadImageBytes(placeholderAssetID string, maxBytes int64) ([]byte, error) {
+	if a == nil {
+		return nil, errors.New("transfer/markdown: nil parsed archive")
+	}
+	if raw := a.ImageBytes[placeholderAssetID]; len(raw) > 0 {
+		if maxBytes > 0 && int64(len(raw)) > maxBytes {
+			return nil, fmt.Errorf("%w: image %q", transfer.ErrZipEntryTooLarge, placeholderAssetID)
+		}
+		return raw, nil
+	}
+	entryPath := a.ImageEntryPaths[placeholderAssetID]
+	if entryPath == "" {
+		return nil, fmt.Errorf("transfer/markdown: archive entry path missing for image %q", placeholderAssetID)
+	}
+	f := a.zipFilesByPath[entryPath]
+	if f == nil {
+		return nil, fmt.Errorf("transfer/markdown: zip handle unavailable for image %q", entryPath)
+	}
+	ratio := a.maxExpansionRatio
+	if ratio <= 0 {
+		ratio = DefaultMaxZipExpansionRatio
+	}
+	return transfer.ReadZipEntryBounded(f, maxBytes, ratio, transfer.ZipBombRatioThreshold)
 }
 
 // ToArchiveImportPreview converts ParsedArchive into the frozen OpenAPI
@@ -132,6 +179,10 @@ func (a *ParsedArchive) ToArchiveImportPreview(previewJobID *string, expiresAt *
 		jobID = nullable.NewNullableWithValue(*previewJobID)
 		exp = nullable.NewNullableWithValue(*expiresAt)
 	}
+	byteSize := a.ByteSize
+	if byteSize == 0 && a.ByteSize64 > 0 {
+		byteSize = clampInt64ToInt(a.ByteSize64)
+	}
 	return coreapi.ArchiveImportPreview{
 		State:          a.State,
 		Mode:           coreapi.ArchiveImportPreviewModeArchive,
@@ -144,7 +195,7 @@ func (a *ParsedArchive) ToArchiveImportPreview(previewJobID *string, expiresAt *
 		Warnings:       warnings,
 		BlockingErrors: blocking,
 		SourceSha256:   a.SourceSHA256,
-		ByteSize:       a.ByteSize,
+		ByteSize:       byteSize,
 		PreviewJobId:   jobID,
 		ExpiresAt:      exp,
 	}
@@ -177,25 +228,47 @@ func toContractTreeNode(n *ParsedArchiveNode) coreapi.ImportTreeNode {
 // index.md, README.md), enforces the 10-level Space tree depth cap, and runs
 // two-phase same-archive relative .md link resolution into KDoc documentLink.
 func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, error) {
+	return ParseArchiveReader(bytes.NewReader(zipBytes), int64(len(zipBytes)), transfer.SHA256Hex(zipBytes), opts)
+}
+
+// ParseArchiveReader streams and validates a Markdown ZIP archive from an
+// io.ReaderAt (such as an *os.File) without loading the archive or (when
+// opts.SkipImageBytes is true) its image blobs into memory.
+func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts ArchiveParseOptions) (*ParsedArchive, error) {
+	if r == nil || size < 0 {
+		return nil, fmt.Errorf("%w: unreadable archive stream", ErrInvalidZipArchive)
+	}
 	opts = opts.withDefaults()
-	archive := &ParsedArchive{
-		State:        coreapi.ImportArchiveStateReady,
-		Documents:    make(map[string]*ParsedArchiveDocument),
-		ImageBytes:   make(map[string][]byte),
-		SourceSHA256: transfer.SHA256Hex(zipBytes),
-		ByteSize:     len(zipBytes),
+	if sourceSHA256 == "" {
+		h := sha256.New()
+		if _, err := io.Copy(h, io.NewSectionReader(r, 0, size)); err != nil {
+			return nil, fmt.Errorf("%w: hash archive: %v", ErrInvalidZipArchive, err)
+		}
+		sourceSHA256 = hex.EncodeToString(h.Sum(nil))
 	}
 
-	if int64(len(zipBytes)) > opts.MaxCompressedBytes {
+	archive := &ParsedArchive{
+		State:             coreapi.ImportArchiveStateReady,
+		Documents:         make(map[string]*ParsedArchiveDocument),
+		ImageBytes:        make(map[string][]byte),
+		ImageEntryPaths:   make(map[string]string),
+		SourceSHA256:      sourceSHA256,
+		ByteSize:          clampInt64ToInt(size),
+		ByteSize64:        size,
+		zipFilesByPath:    make(map[string]*zip.File),
+		maxExpansionRatio: opts.MaxExpansionRatio,
+	}
+
+	if opts.MaxCompressedBytes > 0 && size > opts.MaxCompressedBytes {
 		archive.addBlocking(
 			coreapi.ImportBlockingCodeImportPayloadTooLarge,
-			fmt.Sprintf("compressed archive size %d exceeds limit %d bytes", len(zipBytes), opts.MaxCompressedBytes),
+			fmt.Sprintf("compressed archive size %d exceeds limit %d bytes", size, opts.MaxCompressedBytes),
 			"",
 		)
 		return archive, nil
 	}
 
-	zr, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
+	zr, err := zip.NewReader(r, size)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidZipArchive, err)
 	}
@@ -204,21 +277,46 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 		path string
 		data []byte
 	}
-	type rawImageEntry struct {
+	type zipImageEntry struct {
 		path      string
 		mediaType string
+		byteSize  int
 		data      []byte
+		file      *zip.File
 	}
 
 	mdEntries := make(map[string]rawMDEntry)
-	imageEntries := make(map[string]rawImageEntry)
+	imageEntries := make(map[string]zipImageEntry)
 	imageLower := make(map[string]string)
 	drawingSchemaEntries := make(map[string][]byte)
 	drawingSchemaLower := make(map[string]string)
+	drawingSvgCache := make(map[string][]byte)
 	explicitDirs := make(map[string]bool)
 
 	var totalUncompressed int64
 	nonSystemFiles := 0
+
+	recordReadFailure := func(cleanPath string, readErr error, sizeMsg string) (abort bool) {
+		switch {
+		case errors.Is(readErr, transfer.ErrZipEntryTooLarge):
+			archive.addBlocking(coreapi.ImportBlockingCodeImportPayloadTooLarge, sizeMsg, cleanPath)
+			return true
+		case errors.Is(readErr, transfer.ErrZipExpansionTooLarge):
+			archive.addBlocking(
+				coreapi.ImportBlockingCodeImportArchiveUnsafe,
+				fmt.Sprintf("archive entry %q exceeds max expansion ratio %d:1", cleanPath, opts.MaxExpansionRatio),
+				cleanPath,
+			)
+			return true
+		default:
+			archive.addBlocking(
+				coreapi.ImportBlockingCodeImportArchiveUnsafe,
+				fmt.Sprintf("failed to read archive entry %q: %v", cleanPath, readErr),
+				cleanPath,
+			)
+			return false
+		}
+	}
 
 	for _, f := range zr.File {
 		rawName := f.Name
@@ -265,41 +363,14 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 			return archive, nil
 		}
 
-		remaining := opts.MaxUncompressedBytes - totalUncompressed
-		if remaining < 0 {
-			remaining = 0
-		}
-		// Stream with an expansion-ratio cap so a hostile entry aborts after
-		// threshold+ratio*compressed bytes instead of allocating its declared
-		// uncompressed size (P8-T023).
-		data, readErr := transfer.ReadZipEntryBounded(f, remaining, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
-		entrySize := int64(len(data))
-		if readErr != nil {
-			switch {
-			case errors.Is(readErr, transfer.ErrZipEntryTooLarge):
-				archive.addBlocking(
-					coreapi.ImportBlockingCodeImportPayloadTooLarge,
-					fmt.Sprintf("uncompressed archive size exceeds limit %d bytes", opts.MaxUncompressedBytes),
-					cleanPath,
-				)
-				return archive, nil
-			case errors.Is(readErr, transfer.ErrZipExpansionTooLarge):
-				archive.addBlocking(
-					coreapi.ImportBlockingCodeImportArchiveUnsafe,
-					fmt.Sprintf("archive entry %q exceeds max expansion ratio %d:1", cleanPath, opts.MaxExpansionRatio),
-					cleanPath,
-				)
-				return archive, nil
-			default:
-				archive.addBlocking(
-					coreapi.ImportBlockingCodeImportArchiveUnsafe,
-					fmt.Sprintf("failed to read archive entry %q: %v", cleanPath, readErr),
-					cleanPath,
-				)
-				continue
+		remaining := int64(-1)
+		if opts.MaxUncompressedBytes > 0 {
+			rem := opts.MaxUncompressedBytes - totalUncompressed
+			if rem < 0 {
+				rem = 0
 			}
+			remaining = rem
 		}
-		totalUncompressed += entrySize
 
 		ext := strings.ToLower(path.Ext(cleanPath))
 		switch ext {
@@ -312,30 +383,98 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 				)
 				return archive, nil
 			}
+			mdBudget := opts.MaxMarkdownEntryBytes
+			sizeMsg := fmt.Sprintf("markdown entry %q exceeds limit %d bytes", cleanPath, mdBudget)
+			if remaining >= 0 && remaining < mdBudget {
+				mdBudget = remaining
+				sizeMsg = fmt.Sprintf("uncompressed archive size exceeds limit %d bytes", opts.MaxUncompressedBytes)
+			}
+			data, readErr := transfer.ReadZipEntryBounded(f, mdBudget, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
+			if readErr != nil {
+				if recordReadFailure(cleanPath, readErr, sizeMsg) {
+					return archive, nil
+				}
+				continue
+			}
+			totalUncompressed += int64(len(data))
 			mdEntries[cleanPath] = rawMDEntry{path: cleanPath, data: data}
+
 		default:
 			if strings.HasSuffix(strings.ToLower(cleanPath), ".drawing.json") {
-				if len(data) > transfer.MaxDrawingSchemaBytes {
+				capW := &prefixCaptureWriter{cap: transfer.MaxDrawingSchemaBytes + 1}
+				sizeMsg := fmt.Sprintf("uncompressed archive size exceeds limit %d bytes", opts.MaxUncompressedBytes)
+				entrySize, copyErr := transfer.CopyZipEntryBounded(capW, f, remaining, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
+				if copyErr != nil {
+					if recordReadFailure(cleanPath, copyErr, sizeMsg) {
+						return archive, nil
+					}
+					continue
+				}
+				totalUncompressed += entrySize
+				if entrySize > int64(transfer.MaxDrawingSchemaBytes) {
 					archive.addWarning(
 						coreapi.ImportWarningImageUnavailable,
 						fmt.Sprintf("drawing schema %q exceeds 4 MiB limit and was ignored", cleanPath),
 						cleanPath,
 					)
 				} else {
-					drawingSchemaEntries[cleanPath] = data
+					drawingSchemaEntries[cleanPath] = capW.Bytes()
 					drawingSchemaLower[strings.ToLower(cleanPath)] = cleanPath
 				}
 				continue
 			}
+
+			sizeMsg := fmt.Sprintf("uncompressed archive size exceeds limit %d bytes", opts.MaxUncompressedBytes)
+			if opts.SkipImageBytes {
+				capW := &prefixCaptureWriter{cap: zipImageSniffPrefix}
+				entrySize, copyErr := transfer.CopyZipEntryBounded(capW, f, remaining, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
+				if copyErr != nil {
+					if recordReadFailure(cleanPath, copyErr, sizeMsg) {
+						return archive, nil
+					}
+					continue
+				}
+				totalUncompressed += entrySize
+				sample := capW.Bytes()
+				if mt, ok := transfer.SniffImportImageMediaType(sample, cleanPath); ok {
+					archive.zipFilesByPath[cleanPath] = f
+					imageEntries[cleanPath] = zipImageEntry{
+						path:      cleanPath,
+						mediaType: mt,
+						byteSize:  clampInt64ToInt(entrySize),
+						file:      f,
+					}
+					imageLower[strings.ToLower(cleanPath)] = cleanPath
+				}
+				continue
+			}
+
+			var buf bytes.Buffer
+			entrySize, copyErr := transfer.CopyZipEntryBounded(&buf, f, remaining, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
+			if copyErr != nil {
+				if recordReadFailure(cleanPath, copyErr, sizeMsg) {
+					return archive, nil
+				}
+				continue
+			}
+			totalUncompressed += entrySize
+			data := buf.Bytes()
 			if mt, ok := transfer.SniffImportImageMediaType(data, cleanPath); ok {
-				imageEntries[cleanPath] = rawImageEntry{path: cleanPath, mediaType: mt, data: data}
+				archive.zipFilesByPath[cleanPath] = f
+				imageEntries[cleanPath] = zipImageEntry{
+					path:      cleanPath,
+					mediaType: mt,
+					byteSize:  len(data),
+					data:      data,
+					file:      f,
+				}
 				imageLower[strings.ToLower(cleanPath)] = cleanPath
 			}
 		}
 	}
 
-	if totalUncompressed > zipBombRatioThreshold && len(zipBytes) > 0 &&
-		totalUncompressed > int64(opts.MaxExpansionRatio)*int64(len(zipBytes)) {
+	if totalUncompressed > zipBombRatioThreshold && size > 0 &&
+		totalUncompressed > int64(opts.MaxExpansionRatio)*size {
 		archive.addBlocking(
 			coreapi.ImportBlockingCodeImportArchiveUnsafe,
 			fmt.Sprintf("total archive expansion ratio exceeds limit %d:1", opts.MaxExpansionRatio),
@@ -437,7 +576,7 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 		if entryDir == "." {
 			entryDir = ""
 		}
-		parsed, err := Parse(entry.data, ParseOptions{
+		parseOpts := ParseOptions{
 			FileName:   path.Base(entryPath),
 			EntryPath:  entryPath,
 			DeferLinks: true,
@@ -463,28 +602,61 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 						targetPath = canon
 					}
 				}
-				if !hasSvg || len(svgEntry.data) == 0 {
+				if !hasSvg || svgEntry.byteSize == 0 {
 					return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing SVG %q is missing for schema %q", targetPath, schemaPath)}, true
 				}
-				if err := transfer.ValidateDrawingSVG(svgEntry.data); err != nil {
+				svgData := svgEntry.data
+				if len(svgData) == 0 && svgEntry.file != nil {
+					if cached, ok := drawingSvgCache[targetPath]; ok {
+						svgData = cached
+					} else {
+						loaded, loadErr := transfer.ReadZipEntryBounded(svgEntry.file, transfer.MaxDrawingSvgBytes, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
+						if loadErr != nil {
+							return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing SVG %q failed security validation", targetPath)}, true
+						}
+						svgData = loaded
+						drawingSvgCache[targetPath] = loaded
+					}
+				}
+				if len(svgData) == 0 {
+					return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing SVG %q is missing for schema %q", targetPath, schemaPath)}, true
+				}
+				if err := transfer.ValidateDrawingSVG(svgData); err != nil {
 					return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing SVG %q failed security validation", targetPath)}, true
 				}
 				schemaBytes := drawingSchemaEntries[schemaPath]
 				if _, err := transfer.ValidateDrawingSchema(string(schemaBytes)); err != nil {
 					return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing schema %q failed ViewSchema validation", schemaPath)}, true
 				}
-				w, h := transfer.ExtractSVGDimensions(svgEntry.data)
+				w, h := transfer.ExtractSVGDimensions(svgData)
 				return ResolvedLocalDrawing{
 					Valid:            true,
 					SourceSvgPath:    targetPath,
 					SourceSchemaPath: schemaPath,
-					SvgBytes:         svgEntry.data,
+					SvgBytes:         svgData,
 					SchemaBytes:      schemaBytes,
 					WidthPx:          w,
 					HeightPx:         h,
 				}, true
 			},
-			ResolveLocalImage: func(rawDest string) (string, []byte, string, bool) {
+		}
+		if opts.SkipImageBytes {
+			parseOpts.ResolveLocalImageMeta = func(rawDest string) (string, int, string, bool) {
+				targetPath, escapes := resolveRelativeZipPath(entryDir, rawDest)
+				if escapes || targetPath == "" {
+					return "", 0, "", false
+				}
+				if img, ok := imageEntries[targetPath]; ok {
+					return img.path, img.byteSize, img.mediaType, true
+				}
+				if canonical, ok := imageLower[strings.ToLower(targetPath)]; ok {
+					img := imageEntries[canonical]
+					return img.path, img.byteSize, img.mediaType, true
+				}
+				return "", 0, "", false
+			}
+		} else {
+			parseOpts.ResolveLocalImage = func(rawDest string) (string, []byte, string, bool) {
 				targetPath, escapes := resolveRelativeZipPath(entryDir, rawDest)
 				if escapes || targetPath == "" {
 					return "", nil, "", false
@@ -497,8 +669,9 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 					return img.path, img.data, img.mediaType, true
 				}
 				return "", nil, "", false
-			},
-		})
+			}
+		}
+		parsed, err := Parse(entry.data, parseOpts)
 		if err != nil {
 			return nil, fmt.Errorf("transfer/markdown: failed parsing %q: %w", entryPath, err)
 		}
@@ -688,6 +861,9 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 			}
 			seenImg[img.PlaceholderAssetId] = true
 			archive.Images = append(archive.Images, img)
+			if img.Kind == coreapi.ImportImageKindLocal && img.SourceRef != "" {
+				archive.ImageEntryPaths[string(img.PlaceholderAssetId)] = img.SourceRef
+			}
 			if raw, ok := pdoc.ImageBytes[img.PlaceholderAssetId]; ok {
 				archive.ImageBytes[img.PlaceholderAssetId] = raw
 			}
@@ -951,4 +1127,34 @@ func lookupArchiveTargetDoc(
 		return d
 	}
 	return nil
+}
+
+type prefixCaptureWriter struct {
+	buf []byte
+	cap int
+}
+
+func (w *prefixCaptureWriter) Write(p []byte) (int, error) {
+	if remain := w.cap - len(w.buf); remain > 0 {
+		take := p
+		if len(take) > remain {
+			take = take[:remain]
+		}
+		w.buf = append(w.buf, take...)
+	}
+	return len(p), nil
+}
+
+func (w *prefixCaptureWriter) Bytes() []byte {
+	return w.buf
+}
+
+func clampInt64ToInt(v int64) int {
+	if v > int64(math.MaxInt) {
+		return math.MaxInt
+	}
+	if v < 0 {
+		return 0
+	}
+	return int(v)
 }

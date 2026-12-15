@@ -71,6 +71,10 @@ type Loader struct {
 	// MetadataOnly resolves Assets and drawings from PostgreSQL metadata and
 	// never reads Store. Built by NewMetadataOnly.
 	MetadataOnly bool
+	// LazyAssets defers downloading Asset bytes from Store until an exporter
+	// opens the asset stream (still verifying existence and committed byte_size
+	// via StatMeta up front when supported).
+	LazyAssets bool
 	// apiMu guards the per-Loader API document/operation cache, so one export
 	// parses each stored OpenAPI YAML once instead of once per apiRef block.
 	apiMu   sync.Mutex

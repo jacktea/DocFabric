@@ -124,12 +124,19 @@ func parseBuildCommand(event Event) (buildCommand, bool) {
 	return envelope, true
 }
 
-// PublicationBuildHandler processes only admitted build commands. It never
-// acknowledges unrelated Core changes. Session advisory locking spans committed
-// visible stages; a lost process releases the lock and redelivery safely resumes.
-// The final artifact + terminal state + event-ID inbox commit together. The outer
-// Outbox claim may commit later: a crash in that gap replays the durable inbox.
+// PublicationBuildHandler processes only admitted build commands with no fixed
+// archive ceiling. It never acknowledges unrelated Core changes. Session
+// advisory locking spans committed visible stages; a lost process releases the
+// lock and redelivery safely resumes. The final artifact + terminal state +
+// event-ID inbox commit together. The outer Outbox claim may commit later: a
+// crash in that gap replays the durable inbox.
 func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler {
+	return PublicationBuildHandlerWithMaxBytes(pool, store, 0)
+}
+
+// PublicationBuildHandlerWithMaxBytes constructs the build handler with an
+// optional maximum archive size in bytes (0 means unlimited).
+func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectStore, maxBytes int64) Handler {
 	return func(ctx context.Context, event Event) error {
 		envelope, ok := parseBuildCommand(event)
 		if !ok {
@@ -177,7 +184,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 		}
 		// Completed business failures are persisted and acknowledged; explicit retry
 		// creates a new linked candidate. Database/claim failures use Outbox backoff.
-		finish := func(code, key, sha string, size int) error {
+		finish := func(code, key, sha string, size int64) error {
 			for attempt := 0; attempt < 2; attempt++ {
 				finishCode := code
 				var verified map[string]bool
@@ -187,7 +194,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 						candidate = &core.PendingBuildArtifact{
 							ObjectKey: key,
 							SHA256:    sha,
-							ByteSize:  int64(size),
+							ByteSize:  size,
 							Manifest:  manifest,
 							Theme:     theme,
 						}
@@ -270,28 +277,35 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 		if err = stage("validating"); err != nil {
 			return err
 		}
-		staging, err := newBuildStaging()
-		if err != nil {
-			return err
+		if len(manifest) < 1 || len(theme) < 1 {
+			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
-		defer staging.cleanup()
-		const buildLimit int64 = 128 << 20
+		type buildArchiveEntry struct {
+			path      string
+			sha       string
+			size      int64
+			inline    []byte
+			objectKey string
+		}
+		seenMedia := map[string]string{
+			"manifest.json":        "application/json",
+			"effective-theme.json": "application/json",
+		}
+		entries := []buildArchiveEntry{
+			{path: "effective-theme.json", sha: buildDigest(theme), size: int64(len(theme)), inline: theme},
+			{path: "manifest.json", sha: buildDigest(manifest), size: int64(len(manifest)), inline: manifest},
+		}
 		// Validation only needs the manifest, theme and FAQ/API payload bytes;
-		// asset/drawing bytes stay on disk and are never pulled into this map.
+		// asset/drawing bytes stream straight into the single archive file.
 		validationFiles := map[string][]byte{"manifest.json": manifest, "effective-theme.json": theme}
-		if err = staging.addInline("manifest.json", "application/json", buildDigest(manifest), manifest, buildLimit); err != nil {
-			return finish("SNAPSHOT_INVALID", "", "", 0)
-		}
-		if err = staging.addInline("effective-theme.json", "application/json", buildDigest(theme), theme, buildLimit); err != nil {
-			return finish("SNAPSHOT_INVALID", "", "", 0)
-		}
 
 		assetWants := make([]buildWant, 0, len(m.Assets))
 		for _, a := range m.Assets {
 			r := a.Resource
-			if r.Path != core.PublicationAssetPath(a.AssetID, int64(a.Version), r.MediaType) || a.Version < 1 || !resourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType == "" || staging.has(r.Path) {
+			if _, dup := seenMedia[r.Path]; dup || r.Path != core.PublicationAssetPath(a.AssetID, int64(a.Version), r.MediaType) || a.Version < 1 || !resourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType == "" {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
+			seenMedia[r.Path] = r.MediaType
 			assetWants = append(assetWants, buildWant{id: a.AssetID, version: a.Version})
 		}
 		assetMetas, err := loadAssetVersionMetas(ctx, conn, project, assetWants)
@@ -305,21 +319,24 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
 			if meta.sha != r.SHA || meta.media != r.MediaType || meta.size < 1 || meta.size > 8<<20 {
+				slog.Default().Warn("publication build asset metadata mismatch",
+					"build_id", id, "path", r.Path, "meta_sha", meta.sha, "want_sha", r.SHA, "size", meta.size)
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
 			if store == nil {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			if err = stageBuildObject(ctx, store, staging, r.Path, meta, buildLimit); err != nil {
-				return finishBuildResourceFailure(err, finish)
-			}
+			entries = append(entries, buildArchiveEntry{
+				path: r.Path, sha: meta.sha, size: meta.size, objectKey: meta.objectKey,
+			})
 		}
 		drawingWants := make([]buildWant, 0, len(m.Drawings))
 		for _, d := range m.Drawings {
 			r := d.Resource
-			if d.Version < 1 || r.Path != core.PublicationDrawingPath(d.DrawingID, int64(d.Version)) || !drawingResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "image/svg+xml" || staging.has(r.Path) {
+			if _, dup := seenMedia[r.Path]; dup || d.Version < 1 || r.Path != core.PublicationDrawingPath(d.DrawingID, int64(d.Version)) || !drawingResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "image/svg+xml" {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
+			seenMedia[r.Path] = r.MediaType
 			drawingWants = append(drawingWants, buildWant{id: d.DrawingID, version: d.Version})
 		}
 		drawingMetas, err := loadDrawingVersionMetas(ctx, conn, project, drawingWants)
@@ -333,21 +350,24 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
 			if meta.sha != r.SHA || meta.size < 1 || meta.size > 4<<20 {
+				slog.Default().Warn("publication build drawing metadata mismatch",
+					"build_id", id, "path", r.Path, "meta_sha", meta.sha, "want_sha", r.SHA, "size", meta.size)
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
 			if store == nil {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			if err = stageBuildObject(ctx, store, staging, r.Path, meta, buildLimit); err != nil {
-				return finishBuildResourceFailure(err, finish)
-			}
+			entries = append(entries, buildArchiveEntry{
+				path: r.Path, sha: meta.sha, size: meta.size, objectKey: meta.objectKey,
+			})
 		}
 		faqWants := make([]buildFaqWant, 0, len(m.FAQs))
 		for _, f := range m.FAQs {
 			r := f.Payload
-			if !faqResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || f.FaqID == "" || f.Locale.Target == "" || staging.has(r.Path) {
+			if _, dup := seenMedia[r.Path]; dup || !faqResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || f.FaqID == "" || f.Locale.Target == "" {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
+			seenMedia[r.Path] = r.MediaType
 			faqWants = append(faqWants, buildFaqWant{id: f.FaqID, locale: f.Locale.Target, resourcePath: r.Path})
 		}
 		faqMetas, err := loadFAQPayloadMetas(ctx, conn, publication, faqWants)
@@ -361,22 +381,22 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
 			if meta.sha != r.SHA || meta.media != r.MediaType || len(meta.body) < 1 || len(meta.body) > 8<<20 || buildDigest(meta.body) != r.SHA {
+				slog.Default().Warn("publication build faq payload mismatch",
+					"build_id", id, "path", r.Path, "meta_sha", meta.sha, "want_sha", r.SHA, "size", len(meta.body))
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
-			if err = staging.addInline(r.Path, r.MediaType, r.SHA, meta.body, buildLimit); err != nil {
-				return finish("RESOURCE_INTEGRITY", "", "", 0)
-			}
+			entries = append(entries, buildArchiveEntry{
+				path: r.Path, sha: r.SHA, size: int64(len(meta.body)), inline: meta.body,
+			})
 			validationFiles[r.Path] = meta.body
 		}
 		apiWants := make([]buildAPIWant, 0, len(m.APIs))
 		for _, a := range m.APIs {
 			r := a.Payload
-			// The raw revision bytes plus the normalized contract can exceed
-			// the 8 MiB document ceiling; the archive total still bounds the
-			// whole build at 128 MiB.
-			if !apiResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || a.ApiDefinitionID == "" || a.DefinitionRevision < 1 || a.Locale.Target == "" || staging.has(r.Path) {
+			if _, dup := seenMedia[r.Path]; dup || !apiResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || a.ApiDefinitionID == "" || a.DefinitionRevision < 1 || a.Locale.Target == "" {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
+			seenMedia[r.Path] = r.MediaType
 			apiWants = append(apiWants, buildAPIWant{id: a.ApiDefinitionID, definitionRev: a.DefinitionRevision, locale: a.Locale.Target, resourcePath: r.Path})
 		}
 		apiMetas, err := loadAPIPayloadMetas(ctx, conn, publication, apiWants)
@@ -391,11 +411,13 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
 			if meta.sha != r.SHA || meta.media != r.MediaType || len(meta.body) < 1 || len(meta.body) > 16<<20 || buildDigest(meta.body) != r.SHA {
+				slog.Default().Warn("publication build api payload mismatch",
+					"build_id", id, "path", r.Path, "meta_sha", meta.sha, "want_sha", r.SHA, "size", len(meta.body))
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
-			if err = staging.addInline(r.Path, r.MediaType, r.SHA, meta.body, buildLimit); err != nil {
-				return finish("RESOURCE_INTEGRITY", "", "", 0)
-			}
+			entries = append(entries, buildArchiveEntry{
+				path: r.Path, sha: r.SHA, size: int64(len(meta.body)), inline: meta.body,
+			})
 			validationFiles[r.Path] = meta.body
 		}
 		// V1 keeps its historical completeness rule; V2 and V3 own the frozen
@@ -408,7 +430,8 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 					if ref == nil {
 						continue
 					}
-					if !staging.has(ref.ResourcePath) || !core.IsSafeAppearanceImageMediaType(staging.media(ref.ResourcePath)) {
+					mediaType, exists := seenMedia[ref.ResourcePath]
+					if !exists || !core.IsSafeAppearanceImageMediaType(mediaType) {
 						return finish("SNAPSHOT_INVALID", "", "", 0)
 					}
 				}
@@ -425,13 +448,73 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
 		}
+
+		var declaredTotal int64
+		for _, entry := range entries {
+			declaredTotal += entry.size
+		}
+		if maxBytes > 0 && declaredTotal > maxBytes {
+			slog.Default().Error("publication build exceeds configured max bytes",
+				"build_id", id, "declared_bytes", declaredTotal, "max_bytes", maxBytes)
+			return finish("RESOURCE_INTEGRITY", "", "", 0)
+		}
+
+		stagingDir, err := os.MkdirTemp("", "docfabric-publication-build-*")
+		if err != nil {
+			return fmt.Errorf("create publication build staging directory: %w", err)
+		}
+		defer func() { _ = os.RemoveAll(stagingDir) }()
+
+		zipPath := filepath.Join(stagingDir, "artifact.zip")
+		zw, err := newStreamingZipWriter(zipPath)
+		if err != nil {
+			return err
+		}
+		defer zw.abort()
+
+		sort.Slice(entries, func(i, j int) bool { return entries[i].path < entries[j].path })
+		streamer, hasStreamer := store.(core.ObjectStreamStore)
+		for _, entry := range entries {
+			if entry.inline != nil {
+				if err := zw.writeInline(entry.path, entry.inline); err != nil {
+					slog.Default().Warn("publication build inline entry failed",
+						"build_id", id, "path", entry.path, "error", err.Error())
+					return finishBuildResourceFailure(err, finish)
+				}
+				continue
+			}
+			if hasStreamer {
+				err = zw.writeStreamed(entry.path, entry.sha, entry.size, func() (io.ReadCloser, error) {
+					return streamer.GetStream(ctx, entry.objectKey, entry.size)
+				})
+			} else {
+				body, getErr := store.Get(ctx, entry.objectKey)
+				if getErr != nil {
+					err = fmt.Errorf("%w: %v", errBuildResourceUnavailable, getErr)
+				} else if int64(len(body)) != entry.size || buildDigest(body) != entry.sha {
+					err = fmt.Errorf("%w: %q sha256/size mismatch", errBuildIntegrity, entry.path)
+				} else {
+					err = zw.writeInline(entry.path, body)
+				}
+			}
+			if err != nil {
+				slog.Default().Warn("publication build resource staging failed",
+					"build_id", id, "path", entry.path, "error", err.Error())
+				return finishBuildResourceFailure(err, finish)
+			}
+		}
+
 		if err = stage("building"); err != nil {
 			return err
 		}
-		zipPath := filepath.Join(staging.dir, "artifact.zip")
-		size, sha, err := staging.writeArchive(zipPath)
+		size, sha, err := zw.close()
 		if err != nil {
 			return err
+		}
+		if maxBytes > 0 && size > maxBytes {
+			slog.Default().Error("publication build archive exceeds configured max bytes",
+				"build_id", id, "archive_bytes", size, "max_bytes", maxBytes)
+			return finish("RESOURCE_INTEGRITY", "", "", 0)
 		}
 		if store == nil {
 			return finish("ARTIFACT_STORAGE", "", "", 0)
@@ -453,7 +536,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			}
 			return finish("ARTIFACT_STORAGE", "", "", 0)
 		}
-		return finish("", key, sha, int(size))
+		return finish("", key, sha, size)
 	}
 }
 
@@ -480,7 +563,7 @@ func stageBuildObject(ctx context.Context, store core.ObjectStore, staging *buil
 // from storage" (permanent) from a network/5xx failure (retryable).
 var errBuildResourceUnavailable = errors.New("publication build: resource unavailable")
 
-func finishBuildResourceFailure(err error, finish func(code, key, sha string, size int) error) error {
+func finishBuildResourceFailure(err error, finish func(code, key, sha string, size int64) error) error {
 	switch {
 	case errors.Is(err, errBuildIntegrity):
 		return finish("RESOURCE_INTEGRITY", "", "", 0)

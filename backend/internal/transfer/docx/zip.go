@@ -3,6 +3,7 @@ package docx
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"fmt"
 	"image"
 	"image/png"
@@ -45,36 +46,49 @@ func ExportSingleDocument(bundle *transfer.ExportBundle, opts Options) (*ExportR
 // symmetric ZIP archive where every visible document becomes a .docx file at
 // its canonical tree path (including <name>/<name>.docx for container docs).
 func ExportSpaceZip(bundle *transfer.ExportBundle, opts Options) (*ExportResult, error) {
-	if bundle == nil || len(bundle.OrderedDocs) == 0 {
-		return nil, transfer.ErrEmptyScope
-	}
 	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
+	mediaType, filename, err := ExportSpaceZipToWriter(context.Background(), &buf, bundle, opts)
+	if err != nil {
+		return nil, err
+	}
+	return &ExportResult{
+		Data:      buf.Bytes(),
+		MediaType: mediaType,
+		Filename:  filename,
+		IsZip:     true,
+	}, nil
+}
+
+// ExportSpaceZipToWriter streams a Space/subtree Word ZIP archive directly into
+// dst, loading lazy embedded images one document at a time.
+func ExportSpaceZipToWriter(_ context.Context, dst io.Writer, bundle *transfer.ExportBundle, opts Options) (string, string, error) {
+	if bundle == nil || len(bundle.OrderedDocs) == 0 {
+		return "", "", transfer.ErrEmptyScope
+	}
+	zw := zip.NewWriter(dst)
 
 	for _, doc := range bundle.OrderedDocs {
 		docxBytes, err := RenderDocument(bundle, doc, opts)
 		if err != nil {
-			return nil, err
+			_ = zw.Close()
+			return "", "", err
 		}
 		entryPath := strings.TrimPrefix(doc.FilePath(".docx"), "/")
 		if entryPath == "" || strings.Contains(entryPath, "..") {
-			return nil, fmt.Errorf("transfer/docx: unsafe zip entry path %q", entryPath)
+			_ = zw.Close()
+			return "", "", fmt.Errorf("transfer/docx: unsafe zip entry path %q", entryPath)
 		}
 		if err := writeZipEntry(zw, entryPath, docxBytes); err != nil {
-			return nil, err
+			_ = zw.Close()
+			return "", "", err
 		}
 	}
 	if err := zw.Close(); err != nil {
-		return nil, err
+		return "", "", err
 	}
 
 	baseName, _ := transfer.SanitizeFilename(bundle.SpaceName, "space-export")
-	return &ExportResult{
-		Data:      buf.Bytes(),
-		MediaType: "application/zip",
-		Filename:  baseName + "-docx.zip",
-		IsZip:     true,
-	}, nil
+	return "application/zip", baseName + "-docx.zip", nil
 }
 
 func encodePNG(w io.Writer, img image.Image) error {
