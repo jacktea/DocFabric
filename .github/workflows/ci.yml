@@ -16,7 +16,17 @@ on:
     # otherwise re-run the whole pipeline a second time.
     branches:
       - "**"
+    # Skip pure-documentation pushes (handoffs, ADRs, STATUS updates) that
+    # cannot affect any runtime path. Known window: a docs-only edit to
+    # docs/development/toolchain.md skips lint's doc-vs-commands check; the
+    # drift is still caught by the next push that touches any code path.
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
 
 permissions:
   contents: read
@@ -42,7 +52,11 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: .go-version
-          cache: false
+          # Cache module downloads and the cross-run build cache keyed on
+          # backend/go.sum; resolution still verifies against the frozen
+          # lockfile, so hermeticity is unchanged.
+          cache: true
+          cache-dependency-path: backend/go.sum
       - name: Install pinned Node
         uses: actions/setup-node@v4
         with:
@@ -77,7 +91,8 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: .go-version
-          cache: false
+          cache: true
+          cache-dependency-path: backend/go.sum
       - name: Install pinned Node
         uses: actions/setup-node@v4
         with:
