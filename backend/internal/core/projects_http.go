@@ -1724,10 +1724,10 @@ type projectResponse struct {
 	// raw carries a non-JSON success body (an exported artifact or a binary
 	// document stream). contentType names its media type; body is ignored when
 	// raw or stream is set.
-	raw         []byte
-	stream      io.ReadCloser
+	raw          []byte
+	stream       io.ReadCloser
 	streamLength int64
-	contentType string
+	contentType  string
 	// location and setCookie support the OIDC redirect, session login/rotation
 	// and logout responses (P7-T003/P7-T008).
 	location          string

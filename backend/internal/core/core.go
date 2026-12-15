@@ -102,7 +102,7 @@ type API struct {
 	cliDist    *cliDistSnapshot
 	// trustedProxies lists reverse-proxy IP/CIDR ranges whose X-Forwarded-For /
 	// X-Real-IP headers may be trusted when extracting public client IP.
-	trustedProxies  []netip.Prefix
+	trustedProxies []netip.Prefix
 	// publicationMaxBytes optionally bounds publication ZIP archive size
 	// (0 means unlimited).
 	publicationMaxBytes int64

@@ -98,7 +98,7 @@ type ImportImagePipeline struct {
 	// objects are then staged for the transaction-free write pass instead of
 	// being written inside the transaction, and both passes of the operation
 	// share the identities by stable content/placeholder keys.
-	session          *projectSession
+	session           *projectSession
 	preparedExternal  map[string]fetchedImportImage
 	preparedAssets    map[string]string
 	preparedDrawings  map[string]string

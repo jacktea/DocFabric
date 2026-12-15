@@ -828,9 +828,9 @@ func TestParseArchiveReaderSkipImageBytesAndLazyRead(t *testing.T) {
 	var zipBuf bytes.Buffer
 	zw := zip.NewWriter(&zipBuf)
 	for name, content := range map[string][]byte{
-		"index.md":              []byte("# Guide\n\n![logo](assets/logo.png)\n\n![diagram](drawings/arch.svg)\n"),
-		"assets/logo.png":       pngBytes,
-		"drawings/arch.svg":     svgDrawing,
+		"index.md":                   []byte("# Guide\n\n![logo](assets/logo.png)\n\n![diagram](drawings/arch.svg)\n"),
+		"assets/logo.png":            pngBytes,
+		"drawings/arch.svg":          svgDrawing,
 		"drawings/arch.drawing.json": schemaDrawing,
 	} {
 		w, err := zw.Create(name)

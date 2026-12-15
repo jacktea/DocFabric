@@ -124,8 +124,8 @@ type Config struct {
 	ExportTimeout     time.Duration
 	// ExportRetention is the artifact retention window (ADR-061 D2, 24h);
 	// MaxExportDocuments is the whole-scope document cap (default 1000).
-	ExportRetention     time.Duration
-	MaxExportDocuments  int
+	ExportRetention    time.Duration
+	MaxExportDocuments int
 	// PublicationMaxBytes optionally bounds publication archive verification
 	// size in bytes (DOCFABRIC_PUBLICATION_MAX_BYTES, 0 = unlimited).
 	PublicationMaxBytes int64
