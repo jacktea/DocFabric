@@ -36,7 +36,9 @@ function go(command, args) {
   return execFileSync("go", [command, ...args], {
     cwd: root,
     encoding: "utf8",
-    timeout: 60000,
+    // Shared CI runners compile far slower than a laptop; keep the test timeout
+    // in sync so an outer raise is not cut short by this inner cap.
+    timeout: 180000,
     env: { ...process.env, GOTOOLCHAIN: "local" },
   });
 }
@@ -229,7 +231,7 @@ test("Renderer consumes the complete Publication oracle and selects exact depend
 
 test(
   "Publication bodies survive generated TS client / Go strict binding; conflict recovery context survives the wire",
-  { timeout: 60000 },
+  { timeout: 180000 },
   async (t) => {
     const directory = temporary(t);
     const cases = read("api/fixtures/cases.json").entries;
