@@ -825,10 +825,7 @@ export function siteStrongETag(value: string | null): value is string {
 }
 
 function entrypointKey(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return randomId();
-  }
-  return `site-entrypoint-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return randomId();
 }
 
 /** Real Core path for the OpenAPI 0.72.0 entrypoint/slug operations. */

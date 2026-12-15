@@ -174,7 +174,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
           content: [
             {
               type: "paragraph",
-              id: `b_${Date.now().toString(36)}`,
+              id: `b_${randomId().replace(/-/g, "").slice(0, 12)}`,
               content: [],
             },
           ],
@@ -233,7 +233,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
               content: [
                 {
                   type: "paragraph",
-                  id: `b_${Date.now().toString(36)}`,
+                  id: `b_${randomId().replace(/-/g, "").slice(0, 12)}`,
                   content: [],
                 },
               ],

@@ -129,10 +129,7 @@ export class HttpApiTokenService implements ApiTokenService {
 }
 
 function idempotencyKey(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return randomId();
-  }
-  return `api-token-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return randomId();
 }
 
 /**

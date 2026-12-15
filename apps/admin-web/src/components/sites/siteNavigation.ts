@@ -1,4 +1,5 @@
 import type { components } from "@docfabric/core-client";
+import { randomId } from "../../utils/randomId.ts";
 import { transliterateToAsciiSlug } from "./chinesePinyin.ts";
 
 type Schemas = components["schemas"];
@@ -50,6 +51,12 @@ export const UNUSABLE_LABELS: Record<NavigationUnusableReason, string> = {
 
 export function kindLabel(kind: NodeKind): string {
   return KIND_LABELS[kind];
+}
+
+/** Generate a collision-free navigation node ID, safe in non-HTTPS LAN
+ * contexts where crypto.randomUUID() is unavailable. */
+export function nextNavigationNodeId(): string {
+  return `nav-${randomId().slice(0, 13)}`;
 }
 
 export function makeGroup(

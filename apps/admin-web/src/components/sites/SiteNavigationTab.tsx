@@ -75,6 +75,7 @@ import {
   makeGroup,
   makePage,
   moveNode,
+  nextNavigationNodeId,
   nextNavigationRoute,
   nodesEqual,
   paletteDocuments,
@@ -395,8 +396,7 @@ export function SiteNavigationTab({
   const conflict =
     (error as (Error & { status?: number }) | null)?.status === 412;
   const status = (error as (Error & { status?: number }) | null)?.status;
-  const nextId = () =>
-    `nav-${globalThis.crypto?.randomUUID?.().slice(0, 13) ?? Date.now().toString(36)}`;
+  const nextId = nextNavigationNodeId;
   const addGroup = () => {
     const id = nextId();
     const route = `/section-${countNodes(nodes) + 1}`;

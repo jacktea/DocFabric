@@ -219,10 +219,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
 }
 
 function idempotencyKey(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return randomId();
-  }
-  return `org-member-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return randomId();
 }
 
 // P8-T021: type-only compatibility re-exports for callers that still import

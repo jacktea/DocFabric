@@ -25,6 +25,7 @@ import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { TableRowActions } from "../patterns/TableRowActions.tsx";
 import { buildProjectSectionHash } from "../../utils/projectRoutes.ts";
+import { randomId } from "../../utils/randomId.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type {
@@ -183,7 +184,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
     try {
       setSubmittingGrant(true);
       await onAddGrant({
-        targetId: `target-${Date.now()}`,
+        targetId: `target-${randomId().slice(0, 8)}`,
         targetName: targetName.trim(),
         targetType,
         email: targetEmail.trim() || undefined,

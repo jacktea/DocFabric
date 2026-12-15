@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   calloutLabels,
   canonicalMermaidCode,
@@ -755,6 +756,42 @@ test("canonicalMermaidCode, hashMermaidCodeSha256 and renderMermaidToPng guards 
   const nodePng = await renderMermaidToPng(a);
   assert.equal(nodePng.ok, false);
   assert.match(nodePng.error ?? "", /Browser DOM/);
+
+  // Plain HTTP LAN fallback when crypto.subtle is unavailable
+  const originalCryptoDesc = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "crypto",
+  );
+  const originalCrypto = globalThis.crypto;
+  Object.defineProperty(globalThis, "crypto", {
+    configurable: true,
+    value: {
+      getRandomValues: originalCrypto.getRandomValues.bind(originalCrypto),
+    },
+  });
+  try {
+    const samples = [
+      "",
+      "flowchart LR\n  A --> B",
+      'graph TD\n  中文节点["产品概述"] --> 另一个节点["用户指南"]\n  ' +
+        "x".repeat(120),
+    ];
+    for (const sample of samples) {
+      const expected = createHash("sha256")
+        .update(canonicalMermaidCode(sample))
+        .digest("hex");
+      assert.equal(await hashMermaidCodeSha256(sample), expected);
+    }
+  } finally {
+    if (originalCryptoDesc) {
+      Object.defineProperty(globalThis, "crypto", originalCryptoDesc);
+    } else {
+      Object.defineProperty(globalThis, "crypto", {
+        configurable: true,
+        value: originalCrypto,
+      });
+    }
+  }
 });
 
 test("sanitizeMermaidSvg enforces strict allowlist, strips XSS vectors, and scopes IDs in O(N)", () => {

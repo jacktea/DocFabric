@@ -2830,9 +2830,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         navigator.clipboard?.writeText
       ) {
         const base = window.location.href.split("#")[0] ?? "";
-        void navigator.clipboard.writeText(
-          `${base}#${encodeURIComponent(blockId)}`,
-        );
+        void navigator.clipboard
+          .writeText(`${base}#${encodeURIComponent(blockId)}`)
+          .catch(() => {});
       }
       setBlockLinkCopied(true);
       showNotice("块链接已复制到剪贴板");
@@ -3820,10 +3820,24 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       const url =
                         imgEl?.src ||
                         `${window.location.origin}/assets/${attrs.assetId}`;
-                      void navigator.clipboard.writeText(url).then(() => {
-                        setNotice("图片链接已复制到剪贴板");
+                      if (
+                        typeof navigator !== "undefined" &&
+                        navigator.clipboard?.writeText
+                      ) {
+                        void navigator.clipboard
+                          .writeText(url)
+                          .then(() => {
+                            setNotice("图片链接已复制到剪贴板");
+                            setTimeout(() => setNotice(""), 2500);
+                          })
+                          .catch(() => {
+                            setNotice("当前环境不支持剪贴板写入，请手动复制");
+                            setTimeout(() => setNotice(""), 2500);
+                          });
+                      } else {
+                        setNotice("当前环境不支持剪贴板写入，请手动复制");
                         setTimeout(() => setNotice(""), 2500);
-                      });
+                      }
                     }}
                   />
                   <IconButton

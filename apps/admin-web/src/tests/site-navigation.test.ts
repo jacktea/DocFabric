@@ -19,6 +19,7 @@ import {
   makeGroup,
   makePage,
   moveNode,
+  nextNavigationNodeId,
   paletteDocuments,
   removeNode,
   resolveSubtreeScopeLabel,
@@ -597,4 +598,55 @@ test("importSpaceTreeToNavigation and convertToManual preserve localized folder 
   });
   const converted = convertToManual(subNode, resolvedSub, nextId);
   assert.deepEqual(converted.children?.[0]?.labels, { "en-US": "Quick Start" });
+});
+
+test("nextNavigationNodeId and bulk import produce unique IDs without crypto.randomUUID (plain HTTP LAN)", () => {
+  const originalCryptoDesc = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "crypto",
+  );
+  const originalCrypto = globalThis.crypto;
+  Object.defineProperty(globalThis, "crypto", {
+    configurable: true,
+    value: {
+      getRandomValues: originalCrypto.getRandomValues.bind(originalCrypto),
+    },
+  });
+  try {
+    const spaceNodes = Array.from({ length: 150 }, (_, index) => ({
+      nodeId: `n_${index}`,
+      kind: "document" as const,
+      parentNodeId: null,
+      position: index + 1,
+      displayTitle: `文档 ${index + 1}`,
+      slug: `doc-${index + 1}`,
+      documentId: `d_${index + 1}`,
+    }));
+    const imported = importSpaceTreeToNavigation({
+      spaceId: "s_lan",
+      spaceNodes,
+      existingNodes: [],
+      resolved: [],
+      mode: "manual",
+      merge: "replace",
+      nextId: nextNavigationNodeId,
+    });
+    assert.equal(imported.addedCount, 150);
+    const ids = flattenNodes(imported.nodes).map((item) => item.node.nodeId);
+    assert.equal(ids.length, 150);
+    assert.equal(new Set(ids).size, 150);
+    for (const id of ids) {
+      assert.match(id, /^nav-[0-9a-f]{8}-[0-9a-f]{4}$/);
+    }
+    assert.deepEqual(draftIssues(imported.nodes), []);
+  } finally {
+    if (originalCryptoDesc) {
+      Object.defineProperty(globalThis, "crypto", originalCryptoDesc);
+    } else {
+      Object.defineProperty(globalThis, "crypto", {
+        configurable: true,
+        value: originalCrypto,
+      });
+    }
+  }
 });
