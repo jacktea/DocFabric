@@ -51,7 +51,9 @@ jobs:
       # this instead of re-deriving the rules (a SemVer pre-release pushes only
       # its exact version tag). The set is identical for every matrix leg, so
       # it does not matter which leg's value survives the matrix merge.
-      tag-names: ${{ steps.meta.outputs.tagNames }}
+      # metadata-action names this output `tag-names`; another spelling such as
+      # `tagNames` does not resolve and silently yields an empty list.
+      tag-names: ${{ steps.meta.outputs.tag-names }}
     strategy:
       fail-fast: false
       matrix:
