@@ -381,3 +381,38 @@ test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCop
     ),
   );
 });
+
+test("RevisionReview & DocumentEditor: editorial approve/return immediately triggers onDocumentMutated to refresh space tree dot", () => {
+  const adminSrcRoot = path.resolve(import.meta.dirname, "..");
+  const docEditorSrc = documentEditorSource(
+    path.join(adminSrcRoot, "components/editor/DocumentEditor.tsx"),
+  );
+  const reviewSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/editor/RevisionReview.tsx"),
+    "utf8",
+  );
+
+  // DocumentEditor passes onDocumentMutated into RevisionReview and retrySubmit/retryArchive
+  assert.match(
+    docEditorSrc,
+    /<RevisionReview[\s\S]*?onDocumentMutated=\{onDocumentMutated\}[\s\S]*?onBack=/,
+  );
+  assert.match(
+    docEditorSrc,
+    /await s\.retryArchive\(\);[\s\S]*?onDocumentMutated\?\.\(\)/,
+  );
+  assert.match(
+    docEditorSrc,
+    /await s\.retrySubmit\(\);[\s\S]*?onDocumentMutated\?\.\(\)/,
+  );
+
+  // RevisionReview invokes onDocumentMutated immediately after approve and return succeed
+  assert.match(
+    reviewSrc,
+    /const handleApprove = async \(\) => \{[\s\S]*?editorialMutatedRef\.current = true;\s*onDocumentMutated\?\.\(\);/,
+  );
+  assert.match(
+    reviewSrc,
+    /const handleReturn = async \(\) => \{[\s\S]*?editorialMutatedRef\.current = true;\s*onDocumentMutated\?\.\(\);/,
+  );
+});

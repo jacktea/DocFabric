@@ -113,6 +113,9 @@ export function adaptCoreDocumentToItem(
       approvedRevision: v.approvedRevision,
       reviewRevision: v.reviewRevision,
       audience: v.audience,
+      ...(v.hasUnapprovedChanges !== undefined
+        ? { hasUnapprovedChanges: v.hasUnapprovedChanges }
+        : {}),
     })),
     locales,
     audience: primaryVariant?.audience ?? "",

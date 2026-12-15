@@ -242,6 +242,25 @@ test("HttpSpaceService: unified tree CRUD, strong If-Match, 412 conflict, 204 an
               kind: "document",
               parentNodeId: "f-1",
               displayTitle: "Doc 1",
+              editorialState: "approved",
+              variants: [
+                {
+                  locale: "en-US",
+                  title: "Doc 1",
+                  editorialState: "approved",
+                  approvedRevision: 2,
+                  reviewRevision: null,
+                  hasUnapprovedChanges: true,
+                },
+                {
+                  locale: "zh-CN",
+                  title: "文档 1",
+                  editorialState: "approved",
+                  approvedRevision: 1,
+                  reviewRevision: null,
+                  hasUnapprovedChanges: false,
+                },
+              ],
             }),
           ],
           summary: { totalNodes: 2, folderCount: 1, documentCount: 1 },
@@ -341,6 +360,9 @@ test("HttpSpaceService: unified tree CRUD, strong If-Match, 412 conflict, 204 an
 
     const tree = await spaceService.getSpaceTree("sp-1", "en-US");
     assert.equal(tree.nodes.length, 2);
+    const docNode = tree.nodes.find((n) => n.nodeId === "d-1");
+    assert.equal(docNode?.variants[0]?.hasUnapprovedChanges, true);
+    assert.equal(docNode?.variants[1]?.hasUnapprovedChanges, false);
     assert.ok(
       calls.some((c) => c.url.includes("/spaces/sp-1/tree?locale=en-US")),
     );

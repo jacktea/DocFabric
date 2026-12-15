@@ -74,6 +74,7 @@ export interface RevisionReviewProps {
    * (the card DOM carries only the node's own id) and fall back to block. */
   highlightInlineTarget?: InlineHighlightTarget | null;
   leftHeaderSlot?: React.ReactNode;
+  onDocumentMutated?: () => void;
   onBack?: (info?: {
     editorialMutated?: boolean;
     draftMutated?: boolean;
@@ -98,6 +99,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   highlightBlockId,
   highlightInlineTarget,
   leftHeaderSlot,
+  onDocumentMutated,
   onBack,
 }) => {
   const service = useMemo(() => {
@@ -378,6 +380,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         editorial: updated,
       });
       editorialMutatedRef.current = true;
+      onDocumentMutated?.();
       setActionSuccess(
         `已批准不可变修订 #${targetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上发布版本继续使用其原快照。`,
       );
@@ -432,6 +435,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         editorial: updated,
       });
       editorialMutatedRef.current = true;
+      onDocumentMutated?.();
       setActionSuccess(
         `已退回修订 #${targetRev.revision} 至草稿状态，历史已批准基准保持不变。`,
       );
@@ -795,6 +799,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           draftMutated: true,
         });
       } else {
+        onDocumentMutated?.();
         setActionSuccess(
           `已将修订 #${target.revision} 还原为当前可编辑草稿（未生成新修订）。`,
         );

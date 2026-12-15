@@ -3101,6 +3101,7 @@ function EditorWorkspace({
         highlightBlockId={highlightBlockId}
         highlightInlineTarget={highlightInlineTarget}
         leftHeaderSlot={leftToolbarSlot}
+        onDocumentMutated={onDocumentMutated}
         onBack={(info) => {
           setViewMode("editor");
           setSelectedReviewKind("revision");
@@ -3461,7 +3462,12 @@ function EditorWorkspace({
                 disabled={s.conflict || s.offline || s.recoveryPending}
                 onClick={() => {
                   setNotice("");
-                  void run(() => s.retryArchive());
+                  void run(async () => {
+                    await s.retryArchive();
+                    if (!s.blocked && !s.error && !s.pendingOperation) {
+                      onDocumentMutated?.();
+                    }
+                  });
                 }}
               >
                 重试同一归档
@@ -3473,7 +3479,12 @@ function EditorWorkspace({
                 disabled={s.conflict || s.offline || s.recoveryPending}
                 onClick={() => {
                   setNotice("");
-                  void run(() => s.retrySubmit());
+                  void run(async () => {
+                    await s.retrySubmit();
+                    if (!s.blocked && !s.error && !s.pendingOperation) {
+                      onDocumentMutated?.();
+                    }
+                  });
                 }}
               >
                 重试同一提审
