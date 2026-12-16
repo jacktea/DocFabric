@@ -1,4 +1,6 @@
 // 框架无关命令式文档对比挂载入口（@docfabric/kdoc-diff/vanilla，零 React 运行时）。
+// 状态机、逐块依赖追踪缓存与键盘守卫均委托 @docfabric/kdoc-diff/core；
+// 本层仅承担命令式 DOM 壳与按脏块/焦点/分组的增量 Patch。
 import {
   attachKdocMermaid,
   escapeHtml,
@@ -7,33 +9,27 @@ import {
   type KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import {
-  buildKdocDocumentDiff,
-  type KdocDiffOutlineItem,
-  type KdocDocumentDiffResult,
-} from "../core/diff.ts";
+  createDiffViewerController,
+  outlineToneIndicator,
+  type DiffViewerChange,
+  type DiffViewerSnapshot,
+} from "../core/controller.ts";
+import type { KdocBlockDiff, KdocDocumentDiffResult } from "../core/diff.ts";
 import {
-  renderBlockDiffHtml,
   renderSourceDiffHtml,
-  renderSplitSideBlockHtml,
   type KdocDiffAssetRefs,
-  type KdocDiffRenderOptions,
   type KdocDiffResolvedAssets,
 } from "../core/diffRender.ts";
 import { renderDiffIconHtml } from "../core/icons.ts";
-import { normalizeDiffInput } from "../core/inputNormalize.ts";
-import { buildKdocSourceDiff } from "../core/kdocToMarkdown.ts";
-import { kdocDiffUiLabels, type KdocDiffUiLabels } from "../core/labels.ts";
 import {
-  resolveDiffAssets,
-  unwrapPreviewHost,
-  type DiffPreviewHostInput,
-} from "../core/resourceResolve.ts";
+  shouldIgnoreStepShortcut,
+  shouldYieldEscapeToExternalOverlay,
+} from "../core/keyboardGuards.ts";
+import type { DiffPreviewHostInput } from "../core/resourceResolve.ts";
 import type {
-  JSONContent,
   KdocDiffSideInput,
   KdocDiffTheme,
   KdocDiffViewMode,
-  NormalizedDiffSide,
 } from "../core/types.ts";
 
 export interface KdocDiffVanillaExtraView {
@@ -77,34 +73,58 @@ export interface KdocDiffHandle {
   destroy(): void;
 }
 
-const NARROW_SPLIT_BREAKPOINT = 768;
-const COMPACT_SPLIT_HINT_BREAKPOINT = 1040;
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!target || typeof (target as HTMLElement).tagName !== "string") {
-    return false;
+function findAnchorElement(
+  container: ParentNode,
+  anchorId: string,
+): HTMLElement | null {
+  for (const el of container.querySelectorAll<HTMLElement>(
+    "[data-diff-anchor]",
+  )) {
+    if (el.getAttribute("data-diff-anchor") === anchorId) {
+      return el;
+    }
   }
-  const el = target as HTMLElement;
-  const tag = el.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-    return true;
-  }
-  if (el.isContentEditable) return true;
-  return Boolean(el.closest?.("[contenteditable='true']"));
+  return null;
 }
 
-function outlineToneIndicator(item: KdocDiffOutlineItem): string {
-  if (!item.hasChanges) return "";
-  switch (item.dominantChange) {
-    case "added":
-      return "+";
-    case "removed":
-      return "-";
-    case "moved":
-      return "↕";
-    default:
-      return "~";
+function collectAnchorElementMap(
+  container: ParentNode,
+): Map<string, HTMLElement> {
+  const map = new Map<string, HTMLElement>();
+  for (const el of container.querySelectorAll<HTMLElement>(
+    "[data-diff-anchor]",
+  )) {
+    const id = el.getAttribute("data-diff-anchor");
+    if (id !== null) map.set(id, el);
   }
+  return map;
+}
+
+function findCollapseGroupElement(
+  container: ParentNode,
+  groupId: string,
+): HTMLElement | null {
+  for (const el of container.querySelectorAll<HTMLElement>(
+    "[data-diff-collapse-group]",
+  )) {
+    if (el.getAttribute("data-diff-collapse-group") === groupId) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function renderSplitSideCellHtml(
+  innerHtml: string | null,
+  side: "left" | "right",
+  missingInSideLabel: string,
+): string {
+  if (innerHtml !== null) {
+    return `<div class="kdoc-diff-split-cell kdoc-diff-split-${side}">${innerHtml}</div>`;
+  }
+  return `<div class="kdoc-diff-split-cell kdoc-diff-split-empty" aria-label="${escapeHtml(
+    missingInSideLabel,
+  )}"><span>${escapeHtml(missingInSideLabel)}</span></div>`;
 }
 
 export function mountKdocDiff(
@@ -118,54 +138,33 @@ export function mountKdocDiff(
   const win =
     doc.defaultView ?? (typeof window !== "undefined" ? window : null);
 
-  let opts: MountKdocDiffOptions = { ...initialOptions };
   let destroyed = false;
-
-  let internalViewMode: string = opts.defaultViewMode ?? "unified";
-  let internalFullscreen = false;
-  let expandAllContext = !(opts.collapseUnchanged ?? true);
-  let outlineOpen = false;
-  let activeChangeIndex = -1;
-  let focusedAnchorId: string | null = null;
-  let containerWidth = win ? win.innerWidth : 1280;
-
-  let expandedContextGroups = new Set<string>();
-  let expandedTableRowGroups = new Set<string>();
-  let expandedCodeLineGroups = new Set<string>();
-  let expandedSourceHunks = new Set<string>();
-  let selectedTabs = new Map<string, number>();
-  let expandedAllTabs = new Set<string>();
-  let expandedSnippets = new Set<string>();
-
-  let resolvedAssets: KdocDiffResolvedAssets = {};
-  let assetsAbortController: AbortController | null = null;
-  let releaseAssets = () => {};
-  let detachMermaid = () => {};
+  let bodyMermaidCleanup: () => void = () => {};
+  const slotMermaidCleanups = new Map<string, () => void>();
   let cleanupExtraView: (() => void) | null = null;
 
-  let prevLeftInput: KdocDiffSideInput | null = null;
-  let prevRightInput: KdocDiffSideInput | null = null;
-  let prevResourceKey: unknown = undefined;
-  let prevImageMode: KdocImageSourceMode | undefined = undefined;
-  let prevLeftBlocksRef: JSONContent[] | null = null;
-  let prevRightBlocksRef: JSONContent[] | null = null;
-  let prevHighlightedId: string | null | undefined = undefined;
+  const controller = createDiffViewerController<KdocDiffVanillaExtraView>(
+    initialOptions,
+    {
+      autoSideEffects: true,
+      initialWidth: win ? win.innerWidth : 1280,
+    },
+  );
 
-  let normalizedLeft: NormalizedDiffSide = {
-    label: "",
-    blocks: [],
-    warnings: [],
-    format: "blocks",
+  const cleanupAllMermaid = () => {
+    bodyMermaidCleanup();
+    bodyMermaidCleanup = () => {};
+    for (const fn of slotMermaidCleanups.values()) {
+      fn();
+    }
+    slotMermaidCleanups.clear();
   };
-  let normalizedRight: NormalizedDiffSide = {
-    label: "",
-    blocks: [],
-    warnings: [],
-    format: "blocks",
+
+  const attachMermaidOnSlot = (slotEl: ParentNode, anchorId: string) => {
+    const prev = slotMermaidCleanups.get(anchorId);
+    if (prev) prev();
+    slotMermaidCleanups.set(anchorId, attachKdocMermaid(slotEl));
   };
-  let diffResult: KdocDocumentDiffResult = buildKdocDocumentDiff([], [], {
-    collapseUnchanged: true,
-  });
 
   // 稳定 DOM 骨架
   const rootEl = doc.createElement("div");
@@ -196,29 +195,6 @@ export function mountKdocDiff(
   target.innerHTML = "";
   target.append(rootEl);
 
-  const getActiveViewId = () => opts.viewMode ?? internalViewMode;
-  const isControlledFullscreen = () =>
-    opts.fullscreenMode === "controlled" || opts.isFullscreen !== undefined;
-  const getResolvedFullscreen = () =>
-    isControlledFullscreen() ? Boolean(opts.isFullscreen) : internalFullscreen;
-
-  const getEffectiveLocale = () => {
-    const hostInstance = unwrapPreviewHost(opts.previewHost);
-    return opts.locale ?? hostInstance?.locale;
-  };
-
-  const getEffectiveImageSourceMode = (): KdocImageSourceMode => {
-    const hostInstance = unwrapPreviewHost(opts.previewHost);
-    return (
-      opts.imageSourceMode ??
-      opts.resourceAdapter?.imageSourceMode ??
-      (hostInstance ? "asset-only" : "external-allowed")
-    );
-  };
-
-  const getLabels = (): KdocDiffUiLabels =>
-    kdocDiffUiLabels(getEffectiveLocale());
-
   const scheduleRaf = (fn: () => void) => {
     if (win && typeof win.requestAnimationFrame === "function") {
       win.requestAnimationFrame(fn);
@@ -230,75 +206,16 @@ export function mountKdocDiff(
   };
 
   const scrollToAnchor = (anchorId: string) => {
-    const el = rootEl.querySelector<HTMLElement>(
-      `[data-diff-anchor="${anchorId}"]`,
-    );
+    const el = findAnchorElement(rootEl, anchorId);
     if (el && typeof el.scrollIntoView === "function") {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   };
 
-  const focusAnchor = (anchorId: string, collapseGroupId?: string) => {
-    let changed = false;
-    if (collapseGroupId && !expandedContextGroups.has(collapseGroupId)) {
-      expandedContextGroups.add(collapseGroupId);
-      changed = true;
-    }
-    if (focusedAnchorId !== anchorId) {
-      focusedAnchorId = anchorId;
-      changed = true;
-    }
-    const idx = diffResult.changedBlockIds.indexOf(anchorId);
-    if (idx !== -1 && activeChangeIndex !== idx) {
-      activeChangeIndex = idx;
-      changed = true;
-    }
-    if (changed) {
-      render();
-    }
-    scheduleRaf(() => scrollToAnchor(anchorId));
-  };
-
-  const stepChange = (delta: 1 | -1) => {
-    const changedIds = diffResult.changedBlockIds;
-    if (changedIds.length === 0) return;
-    const nextIdx =
-      activeChangeIndex === -1
-        ? delta === 1
-          ? 0
-          : changedIds.length - 1
-        : (activeChangeIndex + delta + changedIds.length) % changedIds.length;
-    const targetAnchorId = changedIds[nextIdx];
-    const block = diffResult.blocks.find((b) => b.anchorId === targetAnchorId);
-    activeChangeIndex = nextIdx;
-    focusAnchor(targetAnchorId, block?.collapseGroupId);
-  };
-
-  const setViewModeInternal = (mode: string) => {
-    if (opts.viewMode === undefined) {
-      internalViewMode = mode;
-    }
-    opts.onViewModeChange?.(mode);
-    render();
-  };
-
-  const setFullscreenInternal = (open: boolean, restoreFocus = false) => {
-    if (!isControlledFullscreen()) {
-      internalFullscreen = open;
-    }
-    opts.onFullscreenChange?.(open);
-    render();
-    if (restoreFocus) {
-      scheduleRaf(() => {
-        const fsBtn = toolbarEl.querySelector<HTMLButtonElement>(
-          "[data-diff-fullscreen-toggle]",
-        );
-        fsBtn?.focus();
-      });
-    }
-  };
-
-  const buildOutlineHtml = (labels: KdocDiffUiLabels): string => {
+  const buildOutlineHtml = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ): string => {
+    const { labels, diffResult, focusedAnchorId } = snap;
     const itemsHtml =
       diffResult.outline.length === 0
         ? `<p class="kdoc-diff-toc-empty">${escapeHtml(labels.outlineEmpty)}</p>`
@@ -329,146 +246,77 @@ export function mountKdocDiff(
     return `<nav class="kdoc-diff-toc-nav" aria-label="${escapeHtml(labels.outlineNavLabel)}" data-diff-outline-panel=""><div class="kdoc-diff-toc-head"><span class="kdoc-diff-toc-title">${escapeHtml(labels.outlineTitle)}</span><button type="button" class="kdoc-diff-btn" data-variant="ghost" data-size="icon-xs" aria-label="${escapeHtml(labels.outlineCloseAria)}" data-diff-outline-close="">${renderDiffIconHtml("close", 14)}</button></div>${itemsHtml}</nav>`;
   };
 
-  const syncInputsAndAssets = () => {
-    const imageSourceMode = getEffectiveImageSourceMode();
-    const inputsChanged =
-      prevLeftInput !== opts.left ||
-      prevRightInput !== opts.right ||
-      prevResourceKey !== opts.resourceAdapter ||
-      prevImageMode !== imageSourceMode;
-
-    if (inputsChanged) {
-      prevLeftInput = opts.left;
-      prevRightInput = opts.right;
-      prevResourceKey = opts.resourceAdapter;
-      prevImageMode = imageSourceMode;
-
-      normalizedLeft = normalizeDiffInput(opts.left, {
-        side: "left",
-        resourceAdapter: opts.resourceAdapter,
-        imageSourceMode,
-        onImportWarnings: opts.onImportWarnings,
-      });
-      normalizedRight = normalizeDiffInput(opts.right, {
-        side: "right",
-        resourceAdapter: opts.resourceAdapter,
-        imageSourceMode,
-        onImportWarnings: opts.onImportWarnings,
-      });
-    }
-
-    const blocksChanged =
-      prevLeftBlocksRef !== normalizedLeft.blocks ||
-      prevRightBlocksRef !== normalizedRight.blocks;
-
-    if (blocksChanged) {
-      prevLeftBlocksRef = normalizedLeft.blocks;
-      prevRightBlocksRef = normalizedRight.blocks;
-
-      expandedContextGroups = new Set();
-      expandedTableRowGroups = new Set();
-      expandedCodeLineGroups = new Set();
-      expandedSourceHunks = new Set();
-      selectedTabs = new Map();
-      expandedAllTabs = new Set();
-      expandedSnippets = new Set();
-
-      assetsAbortController?.abort();
-      releaseAssets();
-      releaseAssets = () => {};
-      resolvedAssets = {};
-
-      const controller = new AbortController();
-      assetsAbortController = controller;
-      void resolveDiffAssets(normalizedLeft.blocks, normalizedRight.blocks, {
-        resourceAdapter: opts.resourceAdapter,
-        previewHost: opts.previewHost,
-        resolveAssets: opts.resolveAssets,
-        locale: getEffectiveLocale(),
-        signal: controller.signal,
-      }).then((handle) => {
-        if (destroyed || controller.signal.aborted) {
-          handle.release();
-          return;
-        }
-        releaseAssets = handle.release;
-        resolvedAssets = handle.assets;
-        renderBodyOnly();
-      });
-    }
-
-    diffResult = buildKdocDocumentDiff(
-      normalizedLeft.blocks,
-      normalizedRight.blocks,
-      {
-        enableSimilarityMatch: opts.enableSimilarityMatch ?? true,
-        collapseUnchanged: !expandAllContext,
-      },
+  const renderUnifiedBlockSlotHtml = (
+    block: KdocBlockDiff,
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ): string => {
+    const focusedCls =
+      snap.focusedAnchorId === block.anchorId ? " is-diff-focused" : "";
+    const inner = controller.blockCache.renderUnified(
+      block,
+      snap.renderOptions,
     );
-
-    if (
-      opts.highlightedBlockId &&
-      opts.highlightedBlockId !== prevHighlightedId
-    ) {
-      prevHighlightedId = opts.highlightedBlockId;
-      const match = diffResult.blocks.find(
-        (b) =>
-          b.blockId === opts.highlightedBlockId ||
-          b.anchorId === opts.highlightedBlockId,
-      );
-      if (match) {
-        if (match.collapseGroupId) {
-          expandedContextGroups.add(match.collapseGroupId);
-        }
-        focusedAnchorId = match.anchorId;
-        const idx = diffResult.changedBlockIds.indexOf(match.anchorId);
-        if (idx !== -1) activeChangeIndex = idx;
-      }
-    } else if (!opts.highlightedBlockId) {
-      prevHighlightedId = opts.highlightedBlockId;
-    }
-
-    const changedIds = diffResult.changedBlockIds;
-    if (changedIds.length === 0) {
-      activeChangeIndex = -1;
-    } else if (activeChangeIndex >= changedIds.length) {
-      activeChangeIndex = changedIds.length - 1;
-    }
+    return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="kdoc-diff-slot${focusedCls}">${inner}</div>`;
   };
 
-  const renderBodyOnly = () => {
+  const renderSplitBlockRowHtml = (
+    block: KdocBlockDiff,
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ): string => {
+    const rendered = controller.blockCache.renderSplit(
+      block,
+      snap.renderOptions,
+    );
+    const focusedCls =
+      snap.focusedAnchorId === block.anchorId ? " is-diff-focused" : "";
+    const leftCell = renderSplitSideCellHtml(
+      rendered.left,
+      "left",
+      snap.labels.missingInSide,
+    );
+    const rightCell = renderSplitSideCellHtml(
+      rendered.right,
+      "right",
+      snap.labels.missingInSide,
+    );
+    return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="kdoc-diff-split-row${focusedCls}">${leftCell}${rightCell}</div>`;
+  };
+
+  const renderBlocksHtml = (
+    blocks: readonly KdocBlockDiff[],
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ): string => {
+    if (snap.effectiveViewMode === "split") {
+      return blocks
+        .map((block) => renderSplitBlockRowHtml(block, snap))
+        .join("");
+    }
+    return blocks
+      .map((block) => renderUnifiedBlockSlotHtml(block, snap))
+      .join("");
+  };
+
+  const renderBodyFull = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ) => {
     if (destroyed) return;
-    detachMermaid();
-    detachMermaid = () => {};
+    cleanupAllMermaid();
     if (cleanupExtraView) {
       cleanupExtraView();
       cleanupExtraView = null;
     }
 
-    const labels = getLabels();
-    const activeViewId = getActiveViewId();
-    const resolvedFullscreen = getResolvedFullscreen();
-    const activeExtraView =
-      opts.headerExtraViews?.find((v) => v.id === activeViewId) ?? null;
-    const isNarrowViewport =
-      !resolvedFullscreen && containerWidth < NARROW_SPLIT_BREAKPOINT;
-    const effectiveViewMode = activeExtraView
-      ? activeExtraView.id
-      : activeViewId === "split" && isNarrowViewport
-        ? "unified"
-        : activeViewId;
-
-    const renderOptions: KdocDiffRenderOptions = {
-      expandedTableRowGroups,
-      expandedCodeLineGroups,
-      selectedTabs,
-      expandedAllTabs,
-      expandedSnippets,
-      resolvedAssets,
-      resourceAdapter: opts.resourceAdapter,
-      imageSourceMode: getEffectiveImageSourceMode(),
-      locale: getEffectiveLocale(),
-    };
+    const {
+      labels,
+      activeExtraView,
+      effectiveViewMode,
+      diffResult,
+      sourceDiff,
+      expandedSourceHunks,
+      expandedContextGroups,
+      normalizedLeft,
+      normalizedRight,
+    } = snap;
 
     if (activeExtraView) {
       bodyEl.innerHTML = `<div class="kdoc-diff-extra-view" data-diff-extra-view="${escapeHtml(activeExtraView.id)}"></div>`;
@@ -485,24 +333,16 @@ export function mountKdocDiff(
     const parts: string[] = [];
     if (diffResult.changedBlockIds.length === 0) {
       parts.push(
-        `<div class="kdoc-diff-empty-banner" role="status">${escapeHtml(opts.emptyCopy ?? labels.emptyCopy)}</div>`,
+        `<div class="kdoc-diff-empty-banner" role="status">${escapeHtml(snap.emptyCopy)}</div>`,
       );
     }
 
-    if (effectiveViewMode === "source") {
-      const sourceDiff = buildKdocSourceDiff(
-        normalizedLeft.blocks,
-        normalizedRight.blocks,
-        {
-          collapseUnchanged: !expandAllContext,
-          locale: getEffectiveLocale(),
-        },
-      );
+    if (effectiveViewMode === "source" && sourceDiff) {
       const notice = sourceDiff.truncated
         ? `<div class="kdoc-diff-notice" role="status">${renderDiffIconHtml("info", 15)}<span>${escapeHtml(labels.sourceTruncatedNotice)}</span></div>`
         : "";
       parts.push(
-        `<div class="kdoc-diff-source-view" data-diff-source-view="">${notice}<div>${renderSourceDiffHtml(sourceDiff, expandedSourceHunks)}</div></div>`,
+        `<div class="kdoc-diff-source-view" data-diff-source-view="">${notice}<div data-diff-source-html="">${renderSourceDiffHtml(sourceDiff, expandedSourceHunks)}</div></div>`,
       );
     } else if (effectiveViewMode === "unified") {
       const slotsHtml = diffResult.segments
@@ -512,13 +352,7 @@ export function mountKdocDiff(
           }
           const blocksToRender =
             seg.kind === "collapsed" ? seg.blocks : [seg.block];
-          return blocksToRender
-            .map((block) => {
-              const focusedCls =
-                focusedAnchorId === block.anchorId ? " is-diff-focused" : "";
-              return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="kdoc-diff-slot${focusedCls}">${renderBlockDiffHtml(block, "unified", renderOptions)}</div>`;
-            })
-            .join("");
+          return renderBlocksHtml(blocksToRender, snap);
         })
         .join("");
       parts.push(
@@ -532,31 +366,7 @@ export function mountKdocDiff(
           }
           const blocksToRender =
             seg.kind === "collapsed" ? seg.blocks : [seg.block];
-          return blocksToRender
-            .map((block) => {
-              const leftHtml = renderSplitSideBlockHtml(
-                block,
-                "left",
-                renderOptions,
-              );
-              const rightHtml = renderSplitSideBlockHtml(
-                block,
-                "right",
-                renderOptions,
-              );
-              const focusedCls =
-                focusedAnchorId === block.anchorId ? " is-diff-focused" : "";
-              const leftCell =
-                leftHtml !== null
-                  ? `<div class="kdoc-diff-split-cell kdoc-diff-split-left">${leftHtml}</div>`
-                  : `<div class="kdoc-diff-split-cell kdoc-diff-split-empty" aria-label="${escapeHtml(labels.missingInSide)}"><span>${escapeHtml(labels.missingInSide)}</span></div>`;
-              const rightCell =
-                rightHtml !== null
-                  ? `<div class="kdoc-diff-split-cell kdoc-diff-split-right">${rightHtml}</div>`
-                  : `<div class="kdoc-diff-split-cell kdoc-diff-split-empty" aria-label="${escapeHtml(labels.missingInSide)}"><span>${escapeHtml(labels.missingInSide)}</span></div>`;
-              return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="kdoc-diff-split-row${focusedCls}">${leftCell}${rightCell}</div>`;
-            })
-            .join("");
+          return renderBlocksHtml(blocksToRender, snap);
         })
         .join("");
 
@@ -566,41 +376,86 @@ export function mountKdocDiff(
     }
 
     bodyEl.innerHTML = parts.join("");
-    detachMermaid = attachKdocMermaid(rootEl);
+    bodyMermaidCleanup = attachKdocMermaid(bodyEl);
   };
 
-  const render = () => {
+  const syncOutlineDom = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ) => {
+    const toggleBtn = toolbarEl.querySelector<HTMLElement>(
+      "[data-diff-outline-toggle]",
+    );
+    if (toggleBtn) {
+      toggleBtn.setAttribute(
+        "data-variant",
+        snap.outlineOpen ? "secondary" : "outline",
+      );
+      toggleBtn.setAttribute(
+        "aria-expanded",
+        snap.outlineOpen ? "true" : "false",
+      );
+    }
+
+    const existingPopover = toolbarEl.querySelector<HTMLElement>(
+      ".kdoc-diff-toc-popover",
+    );
+    if (!snap.activeExtraView && snap.outlineOpen) {
+      const outlineHtml = buildOutlineHtml(snap);
+      if (snap.isWideTocDock) {
+        existingPopover?.remove();
+        tocSidebarEl.hidden = false;
+        tocSidebarEl.innerHTML = outlineHtml;
+      } else {
+        tocSidebarEl.hidden = true;
+        tocSidebarEl.innerHTML = "";
+        if (existingPopover) {
+          existingPopover.innerHTML = outlineHtml;
+        } else {
+          const popover = doc.createElement("div");
+          popover.className = "kdoc-diff-toc-popover";
+          popover.innerHTML = outlineHtml;
+          toolbarEl.append(popover);
+        }
+      }
+    } else {
+      existingPopover?.remove();
+      tocSidebarEl.hidden = true;
+      tocSidebarEl.innerHTML = "";
+    }
+  };
+
+  const renderChromeAndBody = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ) => {
     if (destroyed) return;
-    syncInputsAndAssets();
-
-    const labels = getLabels();
-    const activeViewId = getActiveViewId();
-    const controlledFs = isControlledFullscreen();
-    const resolvedFullscreen = getResolvedFullscreen();
-    const activeExtraView =
-      opts.headerExtraViews?.find((v) => v.id === activeViewId) ?? null;
-
-    const isNarrowViewport =
-      !resolvedFullscreen && containerWidth < NARROW_SPLIT_BREAKPOINT;
-    const effectiveViewMode = activeExtraView
-      ? activeExtraView.id
-      : activeViewId === "split" && isNarrowViewport
-        ? "unified"
-        : activeViewId;
-    const showNarrowSplitFallback =
-      !activeExtraView && activeViewId === "split" && isNarrowViewport;
-    const showCompactSplitHint =
-      !activeExtraView &&
-      activeViewId === "split" &&
-      !resolvedFullscreen &&
-      containerWidth >= NARROW_SPLIT_BREAKPOINT &&
-      containerWidth < COMPACT_SPLIT_HINT_BREAKPOINT;
+    const {
+      labels,
+      activeViewId,
+      isControlledFullscreen,
+      resolvedFullscreen,
+      activeExtraView,
+      effectiveViewMode,
+      showNarrowSplitFallback,
+      showCompactSplitHint,
+      diffResult,
+      hasCollapsibleContext,
+      isWideTocDock,
+      stepperDisplayIndex,
+      expandAllContext,
+      outlineOpen,
+      normalizedLeft,
+      normalizedRight,
+    } = snap;
 
     const rootClasses = [
       "kdoc-diff",
-      resolvedFullscreen && !controlledFs ? "kdoc-diff-fullscreen" : "",
-      resolvedFullscreen && controlledFs ? "kdoc-diff-host-fullscreen" : "",
-      opts.className ?? "",
+      resolvedFullscreen && !isControlledFullscreen
+        ? "kdoc-diff-fullscreen"
+        : "",
+      resolvedFullscreen && isControlledFullscreen
+        ? "kdoc-diff-host-fullscreen"
+        : "",
+      snap.className ?? "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -610,13 +465,13 @@ export function mountKdocDiff(
       "data-fullscreen",
       resolvedFullscreen ? "true" : "false",
     );
-    if (opts.theme) {
-      rootEl.setAttribute("data-kdoc-diff-theme", opts.theme);
+    if (snap.theme) {
+      rootEl.setAttribute("data-kdoc-diff-theme", snap.theme);
     } else {
       rootEl.removeAttribute("data-kdoc-diff-theme");
     }
 
-    if (resolvedFullscreen && !controlledFs) {
+    if (resolvedFullscreen && !isControlledFullscreen) {
       rootEl.setAttribute("role", "dialog");
       rootEl.setAttribute("aria-modal", "true");
       rootEl.setAttribute("aria-label", labels.fullscreenDialogAria);
@@ -631,14 +486,7 @@ export function mountKdocDiff(
     bodyEl.setAttribute("aria-label", labels.diffBodyRegionAria);
 
     const changedIds = diffResult.changedBlockIds;
-    const hasCollapsibleContext =
-      diffResult.stats.collapsedBlocks > 0 || expandAllContext;
-    const isWideTocDock =
-      resolvedFullscreen || containerWidth >= COMPACT_SPLIT_HINT_BREAKPOINT;
-    const stepperDisplayIndex =
-      changedIds.length === 0 ? 0 : Math.max(0, activeChangeIndex + 1);
-
-    const extraTabsHtml = (opts.headerExtraViews ?? [])
+    const extraTabsHtml = (snap.headerExtraViews ?? [])
       .map(
         (extra) =>
           `<button type="button" class="kdoc-diff-btn" data-variant="${
@@ -713,7 +561,7 @@ export function mountKdocDiff(
 
     const outlinePopoverHtml =
       outlineOpen && !isWideTocDock && !activeExtraView
-        ? `<div class="kdoc-diff-toc-popover">${buildOutlineHtml(labels)}</div>`
+        ? `<div class="kdoc-diff-toc-popover">${buildOutlineHtml(snap)}</div>`
         : "";
 
     toolbarEl.innerHTML = `<div class="kdoc-diff-toolbar-row"><div class="kdoc-diff-versions"><span class="kdoc-diff-version-label">${escapeHtml(
@@ -766,14 +614,201 @@ export function mountKdocDiff(
 
     if (outlineOpen && isWideTocDock && !activeExtraView) {
       tocSidebarEl.hidden = false;
-      tocSidebarEl.innerHTML = buildOutlineHtml(labels);
+      tocSidebarEl.innerHTML = buildOutlineHtml(snap);
     } else {
       tocSidebarEl.hidden = true;
       tocSidebarEl.innerHTML = "";
     }
 
-    renderBodyOnly();
+    renderBodyFull(snap);
   };
+
+  const patchDirtyBlocks = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+    dirtyAnchorIds: readonly string[],
+  ) => {
+    if (
+      snap.activeExtraView ||
+      (snap.effectiveViewMode !== "unified" &&
+        snap.effectiveViewMode !== "split")
+    ) {
+      return;
+    }
+    if (dirtyAnchorIds.length === 0) return;
+
+    const dirtySet = new Set(dirtyAnchorIds);
+    const anchorEls = collectAnchorElementMap(bodyEl);
+
+    for (const block of snap.visibleBlocks) {
+      if (!dirtySet.has(block.anchorId)) continue;
+      const slotEl = anchorEls.get(block.anchorId);
+      if (!slotEl) {
+        renderBodyFull(snap);
+        return;
+      }
+      if (snap.effectiveViewMode === "unified") {
+        const rendered = controller.blockCache.renderUnifiedWithChange(
+          block,
+          snap.renderOptions,
+        );
+        if (!rendered.changed) continue;
+        slotEl.innerHTML = rendered.value;
+        attachMermaidOnSlot(slotEl, block.anchorId);
+      } else {
+        const rendered = controller.blockCache.renderSplitWithChange(
+          block,
+          snap.renderOptions,
+        );
+        if (!rendered.changed) continue;
+        const leftCell = renderSplitSideCellHtml(
+          rendered.value.left,
+          "left",
+          snap.labels.missingInSide,
+        );
+        const rightCell = renderSplitSideCellHtml(
+          rendered.value.right,
+          "right",
+          snap.labels.missingInSide,
+        );
+        slotEl.innerHTML = `${leftCell}${rightCell}`;
+        attachMermaidOnSlot(slotEl, block.anchorId);
+      }
+    }
+  };
+
+  const patchContextGroup = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+    groupId: string,
+  ): boolean => {
+    if (
+      snap.activeExtraView ||
+      (snap.effectiveViewMode !== "unified" &&
+        snap.effectiveViewMode !== "split")
+    ) {
+      return false;
+    }
+    const foldEl = findCollapseGroupElement(bodyEl, groupId);
+    const seg = snap.diffResult.segments.find(
+      (s) => s.kind === "collapsed" && s.id === groupId,
+    );
+    if (!foldEl || !seg || seg.kind !== "collapsed") {
+      renderBodyFull(snap);
+      return false;
+    }
+    const tmp = doc.createElement("div");
+    tmp.innerHTML = renderBlocksHtml(seg.blocks, snap);
+    const inserted = Array.from(tmp.children) as HTMLElement[];
+    foldEl.replaceWith(...inserted);
+    for (const child of inserted) {
+      const anchorId = child.getAttribute("data-diff-anchor");
+      if (anchorId) {
+        attachMermaidOnSlot(child, anchorId);
+      }
+    }
+    return true;
+  };
+
+  const patchFocus = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+    change: Extract<DiffViewerChange, { kind: "focus" }>,
+  ) => {
+    if (change.expandedContextGroupId) {
+      patchContextGroup(snap, change.expandedContextGroupId);
+    }
+    const anchorEls = collectAnchorElementMap(bodyEl);
+    if (
+      change.prevFocusedAnchorId &&
+      change.prevFocusedAnchorId !== change.nextFocusedAnchorId
+    ) {
+      anchorEls
+        .get(change.prevFocusedAnchorId)
+        ?.classList.remove("is-diff-focused");
+    }
+    if (change.nextFocusedAnchorId) {
+      anchorEls
+        .get(change.nextFocusedAnchorId)
+        ?.classList.add("is-diff-focused");
+    }
+
+    const counterEl = toolbarEl.querySelector<HTMLElement>(
+      "[data-diff-step-counter]",
+    );
+    if (counterEl) {
+      counterEl.textContent = `${snap.stepperDisplayIndex} / ${snap.diffResult.changedBlockIds.length}`;
+    }
+
+    if (change.outlineChanged) {
+      syncOutlineDom(snap);
+    } else {
+      for (const tocBtn of rootEl.querySelectorAll<HTMLElement>(
+        "[data-diff-toc-anchor]",
+      )) {
+        const isCurrent =
+          tocBtn.getAttribute("data-diff-toc-anchor") === snap.focusedAnchorId;
+        tocBtn.classList.toggle("is-active", isCurrent);
+        if (isCurrent) {
+          tocBtn.setAttribute("aria-current", "location");
+        } else {
+          tocBtn.removeAttribute("aria-current");
+        }
+      }
+    }
+  };
+
+  const patchSource = (snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>) => {
+    if (
+      snap.activeExtraView ||
+      snap.effectiveViewMode !== "source" ||
+      !snap.sourceDiff
+    ) {
+      renderBodyFull(snap);
+      return;
+    }
+    const sourceHost = bodyEl.querySelector<HTMLElement>(
+      "[data-diff-source-html]",
+    );
+    if (!sourceHost) {
+      renderBodyFull(snap);
+      return;
+    }
+    sourceHost.innerHTML = renderSourceDiffHtml(
+      snap.sourceDiff,
+      snap.expandedSourceHunks,
+    );
+  };
+
+  const applyChange = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+    change: DiffViewerChange,
+  ) => {
+    if (destroyed) return;
+    switch (change.kind) {
+      case "none":
+        return;
+      case "blocks":
+        patchDirtyBlocks(snap, change.dirtyAnchorIds);
+        return;
+      case "context-group":
+        patchContextGroup(snap, change.groupId);
+        return;
+      case "focus":
+        patchFocus(snap, change);
+        return;
+      case "outline":
+        syncOutlineDom(snap);
+        return;
+      case "source":
+        patchSource(snap);
+        return;
+      case "full":
+        renderChromeAndBody(snap);
+        return;
+    }
+  };
+
+  const unsubscribe = controller.subscribe((snap, change) => {
+    applyChange(snap, change);
+  });
 
   // 事件委托：工具栏、大纲、折叠、Tabs、片段正文
   const onRootClick = (event: MouseEvent) => {
@@ -789,40 +824,39 @@ export function mountKdocDiff(
     const viewTabBtn = el.closest<HTMLElement>("[data-diff-view-tab]");
     if (viewTabBtn) {
       const mode = viewTabBtn.getAttribute("data-diff-view-tab");
-      if (mode) setViewModeInternal(mode);
+      if (mode) controller.setViewMode(mode);
       return;
     }
 
     if (el.closest("[data-diff-toggle-collapse]")) {
-      expandAllContext = !expandAllContext;
-      if (!expandAllContext) {
-        expandedContextGroups = new Set();
-      }
-      render();
+      controller.toggleAllContext();
       return;
     }
 
     const stepBtn = el.closest<HTMLElement>("[data-diff-step]");
     if (stepBtn) {
       const dir = stepBtn.getAttribute("data-diff-step");
-      stepChange(dir === "prev" ? -1 : 1);
+      const change = controller.stepChange(dir === "prev" ? -1 : 1);
+      if (change.kind === "focus" && change.scrollAnchorId) {
+        const anchorId = change.scrollAnchorId;
+        scheduleRaf(() => scrollToAnchor(anchorId));
+      }
       return;
     }
 
     if (el.closest("[data-diff-outline-toggle]")) {
-      outlineOpen = !outlineOpen;
-      render();
+      controller.toggleOutline();
       return;
     }
 
     if (el.closest("[data-diff-outline-close]")) {
-      outlineOpen = false;
-      render();
+      controller.setOutlineOpen(false);
       return;
     }
 
     if (el.closest("[data-diff-fullscreen-toggle]")) {
-      setFullscreenInternal(!getResolvedFullscreen(), false);
+      controller.toggleFullscreen();
+      measureWidth();
       return;
     }
 
@@ -831,14 +865,12 @@ export function mountKdocDiff(
       const anchorId = tocAnchorBtn.getAttribute("data-diff-toc-anchor");
       const collapseGroupId =
         tocAnchorBtn.getAttribute("data-diff-toc-collapse") ?? undefined;
-      const isWideTocDock =
-        getResolvedFullscreen() ||
-        containerWidth >= COMPACT_SPLIT_HINT_BREAKPOINT;
-      if (!isWideTocDock) {
-        outlineOpen = false;
-      }
       if (anchorId) {
-        focusAnchor(anchorId, collapseGroupId);
+        const change = controller.selectTocAnchor(anchorId, collapseGroupId);
+        if (change.kind === "focus" && change.scrollAnchorId) {
+          const targetId = change.scrollAnchorId;
+          scheduleRaf(() => scrollToAnchor(targetId));
+        }
       }
       return;
     }
@@ -846,10 +878,7 @@ export function mountKdocDiff(
     const expandCtxBtn = el.closest<HTMLElement>("[data-diff-expand-context]");
     if (expandCtxBtn) {
       const id = expandCtxBtn.getAttribute("data-diff-expand-context");
-      if (id) {
-        expandedContextGroups.add(id);
-        renderBodyOnly();
-      }
+      if (id) controller.expandContextGroup(id);
       return;
     }
 
@@ -858,10 +887,7 @@ export function mountKdocDiff(
     );
     if (tableFoldBtn) {
       const id = tableFoldBtn.getAttribute("data-diff-expand-table-rows");
-      if (id) {
-        expandedTableRowGroups.add(id);
-        renderBodyOnly();
-      }
+      if (id) controller.expandTableRows(id);
       return;
     }
 
@@ -870,10 +896,7 @@ export function mountKdocDiff(
     );
     if (codeFoldBtn) {
       const id = codeFoldBtn.getAttribute("data-diff-expand-code-lines");
-      if (id) {
-        expandedCodeLineGroups.add(id);
-        renderBodyOnly();
-      }
+      if (id) controller.expandCodeLines(id);
       return;
     }
 
@@ -882,10 +905,7 @@ export function mountKdocDiff(
     );
     if (sourceHunkBtn) {
       const id = sourceHunkBtn.getAttribute("data-diff-expand-source-hunk");
-      if (id) {
-        expandedSourceHunks.add(id);
-        renderBodyOnly();
-      }
+      if (id) controller.expandSourceHunk(id);
       return;
     }
 
@@ -894,8 +914,7 @@ export function mountKdocDiff(
       const blockAnchor = tabBtn.getAttribute("data-diff-tabs-block");
       const tabIdx = Number(tabBtn.getAttribute("data-diff-tab-index"));
       if (blockAnchor && Number.isInteger(tabIdx)) {
-        selectedTabs.set(blockAnchor, tabIdx);
-        renderBodyOnly();
+        controller.selectTab(blockAnchor, tabIdx);
       }
       return;
     }
@@ -907,12 +926,7 @@ export function mountKdocDiff(
       const blockAnchor = tabExpandAllBtn.getAttribute(
         "data-diff-tabs-expand-all",
       );
-      if (blockAnchor) {
-        if (expandedAllTabs.has(blockAnchor))
-          expandedAllTabs.delete(blockAnchor);
-        else expandedAllTabs.add(blockAnchor);
-        renderBodyOnly();
-      }
+      if (blockAnchor) controller.toggleExpandAllTabs(blockAnchor);
       return;
     }
 
@@ -923,25 +937,18 @@ export function mountKdocDiff(
       const blockAnchor = snippetToggleBtn.getAttribute(
         "data-diff-toggle-snippet",
       );
-      if (blockAnchor) {
-        if (expandedSnippets.has(blockAnchor))
-          expandedSnippets.delete(blockAnchor);
-        else expandedSnippets.add(blockAnchor);
-        renderBodyOnly();
-      }
+      if (blockAnchor) controller.toggleSnippet(blockAnchor);
     }
   };
 
   rootEl.addEventListener("click", onRootClick);
 
   const measureWidth = () => {
+    if (destroyed) return;
     const rectWidth = rootEl.getBoundingClientRect?.().width ?? 0;
     const winWidth = win ? win.innerWidth : 1280;
     const next = rectWidth > 0 ? rectWidth : winWidth;
-    if (next !== containerWidth) {
-      containerWidth = next;
-      render();
-    }
+    controller.setContainerWidth(next);
   };
 
   let resizeObserver: ResizeObserver | null = null;
@@ -953,10 +960,7 @@ export function mountKdocDiff(
     resizeObserver = new ResizeObserverCtor((entries) => {
       const entryWidth = entries[0]?.contentRect?.width ?? 0;
       if (entryWidth > 0) {
-        if (entryWidth !== containerWidth) {
-          containerWidth = entryWidth;
-          render();
-        }
+        controller.setContainerWidth(entryWidth);
       } else {
         measureWidth();
       }
@@ -966,97 +970,68 @@ export function mountKdocDiff(
   win?.addEventListener("resize", measureWidth);
 
   const onKeyDownCapture = (event: KeyboardEvent) => {
-    if (destroyed || !getResolvedFullscreen()) return;
+    if (destroyed || !controller.getSnapshot().resolvedFullscreen) return;
     if (event.key !== "Escape" || event.defaultPrevented) return;
-    const openOverlays = Array.from(
-      doc.querySelectorAll(
-        '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], dialog[open], [data-state="open"][data-slot="sheet-content"], [data-state="open"][data-slot="select-content"], [data-state="open"][data-slot="popover-content"], [data-state="open"][data-slot="dropdown-menu-content"]',
-      ),
-    );
-    if (
-      openOverlays.some(
-        (el) => el !== rootEl && !el.contains(rootEl) && !rootEl.contains(el),
-      )
-    ) {
-      return;
-    }
+    if (shouldYieldEscapeToExternalOverlay(rootEl, doc)) return;
     event.preventDefault();
     event.stopPropagation();
-    setFullscreenInternal(false, true);
+    controller.setFullscreen(false);
+    measureWidth();
+    scheduleRaf(() => {
+      const fsBtn = toolbarEl.querySelector<HTMLButtonElement>(
+        "[data-diff-fullscreen-toggle]",
+      );
+      fsBtn?.focus();
+    });
   };
 
   const onKeyDownBubble = (event: KeyboardEvent) => {
-    if (destroyed || event.defaultPrevented) return;
-    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+    if (destroyed) return;
+    if (shouldIgnoreStepShortcut(event, rootEl, doc)) return;
+    if (controller.getSnapshot().diffResult.changedBlockIds.length === 0) {
       return;
     }
-    if (event.key !== "j" && event.key !== "k") return;
-    const composedTarget =
-      typeof event.composedPath === "function"
-        ? event.composedPath()[0]
-        : event.target;
-    const rootNode = rootEl.getRootNode?.();
-    const shadowActive =
-      rootNode && "activeElement" in rootNode
-        ? (rootNode as ShadowRoot).activeElement
-        : null;
-    if (
-      isEditableElement(composedTarget) ||
-      isEditableElement(event.target) ||
-      isEditableElement(doc.activeElement) ||
-      isEditableElement(shadowActive)
-    ) {
-      return;
-    }
-    const openDialogs = Array.from(
-      doc.querySelectorAll('[role="dialog"], [role="alertdialog"]'),
-    );
-    if (openDialogs.some((dlg) => dlg !== rootEl && !dlg.contains(rootEl))) {
-      return;
-    }
-    if (diffResult.changedBlockIds.length === 0) return;
     event.preventDefault();
-    stepChange(event.key === "j" ? 1 : -1);
+    const change = controller.stepChange(event.key === "j" ? 1 : -1);
+    if (change.kind === "focus" && change.scrollAnchorId) {
+      const targetId = change.scrollAnchorId;
+      scheduleRaf(() => scrollToAnchor(targetId));
+    }
   };
 
   win?.addEventListener("keydown", onKeyDownCapture, true);
   win?.addEventListener("keydown", onKeyDownBubble);
 
-  // 初始测量并渲染
+  // 初始测量并首屏全量渲染
   const initialRectWidth = rootEl.getBoundingClientRect?.().width ?? 0;
-  if (initialRectWidth > 0) containerWidth = initialRectWidth;
-  render();
+  if (initialRectWidth > 0) {
+    controller.setContainerWidth(initialRectWidth);
+  }
+  renderChromeAndBody(controller.getSnapshot());
 
   return {
     update(nextOptions) {
       if (destroyed) return;
-      const prevCollapse = opts.collapseUnchanged;
-      opts = { ...opts, ...nextOptions };
-      if (
-        nextOptions.collapseUnchanged !== undefined &&
-        nextOptions.collapseUnchanged !== prevCollapse
-      ) {
-        expandAllContext = !nextOptions.collapseUnchanged;
-      }
-      render();
+      controller.update(nextOptions);
     },
     setViewMode(mode) {
       if (destroyed) return;
-      setViewModeInternal(mode);
+      controller.setViewMode(mode);
     },
     setFullscreen(open) {
       if (destroyed) return;
-      setFullscreenInternal(open, false);
+      controller.setFullscreen(open);
+      measureWidth();
     },
     getStats() {
-      return { ...diffResult.stats };
+      return { ...controller.getSnapshot().diffResult.stats };
     },
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      assetsAbortController?.abort();
-      releaseAssets();
-      detachMermaid();
+      unsubscribe();
+      controller.destroy();
+      cleanupAllMermaid();
       if (cleanupExtraView) {
         cleanupExtraView();
         cleanupExtraView = null;

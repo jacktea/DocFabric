@@ -26,7 +26,7 @@ import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import { normalizeSafeHref } from "./clipboardPaste.ts";
 import { newBlockId, toKdocInput } from "./extensions.ts";
 import { insertRangeAt } from "./insertAnchor.ts";
-import { kdocBlockText } from "./diff.ts";
+import { kdocBlockText } from "@docfabric/kdoc-diff/core";
 
 export type KdocAiAction =
   | "draft"

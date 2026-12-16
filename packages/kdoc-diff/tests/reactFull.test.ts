@@ -4,11 +4,11 @@ import { Window } from "happy-dom";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import type { JSONContent } from "@tiptap/core";
-import type { KdocPreviewHost } from "../../src/core/services.ts";
+import type { KdocDiffView as KdocDiffViewType } from "../dist/index.js";
+import type { DiffPreviewHostLike, JSONContent } from "../dist/core/index.js";
 
 let win: Window;
-let KdocDiffView: typeof import("../../src/react/chrome/KdocDiffView.tsx").KdocDiffView;
+let KdocDiffView: typeof KdocDiffViewType;
 
 before(async () => {
   win = new Window({ url: "http://localhost:5173/", width: 1280, height: 900 });
@@ -64,7 +64,7 @@ before(async () => {
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
 
-  ({ KdocDiffView } = await import("../../dist/react/chrome/KdocDiffView.js"));
+  ({ KdocDiffView } = await import("../dist/index.js"));
 });
 
 after(() => {
@@ -549,7 +549,7 @@ describe("KdocDiffView (happy-dom)", () => {
   test("previewHost asynchronously resolves image, attachment, documentRef and snippetRef", async () => {
     const pngBase64 =
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-    const host: KdocPreviewHost = {
+    const host: DiffPreviewHostLike = {
       locale: "zh-CN",
       assetService: {
         async getAsset(assetId) {

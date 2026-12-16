@@ -12,7 +12,7 @@ import {
 } from "@tiptap/pm/state";
 import { closeHistory } from "@tiptap/pm/history";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { kdocBlockText } from "./diff.ts";
+import { kdocBlockText } from "@docfabric/kdoc-diff/core";
 import { newBlockId, toKdocInput } from "./extensions.ts";
 import { insertRangeAt } from "./insertAnchor.ts";
 import {

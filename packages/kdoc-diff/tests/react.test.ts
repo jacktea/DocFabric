@@ -98,6 +98,11 @@ async function mountDiff(
   });
   return {
     container,
+    rerender: async (nextProps: React.ComponentProps<typeof KdocDiffView>) => {
+      await act(async () => {
+        root?.render(React.createElement(KdocDiffView, nextProps));
+      });
+    },
     cleanup: async () => {
       await act(async () => {
         root?.unmount();
@@ -376,4 +381,91 @@ describe("@docfabric/kdoc-diff nested expansion state inside a container", () =>
       }
     });
   }
+
+  test("deduplicates onImportWarnings across parent re-renders with new closures and respects ShadowRoot activeElement for j/k", async () => {
+    const warningsSeen: number[] = [];
+    const leftHtmlInput = {
+      label: "Before",
+      format: "html" as const,
+      content: `<p>Old text</p><script>bad()</script>`,
+    };
+    const rightBlocksInput = {
+      label: "After",
+      blocks: [paragraph("p_1", "New text")],
+    };
+
+    const mounted = await mountDiff({
+      left: leftHtmlInput,
+      right: rightBlocksInput,
+      onImportWarnings: (_side, warnings) => warningsSeen.push(warnings.length),
+    });
+
+    await act(async () => {
+      await flush();
+    });
+    assert.equal(warningsSeen.length, 1);
+
+    // Re-render with same inputs but a brand-new inline callback closure
+    await mounted.rerender({
+      left: leftHtmlInput,
+      right: rightBlocksInput,
+      theme: "dark",
+      onImportWarnings: (_side, warnings) => warningsSeen.push(warnings.length),
+    });
+    await act(async () => {
+      await flush();
+    });
+    assert.equal(
+      warningsSeen.length,
+      1,
+      "inline onImportWarnings closure change must not re-fire warnings",
+    );
+    await mounted.cleanup();
+
+    // Verify j/k ignores keypress when focus is inside a ShadowRoot input wrapping or sibling inside shadow root
+    const host = win.document.createElement("div") as unknown as HTMLElement;
+    win.document.body.appendChild(host as unknown as Node);
+    const shadow = host.attachShadow({ mode: "open" });
+    const shadowInput = win.document.createElement(
+      "input",
+    ) as unknown as HTMLInputElement;
+    const shadowMount = win.document.createElement(
+      "div",
+    ) as unknown as HTMLDivElement;
+    shadow.appendChild(shadowInput as unknown as Node);
+    shadow.appendChild(shadowMount as unknown as Node);
+
+    let shadowRootReact: Root | null = null;
+    await act(async () => {
+      shadowRootReact = createRoot(shadowMount);
+      shadowRootReact.render(
+        React.createElement(KdocDiffView, {
+          left: leftHtmlInput,
+          right: rightBlocksInput,
+        }),
+      );
+      await flush();
+    });
+
+    shadowInput.focus();
+    const beforeCounter =
+      shadowMount.querySelector("[data-diff-step-counter]")?.textContent ?? "";
+    await act(async () => {
+      const ev = new win.KeyboardEvent("keydown", {
+        key: "j",
+        bubbles: true,
+        composed: true,
+      });
+      shadowInput.dispatchEvent(ev as unknown as Event);
+      await flush();
+    });
+    const afterCounter =
+      shadowMount.querySelector("[data-diff-step-counter]")?.textContent ?? "";
+    assert.equal(afterCounter, beforeCounter);
+
+    await act(async () => {
+      shadowRootReact?.unmount();
+    });
+    host.remove();
+  });
 });

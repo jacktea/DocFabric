@@ -5,7 +5,7 @@ import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import type { JSONContent } from "@tiptap/core";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
-import { buildKdocDocumentDiff } from "@docfabric/kdoc-editor/core";
+import { buildKdocDocumentDiff } from "@docfabric/kdoc-diff/core";
 import { FixtureEditorService } from "../fixtures/editorFixture.ts";
 import { EditorSession } from "../editor/editorSession.ts";
 import { HttpEditorService, EditorError } from "../services/editorService.ts";

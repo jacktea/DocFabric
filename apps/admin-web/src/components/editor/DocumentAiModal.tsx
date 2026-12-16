@@ -13,13 +13,13 @@ import {
   createImageDisplayRef,
   KDOC_AI_STRUCTURIZE_HINTS,
   KDOC_AI_TONES,
-  kdocBlockText,
   renderStreamingMarkdownToHtml,
   type KdocAiAction,
   type KdocAiContextMeta,
   type KdocAiTone,
   type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
+import { kdocBlockText } from "@docfabric/kdoc-diff/core";
 import { KdocDiffView } from "@docfabric/kdoc-diff";
 import "@docfabric/kdoc-diff/styles.css";
 import {

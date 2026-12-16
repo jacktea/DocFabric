@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { JSONContent } from "@tiptap/core";
-import { buildKdocDocumentDiff } from "../../src/core/diff.ts";
-import { buildKdocSourceDiff } from "../../src/core/kdocToMarkdown.ts";
 import {
+  buildKdocDocumentDiff,
+  buildKdocSourceDiff,
   collectKdocDiffAssetRefs,
   renderBlockDiffHtml,
   renderSourceDiffHtml,
   renderSplitSideBlockHtml,
   safeImageSrc,
-} from "../../src/core/diffRender.ts";
+  type JSONContent,
+} from "../dist/core/index.js";
 
 test("diffRender escapes XSS payloads in text, attributes, table cells, code, tabs, details and resources", () => {
   const xss = `<script>alert("xss")</script><img src=x onerror=alert(1)>`;

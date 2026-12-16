@@ -43,7 +43,11 @@ import {
   type KdocAiTone,
   type KdocEditorAiAssistant,
 } from "../../core/aiAuthoring.ts";
-import { inlineTextDiff, kdocBlockText, lineDiff } from "../../core/diff.ts";
+import {
+  inlineTextDiff,
+  kdocBlockText,
+  lineDiff,
+} from "@docfabric/kdoc-diff/core";
 import type { EditorBlockRestriction } from "../../core/extensions.ts";
 import { EditorIcon } from "./EditorIcon.tsx";
 

@@ -8,8 +8,8 @@ import {
   kdocBlockText,
   lineDiff,
   tokenizeForDiff,
-} from "../../src/core/diff.ts";
-import type { JSONContent } from "@tiptap/core";
+  type JSONContent,
+} from "../dist/core/index.js";
 
 const block = (id: string, text: string): JSONContent => ({
   type: "paragraph",

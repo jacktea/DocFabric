@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { JSONContent } from "@tiptap/core";
 import {
   buildKdocSourceDiff,
   kdocNodeToMarkdown,
   kdocToMarkdown,
-} from "../../src/core/kdocToMarkdown.ts";
+  type JSONContent,
+} from "../dist/core/index.js";
 
 test("kdocToMarkdown deterministically serializes all 19 KDoc block types and inline marks", () => {
   const blocks: JSONContent[] = [

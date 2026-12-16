@@ -465,6 +465,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror ordered list clickable marker widget decoration (contenteditable=false).",
   ],
   [
+    "packages/kdoc-diff/src/core/keyboardGuards.ts",
+    "Read-only keyboard target inspection (isContentEditable / [contenteditable]) shared by React and Vanilla diff adapters to skip global j/k stepper shortcut while editing.",
+  ],
+  [
     "packages/kdoc-diff/src/react/KdocDiffView.tsx",
     "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global j/k stepper shortcut while editing.",
   ],

@@ -7,3 +7,6 @@ export * from "./inputNormalize.ts";
 export * from "./resourceResolve.ts";
 export * from "./labels.ts";
 export * from "./icons.ts";
+export * from "./blockRenderCache.ts";
+export * from "./keyboardGuards.ts";
+export * from "./controller.ts";

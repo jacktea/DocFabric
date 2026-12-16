@@ -1,14 +1,14 @@
 // 独立多视图 KDoc / Tiptap / HTML 文档对比组件（P2-T133）。
 // 零编辑器运行时、零外部 UI 组件库、零 Tailwind 运行时依赖；
-// 支持融合对比、并排对齐网格、规范 Markdown 源码对比、章节大纲、变更步进、
-// 内置/受控全屏、KdocResourceAdapter 与 zh/en 双语。
+// 交互状态、逐块依赖缓存、资源解析与键盘守卫统一收口至 @docfabric/kdoc-diff/core，
+// 本文件仅作为薄 React 视图适配器。
 import {
   memo,
   useCallback,
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
@@ -18,30 +18,25 @@ import {
   type KdocImageSourceMode,
   type KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
+import { KdocDiffBlockRenderCache } from "../core/blockRenderCache.ts";
 import {
-  buildKdocDocumentDiff,
-  type KdocBlockDiff,
-  type KdocDiffOutlineItem,
-} from "../core/diff.ts";
+  createDiffViewerController,
+  outlineToneIndicator,
+  type DiffViewerController,
+} from "../core/controller.ts";
+import type { KdocBlockDiff } from "../core/diff.ts";
 import {
-  renderBlockDiffHtml,
   renderSourceDiffHtml,
-  renderSplitSideBlockHtml,
-  renderTrackingStateDependencies,
   type KdocDiffAssetRefs,
   type KdocDiffRenderOptions,
-  type KdocDiffRenderStateDependency,
   type KdocDiffResolvedAssets,
 } from "../core/diffRender.ts";
 import { DIFF_ICON_MARKUP, type DiffIconName } from "../core/icons.ts";
-import { normalizeDiffInput } from "../core/inputNormalize.ts";
-import { buildKdocSourceDiff } from "../core/kdocToMarkdown.ts";
-import { kdocDiffUiLabels } from "../core/labels.ts";
 import {
-  resolveDiffAssets,
-  unwrapPreviewHost,
-  type DiffPreviewHostInput,
-} from "../core/resourceResolve.ts";
+  shouldIgnoreStepShortcut,
+  shouldYieldEscapeToExternalOverlay,
+} from "../core/keyboardGuards.ts";
+import type { DiffPreviewHostInput } from "../core/resourceResolve.ts";
 import type {
   KdocDiffSideInput,
   KdocDiffTheme,
@@ -98,33 +93,6 @@ export interface KdocDiffViewProps {
   className?: string;
 }
 
-const NARROW_SPLIT_BREAKPOINT = 768;
-const COMPACT_SPLIT_HINT_BREAKPOINT = 1040;
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-    return true;
-  }
-  if (target.isContentEditable) return true;
-  return Boolean(target.closest("[contenteditable='true']"));
-}
-
-function outlineToneIndicator(item: KdocDiffOutlineItem): string {
-  if (!item.hasChanges) return "";
-  switch (item.dominantChange) {
-    case "added":
-      return "+";
-    case "removed":
-      return "-";
-    case "moved":
-      return "↕";
-    default:
-      return "~";
-  }
-}
-
 function DiffIcon({ name, size = 14 }: { name: DiffIconName; size?: number }) {
   return (
     <span
@@ -136,279 +104,91 @@ function DiffIcon({ name, size = 14 }: { name: DiffIconName; size?: number }) {
   );
 }
 
-export function KdocDiffView({
-  left,
-  right,
-  emptyCopy,
-  defaultViewMode = "unified",
-  viewMode: controlledViewMode,
-  onViewModeChange,
-  enableSimilarityMatch = true,
-  collapseUnchanged = true,
-  headerExtraViews,
-  fullscreenMode = "internal",
-  isFullscreen: controlledFullscreen,
-  onFullscreenChange,
-  resourceAdapter,
-  imageSourceMode,
-  previewHost,
-  resolveAssets,
-  highlightedBlockId,
-  locale,
-  theme,
-  onImportWarnings,
-  className,
-}: KdocDiffViewProps) {
+export function KdocDiffView(props: KdocDiffViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fullscreenBtnRef = useRef<HTMLButtonElement>(null);
+  const controllerRef =
+    useRef<DiffViewerController<KdocDiffHeaderExtraView> | null>(null);
 
-  const hostInstance = unwrapPreviewHost(previewHost);
-  const effectiveLocale = locale ?? hostInstance?.locale;
-  const labels = useMemo(
-    () => kdocDiffUiLabels(effectiveLocale),
-    [effectiveLocale],
+  if (!controllerRef.current) {
+    controllerRef.current = createDiffViewerController<KdocDiffHeaderExtraView>(
+      props,
+      {
+        autoSideEffects: false,
+        initialWidth: typeof window !== "undefined" ? window.innerWidth : 1280,
+      },
+    );
+  }
+  const controller = controllerRef.current;
+
+  // 渲染期纯同步输入/衍生视图模型（无副作用、无订阅者广播）
+  controller.syncOptions(props);
+
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => controller.subscribe(() => onStoreChange()),
+    [controller],
   );
-  const resolvedEmptyCopy = emptyCopy ?? labels.emptyCopy;
+  const getSnapshot = useCallback(() => controller.getSnapshot(), [controller]);
+  const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-  const effectiveImageSourceMode: KdocImageSourceMode =
-    imageSourceMode ??
-    resourceAdapter?.imageSourceMode ??
-    (hostInstance ? "asset-only" : "external-allowed");
-
-  const normalizedLeft = useMemo(
-    () =>
-      normalizeDiffInput(left, {
-        side: "left",
-        resourceAdapter,
-        imageSourceMode: effectiveImageSourceMode,
-      }),
-    [effectiveImageSourceMode, left, resourceAdapter],
-  );
-
-  const normalizedRight = useMemo(
-    () =>
-      normalizeDiffInput(right, {
-        side: "right",
-        resourceAdapter,
-        imageSourceMode: effectiveImageSourceMode,
-      }),
-    [effectiveImageSourceMode, resourceAdapter, right],
-  );
-
+  // 仅在规范化警告实例变化时触发导入告警（避免内联回调重渲重复触发）
   useEffect(() => {
-    if (normalizedLeft.warnings.length > 0) {
-      onImportWarnings?.("left", normalizedLeft.warnings);
-    }
-  }, [normalizedLeft.warnings, onImportWarnings]);
+    controller.flushImportWarnings();
+  }, [controller, snap.normalizedLeft.warnings, snap.normalizedRight.warnings]);
 
+  // 异步解析资源（完整依赖键 + StrictMode 安全清理）
   useEffect(() => {
-    if (normalizedRight.warnings.length > 0) {
-      onImportWarnings?.("right", normalizedRight.warnings);
-    }
-  }, [normalizedRight.warnings, onImportWarnings]);
-
-  const leftBlocks = normalizedLeft.blocks;
-  const rightBlocks = normalizedRight.blocks;
-
-  const [internalViewMode, setInternalViewMode] =
-    useState<string>(defaultViewMode);
-  const activeViewId = controlledViewMode ?? internalViewMode;
-
-  const setViewId = useCallback(
-    (nextMode: string) => {
-      if (controlledViewMode === undefined) {
-        setInternalViewMode(nextMode);
-      }
-      onViewModeChange?.(nextMode);
-    },
-    [controlledViewMode, onViewModeChange],
-  );
-
-  const [internalFullscreen, setInternalFullscreen] = useState(false);
-  const useControlledFullscreen =
-    fullscreenMode === "controlled" || controlledFullscreen !== undefined;
-  const resolvedFullscreen = useControlledFullscreen
-    ? Boolean(controlledFullscreen)
-    : internalFullscreen;
-
-  const toggleFullscreen = useCallback(() => {
-    const next = !resolvedFullscreen;
-    if (!useControlledFullscreen) {
-      setInternalFullscreen(next);
-    }
-    onFullscreenChange?.(next);
-  }, [onFullscreenChange, resolvedFullscreen, useControlledFullscreen]);
-
-  // 折叠与局部展开状态
-  const [expandAllContext, setExpandAllContext] = useState(!collapseUnchanged);
-  useEffect(() => {
-    setExpandAllContext(!collapseUnchanged);
-  }, [collapseUnchanged]);
-
-  const [expandedContextGroups, setExpandedContextGroups] = useState<
-    Set<string>
-  >(() => new Set());
-  const [expandedTableRowGroups, setExpandedTableRowGroups] = useState<
-    Set<string>
-  >(() => new Set());
-  const [expandedCodeLineGroups, setExpandedCodeLineGroups] = useState<
-    Set<string>
-  >(() => new Set());
-  const [expandedSourceHunks, setExpandedSourceHunks] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [selectedTabs, setSelectedTabs] = useState<Map<string, number>>(
-    () => new Map(),
-  );
-  const [expandedAllTabs, setExpandedAllTabs] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [expandedSnippets, setExpandedSnippets] = useState<Set<string>>(
-    () => new Set(),
-  );
-
-  // 当两侧文档输入变化时重置局部交互状态
-  useEffect(() => {
-    setExpandedContextGroups(new Set());
-    setExpandedTableRowGroups(new Set());
-    setExpandedCodeLineGroups(new Set());
-    setExpandedSourceHunks(new Set());
-    setSelectedTabs(new Map());
-    setExpandedAllTabs(new Set());
-    setExpandedSnippets(new Set());
-  }, [leftBlocks, rightBlocks]);
-
-  // 大纲、步进器与焦点高亮状态
-  const [outlineOpen, setOutlineOpen] = useState(false);
-  const [activeChangeIndex, setActiveChangeIndex] = useState(-1);
-  const [focusedAnchorId, setFocusedAnchorId] = useState<string | null>(null);
+    controller.syncAssets();
+    return () => {
+      controller.abortAssets();
+    };
+  }, [
+    controller,
+    snap.effectiveLocale,
+    snap.normalizedLeft.blocks,
+    snap.normalizedRight.blocks,
+    props.previewHost,
+    props.resolveAssets,
+    props.resourceAdapter,
+  ]);
 
   // 容器宽度监听（用于 <768px 自动退化为融合视图与 1040px 全屏提示）
-  const [containerWidth, setContainerWidth] = useState<number>(() =>
-    typeof window !== "undefined" ? window.innerWidth : 1280,
-  );
-
   useEffect(() => {
     const el = rootRef.current;
+    const doc =
+      el?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+    const win =
+      doc?.defaultView ?? (typeof window !== "undefined" ? window : null);
+
     const measure = () => {
       const rectWidth = el?.getBoundingClientRect().width ?? 0;
-      const winWidth = typeof window !== "undefined" ? window.innerWidth : 1280;
-      setContainerWidth(rectWidth > 0 ? rectWidth : winWidth);
+      const winWidth = win ? win.innerWidth : 1280;
+      controller.setContainerWidth(rectWidth > 0 ? rectWidth : winWidth);
     };
     measure();
 
     let observer: ResizeObserver | null = null;
-    if (el && typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver((entries) => {
+    const ResizeObserverCtor =
+      (win as unknown as { ResizeObserver?: typeof ResizeObserver } | null)
+        ?.ResizeObserver ??
+      (typeof ResizeObserver !== "undefined" ? ResizeObserver : undefined);
+    if (el && ResizeObserverCtor) {
+      observer = new ResizeObserverCtor((entries) => {
         const entryWidth = entries[0]?.contentRect?.width ?? 0;
         if (entryWidth > 0) {
-          setContainerWidth(entryWidth);
+          controller.setContainerWidth(entryWidth);
         } else {
           measure();
         }
       });
       observer.observe(el);
     }
-    window.addEventListener("resize", measure);
+    win?.addEventListener("resize", measure);
     return () => {
       observer?.disconnect();
-      window.removeEventListener("resize", measure);
+      win?.removeEventListener("resize", measure);
     };
-  }, [resolvedFullscreen]);
-
-  // 异步解析两侧图片 / 附件 / 片段 / 文档标题
-  const [resolvedAssets, setResolvedAssets] = useState<KdocDiffResolvedAssets>(
-    {},
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let releaseHandle = () => {};
-
-    const run = async () => {
-      const result = await resolveDiffAssets(leftBlocks, rightBlocks, {
-        resourceAdapter,
-        previewHost,
-        resolveAssets,
-        locale: effectiveLocale,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) {
-        result.release();
-        return;
-      }
-      releaseHandle = result.release;
-      setResolvedAssets(result.assets);
-    };
-
-    void run();
-    return () => {
-      controller.abort();
-      releaseHandle();
-    };
-  }, [
-    effectiveLocale,
-    leftBlocks,
-    previewHost,
-    resolveAssets,
-    resourceAdapter,
-    rightBlocks,
-  ]);
-
-  // 结构化差异模型
-  const diffResult = useMemo(
-    () =>
-      buildKdocDocumentDiff(leftBlocks, rightBlocks, {
-        enableSimilarityMatch,
-        collapseUnchanged: !expandAllContext,
-      }),
-    [enableSimilarityMatch, expandAllContext, leftBlocks, rightBlocks],
-  );
-
-  // 源码 Git Diff 模型（按需或切换时计算）
-  const sourceDiff = useMemo(() => {
-    if (activeViewId !== "source") return null;
-    return buildKdocSourceDiff(leftBlocks, rightBlocks, {
-      collapseUnchanged: !expandAllContext,
-      locale: effectiveLocale,
-    });
-  }, [
-    activeViewId,
-    effectiveLocale,
-    expandAllContext,
-    leftBlocks,
-    rightBlocks,
-  ]);
-
-  // 同步外部深链高亮块
-  useEffect(() => {
-    if (!highlightedBlockId) return;
-    const match = diffResult.blocks.find(
-      (b) =>
-        b.blockId === highlightedBlockId || b.anchorId === highlightedBlockId,
-    );
-    if (!match) return;
-    if (match.collapseGroupId) {
-      setExpandedContextGroups((prev) => {
-        const next = new Set(prev);
-        next.add(match.collapseGroupId!);
-        return next;
-      });
-    }
-    setFocusedAnchorId(match.anchorId);
-    const idx = diffResult.changedBlockIds.indexOf(match.anchorId);
-    if (idx !== -1) setActiveChangeIndex(idx);
-  }, [diffResult.blocks, diffResult.changedBlockIds, highlightedBlockId]);
-
-  const changedIds = diffResult.changedBlockIds;
-
-  useEffect(() => {
-    if (changedIds.length === 0) {
-      setActiveChangeIndex(-1);
-    } else if (activeChangeIndex >= changedIds.length) {
-      setActiveChangeIndex(changedIds.length - 1);
-    }
-  }, [activeChangeIndex, changedIds.length]);
+  }, [controller, snap.resolvedFullscreen]);
 
   const scrollToAnchor = useCallback((anchorId: string) => {
     const root = rootRef.current;
@@ -421,302 +201,183 @@ export function KdocDiffView({
     }
   }, []);
 
-  const focusAnchor = useCallback(
-    (anchorId: string, collapseGroupId?: string) => {
-      if (collapseGroupId) {
-        setExpandedContextGroups((prev) => {
-          if (prev.has(collapseGroupId)) return prev;
-          const next = new Set(prev);
-          next.add(collapseGroupId);
-          return next;
-        });
-      }
-      setFocusedAnchorId(anchorId);
-      const changeIdx = changedIds.indexOf(anchorId);
-      if (changeIdx !== -1) {
-        setActiveChangeIndex(changeIdx);
-      }
-      requestAnimationFrame(() => scrollToAnchor(anchorId));
+  const scheduleScrollIfNeeded = useCallback(
+    (anchorId?: string) => {
+      if (!anchorId) return;
+      const doc = rootRef.current?.ownerDocument;
+      const win =
+        doc?.defaultView ?? (typeof window !== "undefined" ? window : null);
+      const schedule =
+        win && typeof win.requestAnimationFrame === "function"
+          ? win.requestAnimationFrame.bind(win)
+          : typeof requestAnimationFrame === "function"
+            ? requestAnimationFrame
+            : (fn: () => void) => setTimeout(fn, 0);
+      schedule(() => scrollToAnchor(anchorId));
     },
-    [changedIds, scrollToAnchor],
-  );
-
-  const stepChange = useCallback(
-    (delta: 1 | -1) => {
-      if (changedIds.length === 0) return;
-      const nextIdx =
-        activeChangeIndex === -1
-          ? delta === 1
-            ? 0
-            : changedIds.length - 1
-          : (activeChangeIndex + delta + changedIds.length) % changedIds.length;
-      const targetAnchorId = changedIds[nextIdx];
-      const block = diffResult.blocks.find(
-        (b) => b.anchorId === targetAnchorId,
-      );
-      setActiveChangeIndex(nextIdx);
-      focusAnchor(targetAnchorId, block?.collapseGroupId);
-    },
-    [activeChangeIndex, changedIds, diffResult.blocks, focusAnchor],
+    [scrollToAnchor],
   );
 
   // Esc 分层退出全屏并恢复焦点至全屏触发按钮
   useEffect(() => {
-    if (!resolvedFullscreen) return;
+    if (!snap.resolvedFullscreen) return;
+    const root = rootRef.current;
+    const doc =
+      root?.ownerDocument ??
+      (typeof document !== "undefined" ? document : null);
+    const win =
+      doc?.defaultView ?? (typeof window !== "undefined" ? window : null);
+    if (!win) return;
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      const root = rootRef.current;
-      const openOverlays = Array.from(
-        document.querySelectorAll(
-          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], dialog[open], [data-state="open"][data-slot="sheet-content"], [data-state="open"][data-slot="select-content"], [data-state="open"][data-slot="popover-content"], [data-state="open"][data-slot="dropdown-menu-content"]',
-        ),
-      );
-      if (
-        openOverlays.some(
-          (el) =>
-            el !== root &&
-            (!root || (!el.contains(root) && !root.contains(el))),
-        )
-      ) {
-        return;
-      }
+      if (shouldYieldEscapeToExternalOverlay(rootRef.current, doc)) return;
       event.preventDefault();
       event.stopPropagation();
-      if (!useControlledFullscreen) {
-        setInternalFullscreen(false);
-      }
-      onFullscreenChange?.(false);
-      requestAnimationFrame(() => {
+      controller.setFullscreen(false);
+      const raf =
+        typeof win.requestAnimationFrame === "function"
+          ? win.requestAnimationFrame.bind(win)
+          : typeof requestAnimationFrame === "function"
+            ? requestAnimationFrame
+            : (fn: () => void) => setTimeout(fn, 0);
+      raf(() => {
         fullscreenBtnRef.current?.focus();
       });
     };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [onFullscreenChange, resolvedFullscreen, useControlledFullscreen]);
+    win.addEventListener("keydown", onKeyDown, true);
+    return () => win.removeEventListener("keydown", onKeyDown, true);
+  }, [controller, snap.resolvedFullscreen]);
 
-  // 全局 j/k 步进快捷键（表单/可编辑焦点或上层独立弹窗内不拦截）
+  // 全局 j/k 步进快捷键（含 Shadow DOM 焦点与外部弹窗守卫）
+  const changedIds = snap.diffResult.changedBlockIds;
   useEffect(() => {
+    const root = rootRef.current;
+    const doc =
+      root?.ownerDocument ??
+      (typeof document !== "undefined" ? document : null);
+    const win =
+      doc?.defaultView ?? (typeof window !== "undefined" ? window : null);
+    if (!win) return;
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
-        return;
-      }
-      if (event.key !== "j" && event.key !== "k") return;
-      const composedTarget =
-        typeof event.composedPath === "function"
-          ? event.composedPath()[0]
-          : event.target;
-      if (
-        isEditableElement(composedTarget) ||
-        isEditableElement(event.target) ||
-        isEditableElement(document.activeElement)
-      ) {
-        return;
-      }
-      const openDialogs = Array.from(
-        document.querySelectorAll('[role="dialog"], [role="alertdialog"]'),
-      );
-      const root = rootRef.current;
-      if (
-        root &&
-        openDialogs.some((dlg) => dlg !== root && !dlg.contains(root))
-      ) {
-        return;
-      }
+      if (shouldIgnoreStepShortcut(event, rootRef.current, doc)) return;
       if (changedIds.length === 0) return;
       event.preventDefault();
-      stepChange(event.key === "j" ? 1 : -1);
+      const change = controller.stepChange(event.key === "j" ? 1 : -1);
+      if (change.kind === "focus") {
+        scheduleScrollIfNeeded(change.scrollAnchorId);
+      }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [changedIds.length, stepChange]);
+    win.addEventListener("keydown", onKeyDown);
+    return () => win.removeEventListener("keydown", onKeyDown);
+  }, [changedIds.length, controller, scheduleScrollIfNeeded]);
 
-  const activeExtraView = useMemo(
-    () => headerExtraViews?.find((v) => v.id === activeViewId) ?? null,
-    [activeViewId, headerExtraViews],
-  );
-
-  const isNarrowViewport =
-    !resolvedFullscreen && containerWidth < NARROW_SPLIT_BREAKPOINT;
-  const effectiveViewMode: string = activeExtraView
-    ? activeExtraView.id
-    : activeViewId === "split" && isNarrowViewport
-      ? "unified"
-      : activeViewId;
-
-  const showNarrowSplitFallback =
-    !activeExtraView && activeViewId === "split" && isNarrowViewport;
-  const showCompactSplitHint =
-    !activeExtraView &&
-    activeViewId === "split" &&
-    !resolvedFullscreen &&
-    containerWidth >= NARROW_SPLIT_BREAKPOINT &&
-    containerWidth < COMPACT_SPLIT_HINT_BREAKPOINT;
-
-  const renderOptions = useMemo<KdocDiffRenderOptions>(
-    () => ({
-      expandedTableRowGroups,
-      expandedCodeLineGroups,
-      selectedTabs,
-      expandedAllTabs,
-      expandedSnippets,
-      resolvedAssets,
-      resourceAdapter,
-      imageSourceMode: effectiveImageSourceMode,
-      locale: effectiveLocale,
-    }),
-    [
-      effectiveImageSourceMode,
-      effectiveLocale,
-      expandedAllTabs,
-      expandedCodeLineGroups,
-      expandedSnippets,
-      expandedTableRowGroups,
-      resolvedAssets,
-      resourceAdapter,
-      selectedTabs,
-    ],
-  );
-
+  // Mermaid 水合
   useEffect(
     () => attachKdocMermaid(rootRef.current),
     [
-      diffResult,
-      activeExtraView,
-      activeViewId,
-      expandedContextGroups,
-      renderOptions,
+      snap.diffResult,
+      snap.activeExtraView,
+      snap.effectiveViewMode,
+      snap.expandedContextGroups,
+      snap.renderOptions,
     ],
   );
 
+  // 正文事件委托
   const handleDiffBodyClick = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
       const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
+      if (!target || typeof (target as HTMLElement).closest !== "function") {
+        return;
+      }
+      const el = target as HTMLElement;
 
-      const tableFoldBtn = target.closest<HTMLElement>(
+      const tableFoldBtn = el.closest<HTMLElement>(
         "[data-diff-expand-table-rows]",
       );
       if (tableFoldBtn) {
         const id = tableFoldBtn.getAttribute("data-diff-expand-table-rows");
-        if (id) {
-          setExpandedTableRowGroups((prev) => {
-            const next = new Set(prev);
-            next.add(id);
-            return next;
-          });
-        }
+        if (id) controller.expandTableRows(id);
         return;
       }
 
-      const codeFoldBtn = target.closest<HTMLElement>(
+      const codeFoldBtn = el.closest<HTMLElement>(
         "[data-diff-expand-code-lines]",
       );
       if (codeFoldBtn) {
         const id = codeFoldBtn.getAttribute("data-diff-expand-code-lines");
-        if (id) {
-          setExpandedCodeLineGroups((prev) => {
-            const next = new Set(prev);
-            next.add(id);
-            return next;
-          });
-        }
+        if (id) controller.expandCodeLines(id);
         return;
       }
 
-      const sourceHunkBtn = target.closest<HTMLElement>(
+      const sourceHunkBtn = el.closest<HTMLElement>(
         "[data-diff-expand-source-hunk]",
       );
       if (sourceHunkBtn) {
         const id = sourceHunkBtn.getAttribute("data-diff-expand-source-hunk");
-        if (id) {
-          setExpandedSourceHunks((prev) => {
-            const next = new Set(prev);
-            next.add(id);
-            return next;
-          });
-        }
+        if (id) controller.expandSourceHunk(id);
         return;
       }
 
-      const tabBtn = target.closest<HTMLElement>("[data-diff-tab-index]");
+      const tabBtn = el.closest<HTMLElement>("[data-diff-tab-index]");
       if (tabBtn) {
         const blockAnchor = tabBtn.getAttribute("data-diff-tabs-block");
         const tabIdx = Number(tabBtn.getAttribute("data-diff-tab-index"));
         if (blockAnchor && Number.isInteger(tabIdx)) {
-          setSelectedTabs((prev) => {
-            const next = new Map(prev);
-            next.set(blockAnchor, tabIdx);
-            return next;
-          });
+          controller.selectTab(blockAnchor, tabIdx);
         }
         return;
       }
 
-      const tabExpandAllBtn = target.closest<HTMLElement>(
+      const tabExpandAllBtn = el.closest<HTMLElement>(
         "[data-diff-tabs-expand-all]",
       );
       if (tabExpandAllBtn) {
         const blockAnchor = tabExpandAllBtn.getAttribute(
           "data-diff-tabs-expand-all",
         );
-        if (blockAnchor) {
-          setExpandedAllTabs((prev) => {
-            const next = new Set(prev);
-            if (next.has(blockAnchor)) next.delete(blockAnchor);
-            else next.add(blockAnchor);
-            return next;
-          });
-        }
+        if (blockAnchor) controller.toggleExpandAllTabs(blockAnchor);
         return;
       }
 
-      const snippetToggleBtn = target.closest<HTMLElement>(
+      const snippetToggleBtn = el.closest<HTMLElement>(
         "[data-diff-toggle-snippet]",
       );
       if (snippetToggleBtn) {
         const blockAnchor = snippetToggleBtn.getAttribute(
           "data-diff-toggle-snippet",
         );
-        if (blockAnchor) {
-          setExpandedSnippets((prev) => {
-            const next = new Set(prev);
-            if (next.has(blockAnchor)) next.delete(blockAnchor);
-            else next.add(blockAnchor);
-            return next;
-          });
-        }
+        if (blockAnchor) controller.toggleSnippet(blockAnchor);
       }
     },
-    [],
+    [controller],
   );
 
-  const toggleAllContext = useCallback(() => {
-    setExpandAllContext((prev) => {
-      const next = !prev;
-      if (!next) {
-        setExpandedContextGroups(new Set());
-      }
-      return next;
-    });
-  }, []);
-
-  const expandContextGroup = useCallback((groupId: string) => {
-    setExpandedContextGroups((prev) => {
-      const next = new Set(prev);
-      next.add(groupId);
-      return next;
-    });
-  }, []);
-
-  const hasCollapsibleContext =
-    diffResult.stats.collapsedBlocks > 0 || expandAllContext;
-
-  const isWideTocDock =
-    resolvedFullscreen || containerWidth >= COMPACT_SPLIT_HINT_BREAKPOINT;
-
-  const stepperDisplayIndex =
-    changedIds.length === 0 ? 0 : Math.max(0, activeChangeIndex + 1);
+  const {
+    labels,
+    normalizedLeft,
+    normalizedRight,
+    diffResult,
+    sourceDiff,
+    activeViewId,
+    activeExtraView,
+    isControlledFullscreen,
+    resolvedFullscreen,
+    effectiveViewMode,
+    showNarrowSplitFallback,
+    showCompactSplitHint,
+    hasCollapsibleContext,
+    isWideTocDock,
+    stepperDisplayIndex,
+    expandAllContext,
+    expandedContextGroups,
+    expandedSourceHunks,
+    outlineOpen,
+    focusedAnchorId,
+    renderOptions,
+  } = snap;
 
   const renderOutlinePanel = () => (
     <nav
@@ -733,7 +394,7 @@ export function KdocDiffView({
           data-size="icon-xs"
           aria-label={labels.outlineCloseAria}
           data-diff-outline-close=""
-          onClick={() => setOutlineOpen(false)}
+          onClick={() => controller.setOutlineOpen(false)}
         >
           <DiffIcon name="close" size={14} />
         </button>
@@ -760,8 +421,13 @@ export function KdocDiffView({
                     isActive ? " is-active" : ""
                   }`}
                   onClick={() => {
-                    focusAnchor(item.blockAnchorId, item.collapseGroupId);
-                    if (!isWideTocDock) setOutlineOpen(false);
+                    const change = controller.selectTocAnchor(
+                      item.blockAnchorId,
+                      item.collapseGroupId,
+                    );
+                    if (change.kind === "focus") {
+                      scheduleScrollIfNeeded(change.scrollAnchorId);
+                    }
                   }}
                 >
                   <span className="kdoc-diff-toc-text">{item.text}</span>
@@ -796,13 +462,11 @@ export function KdocDiffView({
 
   const rootClassName = [
     "kdoc-diff",
-    resolvedFullscreen && !useControlledFullscreen
-      ? "kdoc-diff-fullscreen"
-      : "",
-    resolvedFullscreen && useControlledFullscreen
+    resolvedFullscreen && !isControlledFullscreen ? "kdoc-diff-fullscreen" : "",
+    resolvedFullscreen && isControlledFullscreen
       ? "kdoc-diff-host-fullscreen"
       : "",
-    className ?? "",
+    props.className ?? "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -814,15 +478,15 @@ export function KdocDiffView({
       data-kdoc-diff=""
       data-view-mode={effectiveViewMode}
       data-fullscreen={resolvedFullscreen ? "true" : "false"}
-      {...(theme ? { "data-kdoc-diff-theme": theme } : {})}
+      {...(props.theme ? { "data-kdoc-diff-theme": props.theme } : {})}
       role={
-        resolvedFullscreen && !useControlledFullscreen ? "dialog" : undefined
+        resolvedFullscreen && !isControlledFullscreen ? "dialog" : undefined
       }
       aria-modal={
-        resolvedFullscreen && !useControlledFullscreen ? "true" : undefined
+        resolvedFullscreen && !isControlledFullscreen ? "true" : undefined
       }
       aria-label={
-        resolvedFullscreen && !useControlledFullscreen
+        resolvedFullscreen && !isControlledFullscreen
           ? labels.fullscreenDialogAria
           : undefined
       }
@@ -859,7 +523,7 @@ export function KdocDiffView({
               role="tab"
               aria-selected={activeViewId === "unified"}
               data-diff-view-tab="unified"
-              onClick={() => setViewId("unified")}
+              onClick={() => controller.setViewMode("unified")}
             >
               <DiffIcon name="view_list" size={14} />
               {labels.unifiedView}
@@ -872,7 +536,7 @@ export function KdocDiffView({
               role="tab"
               aria-selected={activeViewId === "split"}
               data-diff-view-tab="split"
-              onClick={() => setViewId("split")}
+              onClick={() => controller.setViewMode("split")}
             >
               <DiffIcon name="compare_arrows" size={14} />
               {labels.splitView}
@@ -885,12 +549,12 @@ export function KdocDiffView({
               role="tab"
               aria-selected={activeViewId === "source"}
               data-diff-view-tab="source"
-              onClick={() => setViewId("source")}
+              onClick={() => controller.setViewMode("source")}
             >
               <DiffIcon name="code" size={14} />
               {labels.sourceView}
             </button>
-            {headerExtraViews?.map((extra) => (
+            {props.headerExtraViews?.map((extra) => (
               <button
                 key={extra.id}
                 type="button"
@@ -900,7 +564,7 @@ export function KdocDiffView({
                 role="tab"
                 aria-selected={activeViewId === extra.id}
                 data-diff-view-tab={extra.id}
-                onClick={() => setViewId(extra.id)}
+                onClick={() => controller.setViewMode(extra.id)}
               >
                 <DiffIcon name="article" size={14} />
                 {extra.label}
@@ -970,7 +634,7 @@ export function KdocDiffView({
                 data-size="xs"
                 data-diff-toggle-collapse=""
                 aria-pressed={expandAllContext}
-                onClick={toggleAllContext}
+                onClick={() => controller.toggleAllContext()}
               >
                 <DiffIcon name="unfold_more" size={14} />
                 {expandAllContext ? labels.collapseUnchanged : labels.expandAll}
@@ -991,7 +655,12 @@ export function KdocDiffView({
                   data-diff-step="prev"
                   aria-label={labels.prevChangeAria}
                   disabled={changedIds.length === 0}
-                  onClick={() => stepChange(-1)}
+                  onClick={() => {
+                    const change = controller.stepChange(-1);
+                    if (change.kind === "focus") {
+                      scheduleScrollIfNeeded(change.scrollAnchorId);
+                    }
+                  }}
                 >
                   <DiffIcon name="arrow_upward" size={13} />
                   {labels.prevChange}
@@ -1011,7 +680,12 @@ export function KdocDiffView({
                   data-diff-step="next"
                   aria-label={labels.nextChangeAria}
                   disabled={changedIds.length === 0}
-                  onClick={() => stepChange(1)}
+                  onClick={() => {
+                    const change = controller.stepChange(1);
+                    if (change.kind === "focus") {
+                      scheduleScrollIfNeeded(change.scrollAnchorId);
+                    }
+                  }}
                 >
                   {labels.nextChange}
                   <DiffIcon name="arrow_downward" size={13} />
@@ -1027,7 +701,7 @@ export function KdocDiffView({
                 data-size="xs"
                 data-diff-outline-toggle=""
                 aria-expanded={outlineOpen}
-                onClick={() => setOutlineOpen((v) => !v)}
+                onClick={() => controller.toggleOutline()}
               >
                 <DiffIcon name="panel_left" size={14} />
                 {labels.outlineToggle}
@@ -1053,7 +727,7 @@ export function KdocDiffView({
               data-size="xs"
               data-diff-fullscreen-toggle=""
               aria-pressed={resolvedFullscreen}
-              onClick={toggleFullscreen}
+              onClick={() => controller.toggleFullscreen()}
             >
               <DiffIcon
                 name={resolvedFullscreen ? "close" : "open_in_full"}
@@ -1123,7 +797,7 @@ export function KdocDiffView({
             <>
               {changedIds.length === 0 && (
                 <div className="kdoc-diff-empty-banner" role="status">
-                  {resolvedEmptyCopy}
+                  {snap.emptyCopy}
                 </div>
               )}
 
@@ -1163,7 +837,9 @@ export function KdocDiffView({
                             data-size="xs"
                             className="kdoc-diff-btn kdoc-diff-context-fold-btn"
                             data-diff-expand-context={seg.id}
-                            onClick={() => expandContextGroup(seg.id)}
+                            onClick={() =>
+                              controller.expandContextGroup(seg.id)
+                            }
                           >
                             {labels.expandContextBlocks(seg.count)}
                           </button>
@@ -1178,6 +854,7 @@ export function KdocDiffView({
                         block={block}
                         isFocused={focusedAnchorId === block.anchorId}
                         options={renderOptions}
+                        blockCache={controller.blockCache}
                       />
                     ));
                   })}
@@ -1212,7 +889,9 @@ export function KdocDiffView({
                               data-size="xs"
                               className="kdoc-diff-btn kdoc-diff-context-fold-btn"
                               data-diff-expand-context={seg.id}
-                              onClick={() => expandContextGroup(seg.id)}
+                              onClick={() =>
+                                controller.expandContextGroup(seg.id)
+                              }
                             >
                               {labels.expandContextBlocks(seg.count)}
                             </button>
@@ -1228,6 +907,7 @@ export function KdocDiffView({
                           isFocused={focusedAnchorId === block.anchorId}
                           options={renderOptions}
                           missingInSideLabel={labels.missingInSide}
+                          blockCache={controller.blockCache}
                         />
                       ));
                     })}
@@ -1242,29 +922,21 @@ export function KdocDiffView({
   );
 }
 
-// Expansion-state keys each block's HTML last consulted, reported by the
-// renderer while it rendered (see renderTrackingStateDependencies).
-const stateDependenciesOf = new WeakMap<
-  KdocBlockDiff,
-  readonly KdocDiffRenderStateDependency[]
->();
-
 function UnifiedBlockSlot({
   block,
   isFocused,
   options,
+  blockCache,
 }: {
   block: KdocBlockDiff;
   isFocused: boolean;
   options: KdocDiffRenderOptions;
+  blockCache: KdocDiffBlockRenderCache;
 }) {
-  const htmlObj = useMemo(() => {
-    const tracked = renderTrackingStateDependencies(() =>
-      renderBlockDiffHtml(block, "unified", options),
-    );
-    stateDependenciesOf.set(block, tracked.dependencies);
-    return { __html: tracked.result };
-  }, [block, options]);
+  const htmlObj = useMemo(
+    () => ({ __html: blockCache.renderUnified(block, options) }),
+    [block, blockCache, options],
+  );
   return (
     <div
       data-diff-anchor={block.anchorId}
@@ -1281,25 +953,21 @@ function SplitBlockRow({
   isFocused,
   options,
   missingInSideLabel,
+  blockCache,
 }: {
   block: KdocBlockDiff;
   isFocused: boolean;
   options: KdocDiffRenderOptions;
   missingInSideLabel: string;
+  blockCache: KdocDiffBlockRenderCache;
 }) {
   const { leftHtml, rightHtml } = useMemo(() => {
-    const tracked = renderTrackingStateDependencies(() => ({
-      left: renderSplitSideBlockHtml(block, "left", options),
-      right: renderSplitSideBlockHtml(block, "right", options),
-    }));
-    stateDependenciesOf.set(block, tracked.dependencies);
+    const rendered = blockCache.renderSplit(block, options);
     return {
-      leftHtml:
-        tracked.result.left === null ? null : { __html: tracked.result.left },
-      rightHtml:
-        tracked.result.right === null ? null : { __html: tracked.result.right },
+      leftHtml: rendered.left === null ? null : { __html: rendered.left },
+      rightHtml: rendered.right === null ? null : { __html: rendered.right },
     };
-  }, [block, options]);
+  }, [block, blockCache, options]);
 
   return (
     <div
@@ -1340,83 +1008,31 @@ function SplitBlockRow({
   );
 }
 
-/** The expansion state a dependency resolves to under `options`. */
-function dependencyState(
-  options: KdocDiffRenderOptions,
-  dependency: KdocDiffRenderStateDependency,
-): boolean | number {
-  switch (dependency.kind) {
-    case "tableRows":
-      return setHas(options.expandedTableRowGroups, dependency.id);
-    case "codeLines":
-      return setHas(options.expandedCodeLineGroups, dependency.id);
-    case "tabs":
-      return setHas(options.expandedAllTabs, dependency.anchorId)
-        ? -1
-        : (lookupSelectedTab(options, dependency.anchorId) ?? -2);
-    case "snippets":
-      return setHas(options.expandedSnippets, dependency.anchorId);
-  }
-}
-
-function lookupSelectedTab(
-  options: KdocDiffRenderOptions,
-  anchorId: string,
-): number | undefined {
-  const selected = options.selectedTabs;
-  if (!selected) return undefined;
-  if (typeof (selected as ReadonlyMap<string, number>).get === "function") {
-    return (selected as ReadonlyMap<string, number>).get(anchorId);
-  }
-  return Object.prototype.hasOwnProperty.call(selected, anchorId)
-    ? (selected as Record<string, number>)[anchorId]
-    : undefined;
-}
-
-function setHas(set: ReadonlySet<string> | undefined, id: string): boolean {
-  return set?.has(id) ?? false;
-}
-
-/** True when a render-options change cannot affect this specific block. */
-function blockOptionsEqual(
-  a: KdocDiffRenderOptions,
-  b: KdocDiffRenderOptions,
-  block: KdocBlockDiff,
-): boolean {
-  if (a === b) return true;
-  if (
-    a.resourceAdapter !== b.resourceAdapter ||
-    a.imageSourceMode !== b.imageSourceMode ||
-    a.locale !== b.locale ||
-    a.nested !== b.nested ||
-    a.includeMetaBar !== b.includeMetaBar ||
-    a.resolvedAssets !== b.resolvedAssets
-  ) {
-    return false;
-  }
-  // Every key the block's current HTML consulted, including those of blocks
-  // nested in table cells, list items, tabs and columns.
-  for (const dependency of stateDependenciesOf.get(block) ?? []) {
-    if (dependencyState(a, dependency) !== dependencyState(b, dependency)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 const MemoUnifiedBlockSlot = memo(UnifiedBlockSlot, (prev, next) => {
   return (
     prev.block === next.block &&
+    prev.blockCache === next.blockCache &&
     prev.isFocused === next.isFocused &&
-    blockOptionsEqual(prev.options, next.options, next.block)
+    prev.blockCache.isBlockOptionsPairEqual(
+      prev.block,
+      "unified",
+      prev.options,
+      next.options,
+    )
   );
 });
 
 const MemoSplitBlockRow = memo(SplitBlockRow, (prev, next) => {
   return (
     prev.block === next.block &&
+    prev.blockCache === next.blockCache &&
     prev.isFocused === next.isFocused &&
     prev.missingInSideLabel === next.missingInSideLabel &&
-    blockOptionsEqual(prev.options, next.options, next.block)
+    prev.blockCache.isBlockOptionsPairEqual(
+      prev.block,
+      "split",
+      prev.options,
+      next.options,
+    )
   );
 });
