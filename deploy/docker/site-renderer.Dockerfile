@@ -45,11 +45,9 @@ RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/st
     pnpm install --frozen-lockfile
 COPY apps ./apps
 COPY packages ./packages
-# kdoc-renderer compiles against @docfabric/kdoc-markdown's dist/ exports
-# (P8-T024 shared KDoc→Markdown pipeline), so the dependency package must be
-# built first; a fresh image has no prebuilt workspace dist.
-RUN pnpm --filter @docfabric/kdoc-markdown build
-RUN pnpm --filter @docfabric/kdoc-renderer build
+# Build workspace package dependencies (including @docfabric/kdoc-markdown,
+# @docfabric/kdoc-renderer, and @docfabric/api-contract-model) before bundling.
+RUN pnpm -r --filter "{./apps/site-renderer}^..." run build
 # multi-site is forced explicitly: without a Core URL at build time the
 # renderer would fall back to the static fixture output.
 RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build

@@ -40,6 +40,15 @@ import {
   markdownPlainText,
   parseSafeMarkdown,
 } from "../components/api/safeMarkdown.ts";
+import {
+  buildSampleValueForSchema as buildSharedSampleValueForSchema,
+  buildSchemaFieldTree as buildSharedSchemaFieldTree,
+  formatConstraintLabels as formatSharedConstraintLabels,
+  parseSafeMarkdown as parseSharedSafeMarkdown,
+  typeLabel as sharedTypeLabel,
+  type ApiDefinitionContract as SharedApiDefinitionContract,
+} from "@docfabric/api-contract-model";
+import type { ApiDefinitionContract as CoreClientApiDefinitionContract } from "../services/apiContractTypes.ts";
 
 async function richContract() {
   const service = new FixtureApiDefinitionService();
@@ -537,4 +546,35 @@ test("Step 2: admin-web API viewer components uphold Step 2 UX & layout guardrai
   assert.match(tryItPanel, /TryItParamInput/);
   assert.match(tryItPanel, /parameterEnumValues/);
   assert.match(tryItPanel, /重置为原生示例/);
+});
+
+test("@docfabric/core-client ApiDefinitionContract stays structurally assignable to @docfabric/api-contract-model and runtime outputs align", () => {
+  // Compile-time structural assignability guarantee (Candidate #7)
+  const coreContract: CoreClientApiDefinitionContract =
+    fidelityShowcaseContract;
+  const sharedContract: SharedApiDefinitionContract = coreContract;
+  assert.equal(sharedContract.apiVersion, coreContract.apiVersion);
+
+  const idSchema = coreContract.schemas.find((s) => s.name === "Id");
+  assert(idSchema);
+  assert.equal(
+    typeLabel(idSchema),
+    sharedTypeLabel(sharedContract.schemas.find((s) => s.name === "Id")!),
+  );
+  assert.deepEqual(
+    constraintLabels(idSchema.constraints),
+    formatSharedConstraintLabels(idSchema.constraints),
+  );
+  assert.deepEqual(
+    buildSchemaFieldTree(coreContract, "AiJob"),
+    buildSharedSchemaFieldTree(sharedContract, "AiJob"),
+  );
+  assert.deepEqual(
+    buildSampleValueForSchema(coreContract, "AiJobList"),
+    buildSharedSampleValueForSchema(sharedContract, "AiJobList"),
+  );
+  assert.deepEqual(
+    parseSafeMarkdown("## 标题\n\n支持 `user_id` 与 [文档](/docs)"),
+    parseSharedSafeMarkdown("## 标题\n\n支持 `user_id` 与 [文档](/docs)"),
+  );
 });

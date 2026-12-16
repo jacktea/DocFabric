@@ -1,0 +1,29 @@
+{
+  "name": "@docfabric/api-contract-model",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./safe-markdown": {
+      "types": "./dist/safeMarkdown.d.ts",
+      "import": "./dist/safeMarkdown.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "prettier --check \"package.json\" \"tsconfig.json\" \"README.md\" \"src/**/*.ts\" \"tests/**/*.ts\" && tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write \"package.json\" \"tsconfig.json\" \"README.md\" \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3"
+  }
+}

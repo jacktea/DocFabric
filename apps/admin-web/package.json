@@ -13,6 +13,7 @@
     "test:geometry": "node ./scripts/ui-geometry-guard.mjs --strict --with-reader"
   },
   "dependencies": {
+    "@docfabric/api-contract-model": "workspace:*",
     "@docfabric/core-client": "workspace:*",
     "@docfabric/kdoc-diff": "workspace:*",
     "@docfabric/kdoc-editor": "workspace:*",
