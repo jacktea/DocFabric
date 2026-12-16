@@ -2,7 +2,13 @@ package core
 
 import (
 	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -305,5 +311,110 @@ func TestNotificationTargetPolicyRunsWithoutDatabase(t *testing.T) {
 		if reject := session.validateNotificationSmtpHost("[::1]"); (reject == nil) != allowLoopback {
 			t.Fatalf("allowLoopback=%v: [::1] = %v", allowLoopback, reject)
 		}
+	}
+}
+
+func checkWebhookFilesNoOutboundNetwork(paths []string) error {
+	const guidance = "Core webhook request path must never perform outbound network I/O; enqueue via outbox_events for backend/internal/worker delivery."
+	forbiddenImports := map[string]bool{
+		"net":        true,
+		"net/smtp":   true,
+		"crypto/tls": true,
+	}
+	forbiddenHTTPIdents := map[string]bool{
+		"Client":                true,
+		"DefaultClient":         true,
+		"Transport":             true,
+		"DefaultTransport":      true,
+		"Get":                   true,
+		"Post":                  true,
+		"PostForm":              true,
+		"Head":                  true,
+		"NewRequest":            true,
+		"NewRequestWithContext": true,
+	}
+
+	fset := token.NewFileSet()
+	for _, path := range paths {
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", path, err)
+		}
+		httpAliases := map[string]bool{}
+		for _, imp := range file.Imports {
+			importPath := strings.Trim(imp.Path.Value, `"`)
+			if forbiddenImports[importPath] {
+				return fmt.Errorf("%s imports forbidden package %q; %s", path, importPath, guidance)
+			}
+			if importPath == "net/http" {
+				alias := "http"
+				if imp.Name != nil && imp.Name.Name != "" && imp.Name.Name != "_" {
+					alias = imp.Name.Name
+				}
+				if alias == "." {
+					return fmt.Errorf("%s dot-imports net/http; %s", path, guidance)
+				}
+				httpAliases[alias] = true
+			}
+		}
+		var astErr error
+		ast.Inspect(file, func(n ast.Node) bool {
+			if astErr != nil {
+				return false
+			}
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			ident, ok := sel.X.(*ast.Ident)
+			if !ok || !httpAliases[ident.Name] {
+				return true
+			}
+			if forbiddenHTTPIdents[sel.Sel.Name] {
+				astErr = fmt.Errorf("%s uses outbound net/http.%s; %s", path, sel.Sel.Name, guidance)
+				return false
+			}
+			return true
+		})
+		if astErr != nil {
+			return astErr
+		}
+	}
+	return nil
+}
+
+func TestCoreWebhookHandlersNeverInvokeOutboundNetwork(t *testing.T) {
+	allWebhookFiles, err := filepath.Glob("webhook_*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var prodFiles []string
+	for _, path := range allWebhookFiles {
+		if !strings.HasSuffix(path, "_test.go") {
+			prodFiles = append(prodFiles, path)
+		}
+	}
+	if len(prodFiles) == 0 {
+		t.Fatal("expected webhook_*.go production files in core package")
+	}
+	if err := checkWebhookFilesNoOutboundNetwork(prodFiles); err != nil {
+		t.Fatalf("unexpected outbound network usage in core webhook files: %v", err)
+	}
+
+	tmpDir := t.TempDir()
+	badHTTPFile := filepath.Join(tmpDir, "bad_http.go")
+	if err := os.WriteFile(badHTTPFile, []byte("package core\nimport \"net/http\"\nfunc bad() { _, _ = http.Get(\"https://example.test\") }\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkWebhookFilesNoOutboundNetwork([]string{badHTTPFile}); err == nil || !strings.Contains(err.Error(), "outbox_events") {
+		t.Fatalf("expected error mentioning outbox_events for http.Get, got: %v", err)
+	}
+
+	badSMTPFile := filepath.Join(tmpDir, "bad_smtp.go")
+	if err := os.WriteFile(badSMTPFile, []byte("package core\nimport _ \"net/smtp\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkWebhookFilesNoOutboundNetwork([]string{badSMTPFile}); err == nil || !strings.Contains(err.Error(), "outbox_events") {
+		t.Fatalf("expected error mentioning outbox_events for net/smtp, got: %v", err)
 	}
 }
