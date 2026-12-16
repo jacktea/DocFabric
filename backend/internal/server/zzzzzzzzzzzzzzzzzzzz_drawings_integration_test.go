@@ -25,30 +25,6 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
 
-type failingPutStore struct {
-	inner           core.ObjectStore
-	failOnSubstring string
-	puts            []string
-}
-
-func (f *failingPutStore) Key(relative string) string { return f.inner.Key(relative) }
-func (f *failingPutStore) Put(ctx context.Context, key string, body []byte, mediaType string) error {
-	if f.failOnSubstring != "" && strings.Contains(key, f.failOnSubstring) {
-		return errors.New("injected partial storage failure")
-	}
-	if err := f.inner.Put(ctx, key, body, mediaType); err != nil {
-		return err
-	}
-	f.puts = append(f.puts, key)
-	return nil
-}
-func (f *failingPutStore) Get(ctx context.Context, key string) ([]byte, error) {
-	return f.inner.Get(ctx, key)
-}
-func (f *failingPutStore) Delete(ctx context.Context, key string) error {
-	return f.inner.Delete(ctx, key)
-}
-
 func TestDrawingsIntegration(t *testing.T) {
 	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
 		t.Skip("run pnpm core:integration for disposable real PostgreSQL + RustFS + HTTP")
@@ -419,7 +395,21 @@ func TestDrawingsIntegration(t *testing.T) {
 	if r := doReq(noStoreSrv, "GET", fmt.Sprintf("/projects/drwpj/drawings/%s/revisions/1/schema", drwID), "drwvw", "", nil, "getDrawingRevisionSchema"); r.status != 503 || r.body["code"] != "STORAGE_UNAVAILABLE" {
 		t.Fatalf("noStore getDrawingRevisionSchema = %d %s", r.status, r.raw)
 	}
-	partialStore := &failingPutStore{inner: store, failOnSubstring: ".png"}
+	var partialMu sync.Mutex
+	var partialPuts []string
+	partialStore := storage.WrapHooks(store, storage.StoreHooks{
+		BeforeWrite: func(_ context.Context, _, key string) error {
+			if strings.Contains(key, ".png") {
+				return errors.New("injected partial storage failure")
+			}
+			return nil
+		},
+		AfterWrite: func(_ context.Context, _, key string) {
+			partialMu.Lock()
+			partialPuts = append(partialPuts, key)
+			partialMu.Unlock()
+		},
+	})
 	partialSrv := newHTTP(core.NewWithStorage(pool, partialStore))
 	beforeCount := count("SELECT count(*) FROM drawings WHERE project_id='drwpj'")
 	if r := doReq(partialSrv, "POST", "/projects/drwpj/drawings", "drwed", createBody1, map[string]string{"Idempotency-Key": "drw-partial-fail-1"}, ""); r.status != 503 {
@@ -428,7 +418,10 @@ func TestDrawingsIntegration(t *testing.T) {
 	if count("SELECT count(*) FROM drawings WHERE project_id='drwpj'") != beforeCount {
 		t.Fatalf("drawing metadata leaked after partial store failure")
 	}
-	for _, leakedKey := range partialStore.puts {
+	partialMu.Lock()
+	leakedKeys := append([]string(nil), partialPuts...)
+	partialMu.Unlock()
+	for _, leakedKey := range leakedKeys {
 		if _, err := store.Get(ctx, leakedKey); err == nil {
 			t.Fatalf("orphaned object %q was not cleaned up by s.cleanup", leakedKey)
 		}

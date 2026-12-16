@@ -149,7 +149,7 @@ func TestImportMarkdownZipBuildsTree(t *testing.T) {
 	ctx := context.Background()
 	archiveBytes := importArchive(t, nil)
 	stagingKey := "transfer/imports/" + fOrg + "/job/upload.zip"
-	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: archiveBytes}}
+	store := newTestTransferStore(map[string][]byte{stagingKey: archiveBytes})
 	payload := map[string]any{
 		"locale": "en", "audience": "Internal", "parentNodeId": "", "assetFolderId": "",
 		"importExternalImages": false, "spaceId": fSpace, "organizationId": fOrg,
@@ -190,8 +190,8 @@ func TestImportMarkdownZipBuildsTree(t *testing.T) {
 	if result.LinksResolved < 2 {
 		t.Fatalf("linksResolved = %d, want the same-archive relative links", result.LinksResolved)
 	}
-	if len(store.deleted) != 1 || store.deleted[0] != stagingKey {
-		t.Fatalf("staged object not deleted after consumption: %v", store.deleted)
+	if deleted := store.deletedKeys(); len(deleted) != 1 || deleted[0] != stagingKey {
+		t.Fatalf("staged object not deleted after consumption: %v", deleted)
 	}
 	// The tree is appended under the existing folder position ordering and the
 	// folded directory became a document node with a child.
@@ -299,7 +299,7 @@ func TestImportMarkdownZipUnsafeArchiveFails(t *testing.T) {
 	// Worker must fail the job instead of importing a partial tree.
 	archiveBytes := importArchive(t, map[string][]byte{"../escape.md": []byte("# escape\n")})
 	stagingKey := "transfer/imports/" + fOrg + "/job-unsafe/upload.zip"
-	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: archiveBytes}}
+	store := newTestTransferStore(map[string][]byte{stagingKey: archiveBytes})
 	payload := map[string]any{
 		"locale": "en", "audience": "Internal", "spaceId": fSpace, "organizationId": fOrg,
 		"storageKey": stagingKey, "sourceSha256": transfer.SHA256Hex(archiveBytes), "progressTotal": 4,
@@ -346,13 +346,13 @@ func TestTransferCleanupReclaimsUnconfirmedImport(t *testing.T) {
  WHERE id=$1`, jobID); err != nil {
 		t.Fatal(err)
 	}
-	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: []byte("PK-placeholder")}}
+	store := newTestTransferStore(map[string][]byte{stagingKey: []byte("PK-placeholder")})
 	worked, err := ProcessTransferCleanup(ctx, pool, store, NewLogger("error"))
 	if err != nil || !worked {
 		t.Fatalf("cleanup step: worked=%v err=%v", worked, err)
 	}
-	if len(store.deleted) != 1 || store.deleted[0] != stagingKey {
-		t.Fatalf("staging object deletion = %v", store.deleted)
+	if deleted := store.deletedKeys(); len(deleted) != 1 || deleted[0] != stagingKey {
+		t.Fatalf("staging object deletion = %v", deleted)
 	}
 	status, code, _, _, _, _, _, _ := transferJobStatus(t, pool, jobID)
 	if status != "failed" || code != ErrorCodeImportPreviewExpired {
@@ -385,7 +385,7 @@ func TestImportMarkdownZipTooDeepArchiveFails(t *testing.T) {
 	}
 	archiveBytes := deep.Bytes()
 	stagingKey := "transfer/imports/" + fOrg + "/job-deep/upload.zip"
-	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: archiveBytes}}
+	store := newTestTransferStore(map[string][]byte{stagingKey: archiveBytes})
 	payload := map[string]any{
 		"locale": "en", "audience": "Internal", "spaceId": fSpace, "organizationId": fOrg,
 		"storageKey": stagingKey, "sourceSha256": transfer.SHA256Hex(archiveBytes), "progressTotal": 11,
@@ -417,7 +417,7 @@ func TestImportArchiveFencedBeforeCommitPreservesStagingAndWritesZeroDocs(t *tes
 	ctx := context.Background()
 	archiveBytes := importArchive(t, nil)
 	stagingKey := "transfer/imports/" + fOrg + "/job-fence/upload.zip"
-	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: archiveBytes}}
+	store := newTestTransferStore(map[string][]byte{stagingKey: archiveBytes})
 	payload := map[string]any{
 		"locale": "en", "audience": "Internal", "spaceId": fSpace, "organizationId": fOrg,
 		"storageKey": stagingKey, "sourceSha256": transfer.SHA256Hex(archiveBytes), "progressTotal": 4,
@@ -444,7 +444,7 @@ func TestImportArchiveFencedBeforeCommitPreservesStagingAndWritesZeroDocs(t *tes
 	if documents != 0 {
 		t.Fatalf("fenced import attempt persisted %d documents, want 0", documents)
 	}
-	if _, ok := store.objects[stagingKey]; !ok {
+	if !store.mem.Has(stagingKey) {
 		t.Fatalf("fenced import attempt deleted staging object %q", stagingKey)
 	}
 	status, _, _, _, _, _, _, _ := transferJobStatus(t, pool, jobID)
@@ -461,7 +461,7 @@ func TestImportArchiveRejectsSpaceArchivedBeforeCommit(t *testing.T) {
 	ctx := context.Background()
 	archiveBytes := importArchive(t, nil)
 	stagingKey := "transfer/imports/" + fOrg + "/job-arch/upload.zip"
-	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: archiveBytes}}
+	store := newTestTransferStore(map[string][]byte{stagingKey: archiveBytes})
 	payload := map[string]any{
 		"locale": "en", "audience": "Internal", "spaceId": fSpace, "organizationId": fOrg,
 		"storageKey": stagingKey, "sourceSha256": transfer.SHA256Hex(archiveBytes), "progressTotal": 4,

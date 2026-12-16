@@ -249,36 +249,17 @@ func (s *projectSession) getBuild(site, id string, content bool) (*projectRespon
 	// The archive is read once the transaction has committed.
 	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
 		if rawDownload {
-			if streamer, ok := storage.(ObjectStreamStore); ok {
-				if statter, hasStat := storage.(ObjectStatStore); hasStat {
-					if _, length, statErr := statter.StatMeta(ctx, key); statErr != nil || length != size {
-						return problem("STORAGE_UNAVAILABLE"), nil
-					}
-				}
-				rc, streamErr := streamer.GetStream(ctx, key, size)
-				if streamErr != nil {
-					return problem("STORAGE_UNAVAILABLE"), nil
-				}
-				return &projectResponse{
-					status:       200,
-					stream:       rc,
-					streamLength: size,
-					contentType:  media,
-					etag:         objectETag(sha),
-					cacheControl: immutableCacheControl,
-					headers: map[string]string{
-						"Content-Disposition": contentDisposition(id + ".zip"),
-						"X-DocFabric-Sha256":  sha,
-					},
-				}, nil
+			if _, length, statErr := storage.StatMeta(ctx, key); statErr != nil || length != size {
+				return problem("STORAGE_UNAVAILABLE"), nil
 			}
-			body, getErr := storage.Get(ctx, key)
-			if getErr != nil || int64(len(body)) != size || digest(string(body)) != sha {
+			rc, streamErr := storage.GetStream(ctx, key, size)
+			if streamErr != nil {
 				return problem("STORAGE_UNAVAILABLE"), nil
 			}
 			return &projectResponse{
 				status:       200,
-				raw:          body,
+				stream:       rc,
+				streamLength: size,
 				contentType:  media,
 				etag:         objectETag(sha),
 				cacheControl: immutableCacheControl,

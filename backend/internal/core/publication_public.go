@@ -125,10 +125,6 @@ func (a *API) ensurePublicHeadCache() *publicHeadLRU {
 	return a.publicHeadCache
 }
 
-type objectStatMetaStore interface {
-	StatMeta(ctx context.Context, key string) (string, int64, error)
-}
-
 func ifNoneMatchMatchesPublic(headerVal, etag string) bool {
 	if strings.TrimSpace(headerVal) == "" || etag == "" {
 		return false
@@ -400,21 +396,18 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	}
 	cacheKey := *build + ":" + sha
 	cache := a.ensurePublicHeadCache()
-	statStore, hasStat := a.storage.(objectStatMetaStore)
-	if hasStat {
-		if cached, ok := cache.get(cacheKey); ok {
-			etag, objSize, statErr := statStore.StatMeta(ctx, key)
-			if statErr != nil {
-				cache.evict(cacheKey)
-				return nil, publicStorageProblem()
-			}
-			if etag != "" && cached.objectETag != "" && etag == cached.objectETag && objSize == cached.objectSize {
-				hit := *cached.head
-				hit.restricted = restricted
-				return &hit, nil
-			}
+	if cached, ok := cache.get(cacheKey); ok {
+		etag, objSize, statErr := a.storage.StatMeta(ctx, key)
+		if statErr != nil {
 			cache.evict(cacheKey)
+			return nil, publicStorageProblem()
 		}
+		if etag != "" && cached.objectETag != "" && etag == cached.objectETag && objSize == cached.objectSize {
+			hit := *cached.head
+			hit.restricted = restricted
+			return &hit, nil
+		}
+		cache.evict(cacheKey)
 	}
 	pubID := *publication
 	buildID := *build
@@ -434,15 +427,13 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 			theme:        theme,
 			archiveIndex: idx,
 		}
-		if hasStat {
-			if etag, objSize, statErr := statStore.StatMeta(ctx, key); statErr == nil && etag != "" {
-				cache.put(cachedPublicHead{
-					key:        cacheKey,
-					objectETag: etag,
-					objectSize: objSize,
-					head:       head,
-				})
-			}
+		if etag, objSize, statErr := a.storage.StatMeta(ctx, key); statErr == nil && etag != "" {
+			cache.put(cachedPublicHead{
+				key:        cacheKey,
+				objectETag: etag,
+				objectSize: objSize,
+				head:       head,
+			})
 		}
 		return head, nil
 	})

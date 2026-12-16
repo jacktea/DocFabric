@@ -101,33 +101,18 @@ func (s *TransferScheduler) runImportJob(ctx context.Context, job transferJobRec
 
 	hasher := sha256.New()
 	mw := io.MultiWriter(tmpFile, hasher)
-	var written int64
-	if getter, ok := s.cfg.Store.(transferStreamGetter); ok {
-		rc, getErr := getter.GetStream(ctx, input.StorageKey, 0)
-		if getErr != nil {
-			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
-				"the staged import archive could not be read from object storage", true)
-		}
-		copied, copyErr := io.Copy(mw, rc)
-		closeErr := rc.Close()
-		if copyErr != nil || closeErr != nil {
-			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
-				"the staged import archive could not be streamed from object storage", true)
-		}
-		written = copied
-	} else {
-		archiveBytes, getErr := s.cfg.Store.Get(ctx, input.StorageKey)
-		if getErr != nil {
-			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
-				"the staged import archive could not be read from object storage", true)
-		}
-		n, writeErr := mw.Write(archiveBytes)
-		if writeErr != nil {
-			return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
-				"the staged import archive could not be buffered to temporary disk", true)
-		}
-		written = int64(n)
+	rc, getErr := s.cfg.Store.GetStream(ctx, input.StorageKey, 0)
+	if getErr != nil {
+		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+			"the staged import archive could not be read from object storage", true)
 	}
+	copied, copyErr := io.Copy(mw, rc)
+	closeErr := rc.Close()
+	if copyErr != nil || closeErr != nil {
+		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+			"the staged import archive could not be streamed from object storage", true)
+	}
+	written := copied
 
 	actualSha := hex.EncodeToString(hasher.Sum(nil))
 	if input.SourceSha256 != "" && actualSha != input.SourceSha256 {

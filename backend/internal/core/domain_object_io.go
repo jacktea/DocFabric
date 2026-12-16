@@ -3,12 +3,11 @@ package core
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
-	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 // objectWriteExecutor owns all ObjectStore interactions for two-phase domain
@@ -57,24 +56,7 @@ func (e *objectWriteExecutor) writeObjects(
 	for i, object := range objects {
 		var putErr error
 		if object.filePath != "" {
-			if streamer, ok := e.storage.(ObjectStreamStore); ok {
-				f, openErr := os.Open(object.filePath)
-				if openErr != nil {
-					putErr = openErr
-				} else {
-					putErr = streamer.PutStream(ctx, object.key, io.NopCloser(f), object.size, object.sha256, object.mediaType)
-					if closeErr := f.Close(); closeErr != nil && putErr == nil {
-						putErr = closeErr
-					}
-				}
-			} else {
-				data, readErr := os.ReadFile(object.filePath)
-				if readErr != nil {
-					putErr = readErr
-				} else {
-					putErr = e.storage.Put(ctx, object.key, data, object.mediaType)
-				}
-			}
+			putErr = storage.PutFile(ctx, e.storage, object.key, object.filePath, object.size, object.sha256, object.mediaType)
 		} else {
 			putErr = e.storage.Put(ctx, object.key, object.body, object.mediaType)
 		}

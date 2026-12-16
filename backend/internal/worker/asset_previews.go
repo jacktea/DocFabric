@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/assetpreview"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 const (
@@ -22,12 +23,7 @@ const (
 	assetPreviewStorageTimeout = 3 * time.Second
 )
 
-type AssetPreviewStorage interface {
-	GetLimited(context.Context, string, int) ([]byte, error)
-	Put(context.Context, string, []byte, string) error
-}
-
-func RunAssetPreviews(ctx context.Context, pool Pool, store AssetPreviewStorage, render assetpreview.Renderer, logger *slog.Logger, idle time.Duration) {
+func RunAssetPreviews(ctx context.Context, pool Pool, store storage.ObjectStore, render assetpreview.Renderer, logger *slog.Logger, idle time.Duration) {
 	backfillDone := false
 	for ctx.Err() == nil {
 		step, cancel := context.WithTimeout(ctx, assetPreviewStep)
@@ -143,7 +139,7 @@ func reserveAssetPreview(ctx context.Context, pool Pool) (previewClaim, error) {
 	return claim, tx.Commit(ctx)
 }
 
-func processAssetPreview(ctx context.Context, pool Pool, store AssetPreviewStorage, render assetpreview.Renderer) (bool, error) {
+func processAssetPreview(ctx context.Context, pool Pool, store storage.ObjectStore, render assetpreview.Renderer) (bool, error) {
 	claim, err := reserveAssetPreview(ctx, pool)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -154,7 +150,7 @@ func processAssetPreview(ctx context.Context, pool Pool, store AssetPreviewStora
 	return true, generateAssetPreview(ctx, pool, store, render, claim)
 }
 
-func generateAssetPreview(ctx context.Context, pool Pool, store AssetPreviewStorage, render assetpreview.Renderer, claim previewClaim) error {
+func generateAssetPreview(ctx context.Context, pool Pool, store storage.ObjectStore, render assetpreview.Renderer, claim previewClaim) error {
 	// P8-T023: read the source metadata and render the preview outside any
 	// database transaction. Subprocess rasterization and object-store I/O must
 	// never pin a row lock or a pooled connection.
@@ -245,7 +241,7 @@ type previewOutcome struct {
 	thumbnail, large *assetpreview.Receipt
 }
 
-func buildAssetPreview(ctx context.Context, store AssetPreviewStorage, render assetpreview.Renderer, claim previewClaim, key, declared string, size int, digest string) previewOutcome {
+func buildAssetPreview(ctx context.Context, store storage.ObjectStore, render assetpreview.Renderer, claim previewClaim, key, declared string, size int, digest string) previewOutcome {
 	outcome := previewOutcome{state: "retrying", settled: true}
 	request, cancel := context.WithTimeout(ctx, assetPreviewStorageTimeout)
 	data, err := store.GetLimited(request, key, assetpreview.MaxSourceBytes)

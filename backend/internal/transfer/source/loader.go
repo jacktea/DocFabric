@@ -18,6 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -53,17 +54,10 @@ type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// ObjectStore reads immutable Asset version bytes. Key maps a relative key to
-// the deployment's prefixed object key.
-type ObjectStore interface {
-	Key(relative string) string
-	Get(ctx context.Context, key string) ([]byte, error)
-}
-
 // Loader resolves exportable content for one operator, Project and Locale.
 type Loader struct {
 	Q           Querier
-	Store       ObjectStore
+	Store       storage.ObjectStore
 	ProjectID   string
 	PrincipalID string
 	Locale      string
@@ -73,7 +67,7 @@ type Loader struct {
 	MetadataOnly bool
 	// LazyAssets defers downloading Asset bytes from Store until an exporter
 	// opens the asset stream (still verifying existence and committed byte_size
-	// via StatMeta up front when supported).
+	// via StatMeta up front).
 	LazyAssets bool
 	// apiMu guards the per-Loader API document/operation cache, so one export
 	// parses each stored OpenAPI YAML once instead of once per apiRef block.
@@ -83,7 +77,7 @@ type Loader struct {
 }
 
 // New builds a Loader.
-func New(q Querier, store ObjectStore, projectID, principalID, locale string, mode transfer.ContentMode) *Loader {
+func New(q Querier, store storage.ObjectStore, projectID, principalID, locale string, mode transfer.ContentMode) *Loader {
 	return &Loader{Q: q, Store: store, ProjectID: projectID, PrincipalID: principalID, Locale: locale, Mode: mode}
 }
 

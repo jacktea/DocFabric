@@ -15,10 +15,12 @@ import (
 	"errors"
 	"io"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 // transferFixture is one seeded Space with a readable and a restricted Document
@@ -152,34 +154,33 @@ func insertTransferJob(t *testing.T, pool *pgxpool.Pool, f transferFixture, id, 
 	}
 }
 
-type memoryTransferStore struct {
-	objects map[string][]byte
+type testTransferStore struct {
+	storage.ObjectStore
+	mem     *storage.MemoryStore
+	mu      sync.Mutex
 	deleted []string
-	failGet bool
 }
 
-func (m *memoryTransferStore) Key(relative string) string { return relative }
-func (m *memoryTransferStore) Put(_ context.Context, key string, body []byte, _ string) error {
-	if m.objects == nil {
-		m.objects = map[string][]byte{}
+func newTestTransferStore(seed map[string][]byte) *testTransferStore {
+	mem := storage.NewMemoryStore()
+	for k, v := range seed {
+		mem.Set(k, v, "application/octet-stream")
 	}
-	m.objects[key] = append([]byte(nil), body...)
-	return nil
+	s := &testTransferStore{mem: mem}
+	s.ObjectStore = storage.WrapHooks(mem, storage.StoreHooks{
+		AfterDelete: func(_ context.Context, key string) {
+			s.mu.Lock()
+			s.deleted = append(s.deleted, key)
+			s.mu.Unlock()
+		},
+	})
+	return s
 }
-func (m *memoryTransferStore) Get(_ context.Context, key string) ([]byte, error) {
-	if m.failGet {
-		return nil, io.ErrUnexpectedEOF
-	}
-	body, ok := m.objects[key]
-	if !ok {
-		return nil, os.ErrNotExist
-	}
-	return body, nil
-}
-func (m *memoryTransferStore) Delete(_ context.Context, key string) error {
-	m.deleted = append(m.deleted, key)
-	delete(m.objects, key)
-	return nil
+
+func (s *testTransferStore) deletedKeys() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.deleted...)
 }
 
 func transferJobStatus(t *testing.T, pool *pgxpool.Pool, id string) (status, code, key, media, filename, digest string, size int64, warnings []byte) {
@@ -201,7 +202,7 @@ func transferJobStatus(t *testing.T, pool *pgxpool.Pool, id string) (status, cod
 func TestTransferJobMarkdownZipTrimsRestrictedDocuments(t *testing.T) {
 	pool := requireDatabase(t)
 	f := seedTransferFixture(t, pool, "trjmz")
-	store := &memoryTransferStore{}
+	store := newTestTransferStore(nil)
 	jobID := "trjmz-job"
 	insertTransferJob(t, pool, f, jobID, "export_space_markdown_zip", map[string]any{
 		"format": "markdown_zip", "locale": "en", "contentMode": "latest_draft",
@@ -223,7 +224,10 @@ func TestTransferJobMarkdownZipTrimsRestrictedDocuments(t *testing.T) {
 	if key != "transfer/exports/"+f.org+"/"+jobID+"/"+filename {
 		t.Fatalf("unexpected storage key %s", key)
 	}
-	body := store.objects[key]
+	body, ok := store.mem.Snapshot(key)
+	if !ok {
+		t.Fatalf("missing uploaded artifact %q", key)
+	}
 	sum := sha256.Sum256(body)
 	if hex.EncodeToString(sum[:]) != digest {
 		t.Fatalf("artifact digest does not match stored bytes")
@@ -291,7 +295,7 @@ func TestTransferJobApprovedModeWarnsWithoutApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := &memoryTransferStore{}
+	store := newTestTransferStore(nil)
 	jobID := "trjaw-job"
 	insertTransferJob(t, pool, f, jobID, "export_space_markdown_zip", map[string]any{
 		"format": "markdown_zip", "locale": "en", "contentMode": "approved",
@@ -350,7 +354,7 @@ func TestTransferJobEmptyScopeFails(t *testing.T) {
 		jobID, f.space+"-hidden"); err != nil {
 		t.Fatal(err)
 	}
-	store := &memoryTransferStore{}
+	store := newTestTransferStore(nil)
 	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: store, Logger: NewLogger("error")})
 	if claimed, err := scheduler.ProcessOne(context.Background()); err != nil || !claimed {
 		t.Fatalf("claim failed: claimed=%v err=%v", claimed, err)
@@ -371,7 +375,7 @@ func TestTransferJobPDFWithoutRendererFails(t *testing.T) {
 		"locale": "en", "source": "working_copy", "documentId": f.doc, "spaceId": f.space,
 		"pdfOptions": nil,
 	}, time.Now().Add(time.Hour))
-	store := &memoryTransferStore{}
+	store := newTestTransferStore(nil)
 	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: store, Logger: NewLogger("error")})
 	if claimed, err := scheduler.ProcessOne(context.Background()); err != nil || !claimed {
 		t.Fatalf("claim failed: claimed=%v err=%v", claimed, err)
@@ -380,7 +384,7 @@ func TestTransferJobPDFWithoutRendererFails(t *testing.T) {
 	if status != "failed" || code != ErrorCodeRendererUnavailable {
 		t.Fatalf("status=%s code=%s, want failed/%s", status, code, ErrorCodeRendererUnavailable)
 	}
-	if len(store.objects) != 0 {
+	if store.mem.Count() != 0 {
 		t.Fatalf("a failed PDF job must not upload bytes")
 	}
 }
@@ -399,7 +403,7 @@ func TestTransferJobPDFWithRealTypst(t *testing.T) {
 		"locale": "en", "source": "working_copy", "documentId": f.doc, "spaceId": f.space,
 		"pdfOptions": nil,
 	}, time.Now().Add(time.Hour))
-	store := &memoryTransferStore{}
+	store := newTestTransferStore(nil)
 	scheduler := NewTransferScheduler(pool, TransferJobConfig{
 		Store: store, Logger: NewLogger("error"),
 		Compiler: NewTransferCompiler(bin, os.Getenv("DOCFABRIC_TYPST_FONT_DIR"), os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"), 2*time.Minute),
@@ -411,7 +415,7 @@ func TestTransferJobPDFWithRealTypst(t *testing.T) {
 	if status != "succeeded" || media != "application/pdf" || size <= 0 {
 		t.Fatalf("status=%s code=%s media=%s size=%d", status, code, media, size)
 	}
-	body := store.objects[key]
+	body, _ := store.mem.Snapshot(key)
 	if !bytes.HasPrefix(body, []byte("%PDF-")) {
 		t.Fatalf("artifact does not start with a PDF header")
 	}
@@ -435,7 +439,7 @@ func TestTransferJobSchedulerRespectsCancelAndExpiredLease(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE document_transfer_jobs SET status='cancelled' WHERE id=$1`, jobID); err != nil {
 		t.Fatal(err)
 	}
-	store := &memoryTransferStore{}
+	store := newTestTransferStore(nil)
 	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: store, Logger: NewLogger("error")})
 	if claimed, err := scheduler.ProcessOne(ctx); err != nil || claimed {
 		t.Fatalf("a cancelled job must not be claimed: claimed=%v err=%v", claimed, err)
@@ -484,15 +488,15 @@ func TestTransferJobCleanupExpiresArtifacts(t *testing.T) {
  WHERE id=$1`, jobID); err != nil {
 		t.Fatal(err)
 	}
-	store := &memoryTransferStore{objects: map[string][]byte{
+	store := newTestTransferStore(map[string][]byte{
 		"transfer/exports/" + f.org + "/" + jobID + "/handbook.zip": []byte("PK-placeholder"),
-	}}
+	})
 	worked, err := ProcessTransferCleanup(ctx, pool, store, NewLogger("error"))
 	if err != nil || !worked {
 		t.Fatalf("cleanup step: worked=%v err=%v", worked, err)
 	}
-	if len(store.deleted) != 1 {
-		t.Fatalf("deleted objects = %v, want the expired artifact", store.deleted)
+	if deleted := store.deletedKeys(); len(deleted) != 1 {
+		t.Fatalf("deleted objects = %v, want the expired artifact", deleted)
 	}
 	status, _, key, _, _, _, _, _ := transferJobStatus(t, pool, jobID)
 	if status != "expired" {
@@ -518,11 +522,13 @@ func TestTransferJobDeadLettersAfterMaxAttempts(t *testing.T) {
 		"format": "markdown_zip", "locale": "en", "contentMode": "latest_draft",
 		"spaceId": f.space, "rootNodeId": nil, "pdfOptions": nil,
 	}, time.Now().Add(time.Hour))
-	store := &memoryTransferStore{}
 	// A broken store makes the upload fail retryably. The row's max_attempts is
 	// the authoritative retry bound (migration 0066 default 3), so this case
 	// pins it to 2 for a two-attempt dead letter.
-	broken := &failingTransferStore{}
+	broken := storage.WrapHooks(storage.NewMemoryStore(), storage.StoreHooks{
+		BeforeWrite: func(context.Context, string, string) error { return io.ErrClosedPipe },
+		BeforeRead:  func(context.Context, string, string) error { return io.ErrClosedPipe },
+	})
 	if _, err := pool.Exec(ctx, `UPDATE document_transfer_jobs SET max_attempts=2 WHERE id=$1`, jobID); err != nil {
 		t.Fatal(err)
 	}
@@ -546,7 +552,6 @@ func TestTransferJobDeadLettersAfterMaxAttempts(t *testing.T) {
 	if status != "failed" || code != ErrorCodeStorageUnavailable {
 		t.Fatalf("status=%s code=%s, want failed/%s", status, code, ErrorCodeStorageUnavailable)
 	}
-	_ = store
 }
 
 // TestTransferJobEpubProducesValidPackageAndTrimsRestricted verifies the Worker
@@ -555,7 +560,7 @@ func TestTransferJobDeadLettersAfterMaxAttempts(t *testing.T) {
 func TestTransferJobEpubProducesValidPackageAndTrimsRestricted(t *testing.T) {
 	pool := requireDatabase(t)
 	f := seedTransferFixture(t, pool, "trjep")
-	store := &memoryTransferStore{}
+	store := newTestTransferStore(nil)
 	jobID := "trjep-job"
 	insertTransferJob(t, pool, f, jobID, "export_space_epub", map[string]any{
 		"format": "epub", "locale": "en", "contentMode": "latest_draft",
@@ -574,7 +579,10 @@ func TestTransferJobEpubProducesValidPackageAndTrimsRestricted(t *testing.T) {
 	if media != "application/epub+zip" || filename == "" || size <= 0 {
 		t.Fatalf("artifact metadata media=%s filename=%s size=%d", media, filename, size)
 	}
-	body := store.objects[key]
+	body, ok := store.mem.Snapshot(key)
+	if !ok {
+		t.Fatalf("missing uploaded epub artifact %q", key)
+	}
 	sum := sha256.Sum256(body)
 	if hex.EncodeToString(sum[:]) != digest {
 		t.Fatalf("artifact digest does not match stored bytes")
@@ -606,17 +614,6 @@ func TestTransferJobEpubProducesValidPackageAndTrimsRestricted(t *testing.T) {
 	}
 }
 
-type failingTransferStore struct{}
-
-func (f *failingTransferStore) Key(relative string) string { return relative }
-func (f *failingTransferStore) Put(_ context.Context, _ string, _ []byte, _ string) error {
-	return io.ErrClosedPipe
-}
-func (f *failingTransferStore) Get(_ context.Context, _ string) ([]byte, error) {
-	return nil, io.ErrClosedPipe
-}
-func (f *failingTransferStore) Delete(_ context.Context, _ string) error { return nil }
-
 // TestTransferJobFencedCommitAfterTakeover proves the fencing token on the
 // commit path: after a second instance reclaims the expired lease (attempts
 // advances), the old instance's success commit changes exactly zero rows and
@@ -630,7 +627,7 @@ func TestTransferJobFencedCommitAfterTakeover(t *testing.T) {
 		"format": "markdown_zip", "locale": "en", "contentMode": "latest_draft",
 		"spaceId": f.space, "rootNodeId": nil, "pdfOptions": nil,
 	}, time.Now().Add(time.Hour))
-	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: &memoryTransferStore{}, Logger: NewLogger("error")})
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: newTestTransferStore(nil), Logger: NewLogger("error")})
 	// Attempt 1 owns the lease, then the lease expires and a second instance
 	// reclaims it as attempt 2.
 	if _, err := pool.Exec(ctx, `UPDATE document_transfer_jobs SET status='running',attempts=1,available_at=clock_timestamp() WHERE id=$1`, jobID); err != nil {
@@ -666,18 +663,6 @@ func TestTransferJobFencedCommitAfterTakeover(t *testing.T) {
 	}
 }
 
-type failingDeleteTransferStore struct {
-	memoryTransferStore
-	failDelete bool
-}
-
-func (s *failingDeleteTransferStore) Delete(ctx context.Context, key string) error {
-	if s.failDelete {
-		return errors.New("simulated s3 503")
-	}
-	return s.memoryTransferStore.Delete(ctx, key)
-}
-
 // TestTransferCleanupReclaimsFailedImportAndTombstoneRetries verifies failed
 // import staging ZIPs are reclaimed, S3 delete failures stage durable tombstones,
 // and subsequent sweeps finish the deletion and remove the tombstone.
@@ -701,10 +686,17 @@ func TestTransferCleanupReclaimsFailedImportAndTombstoneRetries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := &failingDeleteTransferStore{
-		memoryTransferStore: memoryTransferStore{objects: map[string][]byte{stagingKey: []byte("zip-bytes")}},
-		failDelete:          true,
-	}
+	mem := storage.NewMemoryStore()
+	mem.Set(stagingKey, []byte("zip-bytes"), "application/zip")
+	failDelete := true
+	store := storage.WrapHooks(mem, storage.StoreHooks{
+		BeforeDelete: func(context.Context, string) error {
+			if failDelete {
+				return errors.New("simulated s3 503")
+			}
+			return nil
+		},
+	})
 	worked, err := ProcessTransferCleanup(ctx, pool, store, NewLogger("error"))
 	if err != nil || !worked {
 		t.Fatalf("first cleanup step: worked=%v err=%v", worked, err)
@@ -719,45 +711,23 @@ func TestTransferCleanupReclaimsFailedImportAndTombstoneRetries(t *testing.T) {
 	if tombCount != 1 {
 		t.Fatalf("expected 1 tombstone after failed S3 delete, got %d", tombCount)
 	}
-	if _, stillExists := store.objects[stagingKey]; !stillExists {
+	if !mem.Has(stagingKey) {
 		t.Fatalf("object should still exist after simulated failure")
 	}
 
 	_, _ = pool.Exec(ctx, `UPDATE object_cleanup_tombstones SET available_at=clock_timestamp() - interval '1 second' WHERE object_key=$1`, stagingKey)
-	store.failDelete = false
+	failDelete = false
 	worked, err = ProcessTransferCleanup(ctx, pool, store, NewLogger("error"))
 	if err != nil || !worked {
 		t.Fatalf("retry cleanup step: worked=%v err=%v", worked, err)
 	}
-	if _, stillExists := store.objects[stagingKey]; stillExists {
+	if mem.Has(stagingKey) {
 		t.Fatalf("staging object still exists after tombstone retry")
 	}
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM object_cleanup_tombstones WHERE object_key=$1`, stagingKey).Scan(&tombCount)
 	if tombCount != 0 {
 		t.Fatalf("expected tombstone removed after successful retry, got %d", tombCount)
 	}
-}
-
-type streamingTestTransferStore struct {
-	memoryTransferStore
-	streamCalls int
-	lastSize    int64
-	lastSHA     string
-}
-
-func (s *streamingTestTransferStore) PutStream(_ context.Context, key string, body io.Reader, size int64, sha256Hex, _ string) error {
-	s.streamCalls++
-	s.lastSize = size
-	s.lastSHA = sha256Hex
-	raw, err := io.ReadAll(body)
-	if err != nil {
-		return err
-	}
-	if s.objects == nil {
-		s.objects = map[string][]byte{}
-	}
-	s.objects[key] = raw
-	return nil
 }
 
 func TestWriteExportToTempFileAndUploadStream(t *testing.T) {
@@ -779,7 +749,7 @@ func TestWriteExportToTempFileAndUploadStream(t *testing.T) {
 	}
 	tmpPath := artifact.filePath
 
-	store := &streamingTestTransferStore{}
+	store := storage.NewMemoryStore()
 	scheduler := NewTransferScheduler(nil, TransferJobConfig{Store: store, Logger: NewLogger("error")})
 	key, size, digest, err := scheduler.upload(context.Background(), transferJobRecord{
 		id:           "trj_stream",
@@ -790,11 +760,16 @@ func TestWriteExportToTempFileAndUploadStream(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scheduler.upload: %v", err)
 	}
-	if store.streamCalls != 1 || store.lastSize != int64(len(payload)) || store.lastSHA != wantSHA {
-		t.Fatalf("expected PutStream upload with verified size/sha, got calls=%d size=%d sha=%s",
-			store.streamCalls, store.lastSize, store.lastSHA)
+	stats := store.Stats()
+	if stats.PutStreams != 1 || stats.Puts != 0 {
+		t.Fatalf("expected PutStream upload with zero buffered Put, got putStreams=%d puts=%d", stats.PutStreams, stats.Puts)
 	}
-	if size != int64(len(payload)) || digest != wantSHA || !bytes.Equal(store.objects[key], payload) {
+	etag, statSize, err := store.StatMeta(context.Background(), key)
+	if err != nil || etag != `"`+wantSHA+`"` || statSize != int64(len(payload)) {
+		t.Fatalf("unexpected uploaded artifact metadata: etag=%q size=%d err=%v", etag, statSize, err)
+	}
+	storedBody, ok := store.Snapshot(key)
+	if size != int64(len(payload)) || digest != wantSHA || !ok || !bytes.Equal(storedBody, payload) {
 		t.Fatalf("uploaded payload mismatch")
 	}
 	if _, statErr := os.Stat(tmpPath); !errors.Is(statErr, os.ErrNotExist) {

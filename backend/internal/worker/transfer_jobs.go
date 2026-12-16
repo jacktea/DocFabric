@@ -67,28 +67,11 @@ const (
 	ErrorCodePayloadInvalid      = "EXPORT_PAYLOAD_INVALID"
 )
 
-// TransferStorage is the object store surface the export pipeline needs;
-// *storage.Client satisfies it.
-type TransferStorage interface {
-	Key(relative string) string
-	Put(ctx context.Context, key string, body []byte, mediaType string) error
-	Get(ctx context.Context, key string) ([]byte, error)
-	Delete(ctx context.Context, key string) error
-}
-
-type transferStreamGetter interface {
-	GetStream(ctx context.Context, key string, limit int64) (io.ReadCloser, error)
-}
-
-type transferStreamPutter interface {
-	PutStream(ctx context.Context, key string, body io.Reader, size int64, sha256Hex, mediaType string) error
-}
-
 // TransferJobConfig configures the export scheduler. A nil Compiler means the
 // offline Typst toolchain is missing; PDF jobs then fail with
 // EXPORT_RENDERER_UNAVAILABLE instead of pretending to succeed.
 type TransferJobConfig struct {
-	Store                             TransferStorage
+	Store                             storage.ObjectStore
 	Compiler                          *typst.Compiler
 	Logger                            *slog.Logger
 	Concurrency                       int
@@ -602,26 +585,7 @@ func (s *TransferScheduler) upload(ctx context.Context, job transferJobRecord, a
 		if artifact.size == 0 {
 			return "", 0, "", transfer.ErrEmptyScope
 		}
-		if putter, ok := s.cfg.Store.(transferStreamPutter); ok {
-			f, err := os.Open(artifact.filePath)
-			if err != nil {
-				return "", 0, "", err
-			}
-			putErr := putter.PutStream(ctx, key, f, artifact.size, artifact.sha256, artifact.mediaType)
-			closeErr := f.Close()
-			if putErr != nil {
-				return "", 0, "", putErr
-			}
-			if closeErr != nil {
-				return "", 0, "", closeErr
-			}
-			return key, artifact.size, artifact.sha256, nil
-		}
-		data, err := os.ReadFile(artifact.filePath)
-		if err != nil {
-			return "", 0, "", err
-		}
-		if err := s.cfg.Store.Put(ctx, key, data, artifact.mediaType); err != nil {
+		if err := storage.PutFile(ctx, s.cfg.Store, key, artifact.filePath, artifact.size, artifact.sha256, artifact.mediaType); err != nil {
 			return "", 0, "", err
 		}
 		return key, artifact.size, artifact.sha256, nil
@@ -631,13 +595,7 @@ func (s *TransferScheduler) upload(ctx context.Context, job transferJobRecord, a
 	}
 	sum := sha256.Sum256(artifact.data)
 	shaHex := hex.EncodeToString(sum[:])
-	if putter, ok := s.cfg.Store.(transferStreamPutter); ok {
-		if err := putter.PutStream(ctx, key, bytes.NewReader(artifact.data), int64(len(artifact.data)), shaHex, artifact.mediaType); err != nil {
-			return "", 0, "", err
-		}
-		return key, int64(len(artifact.data)), shaHex, nil
-	}
-	if err := s.cfg.Store.Put(ctx, key, artifact.data, artifact.mediaType); err != nil {
+	if err := s.cfg.Store.PutStream(ctx, key, bytes.NewReader(artifact.data), int64(len(artifact.data)), shaHex, artifact.mediaType); err != nil {
 		return "", 0, "", err
 	}
 	return key, int64(len(artifact.data)), shaHex, nil
@@ -819,4 +777,4 @@ func NewTransferCompiler(bin, fontDir, packageCache string, timeout time.Duratio
 }
 
 // storageClient is the concrete store the Worker binary wires in.
-var _ TransferStorage = (*storage.Client)(nil)
+var _ storage.ObjectStore = (*storage.Client)(nil)

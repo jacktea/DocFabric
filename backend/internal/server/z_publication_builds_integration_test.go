@@ -347,7 +347,12 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		}
 		run(first)
 		id := queue("completion-revoke", "bdowner", nil)
-		fault := buildFaultStore{ObjectStore: store, beforePut: func() { exec(`DELETE FROM project_memberships WHERE project_id='bdp' AND user_id='bdowner'`) }}
+		fault := storage.WrapHooks(store, storage.StoreHooks{
+			BeforeWrite: func(context.Context, string, string) error {
+				exec(`DELETE FROM project_memberships WHERE project_id='bdp' AND user_id='bdowner'`)
+				return nil
+			},
+		})
 		if e := worker.PublicationBuildHandler(pool, fault)(ctx, event(id)); e != nil {
 			t.Fatal(e)
 		}
@@ -541,16 +546,4 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		checkState(badID, "failed", "SNAPSHOT_INVALID")
 	})
 	t.Log(fmt.Sprintf("builds keep exact snapshot, old resource bytes, draft and retained-active pointer; per-event inbox, visible stages, safe failures, retries, revocation and archive verified"))
-}
-
-// Fault injection mutates real authorization immediately before a real S3 write;
-// the failure path still uses real PostgreSQL, RustFS and the production handler.
-type buildFaultStore struct {
-	core.ObjectStore
-	beforePut func()
-}
-
-func (s buildFaultStore) Put(ctx context.Context, key string, body []byte, media string) error {
-	s.beforePut()
-	return s.ObjectStore.Put(ctx, key, body, media)
 }

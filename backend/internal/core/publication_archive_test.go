@@ -12,76 +12,10 @@ import (
 	"hash/crc32"
 	"io"
 	"strings"
-	"sync/atomic"
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
-
-type streamRangeMemStore struct {
-	data       map[string][]byte
-	fullGets   atomic.Int32
-	streamGets atomic.Int32
-	rangeGets  atomic.Int32
-}
-
-func (s *streamRangeMemStore) Key(rel string) string { return rel }
-
-func (s *streamRangeMemStore) Put(_ context.Context, key string, body []byte, _ string) error {
-	cp := append([]byte(nil), body...)
-	s.data[key] = cp
-	return nil
-}
-
-func (s *streamRangeMemStore) Get(_ context.Context, key string) ([]byte, error) {
-	s.fullGets.Add(1)
-	b, ok := s.data[key]
-	if !ok {
-		return nil, storage.ErrNotFound
-	}
-	return append([]byte(nil), b...), nil
-}
-
-func (s *streamRangeMemStore) Delete(_ context.Context, key string) error {
-	delete(s.data, key)
-	return nil
-}
-
-func (s *streamRangeMemStore) GetStream(_ context.Context, key string, limit int64) (io.ReadCloser, error) {
-	s.streamGets.Add(1)
-	b, ok := s.data[key]
-	if !ok {
-		return nil, storage.ErrNotFound
-	}
-	if limit > 0 && int64(len(b)) > limit {
-		return io.NopCloser(bytes.NewReader(b[:limit])), nil
-	}
-	return io.NopCloser(bytes.NewReader(b)), nil
-}
-
-func (s *streamRangeMemStore) PutStream(_ context.Context, key string, body io.Reader, size int64, sha256Hex, _ string) error {
-	b, err := io.ReadAll(body)
-	if err != nil {
-		return err
-	}
-	if int64(len(b)) != size || digest(string(b)) != sha256Hex {
-		return errObjectNotStored
-	}
-	s.data[key] = b
-	return nil
-}
-
-func (s *streamRangeMemStore) GetRange(_ context.Context, key string, offset, length int64) (io.ReadCloser, error) {
-	s.rangeGets.Add(1)
-	b, ok := s.data[key]
-	if !ok {
-		return nil, storage.ErrNotFound
-	}
-	if offset < 0 || offset+length > int64(len(b)) {
-		return nil, io.ErrUnexpectedEOF
-	}
-	return io.NopCloser(bytes.NewReader(b[offset : offset+length])), nil
-}
 
 func buildTestZipArchive(t *testing.T, method uint16, manifest, theme []byte, resources map[string][]byte) []byte {
 	t.Helper()
@@ -218,17 +152,19 @@ func TestVerifyAndIndexPublicationArchiveStreamingAndRange(t *testing.T) {
 	for _, method := range []uint16{zip.Store, zip.Deflate} {
 		zipBytes := buildTestZipArchive(t, method, manifest, theme, resources)
 		key := "builds/test.zip"
-		store := &streamRangeMemStore{data: map[string][]byte{key: zipBytes}}
+		store := storage.NewMemoryStore()
+		store.Set(key, zipBytes, "application/zip")
 
 		idx, err := verifyAndIndexPublicationArchive(ctx, store, key, digest(string(zipBytes)), int64(len(zipBytes)), 0, manifest, theme)
 		if err != nil {
 			t.Fatalf("method=%d verifyAndIndexPublicationArchive failed: %v", method, err)
 		}
-		if store.fullGets.Load() != 0 {
-			t.Fatalf("method=%d unexpectedly called full Get %d times", method, store.fullGets.Load())
+		stats := store.Stats()
+		if stats.Gets != 0 {
+			t.Fatalf("method=%d unexpectedly called full Get %d times", method, stats.Gets)
 		}
-		if store.streamGets.Load() != 1 || store.rangeGets.Load() == 0 {
-			t.Fatalf("method=%d expected 1 stream get and >=1 range gets, got stream=%d range=%d", method, store.streamGets.Load(), store.rangeGets.Load())
+		if stats.GetStreams != 1 || stats.GetRanges == 0 {
+			t.Fatalf("method=%d expected 1 stream get and >=1 range gets, got stream=%d range=%d", method, stats.GetStreams, stats.GetRanges)
 		}
 
 		// Single entry extraction must use Range GET only and never call Get or GetStream again.
@@ -242,8 +178,9 @@ func TestVerifyAndIndexPublicationArchiveStreamingAndRange(t *testing.T) {
 				t.Fatalf("method=%d extracted %s differs", method, path)
 			}
 		}
-		if store.fullGets.Load() != 0 || store.streamGets.Load() != 1 {
-			t.Fatalf("entry reads triggered unexpected full archive downloads: full=%d stream=%d", store.fullGets.Load(), store.streamGets.Load())
+		stats = store.Stats()
+		if stats.Gets != 0 || stats.GetStreams != 1 {
+			t.Fatalf("entry reads triggered unexpected full archive downloads: full=%d stream=%d", stats.Gets, stats.GetStreams)
 		}
 	}
 
@@ -255,7 +192,8 @@ func TestVerifyAndIndexPublicationArchiveStreamingAndRange(t *testing.T) {
 		{"assets/drawings/drw_1-v1.svg", string(resources["assets/drawings/drw_1-v1.svg"])},
 	})
 	rawKey := "builds/raw.zip"
-	rawStore := &streamRangeMemStore{data: map[string][]byte{rawKey: rawZip}}
+	rawStore := storage.NewMemoryStore()
+	rawStore.Set(rawKey, rawZip, "application/zip")
 	idx, err := verifyAndIndexPublicationArchive(ctx, rawStore, rawKey, digest(string(rawZip)), int64(len(rawZip)), 0, manifest, theme)
 	if err != nil {
 		t.Fatalf("raw flags=0 zip verify failed: %v", err)
@@ -294,7 +232,8 @@ func TestVerifyAndIndexPublicationArchiveRejectsTamperingAndLimits(t *testing.T)
 	ctx := context.Background()
 
 	// Size cap enforced when configured > 0.
-	store := &streamRangeMemStore{data: map[string][]byte{key: zipBytes}}
+	store := storage.NewMemoryStore()
+	store.Set(key, zipBytes, "application/zip")
 	if _, err := verifyAndIndexPublicationArchive(ctx, store, key, digest(string(zipBytes)), int64(len(zipBytes)), int64(len(zipBytes)-1), manifest, theme); err == nil {
 		t.Fatal("expected size cap rejection")
 	}
@@ -310,7 +249,8 @@ func TestVerifyAndIndexPublicationArchiveRejectsTamperingAndLimits(t *testing.T)
 		"assets/drawings/drw_1-v1.svg": resources["assets/drawings/drw_1-v1.svg"],
 	}
 	badZip := buildTestZipArchive(t, zip.Store, manifest, theme, badRes)
-	badStore := &streamRangeMemStore{data: map[string][]byte{key: badZip}}
+	badStore := storage.NewMemoryStore()
+	badStore.Set(key, badZip, "application/zip")
 	if _, err := verifyAndIndexPublicationArchive(ctx, badStore, key, digest(string(badZip)), int64(len(badZip)), 0, manifest, theme); err == nil {
 		t.Fatal("expected resource digest mismatch rejection")
 	}
@@ -322,7 +262,8 @@ func TestVerifyAndIndexPublicationArchiveRejectsTamperingAndLimits(t *testing.T)
 		"extra/unknown.txt":            []byte("sneaky"),
 	}
 	extraZip := buildTestZipArchive(t, zip.Store, manifest, theme, extraRes)
-	extraStore := &streamRangeMemStore{data: map[string][]byte{key: extraZip}}
+	extraStore := storage.NewMemoryStore()
+	extraStore.Set(key, extraZip, "application/zip")
 	if _, err := verifyAndIndexPublicationArchive(ctx, extraStore, key, digest(string(extraZip)), int64(len(extraZip)), 0, manifest, theme); err == nil {
 		t.Fatal("expected unexpected entry rejection")
 	}
@@ -338,7 +279,7 @@ func TestVerifyAndIndexPublicationArchiveRejectsTamperingAndLimits(t *testing.T)
 		t.Fatal("missing test marker in archive")
 	}
 	corruptCopy[pos] = 'X'
-	store.data[key] = corruptCopy
+	store.Tamper(key, corruptCopy)
 	if _, _, _, err := idx.openVerifiedEntry(ctx, store, key, "assets/ast_1/v1.png", digest(string(resources["assets/ast_1/v1.png"]))); err == nil {
 		t.Fatal("expected corrupted range read to fail SHA-256 verification")
 	}
@@ -373,20 +314,20 @@ func TestSHA256VerifyReadCloser(t *testing.T) {
 	sum := sha256.Sum256(payload)
 	wantSHA := hex.EncodeToString(sum[:])
 
-	rc := newSHA256VerifyReadCloser(io.NopCloser(bytes.NewReader(payload)), int64(len(payload)), wantSHA)
+	rc := storage.NewVerifiedReadCloser(io.NopCloser(bytes.NewReader(payload)), int64(len(payload)), wantSHA, "transfer artifact")
 	got, err := io.ReadAll(rc)
 	_ = rc.Close()
 	if err != nil || !bytes.Equal(got, payload) {
 		t.Fatalf("valid stream read failed: err=%v len=%d", err, len(got))
 	}
 
-	tampered := newSHA256VerifyReadCloser(io.NopCloser(bytes.NewReader([]byte("transfer-artifact-tampered-payload!"))), int64(len(payload)), wantSHA)
+	tampered := storage.NewVerifiedReadCloser(io.NopCloser(bytes.NewReader([]byte("transfer-artifact-tampered-payload!"))), int64(len(payload)), wantSHA, "transfer artifact")
 	if _, err := io.ReadAll(tampered); err == nil {
 		t.Fatal("expected SHA-256 mismatch error on tampered artifact stream")
 	}
 	_ = tampered.Close()
 
-	wrongLen := newSHA256VerifyReadCloser(io.NopCloser(bytes.NewReader(payload)), int64(len(payload)+5), wantSHA)
+	wrongLen := storage.NewVerifiedReadCloser(io.NopCloser(bytes.NewReader(payload)), int64(len(payload)+5), wantSHA, "transfer artifact")
 	if _, err := io.ReadAll(wrongLen); err == nil {
 		t.Fatal("expected size mismatch error on truncated artifact stream")
 	}

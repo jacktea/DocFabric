@@ -18,6 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 const (
@@ -31,15 +32,8 @@ const (
 	drawingCleanupStorageTimeout = 5 * time.Second
 )
 
-// DrawingCleanupStorage deletes orphaned drawing artifacts from object storage.
-// *storage.Client implements this directly; Delete treats a missing object (404)
-// as already removed.
-type DrawingCleanupStorage interface {
-	Delete(context.Context, string) error
-}
-
 // RunDrawingCleanup runs periodic orphan drawing revision sweeps until ctx is cancelled.
-func RunDrawingCleanup(ctx context.Context, pool Pool, store DrawingCleanupStorage, logger *slog.Logger, interval time.Duration) {
+func RunDrawingCleanup(ctx context.Context, pool Pool, store storage.ObjectDeleter, logger *slog.Logger, interval time.Duration) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -79,7 +73,7 @@ type orphanDrawingCandidate struct {
 // ProcessDrawingCleanup reclaims up to drawingCleanupBatch zero-reference
 // drawing revisions created more than grace ago. It returns whether any
 // candidate revisions were cleaned in this batch.
-func ProcessDrawingCleanup(ctx context.Context, pool Pool, store DrawingCleanupStorage, logger *slog.Logger, grace time.Duration) (bool, error) {
+func ProcessDrawingCleanup(ctx context.Context, pool Pool, store storage.ObjectDeleter, logger *slog.Logger, grace time.Duration) (bool, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}

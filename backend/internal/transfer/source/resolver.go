@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"hash"
 	"io"
 	"sort"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -228,37 +228,27 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 		return nil, errors.New("object storage unavailable")
 	}
 	if l.LazyAssets {
-		if getter, ok := l.Store.(streamObjectGetter); ok {
-			if statter, hasStat := l.Store.(objectMetaStatter); hasStat {
-				_, statSize, statErr := statter.StatMeta(ctx, key)
-				if statErr != nil {
-					return nil, statErr
-				}
-				if statSize != size {
-					return nil, fmt.Errorf("asset %s bytes differ from committed metadata", assetID)
-				}
-				storeKey := key
-				wantSize := size
-				wantSHA := sha
-				assetIDCopy := assetID
-				asset.ObjectKey = storeKey
-				asset.SHA256 = wantSHA
-				asset.OpenStream = func(streamCtx context.Context) (io.ReadCloser, error) {
-					rc, err := getter.GetStream(streamCtx, storeKey, 0)
-					if err != nil {
-						return nil, err
-					}
-					return &verifyingStreamReader{
-						rc:       rc,
-						hasher:   sha256.New(),
-						wantSize: wantSize,
-						wantSHA:  wantSHA,
-						label:    "asset " + assetIDCopy,
-					}, nil
-				}
-				return asset, nil
-			}
+		_, statSize, statErr := l.Store.StatMeta(ctx, key)
+		if statErr != nil {
+			return nil, statErr
 		}
+		if statSize != size {
+			return nil, fmt.Errorf("asset %s bytes differ from committed metadata", assetID)
+		}
+		storeKey := key
+		wantSize := size
+		wantSHA := sha
+		assetIDCopy := assetID
+		asset.ObjectKey = storeKey
+		asset.SHA256 = wantSHA
+		asset.OpenStream = func(streamCtx context.Context) (io.ReadCloser, error) {
+			rc, err := l.Store.GetStream(streamCtx, storeKey, 0)
+			if err != nil {
+				return nil, err
+			}
+			return storage.NewVerifiedReadCloser(rc, wantSize, wantSHA, "asset "+assetIDCopy), nil
+		}
+		return asset, nil
 	}
 	data, err := l.Store.Get(ctx, key)
 	if err != nil {
@@ -272,49 +262,6 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 	}
 	asset.Data = data
 	return asset, nil
-}
-
-type streamObjectGetter interface {
-	GetStream(ctx context.Context, key string, limit int64) (io.ReadCloser, error)
-}
-
-type objectMetaStatter interface {
-	StatMeta(ctx context.Context, key string) (string, int64, error)
-}
-
-type verifyingStreamReader struct {
-	rc       io.ReadCloser
-	hasher   hash.Hash
-	read     int64
-	wantSize int64
-	wantSHA  string
-	label    string
-}
-
-func (v *verifyingStreamReader) Read(p []byte) (int, error) {
-	n, err := v.rc.Read(p)
-	if n > 0 {
-		v.read += int64(n)
-		_, _ = v.hasher.Write(p[:n])
-		if v.wantSize >= 0 && v.read > v.wantSize {
-			return 0, fmt.Errorf("%s bytes exceed committed size", v.label)
-		}
-	}
-	if err == io.EOF {
-		if v.wantSize >= 0 && v.read != v.wantSize {
-			return 0, fmt.Errorf("%s bytes differ from committed metadata", v.label)
-		}
-		if v.wantSHA != "" {
-			if hex.EncodeToString(v.hasher.Sum(nil)) != v.wantSHA {
-				return 0, fmt.Errorf("%s bytes differ from committed sha256", v.label)
-			}
-		}
-	}
-	return n, err
-}
-
-func (v *verifyingStreamReader) Close() error {
-	return v.rc.Close()
 }
 
 // ResolveDrawing reads one immutable drawing revision (SVG, optional PNG,

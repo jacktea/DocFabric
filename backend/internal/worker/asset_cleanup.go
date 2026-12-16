@@ -11,18 +11,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 const assetScanBatch = 200
 const assetDeleteAttempts = 3
 
-type AssetCleanupStorage interface {
-	Delete(context.Context, string) error
-}
-
 // RunAssetCleanup uses its own claim loop, separate from build and search
 // events. A step scans one page, retires one identity, or deletes one object.
-func RunAssetCleanup(ctx context.Context, pool Pool, store AssetCleanupStorage, logger *slog.Logger, idle time.Duration) {
+func RunAssetCleanup(ctx context.Context, pool Pool, store storage.ObjectDeleter, logger *slog.Logger, idle time.Duration) {
 	for ctx.Err() == nil {
 		step, cancel := context.WithTimeout(ctx, 8*time.Second)
 		worked, err := ProcessAssetCleanup(step, pool, store, logger)
@@ -55,7 +52,7 @@ type assetCleanupClaim struct {
 	confirmer                     *string
 }
 
-func ProcessAssetCleanup(ctx context.Context, pool Pool, store AssetCleanupStorage, logger *slog.Logger) (bool, error) {
+func ProcessAssetCleanup(ctx context.Context, pool Pool, store storage.ObjectDeleter, logger *slog.Logger) (bool, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return false, err
@@ -264,7 +261,7 @@ func retireAsset(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, asset, b
 	return err
 }
 
-func reclaimAssetObject(ctx context.Context, pool Pool, job, asset string, version int, key string, attempts int, store AssetCleanupStorage, logger *slog.Logger) error {
+func reclaimAssetObject(ctx context.Context, pool Pool, job, asset string, version int, key string, attempts int, store storage.ObjectDeleter, logger *slog.Logger) error {
 	// Object deletion runs strictly outside any DB transaction. A crash or
 	// failed commit before finalizing repeats the idempotent DELETE after lease expiry.
 	request, cancel := context.WithTimeout(ctx, 3*time.Second)
@@ -319,7 +316,7 @@ func reclaimAssetObject(ctx context.Context, pool Pool, job, asset string, versi
 // idempotent recheck. Once that recheck confirms the object is gone the row is
 // removed: keeping it forever would send the same DELETE to object storage on
 // every cleanup cycle. A failed recheck keeps the tombstone and retries shortly.
-func recheckRetiredAssetPreview(ctx context.Context, pool Pool, store AssetCleanupStorage) error {
+func recheckRetiredAssetPreview(ctx context.Context, pool Pool, store storage.ObjectDeleter) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return err

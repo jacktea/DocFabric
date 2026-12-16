@@ -74,13 +74,7 @@ func (s *projectSession) assetPreview(id string, version int, variant coreapi.As
 	}
 	// The preview bytes are read once the transaction has committed.
 	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
-		reader, ok := storage.(interface {
-			GetLimited(context.Context, string, int) ([]byte, error)
-		})
-		if !ok {
-			return problem("STORAGE_UNAVAILABLE"), nil
-		}
-		data, err := reader.GetLimited(ctx, key, spec.Bytes)
+		data, err := storage.GetLimited(ctx, key, spec.Bytes)
 		if err != nil || !receipt.Matches(data, spec) {
 			return problem("STORAGE_UNAVAILABLE"), nil
 		}

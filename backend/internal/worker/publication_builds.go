@@ -427,7 +427,6 @@ func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 		defer zw.abort()
 
 		sort.Slice(entries, func(i, j int) bool { return entries[i].path < entries[j].path })
-		streamer, hasStreamer := store.(core.ObjectStreamStore)
 		for _, entry := range entries {
 			if entry.inline != nil {
 				if err := zw.writeInline(entry.path, entry.inline); err != nil {
@@ -437,20 +436,9 @@ func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 				}
 				continue
 			}
-			if hasStreamer {
-				err = zw.writeStreamed(entry.path, entry.sha, entry.size, func() (io.ReadCloser, error) {
-					return streamer.GetStream(ctx, entry.objectKey, entry.size)
-				})
-			} else {
-				body, getErr := store.Get(ctx, entry.objectKey)
-				if getErr != nil {
-					err = fmt.Errorf("%w: %v", errBuildResourceUnavailable, getErr)
-				} else if int64(len(body)) != entry.size || buildDigest(body) != entry.sha {
-					err = fmt.Errorf("%w: %q sha256/size mismatch", errBuildIntegrity, entry.path)
-				} else {
-					err = zw.writeInline(entry.path, body)
-				}
-			}
+			err = zw.writeStreamed(entry.path, entry.sha, entry.size, func() (io.ReadCloser, error) {
+				return store.GetStream(ctx, entry.objectKey, entry.size)
+			})
 			if err != nil {
 				slog.Default().Warn("publication build resource staging failed",
 					"build_id", id, "path", entry.path, "error", err.Error())
@@ -494,25 +482,6 @@ func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 	}
 }
 
-// stageBuildObject streams one object-store resource into the build staging
-// directory. A missing object is a permanent RESOURCE_UNAVAILABLE failure; a
-// transport/5xx failure is transient and goes back through the Outbox instead.
-func stageBuildObject(ctx context.Context, store core.ObjectStore, staging *buildStaging, path string, meta stagedAssetMeta, limit int64) error {
-	if streamer, ok := store.(core.ObjectStreamStore); ok {
-		return staging.addVerifiedStream(path, meta.media, meta.sha, meta.size, func() (io.ReadCloser, error) {
-			return streamer.GetStream(ctx, meta.objectKey, meta.size)
-		}, limit)
-	}
-	body, err := store.Get(ctx, meta.objectKey)
-	if err != nil {
-		return fmt.Errorf("%w: %v", errBuildResourceUnavailable, err)
-	}
-	if int64(len(body)) != meta.size || buildDigest(body) != meta.sha {
-		return fmt.Errorf("%w: %q sha256/size mismatch", errBuildIntegrity, path)
-	}
-	return staging.addInline(path, meta.media, meta.sha, body, limit)
-}
-
 // errBuildResourceUnavailable distinguishes "the frozen resource vanished
 // from storage" (permanent) from a network/5xx failure (retryable).
 var errBuildResourceUnavailable = errors.New("publication build: resource unavailable")
@@ -530,50 +499,20 @@ func finishBuildResourceFailure(err error, finish func(code, key, sha string, si
 	return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 }
 
-// uploadBuildArchive streams the staged ZIP (already hashed) into the store.
-// Stores without the streaming surface fall back to a single read.
-func uploadBuildArchive(ctx context.Context, store core.ObjectStore, key, zipPath string, size int64, sha string) error {
-	if streamer, ok := store.(core.ObjectStreamStore); ok {
-		file, err := os.Open(zipPath)
-		if err != nil {
-			return err
-		}
-		// net/http closes the request body it was handed; pass a NopCloser so
-		// the underlying file is closed exactly once by this function.
-		putErr := streamer.PutStream(ctx, key, io.NopCloser(file), size, sha, "application/zip")
-		closeErr := file.Close()
-		if putErr != nil {
-			return putErr
-		}
-		return closeErr
-	}
-	body, err := os.ReadFile(zipPath)
-	if err != nil {
-		return err
-	}
-	return store.Put(ctx, key, body, "application/zip")
+// uploadBuildArchive streams the staged ZIP (already hashed) into object storage.
+func uploadBuildArchive(ctx context.Context, store storage.ObjectStore, key, zipPath string, size int64, sha string) error {
+	return storage.PutFile(ctx, store, key, zipPath, size, sha, "application/zip")
 }
 
-// verifyBuildArchive proves the object is reachable and has the expected
-// length. When the store cannot HEAD, the legacy full read is kept as the
-// correctness fallback.
-func verifyBuildArchive(ctx context.Context, store core.ObjectStore, key string, size int64) error {
-	if statter, ok := store.(core.ObjectStatStore); ok {
-		_, length, err := statter.StatMeta(ctx, key)
-		if err != nil {
-			return err
-		}
-		if length != size {
-			return fmt.Errorf("stored build archive length %d != %d", length, size)
-		}
-		return nil
-	}
-	persisted, err := store.Get(ctx, key)
+// verifyBuildArchive proves the object is reachable and has the expected length
+// via HEAD metadata without downloading the archive.
+func verifyBuildArchive(ctx context.Context, store storage.ObjectStore, key string, size int64) error {
+	_, length, err := store.StatMeta(ctx, key)
 	if err != nil {
 		return err
 	}
-	if int64(len(persisted)) != size {
-		return fmt.Errorf("stored build archive length %d != %d", len(persisted), size)
+	if length != size {
+		return fmt.Errorf("stored build archive length %d != %d", length, size)
 	}
 	return nil
 }

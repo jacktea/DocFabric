@@ -144,14 +144,12 @@ func TestProcessDrawingCleanupReclaimsOnlyPastGraceZeroRef(t *testing.T) {
 	// Add v3 within grace window (1 hour old, unreferenced).
 	s3, svg3, _ := insertRev(drwPartial, 3, 1, false)
 
-	store := &memoryTransferStore{
-		objects: map[string][]byte{
-			s1: schemaBytes, svg1: svgBytes, p1: pngBytes,
-			s2: schemaBytes, svg2: svgBytes, p2: pngBytes,
-			s3: schemaBytes, svg3: svgBytes,
-			sa1: schemaBytes, svga1: svgBytes, pa1: pngBytes,
-		},
-	}
+	store := newTestTransferStore(map[string][]byte{
+		s1: schemaBytes, svg1: svgBytes, p1: pngBytes,
+		s2: schemaBytes, svg2: svgBytes, p2: pngBytes,
+		s3: schemaBytes, svg3: svgBytes,
+		sa1: schemaBytes, svga1: svgBytes, pa1: pngBytes,
+	})
 
 	// First remove v3 manually? Wait: v3 is kept, so max remaining after v2 delete is 3!
 	// Let's also create a second partial drawing whose *latest* version is the expired orphan,
@@ -165,11 +163,11 @@ func TestProcessDrawingCleanupReclaimsOnlyPastGraceZeroRef(t *testing.T) {
 	}
 	sl1, svgl1, _ := insertRev(drwLatestOrphan, 1, 48, false)
 	sl2, svgl2, pl2 := insertRev(drwLatestOrphan, 2, 48, true)
-	store.objects[sl1] = schemaBytes
-	store.objects[svgl1] = svgBytes
-	store.objects[sl2] = schemaBytes
-	store.objects[svgl2] = svgBytes
-	store.objects[pl2] = pngBytes
+	store.mem.Set(sl1, schemaBytes, "application/json")
+	store.mem.Set(svgl1, svgBytes, "image/svg+xml")
+	store.mem.Set(sl2, schemaBytes, "application/json")
+	store.mem.Set(svgl2, svgBytes, "image/svg+xml")
+	store.mem.Set(pl2, pngBytes, "image/png")
 	// Reference drwLatestOrphan v1 directly via another working copy or update wcBody.
 	wcBody2, _ := json.Marshal(map[string]any{
 		"schema":  "kdoc",
@@ -224,13 +222,14 @@ func TestProcessDrawingCleanupReclaimsOnlyPastGraceZeroRef(t *testing.T) {
 	}
 
 	// Verify deleted storage keys include all 3 artifacts of expired orphans and none of protected revisions.
-	deletedSet := make(map[string]bool, len(store.deleted))
-	for _, k := range store.deleted {
+	deleted := store.deletedKeys()
+	deletedSet := make(map[string]bool, len(deleted))
+	for _, k := range deleted {
 		deletedSet[k] = true
 	}
 	for _, mustDelete := range []string{s2, svg2, p2, sa1, svga1, pa1, sl2, svgl2, pl2} {
 		if !deletedSet[mustDelete] {
-			t.Fatalf("expected artifact %s deleted, deleted=%v", mustDelete, store.deleted)
+			t.Fatalf("expected artifact %s deleted, deleted=%v", mustDelete, deleted)
 		}
 	}
 	for _, mustKeep := range []string{s1, svg1, p1, s3, svg3, sl1, svgl1} {
@@ -332,7 +331,7 @@ func TestImportMarkdownZipRoundtripDrawingBlock(t *testing.T) {
 	}
 
 	stagingKey := "transfer/imports/" + fOrg + "/job-drw/upload.zip"
-	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: exported.Data}}
+	store := newTestTransferStore(map[string][]byte{stagingKey: exported.Data})
 	payload := map[string]any{
 		"locale": "en", "audience": "Internal", "spaceId": fSpace, "organizationId": fOrg,
 		"storageKey": stagingKey, "sourceSha256": transfer.SHA256Hex(exported.Data), "progressTotal": 1,
@@ -363,7 +362,9 @@ func TestImportMarkdownZipRoundtripDrawingBlock(t *testing.T) {
 	if !strings.Contains(extracted, "Order Worker") || !strings.Contains(extracted, "ACK") {
 		t.Fatalf("imported drawing extracted_text = %q", extracted)
 	}
-	if len(store.objects[schemaKey]) == 0 || len(store.objects[svgKey]) == 0 {
+	schemaBody, schemaOK := store.mem.Snapshot(schemaKey)
+	svgBody, svgOK := store.mem.Snapshot(svgKey)
+	if !schemaOK || len(schemaBody) == 0 || !svgOK || len(svgBody) == 0 {
 		t.Fatalf("expected schema & svg stored in object store (%s, %s)", schemaKey, svgKey)
 	}
 

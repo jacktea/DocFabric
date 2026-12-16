@@ -248,7 +248,7 @@ func TestAssetCleanupIntegration(t *testing.T) {
 	if conflict.body["code"] != "ASSET_CLEANUP_STATE" {
 		t.Fatal(conflict.body)
 	}
-	step := func(target worker.AssetCleanupStorage) {
+	step := func(target storage.ObjectDeleter) {
 		t.Helper()
 		work, err := worker.ProcessAssetCleanup(ctx, pool, target, logger)
 		if err != nil || !work {

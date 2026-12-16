@@ -37,6 +37,17 @@ func TestDomainLayerSeamGuard(t *testing.T) {
 	}
 	forbiddenSuffixes := []string{"RequestObject", "ResponseObject"}
 
+	retiredStorageInterfaces := map[string]bool{
+		"ObjectStreamStore":    true,
+		"ObjectStatStore":      true,
+		"ObjectRangeStore":     true,
+		"ObjectMultipartStore": true,
+	}
+	restrictedStorageIdents := map[string]bool{
+		"ObjectStore":   true,
+		"ObjectDeleter": true,
+	}
+
 	fset := token.NewFileSet()
 	for _, file := range matches {
 		if strings.HasSuffix(file, "_test.go") {
@@ -51,6 +62,9 @@ func TestDomainLayerSeamGuard(t *testing.T) {
 			importPath := strings.Trim(imp.Path.Value, `"`)
 			if forbiddenImports[importPath] {
 				t.Errorf("%s imports forbidden package %q (domain_*.go must stay transport-free)", file, importPath)
+			}
+			if file != "domain_object_io.go" && importPath == "github.com/jacktea/DocFabric/backend/internal/storage" {
+				t.Errorf("%s imports %q; ObjectStore access in domain_*.go is restricted to domain_object_io.go", file, importPath)
 			}
 		}
 
@@ -69,7 +83,11 @@ func TestDomainLayerSeamGuard(t *testing.T) {
 					t.Errorf("%s:%d references forbidden generated HTTP wrapper type %q", file, pos.Line, id.Name)
 				}
 			}
-			if file != "domain_object_io.go" && (id.Name == "ObjectStore" || id.Name == "ObjectStreamStore") {
+			if retiredStorageInterfaces[id.Name] {
+				pos := fset.Position(id.Pos())
+				t.Errorf("%s:%d references retired storage interface %q", file, pos.Line, id.Name)
+			}
+			if file != "domain_object_io.go" && restrictedStorageIdents[id.Name] {
 				pos := fset.Position(id.Pos())
 				t.Errorf("%s:%d references %q directly; ObjectStore access in domain_*.go is restricted to domain_object_io.go", file, pos.Line, id.Name)
 			}

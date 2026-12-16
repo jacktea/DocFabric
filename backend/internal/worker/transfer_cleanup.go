@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 const (
@@ -29,7 +30,7 @@ const (
 )
 
 // RunTransferCleanup sweeps expired export artifacts until ctx ends.
-func RunTransferCleanup(ctx context.Context, pool Pool, store TransferStorage, logger *slog.Logger, interval time.Duration) {
+func RunTransferCleanup(ctx context.Context, pool Pool, store storage.ObjectDeleter, logger *slog.Logger, interval time.Duration) {
 	if interval <= 0 {
 		interval = DefaultTransferCleanupInterval
 	}
@@ -61,7 +62,7 @@ func RunTransferCleanup(ctx context.Context, pool Pool, store TransferStorage, l
 // `pending_confirm` import preview nobody confirmed leaves its upload.zip under
 // transfer/imports/ until this sweep reclaims it. It reports whether it did any
 // work.
-func ProcessTransferCleanup(ctx context.Context, pool Pool, store TransferStorage, logger *slog.Logger) (bool, error) {
+func ProcessTransferCleanup(ctx context.Context, pool Pool, store storage.ObjectDeleter, logger *slog.Logger) (bool, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}

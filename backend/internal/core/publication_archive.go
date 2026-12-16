@@ -163,37 +163,14 @@ func verifyAndIndexPublicationArchive(
 		return nil, err
 	}
 
-	var zr *zip.Reader
-	var streamRC io.ReadCloser
-
-	rangeStore, hasRange := store.(ObjectRangeStore)
-	streamStore, hasStream := store.(ObjectStreamStore)
-	if hasRange && hasStream {
-		rr := storage.NewRangeReaderAt(ctx, rangeStore, key, wantSize)
-		zr, err = zip.NewReader(rr, wantSize)
-		if err != nil {
-			return nil, fmt.Errorf("open publication archive central directory: %w", err)
-		}
-		streamRC, err = streamStore.GetStream(ctx, key, wantSize)
-		if err != nil {
-			return nil, fmt.Errorf("open publication archive stream: %w", err)
-		}
-	} else {
-		body, getErr := store.Get(ctx, key)
-		if getErr != nil {
-			return nil, getErr
-		}
-		if int64(len(body)) != wantSize {
-			return nil, fmt.Errorf("publication archive length %d != expected %d", len(body), wantSize)
-		}
-		if digest(string(body)) != wantSHA {
-			return nil, errors.New("publication archive sha256 mismatch")
-		}
-		zr, err = zip.NewReader(bytes.NewReader(body), wantSize)
-		if err != nil {
-			return nil, fmt.Errorf("open publication archive: %w", err)
-		}
-		streamRC = io.NopCloser(bytes.NewReader(body))
+	rr := storage.NewRangeReaderAt(ctx, store, key, wantSize)
+	zr, err := zip.NewReader(rr, wantSize)
+	if err != nil {
+		return nil, fmt.Errorf("open publication archive central directory: %w", err)
+	}
+	streamRC, err := store.GetStream(ctx, key, wantSize)
+	if err != nil {
+		return nil, fmt.Errorf("open publication archive stream: %w", err)
 	}
 	defer func() { _ = streamRC.Close() }()
 
@@ -466,39 +443,22 @@ func (idx *publicationArchiveIndex) openRawEntry(ctx context.Context, store Obje
 	if !ok {
 		return nil, publicationArchiveEntry{}, fmt.Errorf("archive entry %q not indexed", path)
 	}
-	if rangeStore, hasRange := store.(ObjectRangeStore); hasRange {
-		if entry.compressedSize == 0 && entry.method == zip.Store {
-			return io.NopCloser(bytes.NewReader(nil)), entry, nil
-		}
-		rawRC, err := rangeStore.GetRange(ctx, key, entry.dataOffset, entry.compressedSize)
-		if err != nil {
-			return nil, publicationArchiveEntry{}, err
-		}
-		switch entry.method {
-		case zip.Store:
-			return rawRC, entry, nil
-		case zip.Deflate:
-			return &deflateStreamReadCloser{raw: rawRC, flate: flate.NewReader(rawRC)}, entry, nil
-		default:
-			_ = rawRC.Close()
-			return nil, publicationArchiveEntry{}, fmt.Errorf("unsupported compression method %d", entry.method)
-		}
+	if entry.compressedSize == 0 && entry.method == zip.Store {
+		return io.NopCloser(bytes.NewReader(nil)), entry, nil
 	}
-	archiveBytes, err := store.Get(ctx, key)
+	rawRC, err := store.GetRange(ctx, key, entry.dataOffset, entry.compressedSize)
 	if err != nil {
 		return nil, publicationArchiveEntry{}, err
 	}
-	zr, err := zip.NewReader(bytes.NewReader(archiveBytes), int64(len(archiveBytes)))
-	if err != nil {
-		return nil, publicationArchiveEntry{}, err
+	switch entry.method {
+	case zip.Store:
+		return rawRC, entry, nil
+	case zip.Deflate:
+		return &deflateStreamReadCloser{raw: rawRC, flate: flate.NewReader(rawRC)}, entry, nil
+	default:
+		_ = rawRC.Close()
+		return nil, publicationArchiveEntry{}, fmt.Errorf("unsupported compression method %d", entry.method)
 	}
-	for _, f := range zr.File {
-		if f.Name == path {
-			rc, openErr := f.Open()
-			return rc, entry, openErr
-		}
-	}
-	return nil, publicationArchiveEntry{}, fmt.Errorf("archive missing %q", path)
 }
 
 // openVerifiedEntry reads the named resource, proves its exact length and

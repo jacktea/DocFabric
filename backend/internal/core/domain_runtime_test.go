@@ -5,60 +5,45 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
-	"sync"
 	"sync/atomic"
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/mcp"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/oapi-codegen/nullable"
 )
 
 type spyDomainObjectStore struct {
+	storage.ObjectStore
+	mem          *storage.MemoryStore
 	inTx         atomic.Bool
-	mu           sync.Mutex
-	objects      map[string][]byte
-	puts         int
-	deletes      int
-	putsDuringTx int
-	delsDuringTx int
+	puts         atomic.Int64
+	deletes      atomic.Int64
+	putsDuringTx atomic.Int64
+	delsDuringTx atomic.Int64
 }
 
-func (s *spyDomainObjectStore) Key(relative string) string { return relative }
-
-func (s *spyDomainObjectStore) Put(_ context.Context, key string, body []byte, _ string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.inTx.Load() {
-		s.putsDuringTx++
-	}
-	s.puts++
-	if s.objects == nil {
-		s.objects = map[string][]byte{}
-	}
-	s.objects[key] = append([]byte(nil), body...)
-	return nil
-}
-
-func (s *spyDomainObjectStore) Get(_ context.Context, key string) ([]byte, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	b, ok := s.objects[key]
-	if !ok {
-		return nil, errors.New("not found")
-	}
-	return append([]byte(nil), b...), nil
-}
-
-func (s *spyDomainObjectStore) Delete(_ context.Context, key string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.inTx.Load() {
-		s.delsDuringTx++
-	}
-	s.deletes++
-	delete(s.objects, key)
-	return nil
+func newSpyDomainObjectStore() *spyDomainObjectStore {
+	mem := storage.NewMemoryStore()
+	s := &spyDomainObjectStore{mem: mem}
+	s.ObjectStore = storage.WrapHooks(mem, storage.StoreHooks{
+		BeforeWrite: func(_ context.Context, _, _ string) error {
+			if s.inTx.Load() {
+				s.putsDuringTx.Add(1)
+			}
+			s.puts.Add(1)
+			return nil
+		},
+		BeforeDelete: func(_ context.Context, _ string) error {
+			if s.inTx.Load() {
+				s.delsDuringTx.Add(1)
+			}
+			s.deletes.Add(1)
+			return nil
+		},
+	})
+	return s
 }
 
 func TestDomainTxAdvanceLockOrder(t *testing.T) {
@@ -95,7 +80,7 @@ func TestDomainTxAdvanceLockOrder(t *testing.T) {
 }
 
 func TestRunTwoPhaseObjectTxOffTxAndAbortCleanup(t *testing.T) {
-	store := &spyDomainObjectStore{}
+	store := newSpyDomainObjectStore()
 	exec := newObjectWriteExecutor(store, nil)
 
 	t.Run("success_stages_puts_outside_tx", func(t *testing.T) {
@@ -133,16 +118,16 @@ func TestRunTwoPhaseObjectTxOffTxAndAbortCleanup(t *testing.T) {
 		if pass != 2 {
 			t.Fatalf("passes = %d, want 2", pass)
 		}
-		if store.puts != 1 || store.putsDuringTx != 0 {
-			t.Fatalf("puts=%d putsDuringTx=%d, want 1 and 0", store.puts, store.putsDuringTx)
+		if store.puts.Load() != 1 || store.putsDuringTx.Load() != 0 {
+			t.Fatalf("puts=%d putsDuringTx=%d, want 1 and 0", store.puts.Load(), store.putsDuringTx.Load())
 		}
-		if len(store.objects) != 1 {
-			t.Fatalf("stored objects = %d, want 1", len(store.objects))
+		if store.mem.Count() != 1 {
+			t.Fatalf("stored objects = %d, want 1", store.mem.Count())
 		}
 	})
 
 	t.Run("abort_cleans_up_staged_objects_outside_tx", func(t *testing.T) {
-		store := &spyDomainObjectStore{}
+		store := newSpyDomainObjectStore()
 		exec := newObjectWriteExecutor(store, nil)
 		sentinel := errors.New("authoritative abort")
 
@@ -171,21 +156,20 @@ func TestRunTwoPhaseObjectTxOffTxAndAbortCleanup(t *testing.T) {
 		if !errors.Is(err, sentinel) {
 			t.Fatalf("err = %v, want %v", err, sentinel)
 		}
-		if store.puts != 1 || store.putsDuringTx != 0 {
-			t.Fatalf("puts=%d putsDuringTx=%d, want 1 and 0", store.puts, store.putsDuringTx)
+		if store.puts.Load() != 1 || store.putsDuringTx.Load() != 0 {
+			t.Fatalf("puts=%d putsDuringTx=%d, want 1 and 0", store.puts.Load(), store.putsDuringTx.Load())
 		}
-		if store.deletes != 1 || store.delsDuringTx != 0 {
-			t.Fatalf("deletes=%d delsDuringTx=%d, want 1 and 0", store.deletes, store.delsDuringTx)
+		if store.deletes.Load() != 1 || store.delsDuringTx.Load() != 0 {
+			t.Fatalf("deletes=%d delsDuringTx=%d, want 1 and 0", store.deletes.Load(), store.delsDuringTx.Load())
 		}
-		if len(store.objects) != 0 {
-			t.Fatalf("expected aborted upload to be deleted, remaining=%v", store.objects)
+		if store.mem.Count() != 0 {
+			t.Fatalf("expected aborted upload to be deleted, remaining=%v", store.mem.Keys())
 		}
 	})
 
 	t.Run("discard_fail_closed_and_independent_ctx", func(t *testing.T) {
-		store := &spyDomainObjectStore{
-			objects: map[string][]byte{"obj/kept": []byte("ok")},
-		}
+		store := newSpyDomainObjectStore()
+		store.mem.Set("obj/kept", []byte("ok"), "application/octet-stream")
 		canceledCtx, cancel := context.WithCancel(context.Background())
 		cancel()
 
@@ -201,8 +185,8 @@ func TestRunTwoPhaseObjectTxOffTxAndAbortCleanup(t *testing.T) {
 		if !sawHealthyCtx {
 			t.Fatal("objectReferenced reused canceled request context")
 		}
-		if store.deletes != 0 || len(store.objects) != 1 {
-			t.Fatalf("expected fail-closed preservation on DB error, deletes=%d remaining=%v", store.deletes, store.objects)
+		if store.deletes.Load() != 0 || store.mem.Count() != 1 {
+			t.Fatalf("expected fail-closed preservation on DB error, deletes=%d remaining=%v", store.deletes.Load(), store.mem.Keys())
 		}
 
 		execUnref := &objectWriteExecutor{
@@ -212,8 +196,8 @@ func TestRunTwoPhaseObjectTxOffTxAndAbortCleanup(t *testing.T) {
 			},
 		}
 		execUnref.discardObjects(canceledCtx, []objectWrite{{key: "obj/kept"}}, true)
-		if store.deletes != 1 || len(store.objects) != 0 {
-			t.Fatalf("expected unreferenced object to be deleted, deletes=%d remaining=%v", store.deletes, store.objects)
+		if store.deletes.Load() != 1 || store.mem.Count() != 0 {
+			t.Fatalf("expected unreferenced object to be deleted, deletes=%d remaining=%v", store.deletes.Load(), store.mem.Keys())
 		}
 	})
 }

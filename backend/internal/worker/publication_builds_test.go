@@ -374,19 +374,6 @@ func TestTransientStorageErrorClassification(t *testing.T) {
 	}
 }
 
-type trackingBuildObjectStore struct {
-	core.ObjectStore
-	getsDuringTx *atomic.Int32
-	inTx         *atomic.Bool
-}
-
-func (s *trackingBuildObjectStore) Get(ctx context.Context, key string) ([]byte, error) {
-	if s.inTx.Load() {
-		s.getsDuringTx.Add(1)
-	}
-	return s.ObjectStore.Get(ctx, key)
-}
-
 type trackingTxStarter struct {
 	pool *pgxpool.Pool
 	inTx *atomic.Bool
@@ -468,13 +455,19 @@ func TestAutoActivationVerifiesArchivesOutsideDBTransaction(t *testing.T) {
 	keyOld := "publication-builds/" + buildOld + "/" + buildDigest(zOld) + ".zip"
 	keyNew := "publication-builds/" + buildNew + "/" + buildDigest(zNew) + ".zip"
 
-	mem := &memoryTransferStore{objects: map[string][]byte{
-		keyOld: zOld,
-		keyNew: zNew,
-	}}
+	mem := storage.NewMemoryStore()
+	mem.Set(keyOld, zOld, "application/zip")
+	mem.Set(keyNew, zNew, "application/zip")
 	inTx := &atomic.Bool{}
-	getsDuringTx := &atomic.Int32{}
-	trackedStore := &trackingBuildObjectStore{ObjectStore: mem, getsDuringTx: getsDuringTx, inTx: inTx}
+	readsDuringTx := &atomic.Int32{}
+	trackedStore := storage.WrapHooks(mem, storage.StoreHooks{
+		BeforeRead: func(_ context.Context, _, _ string) error {
+			if inTx.Load() {
+				readsDuringTx.Add(1)
+			}
+			return nil
+		},
+	})
 
 	exec(`INSERT INTO publications(id,site_id,project_id,created_by,manifest,effective_theme,summary,metadata_version,snapshot_no)
  VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb,'{}'::jsonb,'pm1',1)`, pubOld, siteID, prefix, actor, string(mOld), string(tOld))
@@ -532,8 +525,12 @@ func TestAutoActivationVerifiesArchivesOutsideDBTransaction(t *testing.T) {
 		t.Fatalf("FinalizePublicationBuild: %v", err)
 	}
 
-	if getsDuringTx.Load() != 0 {
-		t.Fatalf("expected 0 storage.Get calls inside finish DB transaction, got %d", getsDuringTx.Load())
+	if readsDuringTx.Load() != 0 {
+		t.Fatalf("expected 0 storage reads inside finish DB transaction, got %d", readsDuringTx.Load())
+	}
+	stats := mem.Stats()
+	if stats.GetStreams < 2 || stats.GetRanges < 2 || stats.Gets != 0 {
+		t.Fatalf("expected streaming+range archive verification with zero full Get, got stats=%+v", stats)
 	}
 	var intentStatus string
 	if err := pool.QueryRow(ctx, `SELECT status FROM publication_build_intents WHERE id=$1`, buildNew).Scan(&intentStatus); err != nil {

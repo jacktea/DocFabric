@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 const (
@@ -19,10 +20,6 @@ const (
 type objectTombstoneEntry struct {
 	key      string
 	sourceID string
-}
-
-type ObjectDeleteStorage interface {
-	Delete(context.Context, string) error
 }
 
 // stageObjectTombstonesTx records deleted-entity object keys inside the owning
@@ -95,7 +92,7 @@ type objectDeleteFailure struct {
 func reclaimCommittedObjects(
 	ctx context.Context,
 	pool Pool,
-	store ObjectDeleteStorage,
+	store storage.ObjectDeleter,
 	logger *slog.Logger,
 	sourceKind string,
 	entries []objectTombstoneEntry,
@@ -136,7 +133,7 @@ func reclaimCommittedObjects(
 func ProcessObjectTombstones(
 	ctx context.Context,
 	pool Pool,
-	store ObjectDeleteStorage,
+	store storage.ObjectDeleter,
 	logger *slog.Logger,
 	sourceKind string,
 ) (bool, error) {

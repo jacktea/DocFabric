@@ -9,32 +9,9 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
-
-type failingDrawingStore struct {
-	failOnSubstring string
-	puts            []string
-	deletes         []string
-}
-
-func (f *failingDrawingStore) Key(relative string) string { return "prefix/" + relative }
-
-func (f *failingDrawingStore) Put(_ context.Context, key string, _ []byte, _ string) error {
-	if f.failOnSubstring != "" && strings.Contains(key, f.failOnSubstring) {
-		return errors.New("injected storage put failure")
-	}
-	f.puts = append(f.puts, key)
-	return nil
-}
-
-func (f *failingDrawingStore) Get(_ context.Context, _ string) ([]byte, error) {
-	return nil, errors.New("not implemented")
-}
-
-func (f *failingDrawingStore) Delete(_ context.Context, key string) error {
-	f.deletes = append(f.deletes, key)
-	return nil
-}
 
 func validDrawingBodyMap() map[string]json.RawMessage {
 	schema := `{"schemaVersion":1,"elements":[{"visualId":"n1","text":{"value":"API Gateway"}}],"edges":[{"edgeId":"e1","labels":[{"text":{"value":"HTTPS"}}]}]}`
@@ -241,7 +218,23 @@ func TestExtractDrawingTextDeduplicatesAndTruncates(t *testing.T) {
 }
 
 func TestStoreDrawingArtifactsRollsBackOnPartialFailure(t *testing.T) {
-	store := &failingDrawingStore{failOnSubstring: ".png"}
+	mem := storage.NewMemoryStore("prefix/")
+	var puts, deletes []string
+	store := storage.WrapHooks(mem, storage.StoreHooks{
+		BeforeWrite: func(_ context.Context, _, key string) error {
+			if strings.Contains(key, ".png") {
+				return errors.New("injected storage put failure")
+			}
+			return nil
+		},
+		AfterWrite: func(_ context.Context, _, key string) {
+			puts = append(puts, key)
+		},
+		BeforeDelete: func(_ context.Context, key string) error {
+			deletes = append(deletes, key)
+			return nil
+		},
+	})
 	sess := &projectSession{ctx: context.Background(), storage: store}
 	in := drawingUploadInput{
 		schemaBytes: []byte(`{"schemaVersion":1,"elements":[],"edges":[]}`),
@@ -256,13 +249,13 @@ func TestStoreDrawingArtifactsRollsBackOnPartialFailure(t *testing.T) {
 	if reject == nil || reject.status != http.StatusServiceUnavailable || reject.body.(map[string]any)["code"] != "STORAGE_UNAVAILABLE" {
 		t.Fatalf("expected 503 STORAGE_UNAVAILABLE, got %#v", reject)
 	}
-	if len(store.puts) != 2 {
-		t.Fatalf("expected 2 written objects before png failure, got %v", store.puts)
+	if len(puts) != 2 {
+		t.Fatalf("expected 2 written objects before png failure, got %v", puts)
 	}
 	for _, undo := range sess.cleanup {
 		undo()
 	}
-	if len(store.deletes) != 2 {
-		t.Fatalf("expected 2 cleanup deletes, got %v", store.deletes)
+	if len(deletes) != 2 {
+		t.Fatalf("expected 2 cleanup deletes, got %v", deletes)
 	}
 }

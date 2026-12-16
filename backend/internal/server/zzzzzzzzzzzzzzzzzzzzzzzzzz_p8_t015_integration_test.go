@@ -24,6 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 )
@@ -135,7 +136,7 @@ SELECT 'k15big_'||lpad(g::text,3,'0'),'k15sp_big','document',NULL,g,'k15big_'||l
 
 	// k15CountingStore is an in-memory object store that counts calls and can
 	// block every operation; see the S3-outside-transaction subtests.
-	store := &k15CountingStore{objects: map[string][]byte{}}
+	store := newK15CountingStore(nil, nil)
 	srv := httptest.NewServer(NewRouter(pool, core.NewWithStorage(pool, store)))
 	t.Cleanup(srv.Close)
 	client := &http.Client{Timeout: 30 * time.Second}
@@ -1188,9 +1189,9 @@ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) V
 		defer single.Close()
 		// The export below resolves the image, drawing and schema objects the
 		// MCP export Document references.
-		slow := &k15CountingStore{objects: map[string][]byte{
+		slow := newK15CountingStore(map[string][]byte{
 			"k15/mcp-diagram": []byte("abc"), "k15/mcp-flow.svg": []byte("<svg/>"), "k15/mcp-flow.json": []byte("{}"),
-		}}
+		}, nil)
 		one := httptest.NewServer(NewRouter(single, core.NewWithStorage(single, slow)))
 		t.Cleanup(one.Close)
 
@@ -1345,9 +1346,9 @@ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) V
 			_, _ = w.Write(imageBytes)
 		}))
 		defer imageServer.Close()
-		refusing := &k15CountingStore{objects: map[string][]byte{}, rejectPut: func(string) error {
+		refusing := newK15CountingStore(nil, func(string) error {
 			return errors.New("object storage refused the object")
-		}}
+		})
 		refusingServer := httptest.NewServer(NewRouter(pool,
 			core.NewWithStorage(pool, refusing).WithAssetFetchHTTPClient(&http.Client{Timeout: 30 * time.Second})))
 		defer refusingServer.Close()
@@ -1467,9 +1468,9 @@ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer)
 		exec(`INSERT INTO drawing_revisions(drawing_id,version,project_id,schema_object_key,schema_sha256,schema_byte_size,svg_object_key,svg_sha256,svg_byte_size,width_px,height_px)
  VALUES ('k15drw_cond',1,'k15proj','k15/cond.json',$1,$2,'k15/cond.svg',$3,$4,320,180)`,
 			hexOf(schema), len(schema), hexOf(svg), len(svg))
-		store.mu.Lock()
-		store.objects["k15/cond.png"], store.objects["k15/cond.svg"], store.objects["k15/cond.json"] = png, svg, schema
-		store.mu.Unlock()
+		store.mem.Set("k15/cond.png", png, "image/png")
+		store.mem.Set("k15/cond.svg", svg, "image/svg+xml")
+		store.mem.Set("k15/cond.json", schema, "application/json")
 
 		created := do("POST", "/projects/k15proj/sites", "k15adm", map[string]string{"Idempotency-Key": "k15-conditional-site-01"},
 			`{"name":"Conditional","template":"help-center","ownerUserId":"k15adm"}`)
@@ -1616,19 +1617,60 @@ func stringOrZero(v any) string {
 	return ""
 }
 
-// k15CountingStore is an in-memory ObjectStore for the P8-T015 suite. Every
-// call is counted per operation; a call of the held operation first signals
+// k15CountingStore is a full-capability ObjectStore for the P8-T015 suite.
+// Every call is counted per operation via storage.WrapHooks across both
+// buffered and streaming paths; a call of the held operation first signals
 // entered, then waits until the hold is released, so a test can keep an S3
 // operation open and inspect the pool meanwhile.
 type k15CountingStore struct {
+	storage.ObjectStore
+	mem       *storage.MemoryStore
 	mu        sync.Mutex
-	objects   map[string][]byte
 	calls     map[string]int
 	blockOp   string
 	block     chan struct{}
 	entered   chan struct{}
 	onDelete  func(key string)
 	rejectPut func(key string) error
+}
+
+func newK15CountingStore(seed map[string][]byte, rejectPut func(string) error) *k15CountingStore {
+	mem := storage.NewMemoryStore("k15/")
+	for k, v := range seed {
+		mem.Set(k, v, "application/octet-stream")
+	}
+	s := &k15CountingStore{
+		mem:       mem,
+		calls:     map[string]int{},
+		rejectPut: rejectPut,
+	}
+	s.ObjectStore = storage.WrapHooks(mem, storage.StoreHooks{
+		BeforeWrite: func(_ context.Context, _, key string) error {
+			s.gate("put")
+			s.mu.Lock()
+			reject := s.rejectPut
+			s.mu.Unlock()
+			if reject != nil {
+				return reject(key)
+			}
+			return nil
+		},
+		BeforeRead: func(_ context.Context, _, _ string) error {
+			s.gate("get")
+			return nil
+		},
+		BeforeDelete: func(_ context.Context, key string) error {
+			s.gate("delete")
+			s.mu.Lock()
+			onDelete := s.onDelete
+			s.mu.Unlock()
+			if onDelete != nil {
+				onDelete(key)
+			}
+			return nil
+		},
+	})
+	return s
 }
 
 // hold keeps the next `op` call open until release; entered receives once
@@ -1677,53 +1719,6 @@ func (s *k15CountingStore) count(op string) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.calls[op]
-}
-
-func (s *k15CountingStore) Key(relative string) string { return "k15/" + relative }
-func (s *k15CountingStore) Put(ctx context.Context, key string, body []byte, mediaType string) error {
-	s.gate("put")
-	s.mu.Lock()
-	reject := s.rejectPut
-	s.mu.Unlock()
-	if reject != nil {
-		if err := reject(key); err != nil {
-			return err
-		}
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.objects[key] = append([]byte(nil), body...)
-	return nil
-}
-func (s *k15CountingStore) Get(ctx context.Context, key string) ([]byte, error) {
-	s.gate("get")
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	body, ok := s.objects[key]
-	if !ok {
-		return nil, errors.New("object missing: " + key)
-	}
-	return append([]byte(nil), body...), nil
-}
-func (s *k15CountingStore) GetLimited(ctx context.Context, key string, limit int) ([]byte, error) {
-	body, err := s.Get(ctx, key)
-	if err != nil {
-		return nil, err
-	}
-	if len(body) > limit {
-		return nil, errors.New("object exceeds limit")
-	}
-	return body, nil
-}
-func (s *k15CountingStore) Delete(ctx context.Context, key string) error {
-	s.gate("delete")
-	if s.onDelete != nil {
-		s.onDelete(key)
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	delete(s.objects, key)
-	return nil
 }
 
 func idOrEmpty(v any) string {
