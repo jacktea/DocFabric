@@ -14,6 +14,8 @@ declare namespace App {
       buildId: string;
       /** Site-internal request path after the mount prefix was stripped. */
       innerPath: string;
+      /** Site validator variant included in public page ETag calculation. */
+      variant?: import("./lib/multiSiteCache").PublicPageValidatorVariant;
     };
   }
 }

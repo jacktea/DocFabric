@@ -1357,12 +1357,54 @@ function aiCacheKey(source: ReaderSource, innerPath: string): string {
  * `*.md` pages are not cached as a whole site surface; they are already one
  * page each in the build.
  */
+export function buildAiDistribution(
+  source: ReaderSource,
+  innerPath: string,
+): AiDistributionResult {
+  const dist = effectiveSiteDistribution(source.distribution);
+  const lower = innerPath.toLowerCase();
+  if (lower === "/llms.txt") {
+    return dist.llmsTxtEnabled
+      ? {
+          status: 200,
+          body: buildLlmsTxt(source),
+          contentType: "text/plain; charset=utf-8",
+        }
+      : { status: 404 };
+  }
+  if (lower === "/llms-full.txt") {
+    if (!dist.llmsFullTxtEnabled) {
+      return { status: 404 };
+    }
+    const full = buildLlmsFullTxt(source);
+    return {
+      status: 200,
+      body: full.body,
+      contentType: "text/plain; charset=utf-8",
+      extraHeaders: full.headers,
+    };
+  }
+  if (isMarkdownPagePath(innerPath)) {
+    if (dist.markdownEndpointsEnabled) {
+      const markdown = renderMarkdownPage(source, innerPath);
+      if (markdown !== null) {
+        return {
+          status: 200,
+          body: markdown,
+          contentType: "text/markdown; charset=utf-8",
+        };
+      }
+    }
+    return { status: 404 };
+  }
+  return { status: 404 };
+}
+
 export function buildAiDistributionCached(
   source: ReaderSource,
   innerPath: string,
   options: AiDistributionCacheOptions = {},
 ): AiDistributionResult {
-  const dist = effectiveSiteDistribution(source.distribution);
   const lower = innerPath.toLowerCase();
   const cacheable = lower === "/llms.txt" || lower === "/llms-full.txt";
   const key = cacheable ? aiCacheKey(source, innerPath) : "";
@@ -1373,42 +1415,7 @@ export function buildAiDistributionCached(
       return cached;
     }
   }
-  let result: AiDistributionResult;
-  if (lower === "/llms.txt") {
-    result = dist.llmsTxtEnabled
-      ? {
-          status: 200,
-          body: buildLlmsTxt(source),
-          contentType: "text/plain; charset=utf-8",
-        }
-      : { status: 404 };
-  } else if (lower === "/llms-full.txt") {
-    if (!dist.llmsFullTxtEnabled) {
-      result = { status: 404 };
-    } else {
-      const full = buildLlmsFullTxt(source);
-      result = {
-        status: 200,
-        body: full.body,
-        contentType: "text/plain; charset=utf-8",
-        extraHeaders: full.headers,
-      };
-    }
-  } else if (isMarkdownPagePath(innerPath)) {
-    result = { status: 404 };
-    if (dist.markdownEndpointsEnabled) {
-      const markdown = renderMarkdownPage(source, innerPath);
-      if (markdown !== null) {
-        result = {
-          status: 200,
-          body: markdown,
-          contentType: "text/markdown; charset=utf-8",
-        };
-      }
-    }
-  } else {
-    result = { status: 404 };
-  }
+  const result = buildAiDistribution(source, innerPath);
   options.onCache?.(false);
   if (cacheable && result.status === 200) {
     if (aiDistributionCache.size >= AI_DISTRIBUTION_CACHE_MAX) {

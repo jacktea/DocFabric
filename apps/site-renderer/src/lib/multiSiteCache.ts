@@ -518,6 +518,14 @@ function safeResourcePath(value: unknown): string | null {
   return value;
 }
 
+export function isValidResourcePath(value: unknown): value is string {
+  return safeResourcePath(value) !== null;
+}
+
+export function isValidBuildId(value: string): boolean {
+  return BUILD_ID_PATTERN.test(value);
+}
+
 function assertPublicEnvelope(
   siteId: string,
   publicationId: string,
@@ -1206,13 +1214,10 @@ export async function servePublicResource(
   request: PublicResourceRequest,
 ): Promise<Response> {
   const { materializer, entrypoint, requestedBuildId, resourcePath } = request;
-  if (!BUILD_ID_PATTERN.test(requestedBuildId)) {
+  if (!isValidBuildId(requestedBuildId)) {
     return genericStatusResponse(404);
   }
-  if (
-    !RESOURCE_PATH_PATTERN.test(resourcePath) ||
-    resourcePath.includes("..")
-  ) {
+  if (!isValidResourcePath(resourcePath)) {
     return genericStatusResponse(404);
   }
   // P8-T020: a warm build answers the resource validator from in-memory
