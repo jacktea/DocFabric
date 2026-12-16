@@ -85,7 +85,7 @@ func TestDomainTxAdvanceLockOrder(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			tx := DomainTx{lockWatermark: tc.have}
+			tx := DomainTx{locks: txLockLedger{watermark: tc.have}}
 			err := tx.advanceLock(tc.want)
 			if !errors.Is(err, ErrLockOrderViolation) {
 				t.Fatalf("advanceLock(%d -> %d) error = %v, want ErrLockOrderViolation", tc.have, tc.want, err)

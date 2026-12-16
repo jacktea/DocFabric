@@ -97,20 +97,6 @@ WHERE m.organization_id=$1 AND m.user_id=$2 FOR UPDATE OF m`
 	return &profile, nil
 }
 
-// organizationForMutation is organization() for Organization membership
-// mutations. Every organization_memberships write fires
-// advance_organization_permissions(), which UPDATEs the organizations row; two
-// concurrent writers that each hold only FOR SHARE deadlock before the trigger
-// can take its exclusive lock (40P01). Marking the transaction makes every
-// Organization lock it takes FOR UPDATE, so membership mutations serialize on
-// the Organization row while read paths keep FOR SHARE.
-func (s *projectSession) organizationForMutation(id string) (string, *projectResponse, error) {
-	if err := s.markAclMutation(); err != nil {
-		return "", nil, err
-	}
-	return s.organization(id)
-}
-
 func (s *projectSession) organizationMemberCounts(org string) (int64, error) {
 	var administrators int64
 	err := s.tx.QueryRow(s.ctx, "SELECT count(*) FROM organization_memberships WHERE organization_id=$1 AND role='administrator'", org).Scan(&administrators)
@@ -223,10 +209,11 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 	if !idPattern.MatchString(org) {
 		return invalid("/organizationId"), nil
 	}
-	role, reject, err := s.organizationForMutation(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	role := orgScope.Role
 	if role != "administrator" {
 		return problem("FORBIDDEN"), nil
 	}
@@ -351,10 +338,11 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 	if !idPattern.MatchString(user) {
 		return invalid("/userId"), nil
 	}
-	role, reject, err := s.organizationForMutation(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	role := orgScope.Role
 	if role != "administrator" {
 		return problem("FORBIDDEN"), nil
 	}
@@ -519,10 +507,11 @@ func (s *projectSession) resetOrganizationMemberPassword(org, user string) (*pro
 	if !idPattern.MatchString(user) {
 		return invalid("/userId"), nil
 	}
-	role, reject, err := s.organizationForMutation(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	role := orgScope.Role
 	if role != "administrator" {
 		return problem("FORBIDDEN"), nil
 	}
@@ -601,10 +590,11 @@ func (s *projectSession) removeOrganizationMember(org, user string) (*projectRes
 	if !idPattern.MatchString(user) {
 		return invalid("/userId"), nil
 	}
-	role, reject, err := s.organizationForMutation(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	role := orgScope.Role
 	if role != "administrator" {
 		return problem("FORBIDDEN"), nil
 	}

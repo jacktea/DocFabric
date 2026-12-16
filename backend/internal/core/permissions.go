@@ -36,21 +36,24 @@ type permissionScope struct {
 	archived                               bool
 }
 
-func (s *projectSession) permissionScope(project string, q url.Values) (permissionScope, *projectResponse, error) {
+func (s *projectSession) permissionScope(project string, q url.Values, accessMode AccessMode) (permissionScope, *projectResponse, error) {
 	var scope permissionScope
-	p, _, reject, err := s.loadProject(project, false)
+	projScope, reject, err := s.openProjectScope(project, accessMode)
 	if reject != nil || err != nil {
 		return scope, reject, err
 	}
+	p := projScope.Project
 	scope = permissionScope{project: project, organization: p.OrganizationId, space: q.Get("spaceId"), document: q.Get("documentId"), spaceMode: "inherit", documentMode: "inherit", archived: p.Lifecycle == "archived"}
 	for _, key := range []string{"spaceId", "documentId"} {
 		if q.Has(key) && !idPattern.MatchString(q.Get(key)) {
 			return scope, invalid("/" + key), nil
 		}
 	}
+	// Resolve the owning Space lock-free first so Space is always locked before
+	// Document (Org -> Project -> Space -> Document).
 	if scope.document != "" {
 		var parent string
-		err = s.tx.QueryRow(s.ctx, "SELECT space_id,permission_mode FROM documents WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL FOR SHARE", scope.document, project).Scan(&parent, &scope.documentMode)
+		err = s.tx.QueryRow(s.ctx, "SELECT space_id FROM documents WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL", scope.document, project).Scan(&parent)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return scope, problem("NOT_FOUND"), nil
 		}
@@ -63,6 +66,9 @@ func (s *projectSession) permissionScope(project string, q url.Values) (permissi
 		scope.space = parent
 	}
 	if scope.space != "" {
+		if err := s.locks.advance(lockLevelSpace); err != nil {
+			return scope, nil, err
+		}
 		var lifecycle string
 		err = s.tx.QueryRow(s.ctx, "SELECT permission_mode,lifecycle FROM spaces WHERE id=$1 AND project_id=$2 FOR SHARE", scope.space, project).Scan(&scope.spaceMode, &lifecycle)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -72,6 +78,22 @@ func (s *projectSession) permissionScope(project string, q url.Values) (permissi
 			return scope, nil, err
 		}
 		scope.archived = scope.archived || lifecycle == "archived"
+	}
+	if scope.document != "" {
+		if err := s.locks.advance(lockLevelResource); err != nil {
+			return scope, nil, err
+		}
+		var parent string
+		err = s.tx.QueryRow(s.ctx, "SELECT space_id,permission_mode FROM documents WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL FOR SHARE", scope.document, project).Scan(&parent, &scope.documentMode)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return scope, problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return scope, nil, err
+		}
+		if parent != scope.space {
+			return scope, problem("NOT_FOUND"), nil
+		}
 	}
 	return scope, nil, nil
 }
@@ -167,14 +189,13 @@ func (s *projectSession) permissionViewFor(scope permissionScope, user string) (
 }
 
 func (s *projectSession) permissions(project string, q url.Values, write bool) (*projectResponse, error) {
+	accessMode := AccessRead
 	if write {
 		// Grants and permission_mode changes fire the generation triggers, so
-		// the Organization row must be exclusive before permissionScope locks it.
-		if err := s.markAclMutation(); err != nil {
-			return nil, err
-		}
+		// the Organization row must be locked FOR UPDATE upfront.
+		accessMode = AccessACLWrite
 	}
-	scope, reject, err := s.permissionScope(project, q)
+	scope, reject, err := s.permissionScope(project, q, accessMode)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -333,7 +354,7 @@ func (s *projectSession) explainPermissions(project string, q url.Values) (*proj
 	if !q.Has("userId") || !idPattern.MatchString(target) {
 		return invalid("/userId"), nil
 	}
-	scope, reject, err := s.permissionScope(project, q)
+	scope, reject, err := s.permissionScope(project, q, AccessRead)
 	if reject != nil || err != nil {
 		return reject, err
 	}

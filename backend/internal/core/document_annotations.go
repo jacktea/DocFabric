@@ -190,19 +190,17 @@ func (s *projectSession) authorizeAnnotationDocument(docID string, write, allow4
 		}
 		return p, doc, problem("MALFORMED_REQUEST"), nil
 	}
-	var projectID string
-	err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL`, docID).Scan(&projectID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return p, doc, problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return p, doc, nil, err
-	}
-	p, _, reject, err := s.loadProject(projectID, false)
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id, d.project_id FROM documents d JOIN projects p ON p.id=d.project_id WHERE d.id=$1 AND d.deleted_at IS NULL`,
+		docID,
+		"",
+		AccessRead,
+	)
 	if reject != nil || err != nil {
 		return p, doc, reject, err
 	}
-	doc, reject, err = s.loadDocument(docID, write)
+	p = scope.Project
+	doc, reject, err = scope.OpenDocument(docID, write)
 	if reject != nil || err != nil {
 		return p, doc, reject, err
 	}
@@ -835,6 +833,11 @@ func (s *projectSession) listDocumentAnnotationThreads(docID string, q url.Value
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	return s.listDocumentAnnotationThreadsWithDoc(p, doc, q)
+}
+
+func (s *projectSession) listDocumentAnnotationThreadsWithDoc(p coreapi.Project, doc documentRow, q url.Values) (*projectResponse, error) {
+	docID := doc.id
 	rawLocale := q.Get("locale")
 	if !q.Has("locale") || !localePattern.MatchString(rawLocale) {
 		return problem("MALFORMED_REQUEST"), nil

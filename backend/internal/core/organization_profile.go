@@ -20,19 +20,19 @@ func organizationProfileETag(profile coreapi.OrganizationProfile, version string
 }
 
 func (s *projectSession) organizationProfile(id string, write bool) (*projectResponse, error) {
+	mode := AccessRead
 	if write {
 		// The PATCH UPDATEs the organizations row and needs its exclusive lock
 		// from the start, exactly like an ACL trigger would.
-		if err := s.markAclMutation(); err != nil {
-			return nil, err
-		}
+		mode = AccessACLWrite
 	}
 	// Keep the current admission, role and metadata condition under the same
 	// Organization row lock used by membership mutations.
-	role, reject, err := s.organization(id)
+	orgScope, reject, err := s.openOrgScope(id, mode)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	role := orgScope.Role
 	// Re-read the credential under the Organization lock. Membership removal
 	// may have cascaded the session while the request waited for that lock.
 	auth, reject, err := s.authenticate(s.wire.request)

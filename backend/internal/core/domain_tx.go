@@ -3,22 +3,10 @@ package core
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-)
-
-type lockLevel uint8
-
-const (
-	lockLevelNone lockLevel = iota
-	lockLevelOrg
-	lockLevelProject
-	lockLevelSpace
-	lockLevelResource
-	lockLevelVariant
 )
 
 // DomainTx wraps an active ReadCommitted database transaction with hierarchical
@@ -36,10 +24,7 @@ type DomainTx struct {
 	addObjectCleanup func(key string)
 	afterCommit      []func()
 	afterAbort       []func()
-	aclMutation      bool
-	orgLocks         map[string]string
-	orgGenerations   map[string]int64
-	lockWatermark    lockLevel
+	locks            txLockLedger
 }
 
 // Principal returns the active CallerPrincipal for the current transaction.
@@ -63,28 +48,6 @@ func (d *DomainTx) SetOperation(op string) error {
 	d.operation = op
 	_, err := d.tx.Exec(d.ctx, `SELECT set_config('docfabric.operation',$1,true)`, op)
 	return err
-}
-
-// MarkACLMutation ensures every held or future Organization lock is taken FOR UPDATE
-// before writing ACL-deriving tables.
-func (d *DomainTx) MarkACLMutation() error {
-	if d.aclMutation {
-		return nil
-	}
-	d.aclMutation = true
-	held := make([]string, 0, len(d.orgLocks))
-	for id, mode := range d.orgLocks {
-		if mode != "UPDATE" {
-			held = append(held, id)
-		}
-	}
-	slices.Sort(held)
-	for _, id := range held {
-		if err := d.lockOrganization(id); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // AfterCommit registers a hook executed only after tx.Commit succeeds.
@@ -181,71 +144,36 @@ func (d *DomainTx) StageRemove(key string) error {
 }
 
 func (d *DomainTx) advanceLock(level lockLevel) error {
-	if level < d.lockWatermark {
-		return fmt.Errorf("%w: cannot acquire level %d while level %d is already held", ErrLockOrderViolation, level, d.lockWatermark)
+	return d.locks.advance(level)
+}
+
+func (d *DomainTx) permissionGeneration(organizationID string) (int64, error) {
+	return d.locks.permissionGeneration(d.ctx, d.tx, organizationID)
+}
+
+func (d *DomainTx) lockOrganization(id string, mode AccessMode) error {
+	found, err := d.locks.lockOrganization(d.ctx, d.tx, id, mode)
+	if err != nil {
+		return err
 	}
-	d.lockWatermark = level
+	if !found {
+		return domainProblem("NOT_FOUND")
+	}
 	return nil
 }
 
-func (d *DomainTx) orgLockMode() string {
-	if d.aclMutation {
-		return "UPDATE"
-	}
-	return "SHARE"
-}
-
-func (d *DomainTx) rememberOrganizationLock(id, mode string, generation int64) {
-	if d.orgGenerations == nil {
-		d.orgGenerations = make(map[string]int64, 1)
-	}
-	d.orgGenerations[id] = generation
-	if d.orgLocks == nil {
-		d.orgLocks = make(map[string]string, 1)
-	}
-	d.orgLocks[id] = mode
-}
-
-func (d *DomainTx) lockOrganization(id string) error {
-	mode := d.orgLockMode()
-	if held := d.orgLocks[id]; held == "UPDATE" || held == mode {
-		return nil
-	}
-	if err := d.advanceLock(lockLevelOrg); err != nil {
-		return err
-	}
-	var generation int64
-	if err := d.tx.QueryRow(d.ctx, "SELECT permission_generation FROM organizations WHERE id=$1"+organizationLockClause(mode), id).Scan(&generation); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return domainProblem("NOT_FOUND")
-		}
-		return err
-	}
-	d.rememberOrganizationLock(id, mode, generation)
-	return nil
-}
-
-func (d *DomainTx) lockOrganizationThrough(ownerSQL, id string) (projectID, organizationID string, err error) {
-	if err := d.advanceLock(lockLevelOrg); err != nil {
-		return "", "", err
-	}
-	mode := d.orgLockMode()
+func (d *DomainTx) lockOrganizationThrough(ownerSQL, id string, mode AccessMode) (projectID, organizationID string, err error) {
 	scope := ""
 	if d.principal != nil && d.principal.OrganizationScope != nil {
 		scope = *d.principal.OrganizationScope
 	}
-	var generation int64
-	err = d.tx.QueryRow(d.ctx, `WITH owner AS (`+ownerSQL+`)
-SELECT owner.project_id,o.id,o.permission_generation FROM owner
- JOIN organizations o ON o.id=owner.organization_id WHERE ($2='' OR o.id=$2)`+organizationLockClause(mode)+" OF o", id, scope).
-		Scan(&projectID, &organizationID, &generation)
+	projectID, organizationID, found, err := d.locks.lockOrganizationThrough(d.ctx, d.tx, ownerSQL, id, scope, mode)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", "", domainProblem("NOT_FOUND")
-		}
 		return "", "", err
 	}
-	d.rememberOrganizationLock(organizationID, mode, generation)
+	if !found {
+		return "", "", domainProblem("NOT_FOUND")
+	}
 	return projectID, organizationID, nil
 }
 
@@ -267,6 +195,12 @@ func (o *OrgScope) RequireAdmin() error {
 // OpenOrg validates id format, acquires the Organization lock respecting
 // hierarchy order, and verifies active membership + user/credential/session state.
 func (d *DomainTx) OpenOrg(id string) (*OrgScope, error) {
+	return d.OpenOrgWithMode(id, AccessRead)
+}
+
+// OpenOrgWithMode validates id format, acquires the Organization lock under
+// the declared AccessMode, and verifies active membership + user/credential/session state.
+func (d *DomainTx) OpenOrgWithMode(id string, mode AccessMode) (*OrgScope, error) {
 	if !idPattern.MatchString(id) {
 		return nil, domainInvalid("/organizationId")
 	}
@@ -276,7 +210,7 @@ func (d *DomainTx) OpenOrg(id string) (*OrgScope, error) {
 	if d.principal.OrganizationScope != nil && *d.principal.OrganizationScope != id {
 		return nil, domainProblem("NOT_FOUND")
 	}
-	if err := d.lockOrganization(id); err != nil {
+	if err := d.lockOrganization(id, mode); err != nil {
 		return nil, err
 	}
 	credID := d.principal.CredentialID
@@ -316,11 +250,24 @@ func (o *OrgScope) OpenProject(projectID string, write bool) (*ProjectScope, err
 	if !idPattern.MatchString(projectID) {
 		return nil, domainInvalid("/projectId")
 	}
-	return o.tx.openProjectOfOrganization(projectID, o.OrganizationID, write)
+	mode := AccessRead
+	if write {
+		mode = AccessWrite
+	}
+	return o.tx.openProjectOfOrganization(projectID, o.OrganizationID, mode)
 }
 
 // OpenProject locks owning Organization then Project.
 func (d *DomainTx) OpenProject(id string, write bool) (*ProjectScope, error) {
+	mode := AccessRead
+	if write {
+		mode = AccessWrite
+	}
+	return d.OpenProjectWithMode(id, mode)
+}
+
+// OpenProjectWithMode locks owning Organization then Project under the declared AccessMode.
+func (d *DomainTx) OpenProjectWithMode(id string, mode AccessMode) (*ProjectScope, error) {
 	if !idPattern.MatchString(id) {
 		return nil, domainInvalid("/projectId")
 	}
@@ -332,24 +279,24 @@ func (d *DomainTx) OpenProject(id string, write bool) (*ProjectScope, error) {
 	if err != nil {
 		return nil, err
 	}
-	return d.openProjectOfOrganization(id, org, write)
+	return d.openProjectOfOrganization(id, org, mode)
 }
 
-func (d *DomainTx) openProjectOfOrganization(id, org string, write bool) (*ProjectScope, error) {
+func (d *DomainTx) openProjectOfOrganization(id, org string, mode AccessMode) (*ProjectScope, error) {
 	if d.principal == nil {
 		return nil, domainProblem("UNAUTHENTICATED")
 	}
 	if d.principal.OrganizationScope != nil && *d.principal.OrganizationScope != org {
 		return nil, domainProblem("NOT_FOUND")
 	}
-	if err := d.lockOrganization(org); err != nil {
+	if err := d.lockOrganization(org, mode); err != nil {
 		return nil, err
 	}
 	if err := d.advanceLock(lockLevelProject); err != nil {
 		return nil, err
 	}
 	lock := " FOR SHARE OF p"
-	if write {
+	if mode.projectWrite() {
 		lock = " FOR UPDATE OF p"
 	}
 	credID := d.principal.CredentialID
@@ -426,6 +373,7 @@ func (d *DomainTx) OpenSpace(spaceID, expectedProject string, write bool) (*Spac
 	projectID, orgID, err := d.lockOrganizationThrough(
 		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN spaces s ON s.project_id=p.id WHERE s.id=$1`,
 		spaceID,
+		AccessRead,
 	)
 	if err != nil {
 		return nil, err
@@ -433,7 +381,7 @@ func (d *DomainTx) OpenSpace(spaceID, expectedProject string, write bool) (*Spac
 	if expectedProject != "" && projectID != expectedProject {
 		return nil, domainProblem("NOT_FOUND")
 	}
-	proj, err := d.openProjectOfOrganization(projectID, orgID, false)
+	proj, err := d.openProjectOfOrganization(projectID, orgID, AccessRead)
 	if err != nil {
 		return nil, err
 	}
@@ -491,6 +439,7 @@ func (d *DomainTx) OpenDocument(docID, expectedProject string, write bool) (*Doc
 	projectID, orgID, err := d.lockOrganizationThrough(
 		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN documents d ON d.project_id=p.id WHERE d.id=$1`,
 		docID,
+		AccessRead,
 	)
 	if err != nil {
 		return nil, err
@@ -498,9 +447,29 @@ func (d *DomainTx) OpenDocument(docID, expectedProject string, write bool) (*Doc
 	if expectedProject != "" && projectID != expectedProject {
 		return nil, domainProblem("NOT_FOUND")
 	}
-	proj, err := d.openProjectOfOrganization(projectID, orgID, false)
+	proj, err := d.openProjectOfOrganization(projectID, orgID, AccessRead)
 	if err != nil {
 		return nil, err
+	}
+	return proj.OpenDocument(docID, write)
+}
+
+// OpenDocument opens and locks an active Document under an already-locked ProjectScope.
+func (p *ProjectScope) OpenDocument(docID string, write bool) (*DocumentScope, error) {
+	return p.tx.openDocumentScoped(p.Project, docID, "d.project_id=$3", p.Project.ProjectId, write)
+}
+
+// OpenDocument opens and locks an active Document under an already-locked SpaceScope.
+func (s *SpaceScope) OpenDocument(docID string, write bool) (*DocumentScope, error) {
+	return s.tx.openDocumentScoped(s.Project, docID, "d.space_id=$3", s.Space.id, write)
+}
+
+func (d *DomainTx) openDocumentScoped(project coreapi.Project, docID, scopePredicate, scopeID string, write bool) (*DocumentScope, error) {
+	if !idPattern.MatchString(docID) {
+		return nil, domainInvalid("/documentId")
+	}
+	if d.principal == nil {
+		return nil, domainProblem("UNAUTHENTICATED")
 	}
 	if err := d.advanceLock(lockLevelResource); err != nil {
 		return nil, err
@@ -509,7 +478,7 @@ func (d *DomainTx) OpenDocument(docID, expectedProject string, write bool) (*Doc
 	if write {
 		lock = " FOR UPDATE OF d"
 	}
-	r, err := scanDocument(d.tx.QueryRow(d.ctx, selectDocument+" WHERE d.id=$1 AND d.deleted_at IS NULL"+lock, docID, d.principal.UserID))
+	r, err := scanDocument(d.tx.QueryRow(d.ctx, selectDocument+" WHERE d.id=$1 AND "+scopePredicate+" AND d.deleted_at IS NULL"+lock, docID, d.principal.UserID, scopeID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, domainProblem("NOT_FOUND")
 	}
@@ -519,7 +488,7 @@ func (d *DomainTx) OpenDocument(docID, expectedProject string, write bool) (*Doc
 	if r.role() == "" {
 		return nil, domainProblem("NOT_FOUND")
 	}
-	return &DocumentScope{tx: d, Project: proj.Project, Document: r}, nil
+	return &DocumentScope{tx: d, Project: project, Document: r}, nil
 }
 
 // RequireRead verifies read access on the Document.
@@ -584,6 +553,7 @@ func (d *DomainTx) OpenFaq(faqID, expectedProject string, write bool) (*FaqScope
 	projectID, orgID, err := d.lockOrganizationThrough(
 		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN faqs f ON f.project_id=p.id WHERE f.id=$1 AND f.deleted_at IS NULL`,
 		faqID,
+		AccessRead,
 	)
 	if err != nil {
 		return nil, err
@@ -591,7 +561,7 @@ func (d *DomainTx) OpenFaq(faqID, expectedProject string, write bool) (*FaqScope
 	if expectedProject != "" && projectID != expectedProject {
 		return nil, domainProblem("NOT_FOUND")
 	}
-	proj, err := d.openProjectOfOrganization(projectID, orgID, false)
+	proj, err := d.openProjectOfOrganization(projectID, orgID, AccessRead)
 	if err != nil {
 		return nil, err
 	}
@@ -665,11 +635,12 @@ func (d *DomainTx) OpenAsset(assetID string, write, excludeRetired bool) (*Asset
 	projectID, orgID, err := d.lockOrganizationThrough(
 		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN assets a ON a.project_id=p.id WHERE a.id=$1`,
 		assetID,
+		AccessRead,
 	)
 	if err != nil {
 		return nil, err
 	}
-	proj, err := d.openProjectOfOrganization(projectID, orgID, false)
+	proj, err := d.openProjectOfOrganization(projectID, orgID, AccessRead)
 	if err != nil {
 		return nil, err
 	}

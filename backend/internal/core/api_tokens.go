@@ -194,10 +194,11 @@ func (s *projectSession) revokeOrganizationApiToken(org, tokenID string) (*proje
 	if !idPattern.MatchString(tokenID) {
 		return invalid("/tokenId"), nil
 	}
-	role, reject, err := s.organizationForMutation(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	role := orgScope.Role
 	if role != "administrator" {
 		return problem("FORBIDDEN"), nil
 	}

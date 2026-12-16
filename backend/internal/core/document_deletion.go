@@ -143,39 +143,51 @@ func (s *projectSession) trashedDocumentETag(r documentRow, organization, princi
 	return trashedDocumentETagWithLocales(r, locales, organization, principal), nil
 }
 
-func (s *projectSession) authorizeDocumentMutation(docID string, allowTrashed, write bool) (coreapi.Project, spaceRow, documentRow, *projectResponse, error) {
+func (s *projectSession) authorizeDocumentMutation(docID string, allowTrashed bool, mode AccessMode) (coreapi.Project, spaceRow, documentRow, *projectResponse, error) {
 	var p coreapi.Project
 	var sp spaceRow
 	var r documentRow
-	var reject *projectResponse
-	var err error
-	if !idPattern.MatchString(docID) {
-		return p, sp, r, invalid("/documentId"), nil
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN documents d ON d.project_id=p.id WHERE d.id=$1`,
+		docID,
+		"/documentId",
+		mode,
+	)
+	if reject != nil || err != nil {
+		return p, sp, r, reject, err
 	}
-	// Lock order is Organization, Project, Document, Space (a Document never
-	// changes Project).
-	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN documents d ON d.project_id=p.id WHERE d.id=$1`, docID)
+	p = scope.Project
+
+	// Resolve space_id lock-free first so Space is always locked before Document
+	// (Organization -> Project -> Space -> Document).
+	spaceSQL := "SELECT space_id FROM documents WHERE id=$1"
+	if !allowTrashed {
+		spaceSQL += " AND deleted_at IS NULL"
+	}
+	var spaceID string
+	err = s.tx.QueryRow(s.ctx, spaceSQL, docID).Scan(&spaceID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, sp, r, problem("NOT_FOUND"), nil
 	}
 	if err != nil {
 		return p, sp, r, nil, err
 	}
-	p, _, reject, err = s.loadProjectOfOrganization(project, organization, write)
+
+	write := mode.projectWrite()
+	sp, reject, err = scope.OpenSpace(spaceID, write)
 	if reject != nil || err != nil {
 		return p, sp, r, reject, err
 	}
 	if allowTrashed {
-		r, reject, err = s.loadDocumentIncludingTrashed(docID, write)
+		r, reject, err = scope.OpenDocumentIncludingTrashed(docID, write)
 	} else {
-		r, reject, err = s.loadDocument(docID, write)
+		r, reject, err = scope.OpenDocument(docID, write)
 	}
 	if reject != nil || err != nil {
 		return p, sp, r, reject, err
 	}
-	sp, reject, err = s.loadSpace(r.space, r.project, write)
-	if reject != nil || err != nil {
-		return p, sp, r, reject, err
+	if r.space != sp.id {
+		return p, sp, r, problem("NOT_FOUND"), nil
 	}
 	if !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("edit")) || !canManageSpaceTree(sp.role) {
 		return p, sp, r, problem("FORBIDDEN"), nil
@@ -694,7 +706,7 @@ func (s *projectSession) getDocumentDeletePreflight(docID string, q url.Values) 
 		}
 		strategy = coreapi.ChildrenDeletionStrategy(raw)
 	}
-	p, _, docRow, reject, err := s.authorizeDocumentMutation(docID, false, false)
+	p, _, docRow, reject, err := s.authorizeDocumentMutation(docID, false, AccessRead)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -809,7 +821,7 @@ func (s *projectSession) cancelVariantAIJobs(projectID, docID, locale string) er
 }
 
 func (s *projectSession) deleteDocument(docID string) (*projectResponse, error) {
-	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, true, true)
+	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, true, AccessWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -966,7 +978,7 @@ func (s *projectSession) deleteDocument(docID string) (*projectResponse, error) 
 }
 
 func (s *projectSession) restoreDocument(docID string) (*projectResponse, error) {
-	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, true, true)
+	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, true, AccessWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -1109,10 +1121,7 @@ func (s *projectSession) purgeTrashedDocumentRows(docID string) error {
 
 func (s *projectSession) purgeDocument(docID string) (*projectResponse, error) {
 	// Purging deletes the Document's role grants, which fires a generation trigger.
-	if err := s.markAclMutation(); err != nil {
-		return nil, err
-	}
-	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, true, true)
+	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, true, AccessACLProjectWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -1186,7 +1195,7 @@ func (s *projectSession) lookupDocumentVariant(docID, rawLocale string, write bo
 }
 
 func (s *projectSession) deleteDocumentVariant(docID, rawLocale string) (*projectResponse, error) {
-	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, false, true)
+	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, false, AccessWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -1244,7 +1253,7 @@ func (s *projectSession) deleteDocumentVariant(docID, rawLocale string) (*projec
 }
 
 func (s *projectSession) restoreDocumentVariant(docID, rawLocale string) (*projectResponse, error) {
-	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, false, true)
+	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, false, AccessWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -1321,7 +1330,7 @@ func (s *projectSession) purgeTrashedDocumentVariantRows(docID, locale string) e
 }
 
 func (s *projectSession) purgeDocumentVariant(docID, rawLocale string) (*projectResponse, error) {
-	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, false, true)
+	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, false, AccessWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -1615,18 +1624,18 @@ func (s *projectSession) listSpaceTrash(spaceID string) (*projectResponse, error
 
 func (s *projectSession) emptySpaceTrash(spaceID string) (*projectResponse, error) {
 	// Every purged Document deletes its role grants (generation trigger).
-	if err := s.markAclMutation(); err != nil {
-		return nil, err
-	}
-	project, reject, err := s.spaceProject(spaceID)
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN spaces s ON s.project_id=p.id WHERE s.id=$1`,
+		spaceID,
+		"/spaceId",
+		AccessACLProjectWrite,
+	)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	p, _, reject, err := s.loadProject(project, true)
-	if reject != nil || err != nil {
-		return reject, err
-	}
-	sp, reject, err := s.loadSpace(spaceID, project, true)
+	p := scope.Project
+	project := p.ProjectId
+	sp, reject, err := scope.OpenSpace(spaceID, true)
 	if reject != nil || err != nil {
 		return reject, err
 	}

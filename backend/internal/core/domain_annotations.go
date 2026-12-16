@@ -167,17 +167,9 @@ func permissionViewForTx(ctx context.Context, d *DomainTx, scope permissionScope
 		}
 	}
 	slices.Sort(v.Actions)
-	var generation int64
-	if gen, ok := d.orgGenerations[scope.organization]; ok {
-		generation = gen
-	} else {
-		if err = d.Tx().QueryRow(ctx, "SELECT permission_generation FROM organizations WHERE id=$1", scope.organization).Scan(&generation); err != nil {
-			return v, "", err
-		}
-		if d.orgGenerations == nil {
-			d.orgGenerations = make(map[string]int64, 1)
-		}
-		d.orgGenerations[scope.organization] = generation
+	generation, err := d.permissionGeneration(scope.organization)
+	if err != nil {
+		return v, "", err
 	}
 	return v, `"` + etagFromJSON(strconv.FormatInt(generation, 10), v) + `"`, nil
 }

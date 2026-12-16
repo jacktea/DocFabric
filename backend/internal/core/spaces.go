@@ -103,6 +103,9 @@ func (s *projectSession) loadSpace(id, project string, write bool) (spaceRow, *p
 	if !idPattern.MatchString(id) {
 		return zero, invalid("/spaceId"), nil
 	}
+	if err := s.locks.advance(lockLevelSpace); err != nil {
+		return zero, nil, err
+	}
 	lock := " FOR SHARE OF s"
 	if write {
 		lock = " FOR UPDATE OF s"

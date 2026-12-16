@@ -48,20 +48,23 @@ func faqCategoryETag(c coreapi.FaqCategory, version string) string {
 func (s *projectSession) loadFaqCategory(id string, write bool) (coreapi.Project, faqCategoryRow, *projectResponse, error) {
 	var p coreapi.Project
 	var row faqCategoryRow
-	if !idPattern.MatchString(id) {
-		return p, row, invalid("/categoryId"), nil
+	mode := AccessRead
+	if write {
+		mode = AccessWrite
 	}
 	// Lock order is Organization, Project, FAQ category.
-	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN faq_categories c ON c.project_id=p.id WHERE c.id=$1`, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return p, row, problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return p, row, nil, err
-	}
-	p, _, reject, err := s.loadProjectOfOrganization(project, organization, write)
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN faq_categories c ON c.project_id=p.id WHERE c.id=$1`,
+		id,
+		"/categoryId",
+		mode,
+	)
 	if reject != nil || err != nil {
 		return p, row, reject, err
+	}
+	p = scope.Project
+	if err := s.locks.advance(lockLevelResource); err != nil {
+		return p, row, nil, err
 	}
 	lock := ""
 	if write {

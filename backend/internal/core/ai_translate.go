@@ -302,20 +302,13 @@ func (s *projectSession) resolveChatModelLabel(orgRow orgAISettingsRow) string {
 }
 
 func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
-	if !idPattern.MatchString(jobID) {
-		return invalid("/jobId"), nil
-	}
-	scopedProjectID, orgID, err := s.lockOrganizationThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id = $1 AND project_id IS NOT NULL`, jobID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	proj, _, reject, err := s.loadProject(scopedProjectID, false)
+	scope, reject, err := s.openProjectThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id = $1 AND project_id IS NOT NULL`, jobID, "/jobId", AccessRead)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	proj := scope.Project
+	scopedProjectID := proj.ProjectId
+	orgID := proj.OrganizationId
 
 	var preTargetKind, preTargetID string
 	err = s.tx.QueryRow(s.ctx, `SELECT target_kind, target_id FROM ai_jobs WHERE id = $1`, jobID).Scan(&preTargetKind, &preTargetID)
@@ -327,7 +320,7 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 	}
 	var docRow documentRow
 	if preTargetKind == "document_variant" {
-		docRow, reject, err = s.loadDocument(preTargetID, true)
+		docRow, reject, err = scope.OpenDocument(preTargetID, true)
 		if reject != nil || err != nil {
 			return reject, err
 		}

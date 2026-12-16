@@ -545,20 +545,11 @@ type crossEntityCommitReplay struct {
 }
 
 func (s *projectSession) commitAiFaqDraftsJob(jobID string) (*projectResponse, error) {
-	if !idPattern.MatchString(jobID) {
-		return invalid("/jobId"), nil
-	}
-	scopedProjectID, _, err := s.lockOrganizationThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id=$1 AND project_id IS NOT NULL`, jobID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	p, _, reject, err := s.loadProject(scopedProjectID, false)
+	scope, reject, err := s.openProjectThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id=$1 AND project_id IS NOT NULL`, jobID, "/jobId", AccessRead)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	p := scope.Project
 	var orgID string
 	var projectID *string
 	var jobType, status, targetKind, targetID string
@@ -885,20 +876,11 @@ func (s *projectSession) crossEntitySourceTitle(docID, locale string) (string, e
 // ---- commit: API guide ----
 
 func (s *projectSession) commitAiApiGuideJob(jobID string) (*projectResponse, error) {
-	if !idPattern.MatchString(jobID) {
-		return invalid("/jobId"), nil
-	}
-	scopedProjectID, _, err := s.lockOrganizationThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id=$1 AND project_id IS NOT NULL`, jobID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	p, _, reject, err := s.loadProject(scopedProjectID, false)
+	scope, reject, err := s.openProjectThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id=$1 AND project_id IS NOT NULL`, jobID, "/jobId", AccessRead)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	p := scope.Project
 	var orgID string
 	var projectID *string
 	var jobType, status, targetKind, targetID string

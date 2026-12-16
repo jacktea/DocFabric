@@ -29,13 +29,13 @@ func teamETag(team coreapi.Team, version string) string {
 // the foreign key of project_team_role_grants / space_team_role_grants, so a
 // transaction that held the Team before the Organization waited on a writer
 // that held the Organization FOR UPDATE and wanted the Team.
-func (s *projectSession) loadTeam(id string, write bool) (teamRow, string, *projectResponse, error) {
+func (s *projectSession) loadTeam(id string, mode AccessMode) (teamRow, string, *projectResponse, error) {
 	var row teamRow
 	if !idPattern.MatchString(id) {
 		return row, "", invalid("/teamId"), nil
 	}
-	// The owning Organization is resolved by identity only, as loadProject does,
-	// so that the teams row is never locked before the Organization row.
+	// The owning Organization is resolved by identity only, as openProjectScope
+	// does, so that the teams row is never locked before the Organization row.
 	err := s.tx.QueryRow(s.ctx, `SELECT organization_id FROM teams WHERE id=$1`, id).Scan(&row.organization)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, "", problem("NOT_FOUND"), nil
@@ -43,11 +43,12 @@ func (s *projectSession) loadTeam(id string, write bool) (teamRow, string, *proj
 	if err != nil {
 		return row, "", nil, err
 	}
-	role, reject, err := s.organization(row.organization)
+	orgScope, reject, err := s.openOrgScope(row.organization, mode)
 	if reject != nil || err != nil {
 		return row, "", reject, err
 	}
-	if write && role != "administrator" {
+	write := mode == AccessWrite || mode.isACLWrite()
+	if write && orgScope.Role != "administrator" {
 		return row, "", problem("FORBIDDEN"), nil
 	}
 	lock := " FOR SHARE"
@@ -57,12 +58,18 @@ func (s *projectSession) loadTeam(id string, write bool) (teamRow, string, *proj
 		// team_memberships row of the Team changes. Take them first: a writer
 		// that already holds a Project row and then reaches the Team through a
 		// foreign key must not wait on this transaction.
+		if err := s.locks.advance(lockLevelProject); err != nil {
+			return row, "", nil, err
+		}
 		if _, err = s.tx.Exec(s.ctx, `SELECT 1 FROM projects WHERE id IN (
   SELECT project_id FROM project_team_role_grants WHERE team_id=$1 AND role='administrator')
   ORDER BY id FOR UPDATE`, id); err != nil {
 			return row, "", nil, err
 		}
 		lock = " FOR UPDATE"
+	}
+	if err := s.locks.advance(lockLevelResource); err != nil {
+		return row, "", nil, err
 	}
 	err = s.tx.QueryRow(s.ctx, `SELECT id,organization_id,name,description,metadata_version
   FROM teams WHERE id=$1`+lock, id).Scan(&row.id, &row.organization, &row.name, &row.description, &row.version)
@@ -163,18 +170,12 @@ func pageLimit(q url.Values) (int, error) {
 
 func (s *projectSession) createTeam(org string) (*projectResponse, error) {
 	// Creating a Team inserts its initial team_memberships rows.
-	if err := s.markAclMutation(); err != nil {
-		return nil, err
-	}
-	if !idPattern.MatchString(org) {
-		return invalid("/organizationId"), nil
-	}
-	role, reject, err := s.organization(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if role != "administrator" {
-		return problem("FORBIDDEN"), nil
+	if reject = orgScope.RequireAdmin(); reject != nil {
+		return reject, nil
 	}
 	body := s.wire.body
 	for k := range body {
@@ -218,7 +219,11 @@ func (s *projectSession) createTeam(org string) (*projectResponse, error) {
 }
 
 func (s *projectSession) team(id string, write bool) (*projectResponse, error) {
-	row, _, reject, err := s.loadTeam(id, write)
+	mode := AccessRead
+	if write {
+		mode = AccessWrite
+	}
+	row, _, reject, err := s.loadTeam(id, mode)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -314,10 +319,7 @@ func (s *projectSession) requireOrganizationMembers(org string, ids []string, pa
 
 func (s *projectSession) replaceTeamMembers(id string) (*projectResponse, error) {
 	// Replacing the member list inserts and deletes team_memberships rows.
-	if err := s.markAclMutation(); err != nil {
-		return nil, err
-	}
-	row, _, reject, err := s.loadTeam(id, true)
+	row, _, reject, err := s.loadTeam(id, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}

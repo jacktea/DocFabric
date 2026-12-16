@@ -63,20 +63,23 @@ func (s *projectSession) loadApiDefinitionRowIncludingTrashed(id string, lock bo
 func (s *projectSession) authorizeApiDefinitionIncludingTrashed(id string, allowTrashed, write bool) (coreapi.Project, apiDefinitionRow, *projectResponse, error) {
 	var p coreapi.Project
 	var row apiDefinitionRow
-	if !idPattern.MatchString(id) {
-		return p, row, invalid("/apiDefinitionId"), nil
+	mode := AccessRead
+	if write {
+		mode = AccessWrite
 	}
 	// Lock order is Organization, Project, API definition.
-	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN api_definitions d ON d.project_id=p.id WHERE d.id=$1`, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return p, row, problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return p, row, nil, err
-	}
-	p, _, reject, err := s.loadProjectOfOrganization(project, organization, write)
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN api_definitions d ON d.project_id=p.id WHERE d.id=$1`,
+		id,
+		"/apiDefinitionId",
+		mode,
+	)
 	if reject != nil || err != nil {
 		return p, row, reject, err
+	}
+	p = scope.Project
+	if err := s.locks.advance(lockLevelResource); err != nil {
+		return p, row, nil, err
 	}
 	row, err = s.loadApiDefinitionRowIncludingTrashed(id, write)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -139,6 +139,9 @@ func (s *projectSession) loadDocumentFiltered(id string, write, activeOnly bool)
 	if !idPattern.MatchString(id) {
 		return zero, invalid("/documentId"), nil
 	}
+	if err := s.locks.advance(lockLevelResource); err != nil {
+		return zero, nil, err
+	}
 	lock := " FOR SHARE OF d"
 	if write {
 		lock = " FOR UPDATE OF d"
@@ -432,30 +435,25 @@ func (s *projectSession) documentRepresentationsWithPlacements(rows []documentRo
 // row together with the Project and Organization the Document belongs to, the
 // Project scope, the Document row, the tree placement and the Locale variants.
 func (s *projectSession) document(id string, expectedProject string) (*projectResponse, error) {
-	// Organization, Project, then the Document row (see lockOrganizationThrough).
-	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN documents d ON d.project_id=p.id WHERE d.id=$1`, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if expectedProject != "" && project != expectedProject {
-		return problem("NOT_FOUND"), nil
-	}
-	// A caller without a Project role is masked exactly like a missing target.
-	p, _, reject, err := s.loadProjectOfOrganization(project, organization, false)
+	// Organization, Project, then the Document row.
+	scope, reject, err := s.openProjectThroughScoped(
+		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN documents d ON d.project_id=p.id WHERE d.id=$1`,
+		id,
+		"",
+		expectedProject,
+		AccessRead,
+	)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	r, reject, err := s.loadDocument(id, false)
+	r, reject, err := scope.OpenDocument(id, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
 	if !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("read")) {
 		return problem("NOT_FOUND"), nil
 	}
-	representation, err := s.documentRepresentation(r, p.OrganizationId)
+	representation, err := s.documentRepresentation(r, scope.Project.OrganizationId)
 	if err != nil {
 		return nil, err
 	}

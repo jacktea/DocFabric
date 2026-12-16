@@ -237,23 +237,31 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 	if !idPattern.MatchString(docID) {
 		return invalid("/documentId"), nil
 	}
-	var projectID string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", docID).Scan(&projectID)
+	var projectID, srcSpaceID string
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id, space_id FROM documents WHERE id=$1 AND deleted_at IS NULL", docID).Scan(&projectID, &srcSpaceID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	p, _, reject, err := s.loadProject(projectID, true)
+	scope, reject, err := s.openProjectScope(projectID, AccessWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	srcDoc, reject, err := s.loadDocument(docID, false)
-	if reject != nil || err != nil {
-		return reject, err
+	p := scope.Project
+
+	// Probe source readability lock-free before parsing body so unauthorized
+	// callers still receive masked 404 prior to 422 validation while keeping
+	// the lock order Org -> Project -> Space -> Document.
+	probeDoc, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.deleted_at IS NULL", docID, s.principal))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
 	}
-	if !slices.Contains(actionsFor(srcDoc.role()), coreapi.PermissionAction("read")) {
+	if err != nil {
+		return nil, err
+	}
+	if probeDoc.role() == "" || !slices.Contains(actionsFor(probeDoc.role()), coreapi.PermissionAction("read")) {
 		return problem("NOT_FOUND"), nil
 	}
 
@@ -264,7 +272,7 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 		}
 	}
 
-	targetSpaceID := srcDoc.space
+	targetSpaceID := srcSpaceID
 	explicitTargetSpace := false
 	if rawTarget, hasTarget := body["targetSpaceId"]; hasTarget && string(rawTarget) != "null" {
 		var parsed string
@@ -275,7 +283,7 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 		explicitTargetSpace = true
 	}
 
-	targetSpace, spaceReject, err := s.loadSpace(targetSpaceID, projectID, true)
+	targetSpace, spaceReject, err := scope.OpenSpace(targetSpaceID, true)
 	if err != nil {
 		return nil, err
 	}
@@ -290,6 +298,14 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 	}
 	if p.Lifecycle == "archived" || targetSpace.lifecycle == "archived" {
 		return problem("ARCHIVED"), nil
+	}
+
+	srcDoc, reject, err := scope.OpenDocument(docID, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !slices.Contains(actionsFor(srcDoc.role()), coreapi.PermissionAction("read")) {
+		return problem("NOT_FOUND"), nil
 	}
 
 	key, reject, err := s.idempotencyKey()

@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"reflect"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -56,16 +55,9 @@ type projectSession struct {
 	afterCommit []func()
 	// afterAbort runs non-blocking hooks (such as out-of-tx AI rate-limit metering)
 	// strictly after the database transaction rolls back on 4xx/5xx responses.
-	afterAbort     []func()
-	invalidated    map[string]bool
-	orgGenerations map[string]int64
-	// orgLocks remembers the mode (SHARE or UPDATE) this transaction already
-	// holds each Organization row in, so a second lockOrganization for the same
-	// row is not issued again.
-	orgLocks map[string]string
-	// aclMutation marks a transaction that writes an ACL-deriving table; see
-	// markAclMutation.
-	aclMutation bool
+	afterAbort  []func()
+	invalidated map[string]bool
+	locks       txLockLedger
 	// objects carries the staged object writes between the validation and the
 	// authoritative pass of the operation; nil keeps the in-transaction
 	// behavior for callers that run their own transaction.
@@ -701,184 +693,22 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 // The Organization generation row synchronizes API authorization transactions
 // with ACL mutations: readers and ACL-neutral writers take FOR SHARE so
 // concurrent API calls on the same Organization do not serialize behind one
-// another, while ACL mutations take FOR UPDATE up front (see markAclMutation)
-// and bump permission_generation before commit.
+// another, while ACL mutations declare AccessACLWrite / AccessACLProjectWrite
+// upfront and bump permission_generation before commit.
 func (s *projectSession) organization(id string) (string, *projectResponse, error) {
-	if !idPattern.MatchString(id) {
-		return "", invalid("/organizationId"), nil
-	}
-	// A session or console-issued token only reaches its own Organization.
-	// Bootstrap credentials have no scope and retain global operator reach.
-	if s.auth != nil && s.auth.OrganizationScope != nil && *s.auth.OrganizationScope != id {
-		return "", problem("NOT_FOUND"), nil
-	}
-	if reject, err := s.lockOrganization(id); reject != nil || err != nil {
+	orgScope, reject, err := s.openOrgScope(id, AccessRead)
+	if reject != nil || err != nil {
 		return "", reject, err
 	}
-	// The membership and live credential/user check run in one statement after
-	// the Organization lock above has been granted, so a concurrent ACL or
-	// credential/member mutation is committed and visible without inverting lock order.
-	credID, sessID := "", ""
-	checkAuth := s.auth != nil
-	if s.auth != nil {
-		credID = s.auth.CredentialID
-		sessID = s.auth.SessionID
-	}
-	var role string
-	var active bool
-	err := s.tx.QueryRow(s.ctx, `SELECT m.role,
-  (NOT $3::boolean OR (
-    u.status='active'
-    AND ($4='' OR EXISTS (SELECT 1 FROM identity_credentials c WHERE c.id=$4 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()))
-    AND ($5='' OR EXISTS (SELECT 1 FROM auth_sessions a WHERE a.id=$5 AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp()))
-  ))
- FROM organization_memberships m JOIN users u ON u.id=m.user_id
- WHERE m.organization_id=$1 AND m.user_id=$2`, id, s.principal, checkAuth, credID, sessID).Scan(&role, &active)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return "", nil, err
-	}
-	if !active {
-		return "", problem("UNAUTHENTICATED"), nil
-	}
-	return role, nil, nil
-}
-
-// lockOrganization takes the Organization generation row for the rest of the
-// transaction and remembers its generation, the synchronization point
-// organization() is built on: FOR SHARE by default, FOR UPDATE once the
-// transaction is marked as an ACL mutation. Membership itself is left to the
-// caller's next statement, which then runs after any concurrent ACL mutation
-// committed. A row lockOrganizationThrough already took is not taken again;
-// an ACL mutation still upgrades a row held FOR SHARE.
-func (s *projectSession) lockOrganization(id string) (*projectResponse, error) {
-	mode := "SHARE"
-	if s.aclMutation {
-		mode = "UPDATE"
-	}
-	if held := s.orgLocks[id]; held == "UPDATE" || held == mode {
-		return nil, nil
-	}
-	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1"+organizationLockClause(mode), id).Scan(&generation); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		return nil, err
-	}
-	s.rememberOrganizationLock(id, mode, generation)
-	return nil, nil
-}
-
-// lockOrganizationThrough is lockOrganization for a caller that addresses a
-// Project through one of its rows (a Document, a FAQ, an AI job). ownerSQL is a
-// query over $1 whose single row names organization_id and project_id; the
-// Organization row is locked in the statement that resolves it, so the caller
-// then locks the Project row and its own resource row, in that order, without
-// an extra statement. A session scoped to another Organization gets no row and
-// no lock. pgx.ErrNoRows means the resource does not exist.
-//
-// This is what keeps the lock order Organization -> Project -> resource on
-// paths that used to lock their resource row first: such a transaction could
-// hold that row while waiting for a writer that already held the Organization
-// or Project row and wanted the resource (40P01 -> 500).
-func (s *projectSession) lockOrganizationThrough(ownerSQL, id string) (projectID, organizationID string, err error) {
-	mode := "SHARE"
-	if s.aclMutation {
-		mode = "UPDATE"
-	}
-	scope := ""
-	if s.auth != nil && s.auth.OrganizationScope != nil {
-		scope = *s.auth.OrganizationScope
-	}
-	var generation int64
-	err = s.tx.QueryRow(s.ctx, `WITH owner AS (`+ownerSQL+`)
-SELECT owner.project_id,o.id,o.permission_generation FROM owner
- JOIN organizations o ON o.id=owner.organization_id WHERE ($2='' OR o.id=$2)`+organizationLockClause(mode)+" OF o", id, scope).
-		Scan(&projectID, &organizationID, &generation)
-	if err != nil {
-		return "", "", err
-	}
-	if s.orgLocks[organizationID] == "UPDATE" {
-		mode = "UPDATE"
-	}
-	s.rememberOrganizationLock(organizationID, mode, generation)
-	return projectID, organizationID, nil
-}
-
-func organizationLockClause(mode string) string {
-	if mode == "UPDATE" {
-		return " FOR UPDATE"
-	}
-	return " FOR SHARE"
-}
-
-func (s *projectSession) rememberOrganizationLock(id, mode string, generation int64) {
-	if s.orgGenerations == nil {
-		s.orgGenerations = make(map[string]int64, 1)
-	}
-	s.orgGenerations[id] = generation
-	if s.orgLocks == nil {
-		s.orgLocks = make(map[string]string, 1)
-	}
-	s.orgLocks[id] = mode
-}
-
-// markAclMutation declares that this transaction writes an ACL-deriving table
-// (Organization, Project or Team memberships, Space, Document or Team role
-// grants, the permission_mode of a Space or Document) or the organizations row
-// itself. Every trigger on those tables UPDATEs
-// organizations.permission_generation and so needs an exclusive row lock: two
-// transactions that each reach the trigger holding only FOR SHARE wait for the
-// other to release it and deadlock (40P01 -> 500). An ACL mutation therefore
-// takes every Organization row FOR UPDATE from its first lock, which serializes
-// ACL writers on the Organization and also restores the optimistic-concurrency
-// guarantee of permission ETags, while read paths and ACL-neutral writes keep
-// FOR SHARE. Call it before the transaction's first Organization lock.
-func (s *projectSession) markAclMutation() error {
-	if s.aclMutation {
-		return nil
-	}
-	s.aclMutation = true
-	// A late caller already holds Organization rows FOR SHARE; upgrade them now.
-	held := make([]string, 0, len(s.orgLocks))
-	for id, mode := range s.orgLocks {
-		if mode != "UPDATE" {
-			held = append(held, id)
-		}
-	}
-	slices.Sort(held)
-	for _, id := range held {
-		if _, err := s.lockOrganization(id); err != nil {
-			return err
-		}
-	}
-	return nil
+	return orgScope.Role, nil, nil
 }
 
 func (s *projectSession) invalidatePermissionGeneration(organizationID string) {
-	if s.orgGenerations != nil {
-		delete(s.orgGenerations, organizationID)
-	}
+	s.locks.invalidatePermissionGeneration(organizationID)
 }
 
 func (s *projectSession) permissionGeneration(organizationID string) (int64, error) {
-	if s.orgGenerations != nil {
-		if gen, ok := s.orgGenerations[organizationID]; ok {
-			return gen, nil
-		}
-	}
-	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", organizationID).Scan(&generation); err != nil {
-		return 0, err
-	}
-	if s.orgGenerations == nil {
-		s.orgGenerations = make(map[string]int64, 1)
-	}
-	s.orgGenerations[organizationID] = generation
-	return generation, nil
+	return s.locks.permissionGeneration(s.ctx, s.tx, organizationID)
 }
 
 func (s *projectSession) projectPermissionGeneration(projectID string) (int64, error) {
@@ -925,68 +755,15 @@ func etag(p coreapi.Project, version string) string {
 
 func (s *projectSession) loadProject(id string, write bool) (coreapi.Project, string, *projectResponse, error) {
 	var zero coreapi.Project
-	if !idPattern.MatchString(id) {
-		return zero, "", invalid("/projectId"), nil
+	mode := AccessRead
+	if write {
+		mode = AccessWrite
 	}
-	var org string
-	err := s.tx.QueryRow(s.ctx, "SELECT organization_id FROM projects WHERE id=$1", id).Scan(&org)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return zero, "", problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return zero, "", nil, err
-	}
-	return s.loadProjectOfOrganization(id, org, write)
-}
-
-// loadProjectOfOrganization is loadProject for callers that already hold the
-// owning Organization of the Project (read in the same transaction), skipping
-// the identity lookup and the duplicate membership read.
-func (s *projectSession) loadProjectOfOrganization(id, org string, write bool) (coreapi.Project, string, *projectResponse, error) {
-	var zero coreapi.Project
-	// A session or console-issued token only reaches its own Organization. The
-	// check is in Go on purpose: core_project_role and the membership join below
-	// know project memberships only, so a caller of another Organization who
-	// also holds a Project role here must still be masked.
-	if s.auth != nil && s.auth.OrganizationScope != nil && *s.auth.OrganizationScope != org {
-		return zero, "", problem("NOT_FOUND"), nil
-	}
-	// selectProject joins the caller's Organization membership itself, in the
-	// statement after the lock, so the membership read of organization() would
-	// be a duplicate here.
-	if reject, err := s.lockOrganization(org); reject != nil || err != nil {
+	scope, reject, err := s.openProjectScope(id, mode)
+	if reject != nil || err != nil {
 		return zero, "", reject, err
 	}
-	lock := " FOR SHARE OF p"
-	if write {
-		lock = " FOR UPDATE OF p"
-	}
-	credID, sessID := "", ""
-	checkAuth := s.auth != nil
-	if s.auth != nil {
-		credID = s.auth.CredentialID
-		sessID = s.auth.SessionID
-	}
-	result, version, active, err := scanProjectWithActive(s.tx.QueryRow(s.ctx, `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.metadata_version,core_project_role(p.id,$2),
-  (NOT $3::boolean OR (
-    u.status='active'
-    AND ($4='' OR EXISTS (SELECT 1 FROM identity_credentials c WHERE c.id=$4 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()))
-    AND ($5='' OR EXISTS (SELECT 1 FROM auth_sessions a WHERE a.id=$5 AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp()))
-  ))
- FROM projects p
- JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=$2
- JOIN users u ON u.id=o.user_id
- WHERE p.id=$1 AND core_project_role(p.id,$2) IS NOT NULL`+lock, id, s.principal, checkAuth, credID, sessID), s.principal)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return zero, "", problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return zero, "", nil, err
-	}
-	if !active {
-		return zero, "", problem("UNAUTHENTICATED"), nil
-	}
-	return result, version, nil, nil
+	return scope.Project, scope.Version, nil, nil
 }
 func (s *projectSession) project(id string, write bool) (*projectResponse, error) {
 	p, version, reject, err := s.loadProject(id, write)
@@ -1091,17 +868,14 @@ func validateBody(body map[string]json.RawMessage, create bool) *projectResponse
 
 func (s *projectSession) create() (*projectResponse, error) {
 	// Creating a Project inserts its administrator project_memberships row.
-	if err := s.markAclMutation(); err != nil {
-		return nil, err
-	}
 	body := s.wire.body
 	org := field(body, "organizationId")
-	role, reject, err := s.organization(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if role != "administrator" {
-		return problem("FORBIDDEN"), nil
+	if reject = orgScope.RequireAdmin(); reject != nil {
+		return reject, nil
 	}
 	if reject = validateBody(body, true); reject != nil {
 		return reject, nil
@@ -1131,10 +905,11 @@ func (s *projectSession) create() (*projectResponse, error) {
  WHERE principal_id=$1 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, key).Scan(&storedFingerprint, &projectID, &storedBody, &storedETag)
 	if err == nil {
 		// Reauthorize the result before exposing it, including archive on replay.
-		p, version, reject, e := s.loadProject(projectID, false)
+		projScope, reject, e := orgScope.OpenProject(projectID, false)
 		if reject != nil || e != nil {
 			return reject, e
 		}
+		p, version := projScope.Project, projScope.Version
 		if p.Lifecycle == "archived" {
 			return problem("ARCHIVED"), nil
 		}
@@ -1168,10 +943,11 @@ func (s *projectSession) create() (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, _, reject, err := s.loadProject(id, false)
+	projScope, reject, err := orgScope.OpenProject(id, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	p := projScope.Project
 	response := &projectResponse{status: 201, body: p, etag: etag(p, version)}
 	b, err := json.Marshal(p)
 	if err != nil {

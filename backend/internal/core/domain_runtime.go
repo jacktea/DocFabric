@@ -178,7 +178,7 @@ func runTxPass[T any](
 		rt:               rt,
 		operation:        spec.Operation,
 		objects:          state,
-		aclMutation:      spec.ACLMutation,
+		locks:            newTxLockLedger(spec.ACLMutation),
 		storageAvailable: rt.objects != nil && rt.objects.available(),
 		storageKeyFn: func(rel string) string {
 			if rt.objects == nil {

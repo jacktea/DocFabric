@@ -1177,7 +1177,7 @@ func (a *API) mcpListDocumentAnnotations(ctx context.Context, caller mcp.CallerC
 		if args.Status != nil {
 			q.Set("status", *args.Status)
 		}
-		return s.listDocumentAnnotationThreads(args.DocumentID, q)
+		return s.listDocumentAnnotationThreadsWithDoc(p, docRow, q)
 	})
 }
 

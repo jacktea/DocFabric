@@ -93,20 +93,20 @@ func singleHeader(header http.Header, name string) (string, bool, bool) {
 // loadIdentityProvider resolves the Organization administrator boundary and
 // returns the configured provider. Non-members are masked as 404, members
 // without the administrator role get 403 for every read and write.
-func (s *projectSession) loadIdentityProvider(org string, write bool) (identityProviderRow, *projectResponse, error) {
+func (s *projectSession) loadIdentityProvider(org string, mode AccessMode, writeProvider bool) (identityProviderRow, *projectResponse, error) {
 	var row identityProviderRow
-	if !idPattern.MatchString(org) {
-		return row, invalid("/organizationId"), nil
-	}
-	role, reject, err := s.organization(org)
+	orgScope, reject, err := s.openOrgScope(org, mode)
 	if reject != nil || err != nil {
 		return row, reject, err
 	}
-	if role != "administrator" {
-		return row, problem("FORBIDDEN"), nil
+	if reject = orgScope.RequireAdmin(); reject != nil {
+		return row, reject, nil
+	}
+	if err := s.locks.advance(lockLevelResource); err != nil {
+		return row, nil, err
 	}
 	lock := " FOR SHARE"
-	if write {
+	if writeProvider {
 		lock = " FOR UPDATE"
 	}
 	err = s.tx.QueryRow(s.ctx, `SELECT id,organization_id,issuer,client_id,
@@ -124,7 +124,7 @@ func (s *projectSession) loadIdentityProvider(org string, write bool) (identityP
 }
 
 func (s *projectSession) getIdentityProvider(org string) (*projectResponse, error) {
-	row, reject, err := s.loadIdentityProvider(org, false)
+	row, reject, err := s.loadIdentityProvider(org, AccessRead, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -231,7 +231,7 @@ func (s *projectSession) putIdentityProvider(org string) (*projectResponse, erro
 			}
 			return nil, err
 		}
-		created, reject, err := s.loadIdentityProvider(org, false)
+		created, reject, err := s.loadIdentityProvider(org, AccessRead, false)
 		if reject != nil || err != nil {
 			return reject, err
 		}
@@ -271,15 +271,15 @@ func (s *projectSession) putIdentityProvider(org string) (*projectResponse, erro
 // requiring an existing row: creation is a valid outcome.
 func (s *projectSession) loadIdentityProviderForWrite(org string) (identityProviderRow, *projectResponse, error) {
 	var row identityProviderRow
-	if !idPattern.MatchString(org) {
-		return row, invalid("/organizationId"), nil
-	}
-	role, reject, err := s.organization(org)
+	orgScope, reject, err := s.openOrgScope(org, AccessRead)
 	if reject != nil || err != nil {
 		return row, reject, err
 	}
-	if role != "administrator" {
-		return row, problem("FORBIDDEN"), nil
+	if reject = orgScope.RequireAdmin(); reject != nil {
+		return row, reject, nil
+	}
+	if err := s.locks.advance(lockLevelResource); err != nil {
+		return row, nil, err
 	}
 	err = s.tx.QueryRow(s.ctx, `SELECT id,organization_id,issuer,client_id,
   client_secret_encrypted,callback_url,allowed_return_urls,enabled,metadata_version
@@ -296,7 +296,7 @@ func (s *projectSession) loadIdentityProviderForWrite(org string) (identityProvi
 }
 
 func (s *projectSession) deleteIdentityProvider(org string) (*projectResponse, error) {
-	row, reject, err := s.loadIdentityProvider(org, true)
+	row, reject, err := s.loadIdentityProvider(org, AccessRead, true)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -324,7 +324,7 @@ func (s *projectSession) deleteIdentityProvider(org string) (*projectResponse, e
 }
 
 func (s *projectSession) listIdentityAccounts(org string, q url.Values) (*projectResponse, error) {
-	row, reject, err := s.loadIdentityProvider(org, false)
+	row, reject, err := s.loadIdentityProvider(org, AccessRead, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -385,7 +385,7 @@ func validSubject(subject string) bool {
 }
 
 func (s *projectSession) bindIdentityAccount(org, userID string) (*projectResponse, error) {
-	row, reject, err := s.loadIdentityProvider(org, false)
+	row, reject, err := s.loadIdentityProvider(org, AccessRead, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -430,10 +430,7 @@ func (s *projectSession) bindIdentityAccount(org, userID string) (*projectRespon
 }
 
 func (s *projectSession) unbindIdentityAccount(org, userID string) (*projectResponse, error) {
-	if err := s.markAclMutation(); err != nil {
-		return nil, err
-	}
-	row, reject, err := s.loadIdentityProvider(org, false)
+	row, reject, err := s.loadIdentityProvider(org, AccessACLWrite, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}

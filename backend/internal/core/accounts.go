@@ -462,7 +462,7 @@ func (s *projectSession) switchAuthOrganization() (*projectResponse, error) {
 	}
 	// Lock the target Organization and membership before updating auth_sessions
 	// so concurrent membership removal follows org -> membership -> auth_sessions.
-	if reject, err := s.lockOrganization(organizationID); reject != nil || err != nil {
+	if reject, err := s.lockOrgScope(organizationID, AccessRead); reject != nil || err != nil {
 		if reject != nil && reject.status == http.StatusNotFound {
 			return problem("ORGANIZATION_ACCESS_DENIED"), nil
 		}

@@ -76,22 +76,25 @@ func (s *projectSession) loadFaqRowIncludingTrashed(faqID string, lock bool) (fa
 func (s *projectSession) authorizeFaqMutation(faqID string, allowTrashed, write bool) (coreapi.Project, faqRow, *projectResponse, error) {
 	var p coreapi.Project
 	var row faqRow
-	if !idPattern.MatchString(faqID) {
-		return p, row, invalid("/faqId"), nil
+	mode := AccessRead
+	if write {
+		mode = AccessWrite
 	}
 	// Lock order is Organization, Project, FAQ: locking the FAQ row first let
 	// this transaction wait for a writer that held the Project row FOR UPDATE
 	// (for example the category assignment) and then wanted the FAQ row.
-	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN faqs f ON f.project_id=p.id WHERE f.id=$1`, faqID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return p, row, problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return p, row, nil, err
-	}
-	p, _, reject, err := s.loadProjectOfOrganization(project, organization, write)
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN faqs f ON f.project_id=p.id WHERE f.id=$1`,
+		faqID,
+		"/faqId",
+		mode,
+	)
 	if reject != nil || err != nil {
 		return p, row, reject, err
+	}
+	p = scope.Project
+	if err := s.locks.advance(lockLevelResource); err != nil {
+		return p, row, nil, err
 	}
 	row, err = s.loadFaqRowIncludingTrashed(faqID, write)
 	if errors.Is(err, pgx.ErrNoRows) {

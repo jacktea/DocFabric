@@ -195,22 +195,13 @@ func (s *projectSession) createDocumentExportJob(documentID string) (*projectRes
 		return reject, err
 	}
 	fingerprint := canonicalFingerprint(s.wire.body)
-	if !idPattern.MatchString(documentID) {
-		return invalid("/documentId"), nil
-	}
-	projectID, _, err := s.lockOrganizationThrough(`SELECT p.organization_id, d.project_id
+	scope, reject, err := s.openProjectThrough(`SELECT p.organization_id, d.project_id
  FROM documents d JOIN projects p ON p.id=d.project_id
- WHERE d.id=$1 AND d.deleted_at IS NULL`, documentID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if _, _, reject, err := s.loadProject(projectID, false); reject != nil || err != nil {
+ WHERE d.id=$1 AND d.deleted_at IS NULL`, documentID, "/documentId", AccessRead)
+	if reject != nil || err != nil {
 		return reject, err
 	}
-	row, reject, err := s.loadDocument(documentID, false)
+	row, reject, err := scope.OpenDocument(documentID, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}

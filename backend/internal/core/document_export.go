@@ -15,7 +15,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
@@ -247,22 +246,13 @@ func (s *projectSession) exportDocument(documentID string) (*projectResponse, er
 	if reject != nil {
 		return reject, nil
 	}
-	if !idPattern.MatchString(documentID) {
-		return invalid("/documentId"), nil
-	}
-	projectID, _, err := s.lockOrganizationThrough(`SELECT p.organization_id, d.project_id
+	scope, reject, err := s.openProjectThrough(`SELECT p.organization_id, d.project_id
  FROM documents d JOIN projects p ON p.id=d.project_id
- WHERE d.id=$1 AND d.deleted_at IS NULL`, documentID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if _, _, reject, err := s.loadProject(projectID, false); reject != nil || err != nil {
+ WHERE d.id=$1 AND d.deleted_at IS NULL`, documentID, "/documentId", AccessRead)
+	if reject != nil || err != nil {
 		return reject, err
 	}
-	row, reject, err := s.loadDocument(documentID, false)
+	row, reject, err := scope.OpenDocument(documentID, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}

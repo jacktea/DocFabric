@@ -34,6 +34,9 @@ const database =
 const previewDatabase = ownsContainer
   ? "docfabric_asset_preview_integration"
   : `${database}_preview`;
+const templateDatabase = ownsContainer
+  ? "docfabric_core_template"
+  : `${database}_template`;
 const objectContainer = `docfabric-p1-t007-${process.pid}`;
 const meiliContainer = `docfabric-p4-t008-${process.pid}`;
 const meiliKey = "core-integration-" + crypto.randomBytes(12).toString("hex");
@@ -113,11 +116,17 @@ try {
       `DROP DATABASE IF EXISTS "${previewDatabase}" WITH (FORCE);`,
       "postgres",
     );
+    query(
+      `DROP DATABASE IF EXISTS "${templateDatabase}" WITH (FORCE);`,
+      "postgres",
+    );
     query(`CREATE DATABASE "${database}";`, "postgres");
   }
   const migrations = loadMigrations();
   query(migrationSQL(migrations));
   query(migrationSQL(migrations));
+  query(`CREATE DATABASE "${templateDatabase}";`, "postgres");
+  query(migrationSQL(migrations), templateDatabase);
   const legacySpaceFingerprint = crypto
     .createHash("sha256")
     .update(JSON.stringify({ name: "Legacy before rename" }))
@@ -242,6 +251,7 @@ try {
     PGDATABASE: database,
     PGSSLMODE: "disable",
     DOCFABRIC_CORE_INTEGRATION: "1",
+    DOCFABRIC_PG_TEMPLATE_DB: templateDatabase,
     DOCFABRIC_MEILISEARCH_URL: meiliBase,
     DOCFABRIC_MEILISEARCH_API_KEY: meiliKey,
     ...objectStorage.env,
@@ -340,6 +350,24 @@ try {
   );
   console.log(
     "PASS: site-entrypoint --primary keeps the previous primary when the new insert fails.",
+  );
+  const coreIsolatedTests = spawnSync(
+    "go",
+    ["test", "-count=1", "-v", "./internal/core", "-run", "Integration$"],
+    {
+      cwd: new URL("../backend", import.meta.url),
+      env,
+      encoding: "utf8",
+      maxBuffer: 64 << 20,
+    },
+  );
+  assert.equal(
+    coreIsolatedTests.status,
+    0,
+    coreIsolatedTests.stdout || coreIsolatedTests.stderr,
+  );
+  console.log(
+    "PASS: isolated template-cloned ./internal/core integration tests passed in parallel.",
   );
   query(`CREATE DATABASE "${previewDatabase}";`, "postgres");
   // Apply the baseline schema, seed legacy un-previewed assets, then clear
@@ -774,7 +802,7 @@ try {
   if (ownsContainer) {
     spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });
   } else {
-    for (const db of [database, previewDatabase]) {
+    for (const db of [database, previewDatabase, templateDatabase]) {
       spawnSync(
         "docker",
         [
