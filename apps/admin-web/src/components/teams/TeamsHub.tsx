@@ -17,18 +17,12 @@ import {
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization, Project } from "../../types.ts";
 import {
-  HttpTeamService,
   teamIdempotencyKey,
   type CoreProjectMember,
   type CoreTeam,
   type CoreTeamSummary,
-  type TeamService,
 } from "../../services/teamService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import {
-  HttpOrganizationMemberService,
-  type OrganizationMemberService,
-} from "../../services/organizationMemberService.ts";
+import type { OrganizationMemberService } from "../../services/organizationMemberService.ts";
 import {
   errorStatus,
   viewErrorFrom,
@@ -45,7 +39,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { shortIdentifierHint } from "../patterns/patternHelpers.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface TeamsHubProps {
   currentOrg: Organization;
@@ -62,20 +56,12 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   // Organization's Projects) but team membership now comes from the
   // Organization directory, not a per-Project fan-out.
   void projects;
-  const service = useMemo<TeamService>(
-    () =>
-      demo
-        ? demoServices().team()
-        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
+  const consoleServices = useConsoleServices(demo);
+  const service = consoleServices.team;
   const organizationId = demo ? "org-1" : currentOrg.id;
   const memberService = useMemo<OrganizationMemberService>(
-    () =>
-      demo
-        ? demoServices().organizationMember({ organizationId: "org-1" })
-        : new HttpOrganizationMemberService(),
-    [demo],
+    () => consoleServices.createOrganizationMember({ organizationId: "org-1" }),
+    [consoleServices],
   );
 
   const [teams, setTeams] = useState<CoreTeamSummary[]>([]);

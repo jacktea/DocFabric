@@ -29,14 +29,10 @@ import { faqSubmissionState } from "../../../utils/editorialSync.ts";
 ("@docfabric/ui/components/label");
 ("@docfabric/ui/components/icon");
 ("@docfabric/ui/components/textarea");
-import {
-  HttpTrashService,
-  type TrashService,
-} from "../../../services/trashService.ts";
+import type { TrashService } from "../../../services/trashService.ts";
 ("../trash/DeleteDocumentModal.tsx");
 ("../trash/DeleteVariantModal.tsx");
 ("../trash/TrashConfirmDialogs.tsx");
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../../services/http";
 import { getSchema } from "@tiptap/core";
 import { errorStatus } from "../../common/listStates.ts";
 import { optionalLoadFailure } from "../../../utils/optionalLoad.ts";
@@ -55,10 +51,7 @@ import {
 import { useInlineDocumentLinks } from "../../editor/useInlineDocumentLinks.tsx";
 import { createPreviewHost } from "../../../editor/previewHost.ts";
 import type { EditorService, Tagged } from "../../../services/editorService.ts";
-import { HttpEditorService } from "../../../services/editorService.ts";
 import type { AssetService } from "../../../services/assetService.ts";
-import { HttpAssetService } from "../../../services/assetService.ts";
-import { HttpSnippetService } from "../../../services/snippetService.ts";
 ("../assets/AssetPickerModal.tsx");
 ("../snippets/SnippetPickerModal.tsx");
 ("../snippets/snippetPickerModel.ts");
@@ -74,7 +67,6 @@ import type {
   FaqService,
 } from "../../../services/faqService.ts";
 import {
-  HttpFaqService,
   faqConflictOf,
   faqVariantOf,
   idempotencyKey,
@@ -84,16 +76,15 @@ import { sortCategoriesForDisplay } from "../faqList.ts";
 ("./faq-parts/AddLocaleDialog.tsx");
 ("../common/localeCatalog.ts");
 ("../spaces/SpaceMetadataFields.tsx");
-import {
-  aiService as defaultAiService,
-  type AiService,
-  type OrganizationAiSettings,
-  type ProjectAiSettings,
+import type {
+  AiService,
+  OrganizationAiSettings,
+  ProjectAiSettings,
 } from "../../../services/aiService.ts";
 import type { Project } from "../../../types.ts";
 import { buildKdocAiAssistant } from "../../editor/createKdocAiAssistant.ts";
 import "@docfabric/kdoc-editor/styles.css";
-import { demoServices } from "../../../services/demoServices.ts";
+import { useConsoleServices } from "../../../services/consoleServices.ts";
 
 /**
  * FAQ 答案插入项：由 FAQ_ANSWER_RESTRICTION 推导，不放宽允许块集合。
@@ -127,18 +118,14 @@ export function useFaqEditorData({
   injectedAiService?: AiService;
 }) {
   const demoMode = demo;
+  const consoleServices = useConsoleServices(demoMode);
   const effectiveTrashService = useMemo<TrashService>(
-    () =>
-      injectedTrashService ??
-      (demoMode
-        ? demoServices().trash()
-        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedTrashService, demoMode],
+    () => injectedTrashService ?? consoleServices.trash,
+    [injectedTrashService, consoleServices],
   );
   const effectiveAiService = useMemo<AiService>(
-    () =>
-      injectedAiService ?? (demoMode ? demoServices().ai() : defaultAiService),
-    [injectedAiService, demoMode],
+    () => injectedAiService ?? consoleServices.ai,
+    [injectedAiService, consoleServices],
   );
   const [aiSettingsError, setAiSettingsError] = useState<string | null>(null);
   const [projectAiSettings, setProjectAiSettings] =
@@ -177,34 +164,15 @@ export function useFaqEditorData({
     };
   }, [effectiveAiService, projectId]);
   const baseService = useMemo(
-    () =>
-      faqService ??
-      (demoMode
-        ? demoServices().faq()
-        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [faqService, demoMode],
+    () => faqService ?? consoleServices.faq,
+    [faqService, consoleServices],
   );
   const [service, setService] = useState<FaqService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
   // 显示期上下文（documentRef 标题 / image NodeView）：与 DocumentEditor 同款稳定 ref。
-  const editorService = useMemo<EditorService>(
-    () => new HttpEditorService(DEFAULT_API_BASE_URL, ""),
-    [],
-  );
-  const assetService = useMemo<AssetService>(
-    () =>
-      demoMode
-        ? demoServices().asset()
-        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
-  const snippetService = useMemo(
-    () =>
-      demoMode
-        ? demoServices().snippet()
-        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
+  const editorService: EditorService = consoleServices.editor;
+  const assetService: AssetService = consoleServices.asset;
+  const snippetService = consoleServices.snippet;
   const drawingHost = useDrawingEditorHost({
     projectId,
     demo: service.demo,

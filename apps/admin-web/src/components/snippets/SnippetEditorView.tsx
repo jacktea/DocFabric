@@ -51,7 +51,6 @@ import {
   toast,
 } from "@docfabric/ui";
 
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import { errorStatus } from "../common/listStates.ts";
 import {
@@ -67,15 +66,8 @@ import {
   openSnippetInNewTab,
 } from "../../editor/previewHost.ts";
 
-import {
-  HttpEditorService,
-  type EditorService,
-  type Tagged,
-} from "../../services/editorService.ts";
-import {
-  HttpAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
+import { type Tagged } from "../../services/editorService.ts";
+import { type AssetService } from "../../services/assetService.ts";
 import {
   importEditorExternalImage,
   uploadEditorImage,
@@ -104,7 +96,6 @@ import type {
   SnippetService,
 } from "../../services/snippetService.ts";
 import {
-  HttpSnippetService,
   snippetDisplayStateFrom,
   snippetUpgradeState,
 } from "../../services/snippetService.ts";
@@ -112,14 +103,16 @@ import {
   SnippetBodyPreview,
   snippetBodyToTiptap,
 } from "./SnippetBodyPreview.tsx";
-import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
 import { snippetSubmissionState } from "../../utils/editorialSync.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import "@docfabric/kdoc-editor/styles.css";
-import { demoServices } from "../../services/demoServices.ts";
+import {
+  demoDocumentTitle,
+  useConsoleServices,
+} from "../../services/consoleServices.ts";
 
 const resolveDocumentTitle = (documentId: string): string | null =>
-  FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;
+  demoDocumentTitle(documentId);
 
 const idempotencyKey = (prefix: string) =>
   `${prefix}-${randomId().replace(/-/g, "").slice(0, 24)}`;
@@ -170,24 +163,16 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   demo = false,
 }) => {
   const demoMode = demo;
+  const consoleServices = useConsoleServices(demoMode);
   const baseService = useMemo(
-    () =>
-      snippetService ??
-      (demoMode
-        ? demoServices().snippet()
-        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [snippetService, demoMode],
+    () => snippetService ?? consoleServices.snippet,
+    [snippetService, consoleServices],
   );
   const [service, setService] = useState<SnippetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
   const contractMode = !service.demo;
-  const assetService = useMemo<AssetService>(
-    () =>
-      contractMode
-        ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : demoServices().asset(),
-    [contractMode],
-  );
+  const runtimeConsoleServices = useConsoleServices(service.demo);
+  const assetService = runtimeConsoleServices.asset;
   // 显示期上下文由编辑画布与只读预览共用：预览/历史里的图片与附件同样按
   // 精确素材解析渲染，而不是退回「图片引用不可用」占位。
   const { imageDisplay, attachmentDisplay } = useMemo(
@@ -302,13 +287,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const [assetPickerRequest, setAssetPickerRequest] =
     useState<KdocAssetRequest | null>(null);
   const [snippetPickerOpen, setSnippetPickerOpen] = useState(false);
-  const editorService = useMemo<EditorService>(
-    () =>
-      contractMode
-        ? new HttpEditorService(DEFAULT_API_BASE_URL, "")
-        : demoServices().editor(),
-    [contractMode],
-  );
+  const editorService = runtimeConsoleServices.editor;
   const drawingHost = useDrawingEditorHost({
     projectId,
     demo: service.demo,
@@ -2329,10 +2308,8 @@ const SnippetEditorSurface = forwardRef<
     // Remount (keyed by reload token) is the only reload path.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const editorService = useMemo(
-    () => new HttpEditorService(DEFAULT_API_BASE_URL),
-    [],
-  );
+  const canvasConsoleServices = useConsoleServices(!real);
+  const editorService = canvasConsoleServices.editor;
   const inlineLinks = useInlineDocumentLinks(
     editorService,
     projectId,

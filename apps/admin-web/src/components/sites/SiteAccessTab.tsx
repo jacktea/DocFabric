@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpSiteService,
   type Site,
   type SiteAudienceCoverage,
   type SiteAudienceRisk,
-  type SiteService,
 } from "../../services/siteService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
   Alert,
@@ -268,10 +266,7 @@ export function SiteAccessTab({
   frozen?: boolean;
   onSiteUpdated?: (updated: Tagged<Site>) => void;
 }) {
-  const client: SiteService = useMemo(
-    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [],
-  );
+  const { site: client } = useConsoleServices();
   const administrator = site.value.authorization.role === "administrator";
   const isArchived = frozen || site.value.lifecycle === "archived";
   const allowEditMode =

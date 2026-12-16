@@ -6,11 +6,7 @@ import type {
   FaqVariantDisplayState,
   FaqService,
 } from "../../services/faqService.ts";
-import {
-  HttpFaqService,
-  FAQ_STATE_LABELS,
-  idempotencyKey,
-} from "../../services/faqService.ts";
+import { FAQ_STATE_LABELS, idempotencyKey } from "../../services/faqService.ts";
 import {
   FAQ_SEARCH_DEBOUNCE_MS,
   faqRows,
@@ -56,7 +52,6 @@ import {
   type StatusTone,
 } from "../patterns/index.ts";
 import {
-  HttpTrashService,
   type ProjectFaqTrashList,
   type TrashService,
   type TrashedFaqItem,
@@ -74,37 +69,27 @@ import {
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   type ProjectSearchResult,
   type ProjectSearchHit,
-  defaultSearchService,
-  HttpSearchService,
   type SearchService,
 } from "../../services/searchService.ts";
 import { CreateFaqModal } from "./CreateFaqModal.tsx";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 import {
-  aiService as defaultAiService,
   type AiJob,
   type AiService,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
-import {
-  createAiCrossEntityService,
-  type AiCrossEntityService,
-} from "../../services/aiCrossEntityService.ts";
-import {
-  HttpDocumentService,
-  type DocumentService,
-} from "../../services/documentService.ts";
+import { type AiCrossEntityService } from "../../services/aiCrossEntityService.ts";
+import { type DocumentService } from "../../services/documentService.ts";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
 import {
   FaqAiJobsBanner,
   hasVisibleFaqAiJobs,
 } from "../ai/FaqAiJobsBanner.tsx";
 import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const PAGE_SIZE = 50;
 // Server FAQ search page size. The list page stays 50 for the unqueried list.
@@ -174,47 +159,30 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   onOpenEditor,
 }) => {
   const demoMode = demo;
-  const baseService = useMemo(
-    () =>
-      faqService ??
-      (demoMode
-        ? demoServices().faq()
-        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [faqService, demoMode],
+  const consoleServices = useConsoleServices(demoMode);
+  const service = useMemo(
+    () => faqService ?? consoleServices.faq,
+    [faqService, consoleServices],
   );
-  const service = baseService;
   const trashService = useMemo<TrashService>(
-    () =>
-      injectedTrashService ??
-      (demoMode
-        ? demoServices().trash()
-        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedTrashService, demoMode],
+    () => injectedTrashService ?? consoleServices.trash,
+    [injectedTrashService, consoleServices],
   );
   const searchService = useMemo<SearchService>(
-    () =>
-      injectedSearchService ??
-      (demoMode
-        ? defaultSearchService
-        : new HttpSearchService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedSearchService, demoMode],
+    () => injectedSearchService ?? consoleServices.search,
+    [injectedSearchService, consoleServices],
   );
   const effectiveAiService = useMemo<AiService>(
-    () =>
-      injectedAiService ?? (demoMode ? demoServices().ai() : defaultAiService),
-    [injectedAiService, demoMode],
+    () => injectedAiService ?? consoleServices.ai,
+    [injectedAiService, consoleServices],
   );
   const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
-    () => injectedAiCrossEntityService ?? createAiCrossEntityService(demoMode),
-    [injectedAiCrossEntityService, demoMode],
+    () => injectedAiCrossEntityService ?? consoleServices.aiCrossEntity,
+    [injectedAiCrossEntityService, consoleServices],
   );
   const effectiveDocumentService = useMemo<DocumentService>(
-    () =>
-      injectedDocumentService ??
-      (demoMode
-        ? demoServices().document()
-        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedDocumentService, demoMode],
+    () => injectedDocumentService ?? consoleServices.document,
+    [injectedDocumentService, consoleServices],
   );
 
   const [faqs, setFaqs] = useState<CoreFaq[]>([]);

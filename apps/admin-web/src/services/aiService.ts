@@ -1,9 +1,13 @@
-import { createCoreClient, type components } from "@docfabric/core-client";
+import type { components } from "@docfabric/core-client";
 import type {
   KdocAiContextMeta,
   KdocAiStreamHandlers,
 } from "@docfabric/kdoc-editor/core";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import {
+  createManagedCoreClient,
+  DEFAULT_API_BASE_URL,
+  type ManagedCoreClient,
+} from "./http.ts";
 
 type Schemas = components["schemas"];
 
@@ -775,22 +779,19 @@ function requireJson<T>(
 
 export class HttpAiService implements AiService {
   readonly demo = false;
-  private readonly client: ReturnType<typeof createCoreClient>;
-  private readonly getHeaders?: () => HeadersInit;
+  private readonly client: ManagedCoreClient;
+  private readonly streamClient: ManagedCoreClient;
 
   constructor(
     baseUrl: string = DEFAULT_API_BASE_URL,
     getHeaders?: () => HeadersInit,
   ) {
-    this.getHeaders = getHeaders;
-    this.client = createCoreClient({
+    this.client = createManagedCoreClient({ baseUrl, getHeaders });
+    // SSE streaming endpoints may stay open longer than the default 15s cap.
+    this.streamClient = createManagedCoreClient({
       baseUrl,
-      fetch: (request) => {
-        if (!this.getHeaders) return apiFetch(request);
-        const merged = new Headers(this.getHeaders());
-        request.headers.forEach((v, k) => merged.set(k, v));
-        return apiFetch(new Request(request, { headers: merged }));
-      },
+      getHeaders,
+      timeoutMs: 0,
     });
   }
 
@@ -956,7 +957,7 @@ export class HttpAiService implements AiService {
     handlers: KdocAiStreamHandlers,
     signal?: AbortSignal,
   ): Promise<void> {
-    const { error, response } = await this.client.POST(
+    const { error, response } = await this.streamClient.POST(
       "/projects/{projectId}/ai/authoring/stream",
       {
         params: { path: { projectId } },
@@ -1001,7 +1002,7 @@ export class HttpAiService implements AiService {
     handlers: AiAskStreamHandlers,
     signal?: AbortSignal,
   ): Promise<void> {
-    const { error, response } = await this.client.POST(
+    const { error, response } = await this.streamClient.POST(
       "/projects/{projectId}/ai/ask",
       {
         params: { path: { projectId } },
@@ -1075,7 +1076,7 @@ export class HttpAiService implements AiService {
     handlers: AiVariantTranslationStreamHandlers,
     signal?: AbortSignal,
   ): Promise<void> {
-    const { error, response } = await this.client.POST(
+    const { error, response } = await this.streamClient.POST(
       "/documents/{documentId}/ai/translate-variant/stream",
       {
         params: { path: { documentId } },

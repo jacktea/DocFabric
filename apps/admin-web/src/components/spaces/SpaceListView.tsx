@@ -26,9 +26,7 @@ import type { Project, SpaceItem } from "../../types.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  HttpSpaceService,
   filterAndSortSpaces,
   type SpaceService,
   type SpaceFilterParams,
@@ -40,7 +38,7 @@ import {
   type BoundAssetMeta,
 } from "../assets/AssetPreview.tsx";
 import type { AssetService } from "../../services/assetService.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface SpaceListViewProps {
   currentProject: Project;
@@ -273,13 +271,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   autoOpenCreate = false,
 }) => {
   const demoMode = demo;
+  const consoleServices = useConsoleServices(demoMode);
   const baseService = useMemo(
-    () =>
-      injectedService ??
-      (demoMode
-        ? demoServices().space()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedService, demoMode],
+    () => injectedService ?? consoleServices.space,
+    [injectedService, consoleServices],
   );
   const [service, setService] = useState<SpaceService>(baseService);
   useEffect(() => setService(baseService), [baseService]);

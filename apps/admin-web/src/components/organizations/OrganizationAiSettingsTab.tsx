@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -16,7 +15,6 @@ import {
   Switch,
 } from "@docfabric/ui";
 import {
-  aiService,
   AiServiceError,
   type AiConnectionTestResult,
   type AiService,
@@ -35,7 +33,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { AiUsageSummaryCard } from "../ai/AiUsageSummaryCard.tsx";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface ChatDraft {
   configured: boolean;
@@ -172,10 +170,8 @@ export function OrganizationAiSettingsTab({
   service,
   demo = false,
 }: OrganizationAiSettingsTabProps) {
-  const effectiveService = useMemo(
-    () => service ?? (demo ? demoServices().ai() : aiService),
-    [service, demo],
-  );
+  const consoleServices = useConsoleServices(demo);
+  const effectiveService = service ?? consoleServices.ai;
   const organizationId = scope?.organizationId ?? (demo ? "org-1" : "");
 
   const [basis, setBasis] = useState<TaggedAi<OrganizationAiSettings> | null>(

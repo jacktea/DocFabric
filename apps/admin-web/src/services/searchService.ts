@@ -1,5 +1,6 @@
 import type { components } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import { demoServices } from "./demoServices.ts";
+import { DEFAULT_API_BASE_URL, requestJson } from "./http.ts";
 
 export type Schemas = components["schemas"];
 export type ProjectSearchResult = Schemas["ProjectSearchResult"];
@@ -80,31 +81,28 @@ export class HttpSearchService implements SearchService {
       url.searchParams.set("limit", String(options.limit));
     }
 
-    const response = await apiFetch(url.toString(), {
+    const { data } = await requestJson<ProjectSearchResult>(url.toString(), {
       method: "GET",
       signal,
+      bypassCache: true,
       headers: {
         Accept: "application/json, application/problem+json",
         ...this.headers(),
       },
+      errorFactory: (status, body) => {
+        const problem =
+          body && typeof body === "object"
+            ? (body as { status?: number; title?: string })
+            : { status, title: "" };
+        const error = new Error(
+          problem.title || `Search failed with status ${status}`,
+        ) as Error & { status: number; problem: unknown };
+        error.status = status;
+        error.problem = problem;
+        return error;
+      },
     });
-
-    if (!response.ok) {
-      let body: any;
-      try {
-        body = await response.json();
-      } catch {
-        body = { status: response.status, title: response.statusText };
-      }
-      const error: any = new Error(
-        body.title || `Search failed with status ${response.status}`,
-      );
-      error.status = response.status;
-      error.problem = body;
-      throw error;
-    }
-
-    return response.json();
+    return data;
   }
 }
 
@@ -112,7 +110,7 @@ export const defaultSearchService = new HttpSearchService(DEFAULT_API_BASE_URL);
 const httpSearchService = new HttpSearchService(DEFAULT_API_BASE_URL);
 
 export function projectSearchService(demo: boolean): SearchService {
-  return demo ? defaultSearchService : httpSearchService;
+  return demo ? demoServices().search() : httpSearchService;
 }
 
 // P8-T021: type-only compatibility re-exports for callers that still import

@@ -25,13 +25,12 @@ import {
   type DataTableColumn,
 } from "../patterns/index.ts";
 import {
-  HttpTrashService,
   type SpaceTrashList,
   type TrashService,
   type TrashedDocumentItem,
   type TrashedDocumentVariantItem,
 } from "../../services/trashService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
   EmptyTrashDialog,
@@ -66,11 +65,8 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
   onRestoredDocument,
   onTrashChanged,
 }) => {
-  const service = useMemo(
-    () =>
-      injectedService ?? new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [injectedService],
-  );
+  const consoleServices = useConsoleServices();
+  const service = injectedService ?? consoleServices.trash;
   const [subTab, setSubTab] = useState<"documents" | "variants">("documents");
   const [trash, setTrash] = useState<SpaceTrashList | null>(null);
   const [loading, setLoading] = useState(true);

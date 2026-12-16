@@ -20,7 +20,8 @@ import {
   ConfirmAction,
   FormField,
 } from "../patterns/index.ts";
-import { FIXTURE_ORGS } from "../../fixtures/mockData.ts";
+import { useAuth } from "../../auth/AuthProvider.tsx";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import React, {
   useCallback,
   useEffect,
@@ -34,20 +35,16 @@ import { ProjectAiSettingsSection } from "./ProjectAiSettingsSection.tsx";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-
 import type {
   CoreProject,
   ProjectAdminService,
 } from "../../services/projectAdminService.ts";
 import {
-  HttpProjectAdminService,
   isProjectSettingsDirty,
   projectSettingsDiff,
   projectSettingsForm,
   type ProjectSettingsForm,
 } from "../../services/projectAdminService.ts";
-import { demoServices } from "../../services/demoServices.ts";
 
 const LOCALES = [
   { value: "zh-CN", label: "简体中文 (zh-CN)" },
@@ -73,13 +70,11 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   demo = false,
 }) => {
   const demoMode = demo;
+  const { organizationModels } = useAuth();
+  const consoleServices = useConsoleServices(demoMode);
   const baseService = useMemo(
-    () =>
-      service ??
-      (demoMode
-        ? demoServices().projectAdmin()
-        : new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [service, demoMode],
+    () => service ?? consoleServices.projectAdmin,
+    [service, consoleServices],
   );
   const [admin, setAdmin] = useState<ProjectAdminService>(baseService);
   useEffect(() => setAdmin(baseService), [baseService]);
@@ -247,7 +242,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
 
   const resolvedOrgName =
     organizationName?.trim() ||
-    FIXTURE_ORGS.find((org) => org.id === project.organizationId)?.name ||
+    organizationModels.find((org) => org.id === project.organizationId)?.name ||
     "";
 
   return (

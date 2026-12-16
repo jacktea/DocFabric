@@ -11,16 +11,14 @@ import {
 } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpSiteService,
   type Site,
   type SiteAudienceRisk,
   type SitePreview,
   type SiteRequestError,
   type PublicationBuild,
 } from "../../services/siteService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import { createDrawingService } from "../../services/drawingService.ts";
 import { useAuth } from "../../auth/AuthProvider.tsx";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnostics.tsx";
 import { PreviewReader } from "./PreviewReader.tsx";
 import { InlineAudienceRiskBlock } from "./SiteAccessTab.tsx";
@@ -114,9 +112,8 @@ function SitePreviewSession({
   onOpenAccessTab?: () => void;
 }) {
   const auth = useAuth();
-  const client = useMemo(
-    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [],
+  const { site: client, drawing: drawingService } = useConsoleServices(
+    auth.demo,
   );
   const id = site.value.siteId;
   const projectId = site.value.projectId;
@@ -298,7 +295,6 @@ function SitePreviewSession({
     const manifest = previewManifest(previewRef.current);
     const assets = manifest.assets;
     const drawings = manifest.drawings ?? [];
-    const drawingService = createDrawingService(false);
     const tasks: Array<() => Promise<readonly [string, string]>> = [
       ...assets.map((asset) => async () => {
         const result = await client.previewAsset(
@@ -353,7 +349,7 @@ function SitePreviewSession({
       active = false;
       controller.abort();
     };
-  }, [client, id, previewId, projectId, fail]);
+  }, [client, drawingService, id, previewId, projectId, fail]);
   const executeCreatePreview = async () => {
     creating.current = true;
     const n = ++seq.current;

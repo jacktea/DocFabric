@@ -9,10 +9,7 @@ import type {
 } from "../../types.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
-import {
-  HttpDocumentService,
-  type DocumentService,
-} from "../../services/documentService.ts";
+import { type DocumentService } from "../../services/documentService.ts";
 import { buildDocumentFilterToolbarProps } from "./DocumentToolbar.tsx";
 import { DocumentTable } from "./DocumentTable.tsx";
 import { DocumentBulkActionBar } from "./DocumentBulkActionBar.tsx";
@@ -28,21 +25,12 @@ import {
   IMPORT_COMPLETED_EVENT,
   type ImportCompletedDetail,
 } from "../../services/transferService.ts";
-import { HttpEditorService } from "../../services/editorService.ts";
 import {
-  HttpTrashService,
-  type TrashService,
-} from "../../services/trashService.ts";
-import {
-  aiService as defaultAiService,
   type AiService,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
-import {
-  createAiCrossEntityService,
-  type AiCrossEntityService,
-} from "../../services/aiCrossEntityService.ts";
-import { HttpFaqService, type FaqService } from "../../services/faqService.ts";
+import { type AiCrossEntityService } from "../../services/aiCrossEntityService.ts";
+import { type FaqService } from "../../services/faqService.ts";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
 import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
 import {
@@ -61,8 +49,7 @@ import {
 } from "@docfabric/ui";
 import { ListPage, PaginationBar, Section } from "../patterns/index.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface DocumentManagementViewProps {
   currentProject: Project;
@@ -87,31 +74,22 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   demo = false,
 }) => {
   const demoMode = demo;
-  const baseService = useMemo(
-    () =>
-      service ??
-      (demoMode
-        ? demoServices().document()
-        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [service, demoMode],
+  const consoleServices = useConsoleServices(demoMode);
+  const docService = useMemo(
+    () => service ?? consoleServices.document,
+    [service, consoleServices],
   );
-  const docService = baseService;
   const effectiveAiService = useMemo<AiService>(
-    () =>
-      injectedAiService ?? (demoMode ? demoServices().ai() : defaultAiService),
-    [injectedAiService, demoMode],
+    () => injectedAiService ?? consoleServices.ai,
+    [injectedAiService, consoleServices],
   );
   const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
-    () => injectedAiCrossEntityService ?? createAiCrossEntityService(demoMode),
-    [injectedAiCrossEntityService, demoMode],
+    () => injectedAiCrossEntityService ?? consoleServices.aiCrossEntity,
+    [injectedAiCrossEntityService, consoleServices],
   );
   const effectiveFaqService = useMemo<FaqService>(
-    () =>
-      injectedFaqService ??
-      (demoMode
-        ? demoServices().faq()
-        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedFaqService, demoMode],
+    () => injectedFaqService ?? consoleServices.faq,
+    [injectedFaqService, consoleServices],
   );
   const [aiSettingsError, setAiSettingsError] = useState<string | null>(null);
   const [loadedProjectAiSettings, setLoadedProjectAiSettings] =
@@ -147,17 +125,9 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     authoringEnabled: effectiveProjectAiSettings?.authoringEnabled,
     demo: demoMode,
   });
-  const trashService = useMemo<TrashService>(
-    () =>
-      docService.demo
-        ? demoServices().trash()
-        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [docService.demo],
-  );
-  const editorService = useMemo(
-    () => new HttpEditorService(DEFAULT_API_BASE_URL, ""),
-    [],
-  );
+  const docRuntimeServices = useConsoleServices(docService.demo);
+  const trashService = docRuntimeServices.trash;
+  const editorService = docRuntimeServices.editor;
 
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);

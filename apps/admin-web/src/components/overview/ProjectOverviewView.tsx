@@ -9,7 +9,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 import { roleLabel } from "../../services/permissionService.ts";
 import type {
@@ -18,21 +17,18 @@ import type {
   PendingReviewItem,
   SiteSlotState,
 } from "../../services/overviewService.ts";
-import { HttpOverviewService } from "../../services/overviewService.ts";
-import { HttpGovernanceService } from "../../services/governanceService.ts";
-import type { GovernanceService } from "../../services/governanceModel.ts";
 import { OnboardingPanel } from "../onboarding/OnboardingPanel.tsx";
 import type { OnboardingStepId } from "../../services/onboardingService.ts";
 import {
   deriveOnboardingSteps,
-  HttpOnboardingService,
   localStoragePreferences,
   onboardingProgress,
   type OnboardingAggregate,
   type OnboardingSeed,
   type OnboardingService,
 } from "../../services/onboardingService.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import type { GovernanceService } from "../../services/governanceModel.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface ProjectOverviewViewProps {
   currentProject: Project;
@@ -181,14 +177,8 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   demo = false,
 }) => {
   const demoMode = demo;
-  const baseService = useMemo(
-    () =>
-      service ??
-      (demoMode
-        ? demoServices().overview()
-        : new HttpOverviewService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [service, demoMode],
-  );
+  const consoleServices = useConsoleServices(demoMode);
+  const baseService = service ?? consoleServices.overview;
   const [overview, setOverview] = useState<OverviewService>(baseService);
   useEffect(() => setOverview(baseService), [baseService]);
 
@@ -207,13 +197,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   // P8-T003: the Overview entry shows the complete governance marker count.
   // A failed read omits the count but keeps the navigable entry; it never
   // fabricates a zero or blocks the rest of the Overview.
-  const governanceService = useMemo<GovernanceService>(
-    () =>
-      demoMode
-        ? demoServices().governance()
-        : new HttpGovernanceService(DEFAULT_API_BASE_URL),
-    [demoMode],
-  );
+  const governanceService: GovernanceService = consoleServices.governance;
   const [governanceIssues, setGovernanceIssues] = useState<number | null>(null);
   // 治理标记在聚合落定后单独读取：不计入总览冷启动的 6 个并发请求。
   useEffect(() => {
@@ -236,13 +220,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
   // P3-T013 首次使用引导：十步状态按真实资源推导；暂停/跳过为浏览器本地
   // UI 偏好（非业务状态），推导失败只影响入口文案，不影响总览本身。
-  const onboardingBaseService = useMemo<OnboardingService>(
-    () =>
-      demoMode
-        ? demoServices().onboarding()
-        : new HttpOnboardingService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
+  const onboardingBaseService: OnboardingService = consoleServices.onboarding;
   const prefs = useMemo(
     () => localStoragePreferences(currentProject.id),
     [currentProject.id],

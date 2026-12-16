@@ -46,7 +46,6 @@ import {
   viewErrorFrom,
   type ViewError,
 } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type {
   CoreEffectivePermissionExplanation,
   CorePermissionView,
@@ -59,28 +58,22 @@ import {
   actionLabel,
   blockedReasonLabel,
   higherRole,
-  HttpPermissionService,
   MATRIX_ACTIONS,
   MATRIX_ROLES,
   modeLabel,
   roleLabel,
   scopeKind,
 } from "../../services/permissionService.ts";
-import {
-  HttpTeamService,
-  type CoreProjectMember,
-  type CoreTeamSummary,
-  type TeamService,
+import type {
+  CoreProjectMember,
+  CoreTeamSummary,
+  TeamService,
 } from "../../services/teamService.ts";
-import {
-  HttpOrganizationMemberService,
-  type CoreOrganizationMember,
-  type OrganizationMemberService,
+import type {
+  CoreOrganizationMember,
+  OrganizationMemberService,
 } from "../../services/organizationMemberService.ts";
-import {
-  HttpDocumentService,
-  type DocumentService,
-} from "../../services/documentService.ts";
+import type { DocumentService } from "../../services/documentService.ts";
 import {
   AsyncState,
   ConfirmAction,
@@ -98,7 +91,7 @@ import {
   buildDisambiguatedLabels,
   shortIdentifierHint,
 } from "../patterns/patternHelpers.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { MembersRosterTab } from "./members-permissions-parts/MembersRosterTab.tsx";
 import { MembersScopesTab } from "./members-permissions-parts/MembersScopesTab.tsx";
 import {
@@ -219,37 +212,20 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   demo = false,
 }) => {
   const demoMode = demo;
-  const perms = useMemo(
-    () =>
-      service ??
-      (demoMode
-        ? demoServices().permission()
-        : new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [service, demoMode],
-  );
-  const teamService = useMemo<TeamService>(
-    () =>
-      demoMode
-        ? demoServices().team()
-        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
+  const consoleServices = useConsoleServices(demoMode);
+  const perms = service ?? consoleServices.permission;
+  const teamService: TeamService = consoleServices.team;
   const orgMemberService = useMemo<OrganizationMemberService>(
     () =>
-      demoMode
-        ? demoServices().organizationMember({
-            organizationId: currentProject.orgId,
-          })
-        : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode, currentProject.orgId],
+      consoleServices.createOrganizationMember({
+        organizationId: currentProject.orgId,
+      }),
+    [consoleServices, currentProject.orgId],
   );
-  const documentCatalogService = useMemo<DocumentService | null>(
-    () =>
-      perms.demo
-        ? null
-        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [perms, currentProject.id],
-  );
+  const documentConsoleServices = useConsoleServices(perms.demo);
+  const documentCatalogService: DocumentService | null = perms.demo
+    ? null
+    : documentConsoleServices.document;
 
   const fixtureSpaces = useMemo(
     () => (perms.demo ? (perms as FixturePermissionService).knownSpaces() : []),

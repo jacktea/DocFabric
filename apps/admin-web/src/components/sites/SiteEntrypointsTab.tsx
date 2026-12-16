@@ -16,9 +16,8 @@ import {
   Input,
 } from "@docfabric/ui";
 import type { Tagged } from "../../services/editorService.ts";
-import { DEFAULT_API_BASE_URL } from "../../services/http.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
-  HttpSiteRuntimeService,
   describeRuntimeHealth,
   type SiteRuntime,
   type SiteRuntimeHealthResult,
@@ -27,7 +26,6 @@ import {
 } from "../../services/siteRuntimeService.ts";
 import {
   EMPTY_ENTRYPOINT_DRAFT,
-  HttpSiteEntrypointService,
   SiteEntrypointError,
   createEntrypointBody,
   derivePlatformAddress,
@@ -173,14 +171,14 @@ export function SiteEntrypointsTab({
   demo?: boolean;
 }) {
   const siteId = site.value.siteId;
+  const consoleServices = useConsoleServices(demo);
   const service = useMemo(
-    () =>
-      entrypointService ?? new HttpSiteEntrypointService(DEFAULT_API_BASE_URL),
-    [entrypointService],
+    () => entrypointService ?? consoleServices.siteEntrypoint,
+    [entrypointService, consoleServices],
   );
   const runtimeApi = useMemo(
-    () => runtimeService ?? new HttpSiteRuntimeService(DEFAULT_API_BASE_URL),
-    [runtimeService],
+    () => runtimeService ?? consoleServices.siteRuntime,
+    [runtimeService, consoleServices],
   );
   const [list, setList] = useState<SiteEntrypointList | null>(null);
   const [runtimes, setRuntimes] = useState<SiteRuntimeList | null>(null);

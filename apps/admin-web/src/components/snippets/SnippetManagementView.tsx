@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
 import type { Project } from "../../types.ts";
-import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
 import type {
   CoreSnippet,
   SnippetBody,
@@ -9,10 +8,7 @@ import type {
   SnippetQueryOptions,
   SnippetService,
 } from "../../services/snippetService.ts";
-import {
-  HttpSnippetService,
-  snippetUpgradeState,
-} from "../../services/snippetService.ts";
+import { snippetUpgradeState } from "../../services/snippetService.ts";
 import { Button, ConsoleIcon } from "@docfabric/ui";
 import {
   CopyableId,
@@ -25,19 +21,20 @@ import {
   formatTruncatedId,
   type DataTableColumn,
 } from "../patterns/index.ts";
-import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import { HttpAssetService } from "../../services/assetService.ts";
 import {
   createImageDisplayRef,
   createAttachmentDisplayRef,
 } from "@docfabric/kdoc-editor/core";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import {
+  demoDocumentTitle,
+  useConsoleServices,
+} from "../../services/consoleServices.ts";
 
 /** 「内容构成」列最多直接显示的块类型数，其余折叠为 +N（悬停看全部）。 */
 const CONTENT_KIND_LIMIT = 3;
@@ -53,7 +50,7 @@ function resolveSnippetLocale(
 }
 
 const resolveDocumentTitle = (documentId: string): string | null =>
-  FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;
+  demoDocumentTitle(documentId);
 
 export const StatusChip: React.FC<{
   state: SnippetDisplayState;
@@ -101,24 +98,15 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   demo = false,
 }) => {
   const demoMode = demo;
-  const baseService = React.useMemo(
-    () =>
-      snippetService ??
-      (demoMode
-        ? demoServices().snippet()
-        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [snippetService, demoMode],
+  const consoleServices = useConsoleServices(demoMode);
+  const service = useMemo(
+    () => snippetService ?? consoleServices.snippet,
+    [snippetService, consoleServices],
   );
-  const service = baseService;
   const contractMode = !service.demo;
+  const assetConsoleServices = useConsoleServices(service.demo);
   // 预览与编辑器共用显示期上下文：图片/附件按素材服务解析为真实预览。
-  const assetService = React.useMemo(
-    () =>
-      contractMode
-        ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : demoServices().asset(),
-    [contractMode],
-  );
+  const assetService = assetConsoleServices.asset;
   const { imageDisplay, attachmentDisplay } = React.useMemo(
     () => ({
       imageDisplay: createImageDisplayRef(assetService),

@@ -14,11 +14,10 @@ import type {
   CoreAssetFolderSummary,
   CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
-import { HttpAssetService } from "../../services/assetService.ts";
 import { OverlayFocusRestorer } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { errorStatus } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { LazyAssetPreview } from "./AssetPreview.tsx";
 import { AssetViewer } from "./AssetViewer.tsx";
 import {
@@ -26,7 +25,6 @@ import {
   describeSourceDimensions,
   formatByteSize,
 } from "./assetPreview.ts";
-import { demoServices } from "../../services/demoServices.ts";
 
 export interface AssetPickerResult {
   assetId: string;
@@ -98,14 +96,10 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   onSelect,
   onClose,
 }) => {
-  const demoMode = demo;
+  const consoleServices = useConsoleServices(demo);
   const service = useMemo(
-    () =>
-      assetService ??
-      (demoMode
-        ? demoServices().asset()
-        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [assetService, demoMode],
+    () => assetService ?? consoleServices.asset,
+    [assetService, consoleServices],
   );
   const canConnect = !assetService;
 

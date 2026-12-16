@@ -1,5 +1,5 @@
 import type { components, operations } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import { DEFAULT_API_BASE_URL, requestJson } from "./http.ts";
 
 export type ProjectAnalytics = components["schemas"]["ProjectAnalytics"];
 export type AnalyticsSiteReport = components["schemas"]["AnalyticsSiteReport"];
@@ -13,16 +13,14 @@ export async function getProjectAnalytics(
   signal: AbortSignal,
 ): Promise<ProjectAnalytics> {
   const params = new URLSearchParams(filters);
-  const response = await apiFetch(
+  const { data } = await requestJson<ProjectAnalytics>(
     `${DEFAULT_API_BASE_URL}/projects/${encodeURIComponent(projectId)}/analytics?${params}`,
     {
       signal,
       headers: { Accept: "application/json, application/problem+json" },
+      errorFactory: (status) =>
+        Object.assign(new Error("Analytics read failed"), { status }),
     },
   );
-  if (!response.ok)
-    throw Object.assign(new Error("Analytics read failed"), {
-      status: response.status,
-    });
-  return response.json();
+  return data;
 }

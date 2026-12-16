@@ -9,15 +9,9 @@ import type { Project } from "../../types.ts";
 import type {
   ApiDefinitionService,
   CoreApiDefinition,
+  FixtureApiDefinitionScenario,
 } from "../../services/apiDefinitionService.ts";
-import {
-  HttpApiDefinitionService,
-  type FixtureApiDefinitionScenario,
-} from "../../services/apiDefinitionService.ts";
-import {
-  HttpProjectAdminService,
-  type ProjectAdminService,
-} from "../../services/projectAdminService.ts";
+import { type ProjectAdminService } from "../../services/projectAdminService.ts";
 import {
   DEFAULT_API_DEFINITION_FILTERS,
   apiDefinitionDeleteBlockedReason,
@@ -31,11 +25,9 @@ import {
 } from "./apiDefinitionList.ts";
 import { LifecycleChip, ValidationChip } from "./ApiDefinitionChips.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
+
 import {
-  HttpTrashService,
   type TrashService,
   type TrashedApiDefinitionItem,
 } from "../../services/trashService.ts";
@@ -77,7 +69,7 @@ import {
   type ContextBannerProps,
   type DataTableColumn,
 } from "../patterns/index.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -108,32 +100,32 @@ export const ApiDefinitionManagementView: React.FC<
   onOpenDefinition,
 }) => {
   const demoMode = demo;
+  const consoleServices = useConsoleServices(demoMode);
   const effectiveTrashService = useMemo<TrashService>(
-    () =>
-      injectedTrashService ??
-      (demoMode
-        ? demoServices().trash()
-        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedTrashService, demoMode],
+    () => injectedTrashService ?? consoleServices.trash,
+    [injectedTrashService, consoleServices],
   );
   const service = useMemo<ApiDefinitionService>(
     () =>
       apiDefinitionService ??
-      (demoMode
-        ? demoServices().apiDefinition({
-            role: demoRole,
-            scenario: demoScenario,
-          })
-        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [apiDefinitionService, demoMode, demoRole, demoScenario],
+      consoleServices.createApiDefinition({
+        role: demoRole,
+        scenario: demoScenario,
+      }),
+    [apiDefinitionService, consoleServices, demoRole, demoScenario],
   );
   const projectAdminService = useMemo<ProjectAdminService>(() => {
-    if (!demoMode)
-      return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
-    const fixture = demoServices().projectAdmin();
-    if (demoRole) fixture.setActorRole(demoRole);
-    return fixture;
-  }, [demoMode, demoRole]);
+    const admin = consoleServices.projectAdmin;
+    if (
+      demoMode &&
+      demoRole &&
+      "setActorRole" in admin &&
+      typeof admin.setActorRole === "function"
+    ) {
+      admin.setActorRole(demoRole);
+    }
+    return admin;
+  }, [consoleServices, demoMode, demoRole]);
 
   const [items, setItems] = useState<CoreApiDefinition[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);

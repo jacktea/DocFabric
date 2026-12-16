@@ -10,19 +10,12 @@ import {
 } from "@docfabric/ui";
 import type { Project, SpaceItem } from "../../types.ts";
 import { AsyncState, StatusBadge } from "../patterns/index.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  HttpEditorService,
   MissingLocaleVariantError,
   type EditorService,
 } from "../../services/editorService.ts";
-
+import { type SpaceService } from "../../services/spaceService.ts";
 import {
-  HttpSpaceService,
-  type SpaceService,
-} from "../../services/spaceService.ts";
-import {
-  HttpTrashService,
   type TrashService,
   type TrashedDocumentItem,
 } from "../../services/trashService.ts";
@@ -40,7 +33,7 @@ import {
   formatTrashDateTime,
   restoreDocumentFeedbackMessage,
 } from "../trash/trashFormatters.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface DocumentDeepLinkResolverProps {
   currentProject: Project;
@@ -82,29 +75,18 @@ export const DocumentDeepLinkResolver: React.FC<
   const requestedLocale =
     query.get("locale") || currentProject.defaultLocale || "zh-CN";
 
+  const consoleServices = useConsoleServices(editorDemo);
   const editorService = useMemo<EditorService>(
-    () =>
-      injectedEditorService ??
-      (editorDemo
-        ? demoServices().editor(scenario)
-        : new HttpEditorService(DEFAULT_API_BASE_URL, "")),
-    [injectedEditorService, editorDemo, scenario],
+    () => injectedEditorService ?? consoleServices.createEditor(scenario),
+    [injectedEditorService, consoleServices, scenario],
   );
   const spaceService = useMemo<SpaceService>(
-    () =>
-      injectedSpaceService ??
-      (editorDemo
-        ? demoServices().space()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedSpaceService, editorDemo],
+    () => injectedSpaceService ?? consoleServices.space,
+    [injectedSpaceService, consoleServices],
   );
   const trashService = useMemo<TrashService>(
-    () =>
-      injectedTrashService ??
-      (editorDemo
-        ? demoServices().trash()
-        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedTrashService, editorDemo],
+    () => injectedTrashService ?? consoleServices.trash,
+    [injectedTrashService, consoleServices],
   );
 
   const [fallbackDirectEditor, setFallbackDirectEditor] = useState(false);

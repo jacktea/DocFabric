@@ -3,10 +3,8 @@ import { Button, ConsoleIcon, Input } from "@docfabric/ui";
 import { ConfirmAction, FormField } from "../patterns/index.ts";
 import { MAX_FAQ_SOURCE_DOCUMENTS } from "../ai/faqDraftGenerationModel.ts";
 import type { DocumentItem } from "../../types.ts";
-import {
-  EditorError,
-  HttpEditorService,
-} from "../../services/editorService.ts";
+import { EditorError } from "../../services/editorService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface BulkFailure {
   id: string;
@@ -32,6 +30,7 @@ export function DocumentBulkActionBar({
     triggerEl: HTMLButtonElement | null,
   ) => void;
 }) {
+  const services = useConsoleServices();
   const [open, setOpen] = useState(false);
   const [owner, setOwner] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,7 +54,7 @@ export function DocumentBulkActionBar({
     if (submitting.current || !owner.trim() || !documents.length) return;
     submitting.current = true;
     setBusy(true);
-    const service = new HttpEditorService();
+    const service = services.editor;
     const failures: BulkFailure[] = [];
     let succeeded = 0;
     try {

@@ -13,6 +13,7 @@ import { contentSlugProblem } from "./contentSlug.ts";
  */
 
 import type { components, operations } from "@docfabric/core-client";
+import { adaptCoreSpaceTreeNode } from "./coreAdapters.ts";
 import { DEFAULT_SHARED_CACHE_TTL_MS, requestJson } from "./http.ts";
 import type {
   DocumentItem,
@@ -362,37 +363,6 @@ function adaptCoreSpace(
   };
 }
 
-function adaptSpaceTreeNode(
-  node: CoreSpaceTreeResponse["nodes"][number],
-): SpaceTreeNodeItem {
-  return {
-    nodeId: node.nodeId,
-    kind: node.kind,
-    parentNodeId: node.parentNodeId,
-    position: node.position,
-    etag: node.etag,
-    name: node.name,
-    labels: node.labels,
-    slug: node.slug,
-    documentId: node.documentId,
-    ownerUserId: node.ownerUserId,
-    displayTitle: node.displayTitle,
-    missingRequestedLocale: node.missingRequestedLocale,
-    editorialState: node.editorialState,
-    variants: (node.variants ?? []).map((v) => ({
-      locale: v.locale,
-      title: v.title,
-      editorialState: v.editorialState as EditorialState,
-      approvedRevision: v.approvedRevision,
-      reviewRevision: v.reviewRevision,
-      audience: v.audience,
-      ...(v.hasUnapprovedChanges !== undefined
-        ? { hasUnapprovedChanges: v.hasUnapprovedChanges }
-        : {}),
-    })),
-  };
-}
-
 function adaptSpaceNodeMutation(
   node: CoreSpaceNode,
   etag: string,
@@ -678,7 +648,7 @@ export class HttpSpaceService implements SpaceService {
       projectId: data.projectId,
       defaultLocale: data.defaultLocale,
       requestedLocale: data.requestedLocale,
-      nodes: (data.nodes ?? []).map(adaptSpaceTreeNode),
+      nodes: (data.nodes ?? []).map(adaptCoreSpaceTreeNode),
       summary: data.summary,
       role: data.authorization.role,
     };

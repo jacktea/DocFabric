@@ -30,7 +30,7 @@ import {
   SUBSCRIPTIONS_PAGE_SIZE,
 } from "./notificationShared.ts";
 import { Switch } from "@docfabric/ui";
-import { demoServices } from "../../../services/demoServices.ts";
+import { useConsoleServices } from "../../../services/consoleServices.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CopyableId,
@@ -59,9 +59,10 @@ export function useNotificationsData({
 }) {
   const manage = canManage;
   const archivedReadOnly = manage && (archived ?? false);
+  const demoConsoleServices = useConsoleServices(true);
   const activeService = useMemo<WebhookService>(
-    () => service ?? demoServices().webhook({ scope, archived }),
-    [service, scope, archived],
+    () => service ?? demoConsoleServices.createWebhook({ scope, archived }),
+    [service, demoConsoleServices, scope, archived],
   );
   const heading = useRef<HTMLHeadingElement>(null);
   const subscriptionsSeq = useRef(0);

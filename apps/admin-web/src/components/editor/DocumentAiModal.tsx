@@ -47,21 +47,12 @@ import type {
   ProjectAiSettings,
 } from "../../services/aiService.ts";
 import { isOrgEmbeddingReady } from "./createKdocAiAssistant.ts";
-import {
-  HttpAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import {
-  HttpSnippetService,
-  type SnippetService,
-} from "../../services/snippetService.ts";
+import { type AssetService } from "../../services/assetService.ts";
 
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import { HelpTip, ModalDialog, StatusBadge } from "../patterns/index.ts";
-import {
-  demoServices,
-  demoServicesReady,
-} from "../../services/demoServices.ts";
+import { demoServicesReady } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export const DOCUMENT_AI_ACTIONS: readonly {
   action: KdocAiAction;
@@ -218,14 +209,10 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
   const abortRef = useRef<AbortController | null>(null);
   const instructionRef = useRef<HTMLTextAreaElement>(null);
 
-  // P8 评审修复：fallback 只在演示会话读 fixture；真实会话回退到 HTTP 服务。
-  // useMemo 工厂在首次渲染必然执行，不能无守卫地调用 demoServices()。
-  const fallbackAssetService = useMemo<AssetService>(
-    () =>
-      demoServicesReady() ? demoServices().asset() : new HttpAssetService(),
-    [],
+  const fallbackServices = useConsoleServices(
+    demoServicesReady() ? true : undefined,
   );
-  const effectiveAssetService = assetService ?? fallbackAssetService;
+  const effectiveAssetService = assetService ?? fallbackServices.asset;
   const fallbackImageDisplay = useMemo(
     () => createImageDisplayRef(effectiveAssetService),
     [effectiveAssetService],
@@ -234,11 +221,7 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
     () => createAttachmentDisplayRef(effectiveAssetService),
     [effectiveAssetService],
   );
-  const fallbackSnippetService = useMemo<SnippetService>(
-    () =>
-      demoServicesReady() ? demoServices().snippet() : new HttpSnippetService(),
-    [],
-  );
+  const fallbackSnippetService = fallbackServices.snippet;
   const fallbackPreviewHost = useMemo<KdocPreviewHostRef>(
     () =>
       previewHost ?? {

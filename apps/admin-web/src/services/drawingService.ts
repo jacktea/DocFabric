@@ -7,7 +7,7 @@ import type {
   KdocDrawingService,
 } from "@docfabric/kdoc-editor/core";
 import { randomId } from "../utils/randomId.ts";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import { DEFAULT_API_BASE_URL, managedFetch } from "./http.ts";
 
 export type CoreCreateProjectDrawingRequest =
   components["schemas"]["CreateProjectDrawingRequest"];
@@ -142,7 +142,7 @@ export class HttpDrawingService implements DrawingService {
     input: CoreCreateProjectDrawingRequest,
     idempotencyKey = makeIdempotencyKey("drw-create"),
   ): Promise<CoreDrawingRevision> {
-    const response = await apiFetch(
+    const response = await managedFetch(
       `${this.baseUrl}/projects/${encodeURIComponent(projectId)}/drawings`,
       {
         method: "POST",
@@ -163,7 +163,7 @@ export class HttpDrawingService implements DrawingService {
     input: CoreCreateDrawingRevisionRequest,
     idempotencyKey = makeIdempotencyKey("drw-rev"),
   ): Promise<CoreDrawingRevision> {
-    const response = await apiFetch(
+    const response = await managedFetch(
       `${this.baseUrl}/projects/${encodeURIComponent(projectId)}/drawings/${encodeURIComponent(drawingId)}/revisions`,
       {
         method: "POST",
@@ -184,7 +184,7 @@ export class HttpDrawingService implements DrawingService {
     version: number,
     signal?: AbortSignal,
   ): Promise<CoreDrawingRevision> {
-    const response = await apiFetch(
+    const response = await managedFetch(
       `${this.baseUrl}/projects/${encodeURIComponent(projectId)}/drawings/${encodeURIComponent(drawingId)}/revisions/${version}`,
       { headers: { accept: "application/json" }, signal },
     );
@@ -198,7 +198,7 @@ export class HttpDrawingService implements DrawingService {
     version: number,
     signal?: AbortSignal,
   ): Promise<CoreDrawingRevisionSchema> {
-    const response = await apiFetch(
+    const response = await managedFetch(
       `${this.baseUrl}/projects/${encodeURIComponent(projectId)}/drawings/${encodeURIComponent(drawingId)}/revisions/${version}/schema`,
       { headers: { accept: "application/json" }, signal },
     );
@@ -212,7 +212,7 @@ export class HttpDrawingService implements DrawingService {
     version: number,
     signal?: AbortSignal,
   ): Promise<string> {
-    const response = await apiFetch(
+    const response = await managedFetch(
       this.getRevisionSvgUrl(projectId, drawingId, version),
       { headers: { accept: "image/svg+xml" }, signal },
     );

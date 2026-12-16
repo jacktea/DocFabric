@@ -27,19 +27,15 @@ import { TableRowActions } from "../patterns/TableRowActions.tsx";
 import { buildProjectSectionHash } from "../../utils/projectRoutes.ts";
 import { randomId } from "../../utils/randomId.ts";
 
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import type {
-  CorePermissionView,
-  PermissionService,
-} from "../../services/permissionService.ts";
+import type { CorePermissionView } from "../../services/permissionService.ts";
+import type { PermissionService } from "../../services/permissionService.ts";
 import {
   actionLabel,
-  HttpPermissionService,
   modeLabel,
   roleLabel,
   sourceExplanation,
 } from "../../services/permissionService.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface SpacePermissionsTabProps {
   space: SpaceItem;
@@ -79,12 +75,12 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   // P2-T012: contract-backed effective-permission panel (getPermissions with
   // the current spaceId). Fixture by default — rebuilt from the CURRENT mode
   // so the panel never shows a stale strategy; real Core in contract mode.
+  const permConsoleServices = useConsoleServices(!contractMode);
   const permService = useMemo(() => {
     if (permissionService) return permissionService;
-    if (contractMode)
-      return new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS);
+    if (contractMode) return permConsoleServices.permission;
     const current = space.permissionMode ?? mode;
-    return demoServices().permission({
+    return permConsoleServices.createPermission({
       spaces: [
         {
           id: space.id,
@@ -97,6 +93,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   }, [
     permissionService,
     contractMode,
+    permConsoleServices,
     space.id,
     space.name,
     space.lifecycle,

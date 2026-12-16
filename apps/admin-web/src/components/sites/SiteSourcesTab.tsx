@@ -2,22 +2,14 @@ import { randomId } from "../../utils/randomId.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpSiteService,
   type Site,
-  type SiteService,
   type SiteSource,
   type SiteSourceResolution,
 } from "../../services/siteService.ts";
-import {
-  HttpFaqService,
-  type CoreFaqCategory,
-} from "../../services/faqService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { type CoreFaqCategory } from "../../services/faqService.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
-import {
-  HttpApiDefinitionService,
-  type CoreApiDefinition,
-} from "../../services/apiDefinitionService.ts";
+import { type CoreApiDefinition } from "../../services/apiDefinitionService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
   SOURCE_KINDS,
   flattenSpaceTreeOptions,
@@ -83,18 +75,11 @@ export function SiteSourcesTab({
   projectId: string;
   site: Tagged<Site>;
 }) {
-  const client: SiteService = useMemo(
-    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [],
-  );
-  const faqClient = useMemo(
-    () => new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [],
-  );
-  const apiClient = useMemo(
-    () => new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [],
-  );
+  const {
+    site: client,
+    faq: faqClient,
+    apiDefinition: apiClient,
+  } = useConsoleServices();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);

@@ -47,28 +47,20 @@ import {
 } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  HttpSpaceService,
   computeSpaceStatsFromTree,
   type SpaceService,
 } from "../../services/spaceService.ts";
+import { type DocumentService } from "../../services/documentService.ts";
 import {
-  HttpDocumentService,
-  type DocumentService,
-} from "../../services/documentService.ts";
-import {
-  HttpPermissionService,
   type CorePermissionView,
   type PermissionService,
 } from "../../services/permissionService.ts";
 import {
-  HttpEditorService,
   type EditorService,
   type ReferenceDocument,
 } from "../../services/editorService.ts";
 import {
-  HttpTrashService,
   type ChildrenDeletionStrategy,
   type TrashService,
 } from "../../services/trashService.ts";
@@ -111,7 +103,7 @@ import {
   computeNextDocumentAfterDelete,
   spaceTrashCount,
 } from "../trash/trashFormatters.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export interface SpaceWorkspaceViewProps {
   currentProject: Project;
@@ -231,48 +223,32 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   onSelectSpaceRoot,
   onNavigateSpaceDoc,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const spaceService = useMemo<SpaceService>(
-    () =>
-      injectedSpaceService ??
-      (demo
-        ? demoServices().space()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedSpaceService, demo],
+    () => injectedSpaceService ?? consoleServices.space,
+    [injectedSpaceService, consoleServices],
   );
   const contractMode = !spaceService.demo;
+  const runtimeConsoleServices = useConsoleServices(spaceService.demo);
 
   const documentService = useMemo<DocumentService>(
-    () =>
-      injectedDocumentService ??
-      (contractMode
-        ? new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : demoServices().document()),
-    [injectedDocumentService, contractMode],
+    () => injectedDocumentService ?? runtimeConsoleServices.document,
+    [injectedDocumentService, runtimeConsoleServices],
   );
 
   const permissionService = useMemo<PermissionService | undefined>(
-    () =>
-      contractMode
-        ? new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : undefined,
-    [contractMode],
+    () => (contractMode ? runtimeConsoleServices.permission : undefined),
+    [contractMode, runtimeConsoleServices],
   );
 
   const scenario = routeQuery?.get("scenario") ?? "";
   const editorService = useMemo<EditorService>(
-    () =>
-      demo
-        ? demoServices().editor(scenario)
-        : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
-    [demo, scenario],
+    () => consoleServices.createEditor(scenario),
+    [consoleServices, scenario],
   );
   const trashService = useMemo<TrashService>(
-    () =>
-      injectedTrashService ??
-      (contractMode
-        ? new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : demoServices().trash()),
-    [injectedTrashService, contractMode],
+    () => injectedTrashService ?? runtimeConsoleServices.trash,
+    [injectedTrashService, runtimeConsoleServices],
   );
 
   const [loading, setLoading] = useState(true);

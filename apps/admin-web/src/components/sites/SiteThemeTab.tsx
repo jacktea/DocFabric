@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpSiteService,
   type Site,
   type SiteNavigationNode,
   type SiteService,
@@ -9,11 +8,10 @@ import {
   type ThemeTokenOverrides,
 } from "../../services/siteService.ts";
 import {
-  HttpAssetService,
   type AssetService,
   type CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
   Button,
@@ -111,14 +109,14 @@ export function SiteThemeTab({
   assetService?: AssetService;
   onSiteUpdated?: (updated: Tagged<Site>) => void;
 }) {
+  const consoleServices = useConsoleServices();
   const client: SiteService = useMemo(
-    () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [service],
+    () => service ?? consoleServices.site,
+    [service, consoleServices],
   );
   const assetsClient: AssetService = useMemo(
-    () =>
-      assetService ?? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [assetService],
+    () => assetService ?? consoleServices.asset,
+    [assetService, consoleServices],
   );
 
   const archived = frozen || site.value.lifecycle === "archived";

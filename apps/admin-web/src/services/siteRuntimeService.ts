@@ -1,6 +1,10 @@
 import { randomId } from "../utils/randomId.ts";
-import { createCoreClient, type components } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import type { components } from "@docfabric/core-client";
+import {
+  createManagedCoreClient,
+  DEFAULT_API_BASE_URL,
+  type ManagedCoreClient,
+} from "./http.ts";
 
 /**
  * Organization-level SiteRuntime console service (P3-T023 / ADR-053).
@@ -58,7 +62,7 @@ const itemRoute = "/organizations/{organizationId}/site-runtimes/{runtimeId}";
 const healthRoute =
   "/organizations/{organizationId}/site-runtimes/{runtimeId}/health-check";
 
-type CoreClient = ReturnType<typeof createCoreClient>;
+type CoreClient = ManagedCoreClient;
 
 /** One strong ETag: no weak tag, wildcard or ETag list. */
 export function isStrongETag(value: string | null): value is string {
@@ -126,10 +130,7 @@ export class HttpSiteRuntimeService implements SiteRuntimeService {
   private readonly client: CoreClient;
 
   constructor(baseUrl = DEFAULT_API_BASE_URL) {
-    this.client = createCoreClient({
-      baseUrl,
-      fetch: (request) => apiFetch(request),
-    });
+    this.client = createManagedCoreClient({ baseUrl });
   }
 
   async list(

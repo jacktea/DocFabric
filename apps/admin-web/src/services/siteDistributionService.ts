@@ -1,8 +1,12 @@
-import { createCoreClient, type components } from "@docfabric/core-client";
+import type { components } from "@docfabric/core-client";
 import type { RobotsExtraRulesValidation } from "../fixtures/services/siteDistributionServiceFixture.ts";
 import { randomId } from "../utils/randomId.ts";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import {
+  createManagedCoreClient,
+  DEFAULT_API_BASE_URL,
+  type ManagedCoreClient,
+} from "./http.ts";
 import {
   buildMcpServerEntry,
   formatMcpServersJson,
@@ -776,7 +780,7 @@ export interface SiteDistributionService {
   ): Promise<void>;
 }
 
-type CoreClient = ReturnType<typeof createCoreClient>;
+type CoreClient = ManagedCoreClient;
 
 const DISTRIBUTION_SETTINGS_ROUTE = "/sites/{siteId}/distribution-settings";
 const REDIRECTS_COLLECTION_ROUTE = "/sites/{siteId}/redirects";
@@ -795,10 +799,7 @@ export class HttpSiteDistributionService implements SiteDistributionService {
   private readonly client: CoreClient;
 
   constructor(baseUrl = DEFAULT_API_BASE_URL) {
-    this.client = createCoreClient({
-      baseUrl,
-      fetch: (request) => apiFetch(request),
-    });
+    this.client = createManagedCoreClient({ baseUrl });
   }
 
   async getSiteDistributionSettings(

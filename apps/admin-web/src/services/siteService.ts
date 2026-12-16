@@ -1,9 +1,15 @@
 import type { SiteRuntime } from "./siteRuntimeService.ts";
 import type { PlatformAddressPreview } from "../fixtures/services/siteServiceFixture.ts";
 import { randomId } from "../utils/randomId.ts";
-import { createCoreClient, type components } from "@docfabric/core-client";
+import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { DEFAULT_API_BASE_URL, apiFetch, requestJson } from "./http.ts";
+import {
+  DEFAULT_API_BASE_URL,
+  createManagedCoreClient,
+  managedFetch,
+  requestJson,
+  type ManagedCoreClient,
+} from "./http.ts";
 
 export type Schemas = components["schemas"];
 export type PublicationReferenceProblem =
@@ -636,16 +642,20 @@ export class HttpSiteService implements SiteService {
     signal?: AbortSignal,
   ): Promise<Blob> {
     const url = `${this.baseUrl.replace(/\/+$/, "")}/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(id)}/content?download=1`;
-    const response = await apiFetch(url, {
-      method: "GET",
-      headers: {
-        ...this.headers(),
-        Accept:
-          "application/zip, application/octet-stream, application/json, application/problem+json",
+    const response = await managedFetch(
+      url,
+      {
+        method: "GET",
+        headers: {
+          ...this.headers(),
+          Accept:
+            "application/zip, application/octet-stream, application/json, application/problem+json",
+        },
+        cache: "no-store",
+        signal,
       },
-      cache: "no-store",
-      signal,
-    });
+      { timeoutMs: 0 },
+    );
     if (!response.ok) {
       const problemBody = await response.json().catch(() => null);
       throw siteProblemError(response.status, problemBody, url);
@@ -839,7 +849,7 @@ export interface SiteEntrypointService {
   ): Promise<Tagged<Site>>;
 }
 
-type CoreClient = ReturnType<typeof createCoreClient>;
+type CoreClient = ManagedCoreClient;
 
 const ENTRYPOINT_COLLECTION_ROUTE = "/sites/{siteId}/entrypoints";
 const ENTRYPOINT_VERIFY_ROUTE =
@@ -878,10 +888,7 @@ export class HttpSiteEntrypointService implements SiteEntrypointService {
   private readonly client: CoreClient;
 
   constructor(baseUrl = DEFAULT_API_BASE_URL) {
-    this.client = createCoreClient({
-      baseUrl,
-      fetch: (request) => apiFetch(request),
-    });
+    this.client = createManagedCoreClient({ baseUrl });
   }
 
   async list(

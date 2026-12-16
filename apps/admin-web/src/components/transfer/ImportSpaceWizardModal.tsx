@@ -24,18 +24,12 @@ import {
   maxContentSlugLength,
 } from "../../services/contentSlug.ts";
 import {
-  HttpAssetService,
   type AssetService,
   type CoreAssetFolderSummary,
 } from "../../services/assetService.ts";
-import {
-  HttpSpaceService,
-  type SpaceService,
-} from "../../services/spaceService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
+import { type SpaceService } from "../../services/spaceService.ts";
 import {
   createTransferIdempotencyKey,
-  createTransferService,
   emitImportCompleted,
   emitOpenTransferDrawer,
   emitTransferJobsChanged,
@@ -70,7 +64,7 @@ import {
   isImportSlugValid,
   normalizeImportAudience,
 } from "./importWizardModel.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const ROOT_PARENT_VALUE = "__space_root__";
 const ROOT_ASSET_FOLDER_VALUE = "__asset_root__";
@@ -114,25 +108,18 @@ export const ImportSpaceWizardModal: React.FC<ImportSpaceWizardModalProps> = ({
   onNavigateDocument,
   onArchiveQueued,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const transferService = useMemo(
-    () => injectedTransferService ?? createTransferService(demo),
-    [injectedTransferService, demo],
+    () => injectedTransferService ?? consoleServices.transfer,
+    [injectedTransferService, consoleServices],
   );
   const spaceService = useMemo(
-    () =>
-      injectedSpaceService ??
-      (demo
-        ? demoServices().space()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedSpaceService, demo],
+    () => injectedSpaceService ?? consoleServices.space,
+    [injectedSpaceService, consoleServices],
   );
   const assetService = useMemo(
-    () =>
-      injectedAssetService ??
-      (demo
-        ? demoServices().asset()
-        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedAssetService, demo],
+    () => injectedAssetService ?? consoleServices.asset,
+    [injectedAssetService, consoleServices],
   );
 
   const [step, setStep] = useState<1 | 2 | "done">(1);

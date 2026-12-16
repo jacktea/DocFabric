@@ -28,12 +28,8 @@ import {
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization } from "../../types.ts";
+import type { CoreOrganizationMember } from "../../services/organizationMemberService.ts";
 import {
-  HttpOrganizationMemberService,
-  type CoreOrganizationMember,
-} from "../../services/organizationMemberService.ts";
-import {
-  HttpApiTokenService,
   buildAdminMcpClientConfigJson,
   resolveAdminMcpEndpoint,
   type ApiTokenAccessScope,
@@ -65,7 +61,7 @@ import {
   TableRowActions,
   type DataTableColumn,
 } from "../patterns/index.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export function ApiTokenScopeBadge({
   accessScope,
@@ -308,16 +304,11 @@ export const ApiTokensView: React.FC<{
   mcpOrigin?: string;
 }> = ({ currentOrg, demo = false, mcpOrigin }) => {
   const organizationId = demo ? "org-1" : currentOrg.id;
-  const tokenService = useMemo<ApiTokenService>(
-    () => (demo ? demoServices().apiToken() : new HttpApiTokenService()),
-    [demo],
-  );
+  const consoleServices = useConsoleServices(demo);
+  const tokenService: ApiTokenService = consoleServices.apiToken;
   const memberService = useMemo(
-    () =>
-      demo
-        ? demoServices().organizationMember({ organizationId: "org-1" })
-        : new HttpOrganizationMemberService(),
-    [demo],
+    () => consoleServices.createOrganizationMember({ organizationId: "org-1" }),
+    [consoleServices],
   );
 
   const [tokens, setTokens] = useState<OrganizationApiToken[]>([]);

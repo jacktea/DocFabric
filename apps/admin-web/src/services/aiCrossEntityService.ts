@@ -3,14 +3,18 @@ import type {
   AiGuideStyle,
   AiFaqDraftBasis,
 } from "../fixtures/services/aiCrossEntityServiceFixture.ts";
-import { createCoreClient, type components } from "@docfabric/core-client";
+import type { components } from "@docfabric/core-client";
 import {
   AiServiceError,
   type AiJob,
   type AiJobList,
   type ListAiJobsQuery,
 } from "./aiService.ts";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import {
+  createManagedCoreClient,
+  DEFAULT_API_BASE_URL,
+  type ManagedCoreClient,
+} from "./http.ts";
 
 export type Schemas = components["schemas"];
 
@@ -178,23 +182,13 @@ export interface AiCrossEntityService {
 
 export class HttpAiCrossEntityService implements AiCrossEntityService {
   readonly demo = false;
-  private readonly client: ReturnType<typeof createCoreClient>;
-  private readonly getHeaders?: () => HeadersInit;
+  private readonly client: ManagedCoreClient;
 
   constructor(
     baseUrl: string = DEFAULT_API_BASE_URL,
     getHeaders?: () => HeadersInit,
   ) {
-    this.getHeaders = getHeaders;
-    this.client = createCoreClient({
-      baseUrl,
-      fetch: (request) => {
-        if (!this.getHeaders) return apiFetch(request);
-        const merged = new Headers(this.getHeaders());
-        request.headers.forEach((v, k) => merged.set(k, v));
-        return apiFetch(new Request(request, { headers: merged }));
-      },
-    });
+    this.client = createManagedCoreClient({ baseUrl, getHeaders });
   }
 
   async generateProjectFaqDrafts(

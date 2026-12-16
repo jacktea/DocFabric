@@ -11,10 +11,10 @@ import {
   Input,
 } from "@docfabric/ui";
 import {
-  projectSearchService,
   type ProjectSearchHit,
   type ProjectSearchResult,
 } from "../../services/searchService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import type { Project } from "../../types.ts";
 import { errorStatus } from "../common/listStates.ts";
 import { StatusBadge, type StatusTone } from "../patterns/StatusBadge.tsx";
@@ -79,6 +79,7 @@ function hitMetaSummary(hit: ProjectSearchHit): string {
 }
 
 export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
+  const { search: searchService } = useConsoleServices(demo);
   const containerRef = useRef<HTMLDivElement>(null);
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const desktopPanelRef = useRef<HTMLDivElement>(null);
@@ -158,7 +159,7 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
     setDesktopPanelDismissed(false);
     setState({ kind: "loading" });
     try {
-      const result = await projectSearchService(demo).search(
+      const result = await searchService.search(
         project.id,
         { q: query, limit },
         request.signal,

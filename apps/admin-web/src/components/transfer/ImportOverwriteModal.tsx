@@ -22,14 +22,11 @@ import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
 import type { SaveDraft } from "../../services/editorService.ts";
 import {
-  HttpAssetService,
   type AssetService,
   type CoreAssetFolderSummary,
 } from "../../services/assetService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
 import {
   createTransferIdempotencyKey,
-  createTransferService,
   validateImportFileSelection,
   type ConflictContext,
   type DocumentImportApplyResult,
@@ -40,7 +37,7 @@ import { ImportFileDropzone } from "./ImportFileDropzone.tsx";
 import { ImportWarningsPanel } from "./ImportWarningsPanel.tsx";
 import { formatTransferByteSize } from "./transferLabels.ts";
 import { isDocumentConflictError } from "./importWizardModel.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const ROOT_ASSET_FOLDER_VALUE = "__asset_root__";
 
@@ -83,17 +80,14 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
   onApplied,
   onReloadServerDraft,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const transferService = useMemo(
-    () => injectedTransferService ?? createTransferService(demo),
-    [injectedTransferService, demo],
+    () => injectedTransferService ?? consoleServices.transfer,
+    [injectedTransferService, consoleServices],
   );
   const assetService = useMemo(
-    () =>
-      injectedAssetService ??
-      (demo
-        ? demoServices().asset()
-        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedAssetService, demo],
+    () => injectedAssetService ?? consoleServices.asset,
+    [injectedAssetService, consoleServices],
   );
 
   const [step, setStep] = useState<1 | 2>(1);

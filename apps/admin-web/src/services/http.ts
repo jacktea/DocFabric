@@ -1,3 +1,7 @@
+import { createCoreClient } from "@docfabric/core-client";
+
+type CoreClientOptions = NonNullable<Parameters<typeof createCoreClient>[0]>;
+
 /**
  * One same-origin HTTP entry point for the console (P7-T008/ADR-043).
  * The browser session cookie is the only credential; no bearer token, API
@@ -5,14 +9,14 @@
  * non-auth endpoint invalidates the session and returns the console to the
  * login page.
  *
- * P8-T016 adds one shared request layer on top of `apiFetch`:
- * - `requestJson` / `requestPaginated` are the only places that parse
- *   Problem+JSON bodies, apply a default timeout and forward AbortSignal;
- * - every GET is de-duplicated in flight by `(principal, scope, url)` so two
- *   components asking for the same resource share one `fetch`;
- * - reads may opt into a short TTL cache. Mutations and
- *   `NAV_COUNTS_CHANGED_EVENT` clear the exact `(principal, scope)` entries,
- *   so a Project never serves another Project's cached counts.
+ * P8-T016 / Candidate #5 shared transport layer:
+ * - `managedFetch`, `createManagedFetch`, and `createManagedCoreClient` apply the
+ *   default 15s timeout (overridable via `timeoutMs: 0` for SSE/binary streams),
+ *   inject missing dynamic default headers onto `Request` without re-wrapping the
+ *   body stream, de-duplicate concurrent GET reads via `response.clone()`, and
+ *   invalidate the `(principal, scope)` cache on successful mutations;
+ * - `requestJson` / `requestPaginated` build typed JSON reads and short TTL
+ *   caching directly on top of the same invalidation and in-flight primitives.
  */
 export const DEFAULT_API_BASE_URL = "/api/v1";
 
@@ -49,7 +53,12 @@ export async function apiFetch(
     ...init,
     credentials: "include",
   });
-  const url = typeof input === "string" ? input : input.toString();
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url;
   const authEndpoint = url.includes("/auth/");
   if (
     typeof window === "undefined" ||
@@ -110,6 +119,20 @@ export function parseProblem(body: unknown): HttpProblem {
   return {};
 }
 
+export function defaultStatusMessage(status: number): string {
+  if (status === 401) return "登录凭证缺失或已过期，请重新登录";
+  if (status === 403) return "当前账号无权访问该资源";
+  if (status === 404) {
+    return "目标不存在或不可见（同形 404，不区分无权与缺失）";
+  }
+  if (status === 409) return "目标状态已变化：请刷新后重试";
+  if (status === 412 || status === 428) {
+    return "资源已被并发修改或缺少前置条件，请重新加载后重试";
+  }
+  if (status === 422) return "请求参数校验失败";
+  return `请求失败（HTTP ${status}）`;
+}
+
 /** Generic Problem+JSON error: honest read semantics, no resource path leak. */
 export function httpError(
   status: number,
@@ -117,20 +140,7 @@ export function httpError(
   url: string,
 ): HttpError {
   const problem = parseProblem(body);
-  const message =
-    status === 401
-      ? "登录凭证缺失或已过期，请重新登录"
-      : status === 403
-        ? "当前账号无权访问该资源"
-        : status === 404
-          ? "目标不存在或不可见（同形 404，不区分无权与缺失）"
-          : status === 409
-            ? "目标状态已变化：请刷新后重试"
-            : status === 412 || status === 428
-              ? "资源已被并发修改或缺少前置条件，请重新加载后重试"
-              : status === 422
-                ? "请求参数校验失败"
-                : `请求失败（HTTP ${status}）`;
+  const message = defaultStatusMessage(status);
   const error = new Error(message) as HttpError;
   error.status = status;
   error.code = problem.code;
@@ -172,6 +182,7 @@ export function setHttpPrincipal(principalId: string | null): void {
     currentPrincipal = principalId;
     responseCache.clear();
     inflight.clear();
+    rawInflight.clear();
     globalEpoch += 1;
   }
 }
@@ -236,8 +247,8 @@ interface ReadEpoch {
   scope: number;
 }
 
-interface InFlightEntry {
-  promise: Promise<JsonPayload>;
+interface InFlightEntry<T = JsonPayload> {
+  promise: Promise<T>;
   controller: AbortController;
   consumers: number;
   settled: boolean;
@@ -245,7 +256,8 @@ interface InFlightEntry {
 }
 
 const responseCache = new Map<string, CacheEntry>();
-const inflight = new Map<string, InFlightEntry>();
+const inflight = new Map<string, InFlightEntry<JsonPayload>>();
+const rawInflight = new Map<string, InFlightEntry<Response>>();
 let globalEpoch = 0;
 const scopeEpochs = new Map<string, number>();
 
@@ -264,6 +276,7 @@ function isCurrentEpoch(epoch: ReadEpoch, scopeKey: string): boolean {
 export function clearHttpCache(): void {
   responseCache.clear();
   inflight.clear();
+  rawInflight.clear();
   globalEpoch += 1;
 }
 
@@ -285,6 +298,19 @@ export function invalidateHttpCache(scope: HttpScope, urlPart?: string): void {
     if (entry.scope !== scopeKey) continue;
     if (urlPart && !entry.url.includes(urlPart)) continue;
     responseCache.delete(key);
+  }
+}
+
+/** Invalidate the cache bucket covering one write target URL (also used after XHR uploads). */
+export function invalidateWriteScope(
+  url: string,
+  principal: string = currentPrincipal ?? "anonymous",
+): void {
+  const scope = httpScopeOf(url);
+  if (httpScopeKey(scope) === "global") {
+    clearPrincipalCache(principal);
+  } else {
+    invalidateHttpCache(scope);
   }
 }
 
@@ -332,21 +358,126 @@ export interface JsonResult<T> {
   status: number;
 }
 
+function combinedAbortSignal(
+  signals: readonly (AbortSignal | undefined)[],
+  timeoutMs: number,
+): {
+  signal: AbortSignal | undefined;
+  timeoutSignal: AbortSignal | undefined;
+  effectiveTimeoutMs: number;
+} {
+  const effectiveTimeoutMs =
+    timeoutMs === undefined ? DEFAULT_REQUEST_TIMEOUT_MS : timeoutMs;
+  const timeoutSignal =
+    effectiveTimeoutMs > 0
+      ? AbortSignal.timeout(effectiveTimeoutMs)
+      : undefined;
+  const active = signals.filter(
+    (candidate): candidate is AbortSignal => candidate !== undefined,
+  );
+  if (timeoutSignal) active.push(timeoutSignal);
+  const signal =
+    active.length === 0
+      ? undefined
+      : active.length === 1
+        ? active[0]
+        : AbortSignal.any(active);
+  return { signal, timeoutSignal, effectiveTimeoutMs };
+}
+
+function applyMissingRequestHeaders(
+  request: Request,
+  defaults: HeadersInit | undefined,
+): void {
+  if (!defaults) return;
+  if (defaults instanceof Headers) {
+    defaults.forEach((value, key) => {
+      if (!request.headers.has(key)) request.headers.set(key, value);
+    });
+    return;
+  }
+  if (Array.isArray(defaults)) {
+    for (const [key, value] of defaults) {
+      if (!request.headers.has(key)) request.headers.set(key, value);
+    }
+    return;
+  }
+  for (const [key, value] of Object.entries(defaults)) {
+    if (value !== undefined && !request.headers.has(key)) {
+      request.headers.set(key, String(value));
+    }
+  }
+}
+
+function mergePlainHeaders(
+  defaults: HeadersInit | undefined,
+  explicit: HeadersInit | undefined,
+): HeadersInit | undefined {
+  if (!defaults && !explicit) return undefined;
+  if (explicit instanceof Headers || Array.isArray(explicit)) {
+    const merged = new Headers(defaults);
+    new Headers(explicit).forEach((value, key) => merged.set(key, value));
+    return merged;
+  }
+  const result: Record<string, string> = {};
+  if (defaults instanceof Headers) {
+    defaults.forEach((value, key) => {
+      result[key] = value;
+    });
+  } else if (Array.isArray(defaults)) {
+    for (const [key, value] of defaults) {
+      result[key] = value;
+    }
+  } else if (defaults) {
+    for (const [key, value] of Object.entries(defaults)) {
+      if (value !== undefined) result[key] = String(value);
+    }
+  }
+  if (explicit) {
+    for (const [key, value] of Object.entries(explicit)) {
+      if (value !== undefined) result[key] = String(value);
+    }
+  }
+  return result;
+}
+
+function raceWithAbort<T>(
+  promise: Promise<T>,
+  signal: AbortSignal | undefined,
+  url: string,
+  timeoutSignal: AbortSignal | undefined,
+  timeoutMs: number,
+  callerSignal: AbortSignal | undefined,
+): Promise<T> {
+  if (!signal) return promise;
+  const aborted = new Promise<never>((_, reject) => {
+    if (signal.aborted) {
+      reject(abortError(signal));
+      return;
+    }
+    signal.addEventListener("abort", () => reject(abortError(signal)), {
+      once: true,
+    });
+  });
+  return Promise.race([promise, aborted]).catch((error: unknown) => {
+    if (timeoutSignal?.aborted) throw timeoutError(url, timeoutMs);
+    if (callerSignal?.aborted && (error as Error).name !== "AbortError") {
+      throw abortError(callerSignal);
+    }
+    throw error;
+  });
+}
+
 function fetchJsonPayload(
   url: string,
   options: RequestJsonOptions,
   controller: AbortController,
 ): Promise<JsonPayload> {
   const method = (options.method ?? "GET").toUpperCase();
-  const timeoutMs =
-    options.timeoutMs === undefined
-      ? DEFAULT_REQUEST_TIMEOUT_MS
-      : options.timeoutMs;
-  const timeoutSignal =
-    timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
-  const signals = [controller.signal];
-  if (timeoutSignal) signals.push(timeoutSignal);
-  const signal = signals.length === 1 ? signals[0] : AbortSignal.any(signals);
+  const { signal, timeoutSignal, effectiveTimeoutMs } = combinedAbortSignal(
+    [controller.signal],
+    options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
+  );
   // Keep a plain object so callers/tests see the header names they supplied;
   // HTTP header names are case-insensitive but request logging is not.
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -368,50 +499,38 @@ function fetchJsonPayload(
   });
   // Race the fetch with the combined signal so a stubbed/ignoring transport
   // still honors the timeout and caller abort.
-  const aborted = new Promise<never>((_, reject) => {
-    if (signal.aborted) {
-      reject(abortError(signal));
-      return;
+  return raceWithAbort(
+    request,
+    signal,
+    url,
+    timeoutSignal,
+    effectiveTimeoutMs,
+    controller.signal,
+  ).then(async (response) => {
+    const status = response.status;
+    if (status === 204) {
+      return { data: undefined, headers: response.headers, status };
     }
-    signal.addEventListener("abort", () => reject(abortError(signal)), {
-      once: true,
-    });
+    let body: unknown = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    if (!response.ok) {
+      throw (options.errorFactory ?? httpError)(status, body, url);
+    }
+    return { data: body as unknown, headers: response.headers, status };
   });
-  return Promise.race([request, aborted])
-    .then(async (response) => {
-      const status = response.status;
-      if (status === 204) {
-        return { data: undefined, headers: response.headers, status };
-      }
-      let body: unknown = null;
-      try {
-        body = await response.json();
-      } catch {
-        body = null;
-      }
-      if (!response.ok) {
-        throw (options.errorFactory ?? httpError)(status, body, url);
-      }
-      return { data: body as unknown, headers: response.headers, status };
-    })
-    .catch((error: unknown) => {
-      if (timeoutSignal?.aborted) throw timeoutError(url, timeoutMs);
-      if (controller.signal.aborted && (error as Error).name !== "AbortError")
-        throw abortError(controller.signal);
-      throw error;
-    });
 }
 
 /**
  * Consumers of a shared in-flight read: a caller's abort only rejects that
  * caller; the underlying fetch is aborted once every consumer has gone away.
  */
-function consume(
-  entry: InFlightEntry,
-  signal?: AbortSignal,
-): Promise<JsonPayload> {
+function consume<T>(entry: InFlightEntry<T>, signal?: AbortSignal): Promise<T> {
   entry.consumers += 1;
-  return new Promise<JsonPayload>((resolve, reject) => {
+  return new Promise<T>((resolve, reject) => {
     let finished = false;
     const cleanup = () => signal?.removeEventListener("abort", onAbort);
     const onAbort = () => {
@@ -489,7 +608,7 @@ export async function requestJson<T = unknown>(
   }
 
   const controller = new AbortController();
-  const entry: InFlightEntry = {
+  const entry: InFlightEntry<JsonPayload> = {
     controller,
     consumers: 0,
     settled: false,
@@ -506,17 +625,9 @@ export async function requestJson<T = unknown>(
   // MUTATION INVALIDATION: a successful write clears every cached read of the
   // exact Project/Organization scope so counts and aggregates refetch.
   if (!isGet) {
-    try {
-      const payload = await consume(entry, options.signal);
-      // Exact scope when the URL names a Project/Organization; otherwise a
-      // resource-scoped mutation (for example `/spaces/{id}/documents`) has no
-      // Project in its path, so conservatively drop this principal's reads.
-      if (httpScopeKey(scope) === "global") clearPrincipalCache(principal);
-      else invalidateHttpCache(scope);
-      return payload as JsonResult<T>;
-    } catch (error) {
-      throw error;
-    }
+    const payload = await consume(entry, options.signal);
+    invalidateWriteScope(url, principal);
+    return payload as JsonResult<T>;
   }
 
   const payload = await consume(entry, options.signal);
@@ -594,4 +705,282 @@ export function hasRetiredAssetIssue(problem: unknown): boolean {
     Array.isArray(issues) &&
     issues.some((issue) => issue?.code === "asset_unavailable")
   );
+}
+
+// --------------------------------------------------------------------------
+// Managed fetch + Core client factory (timeout, in-flight GET de-dupe,
+// safe Request header merging, and write scope invalidation).
+// --------------------------------------------------------------------------
+
+export interface ManagedFetchOptions {
+  /** Timeout in ms; defaults to DEFAULT_REQUEST_TIMEOUT_MS (15s). Set 0 for SSE/binary streams. */
+  timeoutMs?: number;
+  /** Optional dynamic default headers; existing per-request headers are never overwritten. */
+  getHeaders?: () => HeadersInit | undefined;
+  /** Share concurrent identical GET requests via response.clone(). Defaults to true (skipped on SSE/timeoutMs=0/auth). */
+  dedupeGet?: boolean;
+  /** Invalidate scope cache on successful mutating requests. Defaults to true. */
+  invalidateOnWrite?: boolean;
+  /** Underlying fetch transport (defaults to apiFetch). */
+  fetchImpl?: typeof fetch;
+}
+
+function readAcceptHeader(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+): string {
+  if (init?.headers) {
+    return new Headers(init.headers).get("accept") ?? "";
+  }
+  if (input instanceof Request) {
+    return input.headers.get("accept") ?? "";
+  }
+  return "";
+}
+
+function forwardManagedRequest(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  options: ManagedFetchOptions,
+  signal: AbortSignal | undefined,
+  timeoutSignal: AbortSignal | undefined,
+  effectiveTimeoutMs: number,
+  callerSignal: AbortSignal | undefined,
+): Promise<Response> {
+  const transport = options.fetchImpl ?? apiFetch;
+  const defaultHeaders = options.getHeaders?.();
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url;
+
+  if (input instanceof Request) {
+    // Mutate only missing defaults onto the existing Request so JSON/stream
+    // bodies and explicit per-call If-Match/Idempotency-Key stay intact.
+    applyMissingRequestHeaders(input, defaultHeaders);
+    const nextInit: RequestInit = { ...init };
+    if (signal) nextInit.signal = signal;
+    const reqPromise = transport(input, nextInit);
+    return raceWithAbort(
+      reqPromise,
+      signal,
+      url,
+      timeoutSignal,
+      effectiveTimeoutMs,
+      callerSignal,
+    );
+  }
+
+  const mergedHeaders = mergePlainHeaders(defaultHeaders, init.headers);
+  const nextInit: RequestInit = {
+    ...init,
+    ...(mergedHeaders !== undefined ? { headers: mergedHeaders } : {}),
+    ...(signal ? { signal } : {}),
+  };
+  const reqPromise = transport(input, nextInit);
+  return raceWithAbort(
+    reqPromise,
+    signal,
+    url,
+    timeoutSignal,
+    effectiveTimeoutMs,
+    callerSignal,
+  );
+}
+
+/**
+ * Shared fetch wrapper with 15s default timeout (`timeoutMs: 0` disables for
+ * streaming/binary requests), GET in-flight de-duplication via
+ * `response.clone()`, safe `Request` header injection, and scope cache
+ * invalidation on writes.
+ */
+export async function managedFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  options: ManagedFetchOptions = {},
+): Promise<Response> {
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url;
+  const method = (
+    (init.method ?? (input instanceof Request ? input.method : "GET")) ||
+    "GET"
+  ).toUpperCase();
+  const callerSignal =
+    init.signal ?? (input instanceof Request ? input.signal : undefined);
+
+  if (callerSignal?.aborted) {
+    throw abortError(callerSignal);
+  }
+
+  const timeoutMs =
+    options.timeoutMs === undefined
+      ? DEFAULT_REQUEST_TIMEOUT_MS
+      : options.timeoutMs;
+  const isGet = method === "GET";
+  const isWrite = method !== "GET" && method !== "HEAD";
+  const authEndpoint = url.includes("/auth/");
+  const accept = readAcceptHeader(input, init).toLowerCase();
+  const isStreamRequest =
+    accept.includes("text/event-stream") || timeoutMs === 0;
+  const dedupeEligible =
+    options.dedupeGet !== false && isGet && !authEndpoint && !isStreamRequest;
+
+  const principal = currentPrincipal ?? "anonymous";
+  const scope = httpScopeOf(url);
+  const scopeKey = httpScopeKey(scope);
+  const epoch = readEpoch(scopeKey);
+  const key = cacheKeyFor(principal, scope, url, method);
+
+  if (dedupeEligible) {
+    const existing = rawInflight.get(key);
+    if (
+      existing &&
+      !existing.controller.signal.aborted &&
+      isCurrentEpoch(existing.epoch, scopeKey)
+    ) {
+      const response = await consume(existing, callerSignal);
+      return typeof response.clone === "function" ? response.clone() : response;
+    }
+
+    const controller = new AbortController();
+    const { signal, timeoutSignal, effectiveTimeoutMs } = combinedAbortSignal(
+      [controller.signal],
+      timeoutMs,
+    );
+    const entry: InFlightEntry<Response> = {
+      controller,
+      consumers: 0,
+      settled: false,
+      epoch,
+      promise: forwardManagedRequest(
+        input,
+        init,
+        options,
+        signal,
+        timeoutSignal,
+        effectiveTimeoutMs,
+        controller.signal,
+      ),
+    };
+    rawInflight.set(key, entry);
+    const finalize = () => {
+      entry.settled = true;
+      if (rawInflight.get(key) === entry) rawInflight.delete(key);
+    };
+    entry.promise.then(finalize, finalize);
+    const response = await consume(entry, callerSignal);
+    return typeof response.clone === "function" ? response.clone() : response;
+  }
+
+  const { signal, timeoutSignal, effectiveTimeoutMs } = combinedAbortSignal(
+    [callerSignal],
+    timeoutMs,
+  );
+  const response = await forwardManagedRequest(
+    input,
+    init,
+    options,
+    signal,
+    timeoutSignal,
+    effectiveTimeoutMs,
+    callerSignal,
+  );
+  if (isWrite && response.ok && options.invalidateOnWrite !== false) {
+    invalidateWriteScope(url, principal);
+  }
+  return response;
+}
+
+export function createManagedFetch(
+  options: ManagedFetchOptions = {},
+): typeof fetch {
+  return (input, init) => managedFetch(input, init, options);
+}
+
+export type ManagedCoreClient = ReturnType<typeof createCoreClient>;
+
+export interface CreateManagedCoreClientOptions extends ManagedFetchOptions {
+  baseUrl?: string;
+  coreClientOptions?: Omit<CoreClientOptions, "baseUrl" | "fetch">;
+}
+
+export function createManagedCoreClient(
+  options: CreateManagedCoreClientOptions = {},
+): ManagedCoreClient {
+  const {
+    baseUrl = DEFAULT_API_BASE_URL,
+    coreClientOptions,
+    ...fetchOptions
+  } = options;
+  return createCoreClient({
+    ...coreClientOptions,
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    fetch: (request) => managedFetch(request, {}, fetchOptions),
+  });
+}
+
+const STRONG_ETAG_PATTERN = /^"[^"\r\n]+"$/;
+
+export function assertStrongEtag(
+  response: Response,
+  errorFactory: () => Error = () =>
+    new Error("Core 响应缺少强 ETag，已停止写入"),
+): string {
+  const etag = response.headers.get("ETag");
+  if (!etag || !STRONG_ETAG_PATTERN.test(etag)) {
+    throw errorFactory();
+  }
+  return etag;
+}
+
+export function unwrapCoreData<T>(
+  result: { data?: T; error?: unknown; response: Response },
+  errorFactory: (
+    status: number,
+    error: unknown,
+    response: Response,
+  ) => Error = (status, error, response) =>
+    httpError(status, error, response.url),
+): T {
+  const { data, error, response } = result;
+  if (!response.ok || data === undefined) {
+    throw errorFactory(response.status || 500, error, response);
+  }
+  return data;
+}
+
+export function unwrapCoreTagged<T>(
+  result: { data?: T; error?: unknown; response: Response },
+  errorFactory: (
+    status: number,
+    error: unknown,
+    response: Response,
+  ) => Error = (status, error, response) =>
+    httpError(status, error, response.url),
+  etagErrorFactory?: () => Error,
+): { data: T; etag: string } {
+  const data = unwrapCoreData(result, errorFactory);
+  const etag = assertStrongEtag(result.response, etagErrorFactory);
+  return { data, etag };
+}
+
+export function unwrapCoreNoContent(
+  result: { error?: unknown; response: Response },
+  errorFactory: (
+    status: number,
+    error: unknown,
+    response: Response,
+  ) => Error = (status, error, response) =>
+    httpError(status, error, response.url),
+): void {
+  const { error, response } = result;
+  if (!response.ok || error !== undefined) {
+    throw errorFactory(response.status || 500, error, response);
+  }
 }

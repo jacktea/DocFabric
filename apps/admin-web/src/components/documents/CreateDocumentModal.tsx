@@ -10,12 +10,12 @@ import type {
   DocumentItem,
   SpaceTreeNodeItem,
 } from "../../types.ts";
-import {
-  defaultDocumentService,
-  type CreateDocumentInput,
-  type DocumentCreationContext,
-  type DocumentService,
+import type {
+  CreateDocumentInput,
+  DocumentCreationContext,
+  DocumentService,
 } from "../../services/documentService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
   Alert,
   AlertDescription,
@@ -98,8 +98,10 @@ export function CreateDocumentModal({
   defaultParentNodeId = null,
   onClose,
   onSuccess,
-  service = defaultDocumentService,
+  service: injectedService,
 }: CreateDocumentModalProps) {
+  const services = useConsoleServices();
+  const service = injectedService ?? services.document;
   const [chosenSpace, setChosenSpace] = useState(defaultSpaceId ?? "");
   const [selectedParentNodeId, setSelectedParentNodeId] = useState<
     string | null

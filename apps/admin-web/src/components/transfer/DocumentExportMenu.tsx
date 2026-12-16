@@ -12,7 +12,6 @@ import {
 } from "@docfabric/ui";
 import {
   createTransferIdempotencyKey,
-  createTransferService,
   emitOpenTransferDrawer,
   emitTransferJobsChanged,
   pollTransferJobUntilSettled,
@@ -21,6 +20,7 @@ import {
   type DocumentExportSource,
   type TransferService,
 } from "../../services/transferService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { ensureMermaidCacheForScope } from "../../services/mermaidExportCache.ts";
 import {
   exportWarningLabel,
@@ -62,9 +62,10 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
   ariaLabel,
   onOpenTransferDrawer,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const service = useMemo(
-    () => injectedService ?? createTransferService(demo),
-    [injectedService, demo],
+    () => injectedService ?? consoleServices.transfer,
+    [injectedService, consoleServices],
   );
   const [busyFormat, setBusyFormat] = useState<
     DocumentExportFormat | "pdf" | null

@@ -17,12 +17,12 @@ import { cn } from "@docfabric/ui/lib/utils";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import {
   OrganizationProfileError,
-  organizationProfileService,
   type OrganizationProfileScope,
   type OrganizationProfileService,
   type TaggedOrganizationProfile,
   type UpdateOrganizationProfile,
 } from "../../services/organizationProfileService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { ORG_NAV_ITEMS } from "../../constants/navigation.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import {
@@ -103,11 +103,13 @@ export function OrganizationSettings({
   href,
   navigate,
   registerLeave,
-  service = organizationProfileService,
+  service,
   onRefreshNames,
   embedded = false,
   demo = false,
 }: OrganizationSettingsProps) {
+  const consoleServices = useConsoleServices(demo);
+  const activeService = service ?? consoleServices.organizationProfile;
   const organizationId = scope?.organizationId;
   const principalId = scope?.principalId;
   const { refreshOrganizationNames } = useAuth();
@@ -190,7 +192,7 @@ export function OrganizationSettings({
     setError("");
     setErrorCause(null);
     try {
-      const result = await service.read(verified, signal);
+      const result = await activeService.read(verified, signal);
       if (!signal.aborted) install(result);
     } catch (failure) {
       if (!signal.aborted) {
@@ -218,7 +220,7 @@ export function OrganizationSettings({
     }
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [organizationId, principalId, service, embedded]);
+  }, [organizationId, principalId, activeService, embedded]);
 
   useEffect(() => {
     registerLeave(
@@ -311,7 +313,12 @@ export function OrganizationSettings({
     setErrorCause(null);
     setSaved(false);
     try {
-      const result = await service.update(scope, basis.etag, body, signal);
+      const result = await activeService.update(
+        scope,
+        basis.etag,
+        body,
+        signal,
+      );
       if (signal.aborted) return;
       install(result);
       setSaved(true);
@@ -330,7 +337,7 @@ export function OrganizationSettings({
     setReadingLatest(true);
     setLatest(null);
     try {
-      const result = await service.read(scope, signal);
+      const result = await activeService.read(scope, signal);
       if (!signal.aborted) {
         setLatest(result);
         setError("");

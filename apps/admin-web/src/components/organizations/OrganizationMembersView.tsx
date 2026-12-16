@@ -29,14 +29,12 @@ import {
   viewErrorFrom,
   type ViewError,
 } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { organizationRoleLabel } from "../../auth/AuthProvider.tsx";
 import {
   MATRIX_ROLES,
   type PermissionRole,
 } from "../../services/permissionService.ts";
 import {
-  HttpOrganizationMemberService,
   LAST_ORGANIZATION_ADMINISTRATOR,
   NO_INVITATION_NOTE,
   type CoreOrganizationMember,
@@ -58,7 +56,7 @@ import {
   type StatusTone,
 } from "../patterns/index.ts";
 import { PasswordStrengthHint } from "../patterns/PasswordStrengthHint.tsx";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const ROLE_TONE: Record<PermissionRole, StatusTone> = {
   administrator: "success",
@@ -79,13 +77,12 @@ export const OrganizationMembersView: React.FC<
   OrganizationMembersViewProps
 > = ({ currentOrg, demo = false, service }) => {
   const demoMode = demo && !service;
+  const consoleServices = useConsoleServices(demoMode);
   const activeService = useMemo<OrganizationMemberService>(
     () =>
       service ??
-      (demoMode
-        ? demoServices().organizationMember({ organizationId: "org-1" })
-        : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [service, demoMode],
+      consoleServices.createOrganizationMember({ organizationId: "org-1" }),
+    [service, consoleServices],
   );
   const organizationId = demoMode ? "org-1" : currentOrg.id;
 

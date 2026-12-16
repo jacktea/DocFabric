@@ -1,14 +1,7 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription, Button, ConsoleIcon } from "@docfabric/ui";
 import {
   CLI_SOURCE_BUILD_HINT,
-  HttpCliDownloadService,
   cliDownloadHref,
   cliFirstRunHint,
   cliInstallHint,
@@ -20,7 +13,7 @@ import {
 import { formatBytesLabel } from "../../services/siteDistributionService.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export interface CliDownloadPanelProps {
   service?: CliDownloadService;
@@ -156,12 +149,8 @@ export function CliDownloadPanel({
   variant = "section",
   collapsible = false,
 }: CliDownloadPanelProps) {
-  const effectiveService = useMemo(
-    () =>
-      service ??
-      (demo ? demoServices().cliDownload() : new HttpCliDownloadService()),
-    [service, demo],
-  );
+  const consoleServices = useConsoleServices(demo);
+  const effectiveService = service ?? consoleServices.cliDownload;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [list, setList] = useState<CliDownloadList | null>(null);

@@ -1,9 +1,13 @@
-import { createCoreClient, type components } from "@docfabric/core-client";
+import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import type { CoreApiDefinition } from "./apiDefinitionService.ts";
 import type { CoreDocument } from "./coreApiTypes.ts";
 import type { CoreFaq } from "./faqService.ts";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import {
+  createManagedCoreClient,
+  DEFAULT_API_BASE_URL,
+  type ManagedCoreClient,
+} from "./http.ts";
 
 type Schemas = components["schemas"];
 
@@ -298,23 +302,13 @@ function unwrapNoContent(error: unknown, response: Response): void {
 
 export class HttpTrashService implements TrashService {
   readonly demo = false;
-  private readonly client: ReturnType<typeof createCoreClient>;
-  private readonly getHeaders?: () => HeadersInit;
+  private readonly client: ManagedCoreClient;
 
   constructor(
     baseUrl: string = DEFAULT_API_BASE_URL,
     getHeaders?: () => HeadersInit,
   ) {
-    this.getHeaders = getHeaders;
-    this.client = createCoreClient({
-      baseUrl: baseUrl.replace(/\/+$/, ""),
-      fetch: (request) => {
-        if (!this.getHeaders) return apiFetch(request);
-        const merged = new Headers(this.getHeaders());
-        request.headers.forEach((v, k) => merged.set(k, v));
-        return apiFetch(new Request(request, { headers: merged }));
-      },
-    });
+    this.client = createManagedCoreClient({ baseUrl, getHeaders });
   }
 
   async getDocumentDeletePreflight(

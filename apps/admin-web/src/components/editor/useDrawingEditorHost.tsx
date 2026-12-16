@@ -5,10 +5,10 @@ import type {
   KdocDrawingService,
 } from "@docfabric/kdoc-editor/core";
 import {
-  createDrawingService,
   createKdocDrawingService,
   type DrawingService,
 } from "../../services/drawingService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { DrawingBoardModal } from "./DrawingBoardModal.tsx";
 
 export interface UseDrawingEditorHostOptions {
@@ -26,9 +26,10 @@ export function useDrawingEditorHost({
   demo = false,
   drawingService: injectedDrawingService,
 }: UseDrawingEditorHostOptions) {
+  const consoleServices = useConsoleServices(demo);
   const drawingService = useMemo<DrawingService>(
-    () => injectedDrawingService ?? createDrawingService(demo),
-    [injectedDrawingService, demo],
+    () => injectedDrawingService ?? consoleServices.drawing,
+    [injectedDrawingService, consoleServices],
   );
 
   const [activeRequest, setActiveRequest] =

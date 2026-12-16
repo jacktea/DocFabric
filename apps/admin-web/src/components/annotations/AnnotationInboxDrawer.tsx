@@ -19,7 +19,6 @@ import {
   Switch,
 } from "@docfabric/ui";
 import {
-  createAnnotationService,
   emitAnnotationDeepLink,
   emitAnnotationInboxChanged,
   type AnnotationInboxItem,
@@ -27,6 +26,7 @@ import {
   type AnnotationService,
   type DocumentAnnotationThreadStatusFilter,
 } from "../../services/annotationService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { AsyncState, StatusBadge } from "../patterns/index.ts";
 import {
   formatAnnotationAnchorQuote,
@@ -71,9 +71,10 @@ export const AnnotationInboxDrawer: React.FC<AnnotationInboxDrawerProps> = ({
   onUnreadCountChange,
   onNavigateToThread,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const service = useMemo(
-    () => injectedService ?? createAnnotationService(demo),
-    [injectedService, demo],
+    () => injectedService ?? consoleServices.annotation,
+    [injectedService, consoleServices],
   );
 
   const titleId = useId();

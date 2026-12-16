@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from "react";
 import { Toaster, TooltipProvider } from "@docfabric/ui";
 import { LayoutPreferenceProvider } from "./components/layout/layoutPreferences.tsx";
 import { AsyncState } from "./components/patterns/AsyncState.tsx";
+import { ConsoleServicesProvider } from "./services/consoleServices.ts";
 
 const AppRoot = lazy(() =>
   import("./AppRoot.tsx").then((mod) => ({ default: mod.AppRoot })),
@@ -15,20 +16,22 @@ const AppRoot = lazy(() =>
 export const ConsoleRoot: React.FC = () => (
   <TooltipProvider>
     <LayoutPreferenceProvider>
-      <Suspense
-        fallback={
-          <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
-            <AsyncState
-              state="loading"
-              variant="compact"
-              loadingLabel="正在加载控制台…"
-            />
-          </div>
-        }
-      >
-        <AppRoot />
-      </Suspense>
-      <Toaster />
+      <ConsoleServicesProvider>
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
+              <AsyncState
+                state="loading"
+                variant="compact"
+                loadingLabel="正在加载控制台…"
+              />
+            </div>
+          }
+        >
+          <AppRoot />
+        </Suspense>
+        <Toaster />
+      </ConsoleServicesProvider>
     </LayoutPreferenceProvider>
   </TooltipProvider>
 );

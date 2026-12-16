@@ -1,6 +1,11 @@
 import { contentSlugProblem } from "./contentSlug.ts";
 import type { components } from "@docfabric/core-client";
-import { apiFetch, hasRetiredAssetIssue, retiredAssetMessage } from "./http.ts";
+import {
+  apiFetch,
+  hasRetiredAssetIssue,
+  managedFetch,
+  retiredAssetMessage,
+} from "./http.ts";
 
 type Schemas = components["schemas"];
 export type ReferenceDocument = Schemas["Document"];
@@ -218,16 +223,20 @@ export class HttpEditorService implements EditorService {
     init: RequestInit = {},
     tagged = false,
   ): Promise<Tagged<T>> {
-    const res = await this.transport(this.baseUrl.replace(/\/$/, "") + path, {
-      ...init,
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...init.headers,
+    const res = await managedFetch(
+      this.baseUrl.replace(/\/$/, "") + path,
+      {
+        ...init,
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+          ...(init.body ? { "Content-Type": "application/json" } : {}),
+          ...init.headers,
+        },
       },
-    });
+      { fetchImpl: this.transport },
+    );
     const value: unknown = await res.json().catch(() => null);
     if (!res.ok) throw new EditorError(res.status, value);
     const etag = res.headers.get("ETag") ?? "";

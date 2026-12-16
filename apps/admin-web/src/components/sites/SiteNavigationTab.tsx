@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpSiteService,
   type Site,
   type SiteNavigationNode,
   type SiteNavigationResolution,
   type SiteService,
 } from "../../services/siteService.ts";
 import {
-  HttpSiteDistributionService,
   SiteDistributionError,
   detectNavigationSlugChanges,
   type NavigationSlugChangeCandidate,
   type SiteDistributionService,
 } from "../../services/siteDistributionService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { randomId } from "../../utils/randomId.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -91,7 +89,6 @@ import {
   type SpaceNavigationMergeMode,
   type SpaceTreeImportNode,
 } from "./siteNavigation.ts";
-import { demoServices } from "../../services/demoServices.ts";
 
 function PublishBadge({
   publishable,
@@ -147,17 +144,16 @@ export function SiteNavigationTab({
   service?: SiteService;
   distributionService?: SiteDistributionService;
 }) {
+  const consoleServices = useConsoleServices(demo);
   const client: SiteService = useMemo(
-    () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [service],
+    () => service ?? consoleServices.site,
+    [service, consoleServices],
   );
   const effectiveDistributionService: SiteDistributionService = useMemo(
     () =>
       distributionService ??
-      (demo
-        ? demoServices().siteDistribution({ siteId: site.value.siteId })
-        : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
-    [demo, distributionService, site.value.siteId],
+      consoleServices.createSiteDistribution({ siteId: site.value.siteId }),
+    [consoleServices, distributionService, site.value.siteId],
   );
   const writable =
     canWrite !== undefined

@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ConsoleIcon } from "@docfabric/ui";
 import {
-  HttpAssetService,
   type AssetPreviewVariant,
   type AssetService,
   type CoreAssetImageInfo,
   type CoreAssetPreviewResponse,
   type CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { viewErrorKind } from "../common/listStates.ts";
 import {
   assetDerivedPreviews,
@@ -19,7 +18,6 @@ import {
   previewKey,
   vectorPreviewKey,
 } from "./assetPreview.ts";
-import { demoServices } from "../../services/demoServices.ts";
 
 export type AssetPreviewStateKind =
   "loading" | "image" | "placeholder" | "rejected" | "error";
@@ -369,13 +367,10 @@ export const BoundAssetPreview: React.FC<BoundAssetPreviewProps> = ({
   placeholderClassName,
   onResolved,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const service = useMemo(
-    () =>
-      injectedService ??
-      (demo
-        ? demoServices().asset()
-        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedService, demo],
+    () => injectedService ?? consoleServices.asset,
+    [injectedService, consoleServices],
   );
   const [state, setState] = useState<{
     meta: BoundAssetMeta | null;

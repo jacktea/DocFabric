@@ -9,11 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@docfabric/ui";
-import {
-  aiService,
-  type AiService,
-  type AiUsageSummary,
-} from "../../services/aiService.ts";
+import type { AiService, AiUsageSummary } from "../../services/aiService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
 
@@ -30,8 +27,10 @@ export function AiUsageSummaryCard({
   scope,
   targetId,
   canRead,
-  service = aiService,
+  service: injectedService,
 }: AiUsageSummaryCardProps) {
+  const services = useConsoleServices();
+  const service = injectedService ?? services.ai;
   const [usage, setUsage] = useState<AiUsageSummary | null>(null);
   const [loading, setLoading] = useState(canRead);
   const [error, setError] = useState<ViewError | null>(null);

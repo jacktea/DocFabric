@@ -7,31 +7,16 @@ import type {
   CoreApiDefinitionRevisionSummary,
   FixtureApiDefinitionScenario,
 } from "../../services/apiDefinitionService.ts";
-import { HttpApiDefinitionService } from "../../services/apiDefinitionService.ts";
 import {
-  aiService as defaultAiService,
   type AiJob,
   type AiService,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
+import { type AiCrossEntityService } from "../../services/aiCrossEntityService.ts";
+import { type SpaceService } from "../../services/spaceService.ts";
+import { type AssetService } from "../../services/assetService.ts";
+import { type SnippetService } from "../../services/snippetService.ts";
 import {
-  createAiCrossEntityService,
-  type AiCrossEntityService,
-} from "../../services/aiCrossEntityService.ts";
-import {
-  HttpSpaceService,
-  type SpaceService,
-} from "../../services/spaceService.ts";
-import {
-  HttpAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import {
-  HttpSnippetService,
-  type SnippetService,
-} from "../../services/snippetService.ts";
-import {
-  HttpProjectAdminService,
   type CoreProject,
   type ProjectAdminService,
 } from "../../services/projectAdminService.ts";
@@ -53,10 +38,7 @@ import {
   type ApiDefinitionForm,
   type ApiDefinitionRole,
 } from "./apiDefinitionList.ts";
-import {
-  HttpTrashService,
-  type TrashService,
-} from "../../services/trashService.ts";
+import { type TrashService } from "../../services/trashService.ts";
 import { DeleteApiDefinitionModal } from "../trash/DeleteDocumentModal.tsx";
 import { ApiGuideAiJobsBanner } from "../ai/ApiGuideAiJobsBanner.tsx";
 import { GenerateApiGuideModal } from "../ai/GenerateApiGuideModal.tsx";
@@ -75,10 +57,8 @@ import { ApiDefinitionRevisionsTab } from "./ApiDefinitionRevisionsTab.tsx";
 import { ImportRevisionDialog } from "./ImportRevisionDialog.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
-  HttpTeamService,
   type CoreProjectMember,
   type CoreTeamSummary,
   type TeamService,
@@ -109,7 +89,7 @@ import {
 import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ApiContractReader } from "./ApiContractReader.tsx";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const TAB_KEYS = [
   "overview",
@@ -165,61 +145,38 @@ export function ApiDefinitionDetailView({
   onBack,
 }: ApiDefinitionDetailViewProps) {
   const demoMode = demo;
+  const consoleServices = useConsoleServices(demoMode);
   const effectiveTrashService = useMemo<TrashService>(
-    () =>
-      injectedTrashService ??
-      (demoMode
-        ? demoServices().trash()
-        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedTrashService, demoMode],
+    () => injectedTrashService ?? consoleServices.trash,
+    [injectedTrashService, consoleServices],
   );
   const service = useMemo<ApiDefinitionService>(
     () =>
-      demoMode
-        ? demoServices().apiDefinition({
-            role: demoRole,
-            scenario: demoScenario,
-          })
-        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode, demoRole, demoScenario],
+      consoleServices.createApiDefinition({
+        role: demoRole,
+        scenario: demoScenario,
+      }),
+    [consoleServices, demoRole, demoScenario],
   );
   const projectAdminService = useMemo<ProjectAdminService>(() => {
-    if (!demoMode)
-      return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
-    const fixture = demoServices().projectAdmin();
-    if (demoRole) fixture.setActorRole(demoRole);
-    return fixture;
-  }, [demoMode, demoRole]);
-  const teamService = useMemo<TeamService>(
-    () =>
-      demoMode
-        ? demoServices().team()
-        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
-  const spaceService = useMemo<SpaceService>(
-    () =>
-      demoMode
-        ? demoServices().space()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
-  const aiSettingsService = useMemo<AiService>(
-    () => (demoMode ? demoServices().ai() : defaultAiService),
-    [demoMode],
-  );
-  const crossEntityService = useMemo<AiCrossEntityService>(
-    () => createAiCrossEntityService(demoMode),
-    [demoMode],
-  );
-  const assetService = useMemo<AssetService>(
-    () => (demoMode ? demoServices().asset() : new HttpAssetService()),
-    [demoMode],
-  );
-  const snippetService = useMemo<SnippetService>(
-    () => (demoMode ? demoServices().snippet() : new HttpSnippetService()),
-    [demoMode],
-  );
+    const admin = consoleServices.projectAdmin;
+    if (
+      demoMode &&
+      demoRole &&
+      "setActorRole" in admin &&
+      typeof admin.setActorRole === "function"
+    ) {
+      admin.setActorRole(demoRole);
+    }
+    return admin;
+  }, [consoleServices, demoMode, demoRole]);
+  const teamService: TeamService = consoleServices.team;
+  const spaceService: SpaceService = consoleServices.space;
+  const aiSettingsService: AiService = consoleServices.ai;
+  const crossEntityService: AiCrossEntityService =
+    consoleServices.aiCrossEntity;
+  const assetService: AssetService = consoleServices.asset;
+  const snippetService: SnippetService = consoleServices.snippet;
   const [directory, setDirectory] = useState<OwnerDirectory | null>(null);
   const [directoryError, setDirectoryError] = useState<string | null>(null);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);

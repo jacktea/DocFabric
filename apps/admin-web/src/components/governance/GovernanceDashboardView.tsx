@@ -22,17 +22,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project, SpaceItem } from "../../types.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
-import {
-  HttpDocumentService,
-  type DocumentService,
-} from "../../services/documentService.ts";
-import {
-  HttpTeamService,
-  type CoreProjectMember,
-  type TeamService,
+import type { DocumentService } from "../../services/documentService.ts";
+import type {
+  CoreProjectMember,
+  TeamService,
 } from "../../services/teamService.ts";
-import { HttpGovernanceService } from "../../services/governanceService.ts";
 import {
   GOVERNANCE_EDITORIAL_LABEL,
   GOVERNANCE_ISSUE_LABEL,
@@ -49,7 +43,7 @@ import {
   type GovernanceSort,
 } from "../../services/governanceModel.ts";
 import type { DocumentHealth } from "../../services/editorService.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface GovernanceDashboardViewProps {
   currentProject: Project;
@@ -508,29 +502,16 @@ function GovernanceRow(props: {
 export const GovernanceDashboardView: React.FC<
   GovernanceDashboardViewProps
 > = ({ currentProject, demo = false, scenario = "", service }) => {
+  const consoleServices = useConsoleServices(demo);
   const baseService = useMemo<GovernanceService>(
-    () =>
-      service ??
-      (demo
-        ? demoServices().governance(scenario)
-        : new HttpGovernanceService(DEFAULT_API_BASE_URL)),
-    [service, demo, scenario],
+    () => service ?? consoleServices.createGovernance(scenario),
+    [service, consoleServices, scenario],
   );
   const [governance, setGovernance] = useState<GovernanceService>(baseService);
   useEffect(() => setGovernance(baseService), [baseService]);
 
-  const baseDocumentService = useMemo<DocumentService>(
-    () =>
-      demo
-        ? demoServices().document()
-        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-  const baseTeamService = useMemo<TeamService>(
-    () =>
-      demo ? demoServices().team() : new HttpTeamService(DEFAULT_API_BASE_URL),
-    [demo],
-  );
+  const baseDocumentService: DocumentService = consoleServices.document;
+  const baseTeamService: TeamService = consoleServices.team;
 
   const [filters, setFilters] = useState<GovernanceFilters>(DEFAULT_FILTERS);
   const [items, setItems] = useState<CoreGovernanceDocument[]>([]);

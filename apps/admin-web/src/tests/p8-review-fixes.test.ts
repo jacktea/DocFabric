@@ -203,31 +203,6 @@ const STRUCTURALLY_GUARDED: Record<string, string[]> = {
     "const data = demoServices().data;",
     "return demoServices().data.organizations.map((org, index) => ({",
   ],
-  // useMemo 内先 `if (!projectId || !demo) return null;`。
-  "components/shell/ProjectAppShell.tsx": [
-    "documents: demoServices().document(),",
-    "faqs: demoServices().faq(),",
-    "teams: demoServices().team(),",
-    "spaces: demoServices().space(),",
-    "snippets: demoServices().snippet(),",
-    "assets: demoServices().asset(),",
-    "apiDefinitions: demoServices().apiDefinition(),",
-  ],
-  // useMemo 内先 `if (!demoMode) return new HttpProjectAdminService(...)`。
-  "components/api/ApiDefinitionManagementView.tsx": [
-    "const fixture = demoServices().projectAdmin();",
-  ],
-  "components/api/ApiDefinitionDetailView.tsx": [
-    "const fixture = demoServices().projectAdmin();",
-  ],
-  // 先 `if (permissionService) return`、`if (contractMode) return`。
-  "components/spaces/SpacePermissionsTab.tsx": [
-    "return demoServices().permission({",
-  ],
-  // 两个挂载点在真实会话都传入 liveWebhookService。
-  "components/notifications/notification-parts/useNotificationsData.tsx": [
-    "() => service ?? demoServices().webhook({ scope, archived }),",
-  ],
 };
 
 const INLINE_GUARDS = [

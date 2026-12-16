@@ -7,13 +7,11 @@ import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpSiteService,
   type PublicationSnapshot,
   type PublicationSnapshotDetail,
   type Site,
-  type SiteService,
 } from "../../services/siteService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
   Button,
@@ -71,10 +69,7 @@ export function SitePublicationTab({
   onOpenAccessTab?: () => void;
   onOpenEntrypoints?: () => void;
 }) {
-  const client: SiteService = useMemo(
-    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [],
-  );
+  const { site: client } = useConsoleServices();
   const [activePublication, setActivePublication] = useState(
     site.value.currentPublicationId,
   );

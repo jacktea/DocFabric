@@ -12,10 +12,10 @@ import { PaginationBar } from "../patterns/PaginationBar.tsx";
 import { StatusBadge, type StatusTone } from "../patterns/StatusBadge.tsx";
 import { formatTruncatedId } from "../patterns/patternHelpers.ts";
 import {
-  projectSearchService,
   type ProjectSearchHit,
   type ProjectSearchResult,
 } from "../../services/searchService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { projectSearchHitHref, searchKindCopy } from "./searchNavigation.ts";
 import { HighlightText } from "./HighlightText.tsx";
 
@@ -37,7 +37,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
     if (focusRequest > 0) searchInputRef.current?.focus();
   }, [focusRequest]);
 
-  const searchService = projectSearchService(demo);
+  const { search: searchService } = useConsoleServices(demo);
 
   const [inputQ, setInputQ] = useState(initialSearchTerm);
   const [activeQ, setActiveQ] = useState(initialSearchTerm);

@@ -76,7 +76,6 @@ import {
 } from "@docfabric/kdoc-editor";
 import {
   ANNOTATION_DEEP_LINK_EVENT,
-  createAnnotationService,
   emitAnnotationInboxChanged,
   type AnnotationDeepLinkDetail,
   type AnnotationService,
@@ -116,7 +115,6 @@ import {
 } from "../../editor/documentReferencesPanel.ts";
 
 import {
-  HttpEditorService,
   EditorError,
   MissingLocaleVariantError,
   type DocumentHealth,
@@ -124,16 +122,12 @@ import {
   type ReferenceDocument,
   type Revision,
 } from "../../services/editorService.ts";
-import {
-  HttpSpaceService,
-  type SpaceService,
-} from "../../services/spaceService.ts";
+import { type SpaceService } from "../../services/spaceService.ts";
 import type { SpaceItem } from "../../types.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { AddLocaleVariantModal } from "./AddLocaleVariantModal.tsx";
 
 import {
-  aiService as defaultAiService,
   isAiVariantTranslationPreview,
   type AiJob,
   type AiService,
@@ -141,15 +135,9 @@ import {
   type OrganizationAiSettings,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
-import {
-  createAiCrossEntityService,
-  type AiCrossEntityService,
-} from "../../services/aiCrossEntityService.ts";
-import {
-  HttpDocumentService,
-  type DocumentService,
-} from "../../services/documentService.ts";
-import { HttpFaqService, type FaqService } from "../../services/faqService.ts";
+import { type AiCrossEntityService } from "../../services/aiCrossEntityService.ts";
+import { type DocumentService } from "../../services/documentService.ts";
+import { type FaqService } from "../../services/faqService.ts";
 
 import { buildKdocAiAssistant } from "./createKdocAiAssistant.ts";
 
@@ -163,23 +151,11 @@ import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
 import type { AssetPickerResult } from "../assets/AssetPickerModal.tsx";
-import {
-  HttpAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import {
-  HttpSnippetService,
-  type SnippetService,
-} from "../../services/snippetService.ts";
+import { type AssetService } from "../../services/assetService.ts";
+import { type SnippetService } from "../../services/snippetService.ts";
 
-import {
-  HttpApiDefinitionService,
-  type ApiDefinitionService,
-} from "../../services/apiDefinitionService.ts";
-import {
-  HttpTeamService,
-  type TeamService,
-} from "../../services/teamService.ts";
+import { type ApiDefinitionService } from "../../services/apiDefinitionService.ts";
+import { type TeamService } from "../../services/teamService.ts";
 import {
   DraftRecoveryStore,
   recoveryScope,
@@ -189,9 +165,7 @@ import {
   REFERENCE_LOOKUP_RETRY_MS,
 } from "../../editor/referenceLookups.ts";
 import { exitPreviewHash, parsePreviewMode } from "../../editor/previewMode.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  HttpTrashService,
   type ChildrenDeletionStrategy,
   type DeleteDocumentResult,
   type DeletedDocumentVariantSummary,
@@ -199,7 +173,7 @@ import {
 } from "../../services/trashService.ts";
 
 import "@docfabric/kdoc-editor/styles.css";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const documentInsertKinds = [
   ...insertKinds,
@@ -284,87 +258,40 @@ export function DocumentEditor({
 }) {
   // The URL demo journey only applies until a real Core connection exists;
   // connecting is app-wide, so the editor follows the shared credential.
-  const demoMode = demo;
+  const consoleServices = useConsoleServices(demo);
   const effectiveAiService = useMemo<AiService>(
-    () =>
-      injectedAiService ?? (demoMode ? demoServices().ai() : defaultAiService),
-    [injectedAiService, demoMode],
+    () => injectedAiService ?? consoleServices.ai,
+    [injectedAiService, consoleServices],
   );
   const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
-    () => injectedAiCrossEntityService ?? createAiCrossEntityService(demoMode),
-    [injectedAiCrossEntityService, demoMode],
+    () => injectedAiCrossEntityService ?? consoleServices.aiCrossEntity,
+    [injectedAiCrossEntityService, consoleServices],
   );
-  const faqService = useMemo<FaqService>(
-    () =>
-      demoMode
-        ? demoServices().faq()
-        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
-  const documentService = useMemo<DocumentService>(
-    () =>
-      demoMode
-        ? demoServices().document()
-        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
+  const faqService: FaqService = consoleServices.faq;
+  const documentService: DocumentService = consoleServices.document;
   const annotationService = useMemo<AnnotationService>(
-    () => injectedAnnotationService ?? createAnnotationService(demoMode),
-    [injectedAnnotationService, demoMode],
+    () => injectedAnnotationService ?? consoleServices.annotation,
+    [injectedAnnotationService, consoleServices],
   );
   const service = useMemo<EditorService>(
-    () =>
-      demoMode
-        ? demoServices().editor(scenario)
-        : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
-    [demoMode, scenario],
+    () => consoleServices.createEditor(scenario),
+    [consoleServices, scenario],
   );
   const spaceService = useMemo<SpaceService>(
-    () =>
-      injectedSpaceService ??
-      (demoMode
-        ? demoServices().space()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedSpaceService, demoMode],
+    () => injectedSpaceService ?? consoleServices.space,
+    [injectedSpaceService, consoleServices],
   );
   const trashService = useMemo<TrashService>(
-    () =>
-      injectedTrashService ??
-      (demoMode
-        ? demoServices().trash()
-        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [injectedTrashService, demoMode],
+    () => injectedTrashService ?? consoleServices.trash,
+    [injectedTrashService, consoleServices],
   );
   // S3: the picker must use the SAME connection as the editor in real mode,
   // otherwise a fixture assetId could be written into a real KDoc.
-  const assetService = useMemo<AssetService>(
-    () =>
-      demoMode
-        ? demoServices().asset()
-        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
-  const snippetService = useMemo<SnippetService>(
-    () =>
-      demoMode
-        ? demoServices().snippet()
-        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
-  const teamService = useMemo<TeamService>(
-    () =>
-      demoMode
-        ? demoServices().team()
-        : new HttpTeamService(DEFAULT_API_BASE_URL),
-    [demoMode],
-  );
-  const apiDefinitionService = useMemo<ApiDefinitionService>(
-    () =>
-      demoMode
-        ? demoServices().apiDefinition()
-        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL),
-    [demoMode],
-  );
+  const assetService: AssetService = consoleServices.asset;
+  const snippetService: SnippetService = consoleServices.snippet;
+  const teamService: TeamService = consoleServices.team;
+  const apiDefinitionService: ApiDefinitionService =
+    consoleServices.apiDefinition;
   const [session, setSession] = useState<EditorSession | null>(null);
   const [error, setError] = useState("");
   const [missingLocale, setMissingLocale] =

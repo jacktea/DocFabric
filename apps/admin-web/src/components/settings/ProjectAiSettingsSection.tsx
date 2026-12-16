@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   AlertDescription,
@@ -8,7 +8,6 @@ import {
   Switch,
 } from "@docfabric/ui";
 import {
-  aiService,
   AiServiceError,
   type AiJob,
   type AiService,
@@ -16,32 +15,15 @@ import {
   type TaggedAi,
 } from "../../services/aiService.ts";
 import {
-  createAiCrossEntityService,
   parseApiGuideResultPayload,
   type AiCrossEntityService,
 } from "../../services/aiCrossEntityService.ts";
-import {
-  HttpApiDefinitionService,
-  type ApiDefinitionService,
-} from "../../services/apiDefinitionService.ts";
-import {
-  HttpAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import {
-  HttpDocumentService,
-  type DocumentService,
-} from "../../services/documentService.ts";
-import { HttpFaqService, type FaqService } from "../../services/faqService.ts";
-import {
-  HttpSnippetService,
-  type SnippetService,
-} from "../../services/snippetService.ts";
-import {
-  HttpSpaceService,
-  type SpaceService,
-} from "../../services/spaceService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import type { ApiDefinitionService } from "../../services/apiDefinitionService.ts";
+import type { AssetService } from "../../services/assetService.ts";
+import type { DocumentService } from "../../services/documentService.ts";
+import type { FaqService } from "../../services/faqService.ts";
+import type { SnippetService } from "../../services/snippetService.ts";
+import type { SpaceService } from "../../services/spaceService.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -56,7 +38,7 @@ import { ApiGuideAiJobsBanner } from "../ai/ApiGuideAiJobsBanner.tsx";
 import { FaqAiJobsBanner } from "../ai/FaqAiJobsBanner.tsx";
 import { GenerateApiGuideModal } from "../ai/GenerateApiGuideModal.tsx";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export interface ProjectAiSettingsSectionProps {
   projectId: string;
@@ -75,50 +57,17 @@ export function ProjectAiSettingsSection({
   demo = false,
   onDirtyChange,
 }: ProjectAiSettingsSectionProps) {
-  const effectiveService = useMemo(
-    () => service ?? (demo ? demoServices().ai() : aiService),
-    [service, demo],
-  );
-  const crossEntityService = useMemo<AiCrossEntityService>(
-    () => createAiCrossEntityService(demo),
-    [demo],
-  );
-  const faqService = useMemo<FaqService>(
-    () =>
-      demo
-        ? demoServices().faq()
-        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-  const documentService = useMemo<DocumentService>(
-    () =>
-      demo
-        ? demoServices().document()
-        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-  const apiDefinitionService = useMemo<ApiDefinitionService>(
-    () =>
-      demo
-        ? demoServices().apiDefinition()
-        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-  const spaceService = useMemo<SpaceService>(
-    () =>
-      demo
-        ? demoServices().space()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-  const assetService = useMemo<AssetService>(
-    () => (demo ? demoServices().asset() : new HttpAssetService()),
-    [demo],
-  );
-  const snippetService = useMemo<SnippetService>(
-    () => (demo ? demoServices().snippet() : new HttpSnippetService()),
-    [demo],
-  );
+  const consoleServices = useConsoleServices(demo);
+  const effectiveService: AiService = service ?? consoleServices.ai;
+  const crossEntityService: AiCrossEntityService =
+    consoleServices.aiCrossEntity;
+  const faqService: FaqService = consoleServices.faq;
+  const documentService: DocumentService = consoleServices.document;
+  const apiDefinitionService: ApiDefinitionService =
+    consoleServices.apiDefinition;
+  const spaceService: SpaceService = consoleServices.space;
+  const assetService: AssetService = consoleServices.asset;
+  const snippetService: SnippetService = consoleServices.snippet;
   const writable = isAdmin && !isArchived;
 
   const [basis, setBasis] = useState<TaggedAi<ProjectAiSettings> | null>(null);

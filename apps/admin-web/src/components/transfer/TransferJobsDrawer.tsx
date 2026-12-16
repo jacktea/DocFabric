@@ -18,7 +18,6 @@ import { AsyncState, StatusBadge, ConfirmAction } from "../patterns/index.ts";
 import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
-  createTransferService,
   emitImportCompleted,
   isTransferJobActive,
   TRANSFER_JOBS_CHANGED_EVENT,
@@ -28,6 +27,7 @@ import {
   type TransferJobsChangedDetail,
   type TransferService,
 } from "../../services/transferService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
   canCancelTransferJob,
   canDeleteTransferJob,
@@ -77,9 +77,10 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
   onClose,
   onActiveCountChange,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const service = useMemo(
-    () => injectedService ?? createTransferService(demo),
-    [injectedService, demo],
+    () => injectedService ?? consoleServices.transfer,
+    [injectedService, consoleServices],
   );
 
   const [statusFilter, setStatusFilter] = useState<string>("");

@@ -12,13 +12,10 @@ import {
 import type { Organization } from "../../types.ts";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpIdentityService,
   type CoreIdentityAccount,
   type CoreIdentityProvider,
   type CoreIdentityProviderWrite,
-  type IdentityService,
 } from "../../services/identityService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   errorStatus,
   viewErrorFrom,
@@ -34,7 +31,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface IdentityIntegrationProps {
   currentOrg: Organization;
@@ -83,13 +80,8 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   currentOrg,
   demo,
 }) => {
-  const service = useMemo<IdentityService>(
-    () =>
-      demo
-        ? demoServices().identity()
-        : new HttpIdentityService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
+  const consoleServices = useConsoleServices(demo);
+  const service = consoleServices.identity;
   const organizationId = demo ? "org-1" : currentOrg.id;
 
   const [provider, setProvider] = useState<Tagged<CoreIdentityProvider> | null>(

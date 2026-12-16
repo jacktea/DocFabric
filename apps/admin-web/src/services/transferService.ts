@@ -2,7 +2,12 @@ import { demoServices } from "./demoServices.ts";
 import type { ImportFileValidationResult } from "../fixtures/services/transferServiceFixture.ts";
 import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL, unauthorizedEvent } from "./http.ts";
+import {
+  apiFetch,
+  DEFAULT_API_BASE_URL,
+  managedFetch,
+  unauthorizedEvent,
+} from "./http.ts";
 
 export type Schemas = components["schemas"];
 
@@ -696,16 +701,20 @@ export class HttpTransferService implements TransferService {
     path: string,
     init: RequestInit = {},
   ): Promise<T> {
-    const res = await this.transport(`${this.baseUrl}${path}`, {
-      ...init,
-      credentials: "include",
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-        ...this.getHeaders(),
-        ...(init.headers ?? {}),
+    const res = await managedFetch(
+      `${this.baseUrl}${path}`,
+      {
+        ...init,
+        credentials: "include",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          ...this.getHeaders(),
+          ...(init.headers ?? {}),
+        },
       },
-    });
+      { fetchImpl: this.transport },
+    );
     if (!res.ok) {
       if (res.status === 401 && typeof window !== "undefined") {
         window.dispatchEvent(unauthorizedEvent());
@@ -722,7 +731,7 @@ export class HttpTransferService implements TransferService {
     signal?: AbortSignal,
   ): Promise<DocumentSyncExportResult> {
     const payload = normalizeDocumentExportBody(input);
-    const res = await this.transport(
+    const res = await managedFetch(
       `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/export`,
       {
         method: "POST",
@@ -737,6 +746,7 @@ export class HttpTransferService implements TransferService {
         },
         body: JSON.stringify(payload),
       },
+      { fetchImpl: this.transport, timeoutMs: 0 },
     );
     if (!res.ok) {
       if (res.status === 401 && typeof window !== "undefined") {
@@ -856,7 +866,7 @@ export class HttpTransferService implements TransferService {
   }
 
   async deleteTransferJob(jobId: string, signal?: AbortSignal): Promise<void> {
-    const res = await this.transport(
+    const res = await managedFetch(
       `${this.baseUrl}/transfer-jobs/${encodeURIComponent(jobId)}`,
       {
         method: "DELETE",
@@ -868,6 +878,7 @@ export class HttpTransferService implements TransferService {
           ...this.getHeaders(),
         },
       },
+      { fetchImpl: this.transport },
     );
     if (!res.ok) {
       if (res.status === 401 && typeof window !== "undefined") {
@@ -884,7 +895,7 @@ export class HttpTransferService implements TransferService {
     fallbackFilename?: string,
     signal?: AbortSignal,
   ): Promise<TransferArtifactDownload> {
-    const res = await this.transport(
+    const res = await managedFetch(
       `${this.baseUrl}/transfer-jobs/${encodeURIComponent(jobId)}/artifact`,
       {
         method: "GET",
@@ -897,6 +908,7 @@ export class HttpTransferService implements TransferService {
           ...this.getHeaders(),
         },
       },
+      { fetchImpl: this.transport, timeoutMs: 0 },
     );
     if (!res.ok) {
       if (res.status === 401 && typeof window !== "undefined") {
@@ -923,18 +935,22 @@ export class HttpTransferService implements TransferService {
     headers: Record<string, string>,
     signal?: AbortSignal,
   ): Promise<Response> {
-    const res = await this.transport(`${this.baseUrl}${path}`, {
-      method: "POST",
-      credentials: "include",
-      cache: "no-store",
-      signal,
-      headers: {
-        Accept: "application/json, application/problem+json",
-        ...this.getHeaders(),
-        ...headers,
+    const res = await managedFetch(
+      `${this.baseUrl}${path}`,
+      {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        signal,
+        headers: {
+          Accept: "application/json, application/problem+json",
+          ...this.getHeaders(),
+          ...headers,
+        },
+        body: form,
       },
-      body: form,
-    });
+      { fetchImpl: this.transport, timeoutMs: 0 },
+    );
     if (!res.ok) {
       if (res.status === 401 && typeof window !== "undefined") {
         window.dispatchEvent(unauthorizedEvent());

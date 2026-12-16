@@ -1,5 +1,5 @@
-import { createCoreClient, type components } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import type { components } from "@docfabric/core-client";
+import { createManagedCoreClient, DEFAULT_API_BASE_URL } from "./http.ts";
 
 export type OrganizationProfile = components["schemas"]["OrganizationProfile"];
 export type UpdateOrganizationProfile =
@@ -27,9 +27,8 @@ export class OrganizationProfileError extends Error {
   }
 }
 
-const client = createCoreClient({
+const client = createManagedCoreClient({
   baseUrl: DEFAULT_API_BASE_URL,
-  fetch: (request) => apiFetch(request),
 });
 
 function tagged(

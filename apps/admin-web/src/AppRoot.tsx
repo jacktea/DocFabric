@@ -9,10 +9,8 @@ import React, {
 } from "react";
 import type { Organization, Project } from "./types.ts";
 import { ORG_NAV_ITEMS } from "./constants/navigation.ts";
-import {
-  HttpProjectService,
-  type ProjectService,
-} from "./services/projectService.ts";
+import { type ProjectService } from "./services/projectService.ts";
+import { useConsoleServices } from "./services/consoleServices.ts";
 import { TopBar } from "./components/layout/TopBar.tsx";
 import { NavigationDrawer } from "./components/layout/NavigationDrawer.tsx";
 import {
@@ -136,12 +134,10 @@ function organizationNav(path: string, legacyNav: string | null) {
 export const AppRoot: React.FC = () => {
   const auth = useAuth();
   const demo = auth.demo;
+  const consoleServices = useConsoleServices(demo);
   const { effectiveSidebarCollapsed, setInSpaceWorkspace, toggleSidebar } =
     useLayoutPreferences();
-  const service = useMemo<ProjectService>(
-    () => (demo ? demoServices().project() : new HttpProjectService()),
-    [demo],
-  );
+  const service: ProjectService = consoleServices.project;
   const [orgCounts, setOrgCounts] = useState<OrgNavCounts>({});
 
   const [projects, setProjects] = useState<Project[]>([]);

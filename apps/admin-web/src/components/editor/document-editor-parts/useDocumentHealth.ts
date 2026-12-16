@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { EditorSession } from "../../../editor/editorSession.ts";
 import type { DocumentHealth } from "../../../services/editorService.ts";
-import { createTransferService } from "../../../services/transferService.ts";
+import { useConsoleServices } from "../../../services/consoleServices.ts";
 import { syncMermaidCacheForKdocBody } from "../../../services/mermaidExportCache.ts";
 
 /**
@@ -19,9 +19,8 @@ export function useDocumentHealth({ s }: { s: EditorSession }) {
   const [healthAttempt, setHealthAttempt] = useState(0);
   const healthSnapshotVersion = s.snapshot.draft.value.workingCopyVersion;
   const healthEditorialState = s.snapshot.editorial.value.editorialState;
-  const editorTransferService = useMemo(
-    () => createTransferService(s.service.demo),
-    [s.service.demo],
+  const { transfer: editorTransferService } = useConsoleServices(
+    s.service.demo,
   );
 
   useEffect(() => {

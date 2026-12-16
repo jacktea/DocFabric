@@ -93,14 +93,15 @@ test("Project nav counts are read from a list, never from fixtures", () => {
     "ProjectAppShell must not seed badges from fixtures",
   );
   assert.ok(
-    shell.includes("demoServices().faq()") &&
-      shell.includes("demoServices().document()") &&
-      shell.includes("demoServices().team()") &&
-      shell.includes("demoServices().snippet()"),
-    "demo mode must read its counts from the dynamically loaded fixture services",
+    shell.includes("useConsoleServices(demo)") &&
+      shell.includes("faqs: consoleServices.faq") &&
+      shell.includes("documents: consoleServices.document") &&
+      shell.includes("teams: consoleServices.team") &&
+      shell.includes("snippets: consoleServices.snippet"),
+    "demo mode must read its counts from ConsoleServices container",
   );
   assert.ok(
-    shell.includes("new HttpProjectService(") &&
+    shell.includes("project: consoleServices.project") &&
       shell.includes("getProjectCounts") &&
       shell.includes("counts.sites") &&
       shell.includes("counts.faqs"),
@@ -109,8 +110,7 @@ test("Project nav counts are read from a list, never from fixtures", () => {
   // P3-T037: the Space badge follows the Space list read, and a successful
   // create refreshes it without leaving the current route.
   assert.ok(
-    shell.includes("demoServices().space()") &&
-      shell.includes("new HttpSpaceService(") &&
+    shell.includes("spaces: consoleServices.space") &&
       shell.includes('case "spaces"') &&
       shell.includes("docfabric:spaces-changed"),
     "the Space badge must come from the Space list and refresh after creation",
@@ -134,19 +134,19 @@ test("Content asset badges (FAQ/API/Snippets/Assets/Documents) refresh in place"
   );
   // Every content-asset entry in the sidebar reads an authorized list/total.
   assert.ok(
-    shell.includes("demoServices().snippet()") &&
+    shell.includes("snippets: consoleServices.snippet") &&
       shell.includes("countAllSnippets") &&
       shell.includes('case "snippets"'),
     "demo mode still reads the snippet fixture list, not a constant",
   );
   assert.ok(
-    shell.includes("demoServices().apiDefinition()") &&
+    shell.includes("apiDefinitions: consoleServices.apiDefinition") &&
       shell.includes("countAllApiDefinitions") &&
       shell.includes('case "api"'),
     "demo mode still reads the API definition fixture list, not a constant",
   );
   assert.ok(
-    shell.includes("demoServices().asset()") &&
+    shell.includes("assets: consoleServices.asset") &&
       shell.includes("listAssetFolders") &&
       shell.includes("countAssets") &&
       shell.includes('case "assets"'),

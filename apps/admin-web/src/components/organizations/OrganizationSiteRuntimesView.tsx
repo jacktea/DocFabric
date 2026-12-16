@@ -18,7 +18,6 @@ import {
 } from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import {
-  HttpSiteRuntimeService,
   MANAGED_RENDERER_ENV,
   SiteRuntimeError,
   canonicalizeRuntimeUrlInput,
@@ -56,7 +55,7 @@ import {
   type StatusTone,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const HEALTH_TONE: Record<RuntimeHealthTone, StatusTone> = {
   healthy: "success",
@@ -906,16 +905,15 @@ export const OrganizationSiteRuntimesView: React.FC<
   const demoMode = demo && !service;
   const manage = canManage ?? demo;
   const organizationId = demoMode ? "org-1" : currentOrg.id;
+  const consoleServices = useConsoleServices(demoMode);
   const activeService = useMemo<SiteRuntimeService>(
     () =>
       service ??
-      (demoMode
-        ? demoServices().siteRuntime({
-            organizationId: "org-1",
-            readOnly: !manage,
-          })
-        : new HttpSiteRuntimeService()),
-    [service, demoMode, manage],
+      consoleServices.createSiteRuntime({
+        organizationId: "org-1",
+        readOnly: !manage,
+      }),
+    [service, consoleServices, manage],
   );
 
   const heading = useRef<HTMLHeadingElement>(null);

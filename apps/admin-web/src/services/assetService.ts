@@ -1,7 +1,11 @@
 import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch, unauthorizedEvent } from "./http.ts";
+import {
+  invalidateWriteScope,
+  managedFetch,
+  unauthorizedEvent,
+} from "./http.ts";
 
 export type AssetCleanupJob = components["schemas"]["AssetCleanupJob"];
 export type AssetCleanupAction =
@@ -335,7 +339,7 @@ export class HttpAssetService implements AssetService {
       ...(options.headers as Record<string, string>),
     });
 
-    const res = await apiFetch(url, { ...options, headers });
+    const res = await managedFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {
@@ -403,6 +407,7 @@ export class HttpAssetService implements AssetService {
                 line.slice(separator + 1).trim(),
               );
           });
+        invalidateWriteScope(url);
         resolve({ data: parsed as T, headers: responseHeaders });
       };
       request.send(JSON.stringify(body));

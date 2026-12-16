@@ -1,5 +1,9 @@
-import { createCoreClient, type components } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import type { components } from "@docfabric/core-client";
+import {
+  createManagedCoreClient,
+  DEFAULT_API_BASE_URL,
+  type ManagedCoreClient,
+} from "./http.ts";
 
 /**
  * Organization / Project notification console service (P3-T068 / Spec §4.2).
@@ -183,7 +187,7 @@ export interface WebhookService {
   ): Promise<TaggedSmtpSettings>;
 }
 
-type CoreClient = ReturnType<typeof createCoreClient>;
+type CoreClient = ManagedCoreClient;
 
 /** Real Core path: the 18 formal notification operations (OpenAPI 0.98.0). */
 export class HttpWebhookService implements WebhookService {
@@ -191,10 +195,7 @@ export class HttpWebhookService implements WebhookService {
   private readonly client: CoreClient;
 
   constructor(baseUrl = DEFAULT_API_BASE_URL) {
-    this.client = createCoreClient({
-      baseUrl,
-      fetch: (request) => apiFetch(request),
-    });
+    this.client = createManagedCoreClient({ baseUrl });
   }
 
   private subscriptionList(

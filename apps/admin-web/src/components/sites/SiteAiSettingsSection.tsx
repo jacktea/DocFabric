@@ -9,7 +9,6 @@ import {
   Switch,
 } from "@docfabric/ui";
 import {
-  aiService,
   AiServiceError,
   type AiService,
   type SiteAiSettings,
@@ -24,7 +23,7 @@ import {
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export interface SiteAiSettingsSectionProps {
   siteId: string;
@@ -43,9 +42,10 @@ export function SiteAiSettingsSection({
   demo = false,
   onDirtyChange,
 }: SiteAiSettingsSectionProps) {
+  const consoleServices = useConsoleServices(demo);
   const effectiveService = useMemo(
-    () => service ?? (demo ? demoServices().ai() : aiService),
-    [service, demo],
+    () => service ?? consoleServices.ai,
+    [service, consoleServices],
   );
   const writable = canEdit && !frozen;
 

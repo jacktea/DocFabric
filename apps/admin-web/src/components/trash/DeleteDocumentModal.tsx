@@ -13,7 +13,6 @@ import {
 import { HelpTip, ModalDialog, StatusBadge } from "../patterns/index.ts";
 import {
   describeSiteBindingKind,
-  HttpTrashService,
   TrashServiceError,
   type ApiDefinitionDeletePreflight,
   type ChildrenDeletionStrategy,
@@ -23,14 +22,10 @@ import {
   type SiteDeletionBinding,
   type TrashService,
 } from "../../services/trashService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import type { CoreApiDefinition } from "../../services/apiDefinitionService.ts";
 import type { CoreFaq } from "../../services/faqService.ts";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
-
-function defaultTrashService(): TrashService {
-  return new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS);
-}
 
 const SiteBindingsSection: React.FC<{
   bindings: SiteDeletionBinding[];
@@ -138,7 +133,8 @@ export const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
   onClose,
   onDeleted,
 }) => {
-  const service = injectedService ?? defaultTrashService();
+  const consoleServices = useConsoleServices();
+  const service = injectedService ?? consoleServices.trash;
   const [strategy, setStrategy] = useState<ChildrenDeletionStrategy>("promote");
   const [preflight, setPreflight] = useState<DocumentDeletePreflight | null>(
     null,
@@ -477,7 +473,8 @@ export const DeleteApiDefinitionModal: React.FC<
   onClose,
   onDeleted,
 }) => {
-  const service = injectedService ?? defaultTrashService();
+  const consoleServices = useConsoleServices();
+  const service = injectedService ?? consoleServices.trash;
   const [preflight, setPreflight] =
     useState<ApiDefinitionDeletePreflight | null>(null);
   const [preflightLoading, setPreflightLoading] = useState(false);
@@ -739,7 +736,8 @@ export const DeleteFaqModal: React.FC<DeleteFaqModalProps> = ({
   onClose,
   onDeleted,
 }) => {
-  const service = injectedService ?? defaultTrashService();
+  const consoleServices = useConsoleServices();
+  const service = injectedService ?? consoleServices.trash;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [etagConflict, setEtagConflict] = useState(false);

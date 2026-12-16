@@ -20,10 +20,8 @@ import {
   SelectValue,
 } from "@docfabric/ui";
 import type { Organization, Project } from "../../types.ts";
-import {
-  defaultProjectService,
-  type ProjectService,
-} from "../../services/projectService.ts";
+import type { ProjectService } from "../../services/projectService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { DialogTitleWithHelp } from "../patterns/DialogTitleWithHelp.tsx";
 import { FormField } from "../patterns/FormField.tsx";
 
@@ -40,8 +38,10 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
-  projectService = defaultProjectService,
+  projectService: injectedProjectService,
 }) => {
+  const services = useConsoleServices();
+  const projectService = injectedProjectService ?? services.project;
   const [name, setName] = useState("");
   const [defaultLocale, setDefaultLocale] = useState("zh-CN");
   const [template, setTemplate] = useState<"blank">("blank");

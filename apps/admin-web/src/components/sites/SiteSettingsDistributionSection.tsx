@@ -10,10 +10,9 @@ import {
   Textarea,
 } from "@docfabric/ui";
 import type { Tagged } from "../../services/editorService.ts";
-import { DEFAULT_API_BASE_URL } from "../../services/http.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
   DEFAULT_LLMS_FULL_MAX_BYTES,
-  HttpSiteDistributionService,
   MAX_LLMS_FULL_MAX_BYTES,
   MAX_ROBOTS_EXTRA_RULES_LENGTH,
   MIN_LLMS_FULL_MAX_BYTES,
@@ -45,7 +44,6 @@ import {
   StatusBadge,
   copyTextToClipboard,
 } from "../patterns/index.ts";
-import { demoServices } from "../../services/demoServices.ts";
 
 export interface SiteSettingsDistributionSectionProps {
   siteId: string;
@@ -300,13 +298,10 @@ export function SiteSettingsDistributionSection({
   demo = false,
   onDirtyChange,
 }: SiteSettingsDistributionSectionProps) {
+  const consoleServices = useConsoleServices(demo);
   const effectiveService = useMemo(
-    () =>
-      service ??
-      (demo
-        ? demoServices().siteDistribution({ siteId })
-        : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
-    [service, demo, siteId],
+    () => service ?? consoleServices.createSiteDistribution({ siteId }),
+    [service, consoleServices, siteId],
   );
   const writable = canEdit && !frozen;
 

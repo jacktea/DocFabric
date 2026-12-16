@@ -11,28 +11,17 @@ import type {
   EditorSnapshot,
   Revision,
 } from "../../services/editorService.ts";
-import {
-  HttpEditorService,
-  EditorError,
-} from "../../services/editorService.ts";
+import { EditorError } from "../../services/editorService.ts";
 
 import type { InlineHighlightTarget } from "@docfabric/kdoc-editor/core";
 import { toast } from "@docfabric/ui";
 import { AsyncState, CopyableId, StatusBadge } from "../patterns/index.ts";
 import { RestoreRevisionDialog } from "./RestoreRevisionDialog.tsx";
 import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type { ReviewViewMode } from "./revisionFullText.ts";
+import { type AssetService } from "../../services/assetService.ts";
+import { type SnippetService } from "../../services/snippetService.ts";
 import {
-  HttpAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import {
-  HttpSnippetService,
-  type SnippetService,
-} from "../../services/snippetService.ts";
-import {
-  createAnnotationService,
   emitAnnotationInboxChanged,
   type AnnotationService,
   type DocumentAnnotationThread,
@@ -43,7 +32,7 @@ import {
   type ContentReviewRevisionItem,
 } from "./ContentReviewWorkbench.tsx";
 import "@docfabric/kdoc-editor/styles.css";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export interface DraftComparisonTarget {
   title: string;
@@ -102,29 +91,27 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   onDocumentMutated,
   onBack,
 }) => {
-  const service = useMemo(() => {
-    if (customService) return customService;
-    if (demo) return demoServices().editor(scenario);
-    return new HttpEditorService(DEFAULT_API_BASE_URL, "");
-  }, [customService, demo, scenario]);
+  const consoleServices = useConsoleServices(demo);
+  const service = useMemo(
+    () => customService ?? consoleServices.createEditor(scenario),
+    [customService, consoleServices, scenario],
+  );
 
-  const assetService = useMemo<AssetService>(() => {
-    if (customAssetService) return customAssetService;
-    if (demo) return demoServices().asset();
-    return new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS);
-  }, [customAssetService, demo]);
+  const assetService = useMemo<AssetService>(
+    () => customAssetService ?? consoleServices.asset,
+    [customAssetService, consoleServices],
+  );
 
   // P2-T034 / P2-T101：修订差异与全文视图共用同一资源解析上下文，展开图片、附件、片段与文档标题。
-  const snippetService = useMemo<SnippetService>(() => {
-    if (customSnippetService) return customSnippetService;
-    if (demo) return demoServices().snippet();
-    return new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS);
-  }, [customSnippetService, demo]);
+  const snippetService = useMemo<SnippetService>(
+    () => customSnippetService ?? consoleServices.snippet,
+    [customSnippetService, consoleServices],
+  );
 
-  const annotationService = useMemo<AnnotationService>(() => {
-    if (customAnnotationService) return customAnnotationService;
-    return createAnnotationService(demo);
-  }, [customAnnotationService, demo]);
+  const annotationService = useMemo<AnnotationService>(
+    () => customAnnotationService ?? consoleServices.annotation,
+    [customAnnotationService, consoleServices],
+  );
 
   const previewHost = useMemo(
     () =>

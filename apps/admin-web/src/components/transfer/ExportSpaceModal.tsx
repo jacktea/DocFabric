@@ -21,7 +21,6 @@ import {
 import type { AssetService } from "../../services/assetService.ts";
 import {
   createTransferIdempotencyKey,
-  createTransferService,
   emitOpenTransferDrawer,
   emitTransferJobsChanged,
   type CoverImageMode,
@@ -34,6 +33,7 @@ import {
   type TransferJob,
   type TransferService,
 } from "../../services/transferService.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { ensureMermaidCacheForScope } from "../../services/mermaidExportCache.ts";
 import type { SpaceTreeNodeItem } from "../../types.ts";
 import { nodeLabel } from "../spaces/spaceTreeModel.ts";
@@ -137,9 +137,10 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
   onClose,
   onSubmitted,
 }) => {
+  const consoleServices = useConsoleServices(demo);
   const transferService = useMemo(
-    () => injectedTransferService ?? createTransferService(demo),
-    [injectedTransferService, demo],
+    () => injectedTransferService ?? consoleServices.transfer,
+    [injectedTransferService, consoleServices],
   );
 
   const localeOptions = useMemo(() => {

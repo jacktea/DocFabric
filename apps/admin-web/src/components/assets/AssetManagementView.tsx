@@ -41,13 +41,13 @@ import {
 import { AssetCleanupControl } from "./AssetCleanupControl.tsx";
 import { AssetPreview, LazyAssetPreview } from "./AssetPreview.tsx";
 import { AssetViewer } from "./AssetViewer.tsx";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
   base64ToBlob,
   describeDimensionsDetailed,
   describeSourceDimensions,
   formatByteSize,
 } from "./assetPreview.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   AsyncState,
   CopyableId,
@@ -69,7 +69,6 @@ import {
   viewErrorFrom,
   type ViewError,
 } from "../common/listStates.ts";
-import { demoServices } from "../../services/demoServices.ts";
 
 /** 每页素材数：一次 queryAssets 只取这一页，游标翻页不累积整库。 */
 const PAGE_SIZE = 24;
@@ -153,13 +152,10 @@ const ProjectAssetLibrary: React.FC<
   }
 > = ({ currentProject, assetService, demo = false, controls }) => {
   const demoMode = demo;
+  const consoleServices = useConsoleServices(demoMode);
   const baseService = useMemo(
-    () =>
-      assetService ??
-      (demoMode
-        ? demoServices().asset()
-        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
-    [assetService, demoMode],
+    () => assetService ?? consoleServices.asset,
+    [assetService, consoleServices],
   );
   const [service, setService] = useState<AssetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);

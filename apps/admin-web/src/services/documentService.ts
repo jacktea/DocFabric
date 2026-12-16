@@ -12,6 +12,10 @@ import { contentSlugProblem } from "./contentSlug.ts";
  * 6. 权限隔离：遵循同形 404/403 掩码。
  */
 
+import {
+  adaptCoreSpaceTreeNode,
+  adaptCoreVariantSummary,
+} from "./coreAdapters.ts";
 import { requestJson, requestPaginated } from "./http.ts";
 import type {
   CoreCreateDocumentVariantRequest,
@@ -106,17 +110,7 @@ export function adaptCoreDocumentToItem(
     revisionText,
     approvedRevision: primaryVariant?.approvedRevision ?? null,
     reviewRevision: primaryVariant?.reviewRevision ?? null,
-    variants: core.variants.map((v) => ({
-      locale: v.locale,
-      title: v.title,
-      editorialState: v.editorialState as EditorialState,
-      approvedRevision: v.approvedRevision,
-      reviewRevision: v.reviewRevision,
-      audience: v.audience,
-      ...(v.hasUnapprovedChanges !== undefined
-        ? { hasUnapprovedChanges: v.hasUnapprovedChanges }
-        : {}),
-    })),
+    variants: core.variants.map(adaptCoreVariantSummary),
     locales,
     audience: primaryVariant?.audience ?? "",
     audiences,
@@ -401,34 +395,6 @@ const AUDIENCE_CONTRACT_ENUM: Record<string, string> = {
   Private: "Private",
 };
 
-function adaptTreeNode(
-  node: CoreSpaceTreeResponse["nodes"][number],
-): SpaceTreeNodeItem {
-  return {
-    nodeId: node.nodeId,
-    kind: node.kind,
-    parentNodeId: node.parentNodeId,
-    position: node.position,
-    etag: node.etag,
-    name: node.name,
-    labels: node.labels,
-    slug: node.slug,
-    documentId: node.documentId,
-    ownerUserId: node.ownerUserId,
-    displayTitle: node.displayTitle,
-    missingRequestedLocale: node.missingRequestedLocale,
-    editorialState: node.editorialState,
-    variants: (node.variants ?? []).map((v) => ({
-      locale: v.locale,
-      title: v.title,
-      editorialState: v.editorialState as EditorialState,
-      approvedRevision: v.approvedRevision,
-      reviewRevision: v.reviewRevision,
-      audience: v.audience,
-    })),
-  };
-}
-
 export class HttpDocumentService implements DocumentService {
   readonly demo = false;
   readonly capabilities: DocumentServiceCapabilities = {
@@ -552,7 +518,7 @@ export class HttpDocumentService implements DocumentService {
     return {
       audience: audience as CreateDocumentInput["audience"],
       locale,
-      treeNodes: (tree.nodes ?? []).map(adaptTreeNode),
+      treeNodes: (tree.nodes ?? []).map(adaptCoreSpaceTreeNode),
     };
   }
 

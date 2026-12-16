@@ -13,16 +13,10 @@ import {
 
 import { type FaqService } from "../../services/faqService.ts";
 import { type TeamService } from "../../services/teamService.ts";
-import { HttpSpaceService } from "../../services/spaceService.ts";
 import { type SnippetService } from "../../services/snippetService.ts";
 import { type AssetService } from "../../services/assetService.ts";
 import { type ApiDefinitionService } from "../../services/apiDefinitionService.ts";
-import { HttpProjectService } from "../../services/projectService.ts";
-import {
-  DEFAULT_API_BASE_URL,
-  NO_HEADERS,
-  invalidateHttpCache,
-} from "../../services/http.ts";
+import { invalidateHttpCache } from "../../services/http.ts";
 import {
   NAV_COUNTS_CHANGED_EVENT,
   type NavCountKey,
@@ -44,12 +38,10 @@ import {
 } from "../annotations/annotationInboxModel.ts";
 import {
   ANNOTATION_INBOX_CHANGED_EVENT,
-  createAnnotationService,
   type AnnotationInboxChangedDetail,
   type AnnotationService,
 } from "../../services/annotationService.ts";
 import {
-  createTransferService,
   isTransferJobActive,
   OPEN_TRANSFER_DRAWER_EVENT,
   TRANSFER_JOBS_CHANGED_EVENT,
@@ -58,11 +50,10 @@ import {
   type TransferService,
 } from "../../services/transferService.ts";
 import {
-  aiService as defaultAiService,
   type AiService,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 
 interface ProjectAppShellProps {
   demo: boolean;
@@ -225,28 +216,29 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   const projectId = currentProject.id;
   const sitesLength = currentProject.sites?.length ?? 0;
 
+  const consoleServices = useConsoleServices(demo);
   // 演示模式仍逐项读 fixture 服务（不伪造 HTTP 计数）；真实模式只保留
   // 聚合计数 + 轻量空间名表两个读取面。
   const fixtureServices = React.useMemo(() => {
     if (!projectId || !demo) return null;
     return {
-      documents: demoServices().document(),
-      faqs: demoServices().faq(),
-      teams: demoServices().team(),
-      spaces: demoServices().space(),
-      snippets: demoServices().snippet(),
-      assets: demoServices().asset(),
-      apiDefinitions: demoServices().apiDefinition(),
+      documents: consoleServices.document,
+      faqs: consoleServices.faq,
+      teams: consoleServices.team,
+      spaces: consoleServices.space,
+      snippets: consoleServices.snippet,
+      assets: consoleServices.asset,
+      apiDefinitions: consoleServices.apiDefinition,
     };
-  }, [demo, projectId]);
+  }, [demo, projectId, consoleServices]);
 
   const httpServices = React.useMemo(() => {
     if (!projectId || demo) return null;
     return {
-      project: new HttpProjectService(DEFAULT_API_BASE_URL, NO_HEADERS),
-      spaces: new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
+      project: consoleServices.project,
+      spaces: consoleServices.space,
     };
-  }, [demo, projectId]);
+  }, [demo, projectId, consoleServices]);
 
   // 项目/演示模式切换：旧徽标立即清空，等新读取填充，避免跨项目串数。
   useEffect(() => {
@@ -475,18 +467,12 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   >(null);
   const [activeTransferCount, setActiveTransferCount] = useState(0);
   const transferTriggerRef = useRef<HTMLButtonElement>(null);
-  const transferService = React.useMemo<TransferService>(
-    () => createTransferService(demo),
-    [demo],
-  );
+  const transferService: TransferService = consoleServices.transfer;
   const [annotationInboxOpen, setAnnotationInboxOpen] = useState(false);
   const [unreadMentionCount, setUnreadMentionCount] = useState(0);
   const annotationInboxTriggerRef = useRef<HTMLButtonElement>(null);
   const annotationInboxGenRef = useRef(0);
-  const annotationService = React.useMemo<AnnotationService>(
-    () => createAnnotationService(demo),
-    [demo],
-  );
+  const annotationService: AnnotationService = consoleServices.annotation;
   const refreshUnreadMentionCount = React.useCallback(
     async (options?: { signal?: AbortSignal; throwOnError?: boolean }) => {
       if (!projectId) {
@@ -697,10 +683,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   ]);
   const [projectAiSettings, setProjectAiSettings] =
     useState<ProjectAiSettings | null>(null);
-  const projectAiService = React.useMemo<AiService>(
-    () => (demo ? demoServices().ai() : defaultAiService),
-    [demo],
-  );
+  const projectAiService: AiService = consoleServices.ai;
   useEffect(() => {
     setKnowledgeOpen(false);
     if (!projectId) {

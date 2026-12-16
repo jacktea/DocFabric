@@ -11,9 +11,8 @@ import {
   TabsTrigger,
 } from "@docfabric/ui";
 import type { Tagged } from "../../services/editorService.ts";
-import { DEFAULT_API_BASE_URL } from "../../services/http.ts";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
-  HttpSiteDistributionService,
   MAX_REDIRECT_NOTE_LENGTH,
   MAX_SITE_REDIRECTS_PER_SITE,
   SITE_REDIRECT_STATUS_CODES,
@@ -47,7 +46,6 @@ import {
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
-import { demoServices } from "../../services/demoServices.ts";
 
 export interface SiteRedirectsSectionProps {
   site: Tagged<Site>;
@@ -99,13 +97,10 @@ export function SiteRedirectsSection({
 }: SiteRedirectsSectionProps) {
   const siteId = site.value.siteId;
   const writable = canWrite && !frozen;
+  const consoleServices = useConsoleServices(demo);
   const effectiveService = useMemo(
-    () =>
-      service ??
-      (demo
-        ? demoServices().siteDistribution({ siteId })
-        : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
-    [service, demo, siteId],
+    () => service ?? consoleServices.createSiteDistribution({ siteId }),
+    [service, consoleServices, siteId],
   );
 
   const [list, setList] = useState<SiteRedirectList | null>(null);

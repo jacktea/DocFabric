@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Project } from "../../types.ts";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  HttpSiteService,
   type SiteService,
   type SiteContext,
   type Site,
@@ -15,7 +14,6 @@ import {
 } from "../../services/siteService.ts";
 import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
 import {
-  HttpTeamService,
   type CoreProjectMember,
   type TeamService,
 } from "../../services/teamService.ts";
@@ -30,17 +28,14 @@ import { SiteAccessTab } from "./SiteAccessTab.tsx";
 import { SiteEntrypointsTab } from "./SiteEntrypointsTab.tsx";
 import { SiteAiSettingsSection } from "./SiteAiSettingsSection.tsx";
 import { SiteSettingsDistributionSection } from "./SiteSettingsDistributionSection.tsx";
-import {
-  HttpSiteDistributionService,
-  type SiteDistributionService,
-} from "../../services/siteDistributionService.ts";
+import { type SiteDistributionService } from "../../services/siteDistributionService.ts";
 import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import { formatSnapshotPrefix } from "./sitePublications.ts";
 import {
   deactivationRequestEnabled,
   servingBadge,
 } from "./siteDeactivation.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useConsoleServices } from "../../services/consoleServices.ts";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -89,7 +84,6 @@ import {
   LocaleSelect,
   localeDisplayName,
 } from "../common/localeControls.tsx";
-import { demoServices } from "../../services/demoServices.ts";
 
 const templates = [
   { id: "help-center", name: "Help Center" },
@@ -229,25 +223,18 @@ export function SiteManagementView({
   initialCreateOpen?: boolean;
   initialSiteTab?: string | null;
 }) {
+  const consoleServices = useConsoleServices(demo);
   const initial = useMemo(
-    () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [service],
+    () => service ?? consoleServices.site,
+    [service, consoleServices],
   );
   const distributionClient = useMemo<SiteDistributionService>(
     () =>
       distributionService ??
-      (demo
-        ? demoServices().siteDistribution({ projectId: currentProject.id })
-        : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
-    [currentProject.id, demo, distributionService],
+      consoleServices.createSiteDistribution({ projectId: currentProject.id }),
+    [currentProject.id, consoleServices, distributionService],
   );
-  const teamService = useMemo<TeamService>(
-    () =>
-      demo
-        ? demoServices().team()
-        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
+  const teamService: TeamService = consoleServices.team;
   const [client, setClient] = useState<SiteService>(initial);
   const [context, setContext] = useState<SiteContext | null>(null);
   const [loading, setLoading] = useState(true),
