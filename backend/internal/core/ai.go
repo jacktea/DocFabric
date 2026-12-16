@@ -626,100 +626,73 @@ func (a *API) testOrganizationAiConnection(ctx context.Context, orgID string) (c
 
 	// Phase 1: short transaction for principal verification, org admin role check,
 	// and reading saved org settings + decrypting saved key.
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
-	if reject != nil || err != nil {
-		_ = tx.Rollback(ctx)
-		return reject, err
-	}
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			_ = tx.Rollback(ctx)
-			return rej, nil
-		}
-	}
-	if auth.MustChangePassword {
-		_ = tx.Rollback(ctx)
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		_ = tx.Rollback(ctx)
-		return reject, nil
-	}
-	if auth.OrganizationScope != nil && *auth.OrganizationScope != orgID {
-		_ = tx.Rollback(ctx)
-		return problem("NOT_FOUND"), nil
-	}
-	var orgRole string
-	err = tx.QueryRow(ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2`, orgID, auth.UserID).Scan(&orgRole)
-	if errors.Is(err, pgx.ErrNoRows) {
-		_ = tx.Rollback(ctx)
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		_ = tx.Rollback(ctx)
-		return nil, err
-	}
-	if orgRole != "administrator" {
-		_ = tx.Rollback(ctx)
-		return problem("FORBIDDEN"), nil
-	}
-
-	// Validate request payload shape inside Phase 1 before rolling back DB tx.
-	for k := range wire.body {
-		switch k {
-		case "capability", "chat", "embedding", "vision":
-		default:
-			_ = tx.Rollback(ctx)
-			return invalid(""), nil
-		}
-	}
-	var rawCap string
-	if raw, ok := wire.body["capability"]; !ok || string(raw) == "null" || json.Unmarshal(raw, &rawCap) != nil {
-		_ = tx.Rollback(ctx)
-		return invalid("/capability"), nil
-	}
 	var capability ai.Capability
-	switch ai.Capability(rawCap) {
-	case ai.CapabilityChat, ai.CapabilityEmbedding, ai.CapabilityVision:
-		capability = ai.Capability(rawCap)
-	default:
-		_ = tx.Rollback(ctx)
-		return invalid("/capability"), nil
-	}
-
 	var candidateSlot *parsedAISlotInput
-	if rawSlot, ok := wire.body[string(capability)]; ok && string(rawSlot) != "null" {
-		// Allow SSRF check to happen in ProbeConnection so the test response
-		// surfaces diagnosticCode=SSRF_BLOCKED instead of failing HTTP validation.
-		slot, rej := parseAISlotInput(rawSlot, capability, false, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate)
-		if rej != nil {
-			_ = tx.Rollback(ctx)
-			return rej, nil
+	var row orgAISettingsRow
+	if resp, err := a.httpKernel().runMultiPhaseRead(ctx, wire, httpAuthOptions{}, func(tx pgx.Tx, auth *authPrincipal, s *projectSession) (*projectResponse, error) {
+		if auth.OrganizationScope != nil && *auth.OrganizationScope != orgID {
+			return problem("NOT_FOUND"), nil
 		}
-		candidateSlot = slot
-	}
-	// Also structurally validate other optional candidate slots if supplied.
-	for _, otherCap := range []ai.Capability{ai.CapabilityChat, ai.CapabilityEmbedding, ai.CapabilityVision} {
-		if otherCap == capability {
-			continue
+		var orgRole string
+		err := tx.QueryRow(ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2`, orgID, auth.UserID).Scan(&orgRole)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
 		}
-		if rawSlot, ok := wire.body[string(otherCap)]; ok && string(rawSlot) != "null" {
-			if _, rej := parseAISlotInput(rawSlot, otherCap, false, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); rej != nil {
-				_ = tx.Rollback(ctx)
-				return rej, nil
+		if err != nil {
+			return nil, err
+		}
+		if orgRole != "administrator" {
+			return problem("FORBIDDEN"), nil
+		}
+
+		// Validate request payload shape inside Phase 1 before rolling back DB tx.
+		for k := range wire.body {
+			switch k {
+			case "capability", "chat", "embedding", "vision":
+			default:
+				return invalid(""), nil
 			}
 		}
-	}
+		var rawCap string
+		if raw, ok := wire.body["capability"]; !ok || string(raw) == "null" || json.Unmarshal(raw, &rawCap) != nil {
+			return invalid("/capability"), nil
+		}
+		switch ai.Capability(rawCap) {
+		case ai.CapabilityChat, ai.CapabilityEmbedding, ai.CapabilityVision:
+			capability = ai.Capability(rawCap)
+		default:
+			return invalid("/capability"), nil
+		}
 
-	s := &projectSession{ctx: ctx, tx: tx, api: a}
-	row, err := s.loadOrgAISettings(orgID, false)
-	_ = tx.Rollback(ctx)
-	if err != nil {
-		return nil, err
+		if rawSlot, ok := wire.body[string(capability)]; ok && string(rawSlot) != "null" {
+			// Allow SSRF check to happen in ProbeConnection so the test response
+			// surfaces diagnosticCode=SSRF_BLOCKED instead of failing HTTP validation.
+			slot, rej := parseAISlotInput(rawSlot, capability, false, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate)
+			if rej != nil {
+				return rej, nil
+			}
+			candidateSlot = slot
+		}
+		// Also structurally validate other optional candidate slots if supplied.
+		for _, otherCap := range []ai.Capability{ai.CapabilityChat, ai.CapabilityEmbedding, ai.CapabilityVision} {
+			if otherCap == capability {
+				continue
+			}
+			if rawSlot, ok := wire.body[string(otherCap)]; ok && string(rawSlot) != "null" {
+				if _, rej := parseAISlotInput(rawSlot, otherCap, false, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); rej != nil {
+					return rej, nil
+				}
+			}
+		}
+
+		loadedRow, err := s.loadOrgAISettings(orgID, false)
+		if err != nil {
+			return nil, err
+		}
+		row = loadedRow
+		return nil, nil
+	}); resp != nil || err != nil {
+		return resp, err
 	}
 
 	orgCfg, err := a.buildOrgAIConfig(row)

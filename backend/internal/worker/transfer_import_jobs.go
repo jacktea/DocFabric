@@ -22,17 +22,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 )
 
@@ -185,27 +182,29 @@ func idShape(value string) bool {
 }
 
 // importArchive prepares external images and object storage uploads OUTSIDE any
-// database transaction, then opens one short write transaction that acquires locks
-// in Core order (organizations -> projects -> spaces -> asset_folders), re-checks
-// archive status under lock, writes metadata, and atomically commits both content
-// and job completion with attempt fencing.
+// database transaction, then delegates transactional tree persistence and
+// job completion to core.CommitSpaceImportTree under attempt fencing.
 func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRecord, input importJobInput, archive *markdown.ParsedArchive) (importJobOutput, error) {
-	output := importJobOutput{Warnings: core.ImportWarningsOrEmpty(archive.Warnings)}
+	output := importJobOutput{
+		LinksResolved:   archive.LinkStats.Resolved,
+		LinksUnresolved: archive.LinkStats.Unresolved,
+		Warnings:        core.ImportWarningsOrEmpty(archive.Warnings),
+	}
 
 	// 1) Short unlocked pre-check before touching external URLs or S3.
 	var project, lifecycle, spaceLifecycle string
 	if err := s.pool.QueryRow(ctx, `SELECT p.id,p.lifecycle,s.lifecycle FROM spaces s
  JOIN projects p ON p.id=s.project_id WHERE s.id=$1`, input.SpaceID).Scan(&project, &lifecycle, &spaceLifecycle); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return output, errImportScopeGone
+			return output, core.ErrImportScopeGone
 		}
 		return output, err
 	}
 	if lifecycle == "archived" || spaceLifecycle == "archived" {
-		return output, errImportArchived
+		return output, core.ErrImportArchived
 	}
 	if project != job.project {
-		return output, errImportScopeGone
+		return output, core.ErrImportScopeGone
 	}
 	if input.AssetFolderID != "" {
 		var folderExists bool
@@ -213,7 +212,7 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 			return output, err
 		}
 		if !folderExists {
-			return output, errImportScopeGone
+			return output, core.ErrImportScopeGone
 		}
 	}
 
@@ -229,151 +228,72 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 			SchemaBytes:          drw.SchemaBytes,
 		})
 	}
+	orderedDocs := make([]core.ImportDocInput, 0, len(archive.OrderedDocs))
+	for _, target := range archive.OrderedDocs {
+		orderedDocs = append(orderedDocs, core.ImportDocInput{
+			PlaceholderDocID: target.PlaceholderDocID,
+			EntryPath:        target.EntryPath,
+			Body:             target.Parsed.Body,
+		})
+	}
 
-	// 2) External HTTP fetches and S3 object uploads run with ZERO DB transaction open.
-	// Load local archive images one entry at a time so multi-GiB ZIPs keep constant memory.
-	pipeline := core.NewImportImagePipeline(ctx, nil, s.cfg.Store, nil)
-	pipeline.SetImageLoader(func(placeholderAssetID string) ([]byte, error) {
-		return archive.ReadImageBytes(placeholderAssetID, core.MaxImportImageBytes)
+	commitRes, err := core.CommitSpaceImportTree(ctx, s.pool, s.cfg.Store, core.SpaceImportCommitInput{
+		ProjectID:            project,
+		SpaceID:              input.SpaceID,
+		ActorID:              derefOrEmpty(job.createdBy),
+		Locale:               input.Locale,
+		Audience:             input.Audience,
+		ParentNodeID:         input.ParentNodeID,
+		AssetFolderID:        input.AssetFolderID,
+		ImportExternalImages: input.ImportExternalImages,
+		ArchiveWarnings:      archive.Warnings,
+		ImageRefs:            archive.Images,
+		ImageBytes:           archive.ImageBytes,
+		Drawings:             drawingSpecs,
+		Tree:                 convertImportTree(archive.Tree),
+		OrderedDocs:          orderedDocs,
+		ImageLoader: func(placeholderAssetID string) ([]byte, error) {
+			return archive.ReadImageBytes(placeholderAssetID, core.MaxImportImageBytes)
+		},
+		VerifyFence: func(ctx context.Context, tx pgx.Tx) error {
+			var currentStatus string
+			var currentAttempts int
+			if err := tx.QueryRow(ctx, `SELECT status, attempts FROM document_transfer_jobs WHERE id=$1`, job.id).Scan(&currentStatus, &currentAttempts); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return errTransferFenced
+				}
+				return err
+			}
+			if currentStatus != "running" || currentAttempts != job.attempts {
+				return errTransferFenced
+			}
+			return nil
+		},
+		OnProgress: func(ctx context.Context, documentsCreated int) error {
+			_, err := s.progressImport(ctx, job.id, job.attempts, documentsCreated)
+			return err
+		},
+		OnCommitTx: func(ctx context.Context, tx pgx.Tx, res core.SpaceImportCommitResult) error {
+			out := importJobOutput{
+				FoldersCreated:   res.FoldersCreated,
+				DocumentsCreated: res.DocumentsCreated,
+				AssetsUploaded:   res.AssetsUploaded,
+				AssetsReused:     res.AssetsReused,
+				LinksResolved:    output.LinksResolved,
+				LinksUnresolved:  output.LinksUnresolved,
+				Warnings:         res.Warnings,
+			}
+			return finishImportSucceededTx(ctx, tx, job, out)
+		},
 	})
-	pipeline.PrepareWorkerObjects(ctx, s.pool, project, archive.Images, archive.ImageBytes, input.ImportExternalImages, drawingSpecs)
-
-	// 3) Single short write transaction with strict lock order & fencing.
-	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		pipeline.Rollback()
 		return output, err
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	// Lock Organization -> Project -> Space in Core's canonical order so
-	// concurrent archive operations serialize cleanly instead of TOCTOU-writing
-	// into an archived Space or racing FK locks.
-	var orgGen int64
-	if err := tx.QueryRow(ctx, `SELECT o.permission_generation FROM projects p
- JOIN organizations o ON o.id=p.organization_id WHERE p.id=$1 FOR SHARE OF o`, project).Scan(&orgGen); err != nil {
-		pipeline.Rollback()
-		if errors.Is(err, pgx.ErrNoRows) {
-			return output, errImportScopeGone
-		}
-		return output, err
-	}
-	if err := tx.QueryRow(ctx, `SELECT lifecycle FROM projects WHERE id=$1 FOR SHARE`, project).Scan(&lifecycle); err != nil {
-		pipeline.Rollback()
-		if errors.Is(err, pgx.ErrNoRows) {
-			return output, errImportScopeGone
-		}
-		return output, err
-	}
-	if err := tx.QueryRow(ctx, `SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2 FOR SHARE`, input.SpaceID, project).Scan(&spaceLifecycle); err != nil {
-		pipeline.Rollback()
-		if errors.Is(err, pgx.ErrNoRows) {
-			return output, errImportScopeGone
-		}
-		return output, err
-	}
-	if lifecycle == "archived" || spaceLifecycle == "archived" {
-		pipeline.Rollback()
-		return output, errImportArchived
-	}
-
-	// Verify this attempt still holds the job before inserting metadata.
-	var currentStatus string
-	var currentAttempts int
-	if err := tx.QueryRow(ctx, `SELECT status, attempts FROM document_transfer_jobs WHERE id=$1`, job.id).Scan(&currentStatus, &currentAttempts); err != nil {
-		pipeline.Rollback()
-		if errors.Is(err, pgx.ErrNoRows) {
-			return output, errTransferFenced
-		}
-		return output, err
-	}
-	if currentStatus != "running" || currentAttempts != job.attempts {
-		pipeline.Rollback()
-		return output, errTransferFenced
-	}
-
-	// The Core change triggers need a complete context; without it the draft
-	// inserts would commit un-audited and the search projection would never run.
-	if _, err := tx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
- set_config('docfabric.operation','document-create',true),
- set_config('docfabric.mutation_id',$2,true)`,
-		derefOrEmpty(job.createdBy), core.NewImportVersionToken()); err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-
-	folder, reject, err := core.ResolveImportAssetFolder(ctx, tx, project, input.AssetFolderID)
-	if reject != nil {
-		pipeline.Rollback()
-		return output, errImportScopeGone
-	}
-	if err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-	pipeline.BindTx(ctx, tx)
-	images, err := pipeline.Resolve(project, folder, archive.Images, archive.ImageBytes, input.ImportExternalImages)
-	if err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-	drawingsOut, err := pipeline.ResolveDrawings(project, derefOrEmpty(job.createdBy), drawingSpecs)
-	if err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-	output.AssetsUploaded = images.Uploaded
-	output.AssetsReused = images.Reused
-	output.LinksResolved = archive.LinkStats.Resolved
-	output.LinksUnresolved = archive.LinkStats.Unresolved
-	output.Warnings = core.MergeImportWarnings(archive.Warnings, images.Warnings, drawingsOut.Warnings)
-
-	var parentNode *string
-	if input.ParentNodeID != "" {
-		if !idShape(input.ParentNodeID) {
-			pipeline.Rollback()
-			return output, errImportParentInvalid
-		}
-		parentNode = &input.ParentNodeID
-	}
-
-	// Two-phase identity allocation: every prospective Document gets its real
-	// id before any row is written, so same-archive documentLink marks can be
-	// rewritten to the final identities in the very same pass.
-	docIDs := make(map[string]string, archive.DocumentCount)
-	bodyByDoc := make(map[string]map[string]any, archive.DocumentCount)
-	if err := allocateImportDocumentIDs(archive, docIDs, images.AssetIDs, drawingsOut.DrawingIDs, bodyByDoc); err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-
-	usedSlugs, err := loadSpaceSlugs(ctx, tx, input.SpaceID)
-	if err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-	siblings, err := countImportSiblings(ctx, tx, input.SpaceID, parentNode)
-	if err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-	builder := &importTreeBuilder{
-		ctx: ctx, tx: tx, space: input.SpaceID, project: project, locale: input.Locale,
-		audience: input.Audience, usedSlugs: usedSlugs, attempts: job.attempts,
-		docIDs: docIDs, bodyByDoc: bodyByDoc,
-	}
-	if _, err := builder.buildNodes(ctx, archive.Tree, parentNode, siblings, &output, job.id, s); err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-	if err := finishImportSucceededTx(ctx, tx, job, output); err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
+	output.FoldersCreated = commitRes.FoldersCreated
+	output.DocumentsCreated = commitRes.DocumentsCreated
+	output.AssetsUploaded = commitRes.AssetsUploaded
+	output.AssetsReused = commitRes.AssetsReused
+	output.Warnings = commitRes.Warnings
 	s.logger.Info("import job succeeded",
 		"job_id", job.id, "documents", output.DocumentsCreated, "folders", output.FoldersCreated,
 		"assets_uploaded", output.AssetsUploaded, "assets_reused", output.AssetsReused,
@@ -381,201 +301,20 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 	return output, nil
 }
 
-var (
-	errImportScopeGone     = errors.New("import target Space or Project is gone")
-	errImportArchived      = errors.New("import target Space is archived")
-	errImportParentInvalid = errors.New("import parent node is invalid")
-	errImportBodyInvalid   = errors.New("import document body is invalid")
-)
-
-// allocateImportDocumentIDs assigns a real Document id per prospective document
-// and prepares its final body: images and paired drawings resolved, same-archive
-// links rewritten and the whole KDoc re-validated before any row is written.
-func allocateImportDocumentIDs(archive *markdown.ParsedArchive, docIDs map[string]string, assetIDs map[string]string, drawingIDs map[string]string, bodyByDoc map[string]map[string]any) error {
-	for _, target := range archive.OrderedDocs {
-		docIDs[target.PlaceholderDocID] = core.NewImportEntityID("d")
+func convertImportTree(nodes []*markdown.ParsedArchiveNode) []core.ImportTreeNodeInput {
+	if len(nodes) == 0 {
+		return nil
 	}
-	for _, target := range archive.OrderedDocs {
-		body, err := core.ReplaceImportImagePlaceholders(target.Parsed.Body, assetIDs, archive.Images)
-		if err != nil {
-			return errImportBodyInvalid
-		}
-		body, err = core.ReplaceImportDrawingPlaceholders(body, drawingIDs)
-		if err != nil {
-			return errImportBodyInvalid
-		}
-		core.RewriteDocumentLinkPlaceholders(body, docIDs)
-		if err := transfer.ValidateKDocBody(body); err != nil {
-			return fmt.Errorf("%w: %s", errImportBodyInvalid, target.EntryPath)
-		}
-		bodyByDoc[target.PlaceholderDocID] = body
+	out := make([]core.ImportTreeNodeInput, 0, len(nodes))
+	for _, n := range nodes {
+		out = append(out, core.ImportTreeNodeInput{
+			Kind:             n.Kind,
+			Title:            n.Title,
+			PlaceholderDocID: n.PlaceholderDocID,
+			Children:         convertImportTree(n.Children),
+		})
 	}
-	return nil
-}
-
-// importTreeBuilder writes the symmetrical tree parent-before-child.
-type importTreeBuilder struct {
-	ctx       context.Context
-	tx        pgx.Tx
-	space     string
-	project   string
-	locale    string
-	audience  string
-	usedSlugs map[string]bool
-	docIDs    map[string]string
-	bodyByDoc map[string]map[string]any
-	attempts  int
-}
-
-// buildNodes walks one level of the prospective tree and returns the number of
-// sibling slots consumed so the caller can append the next level correctly.
-func (b *importTreeBuilder) buildNodes(ctx context.Context, nodes []*markdown.ParsedArchiveNode, parent *string, startPosition int, output *importJobOutput, jobID string, scheduler *TransferScheduler) (int, error) {
-	position := startPosition
-	for _, node := range nodes {
-		position++
-		var nodeID string
-		switch node.Kind {
-		case coreapi.SpaceNodeKindFolder:
-			id, err := b.createFolder(node.Title, parent, position)
-			if err != nil {
-				return position, err
-			}
-			nodeID = id
-			output.FoldersCreated++
-			if _, err := scheduler.progressImport(ctx, jobID, b.attempts, output.DocumentsCreated, output); err != nil {
-				return position, err
-			}
-			if _, err := b.buildNodes(ctx, node.Children, &nodeID, 0, output, jobID, scheduler); err != nil {
-				return position, err
-			}
-		case coreapi.SpaceNodeKindDocument:
-			documentID := b.docIDs[node.PlaceholderDocID]
-			if documentID == "" {
-				return position, errImportBodyInvalid
-			}
-			body := b.bodyByDoc[node.PlaceholderDocID]
-			if body == nil {
-				return position, errImportBodyInvalid
-			}
-			documentNodeID, err := b.createDocument(node.Title, documentID, body, parent, position)
-			if err != nil {
-				return position, err
-			}
-			output.DocumentsCreated++
-			if _, err := scheduler.progressImport(ctx, jobID, b.attempts, output.DocumentsCreated, output); err != nil {
-				return position, err
-			}
-			nodeID = documentNodeID
-			if _, err := b.buildNodes(ctx, node.Children, &nodeID, 0, output, jobID, scheduler); err != nil {
-				return position, err
-			}
-		default:
-			return position, errImportBodyInvalid
-		}
-	}
-	return position, nil
-}
-
-// createFolder inserts one pure Space folder node with a unique slug.
-func (b *importTreeBuilder) createFolder(title string, parent *string, position int) (string, error) {
-	id := core.NewImportEntityID("f")
-	slug := b.allocateSlug(title, "folder")
-	if _, err := b.tx.Exec(b.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,metadata_version)
- VALUES($1,$2,'folder',$3,$4,$5,$6,$7)`,
-		id, b.space, parent, position, title, slug, core.NewImportVersionToken()); err != nil {
-		return "", err
-	}
-	return id, nil
-}
-
-// createDocument inserts the Document identity, its single Locale variant, the
-// draft WorkingCopy and the tree node with the given body.
-func (b *importTreeBuilder) createDocument(title, documentID string, body map[string]any, parent *string, position int) (string, error) {
-	slug := b.allocateSlug(title, "page")
-	bodyRaw, err := json.Marshal(body)
-	if err != nil {
-		return "", err
-	}
-	// One pipelined batch per document keeps the four identity/variant/draft/
-	// tree writes in a single round trip while staying inside the caller's
-	// transaction (P8-T023).
-	batch := &pgx.Batch{}
-	batch.Queue(`INSERT INTO documents(id,project_id,space_id,metadata_version,slug)
- VALUES($1,$2,$3,$4,$5)`, documentID, b.project, b.space, core.NewImportVersionToken(), slug)
-	batch.Queue(`INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, documentID, b.locale)
-	batch.Queue(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
- VALUES($1,$2,$3,$4,$5,$6)`, documentID, b.locale, core.NewImportVersionToken(), title, b.audience, bodyRaw)
-	batch.Queue(`INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
- VALUES($1,$2,'document',$3,$4,$1,$5)`, documentID, b.space, parent, position, core.NewImportVersionToken())
-	if err := b.tx.SendBatch(b.ctx, batch).Close(); err != nil {
-		return "", err
-	}
-	return documentID, nil
-}
-
-// allocateSlug derives one unique slug from a title, appending -2, -3 ... until
-// it is free inside this Space. Folder and Document slugs live in separate
-// tables with separate uniqueness constraints, so the same base may exist once
-// in each kind.
-func (b *importTreeBuilder) allocateSlug(title, fallback string) string {
-	base := core.SlugFromTitle(title, fallback)
-	candidate := base
-	for suffix := 2; b.usedSlugs[candidate]; suffix++ {
-		tail := fmt.Sprintf("-%d", suffix)
-		trimmed := base
-		if len(trimmed)+len(tail) > 64 {
-			trimmed = strings.TrimRight(trimmed[:64-len(tail)], "-")
-		}
-		candidate = trimmed + tail
-	}
-	b.usedSlugs[candidate] = true
-	return candidate
-}
-
-// loadSpaceSlugs reads every slug already used in the Space (Documents and
-// folders) so the allocator never collides.
-func loadSpaceSlugs(ctx context.Context, tx pgx.Tx, space string) (map[string]bool, error) {
-	used := map[string]bool{}
-	rows, err := tx.Query(ctx, `SELECT slug FROM documents WHERE space_id=$1 AND slug IS NOT NULL
- UNION ALL SELECT slug FROM space_nodes WHERE space_id=$1 AND slug IS NOT NULL`, space)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var slug string
-		if err := rows.Scan(&slug); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		used[slug] = true
-	}
-	err = rows.Err()
-	rows.Close()
-	return used, err
-}
-
-// countImportSiblings returns how many node slots the target parent already
-// holds, so an archive appends its levels after the existing siblings.
-func countImportSiblings(ctx context.Context, tx pgx.Tx, space string, parent *string) (int, error) {
-	var count int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM space_nodes
- WHERE space_id=$1 AND parent_node_id IS NOT DISTINCT FROM $2`, space, parent).Scan(&count); err != nil {
-		return 0, err
-	}
-	if parent != nil {
-		var kind string
-		if err := tx.QueryRow(ctx, "SELECT kind FROM space_nodes WHERE space_id=$1 AND id=$2", space, *parent).Scan(&kind); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return 0, errImportParentInvalid
-			}
-			return 0, err
-		}
-		if kind != "folder" {
-			// A folder may only sit at the Space root or under another folder.
-			return 0, errImportParentInvalid
-		}
-	}
-	return count, nil
+	return out
 }
 
 // progressImport commits the live progress counter so the task drawer updates
@@ -583,7 +322,7 @@ func countImportSiblings(ctx context.Context, tx pgx.Tx, space string, parent *s
 // (not the open transaction) and clamped so it never exceeds the total. The
 // attempts predicate fences a worker that lost its lease: a reclaimed job
 // cancels the open transaction instead of racing the new owner.
-func (s *TransferScheduler) progressImport(ctx context.Context, jobID string, attempts, created int, output *importJobOutput) (bool, error) {
+func (s *TransferScheduler) progressImport(ctx context.Context, jobID string, attempts, created int) (bool, error) {
 	progCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer cancel()
 	tag, err := s.pool.Exec(progCtx, `UPDATE document_transfer_jobs
@@ -634,11 +373,11 @@ func finishImportSucceededTx(ctx context.Context, tx pgx.Tx, job transferJobReco
 // and retry policy. Content-level refusals are never retried.
 func classifyImportError(err error) (string, string, bool) {
 	switch {
-	case errors.Is(err, errImportArchived):
+	case errors.Is(err, core.ErrImportArchived):
 		return "ARCHIVED", "the import target Space was archived after the preview", false
-	case errors.Is(err, errImportScopeGone), errors.Is(err, errImportParentInvalid):
+	case errors.Is(err, core.ErrImportScopeGone), errors.Is(err, core.ErrImportParentInvalid):
 		return ErrorCodeImportScopeUnavailable, err.Error(), false
-	case errors.Is(err, errImportBodyInvalid):
+	case errors.Is(err, core.ErrImportBodyInvalid):
 		return ErrorCodeImportTreeInvalid, "an imported body failed KDoc integrity validation", false
 	case errors.Is(err, core.ErrImportImageStorage):
 		return ErrorCodeImportStorageMissing, "object storage rejected an image upload", true

@@ -88,8 +88,7 @@ type publicReaderAuthState struct {
 
 func (s *publicReaderAuthState) principal() *authPrincipal {
 	s.once.Do(func() {
-		auth, reject, err := authenticateRequest(s.request.Context(), s.api.db, s.request)
-		if err == nil && reject == nil {
+		if auth, ok := s.api.httpKernel().authenticatePublicPrincipal(s.request.Context(), s.request); ok {
 			s.auth = auth
 		}
 	})
@@ -159,7 +158,7 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 			// Reader writes (analytics/ask POSTs) need the principal before the
 			// write-scope guard: a read_only Bearer token must stay blocked even
 			// on a public site.
-			if auth, reject, err := authenticateRequest(r.Context(), a.db, r); err == nil && reject == nil && auth != nil {
+			if auth, ok := a.httpKernel().authenticatePublicPrincipal(r.Context(), r); ok {
 				if forbidden := readOnlyBearerWriteReject(auth, r.Method); forbidden != nil {
 					_ = forbidden.write(w)
 					return

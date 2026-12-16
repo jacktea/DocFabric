@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log/slog"
 	"math/rand/v2"
 	"net/http"
 	"os"
@@ -45,6 +44,7 @@ type objectWriteState struct {
 	// opened, keyed by the identity of what was read.
 	verifications []objectVerification
 	verified      map[string]bool
+	verifyFailed  map[string]bool
 	// failed lists the best-effort objects that could not be written.
 	failed map[string]bool
 }
@@ -55,6 +55,7 @@ type objectWriteState struct {
 type objectVerification struct {
 	identity string
 	read     func(ctx context.Context, storage ObjectStore) *projectResponse
+	verify   func(ctx context.Context, storage ObjectStore) *DomainError
 }
 
 var (
@@ -186,8 +187,20 @@ func (s *projectSession) verifyObject(identity string, read func(ctx context.Con
 				return nil, nil
 			}
 		}
-		s.objects.verifications = append(s.objects.verifications, objectVerification{identity: identity, read: read})
+		s.objects.verifications = append(s.objects.verifications, objectVerification{
+			identity: identity,
+			read:     read,
+			verify: func(ctx context.Context, storage ObjectStore) *DomainError {
+				if r := read(ctx, storage); r != nil {
+					return projectResponseToDomainErr(r)
+				}
+				return nil
+			},
+		})
 		return nil, nil
+	}
+	if s.objects.verifyFailed[identity] {
+		return problem("STORAGE_UNAVAILABLE"), nil
 	}
 	if !s.objects.verified[identity] {
 		return nil, errStagedObjectsChanged
@@ -214,93 +227,31 @@ func (s *projectSession) plannedID(name, prefix string) string {
 // deletes the staged removals, in that order and with no transaction open. A
 // failed write removes the objects it already wrote: none of them has
 // metadata. unstated lists the best-effort objects the store declined.
+func (a *API) objectExecutor() *objectWriteExecutor {
+	return newObjectWriteExecutor(a.storage, a.db)
+}
+
+// writeObjects performs the staged uploads and deletions outside every database
+// transaction, delegating to the isolated objectWriteExecutor.
 func (a *API) writeObjects(ctx context.Context, objects []objectWrite, removals []string, verifications []objectVerification) (reject *projectResponse, unstored []string, err error) {
-	if a.storage == nil {
-		return nil, nil, errors.New("object storage unavailable")
+	dErr, unstored, err := a.objectExecutor().writeObjects(ctx, objects, removals, verifications)
+	if err != nil {
+		return nil, unstored, err
 	}
-	// The reads come first: nothing is stored for an operation whose
-	// verification then fails.
-	for _, pending := range verifications {
-		if problem := pending.read(ctx, a.storage); problem != nil {
-			return problem, nil, nil
-		}
-	}
-	for i, object := range objects {
-		var err error
-		if object.filePath != "" {
-			if streamer, ok := a.storage.(ObjectStreamStore); ok {
-				f, openErr := os.Open(object.filePath)
-				if openErr != nil {
-					err = openErr
-				} else {
-					err = streamer.PutStream(ctx, object.key, io.NopCloser(f), object.size, object.sha256, object.mediaType)
-					if closeErr := f.Close(); closeErr != nil && err == nil {
-						err = closeErr
-					}
-				}
-			} else {
-				data, readErr := os.ReadFile(object.filePath)
-				if readErr != nil {
-					err = readErr
-				} else {
-					err = a.storage.Put(ctx, object.key, data, object.mediaType)
-				}
-			}
-		} else {
-			err = a.storage.Put(ctx, object.key, object.body, object.mediaType)
-		}
-		if err != nil {
-			if object.bestEffort {
-				slog.Default().Warn("object write failed; the operation continues without it", "operation", "put", "key", object.key, "error", err.Error())
-				unstored = append(unstored, object.key)
-				continue
-			}
-			slog.Default().Warn("object write failed; nothing was committed", "operation", "put", "key", object.key, "error", err.Error())
-			a.discardObjects(ctx, objects[:i], false)
-			return nil, nil, err
-		}
-	}
-	for _, key := range removals {
-		if err := a.storage.Delete(ctx, key); err != nil {
-			return nil, nil, err
-		}
+	if dErr != nil {
+		return domainErrToProjectResponse(dErr), unstored, nil
 	}
 	return nil, unstored, nil
 }
 
 // discardObjects deletes objects an operation wrote but never committed.
-// With checkReferences set, an object that committed metadata names is kept:
-// a concurrent request may have stored the very same key and adopted it.
 func (a *API) discardObjects(ctx context.Context, objects []objectWrite, checkReferences bool) {
-	if a.storage == nil {
-		return
-	}
-	for _, object := range objects {
-		if checkReferences && a.objectReferenced(ctx, object.key) {
-			continue
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		if err := a.storage.Delete(ctx, object.key); err != nil {
-			slog.Default().Error("orphaned object after an uncommitted write; unreferenced and never served", "key", object.key, "error", err.Error())
-		}
-		cancel()
-	}
+	a.objectExecutor().discardObjects(ctx, objects, checkReferences)
 }
 
 // objectReferenced reports whether committed metadata names the object key.
 func (a *API) objectReferenced(ctx context.Context, key string) bool {
-	if a.db == nil {
-		return false
-	}
-	var referenced bool
-	err := a.db.QueryRow(ctx, `SELECT
- EXISTS(SELECT 1 FROM asset_versions WHERE object_key=$1)
- OR EXISTS(SELECT 1 FROM drawing_revisions WHERE svg_object_key=$1 OR png_object_key=$1 OR schema_object_key=$1)
- OR EXISTS(SELECT 1 FROM mermaid_render_cache WHERE object_key=$1)
- OR EXISTS(SELECT 1 FROM asset_preview_attempts WHERE thumbnail_key=$1 OR large_key=$1)
- OR EXISTS(SELECT 1 FROM document_transfer_jobs WHERE artifact_storage_key=$1 OR preview_payload->>'storageKey'=$1)
- OR EXISTS(SELECT 1 FROM publication_build_artifacts WHERE object_key=$1)`, key).Scan(&referenced)
-	return err == nil && referenced
+	return a.objectExecutor().objectReferenced(ctx, key)
 }
 
 // stageObjectCleanup registers a reference-checked abort compensation for an

@@ -326,136 +326,107 @@ func (a *API) prepareAuthoringStream(ctx context.Context, projectID string, wire
 		return out, problem("MALFORMED_REQUEST"), nil
 	}
 
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		return out, nil, err
+	var rateLimitUsage *ai.UsageEvent
+	reject, err := a.httpKernel().runMultiPhaseRead(ctx, wire, httpAuthOptions{}, func(_ pgx.Tx, auth *authPrincipal, s *projectSession) (*projectResponse, error) {
+		if !idPattern.MatchString(projectID) {
+			return invalid("/projectId"), nil
+		}
+		proj, _, reject, err := s.loadProject(projectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		parsed, rej := parseAuthoringStreamRequest(wire.body)
+		if rej != nil {
+			return rej, nil
+		}
+		title, bodyMap, reject, err := s.authorizeAuthoringTarget(proj, parsed)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
+		if err != nil {
+			return nil, err
+		}
+		projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
+		if err != nil {
+			return nil, err
+		}
+		if !orgRow.enabled || !projRow.authoringEnabled {
+			return problem("AI_FEATURE_DISABLED"), nil
+		}
+		orgCfg, err := a.buildOrgAIConfig(orgRow)
+		if err != nil {
+			return nil, err
+		}
+		ep, epErr := ai.ResolveCapability(orgCfg, a.aiConfig, ai.CapabilityChat, false)
+		if epErr != nil && !errors.Is(epErr, ai.ErrProviderUnconfigured) {
+			if errors.Is(epErr, ai.ErrOrganizationDisabled) {
+				return problem("AI_FEATURE_DISABLED"), nil
+			}
+			return nil, epErr
+		}
+		rpmLimit := a.aiConfig.MaxRateLimitRPM
+		if rpmLimit <= 0 || rpmLimit > ai.DefaultMaxRateLimitRPM {
+			rpmLimit = ai.DefaultMaxRateLimitRPM
+		}
+		decision := a.aiLimiter.Allow("authoring:"+projectID+":"+auth.UserID, rpmLimit)
+		if !decision.Allowed {
+			modelName := ep.Model
+			if modelName == "" {
+				modelName = "unconfigured"
+			}
+			errCode := "AI_RATE_LIMITED"
+			projCopy := projectID
+			actorCopy := auth.UserID
+			rateLimitUsage = &ai.UsageEvent{
+				OrganizationID: proj.OrganizationId,
+				ProjectID:      &projCopy,
+				ActorUserID:    &actorCopy,
+				Feature:        "authoring",
+				Model:          modelName,
+				Status:         ai.UsageStatusRateLimited,
+				ErrorCode:      &errCode,
+				CreatedAt:      time.Now().UTC(),
+			}
+			return rateLimitedResponse(decision), nil
+		}
+		if ep.Source == ai.SourceUnconfigured || ep.BaseURL == "" || ep.Model == "" {
+			return problem("AI_UNAVAILABLE"), nil
+		}
+		if _, err := ai.ValidateEndpointURLSSRF(ep.BaseURL, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); err != nil {
+			return problem("AI_UNAVAILABLE"), nil
+		}
+		out = preparedAuthoringStream{
+			orgID:     proj.OrganizationId,
+			projectID: projectID,
+			actorID:   auth.UserID,
+			endpoint:  ep,
+			req:       parsed,
+			contextReq: ai.AuthoringContextRequest{
+				OrganizationID:      proj.OrganizationId,
+				ProjectID:           projectID,
+				TargetType:          parsed.targetType,
+				EntityID:            parsed.entityID,
+				Locale:              parsed.locale,
+				Title:               title,
+				Body:                bodyMap,
+				Action:              parsed.action,
+				Instruction:         parsed.instruction,
+				SelectedText:        parsed.selectedText,
+				SurroundingContext:  parsed.surroundingContext,
+				TargetLocale:        parsed.targetLocale,
+				Tone:                parsed.tone,
+				UseProjectKnowledge: parsed.useProjectKnowledge,
+				ActorUserID:         auth.UserID,
+			},
+		}
+		return nil, nil
+	})
+	if rateLimitUsage != nil {
+		ai.RecordBestEffort(context.Background(), a.aiUsage, *rateLimitUsage)
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
 	if reject != nil || err != nil {
 		return out, reject, err
-	}
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			return out, rej, nil
-		}
-	}
-	if auth.MustChangePassword {
-		return out, problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		return out, reject, nil
-	}
-	if !idPattern.MatchString(projectID) {
-		return out, invalid("/projectId"), nil
-	}
-
-	s := &projectSession{
-		ctx:       ctx,
-		tx:        tx,
-		principal: auth.UserID,
-		auth:      auth,
-		wire:      wire,
-		api:       a,
-	}
-
-	proj, _, reject, err := s.loadProject(projectID, false)
-	if reject != nil || err != nil {
-		return out, reject, err
-	}
-
-	parsed, rej := parseAuthoringStreamRequest(wire.body)
-	if rej != nil {
-		return out, rej, nil
-	}
-
-	title, bodyMap, reject, err := s.authorizeAuthoringTarget(proj, parsed)
-	if reject != nil || err != nil {
-		return out, reject, err
-	}
-
-	orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
-	if err != nil {
-		return out, nil, err
-	}
-	projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
-	if err != nil {
-		return out, nil, err
-	}
-	if !orgRow.enabled || !projRow.authoringEnabled {
-		return out, problem("AI_FEATURE_DISABLED"), nil
-	}
-
-	orgCfg, err := a.buildOrgAIConfig(orgRow)
-	if err != nil {
-		return out, nil, err
-	}
-	ep, epErr := ai.ResolveCapability(orgCfg, a.aiConfig, ai.CapabilityChat, false)
-	if epErr != nil && !errors.Is(epErr, ai.ErrProviderUnconfigured) {
-		if errors.Is(epErr, ai.ErrOrganizationDisabled) {
-			return out, problem("AI_FEATURE_DISABLED"), nil
-		}
-		return out, nil, epErr
-	}
-
-	rpmLimit := a.aiConfig.MaxRateLimitRPM
-	if rpmLimit <= 0 || rpmLimit > ai.DefaultMaxRateLimitRPM {
-		rpmLimit = ai.DefaultMaxRateLimitRPM
-	}
-	decision := a.aiLimiter.Allow("authoring:"+projectID+":"+auth.UserID, rpmLimit)
-	if !decision.Allowed {
-		modelName := ep.Model
-		if modelName == "" {
-			modelName = "unconfigured"
-		}
-		errCode := "AI_RATE_LIMITED"
-		projCopy := projectID
-		actorCopy := auth.UserID
-		_ = tx.Rollback(ctx)
-		ai.RecordBestEffort(context.Background(), a.aiUsage, ai.UsageEvent{
-			OrganizationID: proj.OrganizationId,
-			ProjectID:      &projCopy,
-			ActorUserID:    &actorCopy,
-			Feature:        "authoring",
-			Model:          modelName,
-			Status:         ai.UsageStatusRateLimited,
-			ErrorCode:      &errCode,
-			CreatedAt:      time.Now().UTC(),
-		})
-		return out, rateLimitedResponse(decision), nil
-	}
-
-	if ep.Source == ai.SourceUnconfigured || ep.BaseURL == "" || ep.Model == "" {
-		return out, problem("AI_UNAVAILABLE"), nil
-	}
-	if _, err := ai.ValidateEndpointURLSSRF(ep.BaseURL, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); err != nil {
-		return out, problem("AI_UNAVAILABLE"), nil
-	}
-
-	out = preparedAuthoringStream{
-		orgID:     proj.OrganizationId,
-		projectID: projectID,
-		actorID:   auth.UserID,
-		endpoint:  ep,
-		req:       parsed,
-		contextReq: ai.AuthoringContextRequest{
-			OrganizationID:      proj.OrganizationId,
-			ProjectID:           projectID,
-			TargetType:          parsed.targetType,
-			EntityID:            parsed.entityID,
-			Locale:              parsed.locale,
-			Title:               title,
-			Body:                bodyMap,
-			Action:              parsed.action,
-			Instruction:         parsed.instruction,
-			SelectedText:        parsed.selectedText,
-			SurroundingContext:  parsed.surroundingContext,
-			TargetLocale:        parsed.targetLocale,
-			Tone:                parsed.tone,
-			UseProjectKnowledge: parsed.useProjectKnowledge,
-			ActorUserID:         auth.UserID,
-		},
 	}
 	return out, nil, nil
 }

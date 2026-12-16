@@ -130,20 +130,23 @@ WHERE id = $1 AND processed_at IS NULL`, id, failure, retryAt)
 }
 
 // MarkFailedAfter records one failed attempt using PostgreSQL clock_timestamp()
-// plus the retry backoff so host-vs-database clock skew cannot delay or skew retries.
-func (s *OutboxStore) MarkFailedAfter(ctx context.Context, tx pgx.Tx, id, failure string, backoff time.Duration) error {
+// plus the retry backoff so host-vs-database clock skew cannot delay or skew retries,
+// returning the updated attempt count from PostgreSQL.
+func (s *OutboxStore) MarkFailedAfter(ctx context.Context, tx pgx.Tx, id, failure string, backoff time.Duration) (int, error) {
 	if backoff < 0 {
 		backoff = 0
 	}
-	tag, err := tx.Exec(ctx,
+	var attempts int
+	err := tx.QueryRow(ctx,
 		`UPDATE outbox_events
 SET attempts = attempts + 1, last_error = $2, available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond')
-WHERE id = $1 AND processed_at IS NULL`, id, failure, backoff.Microseconds())
+WHERE id = $1 AND processed_at IS NULL
+RETURNING attempts`, id, failure, backoff.Microseconds()).Scan(&attempts)
 	if err != nil {
-		return fmt.Errorf("mark outbox event failed: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
+		}
+		return 0, fmt.Errorf("mark outbox event failed: %w", err)
 	}
-	if tag.RowsAffected() != 1 {
-		return fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
-	}
-	return nil
+	return attempts, nil
 }

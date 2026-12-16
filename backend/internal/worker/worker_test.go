@@ -97,6 +97,12 @@ type fakeWorkerTx struct {
 
 func (tx *fakeWorkerTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
 	return fakeWorkerRow{scanFn: func(dest ...any) error {
+		if strings.Contains(sql, "UPDATE outbox_events") && strings.Contains(sql, "RETURNING attempts") {
+			tx.pool.execSQLs = append(tx.pool.execSQLs, sql)
+			attempts := int(tx.pool.failAttempts.Add(1))
+			*(dest[0].(*int)) = attempts
+			return nil
+		}
 		if !strings.Contains(sql, "FROM outbox_events") {
 			return pgx.ErrNoRows
 		}
@@ -123,6 +129,7 @@ func (tx *fakeWorkerTx) Commit(_ context.Context) error {
 		tx.closed = true
 		tx.pool.openTxs.Add(-1)
 		tx.pool.commits++
+		tx.pool.committedTxs = append(tx.pool.committedTxs, tx.id)
 	}
 	return nil
 }
@@ -131,15 +138,19 @@ func (tx *fakeWorkerTx) Rollback(_ context.Context) error {
 	if !tx.closed {
 		tx.closed = true
 		tx.pool.openTxs.Add(-1)
+		tx.pool.rolledBackTxs = append(tx.pool.rolledBackTxs, tx.id)
 	}
 	return nil
 }
 
 type fakeWorkerPool struct {
-	openTxs  atomic.Int32
-	txSeq    atomic.Int32
-	commits  int
-	execSQLs []string
+	openTxs       atomic.Int32
+	txSeq         atomic.Int32
+	failAttempts  atomic.Int32
+	commits       int
+	committedTxs  []int
+	rolledBackTxs []int
+	execSQLs      []string
 }
 
 func (p *fakeWorkerPool) Begin(_ context.Context) (pgx.Tx, error) {

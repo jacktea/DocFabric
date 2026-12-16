@@ -788,241 +788,215 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 		return out, invalid("/documentId"), nil
 	}
 
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		return out, nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
-	if reject != nil || err != nil {
-		return out, reject, err
-	}
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			return out, rej, nil
+	var rateLimitUsage *ai.UsageEvent
+	reject, err := a.httpKernel().runMultiPhaseRead(ctx, wire, httpAuthOptions{}, func(tx pgx.Tx, auth *authPrincipal, s *projectSession) (*projectResponse, error) {
+		var projectID string
+		err := tx.QueryRow(ctx, `SELECT project_id FROM documents WHERE id = $1 AND deleted_at IS NULL`, docID).Scan(&projectID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
 		}
-	}
-	if auth.MustChangePassword {
-		return out, problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		return out, reject, nil
-	}
-
-	var projectID string
-	err = tx.QueryRow(ctx, `SELECT project_id FROM documents WHERE id = $1 AND deleted_at IS NULL`, docID).Scan(&projectID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return out, problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return out, nil, err
-	}
-
-	s := &projectSession{
-		ctx:       ctx,
-		tx:        tx,
-		principal: auth.UserID,
-		auth:      auth,
-		wire:      wire,
-		api:       a,
-	}
-
-	proj, _, reject, err := s.loadProject(projectID, false)
-	if reject != nil || err != nil {
-		return out, reject, err
-	}
-	docRow, reject, err := s.loadDocument(docID, false)
-	if reject != nil || err != nil {
-		return out, reject, err
-	}
-	if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
-		return out, problem("FORBIDDEN"), nil
-	}
-	if proj.Lifecycle == "archived" || docRow.projectArchived || docRow.spaceArchived {
-		return out, problem("ARCHIVED"), nil
-	}
-	orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
-	if err != nil {
-		return out, nil, err
-	}
-	projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
-	if err != nil {
-		return out, nil, err
-	}
-	if !orgRow.enabled || !projRow.authoringEnabled {
-		return out, problem("AI_FEATURE_DISABLED"), nil
-	}
-
-	body := wire.body
-	if len(body) == 0 {
-		return out, invalid(""), nil
-	}
-	for k := range body {
-		if k != "sourceLocale" && k != "targetLocale" && k != "basis" {
-			return out, invalid(""), nil
+		if err != nil {
+			return nil, err
 		}
-	}
-	rawSourceLocale, reject := parseRequiredLocale(body["sourceLocale"], "/sourceLocale")
-	if reject != nil {
-		return out, reject, nil
-	}
-	rawTargetLocale, reject := parseRequiredLocale(body["targetLocale"], "/targetLocale")
-	if reject != nil {
-		return out, reject, nil
-	}
-	basis := "working_copy"
-	if rawBasis, hasBasis := body["basis"]; hasBasis {
-		if rawBasis == nil || string(rawBasis) == "null" {
-			return out, invalid("/basis"), nil
+		proj, _, reject, err := s.loadProject(projectID, false)
+		if reject != nil || err != nil {
+			return reject, err
 		}
-		var parsedBasis string
-		if json.Unmarshal(rawBasis, &parsedBasis) != nil || (parsedBasis != "working_copy" && parsedBasis != "approved_revision") {
-			return out, invalid("/basis"), nil
+		docRow, reject, err := s.loadDocument(docID, false)
+		if reject != nil || err != nil {
+			return reject, err
 		}
-		basis = parsedBasis
-	}
-	if strings.EqualFold(rawSourceLocale, rawTargetLocale) {
-		return out, invalid("/targetLocale"), nil
-	}
+		if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
+			return problem("FORBIDDEN"), nil
+		}
+		if proj.Lifecycle == "archived" || docRow.projectArchived || docRow.spaceArchived {
+			return problem("ARCHIVED"), nil
+		}
+		orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
+		if err != nil {
+			return nil, err
+		}
+		projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
+		if err != nil {
+			return nil, err
+		}
+		if !orgRow.enabled || !projRow.authoringEnabled {
+			return problem("AI_FEATURE_DISABLED"), nil
+		}
 
-	var srcLocale, srcState string
-	var srcApprovedRev *int
-	err = tx.QueryRow(ctx, `
+		body := wire.body
+		if len(body) == 0 {
+			return invalid(""), nil
+		}
+		for k := range body {
+			if k != "sourceLocale" && k != "targetLocale" && k != "basis" {
+				return invalid(""), nil
+			}
+		}
+		rawSourceLocale, reject := parseRequiredLocale(body["sourceLocale"], "/sourceLocale")
+		if reject != nil {
+			return reject, nil
+		}
+		rawTargetLocale, reject := parseRequiredLocale(body["targetLocale"], "/targetLocale")
+		if reject != nil {
+			return reject, nil
+		}
+		basis := "working_copy"
+		if rawBasis, hasBasis := body["basis"]; hasBasis {
+			if rawBasis == nil || string(rawBasis) == "null" {
+				return invalid("/basis"), nil
+			}
+			var parsedBasis string
+			if json.Unmarshal(rawBasis, &parsedBasis) != nil || (parsedBasis != "working_copy" && parsedBasis != "approved_revision") {
+				return invalid("/basis"), nil
+			}
+			basis = parsedBasis
+		}
+		if strings.EqualFold(rawSourceLocale, rawTargetLocale) {
+			return invalid("/targetLocale"), nil
+		}
+
+		var srcLocale, srcState string
+		var srcApprovedRev *int
+		err = tx.QueryRow(ctx, `
 		SELECT locale, editorial_state, approved_revision
 		FROM document_variants
 		WHERE document_id = $1 AND deleted_at IS NULL AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1`,
-		docID, rawSourceLocale,
-	).Scan(&srcLocale, &srcState, &srcApprovedRev)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return out, invalid("/sourceLocale"), nil
-	}
-	if err != nil {
-		return out, nil, err
-	}
-	if srcState == "archived" {
-		return out, problem("ARCHIVED"), nil
-	}
-
-	var srcTitle string
-	var srcRawBody []byte
-	if basis == "approved_revision" {
-		if srcApprovedRev == nil {
-			return out, invalid("/basis"), nil
+			docID, rawSourceLocale,
+		).Scan(&srcLocale, &srcState, &srcApprovedRev)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return invalid("/sourceLocale"), nil
 		}
-		err = tx.QueryRow(ctx, `
+		if err != nil {
+			return nil, err
+		}
+		if srcState == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+
+		var srcTitle string
+		var srcRawBody []byte
+		if basis == "approved_revision" {
+			if srcApprovedRev == nil {
+				return invalid("/basis"), nil
+			}
+			err = tx.QueryRow(ctx, `
 			SELECT title, body
 			FROM document_revisions
 			WHERE document_id = $1 AND locale = $2 AND revision_no = $3`,
-			docID, srcLocale, *srcApprovedRev,
-		).Scan(&srcTitle, &srcRawBody)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return out, invalid("/basis"), nil
-		}
-	} else {
-		err = tx.QueryRow(ctx, `
+				docID, srcLocale, *srcApprovedRev,
+			).Scan(&srcTitle, &srcRawBody)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return invalid("/basis"), nil
+			}
+		} else {
+			err = tx.QueryRow(ctx, `
 			SELECT title, body
 			FROM document_working_copies
 			WHERE document_id = $1 AND locale = $2`,
-			docID, srcLocale,
-		).Scan(&srcTitle, &srcRawBody)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return out, problem("NOT_FOUND"), nil
+				docID, srcLocale,
+			).Scan(&srcTitle, &srcRawBody)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return problem("NOT_FOUND"), nil
+			}
 		}
-	}
-	if err != nil {
-		return out, nil, err
-	}
-	var srcBodyAny any
-	if err = json.Unmarshal(srcRawBody, &srcBodyAny); err != nil {
-		return out, nil, err
-	}
+		if err != nil {
+			return nil, err
+		}
+		var srcBodyAny any
+		if err = json.Unmarshal(srcRawBody, &srcBodyAny); err != nil {
+			return nil, err
+		}
 
-	targetLocale := normalizeLocale(rawTargetLocale)
-	var existingTargetLocale, targetState string
-	err = tx.QueryRow(ctx, `
+		targetLocale := normalizeLocale(rawTargetLocale)
+		var existingTargetLocale, targetState string
+		err = tx.QueryRow(ctx, `
 		SELECT locale, editorial_state
 		FROM document_variants
 		WHERE document_id = $1 AND deleted_at IS NULL AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1`,
-		docID, rawTargetLocale,
-	).Scan(&existingTargetLocale, &targetState)
-	if err == nil {
-		if targetState == "archived" {
-			return out, problem("ARCHIVED"), nil
+			docID, rawTargetLocale,
+		).Scan(&existingTargetLocale, &targetState)
+		if err == nil {
+			if targetState == "archived" {
+				return problem("ARCHIVED"), nil
+			}
+			targetLocale = existingTargetLocale
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
 		}
-		targetLocale = existingTargetLocale
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return out, nil, err
-	}
-	if strings.EqualFold(srcLocale, targetLocale) {
-		return out, invalid("/targetLocale"), nil
-	}
+		if strings.EqualFold(srcLocale, targetLocale) {
+			return invalid("/targetLocale"), nil
+		}
 
-	// P9-T006 follow-up: same guard as the async enqueue path. A live stream
-	// preview with a target-Locale-unapproved snippetRef would otherwise be
-	// inserted into the editor and fail only on the next save.
-	if reject, err = s.validateSnippetRefsAt(projectID, targetLocale, srcBodyAny, "/snippetRefs"); reject != nil || err != nil {
+		if reject, err = s.validateSnippetRefsAt(projectID, targetLocale, srcBodyAny, "/snippetRefs"); reject != nil || err != nil {
+			return reject, err
+		}
+
+		orgCfg, err := a.buildOrgAIConfig(orgRow)
+		if err != nil {
+			return nil, err
+		}
+		ep, epErr := ai.ResolveCapability(orgCfg, a.aiConfig, ai.CapabilityChat, false)
+		if epErr != nil && !errors.Is(epErr, ai.ErrProviderUnconfigured) {
+			if errors.Is(epErr, ai.ErrOrganizationDisabled) {
+				return problem("AI_FEATURE_DISABLED"), nil
+			}
+			return nil, epErr
+		}
+
+		rpmLimit := a.aiMaxRateLimitRPM()
+		decision := a.aiLimiter.Allow("translate:"+projectID+":"+auth.UserID, rpmLimit)
+		if !decision.Allowed {
+			modelName := ep.Model
+			if modelName == "" {
+				modelName = s.resolveChatModelLabel(orgRow)
+			}
+			errCode := "AI_RATE_LIMITED"
+			projCopy := projectID
+			actorCopy := auth.UserID
+			rateLimitUsage = &ai.UsageEvent{
+				OrganizationID: proj.OrganizationId,
+				ProjectID:      &projCopy,
+				ActorUserID:    &actorCopy,
+				Feature:        "translate_variant",
+				Model:          modelName,
+				Status:         ai.UsageStatusRateLimited,
+				ErrorCode:      &errCode,
+				CreatedAt:      time.Now().UTC(),
+			}
+			return rateLimitedResponse(decision), nil
+		}
+
+		if ep.Source == ai.SourceUnconfigured || ep.BaseURL == "" || ep.Model == "" {
+			return problem("AI_UNAVAILABLE"), nil
+		}
+		if _, err := ai.ValidateEndpointURLSSRF(ep.BaseURL, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); err != nil {
+			return problem("AI_UNAVAILABLE"), nil
+		}
+
+		out = preparedTranslateStream{
+			orgID:        proj.OrganizationId,
+			projectID:    projectID,
+			actorID:      auth.UserID,
+			documentID:   docID,
+			sourceLocale: srcLocale,
+			targetLocale: targetLocale,
+			basis:        basis,
+			srcTitle:     srcTitle,
+			srcBody:      srcBodyAny,
+			endpoint:     ep,
+		}
+		return nil, nil
+	})
+	if rateLimitUsage != nil {
+		ai.RecordBestEffort(context.Background(), a.aiUsage, *rateLimitUsage)
+	}
+	if reject != nil || err != nil {
 		return out, reject, err
-	}
-
-	orgCfg, err := a.buildOrgAIConfig(orgRow)
-	if err != nil {
-		return out, nil, err
-	}
-	ep, epErr := ai.ResolveCapability(orgCfg, a.aiConfig, ai.CapabilityChat, false)
-	if epErr != nil && !errors.Is(epErr, ai.ErrProviderUnconfigured) {
-		if errors.Is(epErr, ai.ErrOrganizationDisabled) {
-			return out, problem("AI_FEATURE_DISABLED"), nil
-		}
-		return out, nil, epErr
-	}
-
-	rpmLimit := a.aiMaxRateLimitRPM()
-	decision := a.aiLimiter.Allow("translate:"+projectID+":"+auth.UserID, rpmLimit)
-	if !decision.Allowed {
-		modelName := ep.Model
-		if modelName == "" {
-			modelName = s.resolveChatModelLabel(orgRow)
-		}
-		errCode := "AI_RATE_LIMITED"
-		projCopy := projectID
-		actorCopy := auth.UserID
-		_ = tx.Rollback(ctx)
-		ai.RecordBestEffort(context.Background(), a.aiUsage, ai.UsageEvent{
-			OrganizationID: proj.OrganizationId,
-			ProjectID:      &projCopy,
-			ActorUserID:    &actorCopy,
-			Feature:        "translate_variant",
-			Model:          modelName,
-			Status:         ai.UsageStatusRateLimited,
-			ErrorCode:      &errCode,
-			CreatedAt:      time.Now().UTC(),
-		})
-		return out, rateLimitedResponse(decision), nil
-	}
-
-	if ep.Source == ai.SourceUnconfigured || ep.BaseURL == "" || ep.Model == "" {
-		return out, problem("AI_UNAVAILABLE"), nil
-	}
-	if _, err := ai.ValidateEndpointURLSSRF(ep.BaseURL, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); err != nil {
-		return out, problem("AI_UNAVAILABLE"), nil
-	}
-
-	out = preparedTranslateStream{
-		orgID:        proj.OrganizationId,
-		projectID:    projectID,
-		actorID:      auth.UserID,
-		documentID:   docID,
-		sourceLocale: srcLocale,
-		targetLocale: targetLocale,
-		basis:        basis,
-		srcTitle:     srcTitle,
-		srcBody:      srcBodyAny,
-		endpoint:     ep,
 	}
 	return out, nil, nil
 }

@@ -39,7 +39,7 @@ func TestImportImagePipelinePlannedIDsStayStableAcrossDeduplication(t *testing.T
 	}
 	// Pass 1 (validation): image A (shaA) then image B (shaB) allocate distinct
 	// planned IDs bound to their content hashes.
-	p1 := &ImportImagePipeline{session: s}
+	p1 := &importImagePipeline{session: s}
 	idA1 := p1.plannedEntityID("import-image-shaA", "a")
 	idB1 := p1.plannedEntityID("import-image-shaB", "a")
 	if idA1 == "" || idB1 == "" || idA1 == idB1 {
@@ -47,10 +47,10 @@ func TestImportImagePipelinePlannedIDsStayStableAcrossDeduplication(t *testing.T
 	}
 
 	// Pass 2 (authoritative): suppose a concurrent request inserted image A into
-	// assets between passes, so image A hits FindImportAsset and skips
+	// assets between passes, so image A hits findImportAsset and skips
 	// createImportAsset. Image B still resolves to the exact same planned ID
 	// instead of shifting to image A's slot.
-	p2 := &ImportImagePipeline{session: s}
+	p2 := &importImagePipeline{session: s}
 	idB2 := p2.plannedEntityID("import-image-shaB", "a")
 	if idB2 != idB1 {
 		t.Fatalf("expected image B planned ID %q to stay stable after image A deduplication, got %q", idB1, idB2)

@@ -657,87 +657,62 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 	}
 
 	// Phase 1: short transaction to authorize caller and read entrypoint challenge info.
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	readSess := &projectSession{ctx: ctx, tx: tx, wire: wire, api: a, storage: a.storage}
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
-	if reject != nil || err != nil {
-		_ = tx.Rollback(ctx)
-		return reject, err
-	}
-	readSess.auth = auth
-	readSess.principal = auth.UserID
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			_ = tx.Rollback(ctx)
-			return rej, nil
+	var project, targetURL, expectedToken string
+	phase1Resp, err := a.httpKernel().runMultiPhaseRead(ctx, wire, httpAuthOptions{}, func(tx pgx.Tx, auth *authPrincipal, readSess *projectSession) (*projectResponse, error) {
+		loadedProject, reject, err := readSess.siteProject(r.SiteId)
+		if reject != nil || err != nil {
+			return reject, err
 		}
-	}
-	if auth.MustChangePassword {
-		_ = tx.Rollback(ctx)
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		_ = tx.Rollback(ctx)
-		return reject, nil
-	}
-	project, reject, err := readSess.siteProject(r.SiteId)
-	if reject != nil || err != nil {
-		_ = tx.Rollback(ctx)
-		return reject, err
-	}
-	p, _, reject, err := readSess.loadProject(project, false)
-	if reject != nil || err != nil {
-		_ = tx.Rollback(ctx)
-		return reject, err
-	}
-	siteRow, err := readSess.loadSite(r.SiteId, p, false)
-	if err != nil {
-		_ = tx.Rollback(ctx)
-		return nil, err
-	}
-	if !canManageSiteEntrypoints(string(p.Authorization.Role), readSess.principal, siteRow.site.OwnerUserId) {
-		_ = tx.Rollback(ctx)
-		return problem("FORBIDDEN"), nil
-	}
-	if p.Lifecycle == "archived" || siteRow.site.Lifecycle == "archived" {
-		_ = tx.Rollback(ctx)
-		return problem("ARCHIVED"), nil
-	}
-	entry, err := scanSiteEntrypoint(tx.QueryRow(ctx, selectSiteEntrypointCols+`
+		p, _, reject, err := readSess.loadProject(loadedProject, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		siteRow, err := readSess.loadSite(r.SiteId, p, false)
+		if err != nil {
+			return nil, err
+		}
+		if !canManageSiteEntrypoints(string(p.Authorization.Role), readSess.principal, siteRow.site.OwnerUserId) {
+			return problem("FORBIDDEN"), nil
+		}
+		if p.Lifecycle == "archived" || siteRow.site.Lifecycle == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+		entry, err := scanSiteEntrypoint(tx.QueryRow(ctx, selectSiteEntrypointCols+`
 		WHERE e.site_id = $1 AND e.id = $2`, r.SiteId, r.EntrypointId), true)
-	_ = tx.Rollback(ctx)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
-		return problem("ENTRYPOINT_MANAGED_DERIVED"), nil
-	}
-	if entry.dto.State == coreapi.SiteEntrypointStateRevoked {
-		return problem("ENTRYPOINT_REVOKED"), nil
-	}
-	if entry.dto.State == coreapi.SiteEntrypointStateReleased {
-		return problem("ENTRYPOINT_RELEASED"), nil
-	}
-	if entry.dto.Verified {
-		return &projectResponse{status: 200, body: entry.dto}, nil
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
+			return problem("ENTRYPOINT_MANAGED_DERIVED"), nil
+		}
+		if entry.dto.State == coreapi.SiteEntrypointStateRevoked {
+			return problem("ENTRYPOINT_REVOKED"), nil
+		}
+		if entry.dto.State == coreapi.SiteEntrypointStateReleased {
+			return problem("ENTRYPOINT_RELEASED"), nil
+		}
+		if entry.dto.Verified {
+			return &projectResponse{status: 200, body: entry.dto}, nil
+		}
+		project = loadedProject
+		if entry.verificationToken != nil {
+			expectedToken = *entry.verificationToken
+		}
+		targetURL = entrypointURL(string(entry.dto.Scheme), entry.dto.Host, entry.dto.BasePath) + wellKnownVerifyPath
+		return nil, nil
+	})
+	if phase1Resp != nil || err != nil {
+		return phase1Resp, err
 	}
 
 	// Phase 2: outbound HTTP challenge strictly outside any DB transaction/lock.
 	if mode == string(coreapi.HttpChallenge) {
-		expectedToken := ""
-		if entry.verificationToken != nil {
-			expectedToken = *entry.verificationToken
-		}
 		if expectedToken == "" {
 			return invalid("/mode"), nil
 		}
-		targetURL := entrypointURL(string(entry.dto.Scheme), entry.dto.Host, entry.dto.BasePath) + wellKnownVerifyPath
 		if _, err := validateChallengeURLTarget(targetURL, a.renderer.AllowLoopback); err != nil {
 			return invalid("/mode"), nil
 		}
@@ -763,87 +738,62 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 	}
 
 	// Phase 3: short write transaction to persist verification atomically.
-	writeTx, err := a.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = writeTx.Rollback(ctx) }()
-	s := &projectSession{ctx: ctx, tx: writeTx, wire: wire, api: a, storage: a.storage}
-	wAuth, wReject, err := readRequestPrincipal(ctx, writeTx, wire.request, false)
-	if wReject != nil || err != nil {
-		return wReject, err
-	}
-	s.auth = wAuth
-	s.principal = wAuth.UserID
-	if wAuth.MustChangePassword {
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(wAuth, wire.request.Method); reject != nil {
-		return reject, nil
-	}
-	if _, err = writeTx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
- set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`,
-		s.principal, "site-entrypoint-verify", randomSecretToken()); err != nil {
-		return nil, err
-	}
-	wp, _, wRej, err := s.loadProject(project, true)
-	if wRej != nil || err != nil {
-		return wRej, err
-	}
-	wSite, err := s.loadSite(r.SiteId, wp, true)
-	if err != nil {
-		return nil, err
-	}
-	if !canManageSiteEntrypoints(string(wp.Authorization.Role), s.principal, wSite.site.OwnerUserId) {
-		return problem("FORBIDDEN"), nil
-	}
-	if wp.Lifecycle == "archived" || wSite.site.Lifecycle == "archived" {
-		return problem("ARCHIVED"), nil
-	}
-	locked, err := scanSiteEntrypoint(writeTx.QueryRow(ctx, selectSiteEntrypointCols+`
+	return a.httpKernel().runMultiPhaseWrite(ctx, wire, httpAuthOptions{
+		operation: "site-entrypoint-verify",
+	}, func(writeTx pgx.Tx, _ *authPrincipal, s *projectSession) (*projectResponse, error) {
+		wp, _, wRej, err := s.loadProject(project, true)
+		if wRej != nil || err != nil {
+			return wRej, err
+		}
+		wSite, err := s.loadSite(r.SiteId, wp, true)
+		if err != nil {
+			return nil, err
+		}
+		if !canManageSiteEntrypoints(string(wp.Authorization.Role), s.principal, wSite.site.OwnerUserId) {
+			return problem("FORBIDDEN"), nil
+		}
+		if wp.Lifecycle == "archived" || wSite.site.Lifecycle == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+		locked, err := scanSiteEntrypoint(writeTx.QueryRow(ctx, selectSiteEntrypointCols+`
 		WHERE e.site_id = $1 AND e.id = $2 FOR UPDATE OF e`, r.SiteId, r.EntrypointId), true)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if locked.dto.State == coreapi.SiteEntrypointStateRevoked {
-		return problem("ENTRYPOINT_REVOKED"), nil
-	}
-	if locked.dto.State == coreapi.SiteEntrypointStateReleased {
-		return problem("ENTRYPOINT_RELEASED"), nil
-	}
-	if locked.dto.Verified {
-		return &projectResponse{status: 200, body: locked.dto}, nil
-	}
-	var hasPrimary bool
-	if err := writeTx.QueryRow(ctx, `
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if locked.dto.State == coreapi.SiteEntrypointStateRevoked {
+			return problem("ENTRYPOINT_REVOKED"), nil
+		}
+		if locked.dto.State == coreapi.SiteEntrypointStateReleased {
+			return problem("ENTRYPOINT_RELEASED"), nil
+		}
+		if locked.dto.Verified {
+			return &projectResponse{status: 200, body: locked.dto}, nil
+		}
+		var hasPrimary bool
+		if err := writeTx.QueryRow(ctx, `
 		SELECT EXISTS(SELECT 1 FROM site_entrypoints WHERE site_id = $1 AND state = 'active' AND is_primary = true)`,
-		r.SiteId).Scan(&hasPrimary); err != nil {
-		return nil, err
-	}
-	promote := !hasPrimary
-	if _, err := writeTx.Exec(ctx, `
+			r.SiteId).Scan(&hasPrimary); err != nil {
+			return nil, err
+		}
+		promote := !hasPrimary
+		if _, err := writeTx.Exec(ctx, `
 		UPDATE site_entrypoints
 		SET verified = true, verified_at = clock_timestamp(), verification_token = NULL,
 			is_primary = CASE WHEN $2 THEN true ELSE is_primary END,
 			metadata_version = $3
 		WHERE id = $1`, r.EntrypointId, promote, randomSecretToken()); err != nil {
-		return nil, err
-	}
-	updated, err := scanSiteEntrypoint(writeTx.QueryRow(ctx, selectSiteEntrypointCols+` WHERE e.id = $1`, r.EntrypointId), true)
-	if err != nil {
-		return nil, err
-	}
-	s.scheduleSiteInvalidation(r.SiteId, "site-entrypoint-verify")
-	if err := writeTx.Commit(ctx); err != nil {
-		return nil, err
-	}
-	for _, fn := range s.afterCommit {
-		fn()
-	}
-	return &projectResponse{status: 200, body: updated.dto}, nil
+			return nil, err
+		}
+		updated, err := scanSiteEntrypoint(writeTx.QueryRow(ctx, selectSiteEntrypointCols+` WHERE e.id = $1`, r.EntrypointId), true)
+		if err != nil {
+			return nil, err
+		}
+		s.scheduleSiteInvalidation(r.SiteId, "site-entrypoint-verify")
+		return &projectResponse{status: 200, body: updated.dto}, nil
+	})
 }
 
 func (s *projectSession) setSitePrimaryEntrypoint(siteID, entrypointID string) (*projectResponse, error) {

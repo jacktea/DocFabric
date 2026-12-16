@@ -236,77 +236,42 @@ func (a *API) ExecuteApiDefinitionTryIt(ctx context.Context, r coreapi.ExecuteAp
 
 	// Phase 1: short read transaction for principal, CSRF, project read permission,
 	// revision existence, and input shape validation. Roll back before dialing.
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
-	if reject != nil || err != nil {
-		_ = tx.Rollback(ctx)
-		return reject, err
-	}
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			_ = tx.Rollback(ctx)
+	var parsedReq parsedTryItRequest
+	if resp, err := a.httpKernel().runMultiPhaseRead(ctx, wire, httpAuthOptions{}, func(tx pgx.Tx, _ *authPrincipal, s *projectSession) (*projectResponse, error) {
+		var projectID string
+		err := tx.QueryRow(ctx, `SELECT project_id FROM api_definitions WHERE id=$1 AND deleted_at IS NULL`, r.ApiDefinitionId).Scan(&projectID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		p, _, reject, err := s.loadProject(projectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if !apiDefinitionAction(string(p.Authorization.Role), "read") {
+			return problem("FORBIDDEN"), nil
+		}
+		if r.Revision < 1 || r.Revision > 9007199254740991 {
+			return invalid("/revision"), nil
+		}
+		var revExists int
+		err = tx.QueryRow(ctx, `SELECT 1 FROM api_definition_revisions WHERE api_definition_id=$1 AND revision_no=$2`, r.ApiDefinitionId, r.Revision).Scan(&revExists)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		reqVal, rej := parseTryItRequest(wire.body)
+		if rej != nil {
 			return rej, nil
 		}
-	}
-	if auth.MustChangePassword {
-		_ = tx.Rollback(ctx)
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		_ = tx.Rollback(ctx)
-		return reject, nil
-	}
-
-	var projectID string
-	err = tx.QueryRow(ctx, `SELECT project_id FROM api_definitions WHERE id=$1 AND deleted_at IS NULL`, r.ApiDefinitionId).Scan(&projectID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		_ = tx.Rollback(ctx)
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		_ = tx.Rollback(ctx)
-		return nil, err
-	}
-
-	s := &projectSession{
-		ctx:       ctx,
-		tx:        tx,
-		principal: auth.UserID,
-		auth:      auth,
-		wire:      wire,
-		api:       a,
-	}
-	p, _, reject, err := s.loadProject(projectID, false)
-	if reject != nil || err != nil {
-		_ = tx.Rollback(ctx)
-		return reject, err
-	}
-	if !apiDefinitionAction(string(p.Authorization.Role), "read") {
-		_ = tx.Rollback(ctx)
-		return problem("FORBIDDEN"), nil
-	}
-	if r.Revision < 1 || r.Revision > 9007199254740991 {
-		_ = tx.Rollback(ctx)
-		return invalid("/revision"), nil
-	}
-	var revExists int
-	err = tx.QueryRow(ctx, `SELECT 1 FROM api_definition_revisions WHERE api_definition_id=$1 AND revision_no=$2`, r.ApiDefinitionId, r.Revision).Scan(&revExists)
-	if errors.Is(err, pgx.ErrNoRows) {
-		_ = tx.Rollback(ctx)
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		_ = tx.Rollback(ctx)
-		return nil, err
-	}
-
-	parsedReq, rej := parseTryItRequest(wire.body)
-	_ = tx.Rollback(ctx)
-	if rej != nil {
-		return rej, nil
+		parsedReq = reqVal
+		return nil, nil
+	}); resp != nil || err != nil {
+		return resp, err
 	}
 
 	targetURL, urlErr := validateTryItURL(parsedReq.rawURL, a.apiTryIt.AllowLoopback, a.apiTryIt.AllowPrivate)

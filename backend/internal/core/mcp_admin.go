@@ -21,7 +21,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/mcp"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
@@ -30,76 +29,6 @@ import (
 )
 
 type mcpTokenContextKey struct{}
-
-var lossyRichBlockOrder = []string{
-	"drawingBlock",
-	"snippetRef",
-	"documentRef",
-	"apiRef",
-}
-
-func normalizeKDocMap(body any) (map[string]any, error) {
-	if body == nil {
-		return nil, nil
-	}
-	if m, ok := body.(map[string]any); ok {
-		return m, nil
-	}
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	var out map[string]any
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// ScanLossyKDocBlocks recursively scans a KDoc V1 document tree and returns a
-// deterministic, deduplicated slice of rich block types that cannot round-trip
-// losslessly through pure Markdown.
-func ScanLossyKDocBlocks(body any) []string {
-	if _, ok := body.(map[string]any); !ok {
-		if normalized, err := normalizeKDocMap(body); err == nil && normalized != nil {
-			body = normalized
-		}
-	}
-	found := map[string]bool{}
-	var walk func(node any)
-	walk = func(node any) {
-		switch typed := node.(type) {
-		case map[string]any:
-			if typ, _ := typed["type"].(string); typ != "" {
-				for _, rich := range lossyRichBlockOrder {
-					if typ == rich {
-						found[typ] = true
-						break
-					}
-				}
-			}
-			if children, ok := typed["content"]; ok {
-				walk(children)
-			}
-		case []any:
-			for _, item := range typed {
-				walk(item)
-			}
-		case []map[string]any:
-			for _, item := range typed {
-				walk(item)
-			}
-		}
-	}
-	walk(body)
-	out := make([]string, 0, len(found))
-	for _, rich := range lossyRichBlockOrder {
-		if found[rich] {
-			out = append(out, rich)
-		}
-	}
-	return out
-}
 
 // AdminMCPHandler returns the stateless Streamable HTTP MCP handler mounted at
 // /mcp/v1. It strictly enforces Bearer-only authentication (explicitly
@@ -606,58 +535,19 @@ func (a *API) authenticateAdminMCPRequest(r *http.Request) (mcp.CallerContext, *
 }
 
 func (a *API) lookupBearerCaller(ctx context.Context, q rowQuerier, rawToken string, lockCredential bool) (mcp.CallerContext, *mcp.HTTPError, error) {
-	lockClause := ""
-	if lockCredential {
-		lockClause = " FOR SHARE OF c"
-	}
-	var (
-		userID             string
-		displayName        string
-		status             string
-		mustChangePassword bool
-		credID             string
-		orgScope           *string
-		accessScope        string
-	)
-	err := q.QueryRow(ctx, `SELECT u.id,u.display_name,u.status,u.must_change_password,c.id,c.organization_id,c.access_scope
-  FROM identity_credentials c JOIN users u ON u.id=c.user_id
-  WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()`+lockClause, digest(rawToken)).
-		Scan(&userID, &displayName, &status, &mustChangePassword, &credID, &orgScope, &accessScope)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return mcp.CallerContext{}, &mcp.HTTPError{
-			Status:          http.StatusUnauthorized,
-			Code:            "UNAUTHENTICATED",
-			Title:           "Authentication required",
-			WWWAuthenticate: "Bearer",
-		}, nil
-	}
+	principal, dErr, err := resolveBearerPrincipal(ctx, q, rawToken, lockCredential)
 	if err != nil {
 		return mcp.CallerContext{}, nil, err
 	}
-	if status != "active" {
-		return mcp.CallerContext{}, &mcp.HTTPError{
-			Status:          http.StatusUnauthorized,
-			Code:            "UNAUTHENTICATED",
-			Title:           "Authentication required",
-			WWWAuthenticate: "Bearer",
-		}, nil
-	}
-	if mustChangePassword {
-		return mcp.CallerContext{}, &mcp.HTTPError{
-			Status: http.StatusForbidden,
-			Code:   "PASSWORD_CHANGE_REQUIRED",
-			Title:  "Password change required",
-		}, nil
-	}
-	if accessScope == "" {
-		accessScope = apiTokenScopeReadWrite
+	if dErr != nil {
+		return mcp.CallerContext{}, domainErrToMCPHTTPError(dErr), nil
 	}
 	return mcp.CallerContext{
-		UserID:            userID,
-		DisplayName:       displayName,
-		CredentialID:      credID,
-		OrganizationScope: orgScope,
-		AccessScope:       accessScope,
+		UserID:            principal.UserID,
+		DisplayName:       principal.DisplayName,
+		CredentialID:      principal.CredentialID,
+		OrganizationScope: principal.OrganizationScope,
+		AccessScope:       principal.AccessScope,
 	}, nil, nil
 }
 
@@ -669,64 +559,6 @@ func (a *API) runMCPReadTx(
 	fn func(s *projectSession) (*projectResponse, error),
 ) (any, error) {
 	return a.runMCPTx(ctx, caller, operation, http.MethodGet, query, fn, nil)
-}
-
-// runMCPWriteTx executes an MCP write handler and runs any staged object
-// storage writes strictly between a rolled-back validation transaction and the
-// final authoritative transaction (never holding DB locks across S3 requests).
-func (a *API) runMCPWriteTx(
-	ctx context.Context,
-	caller mcp.CallerContext,
-	operation string,
-	query url.Values,
-	fn func(s *projectSession) (*projectResponse, error),
-) (any, error) {
-	state := &objectWriteState{planned: map[string]string{}}
-	for attempt := 1; ; attempt++ {
-		out, err := a.runMCPTx(ctx, caller, operation, http.MethodPost, query, fn, state)
-		switch {
-		case errors.Is(err, errObjectsStaged):
-			reject, unstored, writeErr := a.writeObjects(ctx, state.staged, state.removals, state.verifications)
-			if writeErr != nil {
-				return nil, mapProjectResponseToToolError(problem("STORAGE_UNAVAILABLE"))
-			}
-			if reject != nil {
-				return nil, mapProjectResponseToToolError(reject)
-			}
-			state.uploaded, state.used = map[string]bool{}, map[string]bool{}
-			state.verified = map[string]bool{}
-			state.failed = map[string]bool{}
-			for _, key := range unstored {
-				state.failed[key] = true
-			}
-			for _, pending := range state.verifications {
-				state.verified[pending.identity] = true
-			}
-			state.verifications = nil
-			for _, object := range state.staged {
-				state.uploaded[object.key] = true
-			}
-			state.removed = map[string]bool{}
-			for _, key := range state.removals {
-				state.removed[key] = true
-			}
-			state.staged, state.removals = nil, nil
-		case errors.Is(err, errStagedObjectsChanged):
-			a.discardObjects(ctx, unconfirmedObjects(state), true)
-			if attempt >= maxObjectWriteAttempts {
-				return nil, mapProjectResponseToToolError(problem("RESOURCE_CONFLICT"))
-			}
-			settleBackoff()
-			state = &objectWriteState{planned: map[string]string{}}
-		default:
-			if state.uploaded != nil && err != nil {
-				a.discardObjects(ctx, unconfirmedObjects(state), true)
-			} else if state.uploaded != nil && len(unconfirmedObjects(state)) > 0 {
-				a.discardObjects(ctx, unconfirmedObjects(state), true)
-			}
-			return out, err
-		}
-	}
 }
 
 func (a *API) runMCPTx(
@@ -1172,53 +1004,38 @@ func (a *API) mcpSearchAdmin(ctx context.Context, caller mcp.CallerContext, raw 
 	if token == "" {
 		return nil, toolNotFoundError()
 	}
-
-	params := coreapi.SearchProjectParams{
-		Q:      &trimmedQuery,
-		Limit:  &limit,
-		Offset: &offset,
-	}
-	if args.SpaceID != nil {
-		params.SpaceId = args.SpaceID
-	}
+	var kindPtr *coreapi.SearchProjectParamsKind
 	if args.Kind != nil {
 		k := coreapi.SearchProjectParamsKind(*args.Kind)
-		params.Kind = &k
+		kindPtr = &k
 	}
+	var cidPtr *coreapi.Id
 	if args.CategoryID != nil {
 		cid := coreapi.Id(*args.CategoryID)
-		params.CategoryId = &cid
+		cidPtr = &cid
 	}
+	var esPtr *coreapi.SearchProjectParamsEditorialState
 	if args.EditorialState != nil {
 		es := coreapi.SearchProjectParamsEditorialState(*args.EditorialState)
-		params.EditorialState = &es
+		esPtr = &es
 	}
+	var locPtr *coreapi.Locale
 	if args.Locale != nil {
 		loc := coreapi.Locale(*args.Locale)
-		params.Locale = &loc
+		locPtr = &loc
 	}
-
-	req := &http.Request{
-		Method: http.MethodGet,
-		URL:    &url.URL{Path: "/mcp/v1"},
-		Header: http.Header{"Authorization": []string{"Bearer " + token}},
-	}
-	searchCtx := context.WithValue(ctx, projectWireKey{}, &projectWire{request: req})
-	respObj, err := a.searchProject(searchCtx, coreapi.SearchProjectRequestObject{
-		ProjectId: args.ProjectID,
-		Params:    params,
-	})
-	if err != nil {
-		return nil, err
-	}
-	resp, ok := respObj.(*projectResponse)
-	if !ok || resp == nil {
-		return nil, errors.New("unexpected response type from searchProject")
-	}
-	if resp.status >= 400 {
-		return nil, mapProjectResponseToToolError(resp)
-	}
-	return resp.body, nil
+	return mapDomainResultToTool(a.domainRuntime().SearchAdmin(ctx, callerAuthFromMCP(ctx, caller), AdminSearchInput{
+		ProjectID:      args.ProjectID,
+		Q:              trimmedQuery,
+		SpaceID:        args.SpaceID,
+		Kind:           kindPtr,
+		CategoryID:     cidPtr,
+		EditorialState: esPtr,
+		Locale:         locPtr,
+		Offset:         offset,
+		Limit:          limit,
+		Operation:      "mcp.search_admin",
+	}))
 }
 
 // ---- Tool 5: get_document ----
@@ -1257,70 +1074,53 @@ func (a *API) mcpGetDocument(ctx context.Context, caller mcp.CallerContext, raw 
 		return nil, toolValidationError("/locale", "invalid locale")
 	}
 
-	return a.runMCPReadTx(ctx, caller, "get_document", nil, func(s *projectSession) (*projectResponse, error) {
-		var projectID string
-		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL`, args.DocumentID).Scan(&projectID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
+	return mapDomainResultToTool(runDomainRead(ctx, a.domainRuntime(), callerAuthFromMCP(ctx, caller), TxSpec{Operation: "mcp.get_document"}, func(d *DomainTx) (mcpGetDocumentResult, error) {
+		var zero mcpGetDocumentResult
+		docScope, err := d.OpenDocument(args.DocumentID, "", false)
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-		p, _, reject, err := s.loadProject(projectID, false)
-		if reject != nil || err != nil {
-			return reject, err
+		if err := docScope.RequireRead(); err != nil {
+			return zero, err
 		}
-		docRow, reject, err := s.loadDocument(args.DocumentID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("read")) {
-			return problem("NOT_FOUND"), nil
-		}
-
-		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, docRow.space, p.DefaultLocale, args.Locale)
+		targetLocale, found, err := resolveMCPDocumentLocaleTx(d.Context(), d.Tx(), args.DocumentID, docScope.Document.space, docScope.Project.DefaultLocale, args.Locale, false)
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
 		if !found {
-			return problem("NOT_FOUND"), nil
+			return zero, domainProblem("NOT_FOUND")
 		}
-
-		docRepr, err := s.documentRepresentation(docRow, p.OrganizationId)
+		docRepr, err := documentRepresentationTx(d.Context(), d.Tx(), d.Principal().UserID, docScope.Document, docScope.Project.OrganizationId)
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-
 		var editorialState string
 		var approvedRev, reviewRev *int
-		err = s.tx.QueryRow(s.ctx, `SELECT editorial_state::text, approved_revision, review_revision
+		err = d.Tx().QueryRow(d.Context(), `SELECT editorial_state::text, approved_revision, review_revision
   FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL`, args.DocumentID, targetLocale).
 			Scan(&editorialState, &approvedRev, &reviewRev)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
+			return zero, domainProblem("NOT_FOUND")
 		}
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-
-		wc, err := s.draftRepresentation(args.DocumentID, targetLocale, docRow.role())
+		wc, err := draftRepresentationTx(d.Context(), d.Tx(), args.DocumentID, targetLocale, d.Principal().UserID, docScope.Document.role(), false)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
+			return zero, domainProblem("NOT_FOUND")
 		}
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-
-		md, err := exportKDocToMarkdown(s.ctx, s, projectID, docRow.id, targetLocale, wc.Title, derefString(docRow.slug), wc.Body)
+		md, err := exportKDocToMarkdownTx(d.Context(), d.Tx(), d.Principal().UserID, docScope.Project.ProjectId, docScope.Document.id, targetLocale, wc.Title, derefString(docScope.Document.slug), wc.Body)
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-
 		res := mcpGetDocumentResult{
-			DocumentID:       docRow.id,
-			ProjectID:        projectID,
-			SpaceID:          docRow.space,
-			Slug:             docRow.slug,
+			DocumentID:       docScope.Document.id,
+			ProjectID:        docScope.Project.ProjectId,
+			SpaceID:          docScope.Document.space,
+			Slug:             docScope.Document.slug,
 			Locale:           targetLocale,
 			Title:            wc.Title,
 			Audience:         wc.Audience,
@@ -1335,43 +1135,8 @@ func (a *API) mcpGetDocument(ctx context.Context, caller mcp.CallerContext, raw 
 		if args.IncludeKdoc {
 			res.KDoc = wc.Body
 		}
-		return &projectResponse{status: http.StatusOK, body: res}, nil
-	})
-}
-
-func (s *projectSession) resolveMCPDocumentLocale(docID, spaceID, projectDefault string, requested *string) (string, bool, error) {
-	if requested != nil {
-		return s.resolveActiveDocumentVariantLocale(docID, *requested, true)
-	}
-	preferred := normalizeLocale(projectDefault)
-	if spaceDefault, err := s.spaceDefaultLocale(spaceID); err == nil && spaceDefault != "" {
-		preferred = normalizeLocale(spaceDefault)
-	}
-	rows, err := s.tx.Query(s.ctx, `SELECT locale FROM document_variants WHERE document_id=$1 AND deleted_at IS NULL ORDER BY locale COLLATE "C"`, docID)
-	if err != nil {
-		return "", false, err
-	}
-	defer rows.Close()
-	var locales []string
-	for rows.Next() {
-		var loc string
-		if err := rows.Scan(&loc); err != nil {
-			return "", false, err
-		}
-		locales = append(locales, loc)
-	}
-	if err := rows.Err(); err != nil {
-		return "", false, err
-	}
-	if len(locales) == 0 {
-		return "", false, nil
-	}
-	for _, loc := range locales {
-		if strings.EqualFold(loc, preferred) {
-			return loc, true, nil
-		}
-	}
-	return locales[0], true, nil
+		return res, nil
+	}))
 }
 
 // ---- Tool 6: list_document_annotations ----
@@ -1400,7 +1165,7 @@ func (a *API) mcpListDocumentAnnotations(ctx context.Context, caller mcp.CallerC
 		if reject != nil || err != nil {
 			return reject, err
 		}
-		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, docRow.space, p.DefaultLocale, args.Locale)
+		targetLocale, found, err := resolveMCPDocumentLocaleTx(s.ctx, s.tx, args.DocumentID, docRow.space, p.DefaultLocale, args.Locale, false)
 		if err != nil {
 			return nil, err
 		}
@@ -1491,69 +1256,56 @@ func (a *API) mcpGetFaq(ctx context.Context, caller mcp.CallerContext, raw json.
 		return nil, toolValidationError("/locale", "invalid locale")
 	}
 
-	return a.runMCPReadTx(ctx, caller, "get_faq", nil, func(s *projectSession) (*projectResponse, error) {
-		var projectID string
-		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL`, args.FaqID).Scan(&projectID)
+	return mapDomainResultToTool(runDomainRead(ctx, a.domainRuntime(), callerAuthFromMCP(ctx, caller), TxSpec{Operation: "mcp.get_faq"}, func(d *DomainTx) (mcpGetFaqResult, error) {
+		var zero mcpGetFaqResult
+		faqScope, err := d.OpenFaq(args.FaqID, "", false)
+		if err != nil {
+			return zero, err
+		}
+		faqRepr, _, err := faqRepresentationWithVersionTx(d.Context(), d.Tx(), args.FaqID, faqScope.Project)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
+			return zero, domainProblem("NOT_FOUND")
 		}
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-		p, _, reject, err := s.loadProject(projectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		faqRepr, _, err := s.faqRepresentationWithVersion(args.FaqID, p)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
+		targetLocale, found, err := resolveFaqLocaleTx(d.Context(), d.Tx(), args.FaqID, faqScope.Project.DefaultLocale, args.Locale)
 		if err != nil {
-			return nil, err
-		}
-
-		targetLocale, found, err := s.resolveMCPFaqLocale(args.FaqID, p.DefaultLocale, args.Locale)
-		if err != nil {
-			return nil, err
+			return zero, err
 		}
 		if !found {
-			return problem("NOT_FOUND"), nil
+			return zero, domainProblem("NOT_FOUND")
 		}
-
 		var editorialState string
 		var approvedRev, reviewRev *int
-		err = s.tx.QueryRow(s.ctx, `SELECT editorial_state::text, approved_revision, review_revision
+		err = d.Tx().QueryRow(d.Context(), `SELECT editorial_state::text, approved_revision, review_revision
   FROM faq_variants WHERE faq_id=$1 AND locale=$2 AND deleted_at IS NULL`, args.FaqID, targetLocale).
 			Scan(&editorialState, &approvedRev, &reviewRev)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
+			return zero, domainProblem("NOT_FOUND")
 		}
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-
-		wc, err := s.faqDraftRepresentation(args.FaqID, targetLocale, string(p.Authorization.Role))
+		wc, err := faqDraftRepresentationTx(d.Context(), d.Tx(), args.FaqID, targetLocale, d.Principal().UserID, string(faqScope.Project.Authorization.Role), false)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
+			return zero, domainProblem("NOT_FOUND")
 		}
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-
-		answerMD, err := exportKDocToMarkdown(s.ctx, s, projectID, args.FaqID, targetLocale, wc.Question, args.FaqID, wc.Answer)
+		answerMD, err := exportKDocToMarkdownTx(d.Context(), d.Tx(), d.Principal().UserID, faqScope.Project.ProjectId, args.FaqID, targetLocale, wc.Question, args.FaqID, wc.Answer)
 		if err != nil {
-			return nil, err
+			return zero, err
 		}
-
 		relatedDocs := []coreapi.FaqRelatedDocument{}
 		for _, ref := range faqDocumentRefsIn(wc.Answer) {
-			item, relErr := s.resolveFaqDocument(projectID, targetLocale, ref)
+			item, relErr := resolveFaqDocumentTx(d.Context(), d.Tx(), d.Principal().UserID, faqScope.Project.ProjectId, targetLocale, ref)
 			if relErr != nil {
-				return nil, relErr
+				return zero, relErr
 			}
 			relatedDocs = append(relatedDocs, item)
 		}
-
 		categories := []coreapi.FaqCategorySummary{}
 		if faqRepr.Categories != nil {
 			categories = *faqRepr.Categories
@@ -1562,10 +1314,9 @@ func (a *API) mcpGetFaq(ctx context.Context, caller mcp.CallerContext, raw json.
 		if faqRepr.Variants != nil {
 			variants = *faqRepr.Variants
 		}
-
-		res := mcpGetFaqResult{
+		return mcpGetFaqResult{
 			FaqID:            args.FaqID,
-			ProjectID:        projectID,
+			ProjectID:        faqScope.Project.ProjectId,
 			Locale:           targetLocale,
 			Question:         wc.Question,
 			Audience:         wc.Audience,
@@ -1578,51 +1329,8 @@ func (a *API) mcpGetFaq(ctx context.Context, caller mcp.CallerContext, raw json.
 			Categories:       categories,
 			Variants:         variants,
 			RelatedDocuments: relatedDocs,
-		}
-		return &projectResponse{status: http.StatusOK, body: res}, nil
-	})
-}
-
-func (s *projectSession) resolveMCPFaqLocale(faqID, projectDefault string, requested *string) (string, bool, error) {
-	if requested != nil {
-		var canonical string
-		err := s.tx.QueryRow(s.ctx, `SELECT locale FROM faq_variants
-  WHERE faq_id=$1 AND deleted_at IS NULL AND (locale=$2 OR lower(locale)=lower($2))
-  ORDER BY (locale=$2) DESC, locale COLLATE "C" ASC LIMIT 1`, faqID, *requested).Scan(&canonical)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", false, nil
-		}
-		if err != nil {
-			return "", false, err
-		}
-		return canonical, true, nil
-	}
-	rows, err := s.tx.Query(s.ctx, `SELECT locale FROM faq_variants WHERE faq_id=$1 AND deleted_at IS NULL ORDER BY locale COLLATE "C"`, faqID)
-	if err != nil {
-		return "", false, err
-	}
-	defer rows.Close()
-	var locales []string
-	for rows.Next() {
-		var loc string
-		if err := rows.Scan(&loc); err != nil {
-			return "", false, err
-		}
-		locales = append(locales, loc)
-	}
-	if err := rows.Err(); err != nil {
-		return "", false, err
-	}
-	if len(locales) == 0 {
-		return "", false, nil
-	}
-	preferred := normalizeLocale(projectDefault)
-	for _, loc := range locales {
-		if strings.EqualFold(loc, preferred) {
-			return loc, true, nil
-		}
-	}
-	return locales[0], true, nil
+		}, nil
+	}))
 }
 
 // ---- Tool 9: get_project_governance ----
@@ -1757,9 +1465,10 @@ func (a *API) mcpGetApiContract(ctx context.Context, caller mcp.CallerContext, r
 
 // ---- Shared Markdown Export & JSON Schema Helpers ----
 
-func exportKDocToMarkdown(
+func exportKDocToMarkdownTx(
 	ctx context.Context,
-	s *projectSession,
+	tx pgx.Tx,
+	principal string,
 	projectID, entityID, locale, title, slug string,
 	body coreapi.EditorialKDoc,
 ) (string, error) {
@@ -1773,7 +1482,7 @@ func exportKDocToMarkdown(
 	}
 	// The read-only Markdown export names images, attachments and drawings by
 	// their committed metadata; it never downloads object bytes.
-	loader := source.NewMetadataOnly(s.tx, projectID, s.principal, locale, transfer.ContentModeLatestDraft)
+	loader := source.NewMetadataOnly(tx, projectID, principal, locale, transfer.ContentModeLatestDraft)
 	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
 		DocumentID: entityID,
 		Locale:     locale,
@@ -1988,7 +1697,7 @@ func parseMCPMarkdownWithAssets(
 		}
 	}
 
-	cleanBody, err := ReplaceImportImagePlaceholders(parsed.Body, resolved, parsed.Images)
+	cleanBody, err := replaceImportImagePlaceholders(parsed.Body, resolved, parsed.Images)
 	if err != nil {
 		return nil, nil, nil, toolValidationError(pointer, "failed to normalize parsed KDoc body")
 	}
@@ -2018,48 +1727,6 @@ func isSingleFileResolvedImageWarning(msg string, resolvedSourceRefs map[string]
 		}
 	}
 	return false
-}
-
-func (s *projectSession) validateMCPProjectAssets(projectID string, assetIDs []string) (*projectResponse, error) {
-	if len(assetIDs) == 0 {
-		return nil, nil
-	}
-	for _, assetID := range assetIDs {
-		if !idPattern.MatchString(assetID) {
-			return problem("NOT_FOUND"), nil
-		}
-	}
-	// One locked lookup for the whole reference set: uploads may cite hundreds
-	// of assets and the per-ID round-trip ran inside the write transaction.
-	rows, err := s.tx.Query(s.ctx, `SELECT a.id
-  FROM assets a
-  WHERE a.id = ANY($1) AND a.project_id = $2
-    AND NOT EXISTS (
-      SELECT 1 FROM asset_cleanup_candidates c
-      WHERE c.asset_id = a.id AND c.retired_at IS NOT NULL
-    )
-  FOR SHARE OF a`, assetIDs, projectID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	found := make(map[string]struct{}, len(assetIDs))
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		found[id] = struct{}{}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	for _, assetID := range assetIDs {
-		if _, ok := found[assetID]; !ok {
-			return problem("NOT_FOUND"), nil
-		}
-	}
-	return nil, nil
 }
 
 func normalizeMCPAudience(raw *string, fallback coreapi.Audience) (coreapi.Audience, *mcp.ToolError) {
@@ -2173,10 +1840,13 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
 		return nil, toolValidationError("/locale", "invalid locale")
 	}
+	var audienceStr string
 	if args.Audience != nil {
-		if _, err := normalizeMCPAudience(args.Audience, ""); err != nil {
-			return nil, err
+		normAud, audErr := normalizeMCPAudience(args.Audience, "")
+		if audErr != nil {
+			return nil, audErr
 		}
+		audienceStr = string(normAud)
 	}
 
 	parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.Markdown, trimmedTitle+".md", "/markdown", args.AssetRefs)
@@ -2184,130 +1854,40 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 		return nil, mdErr
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "create_document_draft", nil, func(s *projectSession) (*projectResponse, error) {
-		project, reject, err := s.spaceProject(args.SpaceID)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		p, _, reject, err := s.loadProject(project, true)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		owner, reject, err := s.loadSpace(args.SpaceID, project, true)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if !slices.Contains(actionsFor(owner.role), coreapi.PermissionAction("edit")) {
-			return problem("FORBIDDEN"), nil
-		}
-		if p.Lifecycle == "archived" || owner.lifecycle == "archived" {
-			return problem("ARCHIVED"), nil
-		}
-
-		targetLocale := p.DefaultLocale
-		if owner.locale != nil && *owner.locale != "" {
-			targetLocale = *owner.locale
-		}
-		if args.Locale != nil {
-			targetLocale = *args.Locale
-		}
-		if !localePattern.MatchString(targetLocale) {
-			return invalid("/locale"), nil
-		}
-
-		defaultAud := coreapi.Audience(owner.audience)
-		if defaultAud == "" {
-			defaultAud = coreapi.Audience("Customer")
-		}
-		targetAudience, audErr := normalizeMCPAudience(args.Audience, defaultAud)
-		if audErr != nil {
-			return nil, audErr
-		}
-
-		if reject, err := s.validateTargetParent(args.SpaceID, "", "document", args.ParentNodeID, 1); reject != nil || err != nil {
-			return reject, err
-		}
-		if reject, err := s.validateMCPProjectAssets(project, referencedAssetIDs); reject != nil || err != nil {
-			return reject, err
-		}
-		if !s.validKDocForWrite(parsedBody) {
-			return invalid("/markdown"), nil
-		}
-		if reject, err := s.validateInlineDocumentTargets(project, parsedBody, "/markdown"); reject != nil || err != nil {
-			return reject, err
-		}
-		if reject, err := s.validateSnippetRefs(project, targetLocale, parsedBody); reject != nil || err != nil {
-			return reject, err
-		}
-
-		siblings, err := s.listSiblingNodes(args.SpaceID, args.ParentNodeID, "")
-		if err != nil {
-			return nil, err
-		}
-		pos := len(siblings) + 1
-		if args.Position != nil {
-			if *args.Position > len(siblings)+1 {
-				return invalid("/position"), nil
-			}
-			pos = *args.Position
-		}
-		slug, err := s.allocateContentSlug(args.SpaceID, trimmedTitle, "document", explicitSlug)
-		if err != nil {
-			return contentSlugWriteError(err)
-		}
-		if pos <= len(siblings) {
-			if err = s.insertAndRenumberSiblings(args.SpaceID, args.ParentNodeID, pos); err != nil {
-				return nil, err
-			}
-		}
-
-		docID := newEntityID("d")
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO documents(id,project_id,space_id,owner_user_id,metadata_version,slug)
- VALUES($1,$2,$3,NULL,$4,$5)`, docID, project, args.SpaceID, randomSecretToken(), slug); err != nil {
-			return contentSlugWriteError(err)
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, docID, targetLocale); err != nil {
-			return nil, err
-		}
-		bodyJSON, err := json.Marshal(parsedBody)
-		if err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
- VALUES($1,$2,$3,$4,$5,$6)`, docID, targetLocale, randomSecretToken(), trimmedTitle, targetAudience, bodyJSON); err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
- VALUES($1,$2,'document',$3,$4,$1,$5)`, docID, args.SpaceID, args.ParentNodeID, pos, randomSecretToken()); err != nil {
-			return nil, err
-		}
-
-		r, reject, err := s.loadDocument(docID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		wc, err := s.draftRepresentation(docID, targetLocale, r.role())
-		if err != nil {
-			return nil, err
-		}
-		return &projectResponse{
-			status: http.StatusCreated,
-			body: mcpCreateDocumentDraftResult{
-				DocumentID:     docID,
-				NodeID:         docID,
-				ProjectID:      project,
-				SpaceID:        args.SpaceID,
-				Position:       pos,
-				Slug:           slug,
-				Locale:         targetLocale,
-				Title:          wc.Title,
-				Audience:       wc.Audience,
-				EditorialState: "draft",
-				ETag:           strconv.Quote(wc.WorkingCopyVersion),
-				Warnings:       warnings,
-			},
-		}, nil
+	res, err := a.domainRuntime().CreateDocumentDraft(ctx, callerAuthFromMCP(ctx, caller), CreateDocumentDraftInput{
+		SpaceID:            args.SpaceID,
+		Locale:             args.Locale,
+		Title:              trimmedTitle,
+		Audience:           audienceStr,
+		ParentNodeID:       args.ParentNodeID,
+		Position:           args.Position,
+		Slug:               explicitSlug,
+		Body:               parsedBody,
+		BodyPointer:        "/markdown",
+		ReferencedAssetIDs: referencedAssetIDs,
+		Operation:          "mcp.create_document_draft",
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	var docSlug string
+	if res.Document.Slug != nil {
+		docSlug = string(*res.Document.Slug)
+	}
+	return mcpCreateDocumentDraftResult{
+		DocumentID:     res.Document.DocumentId,
+		NodeID:         res.Document.DocumentId,
+		ProjectID:      res.Document.ProjectId,
+		SpaceID:        res.Document.SpaceId,
+		Position:       res.Document.Position,
+		Slug:           docSlug,
+		Locale:         res.Locale,
+		Title:          res.Title,
+		Audience:       res.Audience,
+		EditorialState: "draft",
+		ETag:           res.WorkingCopyETag,
+		Warnings:       warnings,
+	}, nil
 }
 
 // ---- Tool 13: update_document_draft ----
@@ -2358,116 +1938,43 @@ func (a *API) mcpUpdateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 		return nil, refErr
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "update_document_draft", nil, func(s *projectSession) (*projectResponse, error) {
-		var projectID string
-		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL`, args.DocumentID).Scan(&projectID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		p, _, reject, err := s.loadProject(projectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		r, reject, err := s.loadDocument(args.DocumentID, true)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("edit")) {
-			return problem("FORBIDDEN"), nil
-		}
-		if r.projectArchived || r.spaceArchived {
-			return problem("ARCHIVED"), nil
-		}
-
-		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, r.space, p.DefaultLocale, args.Locale)
-		if err != nil {
-			return nil, err
-		}
-		if !found {
-			return problem("NOT_FOUND"), nil
-		}
-
-		var state string
-		err = s.tx.QueryRow(s.ctx, `SELECT editorial_state FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE`, args.DocumentID, targetLocale).Scan(&state)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if state == "archived" {
-			return problem("ARCHIVED"), nil
-		}
-
-		current, err := s.draftRepresentation(args.DocumentID, targetLocale, r.role())
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		currentETag := strconv.Quote(current.WorkingCopyVersion)
-		if args.ETag != currentETag {
-			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_document before retrying", currentETag)
-		}
-
-		lossy := ScanLossyKDocBlocks(current.Body)
-		if len(lossy) > 0 && !args.ConfirmLossyOverwrite {
-			return nil, mcpLossyOverwriteError(lossy)
-		}
-
-		resolvedTitle := current.Title
-		if nextTitle != nil {
-			resolvedTitle = *nextTitle
-		}
-		parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.Markdown, resolvedTitle+".md", "/markdown", args.AssetRefs)
-		if mdErr != nil {
-			return nil, mdErr
-		}
-		if reject, err := s.validateMCPProjectAssets(projectID, referencedAssetIDs); reject != nil || err != nil {
-			return reject, err
-		}
-		if !s.validKDocForWrite(parsedBody) {
-			return invalid("/markdown"), nil
-		}
-		if reject, err := s.validateInlineDocumentTargets(projectID, parsedBody, "/markdown"); reject != nil || err != nil {
-			return reject, err
-		}
-		if reject, err := s.validateSnippetRefs(projectID, targetLocale, parsedBody); reject != nil || err != nil {
-			return reject, err
-		}
-
-		bodyJSON, err := json.Marshal(parsedBody)
-		if err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,
- body=$6,updated_at=clock_timestamp() WHERE document_id=$1 AND locale=$2`,
-			args.DocumentID, targetLocale, randomSecretToken(), resolvedTitle, current.Audience, bodyJSON); err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET metadata_version=$2 WHERE id=$1`, args.DocumentID, randomSecretToken()); err != nil {
-			return nil, err
-		}
-		updated, err := s.draftRepresentation(args.DocumentID, targetLocale, r.role())
-		if err != nil {
-			return nil, err
-		}
-		return &projectResponse{
-			status: http.StatusOK,
-			body: mcpUpdateDocumentDraftResult{
-				DocumentID:            args.DocumentID,
-				Locale:                targetLocale,
-				Title:                 updated.Title,
-				ETag:                  strconv.Quote(updated.WorkingCopyVersion),
-				Warnings:              warnings,
-				OverwrittenRichBlocks: lossy,
-			},
-		}, nil
+	var warnings []coreapi.ImportWarning
+	res, err := a.domainRuntime().SaveDocumentWorkingCopy(ctx, callerAuthFromMCP(ctx, caller), SaveDocumentWorkingCopyInput{
+		DocumentID:              args.DocumentID,
+		Locale:                  args.Locale,
+		UseETagPreconditionOnly: true,
+		ExpectedETag:            args.ETag,
+		ConfirmLossyOverwrite:   args.ConfirmLossyOverwrite,
+		BodyPointer:             "/markdown",
+		Operation:               "mcp.update_document_draft",
+		ResolveMCPContent: func(currentTitle string) (string, any, []string, error) {
+			resolvedTitle := currentTitle
+			if nextTitle != nil {
+				resolvedTitle = *nextTitle
+			}
+			parsedBody, parsedWarnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.Markdown, resolvedTitle+".md", "/markdown", args.AssetRefs)
+			if mdErr != nil {
+				return "", nil, nil, mdErr
+			}
+			warnings = parsedWarnings
+			return resolvedTitle, parsedBody, referencedAssetIDs, nil
+		},
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	lossy := res.OverwrittenRichBlocks
+	if lossy == nil {
+		lossy = []string{}
+	}
+	return mcpUpdateDocumentDraftResult{
+		DocumentID:            args.DocumentID,
+		Locale:                res.WorkingCopy.Locale,
+		Title:                 res.WorkingCopy.Title,
+		ETag:                  res.ETag,
+		Warnings:              warnings,
+		OverwrittenRichBlocks: lossy,
+	}, nil
 }
 
 // ---- Tool 14: submit_document_for_review ----
@@ -2503,103 +2010,19 @@ func (a *API) mcpSubmitDocumentForReview(ctx context.Context, caller mcp.CallerC
 		return nil, noteErr
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "submit_document_for_review", nil, func(s *projectSession) (*projectResponse, error) {
-		var projectID string
-		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL`, args.DocumentID).Scan(&projectID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		p, _, reject, err := s.loadProject(projectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		r, reject, err := s.loadDocument(args.DocumentID, true)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("submit_review")) {
-			return problem("FORBIDDEN"), nil
-		}
-		if r.projectArchived || r.spaceArchived {
-			return problem("ARCHIVED"), nil
-		}
-
-		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, r.space, p.DefaultLocale, args.Locale)
-		if err != nil {
-			return nil, err
-		}
-		if !found {
-			return problem("NOT_FOUND"), nil
-		}
-
-		editorial, _, err := s.editorialRepresentation(args.DocumentID, targetLocale, r.role())
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if editorial.EditorialState == "archived" {
-			return problem("ARCHIVED"), nil
-		}
-		if editorial.EditorialState != "draft" && editorial.EditorialState != "approved" {
-			return problem("EDITORIAL_CONFLICT"), nil
-		}
-
-		w, err := s.draftRepresentation(args.DocumentID, targetLocale, r.role())
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		currentETag := strconv.Quote(w.WorkingCopyVersion)
-		if args.ETag != currentETag {
-			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_document before retrying", currentETag)
-		}
-		if reject, err := s.validateConsumerSnippetRefs(args.DocumentID, targetLocale, w.Body); reject != nil || err != nil {
-			return reject, err
-		}
-
-		var revNo int
-		if err = s.tx.QueryRow(s.ctx, `SELECT coalesce(max(revision_no),0)+1 FROM document_revisions WHERE document_id=$1 AND locale=$2`, args.DocumentID, targetLocale).Scan(&revNo); err != nil {
-			return nil, err
-		}
-		bodyJSON, err := json.Marshal(w.Body)
-		if err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
- VALUES($1,$2,$3,$4,$5,$6,$7)`, args.DocumentID, targetLocale, revNo, w.WorkingCopyVersion, w.Title, w.Audience, bodyJSON); err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reason)
- VALUES($1,$2,$3,$4,'submit',$5,$6,$7)`, newEntityID("ed"), args.DocumentID, targetLocale, len(editorial.Decisions)+1, revNo, s.principal, reason); err != nil {
-			return nil, err
-		}
-		var approved *int
-		if !editorial.ApprovedRevision.IsNull() {
-			n, _ := editorial.ApprovedRevision.Get()
-			approved = &n
-		}
-		if _, err = s.tx.Exec(s.ctx, `UPDATE document_variants SET editorial_state='in_review',review_revision=$3,approved_revision=$4
- WHERE document_id=$1 AND locale=$2`, args.DocumentID, targetLocale, revNo, approved); err != nil {
-			return nil, err
-		}
-
-		return &projectResponse{
-			status: http.StatusOK,
-			body: mcpSubmitDocumentForReviewResult{
-				DocumentID:     args.DocumentID,
-				Locale:         targetLocale,
-				Revision:       revNo,
-				EditorialState: "in_review",
-			},
-		}, nil
+	res, err := a.domainRuntime().FreezeAndSubmitDocumentForReview(ctx, callerAuthFromMCP(ctx, caller), FreezeAndSubmitDocumentInput{
+		DocumentID: args.DocumentID,
+		Locale:     args.Locale,
+		ETag:       args.ETag,
+		Note:       reason,
+		Operation:  "mcp.submit_document_for_review",
 	})
+	return mapDomainResultToTool(mcpSubmitDocumentForReviewResult{
+		DocumentID:     res.DocumentID,
+		Locale:         res.Locale,
+		Revision:       res.Revision,
+		EditorialState: res.EditorialState,
+	}, err)
 }
 
 // ---- Tool 15: add_document_annotation ----
@@ -2612,37 +2035,6 @@ type mcpAddDocumentAnnotationResult struct {
 	Status     string                             `json:"status"`
 	Thread     *coreapi.DocumentAnnotationThread  `json:"thread,omitempty"`
 	Comment    *coreapi.DocumentAnnotationComment `json:"comment,omitempty"`
-}
-
-func findBlockTypeInKDoc(body any, blockID string) string {
-	normalized, err := normalizeKDocMap(body)
-	if err != nil || normalized == nil {
-		return ""
-	}
-	var walk func(node any) string
-	walk = func(node any) string {
-		switch typed := node.(type) {
-		case map[string]any:
-			if id, _ := typed["id"].(string); id == blockID {
-				if typ, _ := typed["type"].(string); typ != "" {
-					return typ
-				}
-			}
-			if children, ok := typed["content"]; ok {
-				if found := walk(children); found != "" {
-					return found
-				}
-			}
-		case []any:
-			for _, item := range typed {
-				if found := walk(item); found != "" {
-					return found
-				}
-			}
-		}
-		return ""
-	}
-	return walk(normalized)
 }
 
 func (a *API) mcpAddDocumentAnnotation(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
@@ -2691,172 +2083,53 @@ func (a *API) mcpAddDocumentAnnotation(ctx context.Context, caller mcp.CallerCon
 		seenMentions[uid] = true
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "add_document_annotation", nil, func(s *projectSession) (*projectResponse, error) {
-		p, doc, reject, err := s.authorizeAnnotationDocument(args.DocumentID, false, true)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		archived := p.Lifecycle == "archived" || doc.projectArchived || doc.spaceArchived
-		if archived {
-			return problem("ARCHIVED"), nil
-		}
-
-		forbiddenIDs, err := s.validateMentionedUsers(p.OrganizationId, doc, archived, args.MentionedUserIDs)
-		if err != nil {
-			return nil, err
-		}
-		if len(forbiddenIDs) > 0 {
-			return annotationMentionForbidden(forbiddenIDs), nil
-		}
-
-		var now time.Time
-		if err = s.tx.QueryRow(s.ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
-			return nil, err
-		}
-
-		if args.ThreadID != nil {
-			th, found, err := s.loadAnnotationThreadRow(args.DocumentID, *args.ThreadID, true)
-			if err != nil {
-				return nil, err
-			}
-			if !found {
-				return problem("NOT_FOUND"), nil
-			}
-			if args.Locale != nil && !strings.EqualFold(*args.Locale, th.locale) {
-				return problem("NOT_FOUND"), nil
-			}
-
-			commentID := newEntityID("ac")
-			if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_comments
- (id, thread_id, organization_id, project_id, document_id, author_user_id, is_root, body, metadata_version, created_at, updated_at)
- VALUES ($1,$2,$3,$4,$5,$6,false,$7,$8,$9,$9)`,
-				commentID, th.id, p.OrganizationId, doc.project, args.DocumentID, s.principal, args.Body, randomSecretToken(), now); err != nil {
-				return nil, err
-			}
-			for _, uid := range args.MentionedUserIDs {
-				if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_mentions
- (comment_id, thread_id, organization_id, project_id, document_id, mentioned_user_id, read_at, created_at)
- VALUES ($1,$2,$3,$4,$5,$6,NULL,$7)`,
-					commentID, th.id, p.OrganizationId, doc.project, args.DocumentID, uid, now); err != nil {
-					return nil, err
-				}
-			}
-			if _, err = s.tx.Exec(s.ctx, `UPDATE document_annotation_threads
- SET comment_count=comment_count+1, last_activity_at=$2, updated_at=$2, metadata_version=$3
- WHERE id=$1`, th.id, now, randomSecretToken()); err != nil {
-				return nil, err
-			}
-
-			var c annotationCommentRow
-			if err = s.tx.QueryRow(s.ctx, `SELECT id, thread_id, author_user_id, is_root, body, edited_at, deleted_at, metadata_version, created_at, updated_at
- FROM document_annotation_comments WHERE id=$1`, commentID).
-				Scan(&c.id, &c.threadID, &c.authorUserID, &c.isRoot, &c.body, &c.editedAt, &c.deletedAt, &c.metadataVersion, &c.createdAt, &c.updatedAt); err != nil {
-				return nil, err
-			}
-			dto, err := s.hydrateAnnotationComment(doc, archived, c)
-			if err != nil {
-				return nil, err
-			}
-			return &projectResponse{
-				status: http.StatusCreated,
-				body: mcpAddDocumentAnnotationResult{
-					ThreadID:   th.id,
-					CommentID:  commentID,
-					DocumentID: args.DocumentID,
-					Locale:     th.locale,
-					Status:     th.status,
-					Comment:    &dto,
-				},
-			}, nil
-		}
-
-		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, doc.space, p.DefaultLocale, args.Locale)
-		if err != nil {
-			return nil, err
-		}
-		if !found {
-			return problem("NOT_FOUND"), nil
-		}
-
-		anchorBlockID := "document"
-		anchorBlockType := "document"
-		if args.BlockID != nil {
-			anchorBlockID = *args.BlockID
-			anchorBlockType = "block"
-			var rawBody []byte
-			if err := s.tx.QueryRow(s.ctx, `SELECT body FROM document_working_copies WHERE document_id=$1 AND locale=$2`, args.DocumentID, targetLocale).Scan(&rawBody); err == nil {
-				var docBody any
-				if json.Unmarshal(rawBody, &docBody) == nil {
-					if detected := findBlockTypeInKDoc(docBody, anchorBlockID); detected != "" {
-						anchorBlockType = truncateRunes(detected, 64)
-					}
-				}
-			}
-		}
-		excerpt := ""
-		if args.Quote != nil {
-			excerpt = truncateRunes(strings.TrimSpace(*args.Quote), 200)
-		}
-		anchorPayload, mErr := json.Marshal(coreapi.DocumentAnnotationBlockAnchor{
-			Kind:      coreapi.Block,
-			BlockId:   anchorBlockID,
-			BlockType: anchorBlockType,
-			Excerpt:   excerpt,
+	if args.ThreadID != nil {
+		res, err := a.domainRuntime().ReplyAnnotationComment(ctx, callerAuthFromMCP(ctx, caller), ReplyAnnotationCommentInput{
+			DocumentID:       args.DocumentID,
+			ThreadID:         *args.ThreadID,
+			RequiredLocale:   args.Locale,
+			Body:             args.Body,
+			MentionedUserIDs: args.MentionedUserIDs,
+			Operation:        "mcp.add_document_annotation",
 		})
-		if mErr != nil {
-			return nil, mErr
-		}
-		anchorContext := `{"source":"working_copy"}`
-
-		threadID := newEntityID("at")
-		commentID := newEntityID("ac")
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_threads
- (id, organization_id, project_id, document_id, locale, status, created_by_user_id,
-  anchor_kind, anchor_payload, anchor_context, comment_count, last_activity_at,
-  metadata_version, created_at, updated_at)
- VALUES ($1,$2,$3,$4,$5,'open',$6,'block',$7::jsonb,$8::jsonb,1,$9,$10,$9,$9)`,
-			threadID, p.OrganizationId, doc.project, args.DocumentID, targetLocale, s.principal,
-			string(anchorPayload), anchorContext, now, randomSecretToken()); err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_comments
- (id, thread_id, organization_id, project_id, document_id, author_user_id, is_root, body, metadata_version, created_at, updated_at)
- VALUES ($1,$2,$3,$4,$5,$6,true,$7,$8,$9,$9)`,
-			commentID, threadID, p.OrganizationId, doc.project, args.DocumentID, s.principal, args.Body, randomSecretToken(), now); err != nil {
-			return nil, err
-		}
-		for _, uid := range args.MentionedUserIDs {
-			if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_mentions
- (comment_id, thread_id, organization_id, project_id, document_id, mentioned_user_id, read_at, created_at)
- VALUES ($1,$2,$3,$4,$5,$6,NULL,$7)`,
-				commentID, threadID, p.OrganizationId, doc.project, args.DocumentID, uid, now); err != nil {
-				return nil, err
-			}
-		}
-
-		th, found, err := s.loadAnnotationThreadRow(args.DocumentID, threadID, false)
 		if err != nil {
-			return nil, err
+			return mapDomainResultToTool(nil, err)
 		}
-		if !found {
-			return nil, errors.New("inserted annotation thread not found")
-		}
-		items, err := s.hydrateAnnotationThreads(doc, archived, []annotationThreadRow{th})
-		if err != nil {
-			return nil, err
-		}
-		return &projectResponse{
-			status: http.StatusCreated,
-			body: mcpAddDocumentAnnotationResult{
-				ThreadID:   threadID,
-				CommentID:  commentID,
-				DocumentID: args.DocumentID,
-				Locale:     targetLocale,
-				Status:     "open",
-				Thread:     &items[0],
-			},
+		return mcpAddDocumentAnnotationResult{
+			ThreadID:   res.ThreadID,
+			CommentID:  res.Comment.CommentId,
+			DocumentID: args.DocumentID,
+			Locale:     res.Locale,
+			Status:     res.Status,
+			Comment:    &res.Comment,
 		}, nil
+	}
+
+	res, err := a.domainRuntime().CreateAnnotationThread(ctx, callerAuthFromMCP(ctx, caller), CreateAnnotationThreadInput{
+		DocumentID:       args.DocumentID,
+		OptionalLocale:   args.Locale,
+		AnchorKind:       "block",
+		BlockID:          args.BlockID,
+		Quote:            args.Quote,
+		Body:             args.Body,
+		MentionedUserIDs: args.MentionedUserIDs,
+		Operation:        "mcp.add_document_annotation",
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	commentID := ""
+	if len(res.Thread.Comments) > 0 {
+		commentID = res.Thread.Comments[0].CommentId
+	}
+	return mcpAddDocumentAnnotationResult{
+		ThreadID:   res.Thread.ThreadId,
+		CommentID:  commentID,
+		DocumentID: args.DocumentID,
+		Locale:     res.Locale,
+		Status:     string(res.Thread.Status),
+		Thread:     &res.Thread,
+	}, nil
 }
 
 // ---- Tool 16: upsert_faq_draft ----
@@ -2904,201 +2177,98 @@ func (a *API) mcpUpsertFaqDraft(ctx context.Context, caller mcp.CallerContext, r
 	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
 		return nil, toolValidationError("/locale", "invalid locale")
 	}
+	var audiencePtr *string
 	if args.Audience != nil {
-		if _, err := normalizeMCPAudience(args.Audience, ""); err != nil {
-			return nil, err
+		normAud, audErr := normalizeMCPAudience(args.Audience, "")
+		if audErr != nil {
+			return nil, audErr
 		}
+		s := string(normAud)
+		audiencePtr = &s
 	}
 	if !utf8.ValidString(args.AnswerMarkdown) || strings.ContainsRune(args.AnswerMarkdown, 0) {
 		return nil, toolValidationError("/answerMarkdown", "answerMarkdown must be valid UTF-8 without NUL bytes")
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "upsert_faq_draft", nil, func(s *projectSession) (*projectResponse, error) {
-		if args.FaqID == nil {
-			p, _, reject, err := s.loadProject(args.ProjectID, true)
-			if reject != nil || err != nil {
-				return reject, err
-			}
-			role := string(p.Authorization.Role)
-			if !slices.Contains(actionsFor(role), coreapi.PermissionAction("edit")) {
-				return problem("FORBIDDEN"), nil
-			}
-			if p.Lifecycle == "archived" {
-				return problem("ARCHIVED"), nil
-			}
-			targetLocale := p.DefaultLocale
-			if args.Locale != nil {
-				targetLocale = *args.Locale
-			}
-			if !localePattern.MatchString(targetLocale) {
-				return invalid("/locale"), nil
-			}
-			targetAudience, audErr := normalizeMCPAudience(args.Audience, coreapi.Audience("Customer"))
-			if audErr != nil {
-				return nil, audErr
-			}
-			parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.AnswerMarkdown, "faq.md", "/answerMarkdown", nil)
-			if mdErr != nil {
-				return nil, mdErr
-			}
-			if reject, err := s.validateMCPProjectAssets(args.ProjectID, referencedAssetIDs); reject != nil || err != nil {
-				return reject, err
-			}
-			if !s.validKDocForWrite(parsedBody) {
-				return invalid("/answerMarkdown"), nil
-			}
-			if reject, err := s.validateFaqAnswerRefs(args.ProjectID, targetLocale, parsedBody); reject != nil || err != nil {
-				return reject, err
-			}
-
-			faqID := newEntityID("faq")
-			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faqs(id,project_id,metadata_version) VALUES($1,$2,$3)`, faqID, args.ProjectID, randomSecretToken()); err != nil {
-				return nil, err
-			}
-			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_variants(faq_id,locale) VALUES($1,$2)`, faqID, targetLocale); err != nil {
-				return nil, err
-			}
-			answerJSON, err := json.Marshal(parsedBody)
-			if err != nil {
-				return nil, err
-			}
-			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES($1,$2,$3,$4,$5,$6)`,
-				faqID, targetLocale, randomSecretToken(), trimmedQuestion, targetAudience, answerJSON); err != nil {
-				return nil, err
-			}
-			wc, err := s.faqDraftRepresentation(faqID, targetLocale, role)
-			if err != nil {
-				return nil, err
-			}
-			return &projectResponse{
-				status: http.StatusCreated,
-				body: mcpUpsertFaqDraftResult{
-					FaqID:                 faqID,
-					ProjectID:             args.ProjectID,
-					Locale:                targetLocale,
-					Question:              wc.Question,
-					Audience:              wc.Audience,
-					EditorialState:        "draft",
-					ETag:                  strconv.Quote(wc.WorkingCopyVersion),
-					Created:               true,
-					Warnings:              warnings,
-					OverwrittenRichBlocks: []string{},
-				},
-			}, nil
-		}
-
-		// Update existing FAQ draft.
-		faqID := *args.FaqID
-		var faqProjectID string
-		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL`, faqID).Scan(&faqProjectID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if faqProjectID != args.ProjectID {
-			return problem("NOT_FOUND"), nil
-		}
-		p, _, reject, err := s.loadProject(faqProjectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		role := string(p.Authorization.Role)
-		if !slices.Contains(actionsFor(role), coreapi.PermissionAction("edit")) {
-			return problem("FORBIDDEN"), nil
-		}
-		if p.Lifecycle == "archived" {
-			return problem("ARCHIVED"), nil
-		}
-
-		targetLocale, found, err := s.resolveMCPFaqLocale(faqID, p.DefaultLocale, args.Locale)
-		if err != nil {
-			return nil, err
-		}
-		if !found {
-			return problem("NOT_FOUND"), nil
-		}
-
-		var state string
-		err = s.tx.QueryRow(s.ctx, `SELECT editorial_state FROM faq_variants WHERE faq_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE`, faqID, targetLocale).Scan(&state)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if state == "archived" {
-			return problem("ARCHIVED"), nil
-		}
-
-		current, err := s.faqDraftRepresentation(faqID, targetLocale, role)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		currentETag := strconv.Quote(current.WorkingCopyVersion)
-		if *args.ETag != currentETag {
-			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_faq before retrying", currentETag)
-		}
-
-		lossy := ScanLossyKDocBlocks(current.Answer)
-		if len(lossy) > 0 && !args.ConfirmLossyOverwrite {
-			return nil, mcpLossyOverwriteError(lossy)
-		}
-
-		targetAudience, audErr := normalizeMCPAudience(args.Audience, current.Audience)
-		if audErr != nil {
-			return nil, audErr
-		}
-		parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.AnswerMarkdown, "faq.md", "/answerMarkdown", nil)
+	var warnings []coreapi.ImportWarning
+	resolveAnswer := func() (any, []string, error) {
+		parsedBody, parsedWarnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.AnswerMarkdown, "faq.md", "/answerMarkdown", nil)
 		if mdErr != nil {
-			return nil, mdErr
+			return nil, nil, mdErr
 		}
-		if reject, err := s.validateMCPProjectAssets(faqProjectID, referencedAssetIDs); reject != nil || err != nil {
-			return reject, err
-		}
-		if !s.validKDocForWrite(parsedBody) {
-			return invalid("/answerMarkdown"), nil
-		}
-		if reject, err := s.validateFaqAnswerRefs(faqProjectID, targetLocale, parsedBody); reject != nil || err != nil {
-			return reject, err
-		}
+		warnings = parsedWarnings
+		return parsedBody, referencedAssetIDs, nil
+	}
 
-		answerJSON, err := json.Marshal(parsedBody)
+	if args.FaqID == nil {
+		var loc string
+		if args.Locale != nil {
+			loc = *args.Locale
+		}
+		aud := "Customer"
+		if audiencePtr != nil {
+			aud = *audiencePtr
+		}
+		res, err := a.domainRuntime().CreateFaqDraft(ctx, callerAuthFromMCP(ctx, caller), CreateFaqDraftInput{
+			ProjectID:         args.ProjectID,
+			Locale:            loc,
+			UseProjectDefault: true,
+			Question:          trimmedQuestion,
+			Audience:          aud,
+			AnswerPointer:     "/answerMarkdown",
+			Operation:         "mcp.upsert_faq_draft",
+			ResolveMCPAnswer:  resolveAnswer,
+		})
 		if err != nil {
-			return nil, err
+			return mapDomainResultToTool(nil, err)
 		}
-		if _, err = s.tx.Exec(s.ctx, `UPDATE faq_working_copies SET version=$3,question=$4,audience=$5,
- answer=$6,updated_at=clock_timestamp() WHERE faq_id=$1 AND locale=$2`,
-			faqID, targetLocale, randomSecretToken(), trimmedQuestion, targetAudience, answerJSON); err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `UPDATE faqs SET metadata_version=$2 WHERE id=$1`, faqID, randomSecretToken()); err != nil {
-			return nil, err
-		}
-		updated, err := s.faqDraftRepresentation(faqID, targetLocale, role)
-		if err != nil {
-			return nil, err
-		}
-		return &projectResponse{
-			status: http.StatusOK,
-			body: mcpUpsertFaqDraftResult{
-				FaqID:                 faqID,
-				ProjectID:             faqProjectID,
-				Locale:                targetLocale,
-				Question:              updated.Question,
-				Audience:              updated.Audience,
-				EditorialState:        state,
-				ETag:                  strconv.Quote(updated.WorkingCopyVersion),
-				Created:               false,
-				Warnings:              warnings,
-				OverwrittenRichBlocks: lossy,
-			},
+		return mcpUpsertFaqDraftResult{
+			FaqID:                 res.Faq.FaqId,
+			ProjectID:             args.ProjectID,
+			Locale:                res.Locale,
+			Question:              res.Question,
+			Audience:              res.Audience,
+			EditorialState:        "draft",
+			ETag:                  res.WorkingCopyETag,
+			Created:               true,
+			Warnings:              warnings,
+			OverwrittenRichBlocks: []string{},
 		}, nil
+	}
+
+	projGuard := args.ProjectID
+	res, err := a.domainRuntime().SaveFaqWorkingCopy(ctx, callerAuthFromMCP(ctx, caller), SaveFaqWorkingCopyInput{
+		ProjectID:               &projGuard,
+		FaqID:                   *args.FaqID,
+		Locale:                  args.Locale,
+		UseETagPreconditionOnly: true,
+		ExpectedETag:            *args.ETag,
+		ConfirmLossyOverwrite:   args.ConfirmLossyOverwrite,
+		Question:                trimmedQuestion,
+		Audience:                audiencePtr,
+		AnswerPointer:           "/answerMarkdown",
+		Operation:               "mcp.upsert_faq_draft",
+		ResolveMCPAnswer:        resolveAnswer,
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	lossy := res.OverwrittenRichBlocks
+	if lossy == nil {
+		lossy = []string{}
+	}
+	return mcpUpsertFaqDraftResult{
+		FaqID:                 *args.FaqID,
+		ProjectID:             res.ProjectID,
+		Locale:                res.WorkingCopy.Locale,
+		Question:              res.WorkingCopy.Question,
+		Audience:              res.WorkingCopy.Audience,
+		EditorialState:        res.EditorialState,
+		ETag:                  res.ETag,
+		Created:               false,
+		Warnings:              warnings,
+		OverwrittenRichBlocks: lossy,
+	}, nil
 }
 
 // ---- Tool 17: submit_faq_for_review ----
@@ -3134,174 +2304,36 @@ func (a *API) mcpSubmitFaqForReview(ctx context.Context, caller mcp.CallerContex
 		return nil, noteErr
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "submit_faq_for_review", nil, func(s *projectSession) (*projectResponse, error) {
-		var projectID string
-		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL`, args.FaqID).Scan(&projectID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		p, _, reject, err := s.loadProject(projectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		role := string(p.Authorization.Role)
-		if !slices.Contains(actionsFor(role), coreapi.PermissionAction("submit_review")) {
-			return problem("FORBIDDEN"), nil
-		}
-		if p.Lifecycle == "archived" {
-			return problem("ARCHIVED"), nil
-		}
-
-		targetLocale, found, err := s.resolveMCPFaqLocale(args.FaqID, p.DefaultLocale, args.Locale)
-		if err != nil {
-			return nil, err
-		}
-		if !found {
-			return problem("NOT_FOUND"), nil
-		}
-
-		editorial, _, err := s.faqEditorialRepresentation(args.FaqID, targetLocale, role)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if editorial.EditorialState == "archived" {
-			return problem("ARCHIVED"), nil
-		}
-		if editorial.EditorialState != "draft" && editorial.EditorialState != "approved" {
-			return problem("EDITORIAL_CONFLICT"), nil
-		}
-
-		w, err := s.faqDraftRepresentation(args.FaqID, targetLocale, role)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		currentETag := strconv.Quote(w.WorkingCopyVersion)
-		if args.ETag != currentETag {
-			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_faq before retrying", currentETag)
-		}
-		if reject, err := s.validateFaqAnswerRefsByID(args.FaqID, targetLocale, w.Answer); reject != nil || err != nil {
-			return reject, err
-		}
-
-		var revNo int
-		if err = s.tx.QueryRow(s.ctx, `SELECT coalesce(max(revision_no),0)+1 FROM faq_revisions WHERE faq_id=$1 AND locale=$2`, args.FaqID, targetLocale).Scan(&revNo); err != nil {
-			return nil, err
-		}
-		answerJSON, err := json.Marshal(w.Answer)
-		if err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
- VALUES($1,$2,$3,$4,$5,$6,$7)`, args.FaqID, targetLocale, revNo, w.WorkingCopyVersion, w.Question, w.Audience, answerJSON); err != nil {
-			return nil, err
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_editorial_decisions(id,faq_id,locale,sequence_no,action,revision_no,actor_id,reason)
- VALUES($1,$2,$3,$4,'submit',$5,$6,$7)`, newEntityID("ed"), args.FaqID, targetLocale, len(editorial.Decisions)+1, revNo, s.principal, reason); err != nil {
-			return nil, err
-		}
-		var approved *int
-		if !editorial.ApprovedRevision.IsNull() {
-			n, _ := editorial.ApprovedRevision.Get()
-			approved = &n
-		}
-		if _, err = s.tx.Exec(s.ctx, `UPDATE faq_variants SET editorial_state='in_review',review_revision=$3,approved_revision=$4
- WHERE faq_id=$1 AND locale=$2`, args.FaqID, targetLocale, revNo, approved); err != nil {
-			return nil, err
-		}
-
-		return &projectResponse{
-			status: http.StatusOK,
-			body: mcpSubmitFaqForReviewResult{
-				FaqID:          args.FaqID,
-				Locale:         targetLocale,
-				Revision:       revNo,
-				EditorialState: "in_review",
-			},
-		}, nil
+	res, err := a.domainRuntime().FreezeAndSubmitFaqForReview(ctx, callerAuthFromMCP(ctx, caller), FreezeAndSubmitFaqInput{
+		FaqID:     args.FaqID,
+		Locale:    args.Locale,
+		ETag:      args.ETag,
+		Note:      reason,
+		Operation: "mcp.submit_faq_for_review",
 	})
+	return mapDomainResultToTool(mcpSubmitFaqForReviewResult{
+		FaqID:          res.FaqID,
+		Locale:         res.Locale,
+		Revision:       res.Revision,
+		EditorialState: res.EditorialState,
+	}, err)
 }
 
 // ---- Tool 18: list_organizations (P3-T072, ReadOnly: true) ----
-
-type mcpOrganizationItem struct {
-	OrganizationID string    `json:"organizationId"`
-	Name           string    `json:"name"`
-	Description    string    `json:"description"`
-	Role           string    `json:"role"`
-	CreatedAt      time.Time `json:"createdAt"`
-}
 
 func (a *API) mcpListOrganizations(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
 	var args struct{}
 	if err := decodeStrictToolArgs(raw, &args); err != nil {
 		return nil, err
 	}
-	return a.runMCPReadTx(ctx, caller, "list_organizations", nil, func(s *projectSession) (*projectResponse, error) {
-		var scopeOrg any
-		if s.auth != nil && s.auth.OrganizationScope != nil {
-			scopeOrg = *s.auth.OrganizationScope
-		}
-		credID := ""
-		if s.auth != nil {
-			credID = s.auth.CredentialID
-		}
-		rows, err := s.tx.Query(s.ctx, `SELECT o.id, o.name, o.description, m.role::text, o.created_at
-  FROM organization_memberships m
-  JOIN organizations o ON o.id = m.organization_id
-  JOIN users u ON u.id = m.user_id
-  WHERE m.user_id = $1
-    AND u.status = 'active'
-    AND ($3 = '' OR EXISTS (SELECT 1 FROM identity_credentials c WHERE c.id = $3 AND c.revoked_at IS NULL AND c.expires_at > clock_timestamp()))
-    AND ($2::text IS NULL OR o.id = $2::text)
-  ORDER BY o.name COLLATE "C", o.id COLLATE "C"
-  FOR SHARE OF o`, s.principal, scopeOrg, credID)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-
-		items := []mcpOrganizationItem{}
-		for rows.Next() {
-			var item mcpOrganizationItem
-			if scanErr := rows.Scan(&item.OrganizationID, &item.Name, &item.Description, &item.Role, &item.CreatedAt); scanErr != nil {
-				return nil, scanErr
-			}
-			item.CreatedAt = item.CreatedAt.UTC()
-			items = append(items, item)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		return &projectResponse{
-			status: http.StatusOK,
-			body:   map[string]any{"items": items},
-		}, nil
-	})
+	items, err := a.domainRuntime().ListOrganizations(ctx, callerAuthFromMCP(ctx, caller), "mcp.list_organizations")
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	return map[string]any{"items": items}, nil
 }
 
 // ---- Tool 19: list_assets (P3-T072, ReadOnly: true) ----
-
-type mcpAssetListItem struct {
-	AssetID         string  `json:"assetId"`
-	ProjectID       string  `json:"projectId"`
-	FolderID        *string `json:"folderId"`
-	Name            string  `json:"name"`
-	DefaultAltText  string  `json:"defaultAltText"`
-	CurrentVersion  int     `json:"currentVersion"`
-	LatestMediaType string  `json:"latestMediaType"`
-	LatestByteSize  int64   `json:"latestByteSize"`
-	LatestSha256    string  `json:"latestSha256"`
-	ETag            string  `json:"etag"`
-}
 
 func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
 	var args struct {
@@ -3335,210 +2367,13 @@ func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw j
 		}
 		limit = *args.Limit
 	}
-
-	q := url.Values{}
-	q.Set("limit", strconv.Itoa(limit))
-	if args.FolderID != nil {
-		q.Set("folderId", *args.FolderID)
-	}
-	if normalizedSHA != nil {
-		q.Set("sha256", *normalizedSHA)
-	}
-	if args.Cursor != nil {
-		q.Set("cursor", *args.Cursor)
-	}
-
-	var pendingCursor *mcpAssetCursorWrite
-	result, err := a.runMCPReadTx(ctx, caller, "list_assets", q, func(s *projectSession) (*projectResponse, error) {
-		p, _, reject, err := s.loadProject(args.ProjectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		var folderArg any
-		if args.FolderID != nil {
-			var found string
-			err = s.tx.QueryRow(s.ctx, "SELECT id FROM asset_folders WHERE id=$1 AND project_id=$2", *args.FolderID, args.ProjectID).Scan(&found)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return problem("NOT_FOUND"), nil
-			}
-			if err != nil {
-				return nil, err
-			}
-			folderArg = found
-		}
-		var shaArg any
-		if normalizedSHA != nil {
-			shaArg = *normalizedSHA
-		}
-
-		var generation int64
-		var expiry time.Time
-		if err = s.tx.QueryRow(s.ctx, `SELECT permission_generation, clock_timestamp() + interval '15 minutes' FROM organizations WHERE id=$1`, p.OrganizationId).
-			Scan(&generation, &expiry); err != nil {
-			return nil, err
-		}
-
-		fingerprint := etagFromJSON("", []any{"mcp.list_assets", p.Authorization.Role, folderArg, shaArg, limit})
-
-		var anchorArg any
-		if args.Cursor != nil {
-			handle := *args.Cursor
-			if !assetQueryCursorPattern.MatchString(handle) {
-				return problem("INVALID_CURSOR"), nil
-			}
-			var anchor string
-			err = s.tx.QueryRow(s.ctx, `SELECT asset_id FROM asset_query_cursors
-  WHERE handle=$1 AND project_id=$2 AND principal_id=$3 AND permission_generation=$4
-    AND query_fingerprint=$5 AND expires_at>clock_timestamp()`,
-				handle, args.ProjectID, s.principal, generation, fingerprint).Scan(&anchor)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return problem("INVALID_CURSOR"), nil
-			}
-			if err != nil {
-				return nil, err
-			}
-			anchorArg = anchor
-		}
-
-		rows, err := s.tx.Query(s.ctx, `SELECT a.id, a.project_id, a.folder_id, a.name, a.default_alt_text, a.metadata_version,
-       v.version, v.media_type, v.byte_size, v.sha256
-  FROM assets a
-  JOIN LATERAL (
-    SELECT version, media_type, byte_size, sha256
-    FROM asset_versions
-    WHERE asset_id = a.id
-    ORDER BY version DESC
-    LIMIT 1
-  ) v ON true
-  WHERE a.project_id = $1
-    AND NOT EXISTS (
-      SELECT 1 FROM asset_cleanup_candidates c
-      WHERE c.asset_id = a.id AND c.retired_at IS NOT NULL
-    )
-    AND ($2::text IS NULL OR a.folder_id = $2::text)
-    AND ($3::text IS NULL OR v.sha256 = $3::text)
-    AND ($4::text IS NULL OR a.id COLLATE "C" > $4::text)
-  ORDER BY a.id COLLATE "C" ASC
-  LIMIT $5`, args.ProjectID, folderArg, shaArg, anchorArg, limit+1)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-
-		items := []mcpAssetListItem{}
-		hasNext := false
-		for rows.Next() {
-			var (
-				assetID, projID, name, altText, metaVersion, mediaType, sha string
-				folderID                                                    *string
-				curVersion                                                  int
-				byteSize                                                    int64
-			)
-			if scanErr := rows.Scan(&assetID, &projID, &folderID, &name, &altText, &metaVersion, &curVersion, &mediaType, &byteSize, &sha); scanErr != nil {
-				return nil, scanErr
-			}
-			if len(items) == limit {
-				hasNext = true
-				break
-			}
-			dto := assetOf(assetRow{
-				id:      assetID,
-				project: projID,
-				name:    name,
-				altText: altText,
-				version: metaVersion,
-				current: curVersion,
-			}, p.OrganizationId, s.principal, string(p.Authorization.Role))
-			items = append(items, mcpAssetListItem{
-				AssetID:         assetID,
-				ProjectID:       projID,
-				FolderID:        folderID,
-				Name:            name,
-				DefaultAltText:  altText,
-				CurrentVersion:  curVersion,
-				LatestMediaType: mediaType,
-				LatestByteSize:  byteSize,
-				LatestSha256:    sha,
-				ETag:            assetETag(dto, metaVersion),
-			})
-		}
-		if err = rows.Err(); err != nil {
-			return nil, err
-		}
-		rows.Close()
-
-		var nextCursor *string
-		if hasNext && len(items) > 0 {
-			handle := randomSecretToken()
-			lastID := items[len(items)-1].AssetID
-			// The cursor row is a server-side pagination helper, not part of the
-			// read result. Persist it in its own short write transaction after the
-			// read transaction commits so a read-only MCP tool never writes
-			// business tables inside its read transaction.
-			pendingCursor = &mcpAssetCursorWrite{
-				handle:      handle,
-				projectID:   args.ProjectID,
-				principalID: s.principal,
-				generation:  generation,
-				fingerprint: fingerprint,
-				assetID:     lastID,
-				expiry:      expiry,
-			}
-			nextCursor = &handle
-		}
-
-		return &projectResponse{
-			status: http.StatusOK,
-			body: map[string]any{
-				"items":      items,
-				"nextCursor": nextCursor,
-			},
-		}, nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	if pendingCursor != nil {
-		if err = a.persistMCPAssetCursor(ctx, pendingCursor); err != nil {
-			return nil, err
-		}
-	}
-	return result, nil
-}
-
-// mcpAssetCursorWrite is the pending list_assets continuation persisted after
-// the read transaction commits.
-type mcpAssetCursorWrite struct {
-	handle      string
-	projectID   string
-	principalID string
-	generation  int64
-	fingerprint string
-	assetID     string
-	expiry      time.Time
-}
-
-// persistMCPAssetCursor stores one continuation and prunes expired handles in a
-// single short write transaction. Every Exec error is returned so a failed
-// cursor is reported instead of silently dropping pagination state.
-func (a *API) persistMCPAssetCursor(ctx context.Context, cursor *mcpAssetCursorWrite) error {
-	tx, err := a.db.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if _, err = tx.Exec(ctx, `INSERT INTO asset_query_cursors
-  (handle, project_id, principal_id, permission_generation, query_fingerprint, sort_value, asset_id, expires_at)
-  VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-		cursor.handle, cursor.projectID, cursor.principalID, cursor.generation, cursor.fingerprint, cursor.assetID, cursor.assetID, cursor.expiry); err != nil {
-		return err
-	}
-	if _, err = tx.Exec(ctx, `DELETE FROM asset_query_cursors WHERE handle IN (
-  SELECT handle FROM asset_query_cursors WHERE expires_at<=statement_timestamp()
-  ORDER BY expires_at,handle LIMIT 100 FOR UPDATE SKIP LOCKED)`); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return mapDomainResultToTool(a.domainRuntime().QueryAssetsMCP(ctx, callerAuthFromMCP(ctx, caller), QueryAssetsMCPInput{
+		ProjectID: args.ProjectID,
+		FolderID:  args.FolderID,
+		SHA256:    normalizedSHA,
+		Limit:     limit,
+		Cursor:    args.Cursor,
+	}))
 }
 
 // ---- Tool 20: get_asset (P3-T072, ReadOnly: true) ----
@@ -3573,79 +2408,30 @@ func (a *API) mcpGetAsset(ctx context.Context, caller mcp.CallerContext, raw jso
 		return nil, toolValidationError("/assetId", "invalid assetId")
 	}
 
-	return a.runMCPReadTx(ctx, caller, "get_asset", nil, func(s *projectSession) (*projectResponse, error) {
-		project, reject, err := s.assetProject(args.AssetID)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		p, _, reject, err := s.loadProject(project, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		var retired bool
-		if err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM asset_cleanup_candidates WHERE asset_id=$1 AND retired_at IS NOT NULL)`, args.AssetID).Scan(&retired); err != nil {
-			return nil, err
-		}
-		if retired {
-			return problem("NOT_FOUND"), nil
-		}
-
-		var (
-			assetID, projID, name, altText, metaVersion, mediaType, sha string
-			folderID                                                    *string
-			curVersion                                                  int
-			byteSize                                                    int64
-			createdAt                                                   time.Time
-		)
-		err = s.tx.QueryRow(s.ctx, `SELECT a.id, a.project_id, a.folder_id, a.name, a.default_alt_text, a.metadata_version,
-       v.version, v.media_type, v.byte_size, v.sha256, v.created_at
-  FROM assets a
-  JOIN LATERAL (
-    SELECT version, media_type, byte_size, sha256, created_at
-    FROM asset_versions
-    WHERE asset_id = a.id
-    ORDER BY version DESC
-    LIMIT 1
-  ) v ON true
-  WHERE a.id = $1
-  FOR SHARE OF a`, args.AssetID).
-			Scan(&assetID, &projID, &folderID, &name, &altText, &metaVersion, &curVersion, &mediaType, &byteSize, &sha, &createdAt)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		dto := assetOf(assetRow{
-			id:      assetID,
-			project: projID,
-			name:    name,
-			altText: altText,
-			version: metaVersion,
-			current: curVersion,
-		}, p.OrganizationId, s.principal, string(p.Authorization.Role))
-
-		return &projectResponse{
-			status: http.StatusOK,
-			body: mcpGetAssetResult{
-				AssetID:        assetID,
-				ProjectID:      projID,
-				FolderID:       folderID,
-				Name:           name,
-				DefaultAltText: altText,
-				CurrentVersion: curVersion,
-				LatestVersion: mcpAssetVersionSummary{
-					Version:   curVersion,
-					MediaType: mediaType,
-					ByteSize:  byteSize,
-					Sha256:    sha,
-					CreatedAt: createdAt.UTC(),
-				},
-				ETag: assetETag(dto, metaVersion),
-			},
-		}, nil
+	res, err := a.domainRuntime().GetAsset(ctx, callerAuthFromMCP(ctx, caller), GetAssetInput{
+		AssetID:        args.AssetID,
+		ExcludeRetired: true,
+		Operation:      "mcp.get_asset",
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	return mcpGetAssetResult{
+		AssetID:        res.Asset.AssetId,
+		ProjectID:      res.Asset.ProjectId,
+		FolderID:       res.FolderID,
+		Name:           res.Asset.Name,
+		DefaultAltText: res.Asset.DefaultAltText,
+		CurrentVersion: res.Asset.CurrentVersion,
+		LatestVersion: mcpAssetVersionSummary{
+			Version:   res.LatestVersion.Version,
+			MediaType: res.LatestVersion.MediaType,
+			ByteSize:  res.LatestVersion.ByteSize,
+			Sha256:    res.LatestVersion.SHA256,
+			CreatedAt: res.LatestVersion.CreatedAt,
+		},
+		ETag: res.ETag,
+	}, nil
 }
 
 // ---- Tool 21: create_project (P3-T072, ReadOnly: false) ----
@@ -3694,33 +2480,24 @@ func (a *API) mcpCreateProject(ctx context.Context, caller mcp.CallerContext, ra
 		return nil, keyErr
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "create_project", nil, func(s *projectSession) (*projectResponse, error) {
-		s.wire.request.Header.Set("Idempotency-Key", idempotencyKey)
-		s.wire.body = map[string]json.RawMessage{
-			"organizationId": mustMarshalRaw(args.OrganizationID),
-			"name":           mustMarshalRaw(trimmedName),
-			"defaultLocale":  mustMarshalRaw(args.DefaultLocale),
-		}
-		resp, err := s.create()
-		if err != nil || resp == nil || resp.status >= 400 {
-			return resp, err
-		}
-		created, ok := resp.body.(coreapi.Project)
-		if !ok {
-			return nil, errors.New("unexpected response type from project create")
-		}
-		return &projectResponse{
-			status: resp.status,
-			body: mcpCreateProjectResult{
-				ProjectID:      created.ProjectId,
-				OrganizationID: created.OrganizationId,
-				Name:           created.Name,
-				DefaultLocale:  created.DefaultLocale,
-				Lifecycle:      string(created.Lifecycle),
-				ETag:           resp.etag,
-			},
-		}, nil
+	res, err := a.domainRuntime().CreateProject(ctx, callerAuthFromMCP(ctx, caller), CreateProjectInput{
+		OrganizationID: args.OrganizationID,
+		Name:           trimmedName,
+		DefaultLocale:  args.DefaultLocale,
+		IdempotencyKey: idempotencyKey,
+		Operation:      "mcp.create_project",
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	return mcpCreateProjectResult{
+		ProjectID:      res.Project.ProjectId,
+		OrganizationID: res.Project.OrganizationId,
+		Name:           res.Project.Name,
+		DefaultLocale:  res.Project.DefaultLocale,
+		Lifecycle:      string(res.Project.Lifecycle),
+		ETag:           res.ETag,
+	}, nil
 }
 
 // ---- Tool 22: create_space (P3-T072, ReadOnly: false) ----
@@ -3772,61 +2549,48 @@ func (a *API) mcpCreateSpace(ctx context.Context, caller mcp.CallerContext, raw 
 		return nil, keyErr
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "create_space", nil, func(s *projectSession) (*projectResponse, error) {
-		s.wire.request.Header.Set("Idempotency-Key", idempotencyKey)
-		body := map[string]json.RawMessage{
-			"name": mustMarshalRaw(trimmedName),
-		}
-		if args.Slug != nil {
-			body["slug"] = mustMarshalRaw(*args.Slug)
-		}
-		if args.Description != nil {
-			body["description"] = mustMarshalRaw(*args.Description)
-		}
-		if args.DefaultLocale != nil {
-			body["defaultLocale"] = mustMarshalRaw(*args.DefaultLocale)
-		}
-		if normalizedAudience != nil {
-			body["defaultAudience"] = mustMarshalRaw(*normalizedAudience)
-		}
-		if args.OwnerUserID != nil {
-			body["ownerUserId"] = mustMarshalRaw(*args.OwnerUserID)
-		}
-		if args.OwnerTeamID != nil {
-			body["ownerTeamId"] = mustMarshalRaw(*args.OwnerTeamID)
-		}
-		if args.CoverImageAssetID != nil {
-			body["coverImageAssetId"] = mustMarshalRaw(*args.CoverImageAssetID)
-		}
-		s.wire.body = body
+	var slugVal, descVal, audVal string
+	if args.Slug != nil {
+		slugVal = *args.Slug
+	}
+	if args.Description != nil {
+		descVal = *args.Description
+	}
+	if normalizedAudience != nil {
+		audVal = *normalizedAudience
+	}
 
-		resp, err := s.createSpace(args.ProjectID)
-		if err != nil || resp == nil || resp.status >= 400 {
-			return resp, err
-		}
-		created, ok := resp.body.(coreapi.Space)
-		if !ok {
-			return nil, errors.New("unexpected response type from createSpace")
-		}
-		var defaultLoc *string
-		if !created.DefaultLocale.IsNull() {
-			if loc, getErr := created.DefaultLocale.Get(); getErr == nil {
-				defaultLoc = &loc
-			}
-		}
-		return &projectResponse{
-			status: resp.status,
-			body: mcpCreateSpaceResult{
-				SpaceID:         created.SpaceId,
-				ProjectID:       created.ProjectId,
-				Slug:            created.Slug,
-				Name:            created.Name,
-				DefaultLocale:   defaultLoc,
-				DefaultAudience: created.DefaultAudience,
-				ETag:            resp.etag,
-			},
-		}, nil
+	res, err := a.domainRuntime().CreateSpace(ctx, callerAuthFromMCP(ctx, caller), CreateSpaceInput{
+		ProjectID:      args.ProjectID,
+		Name:           trimmedName,
+		Slug:           slugVal,
+		Description:    descVal,
+		Audience:       audVal,
+		Locale:         args.DefaultLocale,
+		TeamID:         args.OwnerTeamID,
+		UserID:         args.OwnerUserID,
+		CoverAssetID:   args.CoverImageAssetID,
+		IdempotencyKey: idempotencyKey,
+		Operation:      "mcp.create_space",
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	var defaultLoc *string
+	if !res.Space.DefaultLocale.IsNull() {
+		if loc, getErr := res.Space.DefaultLocale.Get(); getErr == nil {
+			defaultLoc = &loc
+		}
+	}
+	return mcpCreateSpaceResult{
+		SpaceID:         res.Space.SpaceId,
+		ProjectID:       res.Space.ProjectId,
+		Slug:            res.Space.Slug,
+		Name:            res.Space.Name,
+		DefaultLocale:   defaultLoc,
+		DefaultAudience: res.Space.DefaultAudience,
+		ETag:            res.ETag,
+	}, nil
 }
 
 // ---- Tool 23: create_space_folder (P3-T072, ReadOnly: false) ----
@@ -3878,67 +2642,50 @@ func (a *API) mcpCreateSpaceFolder(ctx context.Context, caller mcp.CallerContext
 		return nil, keyErr
 	}
 
-	return a.runMCPWriteTx(ctx, caller, "create_space_folder", nil, func(s *projectSession) (*projectResponse, error) {
-		s.wire.request.Header.Set("Idempotency-Key", idempotencyKey)
-		body := map[string]json.RawMessage{
-			"name": mustMarshalRaw(trimmedName),
-		}
-		if args.Labels != nil {
-			body["labels"] = mustMarshalRaw(args.Labels)
-		}
-		if args.ParentNodeID != nil {
-			body["parentNodeId"] = mustMarshalRaw(*args.ParentNodeID)
-		}
-		if args.Slug != nil {
-			body["slug"] = mustMarshalRaw(*args.Slug)
-		}
-		if args.Position != nil {
-			body["position"] = mustMarshalRaw(*args.Position)
-		}
-		s.wire.body = body
-
-		resp, err := s.createSpaceFolder(args.SpaceID)
-		if err != nil || resp == nil || resp.status >= 400 {
-			return resp, err
-		}
-		created, ok := resp.body.(coreapi.SpaceNode)
-		if !ok {
-			return nil, errors.New("unexpected response type from createSpaceFolder")
-		}
-		var parentID *string
-		if !created.ParentNodeId.IsNull() {
-			if pid, getErr := created.ParentNodeId.Get(); getErr == nil {
-				sVal := string(pid)
-				parentID = &sVal
-			}
-		}
-		var folderName string
-		if !created.Name.IsNull() {
-			folderName, _ = created.Name.Get()
-		}
-		var folderSlug string
-		if created.Slug != nil {
-			folderSlug = string(*created.Slug)
-		}
-		var folderLabels map[string]string
-		if created.Labels != nil && len(*created.Labels) > 0 {
-			folderLabels = *created.Labels
-		}
-		return &projectResponse{
-			status: resp.status,
-			body: mcpCreateSpaceFolderResult{
-				NodeID:       created.NodeId,
-				SpaceID:      created.SpaceId,
-				Kind:         string(created.Kind),
-				ParentNodeID: parentID,
-				Position:     created.Position,
-				Name:         folderName,
-				Labels:       folderLabels,
-				Slug:         folderSlug,
-				ETag:         resp.etag,
-			},
-		}, nil
+	res, err := a.domainRuntime().CreateSpaceFolder(ctx, callerAuthFromMCP(ctx, caller), CreateSpaceFolderInput{
+		SpaceID:        args.SpaceID,
+		Name:           trimmedName,
+		Labels:         args.Labels,
+		ParentNodeID:   args.ParentNodeID,
+		Slug:           args.Slug,
+		Position:       args.Position,
+		IdempotencyKey: idempotencyKey,
+		Operation:      "mcp.create_space_folder",
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	created := res.Node
+	var parentID *string
+	if !created.ParentNodeId.IsNull() {
+		if pid, getErr := created.ParentNodeId.Get(); getErr == nil {
+			sVal := string(pid)
+			parentID = &sVal
+		}
+	}
+	var folderName string
+	if !created.Name.IsNull() {
+		folderName, _ = created.Name.Get()
+	}
+	var folderSlug string
+	if created.Slug != nil {
+		folderSlug = string(*created.Slug)
+	}
+	var folderLabels map[string]string
+	if created.Labels != nil && len(*created.Labels) > 0 {
+		folderLabels = *created.Labels
+	}
+	return mcpCreateSpaceFolderResult{
+		NodeID:       created.NodeId,
+		SpaceID:      created.SpaceId,
+		Kind:         string(created.Kind),
+		ParentNodeID: parentID,
+		Position:     created.Position,
+		Name:         folderName,
+		Labels:       folderLabels,
+		Slug:         folderSlug,
+		ETag:         res.ETag,
+	}, nil
 }
 
 // ---- Tool 24 & 25: import_asset_from_url & upload_asset (P3-T072, ReadOnly: false) ----
@@ -3955,157 +2702,18 @@ type mcpAssetWriteResult struct {
 	Reused    bool   `json:"reused"`
 }
 
-func mustMarshalRaw(v any) json.RawMessage {
-	b, err := json.Marshal(v)
-	if err != nil {
-		slog.Error("marshal raw MCP argument", "error", err)
-		return json.RawMessage("null")
-	}
-	return b
-}
-
-func (s *projectSession) loadMCPAssetWriteResult(p coreapi.Project, assetID string, reused bool) (mcpAssetWriteResult, coreapi.Asset, string, *projectResponse, error) {
-	var (
-		zeroRes mcpAssetWriteResult
-		zeroDTO coreapi.Asset
-	)
-	r, reject, err := s.loadAsset(assetID, false)
-	if reject != nil || err != nil {
-		return zeroRes, zeroDTO, "", reject, err
-	}
-	v, _, err := scanAssetVersion(s.tx.QueryRow(s.ctx, selectAssetVersion+" WHERE asset_id=$1 AND version=$2", assetID, r.current))
-	if err != nil {
-		return zeroRes, zeroDTO, "", nil, err
-	}
-	dto := assetOf(r, p.OrganizationId, s.principal, string(p.Authorization.Role))
-	tag := assetETag(dto, r.version)
+func toMCPAssetWriteResult(res CreateAssetResult) mcpAssetWriteResult {
 	return mcpAssetWriteResult{
-		AssetID:   r.id,
-		ProjectID: r.project,
-		Version:   v.Version,
-		Name:      r.name,
-		MediaType: v.MediaType,
-		ByteSize:  int64(v.ByteSize),
-		Sha256:    v.Sha256,
-		ETag:      tag,
-		Reused:    reused,
-	}, dto, tag, nil, nil
-}
-
-func (s *projectSession) checkMCPAssetIdempotencyReplay(projectID string, p coreapi.Project, idempotencyKey, fingerprint string) (*mcpAssetWriteResult, *projectResponse, error) {
-	var acquired bool
-	if err := s.tx.QueryRow(s.ctx, "SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))", s.principal+":"+idempotencyKey).Scan(&acquired); err != nil {
-		return nil, nil, err
+		AssetID:   res.Asset.AssetId,
+		ProjectID: res.Asset.ProjectId,
+		Version:   res.LatestVersion.Version,
+		Name:      res.Asset.Name,
+		MediaType: res.LatestVersion.MediaType,
+		ByteSize:  res.LatestVersion.ByteSize,
+		Sha256:    res.LatestVersion.SHA256,
+		ETag:      res.ETag,
+		Reused:    res.Reused,
 	}
-	if !acquired {
-		return nil, problem("IDEMPOTENCY_IN_PROGRESS"), nil
-	}
-	var storedFingerprint, assetID string
-	var storedBody []byte
-	var storedETag string
-	err := s.tx.QueryRow(s.ctx, `SELECT fingerprint,asset_id,response_body,response_etag FROM asset_create_requests
- WHERE principal_id=$1 AND project_id=$3 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`,
-		s.principal, idempotencyKey, projectID).Scan(&storedFingerprint, &assetID, &storedBody, &storedETag)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, nil
-	}
-	if err != nil {
-		return nil, nil, err
-	}
-	if storedFingerprint != fingerprint {
-		return nil, problem("IDEMPOTENCY_KEY_REUSED"), nil
-	}
-	res, _, _, reject, err := s.loadMCPAssetWriteResult(p, assetID, false)
-	if reject != nil || err != nil {
-		return nil, reject, err
-	}
-	_ = storedBody
-	_ = storedETag
-	return &res, nil, nil
-}
-
-func (s *projectSession) commitOrReuseMCPAsset(
-	p coreapi.Project,
-	projectID string,
-	folderID *string,
-	idempotencyKey *string,
-	fingerprint string,
-	upload assetUpload,
-) (*projectResponse, error) {
-	var folder any
-	if folderID != nil {
-		var reject *projectResponse
-		var err error
-		folder, reject, err = s.assetFolderTarget(projectID, mustMarshalRaw(*folderID))
-		if reject != nil || err != nil {
-			return reject, err
-		}
-	}
-
-	if idempotencyKey != nil {
-		replay, reject, err := s.checkMCPAssetIdempotencyReplay(projectID, p, *idempotencyKey, fingerprint)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if replay != nil {
-			return &projectResponse{status: http.StatusOK, body: *replay}, nil
-		}
-		if _, err := s.tx.Exec(s.ctx, "DELETE FROM asset_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, *idempotencyKey, projectID); err != nil {
-			return nil, err
-		}
-	}
-
-	existingID, hit, err := FindImportAsset(s.ctx, s.tx, projectID, upload.sha)
-	if err != nil {
-		return nil, err
-	}
-	if hit {
-		res, dto, tag, reject, err := s.loadMCPAssetWriteResult(p, existingID, true)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if idempotencyKey != nil {
-			b, mErr := json.Marshal(dto)
-			if mErr != nil {
-				return nil, mErr
-			}
-			if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`,
-				s.principal, projectID, *idempotencyKey, fingerprint, existingID, b, tag); err != nil {
-				return nil, err
-			}
-		}
-		return &projectResponse{status: http.StatusOK, body: res}, nil
-	}
-
-	id := s.plannedID("mcp-asset-create", "a")
-	key := s.storageKey(projectID, id, 1, upload.sha)
-	if reject, err := s.store(key, upload); reject != nil || err != nil {
-		return reject, err
-	}
-	if _, err := s.tx.Exec(s.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version,folder_id) VALUES($1,$2,$3,$4,$5,$6)`,
-		id, projectID, upload.name, upload.altText, randomSecretToken(), folder); err != nil {
-		return nil, err
-	}
-	if _, err := s.tx.Exec(s.ctx, `INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES($1,1,$2,$3,$4,$5)`,
-		id, key, upload.mediaType, len(upload.body), upload.sha); err != nil {
-		return nil, err
-	}
-
-	res, dto, tag, reject, err := s.loadMCPAssetWriteResult(p, id, false)
-	if reject != nil || err != nil {
-		return reject, err
-	}
-	if idempotencyKey != nil {
-		b, mErr := json.Marshal(dto)
-		if mErr != nil {
-			return nil, mErr
-		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`,
-			s.principal, projectID, *idempotencyKey, fingerprint, id, b, tag); err != nil {
-			return nil, err
-		}
-	}
-	return &projectResponse{status: http.StatusCreated, body: res}, nil
 }
 
 func (a *API) mcpImportAssetFromURL(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
@@ -4126,15 +2734,13 @@ func (a *API) mcpImportAssetFromURL(ctx context.Context, caller mcp.CallerContex
 	if strings.TrimSpace(args.URL) == "" || len(args.URL) > 2048 || !utf8.ValidString(args.URL) {
 		return nil, mapProjectResponseToToolError(mediaValidationProblem("/url", "invalid_url"))
 	}
-	var customName string
-	hasCustomName := false
+	var overrideName *string
 	if args.Name != nil {
 		trimmed := strings.TrimSpace(*args.Name)
 		if trimmed == "" || !utf8.ValidString(trimmed) || strings.ContainsRune(trimmed, 0) {
 			return nil, toolValidationError("/name", "name must not be empty")
 		}
-		customName = trimmed
-		hasCustomName = true
+		overrideName = &trimmed
 	}
 	altText := ""
 	if args.DefaultAltText != nil {
@@ -4158,105 +2764,32 @@ func (a *API) mcpImportAssetFromURL(ctx context.Context, caller mcp.CallerContex
 		"defaultAltText": args.DefaultAltText,
 		"folderId":       args.FolderID,
 	})
+	var idemKey string
+	if args.IdempotencyKey != nil {
+		idemKey = *args.IdempotencyKey
+	}
 
-	// Phase 1: short read tx for auth, RBAC, archive check, folder validation, and replay short-circuit.
-	var replayResult *mcpAssetWriteResult
-	_, err := a.runMCPReadTx(ctx, caller, "import_asset_from_url", nil, func(s *projectSession) (*projectResponse, error) {
-		if s.auth != nil && s.auth.AccessScope == mcp.AccessScopeReadOnly {
-			return nil, &mcp.ToolError{
-				Code:      mcp.ToolErrTokenScopeReadOnly,
-				Message:   "API token accessScope is read_only; write tools are forbidden",
-				Retryable: false,
-			}
-		}
-		p, _, reject, err := s.loadProject(args.ProjectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if reject = assetEdit(p); reject != nil {
-			return reject, nil
-		}
-		if args.FolderID != nil {
-			if _, reject, err := s.assetFolderTarget(args.ProjectID, mustMarshalRaw(*args.FolderID)); reject != nil || err != nil {
-				return reject, err
-			}
-		}
-		if args.IdempotencyKey != nil {
-			var storedFingerprint, assetID string
-			qErr := s.tx.QueryRow(s.ctx, `SELECT fingerprint,asset_id FROM asset_create_requests
- WHERE principal_id=$1 AND project_id=$3 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`,
-				s.principal, *args.IdempotencyKey, args.ProjectID).Scan(&storedFingerprint, &assetID)
-			if qErr == nil {
-				if storedFingerprint != fingerprint {
-					return problem("IDEMPOTENCY_KEY_REUSED"), nil
-				}
-				res, _, _, reject, loadErr := s.loadMCPAssetWriteResult(p, assetID, false)
-				if reject != nil || loadErr != nil {
-					return reject, loadErr
-				}
-				replayResult = &res
-			} else if !errors.Is(qErr, pgx.ErrNoRows) {
-				return nil, qErr
-			}
-		}
-		return &projectResponse{status: http.StatusOK, body: map[string]any{}}, nil
+	res, err := a.domainRuntime().ImportAssetFromURL(ctx, callerAuthFromMCP(ctx, caller), ImportAssetFromURLInput{
+		ProjectID:      args.ProjectID,
+		URL:            args.URL,
+		Name:           overrideName,
+		AltText:        altText,
+		FolderID:       args.FolderID,
+		IdempotencyKey: idemKey,
+		HasIdempotency: args.IdempotencyKey != nil,
+		Fingerprint:    fingerprint,
+		DeduplicateSHA: true,
+		Operation:      "mcp.import_asset_from_url",
+		ValidateURL:    true,
 	})
 	if err != nil {
-		return nil, err
+		return mapDomainResultToTool(nil, err)
 	}
-	if replayResult != nil {
-		return *replayResult, nil
+	out := toMCPAssetWriteResult(res)
+	if !res.Replayed {
+		slog.Default().Info("mcp imported external image asset", "projectId", args.ProjectID, "assetId", out.AssetID, "mediaType", out.MediaType, "byteSize", out.ByteSize, "reused", out.Reused)
 	}
-
-	// Phase 2: outbound fetch & media validation strictly outside DB transaction.
-	allowTestLoopback := a.assetFetchHTTPClient != nil
-	_, normalizedURL, urlErr := validateExternalImageURL(args.URL, allowTestLoopback, allowTestLoopback)
-	if urlErr != nil {
-		if errors.Is(urlErr, ai.ErrSSRFBlocked) {
-			return nil, mapProjectResponseToToolError(mediaValidationProblem("/url", "ssrf_blocked"))
-		}
-		return nil, mapProjectResponseToToolError(mediaValidationProblem("/url", "invalid_url"))
-	}
-	client := a.assetFetchHTTPClient
-	if client == nil {
-		client = newExternalImageHTTPClient(externalImageFetchTimeout)
-	}
-	fetched, reject := fetchAndValidateExternalImage(ctx, client, normalizedURL)
-	if reject != nil {
-		return nil, mapProjectResponseToToolError(reject)
-	}
-
-	assetName := customName
-	if !hasCustomName {
-		assetName = deriveImportedAssetName(fetched.finalURL, fetched.mediaType)
-	}
-	sum := sha256.Sum256(fetched.data)
-	upload := assetUpload{
-		name:       assetName,
-		altText:    altText,
-		mediaType:  fetched.mediaType,
-		sha:        hex.EncodeToString(sum[:]),
-		validation: adminMediaValidation,
-		body:       fetched.data,
-	}
-
-	// Phase 3: write tx with mcp.import_asset_from_url audit context + SHA-256 dedup.
-	out, err := a.runMCPWriteTx(ctx, caller, "import_asset_from_url", nil, func(s *projectSession) (*projectResponse, error) {
-		p, _, reject, err := s.loadProject(args.ProjectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if reject = assetEdit(p); reject != nil {
-			return reject, nil
-		}
-		return s.commitOrReuseMCPAsset(p, args.ProjectID, args.FolderID, args.IdempotencyKey, fingerprint, upload)
-	})
-	if err == nil {
-		if res, ok := out.(mcpAssetWriteResult); ok {
-			slog.Default().Info("mcp imported external image asset", "projectId", args.ProjectID, "assetId", res.AssetID, "mediaType", res.MediaType, "byteSize", res.ByteSize, "reused", res.Reused)
-		}
-	}
-	return out, err
+	return out, nil
 }
 
 func (a *API) mcpUploadAsset(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
@@ -4325,15 +2858,24 @@ func (a *API) mcpUploadAsset(ctx context.Context, caller mcp.CallerContext, raw 
 		"defaultAltText": args.DefaultAltText,
 		"folderId":       args.FolderID,
 	})
+	var idemKey string
+	if args.IdempotencyKey != nil {
+		idemKey = *args.IdempotencyKey
+	}
 
-	return a.runMCPWriteTx(ctx, caller, "upload_asset", nil, func(s *projectSession) (*projectResponse, error) {
-		p, _, reject, err := s.loadProject(args.ProjectID, false)
-		if reject != nil || err != nil {
-			return reject, err
-		}
-		if reject = assetEdit(p); reject != nil {
-			return reject, nil
-		}
-		return s.commitOrReuseMCPAsset(p, args.ProjectID, args.FolderID, args.IdempotencyKey, fingerprint, upload)
+	res, err := a.domainRuntime().CreateAsset(ctx, callerAuthFromMCP(ctx, caller), CreateAssetInput{
+		ProjectID:        args.ProjectID,
+		FolderID:         args.FolderID,
+		IdempotencyKey:   idemKey,
+		HasIdempotency:   args.IdempotencyKey != nil,
+		Fingerprint:      fingerprint,
+		DeduplicateBySHA: true,
+		PlannedSlot:      "mcp-asset-create",
+		Operation:        "mcp.upload_asset",
+		Upload:           upload,
 	})
+	if err != nil {
+		return mapDomainResultToTool(nil, err)
+	}
+	return toMCPAssetWriteResult(res), nil
 }

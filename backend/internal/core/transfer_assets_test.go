@@ -28,22 +28,22 @@ func assetsTestPNGBytes(t *testing.T) []byte {
 
 func TestValidateImportImageBytesWhitelistAndSize(t *testing.T) {
 	png := assetsTestPNGBytes(t)
-	if mediaType, ok := ValidateImportImageBytes(png, "logo.png"); !ok || mediaType != "image/png" {
+	if mediaType, ok := validateImportImageBytes(png, "logo.png"); !ok || mediaType != "image/png" {
 		t.Fatalf("valid PNG rejected: %q ok=%v", mediaType, ok)
 	}
 	// A format outside the frozen whitelist is refused (never silently upgraded).
-	if _, ok := ValidateImportImageBytes([]byte("%PDF-1.4\n%%EOF\n"), "doc.pdf"); ok {
+	if _, ok := validateImportImageBytes([]byte("%PDF-1.4\n%%EOF\n"), "doc.pdf"); ok {
 		t.Fatal("a PDF passed the image whitelist")
 	}
-	if _, ok := ValidateImportImageBytes([]byte("not an image"), "broken.png"); ok {
+	if _, ok := validateImportImageBytes([]byte("not an image"), "broken.png"); ok {
 		t.Fatal("arbitrary bytes passed as an image")
 	}
-	if _, ok := ValidateImportImageBytes(nil, "empty.png"); ok {
+	if _, ok := validateImportImageBytes(nil, "empty.png"); ok {
 		t.Fatal("empty bytes passed as an image")
 	}
 	// The per-image ceiling is the same 8 MiB management limit.
 	oversized := append(append([]byte{}, png...), bytes.Repeat([]byte{0x00}, int(maxAssetBytes))...)
-	if _, ok := ValidateImportImageBytes(oversized, "huge.png"); ok {
+	if _, ok := validateImportImageBytes(oversized, "huge.png"); ok {
 		t.Fatal("bytes above maxAssetBytes passed the image gate")
 	}
 }
@@ -67,7 +67,7 @@ func TestImportImagePlaceholdersResolveAndDegrade(t *testing.T) {
 		{Kind: coreapi.ImportImageKindExternal, SourceRef: "https://example.test/remote.png", PlaceholderAssetId: "imp_img_external"},
 		{Kind: coreapi.ImportImageKindLocal, SourceRef: "missing.png", PlaceholderAssetId: "imp_img_missing"},
 	}
-	updated, err := ReplaceImportImagePlaceholders(body, map[string]string{"imp_img_local": "a_stored"}, refs)
+	updated, err := replaceImportImagePlaceholders(body, map[string]string{"imp_img_local": "a_stored"}, refs)
 	if err != nil {
 		t.Fatalf("replace: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestDocumentLinkPlaceholderRewrite(t *testing.T) {
 			}},
 		},
 	}
-	RewriteDocumentLinkPlaceholders(body, map[string]string{"imp_doc_2_abcdef": "d_real"})
+	rewriteDocumentLinkPlaceholders(body, map[string]string{"imp_doc_2_abcdef": "d_real"})
 	attrs, _ := body["content"].([]any)[0].(map[string]any)["content"].([]any)[0].(map[string]any)["marks"].([]any)[0].(map[string]any)["attrs"].(map[string]any)
 	if attrs["documentId"] != "d_real" {
 		t.Fatalf("documentLink target = %v", attrs["documentId"])
@@ -137,11 +137,11 @@ func TestMergeImportWarningsCeiling(t *testing.T) {
 		first[i] = transfer.NewImportWarning(coreapi.ImportWarningHTMLStripped, "one", "a")
 		second[i] = transfer.NewImportWarning(coreapi.ImportWarningHTMLStripped, "two", "b")
 	}
-	merged := MergeImportWarnings(first, second)
+	merged := mergeImportWarnings(first, second)
 	if len(merged) != transfer.MaxImportWarnings {
 		t.Fatalf("merged warnings = %d, want the frozen ceiling %d", len(merged), transfer.MaxImportWarnings)
 	}
-	if len(MergeImportWarnings(nil, nil)) != 0 {
+	if len(mergeImportWarnings(nil, nil)) != 0 {
 		t.Fatal("an empty merge must not invent warnings")
 	}
 }

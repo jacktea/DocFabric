@@ -406,15 +406,15 @@ func (s *projectSession) createActivationBuild(site, publication string) (*proje
 	return response, err
 }
 
-// ErrActivationVerificationStale reports that an auto-activation transaction
+// errActivationVerificationStale reports that an auto-activation transaction
 // observed an active head or candidate artifact whose identity was not in the
 // pre-verified set, so the caller should re-prepare outside the transaction.
-var ErrActivationVerificationStale = errors.New("activation verification stale")
+var errActivationVerificationStale = errors.New("activation verification stale")
 
-// PendingBuildArtifact carries a newly built ZIP's committed metadata before
-// its transaction inserts publication_build_artifacts, letting Worker verify
+// pendingBuildArtifact carries a newly built ZIP's committed metadata before
+// its transaction inserts publication_build_artifacts, letting Core verify
 // the candidate archive outside any database transaction.
-type PendingBuildArtifact struct {
+type pendingBuildArtifact struct {
 	ObjectKey string
 	SHA256    string
 	ByteSize  int64
@@ -422,34 +422,36 @@ type PendingBuildArtifact struct {
 	Theme     []byte
 }
 
-// PrepareAutoActivationVerification checks whether build has a pending
+// prepareAutoActivationVerification checks whether build has a pending
 // auto_activate intent and verifies both the candidate archive and the current
 // active head's archive (if any) with NO database transaction open.
-func PrepareAutoActivationVerification(ctx context.Context, db *pgxpool.Pool, store ObjectStore, actor, site, build string, candidate *PendingBuildArtifact) (map[string]bool, error) {
-	verified := map[string]bool{}
+func prepareAutoActivationVerification(ctx context.Context, db *pgxpool.Pool, store ObjectStore, actor, site, build string, candidate *pendingBuildArtifact) (verified, verifyFailed map[string]bool, err error) {
+	verified = map[string]bool{}
+	verifyFailed = map[string]bool{}
 	if db == nil || store == nil {
-		return verified, nil
+		return verified, verifyFailed, nil
 	}
 	tx, err := db.Begin(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	defer func() { _ = tx.Rollback(ctx) }()
 	var auto bool
 	var basis, status string
 	err = tx.QueryRow(ctx, `SELECT auto_activate,comparison_basis,status FROM publication_build_intents WHERE id=$1`, build).Scan(&auto, &basis, &status)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!auto || status != "pending")) {
 		_ = tx.Rollback(ctx)
-		return verified, nil
+		return verified, verifyFailed, nil
 	}
 	if err != nil {
 		_ = tx.Rollback(ctx)
-		return nil, err
+		return nil, nil, err
 	}
 	s := &projectSession{ctx: ctx, tx: tx, storage: store, principal: actor}
 	h, err := s.activationHead(site)
 	if err != nil {
 		_ = tx.Rollback(ctx)
-		return nil, err
+		return nil, nil, err
 	}
 	var artifacts []activationArtifact
 	if candidate != nil && candidate.ObjectKey != "" && candidate.ByteSize >= 1 {
@@ -459,7 +461,7 @@ func PrepareAutoActivationVerification(ctx context.Context, db *pgxpool.Pool, st
 		themeBytes := candidate.Theme
 		if e := tx.QueryRow(ctx, `SELECT p.manifest, p.effective_theme FROM publication_builds b JOIN publications p ON p.id = b.publication_id WHERE b.id=$1 AND b.site_id=$2`, build, site).Scan(&manifestBytes, &themeBytes); e != nil {
 			_ = tx.Rollback(ctx)
-			return nil, e
+			return nil, nil, e
 		}
 		artifacts = append(artifacts, activationArtifact{
 			row:  publicationRow{manifest: manifestBytes, theme: themeBytes},
@@ -473,41 +475,41 @@ func PrepareAutoActivationVerification(ctx context.Context, db *pgxpool.Pool, st
 		artifacts = append(artifacts, cand)
 	} else if e != nil {
 		_ = tx.Rollback(ctx)
-		return nil, e
+		return nil, nil, e
 	}
 	if h.publication != "" && activationBasis(h) == basis {
 		if cur, reject, e := s.activationCandidateMetadata(site, h.build); e == nil && reject == nil {
 			artifacts = append(artifacts, cur)
 		} else if e != nil {
 			_ = tx.Rollback(ctx)
-			return nil, e
+			return nil, nil, e
 		}
 	}
 	_ = tx.Rollback(ctx)
 	for _, artifact := range artifacts {
 		if verifyActivationArchive(ctx, store, artifact, 0) == nil {
 			verified[artifact.identity] = true
+		} else {
+			verifyFailed[artifact.identity] = true
 		}
 	}
-	return verified, nil
+	return verified, verifyFailed, nil
 }
 
-// Runs in the Worker's success/inbox transaction. SQL failures roll everything
-// back; business ineligibility keeps the successful build and records why skipped.
-func CompleteBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, actor, site, build string, succeeded bool) error {
-	return completeBuildActivation(ctx, tx, store, actor, site, build, succeeded, nil)
-}
-
-// CompleteBuildActivationWithVerified runs inside the Worker's finish
-// transaction using archive identities pre-verified outside any DB transaction,
-// so no storage.Get executes while holding sites FOR UPDATE.
-func CompleteBuildActivationWithVerified(ctx context.Context, tx pgx.Tx, store ObjectStore, actor, site, build string, succeeded bool, verified map[string]bool) error {
+// completeBuildActivationWithVerified runs inside the finish transaction using
+// archive identities pre-verified outside any DB transaction, so no storage.Get
+// executes while holding sites FOR UPDATE.
+func completeBuildActivationWithVerified(ctx context.Context, tx pgx.Tx, store ObjectStore, actor, site, build string, succeeded bool, verified, verifyFailed map[string]bool) error {
 	if verified == nil {
 		verified = map[string]bool{}
 	}
+	if verifyFailed == nil {
+		verifyFailed = map[string]bool{}
+	}
 	return completeBuildActivation(ctx, tx, store, actor, site, build, succeeded, &objectWriteState{
-		uploaded: map[string]bool{},
-		verified: verified,
+		uploaded:     map[string]bool{},
+		verified:     verified,
+		verifyFailed: verifyFailed,
 	})
 }
 
@@ -542,7 +544,7 @@ func completeBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, 
 				row, b, reject, e := s.activationCandidate(site, build)
 				if e != nil {
 					if errors.Is(e, errStagedObjectsChanged) {
-						return ErrActivationVerificationStale
+						return errActivationVerificationStale
 					}
 					return e
 				}
@@ -561,7 +563,7 @@ func completeBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, 
 							cur, _, rej, e := s.activationCandidate(site, h.build)
 							if e != nil {
 								if errors.Is(e, errStagedObjectsChanged) {
-									return ErrActivationVerificationStale
+									return errActivationVerificationStale
 								}
 								return e
 							}

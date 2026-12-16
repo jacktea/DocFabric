@@ -242,145 +242,97 @@ func (a *API) streamProjectAiAskHTTP(ctx context.Context, w http.ResponseWriter,
 		return
 	}
 
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
-	if err != nil {
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-	if reject != nil {
-		_ = reject.write(w)
-		return
-	}
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			_ = rej.write(w)
-			return
+	var orgID, authUserID string
+	var parsed parsedAiAskRequest
+	var chatEp ai.ResolvedEndpoint
+	var scope adminSearchScope
+	var embCfg resolvedOrgEmbedding
+	var embConfigured bool
+	if !a.httpKernel().runStream(ctx, w, wire, httpAuthOptions{}, func(tx pgx.Tx, auth *authPrincipal, s *projectSession) (*projectResponse, func(), error) {
+		if !idPattern.MatchString(projectID) {
+			return invalid("/projectId"), nil, nil
 		}
-	}
-	if auth.MustChangePassword {
-		_ = problem("PASSWORD_CHANGE_REQUIRED").write(w)
-		return
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		_ = reject.write(w)
-		return
-	}
-	if !idPattern.MatchString(projectID) {
-		_ = invalid("/projectId").write(w)
-		return
-	}
-
-	s := &projectSession{
-		ctx:       ctx,
-		tx:        tx,
-		principal: auth.UserID,
-		auth:      auth,
-		wire:      wire,
-		api:       a,
-	}
-	proj, _, reject, err := s.loadProject(projectID, false)
-	if err != nil {
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-	if reject != nil {
-		_ = reject.write(w)
-		return
-	}
-
-	orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
-	if err != nil {
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-	projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
-	if err != nil {
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-	if !orgRow.enabled || !projRow.knowledgeAssistantEnabled {
-		_ = problem("AI_FEATURE_DISABLED").write(w)
-		return
-	}
-
-	parsed, rej := parseAiAskRequest(wire.body)
-	if rej != nil {
-		_ = rej.write(w)
-		return
-	}
-
-	orgCfg, err := a.buildOrgAIConfig(orgRow)
-	if err != nil {
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-	chatEp, epErr := ai.ResolveCapability(orgCfg, a.aiConfig, ai.CapabilityChat, false)
-	if epErr != nil && !errors.Is(epErr, ai.ErrProviderUnconfigured) {
-		if errors.Is(epErr, ai.ErrOrganizationDisabled) {
-			_ = problem("AI_FEATURE_DISABLED").write(w)
-			return
+		proj, _, reject, err := s.loadProject(projectID, false)
+		if reject != nil || err != nil {
+			return reject, nil, err
 		}
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-
-	rpmLimit := a.aiMaxRateLimitRPM()
-	decision := a.aiLimiter.Allow("ask-admin:"+projectID+":"+auth.UserID, rpmLimit)
-	if !decision.Allowed {
-		modelName := chatEp.Model
-		if modelName == "" {
-			modelName = "unconfigured"
+		orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
+		if err != nil {
+			return nil, nil, err
 		}
-		errCode := "AI_RATE_LIMITED"
-		projCopy := projectID
-		actorCopy := auth.UserID
-		_ = tx.Rollback(ctx)
-		ai.RecordBestEffort(context.Background(), a.aiUsage, ai.UsageEvent{
-			OrganizationID: proj.OrganizationId,
-			ProjectID:      &projCopy,
-			ActorUserID:    &actorCopy,
-			Feature:        "rag_admin",
-			Model:          modelName,
-			Status:         ai.UsageStatusRateLimited,
-			ErrorCode:      &errCode,
-			CreatedAt:      time.Now().UTC(),
-		})
-		_ = rateLimitedResponse(decision).write(w)
+		projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !orgRow.enabled || !projRow.knowledgeAssistantEnabled {
+			return problem("AI_FEATURE_DISABLED"), nil, nil
+		}
+		parsedReq, rej := parseAiAskRequest(wire.body)
+		if rej != nil {
+			return rej, nil, nil
+		}
+		orgCfg, err := a.buildOrgAIConfig(orgRow)
+		if err != nil {
+			return nil, nil, err
+		}
+		resolvedChatEp, epErr := ai.ResolveCapability(orgCfg, a.aiConfig, ai.CapabilityChat, false)
+		if epErr != nil && !errors.Is(epErr, ai.ErrProviderUnconfigured) {
+			if errors.Is(epErr, ai.ErrOrganizationDisabled) {
+				return problem("AI_FEATURE_DISABLED"), nil, nil
+			}
+			return nil, nil, epErr
+		}
+		rpmLimit := a.aiMaxRateLimitRPM()
+		decision := a.aiLimiter.Allow("ask-admin:"+projectID+":"+auth.UserID, rpmLimit)
+		if !decision.Allowed {
+			modelName := resolvedChatEp.Model
+			if modelName == "" {
+				modelName = "unconfigured"
+			}
+			errCode := "AI_RATE_LIMITED"
+			projCopy := projectID
+			actorCopy := auth.UserID
+			orgCopy := proj.OrganizationId
+			postRollback := func() {
+				ai.RecordBestEffort(context.Background(), a.aiUsage, ai.UsageEvent{
+					OrganizationID: orgCopy,
+					ProjectID:      &projCopy,
+					ActorUserID:    &actorCopy,
+					Feature:        "rag_admin",
+					Model:          modelName,
+					Status:         ai.UsageStatusRateLimited,
+					ErrorCode:      &errCode,
+					CreatedAt:      time.Now().UTC(),
+				})
+			}
+			return rateLimitedResponse(decision), postRollback, nil
+		}
+		if resolvedChatEp.Source == ai.SourceUnconfigured || resolvedChatEp.BaseURL == "" || resolvedChatEp.Model == "" {
+			return problem("AI_UNAVAILABLE"), nil, nil
+		}
+		if _, err := ai.ValidateEndpointURLSSRF(resolvedChatEp.BaseURL, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); err != nil {
+			return problem("AI_UNAVAILABLE"), nil, nil
+		}
+		if a.search == nil {
+			return problem("AI_UNAVAILABLE"), nil, nil
+		}
+		resolvedScope, scopeReject, err := resolveAdminSearchScope(ctx, tx, projectID, auth.UserID, string(proj.Authorization.Role), "", nil, nil, "", "")
+		if err != nil {
+			return nil, nil, err
+		}
+		if scopeReject != nil {
+			return scopeReject, nil, nil
+		}
+		embCfg, embConfigured = a.resolveOrgEmbeddingFromRow(orgRow)
+		orgID = proj.OrganizationId
+		authUserID = auth.UserID
+		parsed = parsedReq
+		chatEp = resolvedChatEp
+		scope = resolvedScope
+		return nil, nil, nil
+	}) {
 		return
 	}
-
-	if chatEp.Source == ai.SourceUnconfigured || chatEp.BaseURL == "" || chatEp.Model == "" {
-		_ = problem("AI_UNAVAILABLE").write(w)
-		return
-	}
-	if _, err := ai.ValidateEndpointURLSSRF(chatEp.BaseURL, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); err != nil {
-		_ = problem("AI_UNAVAILABLE").write(w)
-		return
-	}
-	if a.search == nil {
-		_ = problem("AI_UNAVAILABLE").write(w)
-		return
-	}
-
-	scope, scopeReject, err := resolveAdminSearchScope(ctx, tx, projectID, auth.UserID, string(proj.Authorization.Role), "", nil, nil, "", "")
-	if err != nil {
-		_ = problem("INTERNAL_ERROR").write(w)
-		return
-	}
-	if scopeReject != nil {
-		_ = scopeReject.write(w)
-		return
-	}
-
-	embCfg, embConfigured := a.resolveOrgEmbeddingFromRow(orgRow)
-	_ = tx.Rollback(ctx)
 
 	trimmedHistory := ai.TrimHistory(parsed.history, ai.DefaultRAGMaxHistoryTurns, ai.DefaultRAGMaxHistoryRunes)
 	searchQuery, rewriteUsage, _ := ai.ContextualizeQuery(ctx, a.aiClient, chatEp, parsed.query, trimmedHistory)
@@ -395,8 +347,8 @@ func (a *API) streamProjectAiAskHTTP(ctx context.Context, w http.ResponseWriter,
 		var vec []float32
 		if embConfigured {
 			projCopy := projectID
-			actorCopy := auth.UserID
-			vec, usedVector = a.embedQueryVector(ctx, proj.OrganizationId, &projCopy, nil, &actorCopy, nil, "rag_embedding", embCfg, searchQuery)
+			actorCopy := authUserID
+			vec, usedVector = a.embedQueryVector(ctx, orgID, &projCopy, nil, &actorCopy, nil, "rag_embedding", embCfg, searchQuery)
 		}
 		var retrieveErr error
 		hits, usedVector, retrieveErr = a.retrieveAdminRAGChunks(ctx, projectID, filter, searchQuery, embCfg, embConfigured, vec, usedVector)
@@ -407,9 +359,9 @@ func (a *API) streamProjectAiAskHTTP(ctx context.Context, w http.ResponseWriter,
 	}
 
 	projCopy := projectID
-	actorCopy := auth.UserID
+	actorCopy := authUserID
 	a.executeGroundedRAGStream(ctx, w, ragStreamParams{
-		orgID:        proj.OrganizationId,
+		orgID:        orgID,
 		projectID:    &projCopy,
 		actorUserID:  &actorCopy,
 		feature:      "rag_admin",

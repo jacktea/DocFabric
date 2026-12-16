@@ -61,8 +61,8 @@ var (
 	errImportBodyShape     = errors.New("core: import body is not a KDoc document")
 )
 
-// ImportImageOutcome is the resolved state of one upload's image references.
-type ImportImageOutcome struct {
+// importImageOutcome is the resolved state of one upload's image references.
+type importImageOutcome struct {
 	// AssetIDs maps placeholderAssetId -> real stored Asset id. A reference
 	// without an entry could not be resolved and must be degraded.
 	AssetIDs map[string]string
@@ -74,18 +74,18 @@ type ImportImageOutcome struct {
 	Reused   int
 }
 
-func (o *ImportImageOutcome) warn(code coreapi.ImportWarningCode, message, sourceRef string) {
+func (o *importImageOutcome) warn(code coreapi.ImportWarningCode, message, sourceRef string) {
 	if len(o.Warnings) >= transfer.MaxImportWarnings {
 		return
 	}
 	o.Warnings = append(o.Warnings, transfer.NewImportWarning(code, message, sourceRef))
 }
 
-// ImportImagePipeline stores or reuses Project Assets inside one transaction.
+// importImagePipeline stores or reuses Project Assets inside one transaction.
 // Bytes are written to object storage BEFORE their metadata rows, and every
 // written object is registered so the caller can delete it when the
 // surrounding transaction rolls back.
-type ImportImagePipeline struct {
+type importImagePipeline struct {
 	ctx    context.Context
 	tx     pgx.Tx
 	store  ObjectStore
@@ -116,13 +116,13 @@ type preparedLocalImageMeta struct {
 	invalid   bool
 }
 
-// SetImageLoader configures an optional lazy per-image loader (used by Worker
+// setImageLoader configures an optional lazy per-image loader (used by Worker
 // streaming archive imports so only one image is held in memory at a time).
-func (p *ImportImagePipeline) SetImageLoader(fn func(placeholderAssetID string) ([]byte, error)) {
+func (p *importImagePipeline) setImageLoader(fn func(placeholderAssetID string) ([]byte, error)) {
 	p.imageLoader = fn
 }
 
-func (p *ImportImagePipeline) loadLocalImage(placeholder string, bytesMap map[string][]byte) ([]byte, error) {
+func (p *importImagePipeline) loadLocalImage(placeholder string, bytesMap map[string][]byte) ([]byte, error) {
 	if bytesMap != nil {
 		if data := bytesMap[placeholder]; len(data) > 0 {
 			return data, nil
@@ -139,7 +139,7 @@ func (p *ImportImagePipeline) loadLocalImage(placeholder string, bytesMap map[st
 // placeholder id), so concurrent deduplication between passes cannot shift
 // subsequent identities. When PrepareWorkerObjects ran outside a transaction,
 // the pre-allocated identity is reused verbatim.
-func (p *ImportImagePipeline) plannedEntityID(key, prefix string) string {
+func (p *importImagePipeline) plannedEntityID(key, prefix string) string {
 	if p.session == nil {
 		if strings.HasPrefix(key, "import-image-") && p.preparedAssets != nil {
 			if id := p.preparedAssets[strings.TrimPrefix(key, "import-image-")]; id != "" {
@@ -161,7 +161,7 @@ func (p *ImportImagePipeline) plannedEntityID(key, prefix string) string {
 // authoritative transaction finds it stored or sees errObjectNotStored when the
 // store declined it. A Worker pipeline that ran PrepareWorkerObjects reuses
 // the already-uploaded object without performing storage I/O inside tx.
-func (p *ImportImagePipeline) writeObject(key string, in assetUpload) error {
+func (p *importImagePipeline) writeObject(key string, in assetUpload) error {
 	if p.session == nil {
 		if p.preparedFailed != nil && p.preparedFailed[key] {
 			return errObjectNotStored
@@ -174,55 +174,55 @@ func (p *ImportImagePipeline) writeObject(key string, in assetUpload) error {
 	return p.session.putBestEffort(key, in.body, in.mediaType)
 }
 
-// NewImportImagePipeline binds the pipeline to one transaction and one object
+// newImportImagePipeline binds the pipeline to one transaction and one object
 // store. client may be nil, in which case a SSRF-hardened client is used, and
 // a non-nil client is the documented test seam that also permits loopback.
 // Rollback must run when the surrounding transaction does not commit.
-func NewImportImagePipeline(ctx context.Context, tx pgx.Tx, store ObjectStore, client *http.Client) *ImportImagePipeline {
-	p := &ImportImagePipeline{ctx: ctx, tx: tx, store: store, client: client}
+func newImportImagePipeline(ctx context.Context, tx pgx.Tx, store ObjectStore, client *http.Client) *importImagePipeline {
+	p := &importImagePipeline{ctx: ctx, tx: tx, store: store, client: client}
 	if client != nil {
 		p.allowLoopback = true
 	}
 	return p
 }
 
-// BindTx attaches a database transaction and context after PrepareWorkerObjects
+// bindTx attaches a database transaction and context after prepareWorkerObjects
 // completed external HTTP and object storage writes outside any transaction.
-func (p *ImportImagePipeline) BindTx(ctx context.Context, tx pgx.Tx) {
+func (p *importImagePipeline) bindTx(ctx context.Context, tx pgx.Tx) {
 	p.ctx = ctx
 	p.tx = tx
 }
 
-// Rollback deletes every object this pipeline wrote; it is a no-op after a
+// rollback deletes every object this pipeline wrote; it is a no-op after a
 // successful commit.
-func (p *ImportImagePipeline) Rollback() {
+func (p *importImagePipeline) rollback() {
 	for _, undo := range p.cleanup {
 		undo()
 	}
 	p.cleanup = nil
 }
 
-func (p *ImportImagePipeline) fetcher() *http.Client {
+func (p *importImagePipeline) fetcher() *http.Client {
 	if p.client != nil {
 		return p.client
 	}
 	return newExternalImageHTTPClient(externalImageFetchTimeout)
 }
 
-// ImportImageMediaTypeAllowed reports whether a sniffed media type belongs to
+// importImageMediaTypeAllowed reports whether a sniffed media type belongs to
 // the frozen PNG/JPEG/WebP/GIF/SVG import whitelist.
-func ImportImageMediaTypeAllowed(mediaType string) bool {
+func importImageMediaTypeAllowed(mediaType string) bool {
 	return transfer.SupportedImportImageMediaTypes[mediaType]
 }
 
-// ValidateImportImageBytes applies the whitelist and the 8 MiB per-image
+// validateImportImageBytes applies the whitelist and the 8 MiB per-image
 // ceiling to bytes already in hand (archive entries or OOXML media parts).
-func ValidateImportImageBytes(data []byte, hintedName string) (string, bool) {
+func validateImportImageBytes(data []byte, hintedName string) (string, bool) {
 	if len(data) == 0 || len(data) > maxAssetBytes {
 		return "", false
 	}
 	mediaType, ok := transfer.SniffImportImageMediaType(data, hintedName)
-	if !ok || !ImportImageMediaTypeAllowed(mediaType) {
+	if !ok || !importImageMediaTypeAllowed(mediaType) {
 		return "", false
 	}
 	return mediaType, true
@@ -262,9 +262,9 @@ func importAltText(ref coreapi.ImportImageRef) string {
 	return value
 }
 
-// FindImportAsset returns one live Asset of the Project whose newest version
+// findImportAsset returns one live Asset of the Project whose newest version
 // carries exactly this content digest.
-func FindImportAsset(ctx context.Context, tx rowQuerier, project, sha string) (string, bool, error) {
+func findImportAsset(ctx context.Context, tx rowQuerier, project, sha string) (string, bool, error) {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT a.id FROM assets a
  JOIN asset_versions v ON v.asset_id=a.id
@@ -282,9 +282,9 @@ func FindImportAsset(ctx context.Context, tx rowQuerier, project, sha string) (s
 	return id, true, nil
 }
 
-// ResolveImportAssetFolder resolves the optional destination folder strictly
+// resolveImportAssetFolder resolves the optional destination folder strictly
 // inside the owning Project. An absent or cross-Project folder is a masked 404.
-func ResolveImportAssetFolder(ctx context.Context, tx pgx.Tx, project, folderID string) (*string, *projectResponse, error) {
+func resolveImportAssetFolder(ctx context.Context, tx pgx.Tx, project, folderID string) (*string, *projectResponse, error) {
 	if folderID == "" {
 		return nil, nil, nil
 	}
@@ -312,7 +312,7 @@ func importAssetObjectKey(store ObjectStore, project, asset string, version int,
 	return store.Key(relative)
 }
 
-func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
+func (p *importImagePipeline) storeObject(key string, in assetUpload) error {
 	if p.store == nil {
 		return ErrImportImageStorage
 	}
@@ -348,11 +348,11 @@ func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
 	return nil
 }
 
-func (p *ImportImagePipeline) createImportAsset(project string, folder *string, name, altText, mediaType, sha string, data []byte) (string, error) {
+func (p *importImagePipeline) createImportAsset(project string, folder *string, name, altText, mediaType, sha string, data []byte) (string, error) {
 	return p.createImportAssetWithSize(project, folder, name, altText, mediaType, sha, int64(len(data)), data)
 }
 
-func (p *ImportImagePipeline) createImportAssetWithSize(project string, folder *string, name, altText, mediaType, sha string, size int64, data []byte) (string, error) {
+func (p *importImagePipeline) createImportAssetWithSize(project string, folder *string, name, altText, mediaType, sha string, size int64, data []byte) (string, error) {
 	id := p.plannedEntityID("import-image-"+sha, "a")
 	key := importAssetObjectKey(p.store, project, id, 1, sha)
 	if err := p.storeObject(key, assetUpload{name: name, altText: altText, mediaType: mediaType, sha: sha, body: data}); err != nil {
@@ -369,11 +369,11 @@ func (p *ImportImagePipeline) createImportAssetWithSize(project string, folder *
 	return id, nil
 }
 
-// Resolve turns every image reference into a stored Asset id, uploading new
+// resolve turns every image reference into a stored Asset id, uploading new
 // bytes, reusing an identical existing Asset and degrading every unresolvable
 // reference with a structured warning instead of failing the upload.
-func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []coreapi.ImportImageRef, bytes map[string][]byte, fetchExternal bool) (ImportImageOutcome, error) {
-	out := ImportImageOutcome{AssetIDs: make(map[string]string, len(refs)), Warnings: []coreapi.ImportWarning{}}
+func (p *importImagePipeline) resolve(project string, folder *string, refs []coreapi.ImportImageRef, bytes map[string][]byte, fetchExternal bool) (importImageOutcome, error) {
+	out := importImageOutcome{AssetIDs: make(map[string]string, len(refs)), Warnings: []coreapi.ImportWarning{}}
 	for _, ref := range refs {
 		placeholder := string(ref.PlaceholderAssetId)
 		sourceRef := ref.SourceRef
@@ -435,7 +435,7 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 						fmt.Sprintf("image %q has no bytes in this upload and was degraded to text", sourceRef), sourceRef)
 					continue
 				}
-				detected, ok := ValidateImportImageBytes(loaded, sourceRef)
+				detected, ok := validateImportImageBytes(loaded, sourceRef)
 				if !ok {
 					out.warn(coreapi.ImportWarningImageUnavailable,
 						fmt.Sprintf("image %q is not an allowed image format within the size ceiling and was degraded to text", sourceRef), sourceRef)
@@ -448,7 +448,7 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 				size = int64(len(data))
 			}
 		}
-		existing, hit, err := FindImportAsset(p.ctx, p.tx, project, sha)
+		existing, hit, err := findImportAsset(p.ctx, p.tx, project, sha)
 		if err != nil {
 			return out, err
 		}
@@ -492,11 +492,11 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 // fetchImage downloads one external image once per request: the validation
 // and the authoritative pass of a staged import must judge the same bytes.
 // A failed download is kept as well, so both passes degrade the image alike.
-// PrepareWorkerObjects fetches external images and uploads all new image and
-// drawing objects to object storage BEFORE opening the Worker's database write
-// transaction. Rollback checks whether committed metadata already references an
-// uploaded key so a fenced/aborted attempt never deletes a concurrently adopted object.
-func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxpool.Pool, project string, refs []coreapi.ImportImageRef, bytes map[string][]byte, fetchExternal bool, drawings []ImportDrawingSpec) {
+// prepareWorkerObjects fetches external images and uploads all new image and
+// drawing objects to object storage BEFORE opening the write transaction.
+// Rollback checks whether committed metadata already references an uploaded key
+// so a fenced/aborted attempt never deletes a concurrently adopted object.
+func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxpool.Pool, project string, refs []coreapi.ImportImageRef, bytes map[string][]byte, fetchExternal bool, drawings []ImportDrawingSpec) {
 	if p.preparedExternal == nil {
 		p.preparedExternal = map[string]fetchedImportImage{}
 	}
@@ -524,7 +524,12 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 				err := db.QueryRow(checkCtx, `SELECT EXISTS(SELECT 1 FROM asset_versions WHERE object_key=$1)
  OR EXISTS(SELECT 1 FROM drawing_revisions WHERE svg_object_key=$1 OR png_object_key=$1 OR schema_object_key=$1)`, key).Scan(&referenced)
 				checkCancel()
-				if err == nil && referenced {
+				if err != nil {
+					slog.Default().Warn("failed to verify import object references during rollback; preserving object",
+						"key", key, "error", err.Error())
+					return
+				}
+				if referenced {
 					return
 				}
 			}
@@ -537,6 +542,9 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 		})
 	}
 	for _, ref := range refs {
+		if ctx.Err() != nil {
+			return
+		}
 		placeholder := string(ref.PlaceholderAssetId)
 		var data []byte
 		var mediaType string
@@ -552,7 +560,7 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 			targetURL := parsed.String()
 			cached, ok := p.preparedExternal[targetURL]
 			if !ok {
-				fetched, fetchErr := FetchExternalImportImage(ctx, p.fetcher(), targetURL)
+				fetched, fetchErr := fetchExternalImportImage(ctx, p.fetcher(), targetURL)
 				cached = fetchedImportImage{image: fetched, err: fetchErr}
 				p.preparedExternal[targetURL] = cached
 			}
@@ -566,7 +574,7 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 				p.preparedLocalMeta[placeholder] = preparedLocalImageMeta{missing: true}
 				continue
 			}
-			detected, ok := ValidateImportImageBytes(loaded, ref.SourceRef)
+			detected, ok := validateImportImageBytes(loaded, ref.SourceRef)
 			if !ok {
 				p.preparedLocalMeta[placeholder] = preparedLocalImageMeta{invalid: true}
 				continue
@@ -587,7 +595,7 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 			continue
 		}
 		if db != nil {
-			if _, hit, err := FindImportAsset(ctx, db, project, sha); err == nil && hit {
+			if _, hit, err := findImportAsset(ctx, db, project, sha); err == nil && hit {
 				continue
 			}
 		}
@@ -605,6 +613,9 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 		registerWorkerCleanup(key)
 	}
 	for _, drw := range drawings {
+		if ctx.Err() != nil {
+			return
+		}
 		placeholder := drw.PlaceholderDrawingID
 		if placeholder == "" || p.preparedDrawings[placeholder] != "" || p.store == nil {
 			continue
@@ -640,20 +651,20 @@ func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxp
 	}
 }
 
-func (p *ImportImagePipeline) fetchImage(rawURL string) (ExternalImportImage, error) {
+func (p *importImagePipeline) fetchImage(rawURL string) (externalImportImage, error) {
 	if p.session == nil {
 		if p.preparedExternal != nil {
 			if cached, ok := p.preparedExternal[rawURL]; ok {
 				return cached.image, cached.err
 			}
 		}
-		return FetchExternalImportImage(p.ctx, p.fetcher(), rawURL)
+		return fetchExternalImportImage(p.ctx, p.fetcher(), rawURL)
 	}
 	wire := p.session.wire
 	if cached, ok := wire.importImages[rawURL]; ok {
 		return cached.image, cached.err
 	}
-	image, err := FetchExternalImportImage(p.ctx, p.fetcher(), rawURL)
+	image, err := fetchExternalImportImage(p.ctx, p.fetcher(), rawURL)
 	if wire.importImages == nil {
 		wire.importImages = map[string]fetchedImportImage{}
 	}
@@ -661,33 +672,33 @@ func (p *ImportImagePipeline) fetchImage(rawURL string) (ExternalImportImage, er
 	return image, err
 }
 
-// ExternalImportImage is one successfully fetched, validated image blob.
-type ExternalImportImage struct {
+// externalImportImage is one successfully fetched, validated image blob.
+type externalImportImage struct {
 	Data      []byte
 	MediaType string
 	FinalURL  string
 }
 
-// FetchExternalImportImage downloads one Markdown http(s) image under the
+// fetchExternalImportImage downloads one Markdown http(s) image under the
 // shared SSRF policy plus the 8 MiB / whitelist / decodability checks. A
 // private or loopback target surfaces ai.ErrSSRFBlocked.
-func FetchExternalImportImage(ctx context.Context, client *http.Client, rawURL string) (ExternalImportImage, error) {
+func fetchExternalImportImage(ctx context.Context, client *http.Client, rawURL string) (externalImportImage, error) {
 	if client == nil {
 		client = newExternalImageHTTPClient(externalImageFetchTimeout)
 	}
 	fetched, reject := fetchAndValidateExternalImage(ctx, client, rawURL)
 	if reject != nil {
-		return ExternalImportImage{}, errImportImageRejected
+		return externalImportImage{}, errImportImageRejected
 	}
-	return ExternalImportImage{Data: fetched.data, MediaType: fetched.mediaType, FinalURL: fetched.finalURL}, nil
+	return externalImportImage{Data: fetched.data, MediaType: fetched.mediaType, FinalURL: fetched.finalURL}, nil
 }
 
-// ReplaceImportImagePlaceholders walks a KDoc body and substitutes every image
+// replaceImportImagePlaceholders walks a KDoc body and substitutes every image
 // placeholder with its resolved Asset id. An unresolved external image becomes
 // a link paragraph (keeping alt text and URL); an unresolved local/embedded
 // image becomes an explicit "image unavailable" paragraph. The input is never
 // mutated.
-func ReplaceImportImagePlaceholders(body map[string]any, resolved map[string]string, refs []coreapi.ImportImageRef) (map[string]any, error) {
+func replaceImportImagePlaceholders(body map[string]any, resolved map[string]string, refs []coreapi.ImportImageRef) (map[string]any, error) {
 	clone, err := cloneKDocMap(body)
 	if err != nil {
 		return nil, err
@@ -743,9 +754,9 @@ func ReplaceImportImagePlaceholders(body map[string]any, resolved map[string]str
 	return updated, nil
 }
 
-// RewriteDocumentLinkPlaceholders replaces every documentLink target that
+// rewriteDocumentLinkPlaceholders replaces every documentLink target that
 // still names a same-import placeholder with its real documentId.
-func RewriteDocumentLinkPlaceholders(body map[string]any, resolved map[string]string) {
+func rewriteDocumentLinkPlaceholders(body map[string]any, resolved map[string]string) {
 	var transform func(value any)
 	transform = func(value any) {
 		switch node := value.(type) {
@@ -822,8 +833,8 @@ func importImageSource(node map[string]any) (string, string, bool) {
 	return assetID, alt, true
 }
 
-// MergeImportWarnings concatenates warning lists, capped at the frozen limit.
-func MergeImportWarnings(lists ...[]coreapi.ImportWarning) []coreapi.ImportWarning {
+// mergeImportWarnings concatenates warning lists, capped at the frozen limit.
+func mergeImportWarnings(lists ...[]coreapi.ImportWarning) []coreapi.ImportWarning {
 	out := make([]coreapi.ImportWarning, 0, transfer.MaxImportWarnings)
 	for _, list := range lists {
 		for _, warning := range list {
@@ -852,17 +863,6 @@ func importNullableID(value string) nullable.Nullable[coreapi.Id] {
 	return nullable.NewNullableWithValue(coreapi.Id(value))
 }
 
-// SlugFromTitle derives the readable slug base the Worker uses for imported
-// folders and Documents, reusing the exact Core allocator so an imported tree
-// and an API-created one never diverge.
-func SlugFromTitle(title, fallback string) string { return slugFromTitle(title, fallback) }
-
-// NewImportEntityID returns a Core-shaped identity for a Worker-side import.
-func NewImportEntityID(prefix string) string { return newEntityID(prefix) }
-
-// NewImportVersionToken returns a Core-shaped opaque version token.
-func NewImportVersionToken() string { return randomSecretToken() }
-
 // ImportDrawingSpec describes one paired .svg + .drawing.json drawing
 // extracted from a Space Markdown ZIP archive for atomic Project creation.
 type ImportDrawingSpec struct {
@@ -875,19 +875,19 @@ type ImportDrawingSpec struct {
 	SchemaBytes          []byte
 }
 
-// ImportDrawingOutcome holds placeholderDrawingId -> real drawingId mappings
+// importDrawingOutcome holds placeholderDrawingId -> real drawingId mappings
 // and any degradation warnings produced while persisting drawings.
-type ImportDrawingOutcome struct {
+type importDrawingOutcome struct {
 	DrawingIDs map[string]string
 	Warnings   []coreapi.ImportWarning
 }
 
-// ResolveDrawings validates and atomically stores every paired drawing from a
+// resolveDrawings validates and atomically stores every paired drawing from a
 // Space Markdown ZIP archive as a brand-new Project drawing (version: 1).
-// Objects are written to object storage before metadata rows; Rollback removes
+// Objects are written to object storage before metadata rows; rollback removes
 // written objects if the surrounding transaction does not commit.
-func (p *ImportImagePipeline) ResolveDrawings(project, actorID string, drawings []ImportDrawingSpec) (ImportDrawingOutcome, error) {
-	out := ImportDrawingOutcome{
+func (p *importImagePipeline) resolveDrawings(project, actorID string, drawings []ImportDrawingSpec) (importDrawingOutcome, error) {
+	out := importDrawingOutcome{
 		DrawingIDs: make(map[string]string, len(drawings)),
 		Warnings:   []coreapi.ImportWarning{},
 	}
@@ -1006,10 +1006,10 @@ func (p *ImportImagePipeline) ResolveDrawings(project, actorID string, drawings 
 	return out, nil
 }
 
-// ReplaceImportDrawingPlaceholders rewrites every drawingBlock placeholder
+// replaceImportDrawingPlaceholders rewrites every drawingBlock placeholder
 // drawingId to its newly created Project drawingId (version 1). Any unresolved
 // placeholder degrades safely to a text paragraph preserving the block id.
-func ReplaceImportDrawingPlaceholders(body map[string]any, resolved map[string]string) (map[string]any, error) {
+func replaceImportDrawingPlaceholders(body map[string]any, resolved map[string]string) (map[string]any, error) {
 	clone, err := cloneKDocMap(body)
 	if err != nil {
 		return nil, err

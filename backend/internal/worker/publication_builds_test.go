@@ -15,6 +15,9 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/publicationcontract"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
@@ -384,8 +387,37 @@ func (s *trackingBuildObjectStore) Get(ctx context.Context, key string) ([]byte,
 	return s.ObjectStore.Get(ctx, key)
 }
 
+type trackingTxStarter struct {
+	pool *pgxpool.Pool
+	inTx *atomic.Bool
+}
+
+func (s trackingTxStarter) Begin(ctx context.Context) (pgx.Tx, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s.inTx.Store(true)
+	return trackingTx{Tx: tx, inTx: s.inTx}, nil
+}
+
+type trackingTx struct {
+	pgx.Tx
+	inTx *atomic.Bool
+}
+
+func (t trackingTx) Commit(ctx context.Context) error {
+	defer t.inTx.Store(false)
+	return t.Tx.Commit(ctx)
+}
+
+func (t trackingTx) Rollback(ctx context.Context) error {
+	defer t.inTx.Store(false)
+	return t.Tx.Rollback(ctx)
+}
+
 // P8-R2 P0: auto-activation verifies both the candidate archive and the current
-// active archive outside any database transaction, so CompleteBuildActivationWithVerified
+// active archive outside any database transaction, so FinalizePublicationBuild
 // performs zero storage.Get calls while holding the finish transaction / sites FOR UPDATE.
 func TestAutoActivationVerifiesArchivesOutsideDBTransaction(t *testing.T) {
 	pool := requireDatabase(t)
@@ -486,46 +518,19 @@ func TestAutoActivationVerifiesArchivesOutsideDBTransaction(t *testing.T) {
 		exec(`UPDATE publication_builds SET state=$2 WHERE id=$1`, buildNew, st)
 	}
 
-	candidate := &core.PendingBuildArtifact{
-		ObjectKey: keyNew,
-		SHA256:    buildDigest(zNew),
-		ByteSize:  int64(len(zNew)),
-		Manifest:  mNew,
-		Theme:     tNew,
+	if err := core.FinalizePublicationBuild(ctx, pool, trackingTxStarter{pool: pool, inTx: inTx}, trackedStore, core.FinalizePublicationBuildInput{
+		BuildID:       buildNew,
+		PublicationID: pubNew,
+		SiteID:        siteID,
+		ActorID:       actor,
+		ArtifactKey:   keyNew,
+		ArtifactSHA:   buildDigest(zNew),
+		ArtifactSize:  int64(len(zNew)),
+		Manifest:      mNew,
+		Theme:         tNew,
+	}); err != nil {
+		t.Fatalf("FinalizePublicationBuild: %v", err)
 	}
-	verified, err := core.PrepareAutoActivationVerification(ctx, pool, trackedStore, actor, siteID, buildNew, candidate)
-	if err != nil {
-		t.Fatalf("PrepareAutoActivationVerification: %v", err)
-	}
-	if len(verified) != 2 {
-		t.Fatalf("expected 2 pre-verified archive identities (candidate + active head), got %d", len(verified))
-	}
-
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		inTx.Store(false)
-		_ = tx.Rollback(ctx)
-	}()
-	inTx.Store(true)
-	execTx := func(statement string, args ...any) {
-		t.Helper()
-		if _, err := tx.Exec(ctx, statement, args...); err != nil {
-			t.Fatalf("tx exec %s: %v", statement, err)
-		}
-	}
-	execTx(`INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type)
- VALUES($1,$2,$3,$4,'application/zip')`, buildNew, keyNew, buildDigest(zNew), len(zNew))
-	execTx(`UPDATE publication_builds SET state='succeeded',updated_at=clock_timestamp() WHERE id=$1`, buildNew)
-	if err := core.CompleteBuildActivationWithVerified(ctx, tx, trackedStore, actor, siteID, buildNew, true, verified); err != nil {
-		t.Fatalf("CompleteBuildActivationWithVerified: %v", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		t.Fatal(err)
-	}
-	inTx.Store(false)
 
 	if getsDuringTx.Load() != 0 {
 		t.Fatalf("expected 0 storage.Get calls inside finish DB transaction, got %d", getsDuringTx.Load())

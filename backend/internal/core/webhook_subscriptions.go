@@ -11,8 +11,6 @@ package core
 
 import (
 	"context"
-	"errors"
-	"net/http"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
@@ -57,19 +55,6 @@ func (scope notificationScope) consolePath() string {
 		return "/projects/" + scope.projectID + "/notifications"
 	}
 	return "/org/notifications"
-}
-
-// notificationResponse narrows a strict response object to the shared
-// transactional response type.
-func notificationResponse[T any](result T, err error) (*projectResponse, error) {
-	if err != nil {
-		return nil, err
-	}
-	response, ok := any(result).(*projectResponse)
-	if !ok {
-		return nil, errors.New("notification operation returned an unsupported response")
-	}
-	return response, nil
 }
 
 // notificationOperation runs one notification operation; the strict methods
@@ -148,56 +133,4 @@ func (a *API) TestProjectWebhookSubscription(ctx context.Context, r coreapi.Test
 
 func (a *API) ListProjectWebhookDeliveries(ctx context.Context, r coreapi.ListProjectWebhookDeliveriesRequestObject) (coreapi.ListProjectWebhookDeliveriesResponseObject, error) {
 	return a.notificationOperation(ctx, opNotificationDeliveryList, r.ProjectId, notificationScope{projectID: r.ProjectId})
-}
-
-// notificationHTTP adapts the notification routes onto the strict interface
-// and the shared transactional transport. The typed request body is not
-// materialized here: the transaction validates the raw JSON object itself.
-func (a *API) notificationHTTP(ctx context.Context, r *http.Request, segment []string) (*projectResponse, error) {
-	org := segment[0] == "organizations"
-	id := segment[1]
-	if org {
-		switch {
-		case len(segment) == 3 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodGet:
-			return notificationResponse(a.ListOrganizationWebhookSubscriptions(ctx, coreapi.ListOrganizationWebhookSubscriptionsRequestObject{OrganizationId: id}))
-		case len(segment) == 3 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodPost:
-			return notificationResponse(a.CreateOrganizationWebhookSubscription(ctx, coreapi.CreateOrganizationWebhookSubscriptionRequestObject{OrganizationId: id}))
-		case len(segment) == 4 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodGet:
-			return notificationResponse(a.GetOrganizationWebhookSubscription(ctx, coreapi.GetOrganizationWebhookSubscriptionRequestObject{OrganizationId: id, SubscriptionId: segment[3]}))
-		case len(segment) == 4 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodPatch:
-			return notificationResponse(a.UpdateOrganizationWebhookSubscription(ctx, coreapi.UpdateOrganizationWebhookSubscriptionRequestObject{OrganizationId: id, SubscriptionId: segment[3]}))
-		case len(segment) == 4 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodDelete:
-			return notificationResponse(a.DeleteOrganizationWebhookSubscription(ctx, coreapi.DeleteOrganizationWebhookSubscriptionRequestObject{OrganizationId: id, SubscriptionId: segment[3]}))
-		case len(segment) == 5 && segment[2] == "webhook-subscriptions" && segment[4] == "secret-rotations" && r.Method == http.MethodPost:
-			return notificationResponse(a.RotateOrganizationWebhookSecret(ctx, coreapi.RotateOrganizationWebhookSecretRequestObject{OrganizationId: id, SubscriptionId: segment[3]}))
-		case len(segment) == 5 && segment[2] == "webhook-subscriptions" && segment[4] == "tests" && r.Method == http.MethodPost:
-			return notificationResponse(a.TestOrganizationWebhookSubscription(ctx, coreapi.TestOrganizationWebhookSubscriptionRequestObject{OrganizationId: id, SubscriptionId: segment[3]}))
-		case len(segment) == 3 && segment[2] == "webhook-deliveries" && r.Method == http.MethodGet:
-			return notificationResponse(a.ListOrganizationWebhookDeliveries(ctx, coreapi.ListOrganizationWebhookDeliveriesRequestObject{OrganizationId: id}))
-		case len(segment) == 3 && segment[2] == "notification-smtp-settings" && r.Method == http.MethodGet:
-			return notificationResponse(a.GetOrganizationNotificationSmtpSettings(ctx, coreapi.GetOrganizationNotificationSmtpSettingsRequestObject{OrganizationId: id}))
-		case len(segment) == 3 && segment[2] == "notification-smtp-settings" && r.Method == http.MethodPut:
-			return notificationResponse(a.UpdateOrganizationNotificationSmtpSettings(ctx, coreapi.UpdateOrganizationNotificationSmtpSettingsRequestObject{OrganizationId: id}))
-		}
-		return nil, ErrNotImplemented
-	}
-	switch {
-	case len(segment) == 3 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodGet:
-		return notificationResponse(a.ListProjectWebhookSubscriptions(ctx, coreapi.ListProjectWebhookSubscriptionsRequestObject{ProjectId: id}))
-	case len(segment) == 3 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodPost:
-		return notificationResponse(a.CreateProjectWebhookSubscription(ctx, coreapi.CreateProjectWebhookSubscriptionRequestObject{ProjectId: id}))
-	case len(segment) == 4 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodGet:
-		return notificationResponse(a.GetProjectWebhookSubscription(ctx, coreapi.GetProjectWebhookSubscriptionRequestObject{ProjectId: id, SubscriptionId: segment[3]}))
-	case len(segment) == 4 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodPatch:
-		return notificationResponse(a.UpdateProjectWebhookSubscription(ctx, coreapi.UpdateProjectWebhookSubscriptionRequestObject{ProjectId: id, SubscriptionId: segment[3]}))
-	case len(segment) == 4 && segment[2] == "webhook-subscriptions" && r.Method == http.MethodDelete:
-		return notificationResponse(a.DeleteProjectWebhookSubscription(ctx, coreapi.DeleteProjectWebhookSubscriptionRequestObject{ProjectId: id, SubscriptionId: segment[3]}))
-	case len(segment) == 5 && segment[2] == "webhook-subscriptions" && segment[4] == "secret-rotations" && r.Method == http.MethodPost:
-		return notificationResponse(a.RotateProjectWebhookSecret(ctx, coreapi.RotateProjectWebhookSecretRequestObject{ProjectId: id, SubscriptionId: segment[3]}))
-	case len(segment) == 5 && segment[2] == "webhook-subscriptions" && segment[4] == "tests" && r.Method == http.MethodPost:
-		return notificationResponse(a.TestProjectWebhookSubscription(ctx, coreapi.TestProjectWebhookSubscriptionRequestObject{ProjectId: id, SubscriptionId: segment[3]}))
-	case len(segment) == 3 && segment[2] == "webhook-deliveries" && r.Method == http.MethodGet:
-		return notificationResponse(a.ListProjectWebhookDeliveries(ctx, coreapi.ListProjectWebhookDeliveriesRequestObject{ProjectId: id}))
-	}
-	return nil, ErrNotImplemented
 }

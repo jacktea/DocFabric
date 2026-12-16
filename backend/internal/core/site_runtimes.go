@@ -738,80 +738,55 @@ func (a *API) checkOrganizationSiteRuntimeHealth(ctx context.Context, r coreapi.
 	}
 
 	// Phase 1: short transaction to verify caller access and read runtime target.
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
-	if reject != nil || err != nil {
-		_ = tx.Rollback(ctx)
-		return reject, err
-	}
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			_ = tx.Rollback(ctx)
-			return rej, nil
-		}
-	}
-	if auth.MustChangePassword {
-		_ = tx.Rollback(ctx)
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		_ = tx.Rollback(ctx)
-		return reject, nil
-	}
-	if auth.OrganizationScope != nil && *auth.OrganizationScope != r.OrganizationId {
-		_ = tx.Rollback(ctx)
-		return problem("NOT_FOUND"), nil
-	}
-	var orgRole string
-	err = tx.QueryRow(ctx, `SELECT role FROM organization_memberships WHERE organization_id = $1 AND user_id = $2`,
-		r.OrganizationId, auth.UserID).Scan(&orgRole)
-	if errors.Is(err, pgx.ErrNoRows) {
-		_ = tx.Rollback(ctx)
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		_ = tx.Rollback(ctx)
-		return nil, err
-	}
-	permitted := orgRole == "administrator"
-	if !permitted {
-		err = tx.QueryRow(ctx, `
-			SELECT EXISTS(
-				SELECT 1 FROM projects p
-				WHERE p.organization_id = $1 AND core_project_role(p.id, $2) = 'administrator'
-			) OR EXISTS(
-				SELECT 1 FROM sites s
-				JOIN projects p ON p.id = s.project_id
-				WHERE p.organization_id = $1
-				  AND s.owner_user_id = $2
-				  AND core_project_role(p.id, $2) IS NOT NULL
-			)`, r.OrganizationId, auth.UserID).Scan(&permitted)
-		if err != nil {
-			_ = tx.Rollback(ctx)
-			return nil, err
-		}
-	}
-	if !permitted {
-		_ = tx.Rollback(ctx)
-		return problem("FORBIDDEN"), nil
-	}
-
 	var kind, state string
 	var internalURL *string
-	err = tx.QueryRow(ctx, `
-		SELECT kind, state, internal_url
-		FROM site_runtimes
-		WHERE organization_id = $1 AND id = $2`,
-		r.OrganizationId, r.RuntimeId).Scan(&kind, &state, &internalURL)
-	_ = tx.Rollback(ctx)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
+	if resp, err := a.httpKernel().runMultiPhaseRead(ctx, wire, httpAuthOptions{}, func(tx pgx.Tx, auth *authPrincipal, _ *projectSession) (*projectResponse, error) {
+		if auth.OrganizationScope != nil && *auth.OrganizationScope != r.OrganizationId {
+			return problem("NOT_FOUND"), nil
+		}
+		var orgRole string
+		err := tx.QueryRow(ctx, `SELECT role FROM organization_memberships WHERE organization_id = $1 AND user_id = $2`,
+			r.OrganizationId, auth.UserID).Scan(&orgRole)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		permitted := orgRole == "administrator"
+		if !permitted {
+			err = tx.QueryRow(ctx, `
+				SELECT EXISTS(
+					SELECT 1 FROM projects p
+					WHERE p.organization_id = $1 AND core_project_role(p.id, $2) = 'administrator'
+				) OR EXISTS(
+					SELECT 1 FROM sites s
+					JOIN projects p ON p.id = s.project_id
+					WHERE p.organization_id = $1
+					  AND s.owner_user_id = $2
+					  AND core_project_role(p.id, $2) IS NOT NULL
+				)`, r.OrganizationId, auth.UserID).Scan(&permitted)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if !permitted {
+			return problem("FORBIDDEN"), nil
+		}
+		err = tx.QueryRow(ctx, `
+			SELECT kind, state, internal_url
+			FROM site_runtimes
+			WHERE organization_id = $1 AND id = $2`,
+			r.OrganizationId, r.RuntimeId).Scan(&kind, &state, &internalURL)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		return nil, nil
+	}); resp != nil || err != nil {
+		return resp, err
 	}
 
 	now := time.Now().UTC()

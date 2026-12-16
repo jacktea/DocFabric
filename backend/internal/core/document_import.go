@@ -509,7 +509,7 @@ func (s *projectSession) importImagesPreview(project string, parsed *parsedImpor
 		if len(data) == 0 {
 			continue
 		}
-		existing, hit, err := FindImportAsset(s.ctx, s.tx, project, transfer.SHA256Hex(data))
+		existing, hit, err := findImportAsset(s.ctx, s.tx, project, transfer.SHA256Hex(data))
 		if err != nil {
 			return nil, err
 		}
@@ -988,7 +988,7 @@ func (s *projectSession) commitSingleFile(scope spaceImportScope, key string, up
 	if err != nil {
 		return invalid("/file"), nil
 	}
-	folder, reject, err := ResolveImportAssetFolder(s.ctx, s.tx, scope.project, options.assetFolderID)
+	folder, reject, err := resolveImportAssetFolder(s.ctx, s.tx, scope.project, options.assetFolderID)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -1011,20 +1011,20 @@ func (s *projectSession) commitSingleFile(scope spaceImportScope, key string, up
 	if err := s.setAuditOperation("document-create"); err != nil {
 		return nil, err
 	}
-	pipeline := NewImportImagePipeline(s.ctx, s.tx, s.storage, s.api.assetFetchHTTPClient)
+	pipeline := newImportImagePipeline(s.ctx, s.tx, s.storage, s.api.assetFetchHTTPClient)
 	// The imported objects are written outside this transaction.
 	pipeline.session = s
 	committed := false
 	defer func() {
 		if !committed {
-			pipeline.Rollback()
+			pipeline.rollback()
 		}
 	}()
-	images, err := pipeline.Resolve(scope.project, folder, parsed.images, parsed.imageBytes, options.importExternalImgs)
+	images, err := pipeline.resolve(scope.project, folder, parsed.images, parsed.imageBytes, options.importExternalImgs)
 	if err != nil {
 		return nil, err
 	}
-	body, err := ReplaceImportImagePlaceholders(parsed.body, images.AssetIDs, parsed.images)
+	body, err := replaceImportImagePlaceholders(parsed.body, images.AssetIDs, parsed.images)
 	if err != nil {
 		return invalid("/file"), nil
 	}
@@ -1080,7 +1080,7 @@ func (s *projectSession) commitSingleFile(scope spaceImportScope, key string, up
 	if err != nil {
 		return nil, err
 	}
-	warnings := MergeImportWarnings(parsed.warnings, images.Warnings)
+	warnings := mergeImportWarnings(parsed.warnings, images.Warnings)
 	imported := coreapi.ImportedDocument{
 		DocumentId:         coreapi.Id(documentID),
 		ProjectId:          scope.project,
@@ -1245,7 +1245,7 @@ func (s *projectSession) commitArchivePreview(scope spaceImportScope, key string
 		return reject, err
 	}
 	if options.assetFolderID != "" {
-		if _, reject, err := ResolveImportAssetFolder(s.ctx, s.tx, scope.project, options.assetFolderID); reject != nil || err != nil {
+		if _, reject, err := resolveImportAssetFolder(s.ctx, s.tx, scope.project, options.assetFolderID); reject != nil || err != nil {
 			return reject, err
 		}
 	}
@@ -1526,7 +1526,7 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 	if ifMatch[0] != strconv.Quote(current.WorkingCopyVersion) {
 		return s.draftConflict(current, current.ApprovedRevision, true, http.StatusPreconditionFailed)
 	}
-	folder, reject, err := ResolveImportAssetFolder(s.ctx, s.tx, scope.project, assetFolderID)
+	folder, reject, err := resolveImportAssetFolder(s.ctx, s.tx, scope.project, assetFolderID)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -1535,20 +1535,20 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 	if err := s.setAuditOperation("draft-save"); err != nil {
 		return nil, err
 	}
-	pipeline := NewImportImagePipeline(s.ctx, s.tx, s.storage, s.api.assetFetchHTTPClient)
+	pipeline := newImportImagePipeline(s.ctx, s.tx, s.storage, s.api.assetFetchHTTPClient)
 	// The imported objects are written outside this transaction.
 	pipeline.session = s
 	committed := false
 	defer func() {
 		if !committed {
-			pipeline.Rollback()
+			pipeline.rollback()
 		}
 	}()
-	images, err := pipeline.Resolve(scope.project, folder, parsed.images, parsed.imageBytes, importExternalImages)
+	images, err := pipeline.resolve(scope.project, folder, parsed.images, parsed.imageBytes, importExternalImages)
 	if err != nil {
 		return nil, err
 	}
-	body, err := ReplaceImportImagePlaceholders(parsed.body, images.AssetIDs, parsed.images)
+	body, err := replaceImportImagePlaceholders(parsed.body, images.AssetIDs, parsed.images)
 	if err != nil {
 		return invalid("/file"), nil
 	}
@@ -1582,7 +1582,7 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 	}
 	result := coreapi.DocumentImportApplyResult{
 		WorkingCopy:     updated,
-		Warnings:        MergeImportWarnings(parsed.warnings, images.Warnings),
+		Warnings:        mergeImportWarnings(parsed.warnings, images.Warnings),
 		RevisionCreated: false,
 	}
 	committed = true

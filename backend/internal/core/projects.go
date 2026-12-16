@@ -37,7 +37,7 @@ func field(m map[string]json.RawMessage, k string) string {
 // reader and project paths cannot drift; the resolved principal carries the
 // Organization scope and the temporary-password flag.
 func (s *projectSession) authenticate(request *http.Request) (*authPrincipal, *projectResponse, error) {
-	return authenticateRequest(s.ctx, s.tx, request)
+	return s.api.httpKernel().recheckPrincipalTx(s.ctx, s.tx, request)
 }
 
 type projectSession struct {
@@ -80,68 +80,46 @@ type projectSession struct {
 // object is therefore always written before its metadata, and no connection
 // is held while object storage is busy.
 func (a *API) projectOperation(ctx context.Context, operation, id string, request any) (*projectResponse, error) {
-	if wire, ok := ctx.Value(projectWireKey{}).(*projectWire); ok && wire != nil {
+	wire, ok := ctx.Value(projectWireKey{}).(*projectWire)
+	if ok && wire != nil {
 		defer wire.cleanup()
 	}
 	if a.db == nil {
 		return nil, ErrNotImplemented
 	}
-	state := &objectWriteState{planned: map[string]string{}}
-	for attempt := 1; ; attempt++ {
-		response, err := a.runProjectOperation(ctx, operation, id, request, state)
-		switch {
-		case errors.Is(err, errObjectsStaged):
-			// The validation transaction is closed and its connection is back
-			// in the pool.
-			reject, unstored, writeErr := a.writeObjects(ctx, state.staged, state.removals, state.verifications)
-			if writeErr != nil {
-				// Nothing was committed and every object written so far was
-				// removed again: the store is unavailable, as the handlers
-				// report an in-transaction write failure.
-				return problem("STORAGE_UNAVAILABLE"), nil
-			}
-			if reject != nil {
-				return reject, nil
-			}
-			state.uploaded, state.used = map[string]bool{}, map[string]bool{}
-			state.verified = map[string]bool{}
-			// The best-effort objects the store declined are reported to the
-			// handler instead of being retried.
-			state.failed = map[string]bool{}
-			for _, key := range unstored {
-				state.failed[key] = true
-			}
-			for _, pending := range state.verifications {
-				state.verified[pending.identity] = true
-			}
-			state.verifications = nil
-			for _, object := range state.staged {
-				state.uploaded[object.key] = true
-			}
-			state.removed = map[string]bool{}
-			for _, key := range state.removals {
-				state.removed[key] = true
-			}
-			state.staged, state.removals = nil, nil
-		case errors.Is(err, errStagedObjectsChanged):
-			// The authoritative pass computed other keys: a concurrent write
-			// moved what the validation pass planned around. The unused
-			// objects are dropped and the operation starts over.
-			a.discardObjects(ctx, unconfirmedObjects(state), true)
-			if attempt >= maxObjectWriteAttempts {
-				return problem("RESOURCE_CONFLICT"), nil
-			}
-			settleBackoff()
-			state = &objectWriteState{planned: map[string]string{}}
-		default:
-			if state.uploaded != nil && (err != nil || response == nil || response.status >= 400) {
-				// Objects the handler confirmed are deleted by its own
-				// compensation; the rest was never adopted.
-				a.discardObjects(ctx, unconfirmedObjects(state), true)
-			}
-			return response, err
+	if ok {
+		if resp, handled, err := a.dispatchDomainOperation(ctx, wire, operation, id, request); handled {
+			return resp, err
 		}
 	}
+	return runTwoPhaseObjectTx(
+		ctx,
+		a.objectExecutor(),
+		func(resp *projectResponse, err error) bool {
+			return err != nil || resp == nil || resp.status >= 400
+		},
+		func() (*projectResponse, error) { return problem("RESOURCE_CONFLICT"), nil },
+		func() (*projectResponse, error) { return problem("STORAGE_UNAVAILABLE"), nil },
+		func(reject *DomainError) (*projectResponse, error) { return domainErrToProjectResponse(reject), nil },
+		func(state *objectWriteState) (*projectResponse, error) {
+			return a.runProjectOperation(ctx, operation, id, request, state)
+		},
+	)
+}
+
+func validateAllowedQuery(operation string, req *http.Request) (url.Values, *projectResponse) {
+	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
+	allowed := allowedQueryByOp[operation]
+	query, err := url.ParseQuery(req.URL.RawQuery)
+	if err != nil {
+		return nil, problem("MALFORMED_REQUEST")
+	}
+	for k, v := range query {
+		if !allowed[k] || len(v) != 1 {
+			return nil, problem("MALFORMED_REQUEST")
+		}
+	}
+	return query, nil
 }
 
 // unconfirmedObjects lists the written objects the authoritative pass did not
@@ -166,221 +144,52 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		// Keep authorization, serving manifest, counters and details on one snapshot.
 		options.IsoLevel = pgx.RepeatableRead
 	}
-	tx, err := a.db.BeginTx(ctx, options)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	s := &projectSession{ctx: ctx, tx: tx, wire: wire, api: a, storage: a.storage, objects: state}
+	var s *projectSession
 	committed := false
 	// staged is set when the validation pass of an object-writing operation
 	// ended and the transaction is about to be rolled back.
 	var staged error
+	var tx pgx.Tx
 	defer func() {
 		// The validation pass wrote no object, so its compensations, and the
 		// abort hooks of a request that is about to run again, never run.
-		if committed || errors.Is(staged, errObjectsStaged) {
+		if s == nil || committed || errors.Is(staged, errObjectsStaged) {
 			return
+		}
+		if tx != nil {
+			_ = tx.Rollback(ctx)
 		}
 		for _, undo := range s.cleanup {
 			undo()
 		}
 	}()
+	tx, err := a.db.BeginTx(ctx, options)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	s = &projectSession{ctx: ctx, tx: tx, wire: wire, api: a, storage: a.storage, objects: state}
 	// Read principal metadata without taking credential/session row locks up front:
 	// credential and user status are verified after the Organization (or User) lock
 	// so concurrent member disablement, removal, token revocation or password reset
 	// never forms a reverse lock order with auth_sessions / identity_credentials.
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
+	// Only authenticated, server-derived context reaches the Core persistence
+	// producer (ADR-019). Local settings expire with this transaction, including
+	// rejected requests, replay, rollback and pooled connection reuse.
+	auth, reject, err := a.httpKernel().authenticateTx(ctx, tx, wire.request, httpAuthOptions{
+		operation:        operation,
+		requireCSRF:      true,
+		passwordExempt:   passwordChangeExempt(operation),
+		setSessionConfig: true,
+	})
 	if reject != nil || err != nil {
 		return reject, err
 	}
 	s.auth = auth
 	s.principal = auth.UserID
-	if auth.Method != "bearer" {
-		if reject := a.csrfReject(wire.request); reject != nil {
-			return reject, nil
-		}
-	}
-	if auth.MustChangePassword && !passwordChangeExempt(operation) {
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		return reject, nil
-	}
-	// Only authenticated, server-derived context reaches the Core persistence
-	// producer (ADR-019). Local settings expire with this transaction, including
-	// rejected requests, replay, rollback and pooled connection reuse.
-	if _, err = tx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
- set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`,
-		s.principal, operation, randomSecretToken()); err != nil {
-		return nil, err
-	}
-	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
-	allowed := map[string]bool{}
-	if operation == "revision-create" || operation == "revision-list" || operation == "editorial-get" || operation == "editorial-action" {
-		allowed["locale"] = true
-		if operation == "revision-list" {
-			allowed["limit"], allowed["cursor"], allowed["revision"], allowed["includeBody"] = true, true, true, true
-		}
-	}
-	if operation == "draft-get" || operation == "draft-save" {
-		allowed["locale"] = true
-	}
-	if operation == "pending" {
-		for k := range wire.request.URL.Query() {
-			allowed[k] = true
-		}
-	}
-	if operation == "list" {
-		allowed = map[string]bool{"organizationId": true, "cursor": true, "limit": true}
-	}
-	if operation == "space-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "lifecycle": true, "ownerUserId": true, "includeCounts": true, "sort": true, "order": true}
-	}
-	if operation == "space-owner-candidates" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "kind": true, "spaceId": true, "candidateId": true}
-	}
-	if operation == "space-tree-get" {
-		allowed = map[string]bool{"locale": true}
-	}
-	if operation == "site-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "lifecycle": true, "summary": true}
-	}
-	if operation == opSiteRedirectList {
-		allowed = map[string]bool{"q": true, "cursor": true, "limit": true}
-	}
-	if operation == "organization-api-tokens" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
-	if operation == opNotificationSubscriptionList {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
-	if operation == opNotificationDeliveryList {
-		allowed = map[string]bool{"cursor": true, "limit": true, "state": true, "channel": true, "subscriptionId": true}
-	}
-	if operation == "publication-build-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "summary": true}
-	}
-	if operation == "publication-build-content" {
-		allowed = map[string]bool{"download": true}
-	}
-	if operation == "publication-history" || operation == "publication-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
-	if operation == "snippet-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "lifecycle": true, "includeCounts": true, "sort": true, "order": true}
-	}
-	if operation == "snippet-references" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
-	if operation == "snippet-draft" || operation == "snippet-save" || operation == "snippet-freeze" || operation == "snippet-approve" || operation == "snippet-revisions" {
-		allowed["locale"] = true
-		if operation == "snippet-revisions" {
-			allowed["limit"], allowed["cursor"], allowed["revision"], allowed["includeBody"] = true, true, true, true
-		}
-	}
-	if operation == "asset-cleanup-get" {
-		allowed["after"] = true
-	}
-	if operation == "asset-list" || operation == "asset-version-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
-	if operation == "asset-query" {
-		allowed = map[string]bool{"q": true, "mediaType": true, "canInsertImage": true, "sort": true, "direction": true, "limit": true, "cursor": true, "folderId": true, "scope": true}
-	}
-	if operation == "asset-folder-list" || operation == "asset-move" {
-		allowed = map[string]bool{}
-	}
-	if operation == "api-definition-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
-	}
-	if operation == "team-list" || operation == "identity-accounts" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
-	if operation == "project-member-list" || operation == "organization-member-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "role": true}
-	}
-	if operation == "api-definition-revision-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
-	if operation == "project-document-list" || operation == "space-document-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "subtreeRootNodeId": true, "editorialState": true, "audience": true, "locale": true, "ownerUserId": true, "sort": true, "order": true}
-		if operation == "project-document-list" {
-			allowed["spaceId"] = true
-		}
-	}
-	if operation == "document-get" {
-		allowed["projectId"] = true
-	}
-	if operation == "document-delete-preflight" {
-		allowed["childrenStrategy"] = true
-	}
-	if operation == projectAnalyticsOperation {
-		allowed = map[string]bool{"siteId": true, "startDate": true, "endDate": true}
-	}
-	if operation == opOrgAiUsage || operation == opProjectAiUsage {
-		allowed = map[string]bool{"startDate": true, "endDate": true}
-	}
-	if operation == opProjectAiJobsList {
-		allowed = map[string]bool{"cursor": true, "limit": true, "status": true, "jobType": true, "includePayload": true}
-	}
-	if operation == "project-governance-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "spaceId": true, "issueType": true, "ownerUserId": true, "editorialState": true, "sort": true}
-	}
-	if operation == "permissions" || operation == "permissions-update" {
-		allowed = map[string]bool{"spaceId": true, "documentId": true}
-		if operation == "permissions" {
-			allowed["action"] = true
-		}
-	}
-	if operation == "permissions-explain" {
-		allowed = map[string]bool{"userId": true, "spaceId": true, "documentId": true}
-	}
-	if operation == "transfer-job-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "direction": true, "status": true, "jobType": true, "includePayload": true}
-	}
-	if operation == opAnnotationThreadsList {
-		allowed = map[string]bool{"locale": true, "status": true}
-	}
-	if operation == opAnnotationMentionCandidates {
-		allowed = map[string]bool{"q": true, "limit": true}
-	}
-	if operation == opAnnotationInboxList {
-		allowed = map[string]bool{"scope": true, "status": true, "unreadOnly": true, "cursor": true, "limit": true}
-	}
-	// P2-T111 import operations: only the two document-scoped ones declare the
-	// exact Locale query parameter. The Space-scoped preview/commit take none.
-	// Import is dispatched by the Core router (ImportHTTP), not projectOperation,
-	// because a multipart body cannot share the JSON reader.
-	if operation == ImportDocumentPreviewOp || operation == ImportDocumentApplyOp {
-		allowed["locale"] = true
-	}
-
-	if strings.HasPrefix(operation, "faq-") {
-		if operation == "faq-list" {
-			allowed = map[string]bool{"limit": true, "cursor": true, "categoryId": true, "uncategorized": true, "q": true, "editorialState": true, "audience": true, "locale": true, "sort": true, "order": true}
-		}
-		if operation == "faq-draft-get" || operation == "faq-draft-save" || operation == "faq-revision-create" || operation == "faq-revision-list" || operation == "faq-editorial-get" || operation == "faq-editorial-action" {
-			allowed["locale"] = true
-		}
-		if operation == "faq-revision-list" {
-			allowed["limit"], allowed["cursor"], allowed["revision"], allowed["includeBody"] = true, true, true, true
-		}
-		if operation == "faq-category-list" {
-			allowed = map[string]bool{"limit": true, "cursor": true, "includeArchived": true}
-		}
-		if operation == "faq-related-documents" {
-			allowed = map[string]bool{"locale": true, "revision": true}
-		}
-	}
-	query, err := url.ParseQuery(wire.request.URL.RawQuery)
-	if err != nil {
-		return problem("MALFORMED_REQUEST"), nil
-	}
-	for k, v := range query {
-		if !allowed[k] || len(v) != 1 {
-			return problem("MALFORMED_REQUEST"), nil
-		}
+	query, qReject := validateAllowedQuery(operation, wire.request)
+	if qReject != nil {
+		return qReject, nil
 	}
 	var response *projectResponse
 	switch operation {
@@ -550,8 +359,6 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		response, err = s.revisionOperation(id, query, operation)
 	case "draft-get", "draft-save":
 		response, err = s.workingCopy(id, query.Get("locale"), operation == "draft-save")
-	case "pending":
-		response, err = s.pending(pendingFromContext(ctx))
 	case "list":
 		response, err = s.list(query)
 	case "create":
@@ -848,7 +655,7 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 	// A conditional read whose caller already holds the representation keeps
 	// its validators only; authorization and every other answer are unchanged.
 	if err == nil && response != nil && response.status == http.StatusOK && response.deferred == nil &&
-		conditionalGET[operation] && wire.request.Method == http.MethodGet && s.notModified(response.etag) {
+		conditionalGET[operation] && (wire.request.Method == http.MethodGet || wire.request.Method == http.MethodHead) && s.notModified(response.etag) {
 		response = notModifiedResponse(response.etag, "")
 	}
 	var pgerr *pgconn.PgError

@@ -179,14 +179,14 @@ func faqRelatedDocumentState(r documentRow) coreapi.FaqRelatedDocumentState {
 // Display metadata uses the FAQ Locale when the target Document has that
 // variant and otherwise the first Locale in byte order. This is admin display
 // resolution only; it never becomes a publication locale-fallback decision.
-func (s *projectSession) faqRelatedDocumentMetadata(documentID, locale string) (string, string, error) {
+func faqRelatedDocumentMetadataTx(ctx context.Context, tx pgx.Tx, documentID, locale string) (string, string, error) {
 	var title string
 	var body []byte
-	err := s.tx.QueryRow(s.ctx, `SELECT w.title,w.body FROM document_variants v
+	err := tx.QueryRow(ctx, `SELECT w.title,w.body FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  WHERE v.document_id=$1 AND v.locale=$2 AND v.deleted_at IS NULL`, documentID, locale).Scan(&title, &body)
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = s.tx.QueryRow(s.ctx, `SELECT w.title,w.body FROM document_variants v
+		err = tx.QueryRow(ctx, `SELECT w.title,w.body FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  WHERE v.document_id=$1 AND v.deleted_at IS NULL ORDER BY v.locale COLLATE "C" LIMIT 1`, documentID).Scan(&title, &body)
 	}
@@ -200,7 +200,7 @@ func (s *projectSession) faqRelatedDocumentMetadata(documentID, locale string) (
 	return title, faqSummary(parsed), nil
 }
 
-func (s *projectSession) resolveFaqDocument(project, locale string, ref faqDocumentRef) (coreapi.FaqRelatedDocument, error) {
+func resolveFaqDocumentTx(ctx context.Context, tx pgx.Tx, principal, project, locale string, ref faqDocumentRef) (coreapi.FaqRelatedDocument, error) {
 	item := coreapi.FaqRelatedDocument{
 		ReferenceId:   coreapi.Id(ref.referenceID),
 		DocumentId:    coreapi.Id(ref.documentID),
@@ -211,7 +211,7 @@ func (s *projectSession) resolveFaqDocument(project, locale string, ref faqDocum
 	if ref.targetBlockID != nil {
 		item.TargetBlockId = nullable.NewNullableWithValue(coreapi.Id(*ref.targetBlockID))
 	}
-	r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", ref.documentID, s.principal, project))
+	r, err := scanDocument(tx.QueryRow(ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", ref.documentID, principal, project))
 	if errors.Is(err, pgx.ErrNoRows) {
 		item.State = coreapi.FaqRelatedDocumentState("missing")
 		return item, nil
@@ -220,12 +220,11 @@ func (s *projectSession) resolveFaqDocument(project, locale string, ref faqDocum
 		return item, err
 	}
 	if r.role() == "" {
-		// Same masked caliber as the Document read: no title, summary or Space.
 		item.State = coreapi.FaqRelatedDocumentState("unavailable")
 		return item, nil
 	}
 	item.State = faqRelatedDocumentState(r)
-	title, summary, err := s.faqRelatedDocumentMetadata(r.id, locale)
+	title, summary, err := faqRelatedDocumentMetadataTx(ctx, tx, r.id, locale)
 	if err != nil {
 		return item, err
 	}
@@ -235,6 +234,14 @@ func (s *projectSession) resolveFaqDocument(project, locale string, ref faqDocum
 		item.Summary = &summary
 	}
 	return item, nil
+}
+
+func (s *projectSession) faqRelatedDocumentMetadata(documentID, locale string) (string, string, error) {
+	return faqRelatedDocumentMetadataTx(s.ctx, s.tx, documentID, locale)
+}
+
+func (s *projectSession) resolveFaqDocument(project, locale string, ref faqDocumentRef) (coreapi.FaqRelatedDocument, error) {
+	return resolveFaqDocumentTx(s.ctx, s.tx, s.principal, project, locale, ref)
 }
 
 func (s *projectSession) faqRelatedDocuments(id string, q url.Values) (*projectResponse, error) {

@@ -503,14 +503,15 @@ func (a *API) authHTTP(w http.ResponseWriter, r *http.Request) {
 	var err error
 	segments := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/v1"), "/"), "/")
 	query := r.URL.Query()
+	isRead := r.Method == http.MethodGet || r.Method == http.MethodHead
 	switch {
-	case r.Method == http.MethodGet && len(segments) == 4 && segments[0] == "auth" &&
+	case isRead && len(segments) == 4 && segments[0] == "auth" &&
 		segments[1] == "oidc" && segments[3] == "authorize":
 		response, err = a.startOidcLogin(r.Context(), segments[2], query.Get("returnTo"))
-	case r.Method == http.MethodGet && len(segments) == 3 && segments[0] == "auth" &&
+	case isRead && len(segments) == 3 && segments[0] == "auth" &&
 		segments[1] == "oidc" && segments[2] == "callback":
 		response, err = a.completeOidcLogin(r.Context(), query.Get("code"), query.Get("state"))
-	case r.Method == http.MethodGet && len(segments) == 2 && segments[0] == "auth" && segments[1] == "session":
+	case isRead && len(segments) == 2 && segments[0] == "auth" && segments[1] == "session":
 		response, err = a.authSession(r)
 	case r.Method == http.MethodPost && len(segments) == 2 && segments[0] == "auth" && segments[1] == "logout":
 		response, err = a.logoutSession(r)

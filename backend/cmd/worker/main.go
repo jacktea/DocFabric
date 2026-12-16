@@ -140,7 +140,7 @@ func main() {
 			worker.NonBlockingChunkConsumer(pool, search.AdminChunkConsumer, chunkCfg, worker.AdminChunkProjectionHandler(pool, engine, chunkCfg)),
 			worker.NonBlockingChunkConsumer(pool, search.ReaderChunkConsumer, chunkCfg, worker.ReaderChunkProjectionHandler(pool, engine, chunkCfg)),
 		),
-	})
+	}).WithDeadLetter(worker.DeadBuildFinalizer(), worker.DeadAIJobFinalizer(logger))
 	// One process-level cancellation context owns every background loop; a
 	// shutdown signal cancels it so no loop can outlive its timeout budget.
 	runCtx, cancelRun := context.WithCancel(context.Background())

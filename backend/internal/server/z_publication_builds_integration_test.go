@@ -371,7 +371,7 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		exec(`CREATE FUNCTION bd_artifact_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected repeated persistence failure'; END $$;CREATE TRIGGER bd_artifact_fault BEFORE INSERT ON publication_build_artifacts FOR EACH ROW EXECUTE FUNCTION bd_artifact_fault()`)
 		e := event(id)
 		exec(`UPDATE outbox_events SET available_at='1999-01-01' WHERE id=$1`, e.ID)
-		w := worker.New(pool, worker.Config{MaxAttempts: 1, RetryBackoff: time.Millisecond}, slog.New(slog.NewTextHandler(io.Discard, nil)), map[string]worker.Handler{worker.CoreChangeEventType: handler})
+		w := worker.New(pool, worker.Config{MaxAttempts: 1, RetryBackoff: time.Millisecond}, slog.New(slog.NewTextHandler(io.Discard, nil)), map[string]worker.Handler{worker.CoreChangeEventType: handler}).WithDeadLetter(worker.DeadBuildFinalizer())
 		claimed, err := w.ProcessOne(ctx)
 		if err != nil || !claimed {
 			t.Fatalf("dead letter completion %v %v", claimed, err)

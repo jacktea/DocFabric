@@ -3,8 +3,6 @@ package core
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"image/gif"
@@ -15,13 +13,10 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
-	"reflect"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"github.com/jackc/pgx/v5"
 
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -304,215 +299,29 @@ func (a *API) importAssetFromURL(ctx context.Context, r coreapi.ImportAssetFromU
 		return problem("MALFORMED_REQUEST"), nil
 	}
 
-	// Phase 1: short read transaction for authentication, authorization,
-	// input/URL validation, and Idempotency-Key replay check.
-	readTx, err := a.db.Begin(ctx)
+	res, err := a.domainRuntime().ImportAssetFromURL(ctx, a.callerAuthFromHTTP(wire.request, false), ImportAssetFromURLInput{
+		ProjectID: r.ProjectId,
+		Operation: "asset-import-url",
+		ParseBody: func() (importAssetFromURLInput, string, string, *DomainError) {
+			in, reject := parseImportAssetFromURLInput(wire.body)
+			if reject != nil {
+				return in, "", "", projectResponseToDomainErr(reject)
+			}
+			keys := wire.request.Header.Values("Idempotency-Key")
+			if len(keys) != 1 || !keyPattern.MatchString(keys[0]) {
+				return in, "", "", domainProblem("MALFORMED_REQUEST")
+			}
+			return in, keys[0], digest("import-url:" + canonicalFingerprint(wire.body)), nil
+		},
+	})
 	if err != nil {
-		return nil, err
-	}
-	readSess := &projectSession{ctx: ctx, tx: readTx, wire: wire, api: a, storage: a.storage}
-	auth, reject, err := readRequestPrincipal(ctx, readTx, wire.request, false)
-	if reject != nil || err != nil {
-		_ = readTx.Rollback(ctx)
-		return reject, err
-	}
-	readSess.auth = auth
-	readSess.principal = auth.UserID
-	if auth.Method != "bearer" {
-		if rej := a.csrfReject(wire.request); rej != nil {
-			_ = readTx.Rollback(ctx)
-			return rej, nil
+		if dErr, ok := asDomainError(err); ok {
+			return domainErrToProjectResponse(dErr), nil
 		}
-	}
-	if auth.MustChangePassword {
-		_ = readTx.Rollback(ctx)
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
-		_ = readTx.Rollback(ctx)
-		return reject, nil
-	}
-	p, _, reject, err := readSess.loadProject(r.ProjectId, false)
-	if reject != nil || err != nil {
-		_ = readTx.Rollback(ctx)
-		return reject, err
-	}
-	if reject = assetEdit(p); reject != nil {
-		_ = readTx.Rollback(ctx)
-		return reject, nil
-	}
-	in, reject := parseImportAssetFromURLInput(wire.body)
-	if reject != nil {
-		_ = readTx.Rollback(ctx)
-		return reject, nil
-	}
-	if in.hasFolder {
-		if _, reject, e := readSess.assetFolderTarget(r.ProjectId, in.rawFolder); reject != nil || e != nil {
-			_ = readTx.Rollback(ctx)
-			return reject, e
-		}
-	}
-	idempotency, reject, err := readSess.idempotencyKey()
-	if reject != nil || err != nil {
-		_ = readTx.Rollback(ctx)
-		return reject, err
-	}
-	fingerprint := digest("import-url:" + canonicalFingerprint(wire.body))
-	if replay, hit, err := readSess.findAssetCreateReplay(r.ProjectId, p, idempotency, fingerprint); err != nil || hit != nil {
-		_ = readTx.Rollback(ctx)
-		return hit, err
-	} else if replay != nil {
-		_ = readTx.Rollback(ctx)
-		return replay, nil
-	}
-	_ = readTx.Rollback(ctx)
-
-	allowTestLoopback := a.assetFetchHTTPClient != nil
-	_, normalizedURL, urlErr := validateExternalImageURL(in.url, allowTestLoopback, allowTestLoopback)
-	if urlErr != nil {
-		if errors.Is(urlErr, ai.ErrSSRFBlocked) {
-			return mediaValidationProblem("/url", "ssrf_blocked"), nil
-		}
-		return mediaValidationProblem("/url", "invalid_url"), nil
-	}
-
-	// Phase 2: outbound HTTP image download & decode validation strictly outside any DB tx.
-	client := a.assetFetchHTTPClient
-	if client == nil {
-		client = newExternalImageHTTPClient(externalImageFetchTimeout)
-	}
-	fetched, reject := fetchAndValidateExternalImage(ctx, client, normalizedURL)
-	if reject != nil {
-		return reject, nil
-	}
-
-	assetName := in.name
-	if !in.hasName {
-		assetName = deriveImportedAssetName(fetched.finalURL, fetched.mediaType)
-	}
-	sum := sha256.Sum256(fetched.data)
-	upload := assetUpload{
-		name:      assetName,
-		altText:   in.altText,
-		mediaType: fetched.mediaType,
-		sha:       hex.EncodeToString(sum[:]),
-		body:      fetched.data,
-	}
-
-	// Phase 3: short write transaction to store bytes and commit Asset + version 1 atomically.
-	writeTx, err := a.db.Begin(ctx)
-	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = writeTx.Rollback(ctx) }()
-	s := &projectSession{ctx: ctx, tx: writeTx, wire: wire, api: a, storage: a.storage}
-	committed := false
-	defer func() {
-		if committed {
-			return
-		}
-		for _, undo := range s.cleanup {
-			undo()
-		}
-	}()
-	wAuth, wReject, err := readRequestPrincipal(ctx, writeTx, wire.request, false)
-	if wReject != nil || err != nil {
-		return wReject, err
+	if !res.Replayed {
+		slog.Default().Info("imported external image asset", "projectId", r.ProjectId, "assetId", res.Asset.AssetId, "mediaType", res.LatestVersion.MediaType, "byteSize", res.LatestVersion.ByteSize)
 	}
-	s.auth = wAuth
-	s.principal = wAuth.UserID
-	if wAuth.MustChangePassword {
-		return problem("PASSWORD_CHANGE_REQUIRED"), nil
-	}
-	if reject := readOnlyBearerWriteReject(wAuth, wire.request.Method); reject != nil {
-		return reject, nil
-	}
-	if _, err = writeTx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
- set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`,
-		s.principal, "asset-import-url", randomSecretToken()); err != nil {
-		return nil, err
-	}
-	wp, _, wReject, err := s.loadProject(r.ProjectId, false)
-	if wReject != nil || err != nil {
-		return wReject, err
-	}
-	if wReject = assetEdit(wp); wReject != nil {
-		return wReject, nil
-	}
-	var folder any
-	if in.hasFolder {
-		folder, wReject, err = s.assetFolderTarget(r.ProjectId, in.rawFolder)
-		if wReject != nil || err != nil {
-			return wReject, err
-		}
-	}
-	if replay, hit, err := s.findAssetCreateReplay(r.ProjectId, wp, idempotency, fingerprint); err != nil || hit != nil {
-		return hit, err
-	} else if replay != nil {
-		return replay, nil
-	}
-	if _, err = s.tx.Exec(s.ctx, "DELETE FROM asset_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, idempotency, r.ProjectId); err != nil {
-		return nil, err
-	}
-
-	id := newEntityID("a")
-	key := s.storageKey(r.ProjectId, id, 1, upload.sha)
-	if wReject, err = s.store(key, upload); wReject != nil || err != nil {
-		return wReject, err
-	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version,folder_id) VALUES($1,$2,$3,$4,$5,$6)`, id, r.ProjectId, upload.name, upload.altText, randomSecretToken(), folder); err != nil {
-		return nil, err
-	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES($1,1,$2,$3,$4,$5)`, id, key, upload.mediaType, len(upload.body), upload.sha); err != nil {
-		return nil, err
-	}
-	row, wReject, err := s.loadAsset(id, false)
-	if wReject != nil || err != nil {
-		return wReject, err
-	}
-	created := assetOf(row, wp.OrganizationId, s.principal, string(wp.Authorization.Role))
-	response := &projectResponse{status: 201, body: created, etag: assetETag(created, row.version)}
-	b, err := json.Marshal(created)
-	if err != nil {
-		return nil, err
-	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, r.ProjectId, idempotency, fingerprint, id, b, response.etag); err != nil {
-		return nil, err
-	}
-	if err := writeTx.Commit(ctx); err != nil {
-		return nil, err
-	}
-	committed = true
-	slog.Default().Info("imported external image asset", "projectId", r.ProjectId, "assetId", id, "mediaType", upload.mediaType, "byteSize", len(upload.body))
-	return response, nil
-}
-
-func (s *projectSession) findAssetCreateReplay(project string, p coreapi.Project, idempotency, fingerprint string) (*projectResponse, *projectResponse, error) {
-	var storedFingerprint, assetID, storedETag string
-	var storedBody []byte
-	err := s.tx.QueryRow(s.ctx, `SELECT fingerprint,asset_id,response_body,response_etag FROM asset_create_requests
- WHERE principal_id=$1 AND project_id=$3 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, idempotency, project).Scan(&storedFingerprint, &assetID, &storedBody, &storedETag)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, nil
-	}
-	if err != nil {
-		return nil, nil, err
-	}
-	current, reject, err := s.loadAsset(assetID, false)
-	if reject != nil || err != nil {
-		return nil, reject, err
-	}
-	if storedFingerprint != fingerprint {
-		return nil, problem("IDEMPOTENCY_KEY_REUSED"), nil
-	}
-	var original coreapi.Asset
-	if err = json.Unmarshal(storedBody, &original); err != nil {
-		return nil, nil, err
-	}
-	now := assetOf(current, p.OrganizationId, s.principal, string(p.Authorization.Role))
-	if !reflect.DeepEqual(original.Authorization, now.Authorization) {
-		original.Authorization = now.Authorization
-		storedETag = assetETag(original, current.version)
-	}
-	return &projectResponse{status: 201, body: original, etag: storedETag}, nil, nil
+	return &projectResponse{status: http.StatusCreated, body: res.Asset, etag: res.ETag}, nil
 }

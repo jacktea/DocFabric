@@ -42,17 +42,33 @@ func ProbeHandler(logger *slog.Logger) Handler {
 	}
 }
 
+// DeadLetterHook runs inside the record transaction when an event exhausts
+// MaxAttempts. Any non-nil error rolls back the dead-letter transition.
+type DeadLetterHook func(ctx context.Context, tx pgx.Tx, event Event) error
+
 // Worker is the outbox claim loop. Stop asks the loop to end after the
 // in-flight event; the caller bounds that wait (shutdown timeout).
 type Worker struct {
-	pool     Pool
-	store    *OutboxStore
-	cfg      Config
-	logger   *slog.Logger
-	handlers map[string]Handler
+	pool       Pool
+	store      *OutboxStore
+	cfg        Config
+	logger     *slog.Logger
+	handlers   map[string]Handler
+	deadLetter []DeadLetterHook
 
 	stop     chan struct{}
 	stopOnce sync.Once
+}
+
+// WithDeadLetter appends domain dead-letter finalizers that run when an event
+// exhausts MaxAttempts.
+func (w *Worker) WithDeadLetter(hooks ...DeadLetterHook) *Worker {
+	for _, h := range hooks {
+		if h != nil {
+			w.deadLetter = append(w.deadLetter, h)
+		}
+	}
+	return w
 }
 
 // New builds a worker over the given pool with an explicit handler registry.
@@ -210,21 +226,22 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 	attempts := event.Attempts + 1
 	backoff := NextBackoff(w.cfg.RetryBackoff, attempts)
 	retryAt := time.Now().Add(backoff)
-	if err := w.store.MarkFailedAfter(recordCtx, recordTx, event.ID, errorMessage(handleErr), backoff); err != nil {
+	persistedAttempts, err := w.store.MarkFailedAfter(recordCtx, recordTx, event.ID, errorMessage(handleErr), backoff)
+	if err != nil {
 		_ = recordTx.Rollback(recordCtx)
 		w.releaseLeaseBestEffort(recordCtx, event.ID)
 		return false, err
 	}
+	if persistedAttempts > 0 {
+		attempts = persistedAttempts
+	}
 	if attempts >= w.cfg.MaxAttempts {
-		if err := finishDeadBuild(recordCtx, recordTx, *event); err != nil {
-			_ = recordTx.Rollback(recordCtx)
-			w.releaseLeaseBestEffort(recordCtx, event.ID)
-			return false, fmt.Errorf("finalize dead build: %w", err)
-		}
-		if err := finishDeadAIJob(recordCtx, recordTx, *event, w.logger); err != nil {
-			_ = recordTx.Rollback(recordCtx)
-			w.releaseLeaseBestEffort(recordCtx, event.ID)
-			return false, fmt.Errorf("finalize dead ai job: %w", err)
+		for _, hook := range w.deadLetter {
+			if err := hook(recordCtx, recordTx, *event); err != nil {
+				_ = recordTx.Rollback(recordCtx)
+				w.releaseLeaseBestEffort(recordCtx, event.ID)
+				return false, fmt.Errorf("dead-letter hook: %w", err)
+			}
 		}
 	}
 	if err := recordTx.Commit(recordCtx); err != nil {

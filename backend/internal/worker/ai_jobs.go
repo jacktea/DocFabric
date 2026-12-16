@@ -2,12 +2,10 @@ package worker
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -19,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/ai"
+	"github.com/jacktea/DocFabric/backend/internal/core"
 )
 
 // AIJobEventType is the outbox event_type emitted when Core enqueues an
@@ -971,279 +970,81 @@ func commitTranslationOutcome(
 	translatedTitle string,
 	translatedBody map[string]any,
 ) (failCode, failMsg string, cancelled bool, err error) {
-	tx, err := db.Begin(ctx)
+	projID := ""
+	if job.projectID != nil {
+		projID = *job.projectID
+	}
+	res, err := core.CommitAITranslatedVariant(ctx, db, core.AITranslatedVariantCommitInput{
+		DocumentID:      job.targetID,
+		ProjectID:       projID,
+		SourceLocale:    src.locale,
+		TargetLocale:    input.TargetLocale,
+		SourceAudience:  src.audience,
+		TranslatedTitle: translatedTitle,
+		TranslatedBody:  translatedBody,
+		CreatedByUserID: job.createdByUserID,
+		VerifyFence: func(ctx context.Context, tx pgx.Tx) (bool, error) {
+			var status string
+			var storedAttempts int
+			if err := tx.QueryRow(ctx, `SELECT status, attempts FROM ai_jobs WHERE id = $1 FOR UPDATE`, job.id).Scan(&status, &storedAttempts); err != nil {
+				return false, err
+			}
+			// Fencing: another attempt took over this job while the LLM call ran, so
+			// this worker must not write the translated draft.
+			if status != "running" || storedAttempts != job.attempts {
+				return false, nil
+			}
+			return true, nil
+		},
+		OnRejectTx: func(ctx context.Context, tx pgx.Tx, code, msg string) error {
+			return markAIJobFailedTx(ctx, tx, job.id, job.attempts, code, msg)
+		},
+		OnSucceededTx: func(ctx context.Context, tx pgx.Tx, effectiveTargetLocale string, applied bool) error {
+			preview := map[string]any{
+				"sourceLocale":      src.locale,
+				"targetLocale":      effectiveTargetLocale,
+				"sourceBasis":       src.sourceBasisName,
+				"sourceBaseVersion": src.baseVersion,
+				"sourceRevision":    src.approvedRev,
+				"title":             translatedTitle,
+				"body":              translatedBody,
+			}
+			previewJSON, err := json.Marshal(preview)
+			if err != nil {
+				return err
+			}
+			if applied {
+				_, err = tx.Exec(ctx, `
+					UPDATE ai_jobs
+					SET status = 'succeeded',
+					    result_payload = $2::jsonb,
+					    applied_at = clock_timestamp(),
+					    progress_current = $3,
+					    progress_total = $3,
+					    error_code = NULL,
+					    error_message = NULL,
+					    updated_at = clock_timestamp()
+					WHERE id = $1`, job.id, string(previewJSON), totalSteps)
+				return err
+			}
+			_, err = tx.Exec(ctx, `
+				UPDATE ai_jobs
+				SET status = 'succeeded',
+				    result_payload = $2::jsonb,
+				    applied_at = NULL,
+				    progress_current = $3,
+				    progress_total = $3,
+				    error_code = NULL,
+				    error_message = NULL,
+				    updated_at = clock_timestamp()
+				WHERE id = $1`, job.id, string(previewJSON), totalSteps)
+			return err
+		},
+	})
 	if err != nil {
 		return "", "", false, err
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	var status string
-	var storedAttempts int
-	if err = tx.QueryRow(ctx, `SELECT status, attempts FROM ai_jobs WHERE id = $1 FOR UPDATE`, job.id).Scan(&status, &storedAttempts); err != nil {
-		return "", "", false, err
-	}
-	// Fencing: another attempt took over this job while the LLM call ran, so
-	// this worker must not write the translated draft.
-	if status != "running" || storedAttempts != job.attempts {
-		return "", "", true, nil
-	}
-
-	var projLifecycle, spaceLifecycle string
-	var docDeletedAt *time.Time
-	err = tx.QueryRow(ctx, `
-		SELECT p.lifecycle::text, s.lifecycle::text, d.deleted_at
-		FROM documents d
-		JOIN projects p ON p.id = d.project_id
-		JOIN spaces s ON s.id = d.space_id
-		WHERE d.id = $1
-		FOR UPDATE OF d`, job.targetID,
-	).Scan(&projLifecycle, &spaceLifecycle, &docDeletedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "SOURCE_NOT_FOUND", "document no longer exists"); err != nil {
-			return "", "", false, err
-		}
-		return "SOURCE_NOT_FOUND", "document no longer exists", false, tx.Commit(ctx)
-	}
-	if err != nil {
-		return "", "", false, err
-	}
-	if docDeletedAt != nil {
-		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "CONTENT_DELETED", "document was deleted during translation"); err != nil {
-			return "", "", false, err
-		}
-		return "CONTENT_DELETED", "document was deleted during translation", false, tx.Commit(ctx)
-	}
-	if projLifecycle == "archived" || spaceLifecycle == "archived" {
-		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "ARCHIVED", "project or space was archived during translation"); err != nil {
-			return "", "", false, err
-		}
-		return "ARCHIVED", "project or space was archived during translation", false, tx.Commit(ctx)
-	}
-
-	var srcDeletedAt *time.Time
-	err = tx.QueryRow(ctx, `
-		SELECT deleted_at
-		FROM document_variants
-		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
-		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
-		LIMIT 1
-		FOR UPDATE`, job.targetID, src.locale,
-	).Scan(&srcDeletedAt)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && srcDeletedAt != nil) {
-		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "CONTENT_DELETED", "source locale variant was deleted during translation"); err != nil {
-			return "", "", false, err
-		}
-		return "CONTENT_DELETED", "source locale variant was deleted during translation", false, tx.Commit(ctx)
-	}
-	if err != nil {
-		return "", "", false, err
-	}
-
-	var existingTargetLocale, existingState string
-	var targetDeletedAt *time.Time
-	err = tx.QueryRow(ctx, `
-		SELECT locale, editorial_state::text, deleted_at
-		FROM document_variants
-		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
-		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
-		LIMIT 1
-		FOR UPDATE`, job.targetID, input.TargetLocale,
-	).Scan(&existingTargetLocale, &existingState, &targetDeletedAt)
-
-	targetExists := err == nil
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", "", false, err
-	}
-
-	effectiveTargetLocale := input.TargetLocale
-	if targetExists {
-		if targetDeletedAt != nil {
-			if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "CONTENT_DELETED", "target locale variant was deleted during translation"); err != nil {
-				return "", "", false, err
-			}
-			return "CONTENT_DELETED", "target locale variant was deleted during translation", false, tx.Commit(ctx)
-		}
-		if existingState == "archived" {
-			if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "ARCHIVED", "target locale variant is archived"); err != nil {
-				return "", "", false, err
-			}
-			return "ARCHIVED", "target locale variant is archived", false, tx.Commit(ctx)
-		}
-		effectiveTargetLocale = existingTargetLocale
-	}
-
-	// P9-T006 follow-up: Worker writes the draft directly, so it must enforce
-	// the same exact Snippet revision/Locale approval rule as Core's save path.
-	// Otherwise a translation that copied a source-Locale snippetRef would
-	// succeed here and then become unsavable in the editor (ADR-018).
-	approved, err := translationSnippetRefsApproved(ctx, tx, *job.projectID, effectiveTargetLocale, translatedBody)
-	if err != nil {
-		return "", "", false, err
-	}
-	if !approved {
-		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "SNIPPET_REF_UNAPPROVED", "snippet reference has no approved revision in the target locale"); err != nil {
-			return "", "", false, err
-		}
-		return "SNIPPET_REF_UNAPPROVED", "snippet reference has no approved revision in the target locale", false, tx.Commit(ctx)
-	}
-
-	preview := map[string]any{
-		"sourceLocale":      src.locale,
-		"targetLocale":      effectiveTargetLocale,
-		"sourceBasis":       src.sourceBasisName,
-		"sourceBaseVersion": src.baseVersion,
-		"sourceRevision":    src.approvedRev,
-		"title":             translatedTitle,
-		"body":              translatedBody,
-	}
-	previewJSON, err := json.Marshal(preview)
-	if err != nil {
-		return "", "", false, err
-	}
-	bodyJSON, err := json.Marshal(translatedBody)
-	if err != nil {
-		return "", "", false, err
-	}
-
-	if !targetExists {
-		if job.createdByUserID != nil && *job.createdByUserID != "" {
-			if _, err = tx.Exec(ctx, `
-				SELECT set_config('docfabric.actor_id', $1, true),
-				       set_config('docfabric.operation', 'document-variant-create', true),
-				       set_config('docfabric.mutation_id', $2, true)`,
-				*job.createdByUserID, randomWorkerToken(),
-			); err != nil {
-				return "", "", false, err
-			}
-		}
-		if _, err = tx.Exec(ctx, `INSERT INTO document_variants (document_id, locale) VALUES ($1, $2)`,
-			job.targetID, effectiveTargetLocale,
-		); err != nil {
-			return "", "", false, err
-		}
-		if _, err = tx.Exec(ctx, `
-			INSERT INTO document_working_copies (document_id, locale, version, title, audience, body)
-			VALUES ($1, $2, $3, $4, $5::core_audience, $6::jsonb)`,
-			job.targetID, effectiveTargetLocale, randomWorkerToken(), translatedTitle, src.audience, string(bodyJSON),
-		); err != nil {
-			return "", "", false, err
-		}
-		if _, err = tx.Exec(ctx, `UPDATE documents SET metadata_version = $2 WHERE id = $1`,
-			job.targetID, randomWorkerToken(),
-		); err != nil {
-			return "", "", false, err
-		}
-		if _, err = tx.Exec(ctx, `
-			UPDATE ai_jobs
-			SET status = 'succeeded',
-			    result_payload = $2::jsonb,
-			    applied_at = clock_timestamp(),
-			    progress_current = $3,
-			    progress_total = $3,
-			    error_code = NULL,
-			    error_message = NULL,
-			    updated_at = clock_timestamp()
-			WHERE id = $1`, job.id, string(previewJSON), totalSteps,
-		); err != nil {
-			return "", "", false, err
-		}
-	} else {
-		// Target variant already exists: stage preview in result_payload without
-		// modifying the existing WorkingCopy (applied_at stays NULL until explicit apply).
-		if _, err = tx.Exec(ctx, `
-			UPDATE ai_jobs
-			SET status = 'succeeded',
-			    result_payload = $2::jsonb,
-			    applied_at = NULL,
-			    progress_current = $3,
-			    progress_total = $3,
-			    error_code = NULL,
-			    error_message = NULL,
-			    updated_at = clock_timestamp()
-			WHERE id = $1`, job.id, string(previewJSON), totalSteps,
-		); err != nil {
-			return "", "", false, err
-		}
-	}
-
-	if err = tx.Commit(ctx); err != nil {
-		return "", "", false, err
-	}
-	return "", "", false, nil
-}
-
-type translatedSnippetRef struct {
-	snippetID string
-	revision  int
-}
-
-func collectTranslatedSnippetRefs(value any) []translatedSnippetRef {
-	var refs []translatedSnippetRef
-	var walk func(any)
-	walk = func(value any) {
-		switch node := value.(type) {
-		case map[string]any:
-			if node["type"] == "snippetRef" {
-				if attrs, ok := node["attrs"].(map[string]any); ok {
-					snippetID, _ := attrs["snippetId"].(string)
-					revision := 0
-					switch n := attrs["revision"].(type) {
-					case float64:
-						revision = int(n)
-					case int:
-						revision = n
-					case int64:
-						revision = int(n)
-					case json.Number:
-						parsed, _ := n.Int64()
-						revision = int(parsed)
-					}
-					if snippetID != "" && revision > 0 {
-						refs = append(refs, translatedSnippetRef{snippetID: snippetID, revision: revision})
-					}
-				}
-			}
-			for _, child := range node {
-				walk(child)
-			}
-		case []any:
-			for _, child := range node {
-				walk(child)
-			}
-		}
-	}
-	walk(value)
-	return refs
-}
-
-func translationSnippetRefsApproved(
-	ctx context.Context,
-	tx pgx.Tx,
-	projectID, locale string,
-	body map[string]any,
-) (bool, error) {
-	for _, ref := range collectTranslatedSnippetRefs(body) {
-		var approved bool
-		err := tx.QueryRow(ctx, `
-			SELECT EXISTS(
-				SELECT 1
-				FROM snippets s
-				JOIN snippet_revisions r ON r.snippet_id = s.id
-				WHERE s.id = $1
-				  AND s.project_id = $2
-				  AND r.revision_no = $3
-				  AND r.locale = $4
-				  AND r.approved_at IS NOT NULL
-				  AND r.approved_by IS NOT NULL
-			)`, ref.snippetID, projectID, ref.revision, locale).Scan(&approved)
-		if err != nil {
-			return false, err
-		}
-		if !approved {
-			return false, nil
-		}
-	}
-	return true, nil
+	return res.FailCode, res.FailMsg, res.Cancelled, nil
 }
 
 // Watch cadence of the shared AI-job watcher (cancellation poll and lease
@@ -1442,6 +1243,14 @@ func markAIJobFailedTx(ctx context.Context, tx pgx.Tx, jobID string, attempts in
 	return nil
 }
 
+// DeadAIJobFinalizer returns a dead-letter hook that fails queued/running AI
+// jobs when outbox retries are exhausted.
+func DeadAIJobFinalizer(logger *slog.Logger) DeadLetterHook {
+	return func(ctx context.Context, tx pgx.Tx, event Event) error {
+		return finishDeadAIJob(ctx, tx, event, logger)
+	}
+}
+
 func finishDeadAIJob(ctx context.Context, tx pgx.Tx, event Event, logger *slog.Logger) error {
 	if event.Type != AIJobEventType {
 		return nil
@@ -1511,14 +1320,6 @@ func elapsedMs(started time.Time) int {
 		return 0
 	}
 	return ms
-}
-
-func randomWorkerToken() string {
-	var b [32]byte
-	if _, err := io.ReadFull(rand.Reader, b[:]); err != nil {
-		panic(err)
-	}
-	return base64.RawURLEncoding.EncodeToString(b[:])
 }
 
 func derefStr(p *string) string {

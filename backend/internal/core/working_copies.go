@@ -147,48 +147,53 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 	return &projectResponse{status: 200, body: updated, etag: strconv.Quote(updated.WorkingCopyVersion)}, nil
 }
 
-func (s *projectSession) saveInput() (coreapi.SaveWorkingCopy, *projectResponse, error) {
+func parseSaveWorkingCopyBody(body map[string]json.RawMessage, inlineDocumentLinks bool) (coreapi.SaveWorkingCopy, *projectResponse) {
 	var in coreapi.SaveWorkingCopy
 	required := []string{"title", "audience", "body", "expectedApprovedRevision"}
 	for _, key := range required {
-		if _, ok := s.wire.body[key]; !ok {
-			return in, invalid("/" + key), nil
+		if _, ok := body[key]; !ok {
+			return in, invalid("/" + key)
 		}
 	}
-	for key := range s.wire.body {
+	for key := range body {
 		if !slices.Contains(required, key) {
-			return in, invalid(""), nil
+			return in, invalid("")
 		}
 	}
-	in.Title = field(s.wire.body, "title")
+	in.Title = field(body, "title")
 	if in.Title == "" {
-		return in, invalid("/title"), nil
+		return in, invalid("/title")
 	}
-	audience := field(s.wire.body, "audience")
+	audience := field(body, "audience")
 	if !slices.Contains([]string{"Public", "Customer", "Partner", "Internal", "Private"}, audience) {
-		return in, invalid("/audience"), nil
+		return in, invalid("/audience")
 	}
 	in.Audience = coreapi.Audience(audience)
-	raw := s.wire.body["expectedApprovedRevision"]
+	raw := body["expectedApprovedRevision"]
 	in.ExpectedApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
 	if string(raw) != "null" {
 		var number int64
 		if json.Unmarshal(raw, &number) != nil || number < 1 || number > 9007199254740991 {
-			return in, invalid("/expectedApprovedRevision"), nil
+			return in, invalid("/expectedApprovedRevision")
 		}
 		in.ExpectedApprovedRevision = nullable.NewNullableWithValue(int(number))
 	}
-	var body any
-	if json.Unmarshal(s.wire.body["body"], &body) != nil {
-		return in, invalid("/body"), nil
+	var parsedBody any
+	if json.Unmarshal(body["body"], &parsedBody) != nil {
+		return in, invalid("/body")
 	}
-	if !s.validKDocForWrite(body) {
-		return in, invalid("/body"), nil
+	if !validKDocForWriteTx(inlineDocumentLinks, parsedBody) {
+		return in, invalid("/body")
 	}
-	if err := json.Unmarshal(s.wire.body["body"], &in.Body); err != nil {
-		return in, invalid("/body"), nil
+	if err := json.Unmarshal(body["body"], &in.Body); err != nil {
+		return in, invalid("/body")
 	}
-	return in, nil, nil
+	return in, nil
+}
+
+func (s *projectSession) saveInput() (coreapi.SaveWorkingCopy, *projectResponse, error) {
+	in, reject := parseSaveWorkingCopyBody(s.wire.body, s.api == nil || s.api.inlineDocumentLinks)
+	return in, reject, nil
 }
 
 func (s *projectSession) draftConflict(w coreapi.WorkingCopy, expected nullable.Nullable[coreapi.NullableRevisionNumber], comparable bool, status int) (*projectResponse, error) {

@@ -117,22 +117,7 @@ func (a *API) cliDistSnapshot() (*cliDistSnapshot, error) {
 // readCliDownloadPrincipal authenticates the request in a short read
 // transaction; these endpoints read nothing else from the database.
 func (a *API) readCliDownloadPrincipal(ctx context.Context) (*projectResponse, error) {
-	wire, ok := ctx.Value(projectWireKey{}).(*projectWire)
-	if !ok || wire == nil || wire.request == nil {
-		// The legacy middleware matches decoded path segments, so an encoded
-		// slash inside a file name (for example `..%2Fetc%2Fpasswd`) decodes
-		// into extra segments and never reaches its dispatch. The strict
-		// handler then runs without the transport context; such a path cannot
-		// name a bundled build, so answer the same masked 404 as any unknown
-		// name instead of an internal error.
-		return problem("NOT_FOUND"), nil
-	}
-	tx, err := a.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	_, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
+	_, reject, err := a.httpKernel().runAuthRead(ctx, httpAuthOptions{})
 	if reject != nil || err != nil {
 		return reject, err
 	}
