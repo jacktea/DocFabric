@@ -50,10 +50,7 @@ import { type TrashService } from "../../services/trashService.ts";
 import { DeleteFaqModal } from "../trash/DeleteDocumentModal.tsx";
 import { DeleteVariantModal } from "../trash/DeleteVariantModal.tsx";
 import { PurgeConfirmDialog } from "../trash/TrashConfirmDialogs.tsx";
-import {
-  formatTrashDateTime,
-  pickFallbackLocaleAfterDelete,
-} from "../trash/trashFormatters.ts";
+import { formatTrashDateTime } from "../trash/trashFormatters.ts";
 
 import {
   tiptapToKdoc,
@@ -68,16 +65,8 @@ import { KdocEditor } from "@docfabric/kdoc-editor";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import { SnippetPickerModal } from "../snippets/SnippetPickerModal.tsx";
 import { formatDegradedKinds } from "../snippets/snippetPickerModel.ts";
-import type {
-  CoreFaqWorkingCopy,
-  FaqAnswer,
-  FaqService,
-} from "../../services/faqService.ts";
-import {
-  FAQ_STATE_LABELS,
-  faqConflictOf,
-  faqVariantOf,
-} from "../../services/faqService.ts";
+import type { FaqAnswer, FaqService } from "../../services/faqService.ts";
+import { FAQ_STATE_LABELS, faqVariantOf } from "../../services/faqService.ts";
 import { CategoryManagerDialog, FaqStateChip } from "./FaqManagementView.tsx";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 import { AddLocaleDialog } from "./faq-parts/AddLocaleDialog.tsx";
@@ -205,151 +194,89 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   onOpenDocument,
 }) => {
   const {
-    addLocale,
-    addLocaleOpen,
-    addLocaleTarget,
-    aiSettingsError,
-    answer,
-    answerRef,
-    approvedRevision,
-    archiveFaq,
-    archiveOpen,
-    assetPickerRequest,
-    assetService,
-    assignments,
-    attachmentDisplay,
-    audience,
-    busy,
-    canRestoreHistory,
-    categoriesNotAssigned,
-    categoryManagerOpen,
-    conflict,
-    conflictOpen,
-    currentVariant,
-    deleteFaqOpen,
-    deleteVariantLocale,
-    deletedVariantsExpanded,
-    demoMode,
-    dirty,
-    discardConfirmMode,
-    draft,
-    drawingHost,
-    editorVariant,
-    editorWidthMode,
-    editorial,
-    editorialState,
-    effectiveTrashService,
-    error,
-    faq,
-    faqEtag,
-    faqMoreTriggerRef,
-    faqSchema,
+    session,
     faqSubmitState,
-    handleAnswerChange,
-    handleConfirmRestore,
-    handleReviewApprove,
-    handleReviewReturn,
-    handleSelectReviewBase,
-    handleSelectReviewTarget,
-    historyOpen,
-    imageDisplay,
-    inlineLinks,
-    invalidContent,
-    kdocAiAssistant,
-    kdocRef,
-    loadErrorStatus,
-    loading,
-    locale,
-    notice,
-    openFaqReview,
-    orderedVariants,
-    overwriteConfirmOpen,
-    pendingNavConfirm,
-    previewHost,
-    previewMode,
-    properties,
-    purgeVariantBusy,
-    purgeVariantError,
-    purgeVariantLocale,
-    question,
-    questionRef,
-    refreshCategories,
-    relatedDocs,
-    reload,
-    reloadToken,
-    requestLocaleSwitch,
-    restoreBusy,
-    restoreDisabledReason,
-    restoreError,
-    restoreTarget,
-    restoreVariantBusyLocale,
-    reviewActionError,
-    reviewActionSuccess,
-    reviewBaseRev,
-    reviewComment,
-    reviewInitialView,
-    reviewMutatedRef,
-    reviewRevision,
-    reviewSwitchError,
-    reviewTargetKind,
-    reviewTargetRev,
-    revisions,
-    save,
-    saveState,
-    savedSignatureRef,
-    service,
-    setAddLocaleOpen,
-    setAddLocaleTarget,
-    setArchiveOpen,
-    setAssetPickerRequest,
-    setBusy,
-    setCategoryManagerOpen,
-    setConflict,
-    setConflictOpen,
-    setDeleteFaqOpen,
-    setDeleteVariantLocale,
-    setDeletedVariantsExpanded,
-    setDirty,
-    setDiscardConfirmMode,
-    setDraft,
-    setDraftEtag,
-    setEditorVariant,
-    setEditorWidthMode,
-    setFaq,
-    setFaqEtag,
-    setHistoryOpen,
-    setLocale,
-    setNotice,
-    setOverwriteConfirmOpen,
-    setPendingNavConfirm,
-    setPreviewMode,
-    setPurgeVariantBusy,
-    setPurgeVariantError,
-    setPurgeVariantLocale,
-    setRestoreError,
-    setRestoreTarget,
-    setRestoreVariantBusyLocale,
-    setReviewComment,
-    setSaveState,
-    setSnippetPickerOpen,
-    setSubmitOpen,
-    setViewMode,
-    setZenMode,
-    snippetPickerOpen,
-    snippetService,
-    submitForReview,
-    submitOpen,
-    toggleCategory,
-    updateAudience,
-    updateQuestion,
-    viewMode,
-    workspaceRef,
-    writable,
-    zenMode,
+    demoMode,
+    effectiveTrashService,
+    ai: { aiSettingsError, kdocAiAssistant },
+    host: {
+      workspaceRef,
+      kdocRef,
+      faqMoreTriggerRef,
+      faqSchema,
+      properties,
+      previewMode,
+      setPreviewMode,
+      zenMode,
+      setZenMode,
+      editorWidthMode,
+      setEditorWidthMode,
+      editorVariant,
+      setEditorVariant,
+      viewMode,
+      setViewMode,
+      previewHost,
+      imageDisplay,
+      attachmentDisplay,
+      drawingHost,
+      inlineLinks,
+      assetService,
+      snippetService,
+    },
+    modals: {
+      historyOpen,
+      setHistoryOpen,
+      categoryManagerOpen,
+      setCategoryManagerOpen,
+      archiveOpen,
+      setArchiveOpen,
+      submitOpen,
+      setSubmitOpen,
+      addLocaleOpen,
+      setAddLocaleOpen,
+      addLocaleTarget,
+      setAddLocaleTarget,
+      deleteFaqOpen,
+      setDeleteFaqOpen,
+      deleteVariantLocale,
+      setDeleteVariantLocale,
+      deletedVariantsExpanded,
+      setDeletedVariantsExpanded,
+      restoreVariantBusyLocale,
+      setRestoreVariantBusyLocale,
+      purgeVariantLocale,
+      setPurgeVariantLocale,
+      purgeVariantBusy,
+      setPurgeVariantBusy,
+      purgeVariantError,
+      setPurgeVariantError,
+      assetPickerRequest,
+      setAssetPickerRequest,
+      snippetPickerOpen,
+      setSnippetPickerOpen,
+      conflictOpen,
+      setConflictOpen,
+      pendingNavConfirm,
+      setPendingNavConfirm,
+      discardConfirmMode,
+      setDiscardConfirmMode,
+      overwriteConfirmOpen,
+      setOverwriteConfirmOpen,
+      restoreTarget,
+      setRestoreTarget,
+    },
+    actions: {
+      requestLocaleSwitch,
+      submitForReviewNow,
+      archiveNow,
+      confirmRestoreNow,
+      overwriteConflictNow,
+    },
   } = useFaqEditorData({
     projectId,
     faqId,
     initialLocale,
+    defaultLocale,
     projectRole,
     projectArchived,
     demo,
@@ -357,6 +284,54 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     injectedTrashService,
     injectedAiService,
   });
+
+  const {
+    locale,
+    faq,
+    faqEtag,
+    draft,
+    editorial,
+    revisions,
+    assignments,
+    relatedDocs,
+    loading,
+    error,
+    loadErrorStatus,
+    notice,
+    invalidContent,
+    dirty,
+    saveState,
+    busy,
+    question,
+    answer,
+    audience,
+    conflict,
+    reloadToken,
+    review,
+    reviewInitialView,
+    reviewComment,
+    reviewActionError,
+    reviewActionSuccess,
+    restoreBusy,
+    restoreError,
+    writable,
+    editorialState,
+    reviewRevision,
+    approvedRevision,
+    currentVariant,
+    orderedVariants,
+    categoriesNotAssigned,
+    canRestoreHistory,
+    restoreDisabledReason,
+    canApproveReview,
+    sameBasis,
+  } = session;
+  const {
+    targetKind: reviewTargetKind,
+    targetRev: reviewTargetRev,
+    baseRev: reviewBaseRev,
+    switchError: reviewSwitchError,
+  } = review;
 
   const restoreDialog = (
     <RestoreRevisionDialog
@@ -367,11 +342,11 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       busy={restoreBusy}
       error={restoreError}
       extraNote="仅恢复问题、受众与答案内容，不影响分类关联。"
-      onConfirm={handleConfirmRestore}
+      onConfirm={confirmRestoreNow}
       onClose={() => {
         if (!restoreBusy) {
           setRestoreTarget(null);
-          setRestoreError("");
+          session.restoreError = "";
         }
       }}
     />
@@ -398,7 +373,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 : undefined,
           }}
           title="无法打开 FAQ 编辑器"
-          primaryAction={{ label: "重试", onClick: () => void reload() }}
+          primaryAction={{
+            label: "重试",
+            onClick: () => void session.load(),
+          }}
           secondaryAction={{
             label:
               loadErrorStatus === 401 || loadErrorStatus === 403
@@ -425,13 +403,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       !isDraftTarget &&
       isPendingReview &&
       reviewTargetRev?.revision === reviewRevision;
-    const canApproveReview =
-      !isDraftTarget &&
-      !isArchived &&
-      projectRole !== "viewer" &&
-      projectRole !== "editor" &&
-      viewingPendingTarget &&
-      !busy;
 
     const mappedRevisions: ContentReviewRevisionItem[] = revisions.map((r) => {
       const tags = [
@@ -580,9 +551,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           locale={locale}
           onBack={() => {
             setViewMode("editor");
-            if (reviewMutatedRef.current) {
-              reviewMutatedRef.current = false;
-              void reload();
+            if (session.consumeReviewMutated()) {
+              void session.load();
             }
           }}
           targetMode={reviewTargetKind}
@@ -597,8 +567,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           targetRev={mappedTargetRev}
           baseRev={mappedBaseRev}
           approvedRevisionNumber={approvedRevision}
-          onSelectTarget={handleSelectReviewTarget}
-          onSelectBase={handleSelectReviewBase}
+          onSelectTarget={(v) => session.selectReviewTarget(v)}
+          onSelectBase={(v) => session.selectReviewBase(v)}
           switchError={reviewSwitchError}
           editorialStatusBadge={editorialStatusBadge}
           titleFallback={question || draft.question || "未命名 FAQ"}
@@ -663,11 +633,11 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             disabledExplanation,
             busy,
             comment: reviewComment,
-            onCommentChange: setReviewComment,
+            onCommentChange: (v) => session.setReviewComment(v),
             actionError: reviewActionError,
             actionSuccess: reviewActionSuccess,
-            onApprove: handleReviewApprove,
-            onReturn: handleReviewReturn,
+            onApprove: () => void session.approveReview(),
+            onReturn: () => void session.returnReview(),
             policyNote:
               "批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。",
           }}
@@ -695,7 +665,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       revisions.find((r) => r.revision === revNum) ??
                       reviewTargetRev;
                     if (!found) return;
-                    setRestoreError("");
+                    session.restoreError = "";
                     setRestoreTarget(found);
                   },
                 }
@@ -782,7 +752,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   : `✓ 工作副本已自动保存${approvedRevision !== null ? ` (基于修订 #${approvedRevision})` : ""}`
         }
         saveDisabled={!writable || !dirty || busy}
-        onSave={() => void save()}
+        onSave={() => void session.save()}
         submitReady={faqSubmitState.submitReady}
         submitDisabled={!faqSubmitState.submitReady}
         submitTitle={
@@ -799,12 +769,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           editorialState === "in_review" && reviewRevision !== null
             ? {
                 label: "审阅修订",
-                onClick: () =>
-                  openFaqReview({
+                onClick: () => {
+                  session.openReview({
                     targetKind: "revision",
                     revisionNumber: reviewRevision,
                     initialView: "diff",
-                  }),
+                  });
+                  setViewMode("review");
+                },
               }
             : null
         }
@@ -893,7 +865,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               variant="ghost"
               size="icon-sm"
               type="button"
-              onClick={() => setNotice("")}
+              onClick={() => session.setNotice("")}
               aria-label="关闭提示"
             >
               <ConsoleIcon name="close" size={15} />
@@ -1148,12 +1120,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 approvedRevision !== null && faqSubmitState.hasUnapprovedChanges
                   ? {
                       label: "对比差异",
-                      onClick: () =>
-                        openFaqReview({
+                      onClick: () => {
+                        session.openReview({
                           targetKind: "draft",
                           baseRevisionNumber: approvedRevision,
                           initialView: "diff",
-                        }),
+                        });
+                        setViewMode("review");
+                      },
                     }
                   : null
               }
@@ -1161,12 +1135,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 editorialState === "in_review" && reviewRevision !== null
                   ? {
                       label: `待审修订 #${reviewRevision} (审阅差异)`,
-                      onClick: () =>
-                        openFaqReview({
+                      onClick: () => {
+                        session.openReview({
                           targetKind: "revision",
                           revisionNumber: reviewRevision,
                           initialView: "diff",
-                        }),
+                        });
+                        setViewMode("review");
+                      },
                     }
                   : null
               }
@@ -1177,7 +1153,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 value={question}
                 maxLength={200}
                 disabled={!writable || previewMode}
-                onChange={(e) => updateQuestion(e.target.value)}
+                onChange={(e) => session.changeQuestion(e.target.value)}
                 className={`editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight text-foreground shadow-none outline-none${previewMode ? " disabled:opacity-100 disabled:cursor-default" : ""}`}
                 placeholder="输入常见问题（建议使用简洁明了的疑问句式）"
               />
@@ -1195,7 +1171,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 onChange={(value) => {
                   const result = tiptapToKdoc(value);
                   if (!result.ok) {
-                    handleAnswerChange(
+                    session.changeAnswer(
                       null,
                       "答案不符合 KDoc：" +
                         result.issues
@@ -1204,7 +1180,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     );
                     return;
                   }
-                  handleAnswerChange(result.value as FaqAnswer, "");
+                  session.changeAnswer(result.value as FaqAnswer, "");
                 }}
                 editable={writable}
                 mode={previewMode ? "preview" : "edit"}
@@ -1278,13 +1254,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       variant="ghost"
                       size="xs"
                       className="h-auto shrink-0 px-1 py-0 text-xs font-semibold underline hover:opacity-80"
-                      onClick={() =>
-                        openFaqReview({
+                      onClick={() => {
+                        session.openReview({
                           targetKind: "draft",
                           baseRevisionNumber: approvedRevision,
                           initialView: "diff",
-                        })
-                      }
+                        });
+                        setViewMode("review");
+                      }}
                     >
                       对比
                     </Button>
@@ -1462,17 +1439,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                                     setRestoreVariantBusyLocale(dv.locale);
                                     void (async () => {
                                       try {
-                                        const etagToUse =
-                                          faqEtag ||
-                                          (await service.getFaq(faqId)).etag;
-                                        const restored =
-                                          await effectiveTrashService.restoreFaqVariant(
-                                            faqId,
-                                            dv.locale,
-                                            etagToUse,
-                                          );
-                                        setFaq(restored.value);
-                                        setFaqEtag(restored.etag);
+                                        await session.restoreVariant(
+                                          effectiveTrashService,
+                                          dv.locale,
+                                        );
                                         toast.success(
                                           `已恢复语言变体 ${dv.locale}`,
                                         );
@@ -1482,7 +1452,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                                             ? err.message
                                             : "恢复语言变体失败";
                                         toast.error(msg);
-                                        setNotice(msg);
+                                        session.setNotice(msg);
                                       } finally {
                                         setRestoreVariantBusyLocale(null);
                                       }
@@ -1525,13 +1495,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   variant="outline"
                   size="xs"
                   type="button"
-                  onClick={() =>
-                    openFaqReview({
+                  onClick={() => {
+                    session.openReview({
                       targetKind: "revision",
                       revisionNumber: reviewRevision,
                       initialView: "diff",
-                    })
-                  }
+                    });
+                    setViewMode("review");
+                  }}
                   className="w-full"
                 >
                   <ConsoleIcon name="fact_check" size={14} />
@@ -1569,7 +1540,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       type="button"
                       aria-label={`移除分类 ${c.name}`}
                       disabled={busy}
-                      onClick={() => void toggleCategory(c.categoryId)}
+                      onClick={() => void session.toggleCategory(c.categoryId)}
                       className="h-auto p-0.5 text-muted-foreground hover:text-destructive-surface-foreground"
                     >
                       ×
@@ -1586,7 +1557,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 value="__add"
                 disabled={busy}
                 onValueChange={(value) => {
-                  if (value !== "__add") void toggleCategory(value);
+                  if (value !== "__add") void session.toggleCategory(value);
                 }}
               >
                 <SelectTrigger
@@ -1617,7 +1588,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             <Select
               value={audience}
               disabled={!writable || previewMode}
-              onValueChange={updateAudience}
+              onValueChange={(value) => session.changeAudience(value)}
             >
               <SelectTrigger
                 aria-label="目标受众"
@@ -1755,19 +1726,21 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         footerNote="批准/退回只作用于送审的那次修订；历史修订与已发布内容保持不变。"
         onSelectDiff={(revision) => {
           setHistoryOpen(false);
-          openFaqReview({
+          session.openReview({
             targetKind: "revision",
             revisionNumber: revision,
             initialView: "diff",
           });
+          setViewMode("review");
         }}
         onSelectFull={(revision) => {
           setHistoryOpen(false);
-          openFaqReview({
+          session.openReview({
             targetKind: "revision",
             revisionNumber: revision,
             initialView: "full",
           });
+          setViewMode("review");
         }}
         canRestore={canRestoreHistory}
         restoreDisabledReason={restoreDisabledReason}
@@ -1777,7 +1750,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         onRestoreRevision={(revNum) => {
           const found = revisions.find((r) => r.revision === revNum) ?? null;
           if (!found) return;
-          setRestoreError("");
+          session.restoreError = "";
           setRestoreTarget(found);
         }}
         onClose={() => setHistoryOpen(false)}
@@ -1804,7 +1777,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               <Button
                 variant="default"
                 type="button"
-                onClick={() => void submitForReview()}
+                onClick={() => void submitForReviewNow()}
                 disabled={busy}
               >
                 冻结并提交
@@ -1842,7 +1815,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 variant="destructive"
                 type="button"
                 disabled={busy}
-                onClick={() => void archiveFaq()}
+                onClick={() => void archiveNow()}
               >
                 确认归档
               </Button>
@@ -1863,7 +1836,11 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           initialTargetLocale={addLocaleTarget}
           defaultAudience={audience}
           busy={busy}
-          onConfirm={(newLocale, q, p) => void addLocale(newLocale, q, p)}
+          onConfirm={(newLocale, q, p) =>
+            void session.addLocale(newLocale, q, p).then((res) => {
+              if (res.ok) setAddLocaleOpen(false);
+            })
+          }
           onClose={() => setAddLocaleOpen(false)}
         />
       )}
@@ -1875,13 +1852,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           faq={faq}
           question={question || draft.question}
           etag={faqEtag}
-          loadLatestEtag={() =>
-            service.getFaq(faqId).then((res) => {
-              setFaq(res.value);
-              setFaqEtag(res.etag);
-              return res.etag;
-            })
-          }
+          loadLatestEtag={() => session.refreshFaqTag()}
           trashService={effectiveTrashService}
           fallbackFocusElement={faqMoreTriggerRef.current}
           onClose={() => setDeleteFaqOpen(false)}
@@ -1911,28 +1882,15 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               fallbackFocusElement={faqMoreTriggerRef.current}
               onClose={() => setDeleteVariantLocale(null)}
               onConfirm={async () => {
-                const etagToUse = faqEtag || (await service.getFaq(faqId)).etag;
-                const updated = await effectiveTrashService.deleteFaqVariant(
-                  faqId,
-                  deleteVariantLocale,
-                  etagToUse,
-                );
                 const removedLocale = deleteVariantLocale;
-                setFaq(updated.value);
-                setFaqEtag(updated.etag);
+                const { fallbackLocale } = await session.deleteVariant(
+                  effectiveTrashService,
+                  removedLocale,
+                );
                 setDeleteVariantLocale(null);
                 toast.success(`已删除语言变体 ${removedLocale}`);
-                if (removedLocale === locale) {
-                  const fallback = pickFallbackLocaleAfterDelete(
-                    updated.value.locales,
-                    defaultLocale,
-                  );
-                  if (fallback) {
-                    setDirty(false);
-                    setLocale(fallback);
-                  } else {
-                    onBack();
-                  }
+                if (removedLocale === locale && !fallbackLocale) {
+                  onBack();
                 }
               }}
             />
@@ -1960,15 +1918,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           setPurgeVariantError(null);
           void (async () => {
             try {
-              const etagToUse = faqEtag || (await service.getFaq(faqId)).etag;
-              await effectiveTrashService.purgeFaqVariant(
-                faqId,
+              await session.purgeVariant(
+                effectiveTrashService,
                 purgeVariantLocale,
-                etagToUse,
               );
-              const fresh = await service.getFaq(faqId);
-              setFaq(fresh.value);
-              setFaqEtag(fresh.etag);
               toast.success(`已彻底删除语言变体 ${purgeVariantLocale}`);
               setPurgeVariantLocale(null);
             } catch (err) {
@@ -1986,10 +1939,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {categoryManagerOpen && (
         <CategoryManagerDialog
           projectId={projectId}
-          service={service}
+          service={session.service}
           writable={writable}
           onClose={() => setCategoryManagerOpen(false)}
-          onChanged={() => void refreshCategories()}
+          onChanged={() => void session.refreshCategories()}
         />
       )}
 
@@ -1997,10 +1950,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {conflict &&
         conflictOpen &&
         (() => {
-          const sameBasis =
-            conflict.comparable &&
-            conflict.expectedApprovedRevision ===
-              conflict.latestWorkingCopy.approvedRevision;
           const localAnswer = answer ? parseFaqAnswer(answer) : null;
           const serverAnswer = parseFaqAnswer(
             conflict.latestWorkingCopy.answer,
@@ -2129,14 +2078,16 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             setSnippetPickerOpen(false);
             if (res?.inserted) {
               if (res.degradedKinds.length > 0) {
-                setNotice(
+                session.setNotice(
                   `已将「${meta.snippetName}」作为可编辑内容插入；以下受限块已自动转换/降级以符合 FAQ 格式：${formatDegradedKinds(res.degradedKinds)}。`,
                 );
               } else {
-                setNotice(`已将「${meta.snippetName}」作为可编辑内容插入。`);
+                session.setNotice(
+                  `已将「${meta.snippetName}」作为可编辑内容插入。`,
+                );
               }
             } else if (res?.error) {
-              setNotice(res.error);
+              session.setNotice(res.error);
             }
           }}
           onClose={() => setSnippetPickerOpen(false)}
@@ -2166,7 +2117,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           setPendingNavConfirm(null);
           if (!next) return;
           if (next.type === "locale") {
-            setLocale(next.locale);
+            session.switchLocale(next.locale);
           } else {
             onBack();
           }
@@ -2186,12 +2137,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           const mode = discardConfirmMode;
           setDiscardConfirmMode(null);
           if (mode === "copy-and-reload") {
-            void copyTextToClipboard(questionRef.current);
-            setNotice("本地问题已复制到剪贴板；已载入服务器最新草稿。");
+            void copyTextToClipboard(session.question);
+            session.setNotice("本地问题已复制到剪贴板；已载入服务器最新草稿。");
           }
-          setConflict(null);
+          session.clearConflict();
           setConflictOpen(false);
-          void reload();
+          void session.load();
         }}
       />
       <ConfirmAction
@@ -2203,48 +2154,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         cancelLabel="取消"
         confirmVariant="default"
         onConfirm={() => {
-          setOverwriteConfirmOpen(false);
-          if (!conflict || !answerRef.current) return;
-          setBusy(true);
-          void (async () => {
-            try {
-              const saved = await service.saveFaqWorkingCopy(
-                faqId,
-                locale,
-                {
-                  expectedApprovedRevision:
-                    conflict.latestWorkingCopy.approvedRevision,
-                  question: questionRef.current.trim(),
-                  audience: audience as CoreFaqWorkingCopy["audience"],
-                  answer: structuredClone(answerRef.current!),
-                },
-                conflict.latestETag,
-              );
-              setDraft(saved.value);
-              setDraftEtag(saved.etag);
-              savedSignatureRef.current = JSON.stringify([
-                saved.value.question,
-                saved.value.audience,
-                saved.value.answer,
-              ]);
-              setSaveState("saved");
-              setDirty(false);
-              setConflict(null);
-              setConflictOpen(false);
-              setNotice("已保留本地输入并覆盖服务器草稿。");
-              await reload();
-            } catch (e) {
-              const again = faqConflictOf(e);
-              if (again) {
-                setConflict(again);
-                setConflictOpen(true);
-              } else {
-                setNotice(e instanceof Error ? e.message : "覆盖保存失败");
-              }
-            } finally {
-              setBusy(false);
-            }
-          })();
+          void overwriteConflictNow();
         }}
       />
       {drawingHost.drawingModal}

@@ -25,8 +25,16 @@ import { openSnippetInNewTab } from "../../../editor/previewHost.ts";
 export function DocumentDependencySection({ props }: { props: PanelProps }) {
   const {
     projectId,
-    currentDraftPanel,
     d,
+    historyOpen,
+    previewMode,
+    s,
+    setAssetPickerMode,
+    setModal,
+    setSelectedRef,
+  } = props;
+  const {
+    currentDraftPanel,
     detachingBlockId,
     expandedRefIds,
     externalLinksExpanded,
@@ -34,27 +42,21 @@ export function DocumentDependencySection({ props }: { props: PanelProps }) {
     health,
     healthRefreshing,
     healthState,
-    historyOpen,
     locateInCurrentDraft,
     locateInOtherContext,
     openTargetResource,
     otherBrokenCount,
     otherHealthContexts,
-    previewMode,
     refPanelTab,
     refTargetNames,
     resolveEntryTitle,
-    s,
-    setAssetPickerMode,
     setExternalLinksExpanded,
     setHealthAttempt,
-    setModal,
     setRefPanelTab,
-    setSelectedRef,
     snippetApproved,
     toggleRefIdDetails,
     updateSnippetRefRevision,
-  } = props;
+  } = props.references;
   return (
     <>
       {/* SECTION 4: 正文引用与健康（合并依赖健康与当前草稿引用清单） */}

@@ -38,7 +38,6 @@ import type { SpaceService } from "../../../services/spaceService.ts";
 import type {
   ChildrenDeletionStrategy,
   DeleteDocumentResult,
-  DeletedDocumentVariantSummary,
   TrashService,
 } from "../../../services/trashService.ts";
 import type { SpaceItem } from "../../../types.ts";
@@ -69,21 +68,24 @@ import { formatRestoreRevisionError } from "../../../editor/restoreRevision.ts";
 import { pickFallbackLocaleAfterDelete } from "../../trash/trashFormatters.ts";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import type {
-  DeleteVariantTarget,
   EditorModalKind,
+  OpenReviewNavigation,
   SelectedReference,
+  VariantTrashController,
 } from "./DocumentPropertiesPanel.tsx";
 
-export type EditorOverlaysProps = {
-  s: EditorSession;
-  d: EditorSession["snapshot"]["draft"]["value"];
-  projectId: string;
-  previewMode: boolean;
-  disabled: boolean;
-  reviewIntent: boolean;
-  writableSpaces?: SpaceItem[];
-  modal: EditorModalKind | null;
-  setModal: Dispatch<SetStateAction<EditorModalKind | null>>;
+export interface EditorOverlayServices {
+  trashService: TrashService;
+  snippetService: SnippetService;
+  spaceService: SpaceService;
+  faqService: FaqService;
+  documentService: DocumentService;
+  assetService: AssetService;
+  aiService: AiService;
+  aiCrossEntityService: AiCrossEntityService;
+}
+
+export interface EditorOverlayAnnotationsController {
   overlapSelection: {
     hits: readonly AnnotationClickHit[];
     context: AnnotationSelectContext;
@@ -94,71 +96,58 @@ export type EditorOverlaysProps = {
       context: AnnotationSelectContext;
     } | null>
   >;
-  annotationThreads: DocumentAnnotationThread[];
-  focusAnnotationThread: (
-    threadId: string,
-    status?: "open" | "resolved",
-  ) => void;
+  threads: DocumentAnnotationThread[];
+  focusThread: (threadId: string, status?: "open" | "resolved") => void;
+}
+
+export interface EditorHistoryOverlayController {
+  revisions: Revision[];
+  historyError: string;
+  historyOpen: () => Promise<void>;
   restoreTarget: Revision | null;
   setRestoreTarget: Dispatch<SetStateAction<Revision | null>>;
   restoreBusy: boolean;
   setRestoreBusy: Dispatch<SetStateAction<boolean>>;
   restoreError: string;
   setRestoreError: Dispatch<SetStateAction<string>>;
-  revisions: Revision[];
-  historyError: string;
-  historyOpen: () => Promise<void>;
+}
+
+export interface EditorConflictOverlayController {
   comparison: string;
-  setSelectedReviewKind: Dispatch<SetStateAction<"revision" | "draft">>;
-  setSelectedReviewRev: Dispatch<SetStateAction<number | undefined>>;
-  setSelectedBaseRev: Dispatch<SetStateAction<number | undefined>>;
-  setSelectedReviewView: Dispatch<SetStateAction<"full" | "diff">>;
-  setViewMode: Dispatch<SetStateAction<"editor" | "review">>;
-  deleteVariantTarget: DeleteVariantTarget | null;
-  setDeleteVariantTarget: Dispatch<SetStateAction<DeleteVariantTarget | null>>;
-  purgeDeletedVariantTarget: DeletedDocumentVariantSummary | null;
-  setPurgeDeletedVariantTarget: Dispatch<
-    SetStateAction<DeletedDocumentVariantSummary | null>
-  >;
-  purgeVariantBusy: boolean;
-  setPurgeVariantBusy: Dispatch<SetStateAction<boolean>>;
-  purgeVariantError: string | null;
-  setPurgeVariantError: Dispatch<SetStateAction<string | null>>;
-  refresh: () => void;
-  onForceSwitchLocale?: (locale: string) => void;
-  onSwitchLocale?: (locale: string) => void;
-  onDocumentMutated?: () => void;
-  onDocumentDeleted?: (
-    documentId: string,
-    result: DeleteDocumentResult,
-    strategy: ChildrenDeletionStrategy,
-  ) => void;
-  onDuplicated?: (created: EditorSession["snapshot"]["document"]) => void;
-  onReload: () => void;
-  trashService: TrashService;
-  snippetService: SnippetService;
-  spaceService: SpaceService;
-  faqService: FaqService;
-  documentService: DocumentService;
-  assetService: AssetService;
-  aiService: AiService;
-  aiCrossEntityService: AiCrossEntityService;
+  discard: () => void;
+  confirmDiscard: () => void;
+  discardConfirmOpen: boolean;
+  setDiscardConfirmOpen: Dispatch<SetStateAction<boolean>>;
+  replaceServerConfirmOpen: boolean;
+  setReplaceServerConfirmOpen: Dispatch<SetStateAction<boolean>>;
+  pendingLeaveHash: string | null;
+  setPendingLeaveHash: Dispatch<SetStateAction<string | null>>;
+}
+
+export interface EditorAiOverlayController {
   projectAiSettings: ProjectAiSettings | null;
   orgAiSettings?: OrganizationAiSettings | null;
   aiAuthoringEnabled: boolean;
   canDocumentAi: boolean;
   documentAiAction: KdocAiAction;
-  setTranslationJob: Dispatch<SetStateAction<AiJob | null>>;
   translationJob: AiJob | null;
+  setTranslationJob: Dispatch<SetStateAction<AiJob | null>>;
   dismissedFailedJobId: string | null;
   setDismissedFailedJobId: Dispatch<SetStateAction<string | null>>;
   faqModalOrigin: "ai_menu" | "more_menu";
-  setSnippetPickerOpen: Dispatch<SetStateAction<boolean>>;
+}
+
+export interface EditorPickersController {
   snippetPickerOpen: boolean;
-  snippetNotice: string;
-  setSnippetPickernotice?: never;
-  setReferencePicker: Dispatch<SetStateAction<{ referenceId?: string } | null>>;
+  setSnippetPickerOpen: Dispatch<SetStateAction<boolean>>;
+  setSnippetNotice: Dispatch<SetStateAction<string>>;
   referencePicker: { referenceId?: string } | null;
+  setReferencePicker: Dispatch<SetStateAction<{ referenceId?: string } | null>>;
+  referenceLocales: {
+    documentId: string;
+    requestedLocale: string;
+    locales: string[];
+  } | null;
   setReferenceLocales: Dispatch<
     SetStateAction<{
       documentId: string;
@@ -166,11 +155,6 @@ export type EditorOverlaysProps = {
       locales: string[];
     } | null>
   >;
-  referenceLocales: {
-    documentId: string;
-    requestedLocale: string;
-    locales: string[];
-  } | null;
   assetPickerMode:
     "insert" | "replace" | "insert-attachment" | "replace-attachment" | null;
   setAssetPickerMode: Dispatch<
@@ -187,6 +171,9 @@ export type EditorOverlaysProps = {
     blockId?: string,
     locale?: string,
   ) => Promise<void>;
+}
+
+export interface EditorRuntimeRefsController {
   inlineLinks: ReturnType<typeof useInlineDocumentLinks>;
   drawingHost: ReturnType<typeof useDrawingEditorHost>;
   kdocRef: RefObject<KdocEditorHandle | null>;
@@ -196,15 +183,41 @@ export type EditorOverlaysProps = {
   moreMenuTriggerRef: MutableRefObject<HTMLButtonElement | null>;
   previewHost: KdocPreviewHostRef;
   setResetGeneration: Dispatch<SetStateAction<number>>;
-  setSnippetNotice: Dispatch<SetStateAction<string>>;
-  discardConfirmOpen: boolean;
-  setDiscardConfirmOpen: Dispatch<SetStateAction<boolean>>;
-  replaceServerConfirmOpen: boolean;
-  setReplaceServerConfirmOpen: Dispatch<SetStateAction<boolean>>;
-  pendingLeaveHash: string | null;
-  setPendingLeaveHash: Dispatch<SetStateAction<string | null>>;
-  discard: () => void;
-  confirmDiscard: () => void;
+}
+
+export interface EditorOverlayNavigation {
+  onForceSwitchLocale?: (locale: string) => void;
+  onSwitchLocale?: (locale: string) => void;
+  onDocumentDeleted?: (
+    documentId: string,
+    result: DeleteDocumentResult,
+    strategy: ChildrenDeletionStrategy,
+  ) => void;
+  onDuplicated?: (created: EditorSession["snapshot"]["document"]) => void;
+  onReload: () => void;
+}
+
+export type EditorOverlaysProps = {
+  s: EditorSession;
+  d: EditorSession["snapshot"]["draft"]["value"];
+  projectId: string;
+  previewMode: boolean;
+  disabled: boolean;
+  reviewIntent: boolean;
+  writableSpaces?: SpaceItem[];
+  modal: EditorModalKind | null;
+  setModal: Dispatch<SetStateAction<EditorModalKind | null>>;
+  annotations: EditorOverlayAnnotationsController;
+  history: EditorHistoryOverlayController;
+  conflict: EditorConflictOverlayController;
+  variantTrash: VariantTrashController;
+  ai: EditorAiOverlayController;
+  pickers: EditorPickersController;
+  services: EditorOverlayServices;
+  editorRefs: EditorRuntimeRefsController;
+  onOpenReview: (nav: OpenReviewNavigation) => void;
+  navigation: EditorOverlayNavigation;
+  refresh: () => void;
   run: (operation: () => Promise<unknown>) => Promise<void>;
 };
 
@@ -219,25 +232,48 @@ export function EditorOverlays(props: EditorOverlaysProps) {
     writableSpaces,
     modal,
     setModal,
+    annotations,
+    history,
+    conflict,
+    variantTrash,
+    ai,
+    pickers,
+    services,
+    editorRefs,
+    onOpenReview,
+    navigation,
+    refresh,
+    run,
+  } = props;
+  const {
     overlapSelection,
     setOverlapSelection,
-    annotationThreads,
-    focusAnnotationThread,
+    threads: annotationThreads,
+    focusThread: focusAnnotationThread,
+  } = annotations;
+  const {
+    revisions,
+    historyError,
+    historyOpen,
     restoreTarget,
     setRestoreTarget,
     restoreBusy,
     setRestoreBusy,
     restoreError,
     setRestoreError,
-    revisions,
-    historyError,
-    historyOpen,
+  } = history;
+  const {
     comparison,
-    setSelectedReviewKind,
-    setSelectedReviewRev,
-    setSelectedBaseRev,
-    setSelectedReviewView,
-    setViewMode,
+    discard,
+    confirmDiscard,
+    discardConfirmOpen,
+    setDiscardConfirmOpen,
+    replaceServerConfirmOpen,
+    setReplaceServerConfirmOpen,
+    pendingLeaveHash,
+    setPendingLeaveHash,
+  } = conflict;
+  const {
     deleteVariantTarget,
     setDeleteVariantTarget,
     purgeDeletedVariantTarget,
@@ -246,13 +282,36 @@ export function EditorOverlays(props: EditorOverlaysProps) {
     setPurgeVariantBusy,
     purgeVariantError,
     setPurgeVariantError,
-    refresh,
-    onForceSwitchLocale,
-    onSwitchLocale,
-    onDocumentMutated,
-    onDocumentDeleted,
-    onDuplicated,
-    onReload,
+  } = variantTrash;
+  const {
+    projectAiSettings,
+    orgAiSettings,
+    aiAuthoringEnabled,
+    canDocumentAi,
+    documentAiAction,
+    translationJob,
+    setTranslationJob,
+    dismissedFailedJobId,
+    setDismissedFailedJobId,
+    faqModalOrigin,
+  } = ai;
+  const {
+    snippetPickerOpen,
+    setSnippetPickerOpen,
+    setSnippetNotice,
+    referencePicker,
+    setReferencePicker,
+    referenceLocales,
+    setReferenceLocales,
+    assetPickerMode,
+    setAssetPickerMode,
+    selectedRef,
+    setSelectedRef,
+    snippetApproved,
+    handleAssetPicked,
+    openReference,
+  } = pickers;
+  const {
     trashService,
     snippetService,
     spaceService,
@@ -261,29 +320,8 @@ export function EditorOverlays(props: EditorOverlaysProps) {
     assetService,
     aiService,
     aiCrossEntityService,
-    projectAiSettings,
-    orgAiSettings,
-    aiAuthoringEnabled,
-    canDocumentAi,
-    documentAiAction,
-    setTranslationJob,
-    translationJob,
-    dismissedFailedJobId,
-    setDismissedFailedJobId,
-    faqModalOrigin,
-    setSnippetPickerOpen,
-    snippetPickerOpen,
-    setReferencePicker,
-    referencePicker,
-    setReferenceLocales,
-    referenceLocales,
-    assetPickerMode,
-    setAssetPickerMode,
-    selectedRef,
-    setSelectedRef,
-    snippetApproved,
-    handleAssetPicked,
-    openReference,
+  } = services;
+  const {
     inlineLinks,
     drawingHost,
     kdocRef,
@@ -293,17 +331,14 @@ export function EditorOverlays(props: EditorOverlaysProps) {
     moreMenuTriggerRef,
     previewHost,
     setResetGeneration,
-    setSnippetNotice,
-    discardConfirmOpen,
-    setDiscardConfirmOpen,
-    replaceServerConfirmOpen,
-    setReplaceServerConfirmOpen,
-    pendingLeaveHash,
-    setPendingLeaveHash,
-    discard,
-    confirmDiscard,
-    run,
-  } = props;
+  } = editorRefs;
+  const {
+    onForceSwitchLocale,
+    onSwitchLocale,
+    onDocumentDeleted,
+    onDuplicated,
+    onReload,
+  } = navigation;
   return (
     <>
       {overlapSelection && (
@@ -341,10 +376,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
                 variant="default"
                 onClick={() => {
                   setModal(null);
-                  void run(async () => {
-                    await s.submit();
-                    onDocumentMutated?.();
-                  });
+                  void run(() => s.submit());
                 }}
               >
                 确认提交审核
@@ -390,10 +422,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
                 variant="destructive"
                 onClick={() => {
                   setModal(null);
-                  void run(async () => {
-                    await s.archive();
-                    onDocumentMutated?.();
-                  });
+                  void run(() => s.archive());
                 }}
               >
                 确认归档
@@ -427,22 +456,12 @@ export function EditorOverlays(props: EditorOverlaysProps) {
         }))}
         emptyDescription="暂无加载的不可变修订。保存草稿不会生成修订。"
         onSelectDiff={(revision) => {
-          setSelectedReviewKind("revision");
-          setSelectedReviewRev(revision);
-          setSelectedBaseRev(undefined);
-          // Explicit diff: the 审阅差异 entry always opens the
-          // diff view, even right after a 查看全文 click.
-          setSelectedReviewView("diff");
           setModal(null);
-          setViewMode("review");
+          onOpenReview({ kind: "revision", revision, view: "diff" });
         }}
         onSelectFull={(revision) => {
-          setSelectedReviewKind("revision");
-          setSelectedReviewRev(revision);
-          setSelectedBaseRev(undefined);
-          setSelectedReviewView("full");
           setModal(null);
-          setViewMode("review");
+          onOpenReview({ kind: "revision", revision, view: "full" });
         }}
         renderItemActions={(item) => (
           <DocumentExportMenu
@@ -507,7 +526,6 @@ export function EditorOverlays(props: EditorOverlaysProps) {
             setResetGeneration((g) => g + 1);
             setRestoreTarget(null);
             setModal(null);
-            onDocumentMutated?.();
             refresh();
             toast.success(
               `已将修订 #${target.revision} 还原为当前草稿（未生成新修订）。`,
@@ -546,7 +564,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
           onClose={() => setModal(null)}
           onCreated={(newLocale) => {
             setModal(null);
-            onDocumentMutated?.();
+            s.notifyExternalMutation("variant_changed");
             onSwitchLocale?.(newLocale);
           }}
         />
@@ -677,8 +695,8 @@ export function EditorOverlays(props: EditorOverlaysProps) {
           onApplied={() => {
             setModal(null);
             setTranslationJob(null);
-            s.discardLocalCache();
-            onDocumentMutated?.();
+            s.discardWorkingChanges();
+            s.notifyExternalMutation("variant_changed");
             onReload();
           }}
         />
@@ -700,23 +718,13 @@ export function EditorOverlays(props: EditorOverlaysProps) {
             onClose={() => setModal(null)}
             onApplied={() => {
               setModal(null);
-              s.dirty = false;
-              try {
-                s.discardLocalCache();
-              } catch {
-                /* ignore */
-              }
-              onDocumentMutated?.();
+              s.discardWorkingChanges();
+              s.notifyExternalMutation("draft_saved");
               onReload();
             }}
             onReloadServerDraft={() => {
               setModal(null);
-              s.dirty = false;
-              try {
-                s.discardLocalCache();
-              } catch {
-                /* ignore */
-              }
+              s.discardWorkingChanges();
               onReload();
             }}
           />
@@ -736,7 +744,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
           onClose={() => setModal(null)}
           onDuplicated={(created) => {
             setModal(null);
-            onDocumentMutated?.();
+            s.notifyExternalMutation("document_changed");
             if (onDuplicated) {
               onDuplicated(created);
               return;
@@ -768,8 +776,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
           etag={s.snapshot.documentEtag}
           loadLatestEtag={async () => {
             const latest = await s.service.getDocument(d.documentId);
-            s.snapshot.document = latest.value;
-            s.snapshot.documentEtag = latest.etag;
+            s.updateDocumentSnapshot(latest.value, latest.etag);
             return latest.etag;
           }}
           trashService={trashService}
@@ -777,14 +784,9 @@ export function EditorOverlays(props: EditorOverlaysProps) {
           onClose={() => setModal(null)}
           onDeleted={(result, strategy) => {
             setModal(null);
-            s.dirty = false;
-            try {
-              s.discardLocalCache();
-            } catch {
-              /* ignore */
-            }
+            s.discardWorkingChanges();
             toast.success(`已将文档「${s.draft.title || d.locale}」移入回收站`);
-            onDocumentMutated?.();
+            s.notifyExternalMutation("document_changed");
             if (onDocumentDeleted) {
               onDocumentDeleted(d.documentId, result, strategy);
             } else {
@@ -814,12 +816,12 @@ export function EditorOverlays(props: EditorOverlaysProps) {
               targetLoc,
               s.snapshot.documentEtag,
             );
-            s.snapshot.document = updated.value;
-            if (updated.etag) {
-              s.snapshot.documentEtag = updated.etag;
-            }
+            s.syncExternalDocument(
+              updated.value,
+              updated.etag,
+              "variant_changed",
+            );
             setDeleteVariantTarget(null);
-            onDocumentMutated?.();
             toast.success(`已将语言变体 ${targetLoc} 移入回收站`);
             if (targetLoc === d.locale) {
               const fallback = pickFallbackLocaleAfterDelete(
@@ -827,12 +829,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
                 s.snapshot.projectDefaultLocale,
               );
               if (fallback) {
-                s.dirty = false;
-                try {
-                  s.discardLocalCache();
-                } catch {
-                  /* ignore */
-                }
+                s.discardWorkingChanges();
                 onForceSwitchLocale?.(fallback);
               }
             } else {
@@ -865,12 +862,14 @@ export function EditorOverlays(props: EditorOverlaysProps) {
               s.snapshot.documentEtag,
             );
             const refreshed = await s.service.getDocument(d.documentId);
-            s.snapshot.document = refreshed.value;
-            s.snapshot.documentEtag = refreshed.etag;
+            s.syncExternalDocument(
+              refreshed.value,
+              refreshed.etag,
+              "variant_changed",
+            );
             const loc = purgeDeletedVariantTarget.locale;
             setPurgeDeletedVariantTarget(null);
             refresh();
-            onDocumentMutated?.();
             toast.success(`已彻底删除语言变体 ${loc}`);
           } catch (err) {
             setPurgeVariantError(

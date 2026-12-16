@@ -5,16 +5,14 @@ import type {
   CurrentDraftPanelEntry,
 } from "../../../editor/documentReferencesPanel.ts";
 import type { ReviewViewMode } from "../revisionFullText.ts";
-import type {
-  DocumentGovernance,
-  DocumentHealth,
-} from "../../../services/editorService.ts";
+import type { DocumentHealth } from "../../../services/editorService.ts";
 import type { EditorSession } from "../../../editor/editorSession.ts";
-import type { CoreProjectMember } from "../../../services/teamService.ts";
 import type {
   DeletedDocumentVariantSummary,
   TrashService,
 } from "../../../services/trashService.ts";
+import type { useDocumentGovernance } from "./useDocumentGovernance.ts";
+import type { useDocumentMembers } from "./useDocumentMembers.ts";
 
 export type EditorModalKind =
   | "submit"
@@ -52,42 +50,31 @@ export type DeleteVariantTarget = {
   reviewRevision: number | null;
 };
 
-export interface DocumentPropertiesPanelProps {
-  s: EditorSession;
-  d: EditorSession["snapshot"]["draft"]["value"];
-  projectId: string;
-  previewMode: boolean;
-  orderedVariants: EditorSession["snapshot"]["document"]["variants"];
+export interface OpenReviewNavigation {
+  kind: "revision" | "draft";
+  revision?: number;
+  baseRevision?: number;
+  view?: ReviewViewMode;
+}
+
+export interface VariantTrashController {
   deletedVariantsExpanded: boolean;
   setDeletedVariantsExpanded: Dispatch<SetStateAction<boolean>>;
   restoreVariantBusyLocale: string | null;
   setRestoreVariantBusyLocale: Dispatch<SetStateAction<string | null>>;
-  purgeVariantBusy: boolean;
+  deleteVariantTarget: DeleteVariantTarget | null;
+  setDeleteVariantTarget: Dispatch<SetStateAction<DeleteVariantTarget | null>>;
+  purgeDeletedVariantTarget: DeletedDocumentVariantSummary | null;
   setPurgeDeletedVariantTarget: Dispatch<
     SetStateAction<DeletedDocumentVariantSummary | null>
   >;
+  purgeVariantBusy: boolean;
+  setPurgeVariantBusy: Dispatch<SetStateAction<boolean>>;
+  purgeVariantError: string | null;
   setPurgeVariantError: Dispatch<SetStateAction<string | null>>;
-  setDeleteVariantTarget: Dispatch<SetStateAction<DeleteVariantTarget | null>>;
-  members: CoreProjectMember[];
-  membersState: "loading" | "ready" | "error";
-  setMembersAttempt: Dispatch<SetStateAction<number>>;
-  governance: DocumentGovernance;
-  governanceDirty: boolean;
-  governanceFieldsId: string;
-  govOwner: string | null;
-  setGovOwner: Dispatch<SetStateAction<string | null>>;
-  govReviewDate: string;
-  setGovReviewDate: Dispatch<SetStateAction<string>>;
-  govExpirationDate: string;
-  setGovExpirationDate: Dispatch<SetStateAction<string>>;
-  govSlug: string;
-  setGovSlug: Dispatch<SetStateAction<string>>;
-  govBusy: boolean;
-  govError: string;
-  setGovError: Dispatch<SetStateAction<string>>;
-  govSaved: string;
-  setGovSaved: Dispatch<SetStateAction<string>>;
-  saveGovernance: () => Promise<void>;
+}
+
+export interface DocumentReferencesController {
   health: DocumentHealth | null;
   healthState: "loading" | "ready" | "error";
   healthRefreshing: boolean;
@@ -122,6 +109,18 @@ export interface DocumentPropertiesPanelProps {
     snippetId: string,
     revision: number,
   ) => void;
+}
+
+export interface DocumentPropertiesPanelProps {
+  s: EditorSession;
+  d: EditorSession["snapshot"]["draft"]["value"];
+  projectId: string;
+  previewMode: boolean;
+  orderedVariants: EditorSession["snapshot"]["document"]["variants"];
+  variantTrash: VariantTrashController;
+  members: ReturnType<typeof useDocumentMembers>;
+  governance: ReturnType<typeof useDocumentGovernance>;
+  references: DocumentReferencesController;
   historyOpen: () => Promise<void>;
   refresh: () => void;
   renderDocumentAiMenu: (placement: "bar" | "properties") => ReactNode;
@@ -134,14 +133,9 @@ export interface DocumentPropertiesPanelProps {
     >
   >;
   setSelectedRef: Dispatch<SetStateAction<SelectedReference | null>>;
-  setSelectedReviewKind: Dispatch<SetStateAction<"revision" | "draft">>;
-  setSelectedReviewRev: Dispatch<SetStateAction<number | undefined>>;
-  setSelectedBaseRev: Dispatch<SetStateAction<number | undefined>>;
-  setSelectedReviewView: Dispatch<SetStateAction<ReviewViewMode>>;
-  setViewMode: Dispatch<SetStateAction<"editor" | "review">>;
+  onOpenReview: (nav: OpenReviewNavigation) => void;
   onSwitchLocale?: (locale: string) => void;
   onOpenMoveModal?: () => void;
-  onDocumentMutated?: () => void;
 }
 
 import { DocumentBasicStatusSection } from "./DocumentBasicStatusSection.tsx";

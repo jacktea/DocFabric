@@ -159,8 +159,9 @@ test("P2-T101 entries 2-6: all five remaining diff entry points use unified Cont
   );
   assert.match(faq, /FAQ_ANSWER_RESTRICTION/);
 
-  // Entry 6: SnippetEditorView (unified ContentReviewWorkbench + ContentConflictDialog)
+  // Entry 6: SnippetEditorView (unified ContentReviewWorkbench + ContentConflictDialog + SnippetEditorSession)
   const snippetSrc = readAdminSrc("components/snippets/SnippetEditorView.tsx");
+  const snippetSessionSrc = readAdminSrc("editor/snippetEditorSession.ts");
   assert.match(
     snippetSrc,
     /<ContentReviewWorkbench[\s\S]*?entityKind="snippet"/,
@@ -177,7 +178,8 @@ test("P2-T101 entries 2-6: all five remaining diff entry points use unified Cont
     snippetSrc,
     /<ContentConflictDialog[\s\S]*?previewHost=\{previewHost\}/,
   );
-  assert.match(snippetSrc, /approveSnippetRevision/);
+  assert.match(snippetSrc, /session\.approveReview\(/);
+  assert.match(snippetSessionSrc, /approveSnippetRevision/);
   assert.match(snippetSrc, /sameBasis/);
 });
 

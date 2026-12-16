@@ -67,6 +67,7 @@ import {
 
 import type { SpaceWorkspaceTab } from "../../utils/projectRoutes.ts";
 import type { EditorDirtyBridge } from "../editor/DocumentEditor.tsx";
+import { subscribeDocumentMutations } from "../../editor/contentSessionPrimitives.ts";
 import { DuplicateDocumentModal } from "../editor/DuplicateDocumentModal.tsx";
 import { CreateDocumentModal } from "../documents/CreateDocumentModal.tsx";
 import { SpaceOverviewTab } from "./SpaceOverviewTab.tsx";
@@ -633,6 +634,15 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     return () =>
       window.removeEventListener(IMPORT_COMPLETED_EVENT, onImportDone);
   }, [spaceId, currentProject.id, refreshTreeOnly]);
+
+  // 自动响应文档工作区会话的草稿/审校/治理/变体变更事件，保持目录树状态圆点与摘要同步
+  useEffect(() => {
+    return subscribeDocumentMutations((event) => {
+      if (event.projectId !== currentProject.id) return;
+      if (event.spaceId && event.spaceId !== spaceId) return;
+      void refreshTreeOnly();
+    });
+  }, [currentProject.id, spaceId, refreshTreeOnly]);
 
   // 同空间切换语言时仅静默刷新目录树标题投影，不重新置 loading 卸载左树
   useEffect(() => {
@@ -1578,7 +1588,6 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                       ? () => setMoveNodeTarget(selectedTreeNode)
                       : undefined
                   }
-                  onDocumentMutated={() => void refreshTreeOnly()}
                   onDocumentDeleted={(deletedId, _result, strategy) =>
                     handleAfterDocumentDeleted(deletedId, strategy)
                   }

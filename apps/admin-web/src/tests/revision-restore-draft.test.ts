@@ -190,18 +190,16 @@ test("UI wiring: history modal, review workbench and all three editors expose re
   assert.match(documentEditor, /onRestoreRevision=/);
 
   const faq = readSrc("components/faqs/FaqEditorView.tsx");
-  assert.match(
-    faq,
-    /const handleConfirmRestore = useCallback\([\s\S]*?saveFaqWorkingCopy\(/,
-  );
+  const faqSession = readSrc("editor/faqEditorSession.ts");
+  assert.match(faq, /confirmRestoreNow/);
+  assert.match(faqSession, /restoreFromRevision[\s\S]*?saveFaqWorkingCopy\(/);
   assert.match(faq, /<RestoreRevisionDialog\b/);
   assert.match(faq, /restoreAction=/);
 
   const snippet = readSrc("components/snippets/SnippetEditorView.tsx");
-  assert.match(
-    snippet,
-    /const handleConfirmRestore = useCallback\([\s\S]*?saveSnippetDraft\(/,
-  );
+  const snippetSession = readSrc("editor/snippetEditorSession.ts");
+  assert.match(snippet, /session\.restoreFromRevision\(/);
+  assert.match(snippetSession, /restoreFromRevision[\s\S]*?saveSnippetDraft\(/);
   assert.match(snippet, /<RestoreRevisionDialog\b/);
   assert.match(snippet, /restoreAction=/);
 

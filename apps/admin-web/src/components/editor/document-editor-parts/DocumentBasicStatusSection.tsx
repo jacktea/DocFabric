@@ -15,30 +15,28 @@ import { stateNames } from "./documentEditorConstants.ts";
 export function DocumentBasicStatusSection({ props }: { props: PanelProps }) {
   const {
     d,
-    deletedVariantsExpanded,
-    onDocumentMutated,
+    onOpenReview,
     onSwitchLocale,
     orderedVariants,
     previewMode,
-    purgeVariantBusy,
     refresh,
     renderDocumentAiMenu,
-    restoreVariantBusyLocale,
     s,
-    setDeleteVariantTarget,
-    setDeletedVariantsExpanded,
     setModal,
     setNotice,
+    trashService,
+    variantTrash,
+  } = props;
+  const {
+    deletedVariantsExpanded,
+    purgeVariantBusy,
+    restoreVariantBusyLocale,
+    setDeleteVariantTarget,
+    setDeletedVariantsExpanded,
     setPurgeDeletedVariantTarget,
     setPurgeVariantError,
     setRestoreVariantBusyLocale,
-    setSelectedBaseRev,
-    setSelectedReviewKind,
-    setSelectedReviewRev,
-    setSelectedReviewView,
-    setViewMode,
-    trashService,
-  } = props;
+  } = variantTrash;
   return (
     <>
       {/* SECTION 1: 基础状态 */}
@@ -92,11 +90,11 @@ export function DocumentBasicStatusSection({ props }: { props: PanelProps }) {
                 size="xs"
                 className="h-auto shrink-0 px-1 py-0 text-xs font-semibold underline hover:opacity-80"
                 onClick={() => {
-                  setSelectedReviewKind("draft");
-                  setSelectedReviewRev(undefined);
-                  setSelectedBaseRev(s.approvedRevision ?? undefined);
-                  setSelectedReviewView("diff");
-                  setViewMode("review");
+                  onOpenReview({
+                    kind: "draft",
+                    baseRevision: s.approvedRevision ?? undefined,
+                    view: "diff",
+                  });
                 }}
               >
                 对比
@@ -263,12 +261,12 @@ export function DocumentBasicStatusSection({ props }: { props: PanelProps }) {
                                         dv.locale,
                                         s.snapshot.documentEtag,
                                       );
-                                    s.snapshot.document = restored.value;
-                                    if (restored.etag) {
-                                      s.snapshot.documentEtag = restored.etag;
-                                    }
+                                    s.syncExternalDocument(
+                                      restored.value,
+                                      restored.etag,
+                                      "variant_changed",
+                                    );
                                     refresh();
-                                    onDocumentMutated?.();
                                     const msg = `已恢复语言变体 ${dv.locale}（状态已回落为草稿）`;
                                     setNotice(msg);
                                     toast.success(msg);

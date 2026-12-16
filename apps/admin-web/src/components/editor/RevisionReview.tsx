@@ -1,4 +1,3 @@
-import { randomId } from "../../utils/randomId.ts";
 import React, {
   useState,
   useEffect,
@@ -6,12 +5,15 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import type {
-  EditorService,
-  EditorSnapshot,
-  Revision,
-} from "../../services/editorService.ts";
+import type { EditorService, Revision } from "../../services/editorService.ts";
 import { EditorError } from "../../services/editorService.ts";
+import { EditorSession } from "../../editor/editorSession.ts";
+import {
+  computeInitialReviewSelection,
+  selectReviewBase,
+  selectReviewTarget,
+  type ReviewSelectionState,
+} from "../../editor/contentSessionPrimitives.ts";
 
 import type { InlineHighlightTarget } from "@docfabric/kdoc-editor/core";
 import { toast } from "@docfabric/ui";
@@ -49,6 +51,7 @@ export interface RevisionReviewProps {
   targetMode?: "revision" | "draft";
   targetRevisionNumber?: number;
   baseRevisionNumber?: number | null;
+  session?: EditorSession;
   currentDraft?: DraftComparisonTarget;
   service?: EditorService;
   assetService?: AssetService;
@@ -77,6 +80,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   targetMode = "revision",
   targetRevisionNumber,
   baseRevisionNumber,
+  session: externalSession,
   currentDraft,
   service: customService,
   assetService: customAssetService,
@@ -128,14 +132,22 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorCause, setErrorCause] = useState<unknown>(null);
-  const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
+  const [ownedSession, setOwnedSession] = useState<EditorSession | null>(null);
+  const activeSession = externalSession ?? ownedSession;
+  const [, renderSession] = useState(0);
   const [revisions, setRevisions] = useState<Revision[]>([]);
-  const [activeTargetMode, setActiveTargetMode] = useState<
-    "revision" | "draft"
-  >(targetMode === "draft" ? "draft" : "revision");
-  const [targetRev, setTargetRev] = useState<Revision | null>(null);
-  const [baseRev, setBaseRev] = useState<Revision | null>(null);
-  const [switchError, setSwitchError] = useState("");
+  const [selection, setSelection] = useState<ReviewSelectionState<Revision>>(
+    () => ({
+      targetKind: targetMode === "draft" ? "draft" : "revision",
+      targetRev: null,
+      baseRev: null,
+      switchError: "",
+    }),
+  );
+  const activeTargetMode = selection.targetKind;
+  const targetRev = selection.targetRev;
+  const baseRev = selection.baseRev;
+  const switchError = selection.switchError;
   const editorialMutatedRef = useRef(false);
   const draftMutatedRef = useRef(false);
   const [restoredDraftOverride, setRestoredDraftOverride] =
@@ -147,7 +159,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const [comment, setComment] = useState("");
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
-  const [busy, setBusy] = useState(false);
+  const snapshot = activeSession?.snapshot ?? null;
+
+  useEffect(() => {
+    if (!activeSession) return;
+    return activeSession.subscribe(() => renderSession((n) => n + 1));
+  }, [activeSession]);
 
   const [annotationThreads, setAnnotationThreads] = useState<
     DocumentAnnotationThread[]
@@ -203,89 +220,53 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     setError(null);
     setErrorCause(null);
     try {
-      const snap = await service.load(documentId, locale, projectId);
-      setSnapshot(snap);
+      const targetSession =
+        externalSession ??
+        new EditorSession(
+          service,
+          await service.load(documentId, locale, projectId),
+        );
+      if (!externalSession) {
+        setOwnedSession(targetSession);
+      }
 
       const revList = await service.history(documentId, locale);
-      setRevisions(revList);
-      setSwitchError("");
-
-      if (targetMode === "draft") {
-        setActiveTargetMode("draft");
-        setTargetRev(null);
-
-        let baseNum = baseRevisionNumber;
-        if (baseNum === undefined) {
-          if (snap.editorial.value.approvedRevision !== null) {
-            baseNum = snap.editorial.value.approvedRevision;
-          } else if (revList.length > 0) {
-            baseNum = [...revList].sort((a, b) => b.revision - a.revision)[0]
-              .revision;
-          } else {
-            baseNum = null;
-          }
-        }
-
-        let base: Revision | null = null;
-        if (baseNum !== null && baseNum !== undefined) {
-          base = revList.find((r) => r.revision === baseNum) ?? null;
-          if (!base) {
-            base = await service.getRevision(documentId, locale, baseNum);
-          }
-        }
-        setBaseRev(base);
-      } else {
-        setActiveTargetMode("revision");
-
-        let targetNum = targetRevisionNumber;
-        if (targetNum === undefined) {
-          if (snap.editorial.value.reviewRevision !== null) {
-            targetNum = snap.editorial.value.reviewRevision;
-          } else if (snap.editorial.value.approvedRevision !== null) {
-            targetNum = snap.editorial.value.approvedRevision;
-          } else if (revList.length > 0) {
-            targetNum = revList[revList.length - 1].revision;
-          }
-        }
-
-        let target = targetNum
-          ? (revList.find((r) => r.revision === targetNum) ?? null)
-          : null;
-        if (!target && targetNum) {
-          target = await service.getRevision(documentId, locale, targetNum);
-        }
-        setTargetRev(target);
-
-        let baseNum = baseRevisionNumber;
-        if (baseNum === undefined) {
-          if (
-            snap.editorial.value.approvedRevision !== null &&
-            snap.editorial.value.approvedRevision !== targetNum
-          ) {
-            baseNum = snap.editorial.value.approvedRevision;
-          } else if (target) {
-            const idx = revList.findIndex(
-              (r) => r.revision === target!.revision,
-            );
-            if (idx > 0) {
-              baseNum = revList[idx - 1].revision;
-            } else {
-              baseNum = null;
-            }
-          } else {
-            baseNum = null;
-          }
-        }
-
-        let base: Revision | null = null;
-        if (baseNum !== null && baseNum !== undefined) {
-          base = revList.find((r) => r.revision === baseNum) ?? null;
-          if (!base) {
-            base = await service.getRevision(documentId, locale, baseNum);
-          }
-        }
-        setBaseRev(base);
+      const initial = computeInitialReviewSelection(revList, {
+        targetKind: targetMode === "draft" ? "draft" : "revision",
+        revisionNumber: targetRevisionNumber,
+        baseRevisionNumber,
+        approvedRevision: targetSession.approvedRevision,
+        preferredTargetRevision: targetSession.reviewRevision,
+      });
+      const fetched: Revision[] = [...revList];
+      if (initial.missingTargetNum !== null) {
+        const extra = await service.getRevision(
+          documentId,
+          locale,
+          initial.missingTargetNum,
+        );
+        if (extra) fetched.push(extra);
       }
+      if (initial.missingBaseNum !== null) {
+        const extra = await service.getRevision(
+          documentId,
+          locale,
+          initial.missingBaseNum,
+        );
+        if (extra) fetched.push(extra);
+      }
+      const finalSelection =
+        fetched.length !== revList.length
+          ? computeInitialReviewSelection(fetched, {
+              targetKind: targetMode === "draft" ? "draft" : "revision",
+              revisionNumber: targetRevisionNumber,
+              baseRevisionNumber,
+              approvedRevision: targetSession.approvedRevision,
+              preferredTargetRevision: targetSession.reviewRevision,
+            }).state
+          : initial.state;
+      setRevisions(fetched);
+      setSelection(finalSelection);
     } catch (err: unknown) {
       setErrorCause(err);
       if (err instanceof EditorError) {
@@ -299,6 +280,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       setLoading(false);
     }
   }, [
+    externalSession,
     service,
     documentId,
     locale,
@@ -314,6 +296,16 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const effectiveDraft = useMemo<DraftComparisonTarget | null>(() => {
     if (restoredDraftOverride) return restoredDraftOverride;
+    if (externalSession) {
+      return {
+        title: externalSession.draft.title,
+        audience: externalSession.draft.audience,
+        body: externalSession.draft.body,
+        workingCopyVersion:
+          externalSession.snapshot.draft.value.workingCopyVersion,
+        dirty: externalSession.dirty,
+      };
+    }
     if (currentDraft) return currentDraft;
     const d = snapshot?.draft.value;
     if (!d) return null;
@@ -324,7 +316,14 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       workingCopyVersion: d.workingCopyVersion,
       dirty: false,
     };
-  }, [currentDraft, snapshot]);
+  }, [
+    restoredDraftOverride,
+    externalSession,
+    currentDraft,
+    snapshot,
+    activeSession?.draft,
+    activeSession?.dirty,
+  ]);
 
   const isDraftTarget = activeTargetMode === "draft" && effectiveDraft !== null;
 
@@ -334,40 +333,31 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     return ancestors.map((a) => a.title).join(" / ");
   }, [snapshot]);
 
+  const busy = Boolean(activeSession?.busy);
   const editorial = snapshot?.editorial.value;
   const canApprove =
     !isDraftTarget &&
     !snapshot?.frozen &&
     Boolean(snapshot?.actions.includes("approve")) &&
     editorial?.editorialState === "in_review" &&
-    targetRev?.revision === editorial?.reviewRevision;
+    targetRev?.revision === editorial?.reviewRevision &&
+    Boolean(activeSession?.canApprove) &&
+    !activeSession?.busy &&
+    !activeSession?.pendingOperation &&
+    !activeSession?.blocked &&
+    !activeSession?.offline &&
+    !activeSession?.recoveryPending;
 
   const handleApprove = async () => {
-    if (isDraftTarget || !snapshot || !targetRev || busy) return;
-    setBusy(true);
+    if (isDraftTarget || !activeSession || !targetRev || !canApprove) return;
     setActionError("");
     setActionSuccess("");
     try {
-      const ed = snapshot.editorial.value;
-      const key = randomId();
-      const updated = await service.decide(
-        documentId,
-        locale,
-        {
-          action: "approve",
-          revision: targetRev.revision,
-          expectedApprovedRevision: ed.approvedRevision,
-          ...(comment.trim() ? { reason: comment.trim() } : {}),
-        },
-        snapshot.editorial.etag,
-        key,
-      );
-      setSnapshot({
-        ...snapshot,
-        editorial: updated,
-      });
+      await activeSession.approve(comment.trim() || undefined);
       editorialMutatedRef.current = true;
-      onDocumentMutated?.();
+      if (!externalSession) {
+        onDocumentMutated?.();
+      }
       setActionSuccess(
         `已批准不可变修订 #${targetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上发布版本继续使用其原快照。`,
       );
@@ -388,41 +378,23 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       } else {
         setActionError("批准失败，本地输入已保留。");
       }
-    } finally {
-      setBusy(false);
     }
   };
 
   const handleReturn = async () => {
-    if (isDraftTarget || !snapshot || !targetRev || busy) return;
+    if (isDraftTarget || !activeSession || !targetRev || !canApprove) return;
     if (!comment || !comment.trim()) {
       setActionError("退回修改必须填写退回理由 / 审校批注。");
       return;
     }
-    setBusy(true);
     setActionError("");
     setActionSuccess("");
     try {
-      const ed = snapshot.editorial.value;
-      const key = randomId();
-      const updated = await service.decide(
-        documentId,
-        locale,
-        {
-          action: "return",
-          revision: targetRev.revision,
-          expectedApprovedRevision: ed.approvedRevision,
-          reason: comment.trim(),
-        },
-        snapshot.editorial.etag,
-        key,
-      );
-      setSnapshot({
-        ...snapshot,
-        editorial: updated,
-      });
+      await activeSession.returnReview(comment.trim());
       editorialMutatedRef.current = true;
-      onDocumentMutated?.();
+      if (!externalSession) {
+        onDocumentMutated?.();
+      }
       setActionSuccess(
         `已退回修订 #${targetRev.revision} 至草稿状态，历史已批准基准保持不变。`,
       );
@@ -443,94 +415,70 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       } else {
         setActionError("退回失败，本地输入已保留。");
       }
-    } finally {
-      setBusy(false);
     }
   };
 
-  const resolveRevisionByNumber = useCallback(
-    async (revNum: number): Promise<Revision | null> => {
-      const cached = revisions.find((r) => r.revision === revNum) ?? null;
-      if (cached) return cached;
-      return service.getRevision(documentId, locale, revNum);
+  const ensureRevisionInList = useCallback(
+    async (revNum: number, currentList: Revision[]): Promise<Revision[]> => {
+      if (currentList.some((r) => r.revision === revNum)) return currentList;
+      const fetched = await service.getRevision(documentId, locale, revNum);
+      if (!fetched) return currentList;
+      const nextList = [...currentList, fetched];
+      setRevisions(nextList);
+      return nextList;
     },
-    [documentId, locale, revisions, service],
+    [documentId, locale, service],
   );
 
   const handleSelectTargetRevision = useCallback(
     async (nextValue: string) => {
-      setSwitchError("");
       setActionError("");
       setActionSuccess("");
-      if (nextValue === "__draft__") {
-        setActiveTargetMode("draft");
-        setTargetRev(null);
-        if (!baseRev) {
-          const approvedNum =
-            snapshot?.editorial.value.approvedRevision ?? null;
-          const fallbackNum =
-            approvedNum ??
-            (revisions.length > 0
-              ? [...revisions].sort((a, b) => b.revision - a.revision)[0]
-                  .revision
-              : null);
-          if (fallbackNum !== null) {
-            try {
-              const nextBase = await resolveRevisionByNumber(fallbackNum);
-              setBaseRev(nextBase);
-            } catch (err: unknown) {
-              setSwitchError(
-                err instanceof Error ? err.message : "切换对比基准失败",
-              );
-            }
+      try {
+        let list = revisions;
+        if (nextValue !== "__draft__") {
+          const nextNum = Number(nextValue);
+          if (Number.isInteger(nextNum) && nextNum > 0) {
+            list = await ensureRevisionInList(nextNum, revisions);
           }
         }
-        return;
-      }
-      const nextNum = Number(nextValue);
-      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
-      try {
-        const nextTarget = await resolveRevisionByNumber(nextNum);
-        if (!nextTarget) return;
-        setActiveTargetMode("revision");
-        setTargetRev(nextTarget);
-        const approvedNum = snapshot?.editorial.value.approvedRevision ?? null;
-        let nextBaseNum: number | null = null;
-        if (approvedNum !== null && approvedNum !== nextNum) {
-          nextBaseNum = approvedNum;
-        } else {
-          const idx = revisions.findIndex((r) => r.revision === nextNum);
-          if (idx > 0) nextBaseNum = revisions[idx - 1].revision;
-        }
-        const nextBase =
-          nextBaseNum !== null
-            ? await resolveRevisionByNumber(nextBaseNum)
-            : null;
-        setBaseRev(nextBase);
+        setSelection((prev) =>
+          selectReviewTarget(
+            prev,
+            list,
+            nextValue,
+            snapshot?.editorial.value.approvedRevision ?? null,
+          ),
+        );
       } catch (err: unknown) {
-        setSwitchError(err instanceof Error ? err.message : "切换修订失败");
+        setSelection((prev) => ({
+          ...prev,
+          switchError: err instanceof Error ? err.message : "切换修订失败",
+        }));
       }
     },
-    [baseRev, resolveRevisionByNumber, revisions, snapshot],
+    [ensureRevisionInList, revisions, snapshot],
   );
 
   const handleSelectBaseRevision = useCallback(
     async (nextValue: string) => {
-      setSwitchError("");
-      if (nextValue === "__initial__") {
-        setBaseRev(null);
-        return;
-      }
-      const nextNum = Number(nextValue);
-      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
       try {
-        const nextBase = await resolveRevisionByNumber(nextNum);
-        setBaseRev(nextBase);
+        let list = revisions;
+        if (nextValue !== "__initial__") {
+          const nextNum = Number(nextValue);
+          if (Number.isInteger(nextNum) && nextNum > 0) {
+            list = await ensureRevisionInList(nextNum, revisions);
+          }
+        }
+        setSelection((prev) => selectReviewBase(prev, list, nextValue));
       } catch (err: unknown) {
-        setSwitchError(err instanceof Error ? err.message : "切换对比基准失败");
+        setSelection((prev) => ({
+          ...prev,
+          switchError: err instanceof Error ? err.message : "切换对比基准失败",
+        }));
       }
     },
-    [resolveRevisionByNumber],
+    [ensureRevisionInList, revisions],
   );
 
   if (loading) {
@@ -739,40 +687,36 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const canRestoreDraft =
     !isDraftTarget &&
     !isArchived &&
-    Boolean(snapshot?.actions.includes("edit")) &&
+    Boolean(activeSession?.canRestoreRevision) &&
     !busy &&
     !restoreBusy;
   const restoreDisabledReason = isArchived
     ? "当前文档、空间或项目已归档冻结，无法还原草稿。"
     : !snapshot?.actions.includes("edit")
       ? "当前账号只有只读权限，无法修改草稿。"
-      : busy || restoreBusy
-        ? "当前有操作正在进行，请稍候。"
-        : undefined;
+      : activeSession?.offline
+        ? "当前处于离线状态，联网后才可还原草稿。"
+        : activeSession?.recoveryPending
+          ? "请先处理本地未保存缓存，再还原历史修订。"
+          : activeSession?.conflict || activeSession?.blocked
+            ? "请先比较并解决当前草稿冲突，再还原历史修订。"
+            : busy || restoreBusy
+              ? "当前有操作正在进行，请稍候。"
+              : undefined;
 
   const handleConfirmRestore = async () => {
-    if (!snapshot || !restoreTarget || restoreBusy) return;
+    if (!activeSession || !snapshot || !restoreTarget || restoreBusy) return;
     const target = restoreTarget;
     setRestoreBusy(true);
     setRestoreError("");
     try {
-      const saved = await service.save(
-        documentId,
-        locale,
-        {
-          title: target.title,
-          audience: target.audience,
-          body: structuredClone(target.body),
-          expectedApprovedRevision: snapshot.draft.value.approvedRevision,
-        },
-        snapshot.draft.etag,
-      );
-      setSnapshot((prev) => (prev ? { ...prev, draft: saved } : prev));
+      await activeSession.restoreFromRevision(target);
       setRestoredDraftOverride({
-        title: saved.value.title,
-        audience: saved.value.audience,
-        body: structuredClone(saved.value.body),
-        workingCopyVersion: saved.value.workingCopyVersion,
+        title: activeSession.draft.title,
+        audience: activeSession.draft.audience,
+        body: structuredClone(activeSession.draft.body),
+        workingCopyVersion:
+          activeSession.snapshot.draft.value.workingCopyVersion,
         dirty: false,
       });
       draftMutatedRef.current = true;
@@ -786,7 +730,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           draftMutated: true,
         });
       } else {
-        onDocumentMutated?.();
+        if (!externalSession) {
+          onDocumentMutated?.();
+        }
         setActionSuccess(
           `已将修订 #${target.revision} 还原为当前可编辑草稿（未生成新修订）。`,
         );
@@ -800,11 +746,17 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const disabledExplanation = !snapshot.actions.includes("approve")
     ? "当前账号无审校批准权限 (仅支持查看)。"
-    : isPendingReview && !viewingPendingTarget
-      ? `当前查看修订 #${targetRev?.revision ?? "?"} 非待审目标修订 #${editorial?.reviewRevision ?? "?"}，切换回待审修订后才可裁定。`
-      : !isPendingReview
-        ? "当前修订非待审状态，无法提交审校决定。"
-        : "只读模式。";
+    : activeSession?.offline
+      ? "当前处于离线状态，联网后才可提交审校决定。"
+      : activeSession?.recoveryPending
+        ? "当前草稿有待处理的本地恢复缓存，请返回编辑器处理后再提交审校决定。"
+        : activeSession?.blocked
+          ? "当前编辑会话存在未解决的保存或并发冲突，请返回编辑器处理后再操作。"
+          : isPendingReview && !viewingPendingTarget
+            ? `当前查看修订 #${targetRev?.revision ?? "?"} 非待审目标修订 #${editorial?.reviewRevision ?? "?"}，切换回待审修订后才可裁定。`
+            : !isPendingReview
+              ? "当前修订非待审状态，无法提交审校决定。"
+              : "只读模式。";
 
   return (
     <>

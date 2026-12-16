@@ -11,11 +11,9 @@ import {
  */
 export function useDocumentGovernance({
   s,
-  onDocumentMutated,
   refresh,
 }: {
   s: EditorSession;
-  onDocumentMutated?: () => void;
   refresh: () => void;
 }) {
   const [govOwner, setGovOwner] = useState<string | null>(null);
@@ -60,7 +58,6 @@ export function useDocumentGovernance({
         slug: govSlug !== (governance.slug ?? "") ? govSlug : undefined,
       });
       setGovSaved("治理设置已保存");
-      onDocumentMutated?.();
       refresh();
     } catch (error) {
       setGovError((error as Error).message);

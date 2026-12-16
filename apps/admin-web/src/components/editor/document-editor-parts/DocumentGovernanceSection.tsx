@@ -16,6 +16,8 @@ import { DatePicker } from "@docfabric/ui/components/date-picker";
 import { buildDisambiguatedLabels } from "../../patterns/patternHelpers.ts";
 
 export function DocumentGovernanceSection({ props }: { props: PanelProps }) {
+  const { previewMode, s } = props;
+  const { members, membersState, setMembersAttempt } = props.members;
   const {
     govBusy,
     govError,
@@ -27,10 +29,6 @@ export function DocumentGovernanceSection({ props }: { props: PanelProps }) {
     governance,
     governanceDirty,
     governanceFieldsId,
-    members,
-    membersState,
-    previewMode,
-    s,
     saveGovernance,
     setGovError,
     setGovExpirationDate,
@@ -38,8 +36,7 @@ export function DocumentGovernanceSection({ props }: { props: PanelProps }) {
     setGovReviewDate,
     setGovSaved,
     setGovSlug,
-    setMembersAttempt,
-  } = props;
+  } = props.governance;
   return (
     <>
       {/* SECTION 4: 治理与复审（P8-T001） */}

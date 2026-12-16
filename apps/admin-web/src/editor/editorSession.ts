@@ -20,6 +20,11 @@ import {
   type CachedDraft,
 } from "./draftRecovery.ts";
 import { canonicalJsonString } from "../utils/canonicalJson.ts";
+import {
+  emitDocumentMutation,
+  type DocumentMutationEvent,
+  type DocumentMutationKind,
+} from "./contentSessionPrimitives.ts";
 
 function draftMatchesRevision(draft: SaveDraft, revision: Revision): boolean {
   return (
@@ -51,6 +56,7 @@ export class EditorSession {
   private listeners = new Set<() => void>();
   /** Body-keystroke subscribers (throttled visual indicators only). */
   private contentListeners = new Set<() => void>();
+  private mutationListeners = new Set<(event: DocumentMutationEvent) => void>();
   private generation = 0;
   private unapprovedCache: {
     draft: SaveDraft;
@@ -114,11 +120,101 @@ export class EditorSession {
       this.contentListeners.delete(listener);
     };
   }
+  subscribeMutation(listener: (event: DocumentMutationEvent) => void) {
+    this.mutationListeners.add(listener);
+    return () => {
+      this.mutationListeners.delete(listener);
+    };
+  }
   private notify() {
     for (const listener of this.listeners) listener();
   }
   private notifyContent() {
     for (const listener of this.contentListeners) listener();
+  }
+  private emitMutation(kind: DocumentMutationKind) {
+    const event: DocumentMutationEvent = {
+      projectId: this.snapshot.document.projectId,
+      spaceId: this.snapshot.document.spaceId,
+      documentId: this.snapshot.document.documentId,
+      locale: this.snapshot.draft.value.locale,
+      kind,
+    };
+    for (const listener of [...this.mutationListeners]) {
+      try {
+        listener(event);
+      } catch {
+        // Ignore subscriber error so session completion is unaffected.
+      }
+    }
+    emitDocumentMutation(event);
+  }
+  private syncCurrentVariantEditorial() {
+    const loc = this.snapshot.draft.value.locale;
+    const ed = this.snapshot.editorial.value;
+    const computedUnapproved =
+      ed.approvedRevision === null
+        ? true
+        : this.approvedRevisionSnapshot
+          ? !draftMatchesRevision(this.draft, this.approvedRevisionSnapshot)
+          : this.dirty
+            ? true
+            : undefined;
+    this.snapshot.document = {
+      ...this.snapshot.document,
+      variants: this.snapshot.document.variants.map((v) =>
+        v.locale === loc
+          ? {
+              ...v,
+              editorialState: ed.editorialState,
+              approvedRevision: ed.approvedRevision,
+              reviewRevision: ed.reviewRevision,
+              ...(computedUnapproved !== undefined
+                ? { hasUnapprovedChanges: computedUnapproved }
+                : {}),
+            }
+          : v,
+      ),
+    };
+  }
+  updateDocumentSnapshot(document: EditorSnapshot["document"], etag: string) {
+    this.snapshot.document = structuredClone(document);
+    if (etag) {
+      this.snapshot.documentEtag = etag;
+    }
+    this.unapprovedCache = null;
+    this.notify();
+  }
+  syncExternalDocument(
+    document: EditorSnapshot["document"],
+    etag: string,
+    kind: DocumentMutationKind = "variant_changed",
+  ) {
+    this.snapshot.document = structuredClone(document);
+    if (etag) {
+      this.snapshot.documentEtag = etag;
+    }
+    this.unapprovedCache = null;
+    this.notify();
+    this.emitMutation(kind);
+  }
+  notifyExternalMutation(kind: DocumentMutationKind = "document_changed") {
+    this.emitMutation(kind);
+  }
+  discardWorkingChanges() {
+    this.dirty = false;
+    this.blocked = false;
+    this.conflict = false;
+    this.comparison = null;
+    this.error = "";
+    if (!this.saving && !this.busy && !this.pendingOperation) {
+      try {
+        this.discardLocalCache();
+      } catch {
+        /* ignore */
+      }
+    }
+    this.notify();
   }
   get cacheWarning() {
     return this.recovery?.warning ?? "";
@@ -429,6 +525,7 @@ export class EditorSession {
         slug: res.value.slug,
       };
       this.error = "";
+      this.emitMutation("governance_updated");
       return res.value;
     } catch (error) {
       // A rejected governance value (400/422) did not consume the ETag or
@@ -442,6 +539,7 @@ export class EditorSession {
       throw error;
     } finally {
       this.busy = false;
+      this.notify();
     }
   }
   private fail(error: unknown) {
@@ -499,6 +597,7 @@ export class EditorSession {
           if (this.restored) this.recovery?.remove(this.restored);
           this.restored = undefined;
         } else this.cache();
+        this.emitMutation("draft_saved");
       } catch (error) {
         this.fail(error);
       } finally {
@@ -587,6 +686,7 @@ export class EditorSession {
       this.recovery?.remove();
       if (this.restored) this.recovery?.remove(this.restored);
       this.restored = undefined;
+      this.emitMutation("restored_from_revision");
     } catch (error) {
       if (error instanceof EditorError && [409, 412].includes(error.status)) {
         this.fail(error);
@@ -640,10 +740,13 @@ export class EditorSession {
       );
       this.pending = null;
       this.error = "";
+      this.syncCurrentVariantEditorial();
+      this.emitMutation("submitted");
     } catch (error) {
       this.fail(error);
     } finally {
       this.busy = false;
+      this.notify();
     }
   }
   get pendingSubmission() {
@@ -693,10 +796,13 @@ export class EditorSession {
       );
       this.snapshot.frozen = true;
       this.archiveKey = null;
+      this.syncCurrentVariantEditorial();
+      this.emitMutation("archived");
     } catch (error) {
       this.fail(error);
     } finally {
       this.busy = false;
+      this.notify();
     }
   }
   async approve(reason?: string) {
@@ -738,11 +844,13 @@ export class EditorSession {
             newApproved,
           )
           .catch(() => null);
-        if (rev) {
-          this.approvedRevisionSnapshot = rev;
-        }
+        this.approvedRevisionSnapshot = rev;
+      } else {
+        this.approvedRevisionSnapshot = null;
       }
+      this.syncCurrentVariantEditorial();
       this.error = "";
+      this.emitMutation("approved");
     } catch (error) {
       this.fail(error);
     } finally {
@@ -780,7 +888,9 @@ export class EditorSession {
         this.snapshot.editorial.etag,
         key,
       );
+      this.syncCurrentVariantEditorial();
       this.error = "";
+      this.emitMutation("returned");
     } catch (error) {
       this.fail(error);
     } finally {

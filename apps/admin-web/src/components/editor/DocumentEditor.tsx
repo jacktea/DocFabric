@@ -1,5 +1,8 @@
 import { EditorProperties, useEditorProperties } from "./EditorProperties.tsx";
-import { DocumentPropertiesPanel } from "./document-editor-parts/DocumentPropertiesPanel.tsx";
+import {
+  DocumentPropertiesPanel,
+  type OpenReviewNavigation,
+} from "./document-editor-parts/DocumentPropertiesPanel.tsx";
 import { EditorOverlays } from "./document-editor-parts/EditorOverlays.tsx";
 import { EditorLocaleMenu } from "./document-editor-parts/EditorLocaleMenu.tsx";
 import { useDocumentMembers } from "./document-editor-parts/useDocumentMembers.ts";
@@ -90,6 +93,7 @@ import {
   type AnnotationDraftRequest,
 } from "../annotations/index.ts";
 import { EditorSession } from "../../editor/editorSession.ts";
+import { emitDocumentMutation } from "../../editor/contentSessionPrimitives.ts";
 import {
   createPreviewHost,
   openSnippetInNewTab,
@@ -512,6 +516,13 @@ export function DocumentEditor({
               onCreated={(newLocale) => {
                 setAddMissingVariantOpen(false);
                 setMissingLocale(null);
+                emitDocumentMutation({
+                  projectId: missingLocale.document.projectId,
+                  spaceId: missingLocale.document.spaceId,
+                  documentId: missingLocale.document.documentId,
+                  locale: newLocale,
+                  kind: "variant_changed",
+                });
                 onDocumentMutated?.();
                 commitLocaleSwitch(newLocale);
                 setAttempt((x) => x + 1);
@@ -697,31 +708,18 @@ function EditorWorkspace({
   );
   // P8-T001 / P8-T002 panel state lives in dedicated hooks so the editor
   // shell does not own governance/health/member lifecycle details.
-  const { members, membersState, setMembersAttempt } = useDocumentMembers({
+  const membersController = useDocumentMembers({
     s,
     teamService,
   });
-  const {
-    governance,
-    governanceFieldsId,
-    governanceDirty,
-    govOwner,
-    setGovOwner,
-    govReviewDate,
-    setGovReviewDate,
-    govExpirationDate,
-    setGovExpirationDate,
-    govSlug,
-    setGovSlug,
-    govBusy,
-    govError,
-    setGovError,
-    govSaved,
-    setGovSaved,
-    saveGovernance,
-  } = useDocumentGovernance({ s, onDocumentMutated, refresh });
+  const governanceController = useDocumentGovernance({ s, refresh });
   const { health, healthState, healthRefreshing, setHealthAttempt } =
     useDocumentHealth({ s });
+  useEffect(() => {
+    return s.subscribeMutation(() => {
+      onDocumentMutated?.();
+    });
+  }, [s, onDocumentMutated]);
 
   // P2-T017 显示期解析上下文：record 随本工作区会话存活（EditorWorkspace
   // 按文档/语言重挂即重置，保存→重开回到"最新版本"口径），assetService
@@ -1218,7 +1216,6 @@ function EditorWorkspace({
         try {
           await s.save();
           if (!s.dirty && !s.blocked && !s.error) {
-            onDocumentMutated?.();
             refresh();
             return true;
           }
@@ -1232,16 +1229,13 @@ function EditorWorkspace({
       },
       discardNow: () => {
         allowLeaveRef.current = true;
-        if (!s.savingDraft && !s.busy && !s.pendingOperation) {
-          s.discardLocalCache();
-        }
-        s.dirty = false;
+        s.discardWorkingChanges();
       },
     };
     return () => {
       dirtyBridgeRef.current = null;
     };
-  }, [dirtyBridgeRef, s, refresh, onDocumentMutated]);
+  }, [dirtyBridgeRef, s, refresh]);
   useEffect(() => {
     return () => {
       // Locale/document switch or unmount must not lose the debounced cache.
@@ -1289,15 +1283,11 @@ function EditorWorkspace({
     )
       return;
     const timer = setTimeout(() => {
-      void run(async () => {
-        await s.save();
-        if (!s.dirty) onDocumentMutated?.();
-      });
+      void run(() => s.save());
     }, 1200);
     return () => clearTimeout(timer);
   }, [
     liveTranslation?.status,
-    onDocumentMutated,
     previewMode,
     run,
     s,
@@ -2150,14 +2140,12 @@ function EditorWorkspace({
   );
   const liveTransDepsRef = useRef({
     aiService,
-    onDocumentMutated,
     refresh,
     run,
     s,
   });
   liveTransDepsRef.current = {
     aiService,
-    onDocumentMutated,
     refresh,
     run,
     s,
@@ -2228,7 +2216,6 @@ function EditorWorkspace({
             stopLiveTransTypewriter(true);
             setPendingLiveTranslation(null);
             const {
-              onDocumentMutated: notifyMutated,
               refresh: refreshEditor,
               run: runTask,
               s: currentSession,
@@ -2262,10 +2249,7 @@ function EditorWorkspace({
               `已完成「${sourceLocale} → ${d.locale}」实时结构化翻译并写入当前草稿（支持 Ctrl+Z 撤销）。`,
             );
             refreshEditor();
-            void runTask(async () => {
-              await currentSession.save();
-              if (!currentSession.dirty) notifyMutated?.();
-            });
+            void runTask(() => currentSession.save());
           },
           onError: (err) => {
             if (controller.signal.aborted) return;
@@ -2711,9 +2695,11 @@ function EditorWorkspace({
         : undefined;
     if (context.kind === "revision" && context.revision !== null) {
       if (context.locale === d.locale) {
-        setSelectedReviewKind("revision");
-        setSelectedReviewRev(context.revision);
-        setSelectedReviewView("full");
+        openReview({
+          kind: "revision",
+          revision: context.revision,
+          view: "full",
+        });
         setLocalHighlight(
           issue.blockId
             ? {
@@ -2728,7 +2714,6 @@ function EditorWorkspace({
               }
             : null,
         );
-        setViewMode("review");
         if (properties.drawer) properties.close();
         return;
       }
@@ -2997,6 +2982,13 @@ function EditorWorkspace({
     if (s.savingDraft || s.busy || s.pendingOperation) return;
     setDiscardConfirmOpen(true);
   };
+  const openReview = useCallback((nav: OpenReviewNavigation) => {
+    setSelectedReviewKind(nav.kind);
+    setSelectedReviewRev(nav.revision);
+    setSelectedBaseRev(nav.baseRevision);
+    setSelectedReviewView(nav.view ?? "diff");
+    setViewMode("review");
+  }, []);
   const confirmDiscard = () => {
     setDiscardConfirmOpen(false);
     setModal(null);
@@ -3012,14 +3004,7 @@ function EditorWorkspace({
         targetMode={selectedReviewKind}
         targetRevisionNumber={selectedReviewRev}
         baseRevisionNumber={selectedBaseRev}
-        currentDraft={{
-          title: s.draft.title,
-          audience: s.draft.audience,
-          body: s.draft.body,
-          workingCopyVersion: s.snapshot.draft.value.workingCopyVersion,
-          dirty: s.dirty,
-        }}
-        service={s.service}
+        session={s}
         assetService={assetService}
         snippetService={snippetService}
         annotationService={annotationService}
@@ -3028,7 +3013,6 @@ function EditorWorkspace({
         highlightBlockId={highlightBlockId}
         highlightInlineTarget={highlightInlineTarget}
         leftHeaderSlot={leftToolbarSlot}
-        onDocumentMutated={onDocumentMutated}
         onBack={(info) => {
           setViewMode("editor");
           setSelectedReviewKind("revision");
@@ -3049,17 +3033,10 @@ function EditorWorkspace({
               );
           }
           if (info?.draftMutated) {
-            s.dirty = false;
-            try {
-              s.discardLocalCache();
-            } catch {
-              /* ignore */
-            }
-            onDocumentMutated?.();
+            latestValueRef.current = s.content();
+            setResetGeneration((g) => g + 1);
           }
-          if (info?.editorialMutated || !s.dirty) {
-            onReload();
-          }
+          refresh();
         }}
       />
     );
@@ -3119,12 +3096,7 @@ function EditorWorkspace({
                   : "✓ 已保存"
         }
         saveDisabled={disabled || s.blocked || s.offline || !s.dirty}
-        onSave={() =>
-          void run(async () => {
-            await s.save();
-            if (!s.dirty) onDocumentMutated?.();
-          })
-        }
+        onSave={() => void run(() => s.save())}
         submitReady={s.submitReady}
         submitDisabled={disabled || !s.submitReady || s.blocked || s.offline}
         submitTitle={
@@ -3139,13 +3111,12 @@ function EditorWorkspace({
           s.isInReview
             ? {
                 label: "审阅修订",
-                onClick: () => {
-                  setSelectedReviewKind("revision");
-                  setSelectedReviewRev(s.reviewRevision ?? undefined);
-                  setSelectedBaseRev(undefined);
-                  setSelectedReviewView("diff");
-                  setViewMode("review");
-                },
+                onClick: () =>
+                  openReview({
+                    kind: "revision",
+                    revision: s.reviewRevision ?? undefined,
+                    view: "diff",
+                  }),
               }
             : null
         }
@@ -3389,12 +3360,7 @@ function EditorWorkspace({
                 disabled={s.conflict || s.offline || s.recoveryPending}
                 onClick={() => {
                   setNotice("");
-                  void run(async () => {
-                    await s.retryArchive();
-                    if (!s.blocked && !s.error && !s.pendingOperation) {
-                      onDocumentMutated?.();
-                    }
-                  });
+                  void run(() => s.retryArchive());
                 }}
               >
                 重试同一归档
@@ -3406,12 +3372,7 @@ function EditorWorkspace({
                 disabled={s.conflict || s.offline || s.recoveryPending}
                 onClick={() => {
                   setNotice("");
-                  void run(async () => {
-                    await s.retrySubmit();
-                    if (!s.blocked && !s.error && !s.pendingOperation) {
-                      onDocumentMutated?.();
-                    }
-                  });
+                  void run(() => s.retrySubmit());
                 }}
               >
                 重试同一提审
@@ -3748,13 +3709,12 @@ function EditorWorkspace({
                     s.approvedRevision !== null && s.hasUnapprovedChanges
                       ? {
                           label: "对比差异",
-                          onClick: () => {
-                            setSelectedReviewKind("draft");
-                            setSelectedReviewRev(undefined);
-                            setSelectedBaseRev(s.approvedRevision ?? undefined);
-                            setSelectedReviewView("diff");
-                            setViewMode("review");
-                          },
+                          onClick: () =>
+                            openReview({
+                              kind: "draft",
+                              baseRevision: s.approvedRevision ?? undefined,
+                              view: "diff",
+                            }),
                         }
                       : null
                   }
@@ -3762,14 +3722,12 @@ function EditorWorkspace({
                     s.isInReview
                       ? {
                           label: `待审修订 #${s.reviewRevision} (审阅差异)`,
-                          onClick: () => {
-                            setSelectedReviewKind("revision");
-                            setSelectedReviewRev(s.reviewRevision ?? undefined);
-                            setSelectedBaseRev(undefined);
-                            // Keep the historical diff default for this entry.
-                            setSelectedReviewView("diff");
-                            setViewMode("review");
-                          },
+                          onClick: () =>
+                            openReview({
+                              kind: "revision",
+                              revision: s.reviewRevision ?? undefined,
+                              view: "diff",
+                            }),
                         }
                       : null
                   }
@@ -3904,56 +3862,46 @@ function EditorWorkspace({
             projectId={projectId}
             previewMode={previewMode}
             orderedVariants={orderedVariants}
-            deletedVariantsExpanded={deletedVariantsExpanded}
-            setDeletedVariantsExpanded={setDeletedVariantsExpanded}
-            restoreVariantBusyLocale={restoreVariantBusyLocale}
-            setRestoreVariantBusyLocale={setRestoreVariantBusyLocale}
-            purgeVariantBusy={purgeVariantBusy}
-            setPurgeDeletedVariantTarget={setPurgeDeletedVariantTarget}
-            setPurgeVariantError={setPurgeVariantError}
-            setDeleteVariantTarget={setDeleteVariantTarget}
-            members={members}
-            membersState={membersState}
-            setMembersAttempt={setMembersAttempt}
-            governance={governance}
-            governanceDirty={governanceDirty}
-            governanceFieldsId={governanceFieldsId}
-            govOwner={govOwner}
-            setGovOwner={setGovOwner}
-            govReviewDate={govReviewDate}
-            setGovReviewDate={setGovReviewDate}
-            govExpirationDate={govExpirationDate}
-            setGovExpirationDate={setGovExpirationDate}
-            govSlug={govSlug}
-            setGovSlug={setGovSlug}
-            govBusy={govBusy}
-            govError={govError}
-            setGovError={setGovError}
-            govSaved={govSaved}
-            setGovSaved={setGovSaved}
-            saveGovernance={saveGovernance}
-            health={health}
-            healthState={healthState}
-            healthRefreshing={healthRefreshing}
-            setHealthAttempt={setHealthAttempt}
-            refPanelTab={refPanelTab}
-            setRefPanelTab={setRefPanelTab}
-            currentDraftPanel={currentDraftPanel}
-            otherHealthContexts={otherHealthContexts}
-            otherBrokenCount={otherBrokenCount}
-            expandedRefIds={expandedRefIds}
-            externalLinksExpanded={externalLinksExpanded}
-            setExternalLinksExpanded={setExternalLinksExpanded}
-            refTargetNames={refTargetNames}
-            snippetApproved={snippetApproved}
-            detachingBlockId={detachingBlockId}
-            toggleRefIdDetails={toggleRefIdDetails}
-            locateInCurrentDraft={locateInCurrentDraft}
-            locateInOtherContext={locateInOtherContext}
-            resolveEntryTitle={resolveEntryTitle}
-            openTargetResource={openTargetResource}
-            updateSnippetRefRevision={updateSnippetRefRevision}
-            handleDetachSnippetRefFromPanel={handleDetachSnippetRefFromPanel}
+            variantTrash={{
+              deletedVariantsExpanded,
+              setDeletedVariantsExpanded,
+              restoreVariantBusyLocale,
+              setRestoreVariantBusyLocale,
+              deleteVariantTarget,
+              setDeleteVariantTarget,
+              purgeDeletedVariantTarget,
+              setPurgeDeletedVariantTarget,
+              purgeVariantBusy,
+              setPurgeVariantBusy,
+              purgeVariantError,
+              setPurgeVariantError,
+            }}
+            members={membersController}
+            governance={governanceController}
+            references={{
+              health,
+              healthState,
+              healthRefreshing,
+              setHealthAttempt,
+              refPanelTab,
+              setRefPanelTab,
+              currentDraftPanel,
+              otherHealthContexts,
+              otherBrokenCount,
+              expandedRefIds,
+              externalLinksExpanded,
+              setExternalLinksExpanded,
+              refTargetNames,
+              snippetApproved,
+              detachingBlockId,
+              toggleRefIdDetails,
+              locateInCurrentDraft,
+              locateInOtherContext,
+              resolveEntryTitle,
+              openTargetResource,
+              updateSnippetRefRevision,
+              handleDetachSnippetRefFromPanel,
+            }}
             historyOpen={historyOpen}
             refresh={refresh}
             renderDocumentAiMenu={renderDocumentAiMenu}
@@ -3962,14 +3910,9 @@ function EditorWorkspace({
             setNotice={setNotice}
             setAssetPickerMode={setAssetPickerMode}
             setSelectedRef={setSelectedRef}
-            setSelectedReviewKind={setSelectedReviewKind}
-            setSelectedReviewRev={setSelectedReviewRev}
-            setSelectedBaseRev={setSelectedBaseRev}
-            setSelectedReviewView={setSelectedReviewView}
-            setViewMode={setViewMode}
+            onOpenReview={openReview}
             onSwitchLocale={onSwitchLocale}
             onOpenMoveModal={onOpenMoveModal}
-            onDocumentMutated={onDocumentMutated}
           />
         </EditorProperties>
         <DocumentAnnotationSidebar
@@ -4015,90 +3958,106 @@ function EditorWorkspace({
         writableSpaces={writableSpaces}
         modal={modal}
         setModal={setModal}
-        overlapSelection={overlapSelection}
-        setOverlapSelection={setOverlapSelection}
-        annotationThreads={annotationThreads}
-        focusAnnotationThread={focusAnnotationThread}
-        restoreTarget={restoreTarget}
-        setRestoreTarget={setRestoreTarget}
-        restoreBusy={restoreBusy}
-        setRestoreBusy={setRestoreBusy}
-        restoreError={restoreError}
-        setRestoreError={setRestoreError}
-        revisions={revisions}
-        historyError={historyError}
-        historyOpen={historyOpen}
-        comparison={comparison}
-        setSelectedReviewKind={setSelectedReviewKind}
-        setSelectedReviewRev={setSelectedReviewRev}
-        setSelectedBaseRev={setSelectedBaseRev}
-        setSelectedReviewView={setSelectedReviewView}
-        setViewMode={setViewMode}
-        deleteVariantTarget={deleteVariantTarget}
-        setDeleteVariantTarget={setDeleteVariantTarget}
-        purgeDeletedVariantTarget={purgeDeletedVariantTarget}
-        setPurgeDeletedVariantTarget={setPurgeDeletedVariantTarget}
-        purgeVariantBusy={purgeVariantBusy}
-        setPurgeVariantBusy={setPurgeVariantBusy}
-        purgeVariantError={purgeVariantError}
-        setPurgeVariantError={setPurgeVariantError}
+        annotations={{
+          overlapSelection,
+          setOverlapSelection,
+          threads: annotationThreads,
+          focusThread: focusAnnotationThread,
+        }}
+        history={{
+          revisions,
+          historyError,
+          historyOpen,
+          restoreTarget,
+          setRestoreTarget,
+          restoreBusy,
+          setRestoreBusy,
+          restoreError,
+          setRestoreError,
+        }}
+        conflict={{
+          comparison,
+          discard,
+          confirmDiscard,
+          discardConfirmOpen,
+          setDiscardConfirmOpen,
+          replaceServerConfirmOpen,
+          setReplaceServerConfirmOpen,
+          pendingLeaveHash,
+          setPendingLeaveHash,
+        }}
+        variantTrash={{
+          deletedVariantsExpanded,
+          setDeletedVariantsExpanded,
+          restoreVariantBusyLocale,
+          setRestoreVariantBusyLocale,
+          deleteVariantTarget,
+          setDeleteVariantTarget,
+          purgeDeletedVariantTarget,
+          setPurgeDeletedVariantTarget,
+          purgeVariantBusy,
+          setPurgeVariantBusy,
+          purgeVariantError,
+          setPurgeVariantError,
+        }}
+        ai={{
+          aiAuthoringEnabled,
+          canDocumentAi,
+          projectAiSettings,
+          orgAiSettings,
+          documentAiAction,
+          translationJob,
+          setTranslationJob,
+          dismissedFailedJobId,
+          setDismissedFailedJobId,
+          faqModalOrigin,
+        }}
+        pickers={{
+          snippetPickerOpen,
+          setSnippetPickerOpen,
+          setSnippetNotice,
+          referencePicker,
+          setReferencePicker,
+          referenceLocales,
+          setReferenceLocales,
+          assetPickerMode,
+          setAssetPickerMode,
+          selectedRef,
+          setSelectedRef,
+          snippetApproved,
+          handleAssetPicked,
+          openReference,
+        }}
+        services={{
+          trashService,
+          snippetService,
+          spaceService,
+          faqService,
+          documentService,
+          assetService,
+          aiService,
+          aiCrossEntityService,
+        }}
+        editorRefs={{
+          inlineLinks,
+          drawingHost,
+          kdocRef,
+          latestValueRef,
+          allowLeaveRef,
+          aiMenuTriggerRef,
+          moreMenuTriggerRef,
+          previewHost,
+          setResetGeneration,
+        }}
+        onOpenReview={openReview}
+        navigation={{
+          onForceSwitchLocale,
+          onSwitchLocale,
+          onDocumentDeleted,
+          onDuplicated,
+          onReload,
+        }}
         refresh={refresh}
-        onForceSwitchLocale={onForceSwitchLocale}
-        onSwitchLocale={onSwitchLocale}
-        onDocumentMutated={onDocumentMutated}
-        onDocumentDeleted={onDocumentDeleted}
-        onDuplicated={onDuplicated}
-        onReload={onReload}
-        trashService={trashService}
-        snippetService={snippetService}
-        spaceService={spaceService}
-        faqService={faqService}
-        documentService={documentService}
-        assetService={assetService}
-        aiService={aiService}
-        aiCrossEntityService={aiCrossEntityService}
-        projectAiSettings={projectAiSettings}
-        orgAiSettings={orgAiSettings}
-        aiAuthoringEnabled={aiAuthoringEnabled}
-        canDocumentAi={canDocumentAi}
-        documentAiAction={documentAiAction}
-        setTranslationJob={setTranslationJob}
-        translationJob={translationJob}
-        dismissedFailedJobId={dismissedFailedJobId}
-        setDismissedFailedJobId={setDismissedFailedJobId}
-        faqModalOrigin={faqModalOrigin}
-        setSnippetPickerOpen={setSnippetPickerOpen}
-        snippetPickerOpen={snippetPickerOpen}
-        snippetNotice={snippetNotice}
-        setReferencePicker={setReferencePicker}
-        referencePicker={referencePicker}
-        setReferenceLocales={setReferenceLocales}
-        referenceLocales={referenceLocales}
-        assetPickerMode={assetPickerMode}
-        setAssetPickerMode={setAssetPickerMode}
-        selectedRef={selectedRef}
-        setSelectedRef={setSelectedRef}
-        snippetApproved={snippetApproved}
-        handleAssetPicked={handleAssetPicked}
-        openReference={openReference}
-        inlineLinks={inlineLinks}
-        drawingHost={drawingHost}
-        kdocRef={kdocRef}
-        latestValueRef={latestValueRef}
-        allowLeaveRef={allowLeaveRef}
-        aiMenuTriggerRef={aiMenuTriggerRef}
-        moreMenuTriggerRef={moreMenuTriggerRef}
-        previewHost={previewHost}
-        setResetGeneration={setResetGeneration}
-        setSnippetNotice={setSnippetNotice}
-        discardConfirmOpen={discardConfirmOpen}
-        setDiscardConfirmOpen={setDiscardConfirmOpen}
-        replaceServerConfirmOpen={replaceServerConfirmOpen}
-        setReplaceServerConfirmOpen={setReplaceServerConfirmOpen}
-        pendingLeaveHash={pendingLeaveHash}
-        setPendingLeaveHash={setPendingLeaveHash}
-        discard={discard}
-        confirmDiscard={confirmDiscard}
         run={run}
       />
     </div>

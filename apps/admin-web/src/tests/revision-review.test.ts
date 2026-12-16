@@ -319,7 +319,7 @@ test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCop
   // Header 「对比差异」 and properties 「对比」 both open draft-vs-approved diff, not approved-vs-previous-revision
   const draftEntryMatches =
     docEditorSrc.match(
-      /setSelectedReviewKind\("draft"\);\s*setSelectedReviewRev\(undefined\);\s*setSelectedBaseRev\(\s*s\.approvedRevision \?\? undefined,?\s*\);\s*setSelectedReviewView\("diff"\);\s*setViewMode\("review"\);/g,
+      /(?:openReview|onOpenReview)\(\{\s*kind:\s*"draft",\s*baseRevision:\s*s\.approvedRevision \?\? undefined,\s*view:\s*"diff",?\s*\}\)/g,
     ) ?? [];
   assert.equal(
     draftEntryMatches.length,
@@ -328,11 +328,11 @@ test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCop
   );
   assert.match(
     docEditorSrc,
-    /<RevisionReview[\s\S]*?targetMode=\{selectedReviewKind\}[\s\S]*?currentDraft=\{\{[\s\S]*?title:\s*s\.draft\.title,[\s\S]*?dirty:\s*s\.dirty,/,
+    /<RevisionReview[\s\S]*?targetMode=\{selectedReviewKind\}[\s\S]*?session=\{s\}[\s\S]*?if \(info\?\.draftMutated\)/,
   );
   assert.match(
-    docEditorSrc,
-    /if\s*\(info\?\.editorialMutated \|\| !s\.dirty\)\s*\{\s*onReload\(\);\s*\}/,
+    reviewSrc,
+    /if\s*\(externalSession\)\s*\{[\s\S]*?title:\s*externalSession\.draft\.title,[\s\S]*?dirty:\s*externalSession\.dirty,/,
   );
 
   // ContentReviewWorkbench exposes __draft__ target option & includes all revisions in baseCandidates, while RevisionReview disables approval on draft target
@@ -382,7 +382,7 @@ test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCop
   );
 });
 
-test("RevisionReview & DocumentEditor: editorial approve/return immediately triggers onDocumentMutated to refresh space tree dot", () => {
+test("RevisionReview & DocumentEditor: editorial approve/return immediately triggers onDocumentMutated and WorkspaceMutationChannel to refresh space tree dot", () => {
   const adminSrcRoot = path.resolve(import.meta.dirname, "..");
   const docEditorSrc = documentEditorSource(
     path.join(adminSrcRoot, "components/editor/DocumentEditor.tsx"),
@@ -391,28 +391,40 @@ test("RevisionReview & DocumentEditor: editorial approve/return immediately trig
     path.join(adminSrcRoot, "components/editor/RevisionReview.tsx"),
     "utf8",
   );
-
-  // DocumentEditor passes onDocumentMutated into RevisionReview and retrySubmit/retryArchive
-  assert.match(
-    docEditorSrc,
-    /<RevisionReview[\s\S]*?onDocumentMutated=\{onDocumentMutated\}[\s\S]*?onBack=/,
+  const sessionSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "editor/editorSession.ts"),
+    "utf8",
   );
-  assert.match(
-    docEditorSrc,
-    /await s\.retryArchive\(\);[\s\S]*?onDocumentMutated\?\.\(\)/,
-  );
-  assert.match(
-    docEditorSrc,
-    /await s\.retrySubmit\(\);[\s\S]*?onDocumentMutated\?\.\(\)/,
+  const workspaceSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/spaces/SpaceWorkspaceView.tsx"),
+    "utf8",
   );
 
-  // RevisionReview invokes onDocumentMutated immediately after approve and return succeed
+  // DocumentEditor shares session={s} with RevisionReview and subscribes s.subscribeMutation(() => onDocumentMutated?.())
+  assert.match(
+    docEditorSrc,
+    /<RevisionReview[\s\S]*?session=\{s\}[\s\S]*?onBack=/,
+  );
+  assert.match(
+    docEditorSrc,
+    /s\.subscribeMutation\(\(\)\s*=>\s*\{\s*onDocumentMutated\?\.\(\);?\s*\}\)/,
+  );
+  assert.match(docEditorSrc, /s\.retryArchive\(\)/);
+  assert.match(docEditorSrc, /s\.retrySubmit\(\)/);
+
+  // RevisionReview delegates approve/return to activeSession and emits onDocumentMutated when standalone
   assert.match(
     reviewSrc,
-    /const handleApprove = async \(\) => \{[\s\S]*?editorialMutatedRef\.current = true;\s*onDocumentMutated\?\.\(\);/,
+    /const handleApprove = async \(\) => \{[\s\S]*?await activeSession\.approve\([\s\S]*?editorialMutatedRef\.current = true;/,
   );
   assert.match(
     reviewSrc,
-    /const handleReturn = async \(\) => \{[\s\S]*?editorialMutatedRef\.current = true;\s*onDocumentMutated\?\.\(\);/,
+    /const handleReturn = async \(\) => \{[\s\S]*?await activeSession\.returnReview\([\s\S]*?editorialMutatedRef\.current = true;/,
   );
+  // EditorSession emits mutation events on submit/archive/approve/returnReview & SpaceWorkspaceView subscribes
+  assert.match(sessionSrc, /this\.emitMutation\("submitted"\)/);
+  assert.match(sessionSrc, /this\.emitMutation\("archived"\)/);
+  assert.match(sessionSrc, /this\.emitMutation\("approved"\)/);
+  assert.match(sessionSrc, /this\.emitMutation\("returned"\)/);
+  assert.match(workspaceSrc, /subscribeDocumentMutations\(/);
 });

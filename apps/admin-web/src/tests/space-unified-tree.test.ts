@@ -755,7 +755,15 @@ test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, w
   const docEditorSrc = documentEditorSource(
     path.join(srcRoot, "components/editor/DocumentEditor.tsx"),
   );
-  assert.match(docEditorSrc, /s\.dirty = false/);
+  const editorSessionSrc = fs.readFileSync(
+    path.join(srcRoot, "editor/editorSession.ts"),
+    "utf8",
+  );
+  assert.match(docEditorSrc, /s\.discardWorkingChanges\(\)/);
+  assert.match(
+    editorSessionSrc,
+    /discardWorkingChanges\(\)\s*\{[\s\S]*?this\.dirty = false;/,
+  );
 
   const addLocaleModalSrc = fs.readFileSync(
     path.join(srcRoot, "components/editor/AddLocaleVariantModal.tsx"),

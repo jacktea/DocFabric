@@ -1,4 +1,3 @@
-import { randomId } from "../../utils/randomId.ts";
 import {
   EditorProperties,
   useEditorProperties,
@@ -14,9 +13,7 @@ import {
 } from "../editor/ContentReviewWorkbench.tsx";
 import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
 import { RestoreRevisionDialog } from "../editor/RestoreRevisionDialog.tsx";
-import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
-import type { ReviewViewMode } from "../editor/revisionFullText.ts";
 import {
   getEditorPageWidthClass,
   loadEditorVariantPreference,
@@ -24,7 +21,6 @@ import {
   useLayoutPreferencesOptional,
   type EditorWidthMode,
 } from "../layout/layoutPreferences.tsx";
-import { hasRetiredAssetIssue } from "../../services/http.ts";
 import {
   forwardRef,
   useCallback,
@@ -52,7 +48,6 @@ import {
 } from "@docfabric/ui";
 
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
-import { errorStatus } from "../common/listStates.ts";
 import {
   KdocEditor,
   type KdocAssetRequest,
@@ -66,7 +61,6 @@ import {
   openSnippetInNewTab,
 } from "../../editor/previewHost.ts";
 
-import { type Tagged } from "../../services/editorService.ts";
 import { type AssetService } from "../../services/assetService.ts";
 import {
   importEditorExternalImage,
@@ -87,24 +81,19 @@ import {
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import { SnippetPickerModal } from "./SnippetPickerModal.tsx";
 import type {
-  CoreSnippet,
   CoreSnippetDraft,
   SnippetBody,
-  CoreSnippetReference,
   CoreSnippetRevision,
-  SnippetDisplayState,
   SnippetService,
 } from "../../services/snippetService.ts";
-import {
-  snippetDisplayStateFrom,
-  snippetUpgradeState,
-} from "../../services/snippetService.ts";
+import { snippetUpgradeState } from "../../services/snippetService.ts";
 import {
   SnippetBodyPreview,
   snippetBodyToTiptap,
 } from "./SnippetBodyPreview.tsx";
-import { snippetSubmissionState } from "../../utils/editorialSync.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
+import { AutosaveScheduler } from "../../editor/contentSessionPrimitives.ts";
+import { SnippetEditorSession } from "../../editor/snippetEditorSession.ts";
 import "@docfabric/kdoc-editor/styles.css";
 import {
   demoDocumentTitle,
@@ -113,9 +102,6 @@ import {
 
 const resolveDocumentTitle = (documentId: string): string | null =>
   demoDocumentTitle(documentId);
-
-const idempotencyKey = (prefix: string) =>
-  `${prefix}-${randomId().replace(/-/g, "").slice(0, 24)}`;
 
 /**
  * ADR-018：每个 Locale 有独立工作副本与批准指针，创建时只开启一个 Locale；
@@ -168,13 +154,63 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     () => snippetService ?? consoleServices.snippet,
     [snippetService, consoleServices],
   );
-  const [service, setService] = useState<SnippetService>(baseService);
-  useEffect(() => setService(baseService), [baseService]);
+  const sessionRef = useRef<SnippetEditorSession | null>(null);
+  if (
+    !sessionRef.current ||
+    sessionRef.current.projectId !== projectId ||
+    sessionRef.current.snippetId !== snippetId
+  ) {
+    sessionRef.current = new SnippetEditorSession({
+      projectId,
+      snippetId,
+      initialLocale,
+      defaultLocale,
+      service: baseService,
+    });
+  }
+  const session = sessionRef.current;
+
+  const [, render] = useState(0);
+  const refreshTimerRef = useRef<number>(0);
+  const refresh = useCallback(() => {
+    if (refreshTimerRef.current) {
+      window.clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = 0;
+    }
+    render((x) => x + 1);
+  }, []);
+  const refreshSoon = useCallback(() => {
+    if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = window.setTimeout(() => {
+      refreshTimerRef.current = 0;
+      render((x) => x + 1);
+    }, 300);
+  }, []);
+  useEffect(
+    () => () => {
+      if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    const unsub = session.subscribe(refresh);
+    const unsubContent = session.subscribeContent(refreshSoon);
+    return () => {
+      unsub();
+      unsubContent();
+    };
+  }, [session, refresh, refreshSoon]);
+  useEffect(() => {
+    session.updateService(baseService);
+  }, [session, baseService]);
+  useEffect(() => {
+    void session.load();
+  }, [session]);
+
+  const service = session.service;
   const contractMode = !service.demo;
   const runtimeConsoleServices = useConsoleServices(service.demo);
   const assetService = runtimeConsoleServices.asset;
-  // 显示期上下文由编辑画布与只读预览共用：预览/历史里的图片与附件同样按
-  // 精确素材解析渲染，而不是退回「图片引用不可用」占位。
   const { imageDisplay, attachmentDisplay } = useMemo(
     () => ({
       imageDisplay: createImageDisplayRef(assetService),
@@ -183,28 +219,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     [assetService],
   );
 
-  const [locale, setLocale] = useState(
-    initialLocale ?? defaultLocale ?? "zh-CN",
-  );
-  const [snippet, setSnippet] = useState<CoreSnippet | null>(null);
-  const [draft, setDraft] = useState<CoreSnippetDraft | null>(null);
-  const [draftEtag, setDraftEtag] = useState("");
-  const [display, setDisplay] = useState<SnippetDisplayState | null>(null);
-  const [revisions, setRevisions] = useState<CoreSnippetRevision[]>([]);
-  const [references, setReferences] = useState<CoreSnippetReference[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [loadErrorStatus, setLoadErrorStatus] = useState<number | undefined>(
-    undefined,
-  );
-  const [notice, setNotice] = useState("");
-  const [invalidContent, setInvalidContent] = useState("");
-  const [dirty, setDirty] = useState(false);
-  const [retiredAsset, setRetiredAsset] = useState(false);
-  const [saveState, setSaveState] = useState<
-    "saved" | "saving" | "error" | "conflict"
-  >("saved");
-  const [busy, setBusy] = useState(false);
+  // Pure UI layout & overlay states
   const [previewMode, setPreviewMode] = useState(false);
   const layoutPrefs = useLayoutPreferencesOptional();
   const [fallbackZen, setFallbackZen] = useState(false);
@@ -240,26 +255,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"editor" | "review">("editor");
-  const [reviewTargetKind, setReviewTargetKind] = useState<
-    "revision" | "draft"
-  >("revision");
-  const [reviewTargetRev, setReviewTargetRev] =
-    useState<CoreSnippetRevision | null>(null);
-  const [reviewBaseRev, setReviewBaseRev] =
-    useState<CoreSnippetRevision | null>(null);
-  const [reviewInitialView, setReviewInitialView] =
-    useState<ReviewViewMode>("diff");
-  const [reviewActionError, setReviewActionError] = useState("");
-  const [reviewActionSuccess, setReviewActionSuccess] = useState("");
-  const [reviewSwitchError, setReviewSwitchError] = useState("");
-  const reviewMutatedRef = useRef(false);
   const snippetMoreTriggerRef = useRef<HTMLButtonElement>(null);
   const [conflictCompareOpen, setConflictCompareOpen] = useState(false);
-  const [conflictServerDraft, setConflictServerDraft] =
-    useState<Tagged<CoreSnippetDraft> | null>(null);
-  const [conflictComparisonLoading, setConflictComparisonLoading] =
-    useState(false);
-  const [conflictComparisonError, setConflictComparisonError] = useState("");
   const [pendingNavConfirm, setPendingNavConfirm] = useState<
     { type: "back" } | { type: "locale"; locale: string } | null
   >(null);
@@ -267,21 +264,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const [overwriteConfirmOpen, setOverwriteConfirmOpen] = useState(false);
   const [restoreTarget, setRestoreTarget] =
     useState<CoreSnippetRevision | null>(null);
-  const [restoreBusy, setRestoreBusy] = useState(false);
-  const [restoreError, setRestoreError] = useState("");
-  // Bumped on every server reload so the editor surface remounts from the
-  // exact loaded WorkingCopy; autosaves never bump it, keeping cursor/content.
-  const [reloadToken, setReloadToken] = useState(0);
-
-  // Local editing body (KDoc), kept separate from the last-saved draft.
-  const [body, setBody] = useState<SnippetBody | null>(null);
-  const saveTimer = useRef<number | null>(null);
-  const bodyRef = useRef<SnippetBody | null>(null);
-  bodyRef.current = body;
-  // Last body known to match the server WorkingCopy (loaded or saved).
-  const savedBodyRef = useRef<string>("");
-
-  const identityTaggedRef = useRef("");
 
   const kdocRef = useRef<KdocEditorHandle>(null);
   const [assetPickerRequest, setAssetPickerRequest] =
@@ -296,56 +278,67 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     () => ({ current: null }),
     [],
   );
-  // 块链接深链的定位目标：编辑器滚动到该块并短暂高亮。
   const highlightBlockId = useMemo(
     () => parseBlockId(window.location.hash),
     [snippetId],
   );
 
-  // 语言切换：一次轻量 summary（q=<id>&includeCounts=true）返回实际存在的
-  // Locale 集合，替代逐个候选语言盲发 404 探测（P8-T017）。
-  const [otherLocales, setOtherLocales] = useState<string[]>([]);
-  const probeOtherLocales = useCallback(
-    async (except: string, signal?: AbortSignal) => {
-      try {
-        const summary = await service.getSnippetSummary(
-          projectId,
-          snippetId,
-          signal,
-        );
-        return (summary?.locales ?? []).filter(
-          (candidate) => candidate !== except,
-        );
-      } catch {
-        return [];
-      }
-    },
-    [projectId, service, snippetId],
-  );
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    void probeOtherLocales(locale, controller.signal).then((found) => {
-      if (active) setOtherLocales(found);
-    });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [locale, probeOtherLocales]);
-  const availableLocales = [locale, ...otherLocales];
+  const {
+    locale,
+    snippet,
+    draft,
+    display,
+    revisions,
+    references,
+    availableLocales,
+    loading,
+    error,
+    loadErrorStatus,
+    notice,
+    invalidContent,
+    dirty,
+    saveState,
+    busy,
+    reloadToken,
+    body,
+    conflictServerDraft,
+    conflictComparisonLoading,
+    conflictComparisonError,
+    review,
+    reviewInitialView,
+    reviewActionError,
+    reviewActionSuccess,
+    restoreBusy,
+    restoreError,
+    writable,
+    latestPendingRevision,
+    latestRevisionObj,
+    latestRevision,
+    approvedRevision,
+    currentBody,
+    sameBasis,
+    canApproveReview,
+    canRestoreHistory,
+    restoreDisabledReason,
+  } = session;
+  const {
+    targetKind: reviewTargetKind,
+    targetRev: reviewTargetRev,
+    baseRev: reviewBaseRev,
+    switchError: reviewSwitchError,
+  } = review;
 
   const downloadAttachment = useCallback(
     async (assetId: string) => {
       try {
         await downloadAssetContent(assetService, assetId);
       } catch (err) {
-        setNotice(
+        session.setNotice(
           err instanceof Error && err.message ? err.message : "附件下载失败",
         );
       }
     },
-    [assetService],
+    [assetService, session],
   );
   const attachmentActionsRef = useRef<AttachmentActions | null>(null);
   attachmentActionsRef.current = {
@@ -358,8 +351,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         assetId,
       }),
   };
-  // 复制块链接：拼 Snippet 编辑器深链；引擎负责「已复制」提示，链接经
-  // `?blockId=` 回到本编辑器并定位高亮该块。
   const copyBlockLink = useCallback(
     async (blockId: string) => {
       const params = new URLSearchParams({ snippetId, blockId });
@@ -372,150 +363,44 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     [demoMode, projectId, snippetId],
   );
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setLoadErrorStatus(undefined);
-    // 404 回退到另一个语言时保持 loading，避免短暂闪出错误页。
-    let switchingLocale = false;
-    try {
-      const identity = await service.getSnippet(snippetId);
-      const [draftTagged, revs, refs] = await Promise.all([
-        service.getSnippetDraft(snippetId, locale),
-        service.listSnippetRevisions(snippetId, locale),
-        service.listSnippetReferences(snippetId),
-      ]);
-      setSnippet(identity.value);
-      identityTaggedRef.current = identity.etag;
-      setDraft(draftTagged.value);
-      setDraftEtag(draftTagged.etag);
-      setDisplay(
-        snippetDisplayStateFrom(identity.value, draftTagged.value, revs),
-      );
-      setRevisions(revs);
-      setReferences(refs);
-      setBody(structuredClone(draftTagged.value.body));
-      savedBodyRef.current = JSON.stringify(draftTagged.value.body);
-      setDirty(false);
-      setRetiredAsset(false);
-      setSaveState("saved");
-      setConflictCompareOpen(false);
-      setConflictServerDraft(null);
-      setConflictComparisonError("");
-      setReloadToken((t) => t + 1);
-    } catch (e) {
-      const status = errorStatus(e);
-      if (status === 404) {
-        // 深链指向的语言没有工作副本时，回退到确实存在的那个语言。
-        const [alternative] = await probeOtherLocales(locale);
-        if (alternative) {
-          switchingLocale = true;
-          setLocale(alternative);
-          return;
-        }
-      }
-      setLoadErrorStatus(status);
-      setError(
-        status === 404
-          ? `该语言 (${locale}) 尚无工作副本；Snippet 创建时仅开启一个 Locale，其余语言后续开放。`
-          : e instanceof Error
-            ? e.message
-            : "加载失败",
-      );
-    } finally {
-      if (!switchingLocale) setLoading(false);
-    }
-  }, [locale, probeOtherLocales, service, snippetId]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  const save = useCallback(async (): Promise<CoreSnippetDraft | null> => {
-    if (!bodyRef.current) return null;
-    const current = draft;
-    if (!current) return null;
-    setSaveState("saving");
-    try {
-      const saved = await service.saveSnippetDraft(
-        snippetId,
-        locale,
-        {
-          body: structuredClone(bodyRef.current),
-          expectedApprovedRevision: current.approvedRevision,
-        },
-        draftEtag,
-      );
-      setDraft(saved.value);
-      setDraftEtag(saved.etag);
-      savedBodyRef.current = JSON.stringify(saved.value.body);
-      setRetiredAsset(false);
-      setSaveState("saved");
-      setDirty(false);
-      setConflictCompareOpen(false);
-      setConflictServerDraft(null);
-      setDisplay(
-        snippetDisplayStateFrom(
-          snippet ?? { lifecycle: "active" },
-          saved.value,
-          revisions,
-        ),
-      );
-      return saved.value;
-    } catch (e) {
-      setRetiredAsset(hasRetiredAssetIssue((e as { body?: unknown }).body));
-      const status = (e as { status?: number }).status;
-      setSaveState(status === 412 || status === 409 ? "conflict" : "error");
-      setNotice(
-        status === 412
-          ? "草稿已被其他会话更新 (412)；本地输入已保留，请比较后重新加载。"
-          : status === 409
-            ? "批准基线已变化 (409)；请刷新草稿后继续编辑。"
-            : e instanceof Error
-              ? e.message
-              : "保存失败",
-      );
-      return null;
-    }
-  }, [draft, draftEtag, locale, revisions, service, snippet, snippetId]);
-
-  const openConflictComparison = useCallback(async () => {
+  const openConflictComparison = useCallback(() => {
     setConflictCompareOpen(true);
-    setConflictComparisonLoading(true);
-    setConflictComparisonError("");
-    try {
-      const latest = await service.getSnippetDraft(snippetId, locale);
-      setConflictServerDraft(latest);
-    } catch (e) {
-      setConflictComparisonError(
-        e instanceof Error ? e.message : "读取服务器最新草稿失败",
-      );
-    } finally {
-      setConflictComparisonLoading(false);
-    }
-  }, [locale, service, snippetId]);
+    void session.loadConflictComparison();
+  }, [session]);
 
-  // Debounced autosave; 保存 WorkingCopy 不生成 Revision。
+  const autosaveRef = useRef<AutosaveScheduler | null>(null);
+  if (!autosaveRef.current) {
+    autosaveRef.current = new AutosaveScheduler(
+      () => {
+        void session.save();
+      },
+      { delayMs: 1200 },
+    );
+  }
   useEffect(() => {
-    if (!dirty || saveState === "error" || saveState === "conflict" || busy)
+    const scheduler = autosaveRef.current!;
+    if (
+      !session.dirty ||
+      session.saveState === "error" ||
+      session.saveState === "conflict" ||
+      session.busy ||
+      session.restoreBusy ||
+      previewMode
+    ) {
+      scheduler.cancel();
       return;
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      void save();
-    }, 1200);
-    return () => {
-      if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    };
-  }, [dirty, body, save, saveState, busy]);
-
-  const canEditSnippet =
-    snippet?.authorization?.role !== "viewer" &&
-    snippet?.authorization?.role !== "reviewer";
-  const writable =
-    display?.lifecycle !== "archived" &&
-    canEditSnippet &&
-    (saveState !== "error" || retiredAsset) &&
-    !busy;
+    }
+    scheduler.schedule();
+    return () => scheduler.cancel();
+  }, [
+    session,
+    session.dirty,
+    session.body,
+    session.saveState,
+    session.busy,
+    session.restoreBusy,
+    previewMode,
+  ]);
 
   previewHost.current = useMemo(
     () =>
@@ -542,11 +427,11 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   resolvedBody,
                 );
                 if (res?.inserted) {
-                  setNotice(
+                  session.setNotice(
                     "已将关联引用转为可编辑内容，可按 Cmd/Ctrl+Z 撤销。",
                   );
                 } else if (res?.error) {
-                  setNotice(res.error);
+                  session.setNotice(res.error);
                 }
               }
             : undefined,
@@ -559,271 +444,16 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       previewMode,
       projectId,
       service,
+      session,
       writable,
     ],
   );
 
-  const handleBodyChange = useCallback(
-    (nextBody: SnippetBody | null, invalid: string) => {
-      setInvalidContent(invalid);
-      if (!nextBody) return;
-      setBody(nextBody);
-      // Editor normalization on mount must not count as an edit.
-      if (JSON.stringify(nextBody) !== savedBodyRef.current) {
-        setDirty(true);
-        if (retiredAsset && JSON.stringify(nextBody) !== JSON.stringify(body)) {
-          setRetiredAsset(false);
-          setSaveState("saved");
-        }
-      }
-    },
-    [body, retiredAsset],
-  );
-
-  // 提交审核：把已保存草稿冻结为不可变修订（不批准、不发布）。
   const submitForReview = useCallback(async () => {
-    setBusy(true);
     setSubmitOpen(false);
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    try {
-      // Freeze binds the exact saved wire token: flush pending edits first and
-      // take the basis from the save response, never from a stale closure.
-      let basis: CoreSnippetDraft | null = draft;
-      if (dirty) basis = await save();
-      if (!basis) throw new Error("草稿尚未成功保存，未冻结修订");
-      const revision = await service.createSnippetRevision(
-        snippetId,
-        locale,
-        {
-          expectedWorkingCopyVersion: basis.workingCopyVersion,
-          expectedApprovedRevision: basis.approvedRevision,
-        },
-        idempotencyKey("snpfreeze"),
-      );
-      setNotice(
-        `已冻结为不可变修订 #${revision.revision}（未批准）；请在修订历史中选择批准。消费者引用不受影响。`,
-      );
-      await reload();
-    } catch (e) {
-      const status = (e as { status?: number }).status;
-      setNotice(
-        status === 409
-          ? "冻结失败 (409)：草稿或批准基线已变化，请重新加载后重试。"
-          : e instanceof Error
-            ? e.message
-            : "提交审核失败",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }, [dirty, draft, locale, reload, save, service, snippetId]);
-
-  const sortedRevisionsAsc = useMemo(
-    () => [...revisions].sort((a, b) => a.revision - b.revision),
-    [revisions],
-  );
-  const latestPendingRevision = useMemo(
-    () =>
-      [...revisions]
-        .filter((r) => r.approvedAt === null)
-        .sort((a, b) => b.revision - a.revision)[0] ?? null,
-    [revisions],
-  );
-
-  const openSnippetReview = useCallback(
-    (opts: {
-      targetKind: "revision" | "draft";
-      revisionNumber?: number;
-      baseRevisionNumber?: number | null;
-      initialView?: ReviewViewMode;
-    }) => {
-      const approvedRevNum = draft?.approvedRevision ?? null;
-      setReviewSwitchError("");
-      setReviewActionError("");
-      setReviewActionSuccess("");
-      setReviewInitialView(opts.initialView ?? "diff");
-      if (opts.targetKind === "draft") {
-        setReviewTargetKind("draft");
-        setReviewTargetRev(null);
-        const fallbackBase =
-          opts.baseRevisionNumber !== undefined
-            ? opts.baseRevisionNumber
-            : (approvedRevNum ??
-              (sortedRevisionsAsc.length > 0
-                ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
-                : null));
-        setReviewBaseRev(
-          fallbackBase !== null
-            ? (revisions.find((r) => r.revision === fallbackBase) ?? null)
-            : null,
-        );
-      } else {
-        const targetNum =
-          opts.revisionNumber ??
-          latestPendingRevision?.revision ??
-          approvedRevNum ??
-          (sortedRevisionsAsc.length > 0
-            ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
-            : undefined);
-        const target = targetNum
-          ? (revisions.find((r) => r.revision === targetNum) ?? null)
-          : null;
-        setReviewTargetKind("revision");
-        setReviewTargetRev(target);
-        let baseNum = opts.baseRevisionNumber;
-        if (baseNum === undefined) {
-          if (approvedRevNum !== null && approvedRevNum !== targetNum) {
-            baseNum = approvedRevNum;
-          } else if (target) {
-            const idx = sortedRevisionsAsc.findIndex(
-              (r) => r.revision === target.revision,
-            );
-            baseNum = idx > 0 ? sortedRevisionsAsc[idx - 1].revision : null;
-          } else {
-            baseNum = null;
-          }
-        }
-        setReviewBaseRev(
-          baseNum !== null && baseNum !== undefined
-            ? (revisions.find((r) => r.revision === baseNum) ?? null)
-            : null,
-        );
-      }
-      setViewMode("review");
-    },
-    [
-      draft?.approvedRevision,
-      latestPendingRevision,
-      revisions,
-      sortedRevisionsAsc,
-    ],
-  );
-
-  const handleSelectReviewTarget = useCallback(
-    (nextValue: string) => {
-      const approvedRevNum = draft?.approvedRevision ?? null;
-      setReviewSwitchError("");
-      setReviewActionError("");
-      setReviewActionSuccess("");
-      if (nextValue === "__draft__") {
-        setReviewTargetKind("draft");
-        setReviewTargetRev(null);
-        if (!reviewBaseRev) {
-          const fallbackNum =
-            approvedRevNum ??
-            (sortedRevisionsAsc.length > 0
-              ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
-              : null);
-          setReviewBaseRev(
-            fallbackNum !== null
-              ? (revisions.find((r) => r.revision === fallbackNum) ?? null)
-              : null,
-          );
-        }
-        return;
-      }
-      const nextNum = Number(nextValue);
-      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
-      const nextTarget = revisions.find((r) => r.revision === nextNum) ?? null;
-      if (!nextTarget) {
-        setReviewSwitchError(`未找到修订 #${nextNum}`);
-        return;
-      }
-      setReviewTargetKind("revision");
-      setReviewTargetRev(nextTarget);
-      let nextBaseNum: number | null = null;
-      if (approvedRevNum !== null && approvedRevNum !== nextNum) {
-        nextBaseNum = approvedRevNum;
-      } else {
-        const idx = sortedRevisionsAsc.findIndex((r) => r.revision === nextNum);
-        if (idx > 0) nextBaseNum = sortedRevisionsAsc[idx - 1].revision;
-      }
-      setReviewBaseRev(
-        nextBaseNum !== null
-          ? (revisions.find((r) => r.revision === nextBaseNum) ?? null)
-          : null,
-      );
-    },
-    [draft?.approvedRevision, reviewBaseRev, revisions, sortedRevisionsAsc],
-  );
-
-  const handleSelectReviewBase = useCallback(
-    (nextValue: string) => {
-      setReviewSwitchError("");
-      if (nextValue === "__initial__") {
-        setReviewBaseRev(null);
-        return;
-      }
-      const nextNum = Number(nextValue);
-      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
-      const nextBase = revisions.find((r) => r.revision === nextNum) ?? null;
-      if (!nextBase) {
-        setReviewSwitchError(`未找到基准修订 #${nextNum}`);
-        return;
-      }
-      setReviewBaseRev(nextBase);
-    },
-    [revisions],
-  );
-
-  // 批准精确修订：一次性 approvedAt/approvedBy 对；批准指针移动到该修订（ADR-018：无退回动作）。
-  const handleReviewApprove = useCallback(async () => {
-    if (reviewTargetKind !== "revision" || !reviewTargetRev || busy) return;
-    const revNum = reviewTargetRev.revision;
-    setBusy(true);
-    setReviewActionError("");
-    setReviewActionSuccess("");
-    try {
-      await service.approveSnippetRevision(
-        snippetId,
-        locale,
-        revNum,
-        { expectedApprovedRevision: draft?.approvedRevision ?? null },
-        identityTaggedRef.current,
-        idempotencyKey("snpapprove"),
-      );
-      const [identity, draftTagged, revs] = await Promise.all([
-        service.getSnippet(snippetId),
-        service.getSnippetDraft(snippetId, locale),
-        service.listSnippetRevisions(snippetId, locale),
-      ]);
-      setSnippet(identity.value);
-      identityTaggedRef.current = identity.etag;
-      setDraft(draftTagged.value);
-      setDraftEtag(draftTagged.etag);
-      setDisplay(
-        snippetDisplayStateFrom(identity.value, draftTagged.value, revs),
-      );
-      setRevisions(revs);
-      const refreshedTarget = revs.find((r) => r.revision === revNum) ?? null;
-      setReviewTargetRev(refreshedTarget);
-      reviewMutatedRef.current = true;
-      setReviewActionSuccess(
-        `修订 #${revNum} 已批准；批准指针已移动，历史修订与既有消费者引用保持不变。`,
-      );
-    } catch (e) {
-      const status = (e as { status?: number }).status;
-      setReviewActionError(
-        status === 409
-          ? "批准失败 (409)：该修订已批准或批准基线已变化。"
-          : status === 412
-            ? "批准失败 (412)：Snippet 标识已变化，请刷新后重试。"
-            : e instanceof Error
-              ? e.message
-              : "批准失败",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }, [
-    busy,
-    draft?.approvedRevision,
-    locale,
-    reviewTargetKind,
-    reviewTargetRev,
-    service,
-    snippetId,
-  ]);
+    autosaveRef.current?.cancel();
+    await session.submitForReview();
+  }, [session]);
 
   useEffect(() => {
     if (viewMode !== "editor" || !previewMode || typeof window === "undefined")
@@ -842,32 +472,12 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   }, [viewMode, previewMode]);
 
   const archiveSnippet = useCallback(async () => {
-    setBusy(true);
     setArchiveOpen(false);
-    try {
-      await service.archiveSnippet(
-        snippetId,
-        identityTaggedRef.current,
-        idempotencyKey("snparchive"),
-      );
+    autosaveRef.current?.cancel();
+    if (await session.archive()) {
       notifyNavCountsChanged("snippets");
-      setNotice(
-        "已归档：该 Snippet 的全部写路径已冻结；既有已批准引用仍可读取。",
-      );
-      await reload();
-    } catch (e) {
-      const status = (e as { status?: number }).status;
-      setNotice(
-        status === 412
-          ? "归档失败 (412)：Snippet 标识已变化，请刷新后重试。"
-          : e instanceof Error
-            ? e.message
-            : "归档失败",
-      );
-    } finally {
-      setBusy(false);
     }
-  }, [reload, service, snippetId]);
+  }, [session]);
 
   const openDocumentEditor = (documentId: string) => {
     if (onOpenDocument) {
@@ -882,92 +492,19 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   };
 
   const handleConfirmRestore = useCallback(async () => {
-    if (!draft || !restoreTarget || restoreBusy) return;
-    const target = restoreTarget;
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    setRestoreBusy(true);
-    setRestoreError("");
-    try {
-      const saved = await service.saveSnippetDraft(
-        snippetId,
-        locale,
-        {
-          body: structuredClone(target.body),
-          expectedApprovedRevision: draft.approvedRevision,
-        },
-        draftEtag,
-      );
-      setDraft(saved.value);
-      setDraftEtag(saved.etag);
-      setBody(structuredClone(saved.value.body));
-      savedBodyRef.current = JSON.stringify(saved.value.body);
-      setDirty(false);
-      setInvalidContent("");
-      setRetiredAsset(false);
-      setSaveState("saved");
-      setConflictCompareOpen(false);
-      setConflictServerDraft(null);
-      setReloadToken((t) => t + 1);
-      try {
-        setDisplay(
-          snippetDisplayStateFrom(
-            snippet ?? { lifecycle: "active" },
-            saved.value,
-            revisions,
-          ),
-        );
-      } catch {
-        // Restore already persisted; display refresh failure must not look like
-        // a failed restore.
-      }
+    if (!restoreTarget) return;
+    autosaveRef.current?.cancel();
+    const res = await session.restoreFromRevision(restoreTarget);
+    if (res.ok && res.message) {
       setRestoreTarget(null);
       setHistoryOpen(false);
+      setConflictCompareOpen(false);
       if (viewMode === "review") {
         setViewMode("editor");
       }
-      const msg = `已将修订 #${target.revision} 还原为当前草稿（未生成新修订）。`;
-      setNotice(msg);
-      toast.success(msg);
-    } catch (e) {
-      const status = (e as { status?: number }).status;
-      if (status === 409 || status === 412) {
-        setSaveState("conflict");
-      }
-      setRestoreError(formatRestoreRevisionError(e));
-    } finally {
-      setRestoreBusy(false);
+      toast.success(res.message);
     }
-  }, [
-    draft,
-    draftEtag,
-    locale,
-    restoreBusy,
-    restoreTarget,
-    service,
-    snippetId,
-    viewMode,
-  ]);
-
-  const canRestoreHistory =
-    display?.lifecycle !== "archived" &&
-    canEditSnippet &&
-    saveState !== "conflict" &&
-    saveState !== "saving" &&
-    !busy &&
-    !restoreBusy;
-
-  const restoreDisabledReason =
-    display?.lifecycle === "archived"
-      ? "Snippet 已归档，所有写操作已冻结。"
-      : !canEditSnippet
-        ? "当前账号无复用内容编辑权限，无法修改草稿。"
-        : saveState === "conflict"
-          ? "当前草稿存在并发冲突，请先比较或重新加载后再还原。"
-          : saveState === "saving"
-            ? "当前草稿正在保存，请稍候再还原。"
-            : busy || restoreBusy
-              ? "当前有操作正在进行，请稍候。"
-              : undefined;
+  }, [restoreTarget, session, viewMode]);
 
   const restoreDialog = (
     <RestoreRevisionDialog
@@ -982,7 +519,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       onClose={() => {
         if (!restoreBusy) {
           setRestoreTarget(null);
-          setRestoreError("");
+          session.restoreError = "";
         }
       }}
     />
@@ -1009,7 +546,10 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 : undefined,
           }}
           title="无法打开复用内容编辑器"
-          primaryAction={{ label: "重试", onClick: () => void reload() }}
+          primaryAction={{
+            label: "重试",
+            onClick: () => void session.load(),
+          }}
           secondaryAction={{
             label:
               loadErrorStatus === 401 || loadErrorStatus === 403
@@ -1027,27 +567,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       </div>
     );
 
-  const latestRevisionObj = revisions.reduce<CoreSnippetRevision | null>(
-    (best, r) => (!best || r.revision > best.revision ? r : best),
-    null,
-  );
-  const latestRevision = latestRevisionObj?.revision ?? 0;
-  const approvedRevision = draft.approvedRevision;
-  const approvedSnapshot =
-    approvedRevision !== null
-      ? (revisions.find((r) => r.revision === approvedRevision) ?? null)
-      : null;
-  const currentBody = body ?? draft.body;
-  const snippetSubmitState = snippetSubmissionState({
-    approvedRevision,
-    approvedSnapshot,
-    latestRevision: latestRevisionObj,
-    currentBody,
-    dirty,
-    fallbackDirty: display?.draftDirty,
-    writable,
-    previewMode,
-  });
+  const snippetSubmitState = session.submissionState(previewMode);
   const previewBody: SnippetBody | null =
     dirty && body ? body : (draft?.body ?? null);
 
@@ -1057,11 +577,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     const isTargetApproved = Boolean(reviewTargetRev?.approvedAt);
     const isCurrentPointer =
       !isDraftTarget && approvedRevision === reviewTargetRev?.revision;
-    const canApproveReview =
-      !isDraftTarget &&
-      !isArchived &&
-      reviewTargetRev?.approvedAt === null &&
-      !busy;
 
     const mappedRevisions: ContentReviewRevisionItem[] = revisions.map((r) => {
       const tags = [
@@ -1181,15 +696,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           locale={locale}
           onBack={() => {
             setViewMode("editor");
-            if (reviewMutatedRef.current) {
-              reviewMutatedRef.current = false;
-              void reload();
+            if (session.consumeReviewMutated()) {
+              void session.load();
             }
           }}
           targetMode={reviewTargetKind}
           draftTarget={{
             title: snippet?.name ?? snippetId,
-            body: currentBody,
+            body: currentBody ?? draft.body,
             workingCopyVersion: draft.workingCopyVersion,
             dirty,
           }}
@@ -1197,8 +711,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           targetRev={mappedTargetRev}
           baseRev={mappedBaseRev}
           approvedRevisionNumber={approvedRevision}
-          onSelectTarget={handleSelectReviewTarget}
-          onSelectBase={handleSelectReviewBase}
+          onSelectTarget={(v) => session.selectReviewTarget(v)}
+          onSelectBase={(v) => session.selectReviewBase(v)}
           switchError={reviewSwitchError}
           editorialStatusBadge={editorialStatusBadge}
           titleFallback={snippet?.name ?? snippetId}
@@ -1252,7 +766,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             busy,
             actionError: reviewActionError,
             actionSuccess: reviewActionSuccess,
-            onApprove: handleReviewApprove,
+            onApprove: () => void session.approveReview(),
             approveLabel: reviewTargetRev
               ? `批准此修订 (#${reviewTargetRev.revision})`
               : "批准此修订",
@@ -1283,7 +797,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                       revisions.find((r) => r.revision === revNum) ??
                       reviewTargetRev;
                     if (!found) return;
-                    setRestoreError("");
+                    session.restoreError = "";
                     setRestoreTarget(found);
                   },
                 }
@@ -1373,7 +887,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   : `✓ 工作副本已自动保存${approvedRevision !== null ? ` (基于修订 #${approvedRevision})` : ""}`
         }
         saveDisabled={!writable || !dirty || busy}
-        onSave={() => void save()}
+        onSave={() => void session.save()}
         submitReady={snippetSubmitState.submitReady}
         submitDisabled={!snippetSubmitState.submitReady}
         submitTitle={
@@ -1392,12 +906,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           latestPendingRevision
             ? {
                 label: "审阅修订",
-                onClick: () =>
-                  openSnippetReview({
+                onClick: () => {
+                  session.openReview({
                     targetKind: "revision",
                     revisionNumber: latestPendingRevision.revision,
                     initialView: "diff",
-                  }),
+                  });
+                  setViewMode("review");
+                },
               }
             : null
         }
@@ -1473,7 +989,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               variant="ghost"
               size="icon-sm"
               type="button"
-              onClick={() => setNotice("")}
+              onClick={() => session.setNotice("")}
               aria-label="关闭提示"
             >
               <ConsoleIcon name="close" size={15} />
@@ -1535,7 +1051,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                                 });
                                 return;
                               }
-                              setLocale(candidate);
+                              session.switchLocale(candidate);
                             }}
                           >
                             <ConsoleIcon
@@ -1612,12 +1128,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 snippetSubmitState.hasUnapprovedChanges
                   ? {
                       label: "对比差异",
-                      onClick: () =>
-                        openSnippetReview({
+                      onClick: () => {
+                        session.openReview({
                           targetKind: "draft",
                           baseRevisionNumber: approvedRevision,
                           initialView: "diff",
-                        }),
+                        });
+                        setViewMode("review");
+                      },
                     }
                   : null
               }
@@ -1625,12 +1143,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 latestPendingRevision
                   ? {
                       label: `待批准修订 #${latestPendingRevision.revision} (审阅差异)`,
-                      onClick: () =>
-                        openSnippetReview({
+                      onClick: () => {
+                        session.openReview({
                           targetKind: "revision",
                           revisionNumber: latestPendingRevision.revision,
                           initialView: "diff",
-                        }),
+                        });
+                        setViewMode("review");
+                      },
                     }
                   : null
               }
@@ -1666,7 +1186,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 editable={writable && !previewMode}
                 variant={editorVariant}
                 highlightBlockId={highlightBlockId}
-                onBodyChange={handleBodyChange}
+                onBodyChange={(next, inv) => session.changeBody(next, inv)}
                 onRequestAsset={setAssetPickerRequest}
                 onRequestSnippetRef={() => {
                   if (writable && !previewMode) setSnippetPickerOpen(true);
@@ -1713,13 +1233,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                       variant="ghost"
                       size="xs"
                       className="h-auto shrink-0 px-1 py-0 text-xs font-semibold underline hover:opacity-80"
-                      onClick={() =>
-                        openSnippetReview({
+                      onClick={() => {
+                        session.openReview({
                           targetKind: "draft",
                           baseRevisionNumber: approvedRevision,
                           initialView: "diff",
-                        })
-                      }
+                        });
+                        setViewMode("review");
+                      }}
                     >
                       对比
                     </Button>
@@ -1730,13 +1251,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   variant="outline"
                   size="xs"
                   type="button"
-                  onClick={() =>
-                    openSnippetReview({
+                  onClick={() => {
+                    session.openReview({
                       targetKind: "revision",
                       revisionNumber: latestPendingRevision.revision,
                       initialView: "diff",
-                    })
-                  }
+                    });
+                    setViewMode("review");
+                  }}
                   className="w-full mt-1"
                 >
                   <ConsoleIcon name="fact_check" size={14} />
@@ -1897,19 +1419,21 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         footerNote="批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。"
         onSelectDiff={(revision) => {
           setHistoryOpen(false);
-          openSnippetReview({
+          session.openReview({
             targetKind: "revision",
             revisionNumber: revision,
             initialView: "diff",
           });
+          setViewMode("review");
         }}
         onSelectFull={(revision) => {
           setHistoryOpen(false);
-          openSnippetReview({
+          session.openReview({
             targetKind: "revision",
             revisionNumber: revision,
             initialView: "full",
           });
+          setViewMode("review");
         }}
         canRestore={canRestoreHistory}
         restoreDisabledReason={restoreDisabledReason}
@@ -1919,7 +1443,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         onRestoreRevision={(revNum) => {
           const found = revisions.find((r) => r.revision === revNum) ?? null;
           if (!found) return;
-          setRestoreError("");
+          session.restoreError = "";
           setRestoreTarget(found);
         }}
         onClose={() => setHistoryOpen(false)}
@@ -1930,10 +1454,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       {conflictCompareOpen &&
         (() => {
           const serverDraft = conflictServerDraft?.value ?? null;
-          const sameBasis =
-            serverDraft !== null &&
-            (draft?.approvedRevision ?? null) ===
-              (serverDraft.approvedRevision ?? null);
           const localParsed = body ? kdocToTiptap(body) : null;
           const serverParsed = serverDraft
             ? kdocToTiptap(serverDraft.body)
@@ -2128,17 +1648,17 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             const res = kdocRef.current?.insertSnippetCopy(pickedBody);
             setSnippetPickerOpen(false);
             if (res?.inserted) {
-              setNotice(
+              session.setNotice(
                 `已将「${meta.snippetName}」作为可编辑内容插入，可按 Cmd/Ctrl+Z 撤销。`,
               );
             } else if (res?.error) {
-              setNotice(res.error);
+              session.setNotice(res.error);
             }
           }}
           onInsertRef={(targetSnippetId, revision, meta) => {
             kdocRef.current?.insertSnippetRef(targetSnippetId, revision);
             setSnippetPickerOpen(false);
-            setNotice(
+            session.setNotice(
               `已插入「${meta.snippetName}」的嵌套关联引用（修订 #${revision}）。`,
             );
           }}
@@ -2166,7 +1686,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           setPendingNavConfirm(null);
           if (!next) return;
           if (next.type === "locale") {
-            setLocale(next.locale);
+            session.switchLocale(next.locale);
           } else {
             onBack();
           }
@@ -2183,8 +1703,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         onConfirm={() => {
           setDiscardConfirmOpen(false);
           setConflictCompareOpen(false);
-          setConflictServerDraft(null);
-          void reload();
+          session.clearConflictState();
+          void session.load();
         }}
       />
       <ConfirmAction
@@ -2197,45 +1717,13 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         confirmVariant="default"
         onConfirm={() => {
           setOverwriteConfirmOpen(false);
-          if (!conflictServerDraft || !bodyRef.current) return;
-          setBusy(true);
-          void (async () => {
-            try {
-              const saved = await service.saveSnippetDraft(
-                snippetId,
-                locale,
-                {
-                  body: structuredClone(bodyRef.current!),
-                  expectedApprovedRevision:
-                    conflictServerDraft.value.approvedRevision,
-                },
-                conflictServerDraft.etag,
-              );
-              setDraft(saved.value);
-              setDraftEtag(saved.etag);
-              savedBodyRef.current = JSON.stringify(saved.value.body);
-              setSaveState("saved");
-              setDirty(false);
+          void session.saveConflictOverwrite().then((res) => {
+            if (res.ok) {
               setConflictCompareOpen(false);
-              setConflictServerDraft(null);
-              setNotice("已核对并使用本地内容替换服务器草稿。");
-              await reload();
-            } catch (e) {
-              const status = (e as { status?: number }).status;
-              setNotice(
-                status === 412 || status === 409
-                  ? "服务器草稿在确认期间再次变化，请重新读取比较；本地输入已保留。"
-                  : e instanceof Error
-                    ? e.message
-                    : "替换服务器草稿失败",
-              );
-              if (status === 412 || status === 409) {
-                void openConflictComparison();
-              }
-            } finally {
-              setBusy(false);
+            } else if (res.conflicted) {
+              setConflictCompareOpen(true);
             }
-          })();
+          });
         }}
       />
       {drawingHost.drawingModal}
