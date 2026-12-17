@@ -544,6 +544,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
     return pendingLocal.length > 0 ? [...pendingLocal, ...items] : items;
   }, [items, recentUploads, pageIndex, search, allowIco, icoOnly, scope]);
 
+  const showAltText = !hideAltText && mode === "image";
   const modeLabel = mode === "image" ? "图片" : "PDF 附件";
   const pageLabel = `第 ${pageIndex + 1} 页`;
 
@@ -954,7 +955,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
 
         {/* AltText override & selected asset summary */}
         <div className="px-6 py-3 bg-secondary/20 border-t border-border space-y-2.5 shrink-0">
-          {!hideAltText && (
+          {showAltText && (
             <div className="flex items-center gap-2 text-xs">
               <span className="text-muted-foreground font-medium shrink-0">
                 已配 Alt:
@@ -1058,8 +1059,10 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
 
         <DialogFooter className="sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            {hideAltText
-              ? "选择项目素材库中的安全图片，构建快照时将冻结当前精确版本"
+            {!showAltText
+              ? mode === "image"
+                ? "选择项目素材库中的安全图片，构建快照时将冻结当前精确版本"
+                : "选择项目素材库中的 PDF 附件，构建快照时将冻结当前精确版本"
               : altText !== undefined
                 ? "当前为节点独立覆写，不会修改素材库元数据"
                 : "继承素材库默认 AltText，节点不保存独立副本"}

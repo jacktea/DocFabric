@@ -65,6 +65,7 @@ export class ImageNodeView {
   private imgWrapper: HTMLElement | null = null;
   private handles: HTMLSpanElement[] = [];
   private isEditingCaption = false;
+  private resolvedDefaultAlt = "";
   private selectedAt = 0;
   private wasSelectedBeforePointerDown = false;
 
@@ -220,8 +221,14 @@ export class ImageNodeView {
     }
   }
 
+  private effectiveAltText(): string {
+    const explicit = this.node.attrs.altText as string | undefined | null;
+    if (explicit !== undefined && explicit !== null) return explicit;
+    return this.resolvedDefaultAlt;
+  }
+
   private renderCaption() {
-    const altText = (this.node.attrs.altText as string | undefined) ?? "";
+    const altText = this.effectiveAltText();
     this.captionContainer.textContent = "";
     if (this.isEditingCaption) {
       const input = document.createElement("input");
@@ -521,6 +528,12 @@ export class ImageNodeView {
       img.className = "image-block-img kdoc-image-img";
       img.setAttribute("data-image-display-state", "image");
       img.setAttribute("data-image-alt-source", state.altSource ?? "default");
+      if (state.altSource === "default") {
+        this.resolvedDefaultAlt = state.alt;
+        if (!this.isEditingCaption) {
+          this.renderCaption();
+        }
+      }
       // 字节解码失败（如损坏字节）回退占位，绝不渲染破图。
       img.addEventListener("error", () => {
         this.apply({
@@ -683,7 +696,14 @@ export class ImageNodeView {
         "img.image-block-img",
       );
       if (img) {
-        img.alt = String(next.altText ?? "");
+        img.alt = this.effectiveAltText();
+      }
+      if (
+        (next.altText === undefined || next.altText === null) &&
+        !this.resolvedDefaultAlt &&
+        (next.assetId || next.src)
+      ) {
+        void this.resolve();
       }
     }
     // 只有在真正切换了 assetId 或外部 src 时才重新 resolve
@@ -691,6 +711,7 @@ export class ImageNodeView {
       (prev.assetId !== next.assetId && next.assetId) ||
       (prev.src !== next.src && next.src)
     ) {
+      this.resolvedDefaultAlt = "";
       this.releaseAcquired();
       this.showLoading();
       void this.resolve();

@@ -185,7 +185,9 @@ export function PreviewReader({
         );
         const src = pin ? resources[pin.assetId] : undefined;
         if (!asset || !src) return null;
-        return { src, alt: asset.defaultAltText };
+        const alt =
+          pin?.altText !== undefined ? pin.altText : asset.defaultAltText;
+        return { src, alt };
       },
       resolveAttachment(blockId) {
         const pin = bindings.assets.find((b) => b.blockId === blockId);

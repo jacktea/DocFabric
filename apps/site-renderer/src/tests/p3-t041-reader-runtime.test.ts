@@ -3,6 +3,7 @@
 // and the image lightbox, each exercised through the same functions the page
 // script mounts.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 import { Window } from "happy-dom";
 import type { PublicationManifestV3 } from "../types.ts";
@@ -1116,4 +1117,15 @@ test("the desktop sidebar resizes by pointer and keyboard, and the header collap
   assert.equal(controller.collapsed(), false);
   assert.equal(toggle.getAttribute("aria-label"), "收起文档目录");
   controller.dispose();
+});
+
+test("reader-figure-trigger preserves figure text-align instead of forcing UA button centering", () => {
+  const interactionsCss = fs.readFileSync(
+    new URL("../styles/interactions.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    interactionsCss,
+    /\.reader-figure-trigger\s*\{[^}]*display:\s*inline-block;[^}]*text-align:\s*inherit;/,
+  );
 });

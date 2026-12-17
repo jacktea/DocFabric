@@ -420,4 +420,14 @@ test("P3-T042: admin UI invariants for Theme & Templates tab, Settings cleanup a
   assert.match(previewReader, /aria-expanded=\{isExpanded\}/);
   assert.match(previewReader, /aria-controls=\{childrenId\}/);
   assert.match(previewReader, /collectPreviewAncestorKeys/);
+  assert.match(
+    previewReader,
+    /pin\?\.altText !== undefined \? pin\.altText : asset\.defaultAltText/,
+  );
+
+  const assetPicker = readAdminSrc("components/assets/AssetPickerModal.tsx");
+  assert.match(
+    assetPicker,
+    /const showAltText = !hideAltText && mode === "image";/,
+  );
 });

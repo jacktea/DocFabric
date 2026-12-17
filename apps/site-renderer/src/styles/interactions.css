@@ -107,13 +107,15 @@ html:not([data-os="mac"]) .search-kbd-mac {
  * hover/focus and stays visible on touch screens. */
 .reader-figure-trigger {
   position: relative;
-  display: block;
-  width: 100%;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  text-align: inherit;
   cursor: zoom-in;
 }
 

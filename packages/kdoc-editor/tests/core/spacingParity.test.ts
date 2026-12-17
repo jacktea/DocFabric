@@ -11,6 +11,7 @@ import {
   ImageNodeView,
   measureBlock,
 } from "../../src/core/index.ts";
+import { assetPreviews } from "../../src/core/assetPreviewStore.ts";
 import { createImageDisplayRef } from "../../src/core/imageDisplay.ts";
 import {
   clearColumnHighlight,
@@ -294,6 +295,7 @@ test("ImageNodeView leaves .image-block-caption empty when unselected without al
       children: [],
       _text: "",
       attrs: {},
+      style: {} as Record<string, string>,
       listeners: {},
       classList: {
         add: (c) => classes.add(c),
@@ -375,8 +377,162 @@ test("ImageNodeView leaves .image-block-caption empty when unselected without al
     // 验证销毁后微任务清理完不会访问已恢复的全局 document
     nv.destroy();
     await new Promise((resolve) => setTimeout(resolve, 10));
+    assetPreviews.reset();
   } finally {
     (globalThis as { document?: unknown }).document = prevDocument;
+  }
+});
+
+test("ImageNodeView displays inherited defaultAltText in .image-block-caption when altText attr is omitted", async () => {
+  const prevDocument = (globalThis as { document?: unknown }).document;
+  const prevUrl = globalThis.URL;
+
+  const makeEl = (tag: string) => {
+    const classes = new Set<string>();
+    const el: {
+      tagName: string;
+      className: string;
+      children: unknown[];
+      _text: string;
+      attrs: Record<string, string>;
+      style: Record<string, string>;
+      classList: {
+        add: (c: string) => void;
+        remove: (c: string) => void;
+        contains: (c: string) => boolean;
+      };
+      setAttribute: (k: string, v: string) => void;
+      addEventListener: () => void;
+      append: (...nodes: unknown[]) => void;
+      prepend: (...nodes: unknown[]) => void;
+      contains: (target: unknown) => boolean;
+      remove: () => void;
+      querySelector: (sel: string) => unknown;
+      get textContent(): string;
+      set textContent(val: string);
+    } = {
+      tagName: tag.toUpperCase(),
+      get className() {
+        return [...classes].join(" ");
+      },
+      set className(val: string) {
+        classes.clear();
+        for (const c of val.split(/\s+/).filter(Boolean)) classes.add(c);
+      },
+      children: [],
+      _text: "",
+      attrs: {},
+      style: {},
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        contains: (c) => classes.has(c),
+      },
+      setAttribute: (k, v) => {
+        el.attrs[k] = v;
+      },
+      addEventListener: () => {},
+      append: (...nodes) => {
+        el.children.push(...nodes);
+      },
+      prepend: (...nodes) => {
+        el.children.unshift(...nodes);
+      },
+      contains: (target) =>
+        el === target ||
+        el.children.some((c) => (c as typeof el).contains(target)),
+      remove: () => {},
+      querySelector: (sel) => {
+        const cls = sel.replace(/^\./, "").replace(/^img\./, "");
+        for (const child of el.children as Array<typeof el>) {
+          if (child.classList.contains(cls)) return child;
+          const nested = child.querySelector(sel);
+          if (nested) return nested;
+        }
+        return null;
+      },
+      get textContent() {
+        return (
+          el._text +
+          (el.children as Array<typeof el>).map((c) => c.textContent).join("")
+        );
+      },
+      set textContent(val: string) {
+        el._text = val;
+        if (val === "") el.children.length = 0;
+      },
+    };
+    return el;
+  };
+
+  (globalThis as { document: unknown }).document = { createElement: makeEl };
+  if (typeof globalThis.URL?.createObjectURL !== "function") {
+    globalThis.URL = {
+      ...prevUrl,
+      createObjectURL: () => "blob:test-default-alt",
+      revokeObjectURL: () => {},
+    } as unknown as typeof URL;
+  }
+  try {
+    assetPreviews.reset();
+    const service = {
+      getAsset: async () => ({
+        ok: true as const,
+        value: {
+          assetId: "ast-alt",
+          defaultAltText: "AirEdge 权限架构图",
+          currentVersion: 1,
+        },
+        status: 200,
+      }),
+      getAssetVersionContent: async () => ({
+        assetId: "ast-alt",
+        version: 1,
+        mediaType: "image/png",
+        byteSize: 68,
+        sha256: "x",
+        createdAt: "2026-10-23T00:00:00Z",
+        content:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      }),
+    } as unknown as AssetService;
+
+    const viewRef = createImageDisplayRef(service);
+    const node = {
+      type: { name: "image" },
+      attrs: { id: "img-alt", assetId: "ast-alt" },
+    };
+    const nv = new ImageNodeView(
+      {
+        node: node as unknown as ConstructorParameters<
+          typeof ImageNodeView
+        >[0]["node"],
+        view: { editable: true } as unknown as ConstructorParameters<
+          typeof ImageNodeView
+        >[0]["view"],
+      },
+      viewRef,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const captionEl = (
+      nv.dom as unknown as ReturnType<typeof makeEl>
+    ).querySelector(".image-block-caption") as ReturnType<typeof makeEl> | null;
+    assert.ok(captionEl, "caption container must exist");
+    assert.equal(captionEl.textContent, "AirEdge 权限架构图");
+
+    // 显式置空 altText=""（装饰图片）时，隐藏图注
+    nv.update({
+      type: { name: "image" },
+      attrs: { id: "img-alt", assetId: "ast-alt", altText: "" },
+    } as unknown as ConstructorParameters<typeof ImageNodeView>[0]["node"]);
+    assert.equal(captionEl.textContent, "");
+
+    nv.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assetPreviews.reset();
+  } finally {
+    (globalThis as { document?: unknown }).document = prevDocument;
+    globalThis.URL = prevUrl;
   }
 });
 

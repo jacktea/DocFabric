@@ -2398,12 +2398,19 @@
 /* Mermaid 图表编辑视图 & Diff 视图样式（mermaidBlock） */
 .kdoc-mermaid-block-editor {
   position: relative;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--kdoc-editor-control-border);
   border-radius: 8px;
   background: var(--kdoc-editor-surface);
   transition:
     border-color 140ms ease,
     box-shadow 140ms ease;
+}
+
+[data-kdoc-editor][data-editor-mode="preview"] .kdoc-mermaid-block-editor {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
 }
 
 [data-kdoc-editor][data-editor-mode="edit"] .kdoc-mermaid-block-editor:hover,
