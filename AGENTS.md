@@ -23,3 +23,17 @@
 - 实现完成后先标 `Review`，复核范围、差异、验证证据与依赖后才可标 `Done`；单模型复核须注明“自审”，不得声称独立审查。
 - 同步更新目标 Issue 的 Execution Record、[registry.json](docs/issues/registry.json) 与 [STATUS.md](STATUS.md) 快照（过程记录归 `evidence`，不写入 `STATUS.md`）；涉及契约或架构变更时同步 ADR/fixture；门禁仅由对应 Gate 证据判定。
 - 标记 `Done` 收尾时，必须为下一条优先候选任务生成 `docs/issues/handoffs/<NEXT-ID>-next-session.md`（含进度摘要、代码与契约锚点、非目标边界与可直接复制的下一会话启动提示词），同步 Issue 的 `Next candidate` 与 `registry.json` 的 `handoff`，并在回复中附上该提示词；保持下一任务为 `Planned` / `Ready`，未经调度不自动开工。
+
+## Agent skills
+
+### Issue tracker
+
+Issues 与规格保存在本地 `docs/issues/` 体系（`registry.json` 为状态权威源，`phase-N/` 存放规格）。See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+五个标准 triage 角色沿用默认标签字符串。See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+单 context 布局：根目录 `GLOSSARY.md` 与 `docs/adr/`。See `docs/agents/domain.md`.
