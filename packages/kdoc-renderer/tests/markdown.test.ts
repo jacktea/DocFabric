@@ -335,7 +335,12 @@ test("renders image, attachment, drawingBlock, embed, apiRef, snippetRef, V2/V3 
         : null,
     resolveAttachment: (id) =>
       id === "att-ok"
-        ? { href: "/_pub/b1/assets/spec.pdf", mediaType: "application/pdf" }
+        ? {
+            href: "/_pub/b1/assets/spec.pdf",
+            name: "spec.pdf",
+            mediaType: "application/pdf",
+            byteSize: 4096,
+          }
         : null,
     resolveDrawing: (id) =>
       id === "drw-ok"
@@ -494,7 +499,9 @@ test("renders image, attachment, drawingBlock, embed, apiRef, snippetRef, V2/V3 
   assert.ok(md.includes("![Default alt](/_pub/b1/assets/a.png)"));
   assert.ok(md.includes("[This image reference is unavailable.]"));
   assert.ok(
-    md.includes("[Attachment (application/pdf)](/_pub/b1/assets/spec.pdf)"),
+    md.includes(
+      "[Attachment: spec.pdf (application/pdf, 4.0 KB)](/_pub/b1/assets/spec.pdf)",
+    ),
   );
   assert.ok(md.includes("[This attachment reference is unavailable.]"));
   assert.ok(md.includes("![Flowchart](/_pub/b1/drawings/d1.svg)"));

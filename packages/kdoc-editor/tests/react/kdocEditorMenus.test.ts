@@ -882,6 +882,46 @@ describe("KdocEditor menu UX regressions", () => {
         /20/,
         "trigger label reflects applied font size",
       );
+
+      // Re-open and pick 默认字号 while text also has a color mark: must restore default size and keep color.
+      const colorBtn = mounted.container.querySelector<HTMLButtonElement>(
+        '.editor-bubble button[aria-label="文字颜色与背景高亮"]',
+      );
+      assert.ok(colorBtn, "color trigger rendered");
+      await act(async () => {
+        colorBtn.click();
+      });
+      const redSwatch = document.body.querySelector<HTMLButtonElement>(
+        '[data-testid="color-preset-card"] button[title*="红"], [data-testid="color-preset-card"] button[aria-label*="红"]',
+      );
+      assert.ok(redSwatch, "red text color swatch rendered");
+      await act(async () => {
+        redSwatch.click();
+      });
+      await act(async () => {
+        trigger.click();
+      });
+      const listbox2 = bubble?.querySelector<HTMLElement>('[role="listbox"]');
+      const optionDefault = [
+        ...(listbox2?.querySelectorAll<HTMLElement>("[role='option']") ?? []),
+      ].find((el) => el.textContent === "默认字号");
+      assert.ok(optionDefault, "默认字号 option rendered");
+      await act(async () => {
+        optionDefault!.click();
+      });
+      assert.match(
+        trigger.textContent ?? "",
+        /默认字号/,
+        "trigger label returns to 默认字号 even when text color is set",
+      );
+      const styledSpan = tiptap.querySelector<HTMLElement>(".kdoc-text-style");
+      assert.ok(styledSpan, "colored text retains kdoc-text-style span");
+      assert.ok(styledSpan.style.color, "text color is preserved");
+      assert.equal(
+        styledSpan.style.fontSize,
+        "",
+        "inline font-size is cleared after clicking 默认字号",
+      );
     } finally {
       mounted.unmount();
     }
@@ -1048,6 +1088,96 @@ describe("KdocEditor menu UX regressions", () => {
         );
       }
       mounted.unmount();
+    }
+  });
+
+  test("when onRequestAsset is provided, image-upload merges into picker while standalone upload-only keeps image-upload", async () => {
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const doc = {
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { id: "p-merge" } }],
+    };
+
+    // 1. Both onRequestAsset and onUploadImage provided -> toolbar image opens picker directly, slash menu has no duplicate image-upload
+    const requests: unknown[] = [];
+    const mergedMount = mount(
+      React.createElement(KdocEditor, {
+        value: doc,
+        variant: "classic",
+        preset: "classic-full",
+        imageDisplay,
+        attachmentDisplay,
+        previewHost,
+        onUploadImage: async () => ({ assetId: "ast-1" }),
+        onRequestAsset: (req) => requests.push(req),
+      }),
+    );
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const imgBtn = mergedMount.container.querySelector<HTMLButtonElement>(
+        '[data-classic-action="image"]',
+      );
+      assert.ok(imgBtn);
+      assert.equal(imgBtn.getAttribute("aria-haspopup"), null);
+      await act(async () => {
+        imgBtn.click();
+      });
+      assert.equal(requests.length, 1);
+      assert.deepEqual(requests[0], {
+        kind: "image",
+        mode: "insert",
+        blockId: "p-merge",
+      });
+
+      const componentsBtn =
+        mergedMount.container.querySelector<HTMLButtonElement>(
+          '[data-testid="classic-insert-components-trigger"]',
+        );
+      assert.ok(componentsBtn);
+      await act(async () => {
+        componentsBtn.click();
+      });
+      const attachBtn = mergedMount.container.querySelector<HTMLButtonElement>(
+        '[data-classic-insert-kind="attachment"]',
+      );
+      assert.ok(attachBtn);
+      await act(async () => {
+        attachBtn.click();
+      });
+      assert.equal(requests.length, 2);
+      assert.deepEqual(requests[1], {
+        kind: "attachment",
+        mode: "insert",
+        blockId: "p-merge",
+      });
+    } finally {
+      mergedMount.unmount();
+    }
+
+    // 2. Only onUploadImage provided (no onRequestAsset) -> standalone upload remains enabled
+    const standaloneMount = mount(
+      React.createElement(KdocEditor, {
+        value: doc,
+        variant: "block",
+        imageDisplay,
+        attachmentDisplay,
+        previewHost,
+        onUploadImage: async () => ({ assetId: "ast-2" }),
+      }),
+    );
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const tiptap = standaloneMount.container.querySelector(".tiptap");
+      assert.ok(tiptap);
+      assert.ok(
+        standaloneMount.container.querySelector(".editor-hidden-file-input"),
+      );
+    } finally {
+      standaloneMount.unmount();
     }
   });
 });

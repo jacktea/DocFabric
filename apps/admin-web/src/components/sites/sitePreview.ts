@@ -90,6 +90,8 @@ export interface PreviewManifest {
     version: number;
     resource: { mediaType: string; sha256: string };
     defaultAltText: string;
+    name?: string;
+    byteSize?: number;
   }[];
   drawings?: {
     drawingId: string;

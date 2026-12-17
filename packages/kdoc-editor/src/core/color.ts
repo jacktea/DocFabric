@@ -19,6 +19,7 @@ import {
   highlightBackgroundStyle,
   highlightColor,
   isContractColor,
+  isContractFontSize,
   isContractOpacity,
 } from "@docfabric/kdoc-renderer";
 
@@ -28,6 +29,7 @@ export {
   highlightBackgroundStyle,
   highlightColor,
   isContractColor,
+  isContractFontSize,
   isContractOpacity,
 };
 
@@ -181,3 +183,102 @@ export const highlightPresets: readonly ColorPreset[] = [
   ...fillLightPresets,
   ...fillDarkPresets,
 ];
+
+const DANGEROUS_CSS_VALUE =
+  /(?:url\s*\(|expression\s*\(|javascript:|vbscript:|-moz-binding|@import)/i;
+
+/**
+ * 将粘贴/DOM 中的 CSS 颜色归一化为 KDoc 合同的 6 位小写 HEX（支持 #rgb / #rrggbb / rgb() / rgba()）；
+ * 命名颜色（如 red）、CSS 函数与非法值返回 null。
+ */
+export function parseContractTextColor(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || DANGEROUS_CSS_VALUE.test(trimmed)) return null;
+  const hex = normalizeHex(trimmed);
+  if (hex) return hex;
+  const rgbMatch =
+    /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([0-9.]+%?))?\s*\)$/i.exec(
+      trimmed,
+    );
+  if (!rgbMatch) return null;
+  const r = Number.parseInt(rgbMatch[1], 10);
+  const g = Number.parseInt(rgbMatch[2], 10);
+  const b = Number.parseInt(rgbMatch[3], 10);
+  if (r > 255 || g > 255 || b > 255) return null;
+  if (rgbMatch[4] !== undefined) {
+    const alphaRaw = rgbMatch[4];
+    const alphaNum = alphaRaw.endsWith("%")
+      ? Number.parseFloat(alphaRaw.slice(0, -1)) / 100
+      : Number.parseFloat(alphaRaw);
+    if (!Number.isFinite(alphaNum) || alphaNum <= 0 || alphaNum > 1) {
+      return null;
+    }
+  }
+  return rgbToHex({ r, g, b });
+}
+
+/**
+ * 将 CSS font-size 归一化为 KDoc 合同允许的整数 px（10..72）；支持 px 与 pt，
+ * 超出范围或使用 em/rem/% 等相对单位时返回 null。
+ */
+export function parseContractFontSize(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed || DANGEROUS_CSS_VALUE.test(trimmed)) return null;
+  const match = /^([0-9]+(?:\.[0-9]+)?)\s*(px|pt)$/i.exec(trimmed);
+  if (!match) return null;
+  const num = Number.parseFloat(match[1]);
+  if (!Number.isFinite(num)) return null;
+  const px =
+    match[2].toLowerCase() === "pt"
+      ? Math.round((num * 4) / 3)
+      : Math.round(num);
+  return isContractFontSize(px) ? px : null;
+}
+
+/** 从内联 style 字符串提取合法的 KDoc textStyle 属性。 */
+export function parseTextStyleCss(cssText: string): {
+  color: string | null;
+  fontSize: number | null;
+} | null {
+  let color: string | null = null;
+  let fontSize: number | null = null;
+  for (const decl of cssText.split(";")) {
+    const colon = decl.indexOf(":");
+    if (colon <= 0) continue;
+    const prop = decl.slice(0, colon).trim().toLowerCase();
+    const val = decl.slice(colon + 1).trim();
+    if (prop === "color") {
+      const parsed = parseContractTextColor(val);
+      if (parsed) color = parsed;
+    } else if (prop === "font-size") {
+      const parsed = parseContractFontSize(val);
+      if (parsed !== null) fontSize = parsed;
+    }
+  }
+  return color !== null || fontSize !== null ? { color, fontSize } : null;
+}
+
+/** 从 DOM 元素（兼容真实 HTMLElement.style 与无 DOM 单测 MockElement）解析 textStyle attrs。 */
+export function parseTextStyleFromElement(
+  element: unknown,
+): { color: string | null; fontSize: number | null } | false {
+  if (!element || typeof element !== "object") return false;
+  const el = element as {
+    style?: { color?: string; fontSize?: string };
+    getAttribute?: (name: string) => string | null;
+  };
+  const cssAttr =
+    typeof el.getAttribute === "function"
+      ? (el.getAttribute("style") ?? "")
+      : "";
+  const fromCss = cssAttr ? parseTextStyleCss(cssAttr) : null;
+  const color =
+    (el.style?.color ? parseContractTextColor(el.style.color) : null) ??
+    fromCss?.color ??
+    null;
+  const fontSize =
+    (el.style?.fontSize ? parseContractFontSize(el.style.fontSize) : null) ??
+    fromCss?.fontSize ??
+    null;
+  return color !== null || fontSize !== null ? { color, fontSize } : false;
+}

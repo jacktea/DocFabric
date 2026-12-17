@@ -454,11 +454,13 @@ type docVariant struct {
 	approved int64
 }
 
-// assetPin freezes one (assetId, latest version) with its current default
-// AltText; later replacements never rewrite an existing snapshot.
+// assetPin freezes one (assetId, latest version) with its current metadata and
+// default AltText; later replacements never rewrite an existing snapshot.
 type assetPin struct {
+	name       string
 	version    int64
 	mediaType  string
+	byteSize   int64
 	sha256     string
 	altDefault string
 }
@@ -584,7 +586,7 @@ func (s *projectSession) prefetchPublicationPins(sources []publicationSource, pr
 	}
 	if len(assetIDs) > 0 {
 		// The highest version of each Asset, as the per-reference read chose it.
-		rows, err := s.tx.Query(s.ctx, `SELECT DISTINCT ON (a.id) a.id,a.default_alt_text,v.version,v.media_type,v.sha256 FROM assets a
+		rows, err := s.tx.Query(s.ctx, `SELECT DISTINCT ON (a.id) a.id,a.name,a.default_alt_text,v.version,v.media_type,v.byte_size,v.sha256 FROM assets a
  JOIN asset_versions v ON v.asset_id=a.id
  WHERE a.id = ANY($1) AND a.project_id=$2
  ORDER BY a.id,v.version DESC`, assetIDs, project)
@@ -594,7 +596,7 @@ func (s *projectSession) prefetchPublicationPins(sources []publicationSource, pr
 		for rows.Next() {
 			var id string
 			pin := &assetPin{}
-			if err = rows.Scan(&id, &pin.altDefault, &pin.version, &pin.mediaType, &pin.sha256); err != nil {
+			if err = rows.Scan(&id, &pin.name, &pin.altDefault, &pin.version, &pin.mediaType, &pin.byteSize, &pin.sha256); err != nil {
 				rows.Close()
 				return err
 			}
@@ -1166,16 +1168,16 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				case "image", "attachment":
 					assetId := blockString(block, "assetId")
 					if assets[assetId] == nil {
-						var alt string
-						var version int64
+						var name, alt string
+						var version, byteSize int64
 						var mediaType, sha string
-						err := s.tx.QueryRow(s.ctx, `SELECT a.default_alt_text,v.version,v.media_type,v.sha256 FROM assets a
+						err := s.tx.QueryRow(s.ctx, `SELECT a.name,a.default_alt_text,v.version,v.media_type,v.byte_size,v.sha256 FROM assets a
 						 JOIN asset_versions v ON v.asset_id=a.id
-						 WHERE a.id=$1 AND a.project_id=$2 ORDER BY v.version DESC LIMIT 1`, assetId, project).Scan(&alt, &version, &mediaType, &sha)
+						 WHERE a.id=$1 AND a.project_id=$2 ORDER BY v.version DESC LIMIT 1`, assetId, project).Scan(&name, &alt, &version, &mediaType, &byteSize, &sha)
 						if err != nil {
 							return &[2]string{pointer, "inconsistent"}, nil
 						}
-						assets[assetId] = &assetPin{version: version, mediaType: mediaType, sha256: sha, altDefault: alt}
+						assets[assetId] = &assetPin{name: name, version: version, mediaType: mediaType, byteSize: byteSize, sha256: sha, altDefault: alt}
 					}
 					altText := assets[assetId].altDefault
 					if block["type"] == "image" {
@@ -1648,11 +1650,19 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	sort.Strings(assetNames)
 	for _, assetId := range assetNames {
 		pin := assets[assetId]
-		manifestAssets = append(manifestAssets, map[string]any{
-			"assetId": assetId, "version": pin.version,
+		entry := map[string]any{
+			"assetId":        assetId,
+			"version":        pin.version,
 			"resource":       map[string]any{"path": assetResourcePath(assetId, pin.version, pin.mediaType), "sha256": pin.sha256, "mediaType": pin.mediaType},
 			"defaultAltText": pin.altDefault,
-		})
+		}
+		if pin.name != "" {
+			entry["name"] = pin.name
+		}
+		if pin.byteSize >= 0 {
+			entry["byteSize"] = pin.byteSize
+		}
+		manifestAssets = append(manifestAssets, entry)
 	}
 	manifestDrawings := []map[string]any{}
 	if len(drawings) > 0 {
@@ -1849,13 +1859,13 @@ func (s *projectSession) freezeAppearanceAsset(site, project, field string, ref 
 	}
 	pin := assets[assetID]
 	if pin == nil {
-		var alt string
-		var version int64
+		var name, alt string
+		var version, byteSize int64
 		var mediaType, sha string
-		err := s.tx.QueryRow(s.ctx, `SELECT a.default_alt_text,v.version,v.media_type,v.sha256 FROM assets a
+		err := s.tx.QueryRow(s.ctx, `SELECT a.name,a.default_alt_text,v.version,v.media_type,v.byte_size,v.sha256 FROM assets a
 			JOIN asset_versions v ON v.asset_id=a.id
 			WHERE a.id=$1 AND a.project_id=$2
-			ORDER BY v.version DESC LIMIT 1`, assetID, project).Scan(&alt, &version, &mediaType, &sha)
+			ORDER BY v.version DESC LIMIT 1`, assetID, project).Scan(&name, &alt, &version, &mediaType, &byteSize, &sha)
 		if errors.Is(err, pgx.ErrNoRows) {
 			slog.Default().Warn("omitting unavailable appearance asset from publication snapshot", "site_id", site, "field", field)
 			return nil, nil
@@ -1867,7 +1877,7 @@ func (s *projectSession) freezeAppearanceAsset(site, project, field string, ref 
 			slog.Default().Warn("omitting non-image appearance asset from publication snapshot", "site_id", site, "field", field)
 			return nil, nil
 		}
-		pin = &assetPin{version: version, mediaType: mediaType, sha256: sha, altDefault: alt}
+		pin = &assetPin{name: name, version: version, mediaType: mediaType, byteSize: byteSize, sha256: sha, altDefault: alt}
 		assets[assetID] = pin
 	} else if !safeAppearanceImageMediaTypes[pin.mediaType] {
 		slog.Default().Warn("omitting non-image appearance asset from publication snapshot", "site_id", site, "field", field)

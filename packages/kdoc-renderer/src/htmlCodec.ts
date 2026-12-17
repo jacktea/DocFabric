@@ -2339,7 +2339,10 @@ async function preResolveNodesContext(
   const refs = collectBlockRefs(nodes);
   const images = new Map<string, { src: string; alt: string }>();
   const drawings = new Map<string, { src: string; title?: string }>();
-  const attachments = new Map<string, { href: string; mediaType?: string }>();
+  const attachments = new Map<
+    string,
+    { href: string; name?: string; mediaType?: string; byteSize?: number }
+  >();
   const snippets = new Map<
     string,
     { content: KDocNode[]; context: KdocRenderContext }
@@ -2431,7 +2434,11 @@ async function preResolveNodesContext(
         if (resolved?.href) {
           attachments.set(blockId, {
             href: resolved.href,
+            ...(resolved.name ? { name: resolved.name } : {}),
             ...(resolved.mediaType ? { mediaType: resolved.mediaType } : {}),
+            ...(resolved.byteSize !== undefined
+              ? { byteSize: resolved.byteSize }
+              : {}),
           });
         }
       } catch (err) {

@@ -99,7 +99,11 @@ import {
   tableWidthStyle,
 } from "./tableDisplay.ts";
 import { borderCss } from "./border.ts";
-import { highlightBackgroundStyle } from "./color.ts";
+import {
+  highlightBackgroundStyle,
+  parseContractTextColor,
+  parseTextStyleFromElement,
+} from "./color.ts";
 import { createMarkdownInputExtension } from "./markdownInput.ts";
 import {
   CALLOUT_LABELS,
@@ -129,6 +133,102 @@ const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
  * 色板定义在 `editor/color.ts`（统一取色器，2026-11-05）。
  */
 export const fontSizeOptions = [12, 14, 16, 20, 24, 28, 32] as const;
+
+export interface TextStylePatch {
+  color?: string | null;
+  fontSize?: number | null;
+}
+
+const mergeTextStyleAttrs = (
+  existingAttrs: Record<string, unknown> | undefined,
+  patch: TextStylePatch,
+): { color: string | null; fontSize: number | null } | null => {
+  const color =
+    patch.color !== undefined
+      ? patch.color
+      : typeof existingAttrs?.color === "string"
+        ? existingAttrs.color
+        : null;
+  const fontSize =
+    patch.fontSize !== undefined
+      ? patch.fontSize
+      : typeof existingAttrs?.fontSize === "number"
+        ? existingAttrs.fontSize
+        : null;
+  if (color === null && fontSize === null) return null;
+  return { color, fontSize };
+};
+
+/**
+ * 局部更新选区上的 textStyle mark（color / fontSize）。
+ * 传 `null` 会显式清除该字段（保留另一字段）；若两个字段都为空则直接移除 mark。
+ */
+export const applyTextStyle = (
+  editor: Editor,
+  patch: TextStylePatch,
+  options: { focus?: boolean } = {},
+): boolean => {
+  if (!editor.isEditable) return false;
+  const chain = editor.chain();
+  if (options.focus !== false) chain.focus();
+  return chain
+    .command(({ tr, state, dispatch }) => {
+      const type = state.schema.marks.textStyle;
+      if (!type) return false;
+      const { selection } = tr;
+      if (selection.empty) {
+        if (!selection.$from.parent.type.allowsMarkType(type)) return false;
+        const currentMarks = state.storedMarks ?? selection.$from.marks();
+        const existing = currentMarks.find((mark) => mark.type === type);
+        const nextAttrs = mergeTextStyleAttrs(existing?.attrs, patch);
+        if (nextAttrs === null) {
+          if (dispatch) tr.removeStoredMark(type);
+          return true;
+        }
+        if (
+          !existing &&
+          currentMarks.some((mark) => mark.type.excludes(type))
+        ) {
+          return false;
+        }
+        if (dispatch) tr.addStoredMark(type.create(nextAttrs));
+        return true;
+      }
+
+      let applied = false;
+      for (const range of selection.ranges) {
+        const from = range.$from.pos;
+        const to = range.$to.pos;
+        state.doc.nodesBetween(from, to, (node, pos, parent) => {
+          if (!node.isInline) return true;
+          if (parent && !parent.type.allowsMarkType(type)) return false;
+          const trimmedFrom = Math.max(pos, from);
+          const trimmedTo = Math.min(pos + node.nodeSize, to);
+          const existing = node.marks.find((mark) => mark.type === type);
+          const nextAttrs = mergeTextStyleAttrs(existing?.attrs, patch);
+          if (nextAttrs === null) {
+            if (existing) {
+              applied = true;
+              if (dispatch) tr.removeMark(trimmedFrom, trimmedTo, type);
+            }
+            return false;
+          }
+          if (
+            !existing &&
+            node.marks.some((other) => other.type.excludes(type))
+          ) {
+            return false;
+          }
+          applied = true;
+          if (dispatch)
+            tr.addMark(trimmedFrom, trimmedTo, type.create(nextAttrs));
+          return false;
+        });
+      }
+      return applied;
+    })
+    .run();
+};
 /** KDoc 叶子引用节点的精确属性；image 另允许 P2-T030 显示 attrs。 */
 export const leaves: Record<string, string[]> = {
   image: ["assetId", "altText", "width", "height", "align"],
@@ -2085,6 +2185,22 @@ export const createEditorExtensions = (
     // toKdocInput 在唯一保存边界剥掉，不会以 null 进合同。
     Mark.create({
       name: "textStyle",
+      parseHTML: () => [
+        {
+          tag: "span",
+          getAttrs: (element) => parseTextStyleFromElement(element),
+        },
+        {
+          tag: "font[color]",
+          getAttrs: (element) => {
+            if (typeof element === "string") return false;
+            const color = parseContractTextColor(
+              element.getAttribute("color") ?? "",
+            );
+            return color ? { color, fontSize: null } : false;
+          },
+        },
+      ],
       addAttributes: () => ({
         color: { default: null, rendered: false, parseHTML: () => null },
         fontSize: { default: null, rendered: false, parseHTML: () => null },

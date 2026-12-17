@@ -10,7 +10,12 @@
 // 与 air-editor attachment 的差异：air-editor 在节点 attrs 里存 fileName/
 // fileSize（其 schema 允许）；KDoc 封闭合同不允许，因此卡片元数据全部来自
 // 素材库实时读取，文档 JSON 保持只有 id/assetId。
-import type { KdocResourceAdapter } from "@docfabric/kdoc-renderer";
+import {
+  attachmentKindOf,
+  formatAttachmentMeta,
+  formatByteSize,
+  type KdocResourceAdapter,
+} from "@docfabric/kdoc-renderer";
 import type { KdocAssetService, KdocAssetVersion } from "./services.ts";
 
 export interface AttachmentMeta {
@@ -134,13 +139,7 @@ export async function resolveAttachmentMeta(
   }
 }
 
-/** byteSize → 人类可读（卡片展示；契约无该口径时显示"未知大小"）。 */
-export function formatByteSize(byteSize?: number): string {
-  if (byteSize === undefined) return "未知大小";
-  if (byteSize < 1024) return `${byteSize} B`;
-  if (byteSize < 1024 * 1024) return `${(byteSize / 1024).toFixed(1)} KB`;
-  return `${(byteSize / 1024 / 1024).toFixed(1)} MB`;
-}
+export { attachmentKindOf, formatAttachmentMeta, formatByteSize };
 
 /** mediaType → 卡片图标（Material Symbols 连字符名，Icon.tsx 映射兜底）。 */
 export function attachmentIconOf(mediaType: string): string {

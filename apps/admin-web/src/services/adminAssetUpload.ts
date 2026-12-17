@@ -1,7 +1,14 @@
-import { fileToCreateAssetInput } from "@docfabric/kdoc-editor/core";
-import type { AssetService } from "./assetService.ts";
+import {
+  MAX_UPLOAD_BYTES,
+  fileToCreateAssetInput,
+} from "@docfabric/kdoc-editor/core";
+import type {
+  Asset,
+  AssetService,
+  CoreAssetVersionDetails,
+} from "./assetService.ts";
 
-export { MAX_UPLOAD_BYTES } from "@docfabric/kdoc-editor/core";
+export { MAX_UPLOAD_BYTES };
 
 /** 管理端明确支持的五种上传类型（P2-T040）；服务端严格模式同口径。 */
 export const ADMIN_MEDIA_TYPES = [
@@ -56,49 +63,135 @@ export function uploadFailureMessage(err: unknown): string {
   );
 }
 
+async function uploadAdminMediaAsset(
+  service: AssetService,
+  projectId: string,
+  file: File,
+  options: {
+    mode: "image" | "attachment";
+    folderId?: string | null;
+    onProgress?: (fraction: number) => void;
+  },
+): Promise<{ asset: Asset; mediaType: AdminMediaType; assetVersion: number }> {
+  if (file.size === 0) {
+    throw new Error("空文件无法上传");
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error("文件超过 8 MiB 上限");
+  }
+  const mediaType = adminMediaTypeOf(file);
+  if (options.mode === "image") {
+    if (!mediaType || !ADMIN_IMAGE_TYPES.includes(mediaType)) {
+      throw new Error("图片上传仅支持 PNG、JPEG、WebP 与 SVG");
+    }
+  } else if (mediaType !== "application/pdf") {
+    throw new Error("附件上传仅支持 PDF 文件");
+  }
+  try {
+    const input = await fileToCreateAssetInput(file);
+    const asset = await service.createAsset(
+      projectId,
+      {
+        ...input,
+        mediaType,
+        ...(options.folderId !== undefined
+          ? { folderId: options.folderId }
+          : {}),
+        validation: "adminMedia",
+      },
+      undefined,
+      options.onProgress,
+    );
+    return {
+      asset,
+      mediaType,
+      assetVersion: asset.currentVersion || 1,
+    };
+  } catch (err) {
+    const message = mediaValidationMessage(err);
+    if (message) throw new Error(message, { cause: err });
+    const status = (err as { status?: unknown } | null)?.status;
+    if (status === 401 || status === 403) {
+      throw new Error("没有在该项目上传素材的权限", { cause: err });
+    }
+    throw err;
+  }
+}
+
 export async function uploadEditorImage(
   service: AssetService,
   projectId: string,
   file: File,
 ) {
-  const mediaType = adminMediaTypeOf(file);
-  if (!mediaType || !ADMIN_IMAGE_TYPES.includes(mediaType)) {
-    throw new Error("图片直传仅支持 PNG、JPEG、WebP 与 SVG");
-  }
-  try {
-    const input = await fileToCreateAssetInput(file);
-    const asset = await service.createAsset(projectId, {
-      ...input,
-      mediaType,
-      validation: "adminMedia",
-    });
-    const assetVersion = asset.currentVersion || 1;
-    let width: number | undefined;
-    let height: number | undefined;
-    if (mediaType === "image/svg+xml") {
-      try {
-        const details = await service.getAssetVersion(
-          asset.assetId,
-          assetVersion,
-        );
-        width = details.image.inspection.width;
-        height = details.image.inspection.height;
-      } catch {
-        // 读取尺寸元数据失败时仍按无尺寸 SVG 处理（应用默认半宽）。
-      }
+  const { asset, mediaType, assetVersion } = await uploadAdminMediaAsset(
+    service,
+    projectId,
+    file,
+    { mode: "image" },
+  );
+  let width: number | undefined;
+  let height: number | undefined;
+  if (mediaType === "image/svg+xml") {
+    try {
+      const details = await service.getAssetVersion(
+        asset.assetId,
+        assetVersion,
+      );
+      width = details.image.inspection.width;
+      height = details.image.inspection.height;
+    } catch {
+      // 读取尺寸元数据失败时仍按无尺寸 SVG 处理（应用默认半宽）。
     }
-    return {
-      assetId: asset.assetId,
-      assetVersion,
-      mediaType,
-      width,
-      height,
-    };
-  } catch (err) {
-    const message = mediaValidationMessage(err);
-    if (message) throw new Error(message, { cause: err });
-    throw err;
   }
+  return {
+    assetId: asset.assetId,
+    assetVersion,
+    mediaType,
+    width,
+    height,
+  };
+}
+
+export async function uploadPickerAsset(
+  service: AssetService,
+  projectId: string,
+  file: File,
+  options: {
+    mode: "image" | "attachment";
+    folderId?: string | null;
+    onProgress?: (fraction: number) => void;
+  },
+): Promise<{ asset: Asset; version: CoreAssetVersionDetails }> {
+  const { asset, mediaType, assetVersion } = await uploadAdminMediaAsset(
+    service,
+    projectId,
+    file,
+    options,
+  );
+  let version: CoreAssetVersionDetails;
+  try {
+    version = await service.getAssetVersion(asset.assetId, assetVersion);
+  } catch {
+    const isSvg = mediaType === "image/svg+xml";
+    version = {
+      assetId: asset.assetId,
+      version: assetVersion,
+      mediaType,
+      byteSize: asset.byteSize ?? file.size,
+      sha256: "",
+      createdAt: asset.updatedAt ?? new Date().toISOString(),
+      image: {
+        previewState: isSvg ? "unavailable" : "pending",
+        inspection: {
+          kind:
+            options.mode === "image" ? (isSvg ? "vector" : "raster") : "pdf",
+          contentStatus: "pending",
+          canInsertImage: false,
+        },
+      },
+    };
+  }
+  return { asset, version };
 }
 
 export async function importEditorExternalImage(

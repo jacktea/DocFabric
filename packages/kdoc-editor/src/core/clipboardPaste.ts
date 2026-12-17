@@ -11,6 +11,7 @@ import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import type { Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { parseContractFontSize, parseContractTextColor } from "./color.ts";
 import { newBlockId } from "./extensions.ts";
 import {
   deriveImageLabel,
@@ -165,15 +166,25 @@ function sanitizeAttributes(root: ParentNode): void {
         continue;
       }
       if (name === "style") {
-        const kept = attribute.value
-          .split(";")
-          .map((declaration) => declaration.trim())
-          .filter((declaration) => {
-            const property = declaration.split(":")[0]?.trim().toLowerCase();
-            return !!property && STRONG_STYLES.has(property);
-          })
-          .join("; ");
-        if (kept) element.setAttribute("style", kept);
+        const kept: string[] = [];
+        for (const rawDecl of attribute.value.split(";")) {
+          const declaration = rawDecl.trim();
+          if (!declaration) continue;
+          const colon = declaration.indexOf(":");
+          if (colon <= 0) continue;
+          const property = declaration.slice(0, colon).trim().toLowerCase();
+          const value = declaration.slice(colon + 1).trim();
+          if (STRONG_STYLES.has(property)) {
+            kept.push(declaration);
+          } else if (property === "color") {
+            const normalized = parseContractTextColor(value);
+            if (normalized) kept.push(`color: ${normalized}`);
+          } else if (property === "font-size") {
+            const px = parseContractFontSize(value);
+            if (px !== null) kept.push(`font-size: ${px}px`);
+          }
+        }
+        if (kept.length > 0) element.setAttribute("style", kept.join("; "));
         else element.removeAttribute("style");
       }
     }

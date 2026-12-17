@@ -423,3 +423,68 @@ func TestValidateV3AcceptsDanglingLinkAndUnavailableExcerpt(t *testing.T) {
 		t.Fatalf("degraded V3 manifest rejected: %v", err)
 	}
 }
+
+func TestValidateV3AcceptsAndValidatesAssetMetadata(t *testing.T) {
+	faqBytes := encodeManifest(t, v3FaqPayload(t))
+	manifest := v3Manifest(t, faqBytes)
+	payload := []byte("%PDF-1.4\n%ok\n")
+	manifest["assets"] = []any{
+		map[string]any{
+			"assetId":        "asset-pdf-1",
+			"version":        1,
+			"defaultAltText": "",
+			"name":           "领域驱动设计参考.pdf",
+			"byteSize":       len(payload),
+			"resource": map[string]any{
+				"path":      "assets/asset-pdf-1/v1.pdf",
+				"sha256":    sha256Hex(payload),
+				"mediaType": "application/pdf",
+			},
+		},
+	}
+	files := map[string][]byte{
+		"faqs/faq-1/r1-en.json":     faqBytes,
+		"assets/asset-pdf-1/v1.pdf": payload,
+	}
+	if err := ValidateV3(encodeManifest(t, manifest), files); err != nil {
+		t.Fatalf("V3 manifest with asset name and byteSize rejected: %v", err)
+	}
+
+	// Empty name rejected
+	badName := v3Manifest(t, faqBytes)
+	badName["assets"] = []any{
+		map[string]any{
+			"assetId":        "asset-pdf-1",
+			"version":        1,
+			"defaultAltText": "",
+			"name":           "",
+			"resource": map[string]any{
+				"path":      "assets/asset-pdf-1/v1.pdf",
+				"sha256":    sha256Hex(payload),
+				"mediaType": "application/pdf",
+			},
+		},
+	}
+	if err := ValidateV3(encodeManifest(t, badName), files); err == nil {
+		t.Fatalf("expected empty asset name to be rejected")
+	}
+
+	// Negative byteSize rejected
+	badSize := v3Manifest(t, faqBytes)
+	badSize["assets"] = []any{
+		map[string]any{
+			"assetId":        "asset-pdf-1",
+			"version":        1,
+			"defaultAltText": "",
+			"byteSize":       -1,
+			"resource": map[string]any{
+				"path":      "assets/asset-pdf-1/v1.pdf",
+				"sha256":    sha256Hex(payload),
+				"mediaType": "application/pdf",
+			},
+		},
+	}
+	if err := ValidateV3(encodeManifest(t, badSize), files); err == nil {
+		t.Fatalf("expected negative asset byteSize to be rejected")
+	}
+}

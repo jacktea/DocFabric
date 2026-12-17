@@ -482,25 +482,47 @@ test("missing assets use one shared fallback card", () => {
   assert.equal((html.match(/class="kdoc-missing"/g) ?? []).length, 4);
 });
 
-test("attachment label does not depend on host metadata", () => {
-  // Publication manifests carry no library file name. If admin surfaces showed
-  // the real name, the same document would look different in editor/revision
-  // and in preview/reader, so the visible label is fixed.
-  const html = renderKdocHtml(
+test("attachment renders PDF-style card with filename and human-readable size, and degrades cleanly without host metadata", () => {
+  const richHtml = renderKdocHtml(
     [{ type: "attachment", id: "att-1", attrs: { assetId: "a-1" } }],
     {
       context: {
         resolveAttachment: () => ({
           href: "https://cdn.example/x.pdf",
+          name: "领域驱动设计参考：定义和模式总结（中文版）.pdf",
+          mediaType: "application/pdf",
+          byteSize: 1445541,
+        }),
+      },
+    },
+  );
+  assert.match(richHtml, /data-attachment-kind="pdf"/);
+  assert.match(richHtml, /<span class="kdoc-attachment-label">附件<\/span>/);
+  assert.match(
+    richHtml,
+    /<span class="kdoc-attachment-name">领域驱动设计参考：定义和模式总结（中文版）\.pdf<\/span>/,
+  );
+  assert.match(
+    richHtml,
+    /<span class="kdoc-attachment-meta">\(application\/pdf, 1\.4 MB\)<\/span>/,
+  );
+
+  const legacyHtml = renderKdocHtml(
+    [{ type: "attachment", id: "att-2", attrs: { assetId: "a-2" } }],
+    {
+      context: {
+        resolveAttachment: () => ({
+          href: "https://cdn.example/y.pdf",
           mediaType: "application/pdf",
         }),
       },
     },
   );
-  assert.match(html, /<span class="kdoc-attachment-name">附件<\/span>/);
+  assert.match(legacyHtml, /<span class="kdoc-attachment-label">附件<\/span>/);
+  assert.doesNotMatch(legacyHtml, /class="kdoc-attachment-name"/);
   assert.match(
-    html,
-    /<span class="kdoc-attachment-meta">application\/pdf<\/span>/,
+    legacyHtml,
+    /<span class="kdoc-attachment-meta">\(application\/pdf\)<\/span>/,
   );
 });
 

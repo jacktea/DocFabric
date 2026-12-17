@@ -7,9 +7,11 @@ package typst
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"fmt"
 	"image/png"
+	"mime"
 	"net/url"
 	"path"
 	"regexp"
@@ -22,6 +24,9 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"golang.org/x/image/webp"
 )
+
+// editorDefaultFontSizePx is the editor's 1rem body baseline (.kdoc-body).
+const editorDefaultFontSizePx = 16.0
 
 var hexColorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
@@ -99,15 +104,19 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 
 	ro := resolvePDFOptions(bundle, opts)
 	g := &generator{
-		bundle:         bundle,
-		opts:           opts,
-		ro:             ro,
-		usedLabels:     make(map[string]bool),
-		assetFiles:     make(map[string]string),
-		drawingFiles:   make(map[string]string),
-		mermaidFiles:   make(map[string]string),
-		directBlock:    make(map[string]map[string]bool),
-		headingTracker: transfer.NewHeadingTracker(),
+		bundle:          bundle,
+		opts:            opts,
+		ro:              ro,
+		usedLabels:      make(map[string]bool),
+		assetFiles:      make(map[string]string),
+		attachmentFiles: make(map[string]string),
+		attachedPaths:   make(map[string]bool),
+		embeddedDocs:    make(map[string]bool),
+		unembeddedDocs:  make(map[string]bool),
+		drawingFiles:    make(map[string]string),
+		mermaidFiles:    make(map[string]string),
+		directBlock:     make(map[string]map[string]bool),
+		headingTracker:  transfer.NewHeadingTracker(),
 	}
 
 	// Pre-index direct block IDs per document so documentLink can decide whether
@@ -184,6 +193,59 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		files = append(files, SourceFile{RelPath: rel, Data: data})
 		return rel
 	}
+	attachmentDedup := transfer.NewNameDeduplicator()
+	var stageAttachments func(docID string, blocks []transfer.ResolvedBlock)
+	stageAttachments = func(docID string, blocks []transfer.ResolvedBlock) {
+		for _, blk := range blocks {
+			if blk.Type == "attachment" {
+				if blk.Unavailable || blk.Asset == nil || blk.Asset.MetadataOnly {
+					g.unembeddedDocs[docID] = true
+				} else {
+					key := attachmentAssetKey(blk.Asset)
+					if _, exists := g.attachmentFiles[key]; !exists {
+						data := blk.Asset.Data
+						if len(data) == 0 && blk.Asset.OpenStream != nil {
+							if loaded, loadErr := blk.Asset.LoadBytes(context.Background()); loadErr == nil {
+								data = loaded
+							}
+						}
+						if len(data) > 0 {
+							fallbackExt := attachmentFallbackExt(blk.Asset.MediaType)
+							stem := blk.Asset.AssetID
+							if stem == "" {
+								stem = "attachment"
+							}
+							sanitized, _ := transfer.SanitizeAssetFilename(blk.Asset.Filename, stem, fallbackExt)
+							uniqueName, _ := attachmentDedup.AllocateWithExt(sanitized)
+							rel := path.Join("attachments", uniqueName)
+							g.attachmentFiles[key] = rel
+							files = append(files, SourceFile{RelPath: rel, Data: data})
+							g.embeddedDocs[docID] = true
+						} else {
+							g.attachmentFiles[key] = ""
+							g.unembeddedDocs[docID] = true
+						}
+					} else if g.attachmentFiles[key] != "" {
+						g.embeddedDocs[docID] = true
+					} else {
+						g.unembeddedDocs[docID] = true
+					}
+				}
+			}
+			if len(blk.Content) > 0 {
+				stageAttachments(docID, blk.Content)
+			}
+			if len(blk.SnippetBlocks) > 0 {
+				stageAttachments(docID, blk.SnippetBlocks)
+			}
+			if len(blk.DocumentRefBlocks) > 0 {
+				stageAttachments(docID, blk.DocumentRefBlocks)
+			}
+		}
+	}
+	for _, doc := range bundle.OrderedDocs {
+		stageAttachments(doc.DocumentID, doc.ResolvedBlocks)
+	}
 	ro.coverLogoPath = stageCoverAsset(opts.CoverLogoAsset, "cover-logo")
 	ro.coverImagePath = stageCoverAsset(opts.CoverImageAsset, "cover-image")
 	g.ro = ro
@@ -229,11 +291,32 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 	mainBuf.WriteString(")\n\n")
 	mainBuf.WriteString(bodyBuf.String())
 
+	pkgWarnings := make([]coreapi.ExportWarning, 0, len(bundle.Warnings))
+	for _, w := range bundle.Warnings {
+		if w.Code == coreapi.ExportWarningAttachmentMetadataOnly && len(w.DocumentIds) > 0 {
+			remaining := make([]coreapi.Id, 0, len(w.DocumentIds))
+			for _, id := range w.DocumentIds {
+				docID := string(id)
+				if !g.embeddedDocs[docID] || g.unembeddedDocs[docID] {
+					remaining = append(remaining, id)
+				}
+			}
+			if len(remaining) == 0 {
+				continue
+			}
+			copied := w
+			copied.DocumentIds = remaining
+			pkgWarnings = append(pkgWarnings, copied)
+			continue
+		}
+		pkgWarnings = append(pkgWarnings, w)
+	}
+
 	return &SourcePackage{
 		MainTypst: mainBuf.String(),
 		Files:     files,
 		UsesMitex: g.usesMitex,
-		Warnings:  append([]coreapi.ExportWarning(nil), bundle.Warnings...),
+		Warnings:  pkgWarnings,
 	}, nil
 }
 
@@ -386,10 +469,64 @@ type generator struct {
 	inFreshFolderGroup bool
 	usedLabels         map[string]bool
 	assetFiles         map[string]string
+	attachmentFiles    map[string]string
+	attachedPaths      map[string]bool
+	embeddedDocs       map[string]bool
+	unembeddedDocs     map[string]bool
 	drawingFiles       map[string]string
 	mermaidFiles       map[string]string
 	directBlock        map[string]map[string]bool
 	headingTracker     *transfer.HeadingTracker
+}
+
+func attachmentAssetKey(asset *transfer.ExportAsset) string {
+	if asset == nil {
+		return ""
+	}
+	if asset.AssetID != "" {
+		return "id:" + asset.AssetID
+	}
+	return fmt.Sprintf("ptr:%p", asset)
+}
+
+func attachmentFallbackExt(mediaType string) string {
+	clean := sanitizeTypstMimeType(mediaType)
+	switch clean {
+	case "application/pdf":
+		return ".pdf"
+	case "application/zip":
+		return ".zip"
+	case "text/plain":
+		return ".txt"
+	case "text/markdown":
+		return ".md"
+	case "image/png":
+		return ".png"
+	case "image/jpeg":
+		return ".jpg"
+	case "image/gif":
+		return ".gif"
+	case "image/webp":
+		return ".webp"
+	case "image/svg+xml":
+		return ".svg"
+	}
+	return ""
+}
+
+func sanitizeTypstMimeType(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	parsed, _, err := mime.ParseMediaType(trimmed)
+	if err != nil {
+		return ""
+	}
+	if !strings.Contains(parsed, "/") || strings.ContainsAny(parsed, " \t\r\n") {
+		return ""
+	}
+	return parsed
 }
 
 func (g *generator) claimLabel(candidate string) (string, bool) {
@@ -622,6 +759,19 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		if blk.Unavailable || blk.Asset == nil {
 			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("附件", "Attachment")), escapeTypstMarkup(g.t("附件不可用", "Attachment unavailable")))
 			return
+		}
+		key := attachmentAssetKey(blk.Asset)
+		if relPath, ok := g.attachmentFiles[key]; ok && relPath != "" && !g.attachedPaths[relPath] {
+			g.attachedPaths[relPath] = true
+			args := []string{typstString(relPath)}
+			if desc := strings.TrimSpace(blk.Asset.Filename); desc != "" {
+				args = append(args, "description: "+typstString(desc))
+			}
+			if mimeType := sanitizeTypstMimeType(blk.Asset.MediaType); mimeType != "" {
+				args = append(args, "mime-type: "+typstString(mimeType))
+			}
+			args = append(args, `relationship: "supplement"`)
+			fmt.Fprintf(b, "#pdf.attach(%s)\n", strings.Join(args, ", "))
 		}
 		fmt.Fprintf(b, "#df-card(%s, [#raw(%s, block: false); (%s, %s)])\n\n",
 			typstString(g.t("附件", "Attachment")),
@@ -1388,7 +1538,8 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 				styleArgs = append(styleArgs, "fill: rgb("+typstString(normalizeHexColor(c))+")")
 			}
 			if sz := intAttr(m.Attrs, "fontSize", 0); sz >= 8 && sz <= 72 {
-				styleArgs = append(styleArgs, fmt.Sprintf("size: %dpt", sz))
+				pt := float64(sz) * g.bodySizePt() / editorDefaultFontSizePx
+				styleArgs = append(styleArgs, fmt.Sprintf("size: %.2fpt", pt))
 			}
 			if len(styleArgs) > 0 {
 				out = fmt.Sprintf("#text(%s)[%s]", strings.Join(styleArgs, ", "), out)
@@ -1417,6 +1568,13 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 		out += ";"
 	}
 	return out
+}
+
+func (g *generator) bodySizePt() float64 {
+	if g.ro.template == string(coreapi.CompactPrint) {
+		return 9.5
+	}
+	return 10.5
 }
 
 func parseInternalAnchorHref(href string) (string, bool) {

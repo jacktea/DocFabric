@@ -214,7 +214,9 @@ function buildKdocMarkdownContext(
         const { asset } = resolveAsset(manifest, binding);
         return {
           href: readerAssetUrl(source, asset.resource.path),
+          ...(asset.name ? { name: asset.name } : {}),
           mediaType: asset.resource.mediaType,
+          ...(asset.byteSize !== undefined ? { byteSize: asset.byteSize } : {}),
         };
       } catch {
         return null;

@@ -2481,3 +2481,213 @@ func TestGenerate_InlineExpressionsFollowedByPunctuationAndParens(t *testing.T) 
 		t.Fatalf("ExportPDF returned invalid PDF (%d bytes)", len(res.PDF))
 	}
 }
+
+func TestTypstEmbedsAttachmentsIntoPDFAndManagesWarnings(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	attPayload := []byte("%PDF-1.4\n%embedded-spec-payload\n")
+
+	makeDoc := func(id string, content []any) *transfer.DocumentContent {
+		return &transfer.DocumentContent{
+			DocumentID: id,
+			Locale:     "zh-CN",
+			Title:      "附件集成文档",
+			Body: map[string]any{
+				"schema":  "kdoc",
+				"version": float64(1),
+				"type":    "document",
+				"content": content,
+			},
+		}
+	}
+
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			switch assetID {
+			case "ast-embedded":
+				return &transfer.ExportAsset{
+					AssetID:   assetID,
+					Filename:  "领域驱动设计参考：定义和模式总结（中文版）.pdf",
+					MediaType: "application/pdf; charset=utf-8",
+					ByteSize:  int64(len(attPayload)),
+					Data:      attPayload,
+				}, nil
+			case "ast-meta-only":
+				return &transfer.ExportAsset{
+					AssetID:      assetID,
+					Filename:     "metadata-only.zip",
+					MediaType:    "application/zip",
+					ByteSize:     1024,
+					MetadataOnly: true,
+				}, nil
+			default:
+				return nil, os.ErrNotExist
+			}
+		},
+	}
+
+	// 1. Two blocks referencing the same attachment should embed it once and suppress attachment_metadata_only.
+	bundleEmbedded, err := transfer.BuildSingleDocumentBundle(ctx, makeDoc("doc-att-ok", []any{
+		map[string]any{"type": "attachment", "id": "att-1", "attrs": map[string]any{"assetId": "ast-embedded"}},
+		map[string]any{"type": "attachment", "id": "att-2", "attrs": map[string]any{"assetId": "ast-embedded"}},
+	}), resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	pkg, err := typst.Generate(bundleEmbedded, typst.Options{SingleDocument: true, CoverDate: "2026-12-17"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if count := strings.Count(pkg.MainTypst, "#pdf.attach("); count != 1 {
+		t.Fatalf("expected exactly 1 #pdf.attach call for duplicate asset, got %d:\n%s", count, pkg.MainTypst)
+	}
+	if !strings.Contains(pkg.MainTypst, `mime-type: "application/pdf"`) {
+		t.Fatalf("expected mime-type parameter stripped to application/pdf:\n%s", pkg.MainTypst)
+	}
+	if len(pkg.Warnings) != 0 {
+		t.Fatalf("expected attachment_metadata_only warning suppressed when all attachments embedded, got %+v", pkg.Warnings)
+	}
+	foundStaged := false
+	for _, f := range pkg.Files {
+		if strings.HasPrefix(f.RelPath, "attachments/") && bytes.Equal(f.Data, attPayload) {
+			foundStaged = true
+		}
+	}
+	if !foundStaged {
+		t.Fatalf("expected staged attachment payload in SourcePackage.Files")
+	}
+
+	// 2. Metadata-only / missing-bytes attachment keeps attachment_metadata_only warning.
+	bundleMetaOnly, err := transfer.BuildSingleDocumentBundle(ctx, makeDoc("doc-att-meta", []any{
+		map[string]any{"type": "attachment", "id": "att-m", "attrs": map[string]any{"assetId": "ast-meta-only"}},
+	}), resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle(metaOnly): %v", err)
+	}
+	pkgMeta, err := typst.Generate(bundleMetaOnly, typst.Options{SingleDocument: true, CoverDate: "2026-12-17"})
+	if err != nil {
+		t.Fatalf("typst.Generate(metaOnly): %v", err)
+	}
+	if strings.Contains(pkgMeta.MainTypst, "#pdf.attach(") {
+		t.Fatalf("unexpected #pdf.attach for metadata-only asset")
+	}
+	hasMetaWarn := false
+	for _, w := range pkgMeta.Warnings {
+		if w.Code == coreapi.ExportWarningAttachmentMetadataOnly {
+			hasMetaWarn = true
+		}
+	}
+	if !hasMetaWarn {
+		t.Fatalf("expected ExportWarningAttachmentMetadataOnly kept for metadata-only attachment")
+	}
+
+	// 3. Real Typst compile embeds /EmbeddedFiles into PDF bytes.
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed; skipping real Typst PDF attachment compile check")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+	res, err := typst.ExportPDF(ctx, bundleEmbedded, typst.Options{SingleDocument: true, CoverDate: "2026-12-17"}, nil, compiler)
+	if err != nil {
+		t.Fatalf("typst.ExportPDF with attachment failed: %v\nmain.typ:\n%s", err, pkg.MainTypst)
+	}
+	if len(res.Warnings) != 0 {
+		t.Fatalf("expected zero ExportPDF warnings when attachment embedded, got %+v", res.Warnings)
+	}
+	if !bytes.Contains(res.PDF, []byte("EmbeddedFiles")) {
+		t.Fatalf("expected compiled PDF to contain /EmbeddedFiles dictionary")
+	}
+}
+
+func TestTypstTextStyleFontSizeScaling(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	doc := &transfer.DocumentContent{
+		DocumentID: "doc-fontsize",
+		Locale:     "zh-CN",
+		Title:      "字号缩放测试",
+		Body: map[string]any{
+			"schema":  "kdoc",
+			"version": float64(1),
+			"type":    "document",
+			"content": []any{
+				map[string]any{
+					"type": "paragraph",
+					"id":   "p-fs",
+					"content": []any{
+						map[string]any{"type": "text", "text": "默认"},
+						map[string]any{"type": "text", "text": "小号12", "marks": []any{map[string]any{"type": "textStyle", "attrs": map[string]any{"fontSize": float64(12)}}}},
+						map[string]any{"type": "text", "text": "小号14", "marks": []any{map[string]any{"type": "textStyle", "attrs": map[string]any{"color": "#047857", "fontSize": float64(14)}}}},
+						map[string]any{"type": "text", "text": "基准16", "marks": []any{map[string]any{"type": "textStyle", "attrs": map[string]any{"fontSize": float64(16)}}}},
+						map[string]any{"type": "text", "text": "大号20", "marks": []any{map[string]any{"type": "textStyle", "attrs": map[string]any{"color": "#D97706", "fontSize": float64(20)}}}},
+						map[string]any{"type": "text", "text": "大号24", "marks": []any{map[string]any{"type": "textStyle", "attrs": map[string]any{"fontSize": float64(24)}}}},
+					},
+				},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, doc, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	// Default / executive templates use 10.5pt body (16px editor baseline -> 10.50pt).
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-17"})
+	if err != nil {
+		t.Fatalf("typst.Generate(default): %v", err)
+	}
+	for _, want := range []string{
+		`#text(size: 7.88pt)[小号12]`,
+		`#text(fill: rgb("#047857"), size: 9.19pt)[小号14]`,
+		`#text(size: 10.50pt)[基准16]`,
+		`#text(fill: rgb("#D97706"), size: 13.12pt)[大号20]`,
+		`#text(size: 15.75pt)[大号24]`,
+	} {
+		if !strings.Contains(pkg.MainTypst, want) {
+			t.Fatalf("default template missing %q in MainTypst:\n%s", want, pkg.MainTypst)
+		}
+	}
+
+	// compact_print template uses 9.5pt body (16px editor baseline -> 9.50pt).
+	compactTpl := coreapi.CompactPrint
+	compactPkg, err := typst.Generate(bundle, typst.Options{
+		SingleDocument: true,
+		CoverDate:      "2026-12-17",
+		PdfOptions:     &coreapi.PdfOptions{Template: &compactTpl},
+	})
+	if err != nil {
+		t.Fatalf("typst.Generate(compact_print): %v", err)
+	}
+	for _, want := range []string{
+		`#text(fill: rgb("#047857"), size: 8.31pt)[小号14]`,
+		`#text(size: 9.50pt)[基准16]`,
+		`#text(fill: rgb("#D97706"), size: 11.88pt)[大号20]`,
+	} {
+		if !strings.Contains(compactPkg.MainTypst, want) {
+			t.Fatalf("compact_print template missing %q in MainTypst:\n%s", want, compactPkg.MainTypst)
+		}
+	}
+
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed; skipping real Typst font-size PDF compile check")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+	res, err := typst.ExportPDF(ctx, bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-17"}, nil, compiler)
+	if err != nil {
+		t.Fatalf("typst.ExportPDF failed: %v\nmain.typ:\n%s", err, pkg.MainTypst)
+	}
+	if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
+		t.Fatalf("expected valid %%PDF- output")
+	}
+}

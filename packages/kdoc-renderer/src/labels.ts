@@ -193,3 +193,61 @@ export function kdocUiLabels(locale: string | null | undefined): KdocUiLabels {
   }
   return KDOC_EN_LABELS;
 }
+
+/** 字节数转人类可读体积文案（无该口径时回退「未知大小」）。 */
+export function formatByteSize(byteSize?: number): string {
+  if (byteSize === undefined || !Number.isFinite(byteSize) || byteSize < 0) {
+    return "未知大小";
+  }
+  if (byteSize < 1024) return `${byteSize} B`;
+  if (byteSize < 1024 * 1024) return `${(byteSize / 1024).toFixed(1)} KB`;
+  return `${(byteSize / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** 参照 PDF 附件卡片格式拼装次要信息：`(mediaType, 1.4 MB)`。 */
+export function formatAttachmentMeta(
+  mediaType?: string,
+  byteSize?: number,
+): string {
+  const parts: string[] = [];
+  const cleanType = mediaType?.trim();
+  if (cleanType) parts.push(cleanType);
+  if (
+    typeof byteSize === "number" &&
+    Number.isFinite(byteSize) &&
+    byteSize >= 0
+  ) {
+    parts.push(formatByteSize(byteSize));
+  }
+  return parts.length > 0 ? `(${parts.join(", ")})` : "";
+}
+
+/** 根据 mediaType 归类附件图标类型，供共享样式表渲染对应 SVG 图标。 */
+export function attachmentKindOf(mediaType?: string): string {
+  const normalized = (mediaType ?? "").trim().toLowerCase();
+  if (!normalized) return "file";
+  if (normalized.startsWith("image/")) return "image";
+  if (normalized.startsWith("video/")) return "video";
+  if (normalized.startsWith("audio/")) return "audio";
+  if (normalized.includes("pdf")) return "pdf";
+  if (
+    normalized.includes("zip") ||
+    normalized.includes("compressed") ||
+    normalized.includes("tar") ||
+    normalized.includes("gzip")
+  ) {
+    return "archive";
+  }
+  if (
+    normalized.includes("sheet") ||
+    normalized.includes("excel") ||
+    normalized.includes("csv")
+  ) {
+    return "sheet";
+  }
+  if (normalized.includes("word") || normalized.includes("document")) {
+    return "document";
+  }
+  if (normalized.startsWith("text/")) return "text";
+  return "file";
+}

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import type { Editor } from "@tiptap/core";
 import { findTable } from "@tiptap/pm/tables";
 import {
+  applyTextStyle,
   canMergeTableCells,
   canSplitTableCells,
   mergeTableCells,
@@ -419,7 +420,7 @@ export function TablePopToolbar({
         color={currentTextColor()}
         onColor={(hex) => {
           // 不 focus：浮层里的 HEX/RGB 输入和 SV 拖拽不能被编辑器抢焦点。
-          editor.chain().setMark("textStyle", { color: hex }).run();
+          applyTextStyle(editor, { color: hex }, { focus: false });
         }}
         highlight={{
           active: editor.isActive("highlight"),

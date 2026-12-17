@@ -42,6 +42,7 @@ import {
   annotationHighlightKey,
   applyAiPreviewToEditor,
   applyInlineMathTransaction,
+  applyTextStyle,
   applyWholeDocumentKdocToEditor,
   blockAlignOf,
   blockContent,
@@ -944,7 +945,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const canInsertExternalImage =
         effectiveImageSourceMode === "external-allowed";
       return (insertKinds ?? coreInsertKinds).filter(([kind]) => {
-        if (kind === "image-upload") return Boolean(effectiveUploadImage);
+        if (kind === "image-upload") {
+          return Boolean(effectiveUploadImage) && !onRequestAsset;
+        }
         if (kind === "image") {
           return Boolean(onRequestAsset) || canInsertExternalImage;
         }
@@ -3401,30 +3404,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           })
           .run();
       };
-      const applyTextStyle = (
+      const handleApplyTextStyle = (
         patch: {
           color?: string | null;
           fontSize?: number | null;
         },
         options: { focus?: boolean } = {},
-      ) => {
-        const current = textStyleNow();
-        const next: Record<string, unknown> = {
-          ...(typeof current.color === "string"
-            ? { color: current.color }
-            : {}),
-          ...(typeof current.fontSize === "number"
-            ? { fontSize: current.fontSize }
-            : {}),
-          ...patch,
-        };
-        for (const key of Object.keys(next))
-          if (next[key] === null) delete next[key];
-        const chain = editor.chain();
-        if (options.focus !== false) chain.focus();
-        if (Object.keys(next).length === 0) chain.unsetMark("textStyle").run();
-        else chain.setMark("textStyle", next).run();
-      };
+      ) => applyTextStyle(editor, patch, options);
       const documentLinkRange = onRequestDocumentLink
         ? documentLinkSelection(editor.state)
         : null;
@@ -3502,7 +3488,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           <span className="editor-bubble-sep" />
           <TextColorControl
             color={currentTextColor()}
-            onColor={(hex) => applyTextStyle({ color: hex }, { focus: false })}
+            onColor={(hex) =>
+              handleApplyTextStyle({ color: hex }, { focus: false })
+            }
             highlight={{
               active: editor.isActive("highlight"),
               ...currentHighlight(),
@@ -3563,7 +3551,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       className={`kdoc-bubble-menu-item${active ? " is-active" : ""}`}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
-                        applyTextStyle({
+                        handleApplyTextStyle({
                           fontSize: value === "" ? null : Number(value),
                         });
                         setFontSizeMenuOpen(false);
@@ -3949,7 +3937,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     };
 
     const classicHostCapabilities: ClassicHostCapabilities = {
-      hasImageUpload: Boolean(effectiveUploadImage),
+      hasImageUpload: Boolean(effectiveUploadImage) && !onRequestAsset,
       hasImagePicker: Boolean(onRequestAsset),
       hasImageUrl: effectiveImageSourceMode === "external-allowed",
       hasAttachmentPicker: Boolean(onRequestAsset),

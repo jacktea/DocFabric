@@ -494,8 +494,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
-		warnings := append(bundle.Warnings, result.Warnings...)
-		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, warnings, progressTotal, nil
+		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, result.Warnings, progressTotal, nil
 	case "export_space_markdown_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return markdown.ExportSpaceZipToWriter(ctx, dst, bundle, markdown.Options{})

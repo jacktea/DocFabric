@@ -4,6 +4,7 @@ import { Editor, getSchema, type JSONContent } from "@tiptap/core";
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { CellSelection } from "@tiptap/pm/tables";
 import {
+  applyTextStyle,
   classicOverflowItemsForBreakpoint,
   clearClassicFormatting,
   createEditorExtensions,
@@ -71,6 +72,33 @@ function makeEditorWithDoc(
     },
     commands: {
       focus: () => true,
+    },
+    chain: () => {
+      const tr = state.tr;
+      let ok = true;
+      const chainObj = {
+        focus: () => chainObj,
+        command: (
+          fn: (props: {
+            tr: Transaction;
+            state: EditorState;
+            dispatch: (() => void) | undefined;
+          }) => boolean,
+        ) => {
+          ok =
+            fn({
+              tr,
+              state,
+              dispatch: () => {},
+            }) && ok;
+          return chainObj;
+        },
+        run: () => {
+          state = state.apply(tr);
+          return ok;
+        },
+      };
+      return chainObj;
     },
     view: {
       get state() {
@@ -748,5 +776,99 @@ describe("classic & table keyboard shortcuts", () => {
 
     assert.equal(h.runShortcut("Mod-Alt-Shift-m"), true);
     assert.equal(h.getState().doc.child(0).child(0).childCount, 2);
+  });
+
+  test("applyTextStyle resets fontSize to default while preserving color and removes empty textStyle marks", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p1" },
+          content: [
+            {
+              type: "text",
+              text: "Colored",
+              marks: [{ type: "textStyle", attrs: { color: "#dc2626" } }],
+            },
+            { type: "text", text: " " },
+            {
+              type: "text",
+              text: "BlueSized",
+              marks: [
+                {
+                  type: "textStyle",
+                  attrs: { color: "#2563eb", fontSize: 24 },
+                },
+              ],
+            },
+            { type: "text", text: " " },
+            {
+              type: "text",
+              text: "OnlySize",
+              marks: [{ type: "textStyle", attrs: { fontSize: 20 } }],
+            },
+            { type: "text", text: " Plain" },
+          ],
+        },
+      ],
+    };
+    const harness = makeEditorWithDoc(doc);
+
+    // 1. Add fontSize to text that already has color, then reset to default (fontSize: null)
+    const coloredPos = findTextPos(harness.getState(), "Colored");
+    harness.setSelection(coloredPos - 1, coloredPos + 6);
+    assert.equal(applyTextStyle(harness.editor, { fontSize: 20 }), true);
+    let snap = readClassicToolbarSnapshot(harness.editor);
+    assert.equal(snap.textColor, "#dc2626");
+    assert.equal(snap.fontSize, "20");
+
+    assert.equal(applyTextStyle(harness.editor, { fontSize: null }), true);
+    snap = readClassicToolbarSnapshot(harness.editor);
+    assert.equal(snap.textColor, "#dc2626");
+    assert.equal(snap.fontSize, "");
+    const coloredNode = harness.getState().doc.child(0).child(0);
+    assert.deepEqual(
+      { ...coloredNode.marks.find((m) => m.type.name === "textStyle")?.attrs },
+      { color: "#dc2626", fontSize: null },
+    );
+
+    // 2. Range spanning mixed runs: preserves distinct colors, drops empty mark, ignores plain text
+    harness.setSelection(1, harness.getState().doc.child(0).nodeSize - 1);
+    assert.equal(applyTextStyle(harness.editor, { fontSize: null }), true);
+    const p = harness.getState().doc.child(0);
+    assert.equal(p.childCount, 4);
+    assert.deepEqual(
+      p.child(0).marks.map((m) => ({ ...m.attrs })),
+      [{ color: "#dc2626", fontSize: null }],
+    );
+    assert.deepEqual(
+      p.child(2).marks.map((m) => ({ ...m.attrs })),
+      [{ color: "#2563eb", fontSize: null }],
+    );
+    assert.equal(
+      p.child(3).text,
+      " OnlySize Plain",
+      "node with only fontSize drops empty textStyle mark and merges with adjacent plain text",
+    );
+    assert.equal(
+      p.child(3).marks.length,
+      0,
+      "plain text must not gain an empty textStyle mark",
+    );
+
+    // 3. Collapsed cursor inside colored text preserves color in storedMarks when resetting fontSize
+    const bluePos = findTextPos(harness.getState(), "BlueSized");
+    harness.setSelection(bluePos + 2);
+    assert.equal(applyTextStyle(harness.editor, { fontSize: 24 }), true);
+    assert.equal(applyTextStyle(harness.editor, { fontSize: null }), true);
+    assert.deepEqual(
+      {
+        ...harness
+          .getState()
+          .storedMarks?.find((m) => m.type.name === "textStyle")?.attrs,
+      },
+      { color: "#2563eb", fontSize: null },
+    );
   });
 });

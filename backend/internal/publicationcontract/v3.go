@@ -103,7 +103,26 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 	}
 	assetKeys := map[string]bool{}
 	assetPaths := map[string]string{}
-	for _, entry := range assets {
+	allowedAssetKeys := map[string]bool{
+		"assetId": true, "version": true, "resource": true, "defaultAltText": true,
+		"name": true, "byteSize": true,
+	}
+	for i, entry := range assets {
+		if err := validateV3ClosedKeys(entry, allowedAssetKeys, fmt.Sprintf("assets[%d]", i)); err != nil {
+			return err
+		}
+		if rawName, hasName := entry["name"]; hasName {
+			name, ok := rawName.(string)
+			if !ok || name == "" {
+				return fmt.Errorf("asset %d has invalid name", i)
+			}
+		}
+		if rawSize, hasSize := entry["byteSize"]; hasSize {
+			sizeVal, ok := rawSize.(float64)
+			if !ok || sizeVal < 0 || sizeVal != float64(int64(sizeVal)) {
+				return fmt.Errorf("asset %d has invalid byteSize", i)
+			}
+		}
 		key := text(entry["assetId"]) + "/" + strconv.FormatInt(number(entry["version"]), 10)
 		assetKeys[key] = true
 		if res := object(entry["resource"]); res != nil {

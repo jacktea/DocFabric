@@ -7,10 +7,12 @@ import {
   CALLOUT_LABELS,
   EMBED_PROVIDER_LABELS,
   alignStyle,
+  attachmentKindOf,
   borderCss,
   calloutLabels,
   cellBackgroundStyle,
   escapeHtml,
+  formatAttachmentMeta,
   highlightBackgroundStyle,
   highlightCode,
   imageAlign,
@@ -53,13 +55,6 @@ import type {
   KdocSourceDiffLine,
   KdocSourceDiffResult,
 } from "./kdocToMarkdown.ts";
-
-function formatByteSize(byteSize?: number): string {
-  if (byteSize === undefined) return "未知大小";
-  if (byteSize < 1024) return `${byteSize} B`;
-  if (byteSize < 1024 * 1024) return `${(byteSize / 1024).toFixed(1)} KB`;
-  return `${(byteSize / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export type KdocDiffRenderSide = "unified" | "left" | "right";
 
@@ -1730,21 +1725,22 @@ function renderResourceDiffHtml(
         assetId,
       );
       const name = resolved?.name || `附件 (${assetId || "未指定"})`;
-      const metaParts = [
+      const metaText = formatAttachmentMeta(
         resolved?.mediaType,
-        resolved?.byteSize !== undefined
-          ? formatByteSize(resolved.byteSize)
-          : undefined,
-      ].filter(Boolean);
+        resolved?.byteSize,
+      );
+      const kind = attachmentKindOf(resolved?.mediaType);
       const href = safeImageSrc(resolved?.href);
       const titleHtml = href
         ? `<a class="kdoc-link" href="${escapeHtml(href)}" download>${escapeHtml(name)}</a>`
         : escapeHtml(name);
-      return `<div class="kdoc-attachment kdoc-diff-resource-card"><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-body"><span class="kdoc-attachment-name">${titleHtml}</span>${
-        metaParts.length > 0
-          ? `<span class="kdoc-attachment-meta">${escapeHtml(metaParts.join(" · "))}</span>`
+      return `<div class="kdoc-attachment kdoc-diff-resource-card" data-attachment-kind="${escapeHtml(
+        kind,
+      )}"><div class="kdoc-attachment-header"><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-label">附件</span></div><div class="kdoc-attachment-body"><span class="kdoc-attachment-name">${titleHtml}</span>${
+        metaText
+          ? `<span class="kdoc-attachment-meta">${escapeHtml(metaText)}</span>`
           : ""
-      }</span></div>`;
+      }</div></div>`;
     }
 
     case "snippetRef": {

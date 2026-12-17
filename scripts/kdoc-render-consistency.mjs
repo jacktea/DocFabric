@@ -207,11 +207,14 @@ const PROBE_HTML = `
     <img class="kdoc-image-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="图" />
     <figcaption class="kdoc-image-caption">说明</figcaption>
   </figure>
-  <a class="kdoc-attachment" href="#" download>
-    <span class="kdoc-attachment-icon" aria-hidden="true"></span>
+  <a class="kdoc-attachment" data-attachment-kind="pdf" href="#" download>
+    <span class="kdoc-attachment-header">
+      <span class="kdoc-attachment-icon" aria-hidden="true"></span>
+      <span class="kdoc-attachment-label">附件</span>
+    </span>
     <span class="kdoc-attachment-body">
-      <span class="kdoc-attachment-name">附件</span>
-      <span class="kdoc-attachment-meta">application/pdf</span>
+      <span class="kdoc-attachment-name">guide.pdf</span>
+      <span class="kdoc-attachment-meta">(application/pdf, 1.4 MB)</span>
     </span>
   </a>
   <div class="kdoc-table-scroll">
@@ -314,7 +317,9 @@ const PROBE_SELECTORS = [
   `#${PROBE_ID} > figure.kdoc-image > img.kdoc-image-img`,
   `#${PROBE_ID} > figure .kdoc-image-caption`,
   `#${PROBE_ID} > a.kdoc-attachment`,
+  `#${PROBE_ID} > a .kdoc-attachment-header`,
   `#${PROBE_ID} > a .kdoc-attachment-icon`,
+  `#${PROBE_ID} > a .kdoc-attachment-label`,
   `#${PROBE_ID} > a .kdoc-attachment-body`,
   `#${PROBE_ID} > a .kdoc-attachment-name`,
   `#${PROBE_ID} > a .kdoc-attachment-meta`,

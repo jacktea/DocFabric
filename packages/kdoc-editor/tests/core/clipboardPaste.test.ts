@@ -1,9 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
-import type { ParseRule } from "@tiptap/pm/model";
+import {
+  DOMParser as PMDOMParser,
+  DOMSerializer,
+  type ParseRule,
+} from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { Window } from "happy-dom";
 import {
   createEditorExtensions,
   editorStatePlugins,
@@ -146,7 +151,13 @@ test("sanitizeClipboardHtml strips id/events/unsafe links and normalizes safe hr
   const heading = new MockElement("h2", {
     id: "使用方法",
     onclick: "alert(1)",
-    style: "color: red; font-weight: bold; font-size: 24px",
+    style: "color: red; font-weight: bold; font-size: 24px; font-family: Arial",
+  });
+  const styledSpan = new MockElement("span", {
+    style: "color: rgb(185, 28, 28); font-size: 20px; position: fixed",
+  });
+  const badSizeSpan = new MockElement("span", {
+    style: "color: #1D4ED8; font-size: 9px",
   });
   const goodLink = new MockElement("a", {
     id: "lnk-1",
@@ -161,6 +172,8 @@ test("sanitizeClipboardHtml strips id/events/unsafe links and normalizes safe hr
   });
   body.appendChild(script);
   body.appendChild(heading);
+  body.appendChild(styledSpan);
+  body.appendChild(badSizeSpan);
   body.appendChild(goodLink);
   body.appendChild(badLink);
   body.appendChild(jsLink);
@@ -182,7 +195,15 @@ test("sanitizeClipboardHtml strips id/events/unsafe links and normalizes safe hr
     assert.equal(body.children.includes(script), false);
     assert.equal(heading.getAttribute("id"), null);
     assert.equal(heading.getAttribute("onclick"), null);
-    assert.equal(heading.getAttribute("style"), "font-weight: bold");
+    assert.equal(
+      heading.getAttribute("style"),
+      "font-weight: bold; font-size: 24px",
+    );
+    assert.equal(
+      styledSpan.getAttribute("style"),
+      "color: #b91c1c; font-size: 20px",
+    );
+    assert.equal(badSizeSpan.getAttribute("style"), "color: #1d4ed8");
 
     assert.equal(goodLink.getAttribute("id"), null);
     assert.equal(goodLink.getAttribute("onmouseover"), null);
@@ -349,6 +370,39 @@ test("schema parseDOM blocks Tiptap automatic DOM attribute injection on nodes a
     true,
   ) as [string, Record<string, unknown>, number];
   assert.equal(renderedLink[1].href, "https://example.com");
+
+  // textStyle parses valid hex/rgb color & integer px/pt font-size, rejects invalid values
+  const textStyleRule = findTagRule(
+    schema.marks.textStyle.spec.parseDOM,
+    "span",
+  );
+  assert.deepEqual(
+    textStyleRule.getAttrs?.(
+      new MockElement("span", {
+        class: "kdoc-text-style",
+        style: "color: #B91C1C; font-size: 20px",
+      }) as never,
+    ),
+    { color: "#b91c1c", fontSize: 20 },
+  );
+  assert.deepEqual(
+    textStyleRule.getAttrs?.(
+      new MockElement("span", {
+        style: "color: rgb(29, 78, 216); font-size: 18pt",
+      }) as never,
+    ),
+    { color: "#1d4ed8", fontSize: 24 },
+  );
+  assert.equal(
+    textStyleRule.getAttrs?.(
+      new MockElement("span", {
+        color: "#b91c1c",
+        fontSize: "20",
+        style: "color: red; font-size: 9px",
+      }) as never,
+    ),
+    false,
+  );
 });
 
 test("appendTransaction repairs invalid block IDs while preserving valid IDs", () => {
@@ -408,5 +462,99 @@ test("appendTransaction repairs invalid block IDs while preserving valid IDs", (
   });
   for (let i = 1; i < next.doc.childCount; i += 1) {
     assert.match(next.doc.child(i).attrs.id, /^b_[0-9a-hjkmnp-tv-z]{12}$/);
+  }
+});
+
+test("copy-paste roundtrip preserves textStyle color and fontSize via DOMSerializer and sanitizeClipboardHtml", () => {
+  const win = new Window();
+  const prevDOMParser = (globalThis as { DOMParser?: unknown }).DOMParser;
+  (globalThis as { DOMParser: unknown }).DOMParser = win.DOMParser;
+  try {
+    const schema = getSchema(createEditorExtensions());
+    const doc = schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p-copy" },
+          content: [
+            {
+              type: "text",
+              text: "彩色大字",
+              marks: [
+                {
+                  type: "textStyle",
+                  attrs: { color: "#b91c1c", fontSize: 24 },
+                },
+                { type: "bold" },
+              ],
+            },
+            {
+              type: "text",
+              text: "只改颜色",
+              marks: [{ type: "textStyle", attrs: { color: "#1d4ed8" } }],
+            },
+          ],
+        },
+      ],
+    });
+    const host = win.document.createElement("div");
+    const serialized = DOMSerializer.fromSchema(schema).serializeFragment(
+      doc.content,
+      { document: win.document as unknown as Document },
+    );
+    host.appendChild(serialized);
+
+    const body = sanitizeClipboardHtml(host.innerHTML);
+    assert.ok(body);
+    const parsedSlice = PMDOMParser.fromSchema(schema).parseSlice(body, {
+      preserveWhitespace: "full",
+    });
+    const pastedParagraph = parsedSlice.content.firstChild;
+    assert.ok(pastedParagraph);
+    const first = pastedParagraph.child(0);
+    assert.equal(first.text, "彩色大字");
+    assert.deepEqual(
+      JSON.parse(
+        JSON.stringify(
+          first.marks.find((m) => m.type.name === "textStyle")?.attrs,
+        ),
+      ),
+      { color: "#b91c1c", fontSize: 24 },
+    );
+    assert.ok(first.marks.some((m) => m.type.name === "bold"));
+
+    const second = pastedParagraph.child(1);
+    assert.equal(second.text, "只改颜色");
+    assert.deepEqual(
+      JSON.parse(
+        JSON.stringify(
+          second.marks.find((m) => m.type.name === "textStyle")?.attrs,
+        ),
+      ),
+      { color: "#1d4ed8", fontSize: null },
+    );
+
+    // 模拟浏览器将颜色转为 rgb() 并附加不支持属性时的粘贴
+    const browserBody = sanitizeClipboardHtml(
+      `<p><span style="color: rgb(5, 150, 105); font-size: 20px; font-family: sans-serif">外部富文本</span></p>`,
+    );
+    assert.ok(browserBody);
+    const extSlice = PMDOMParser.fromSchema(schema).parseSlice(browserBody, {
+      preserveWhitespace: "full",
+    });
+    const extText = extSlice.content.firstChild?.firstChild;
+    assert.equal(extText?.text, "外部富文本");
+    assert.deepEqual(
+      JSON.parse(
+        JSON.stringify(
+          extText?.marks.find((m) => m.type.name === "textStyle")?.attrs,
+        ),
+      ),
+      { color: "#059669", fontSize: 20 },
+    );
+  } finally {
+    (globalThis as { DOMParser?: unknown }).DOMParser = prevDOMParser;
+    void win.close();
   }
 });

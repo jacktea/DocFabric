@@ -17,6 +17,11 @@ import type {
 import { OverlayFocusRestorer } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { errorStatus } from "../common/listStates.ts";
+import {
+  ADMIN_IMAGE_TYPES,
+  uploadFailureMessage,
+  uploadPickerAsset,
+} from "../../services/adminAssetUpload.ts";
 import { useConsoleServices } from "../../services/consoleServices.ts";
 import { LazyAssetPreview } from "./AssetPreview.tsx";
 import { AssetViewer } from "./AssetViewer.tsx";
@@ -55,6 +60,8 @@ interface AssetPickerModalProps {
   confirmLabel?: string;
   /** 用于 Logo / Favicon 等不保存引用级 AltText 覆写的场景。 */
   hideAltText?: boolean;
+  /** 允许在弹窗内直接上传新素材（默认开启；仅选择已有素材时可关闭）。 */
+  allowUpload?: boolean;
   initialAssetId?: string;
   initialAltText?: string;
   /** ?demo=fixture keeps the T009 offline picker; default is real Core. */
@@ -90,6 +97,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   title,
   confirmLabel,
   hideAltText = false,
+  allowUpload = true,
   initialAssetId,
   initialAltText,
   demo = false,
@@ -149,6 +157,13 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   const [altText, setAltText] = useState(initialAltText);
   const selectionTouched = useRef(false);
   const confirmation = useRef<AbortController | null>(null);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadedKeysRef = useRef<Set<string>>(new Set());
+  const [recentUploads, setRecentUploads] = useState<AssetQueryItem[]>([]);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadDragOver, setUploadDragOver] = useState(false);
   const downloadUrlRef = useRef<string | null>(null);
   const downloadReleaseTimerRef = useRef<number | null>(null);
   useEffect(
@@ -213,6 +228,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   // 键盘收敛：Radix Dialog 负责焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复；
   // Esc 与“取消”都走 closePicker，中断在途确认。
   const closePicker = () => {
+    if (uploadBusy) return;
     confirmation.current?.abort();
     onClose();
   };
@@ -388,7 +404,17 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
       }
       const details = await service.getAssetVersion(assetId, version, signal);
       if (signal.aborted) return;
-      if (!isEligible(mode, details, allowIco)) {
+      const uploadedHere = uploadedKeysRef.current.has(`${assetId}:${version}`);
+      const eligible =
+        isEligible(mode, details, allowIco) ||
+        (mode === "image" &&
+          uploadedHere &&
+          (ADMIN_IMAGE_TYPES as readonly string[]).includes(
+            details.mediaType,
+          ) &&
+          (details.image.inspection.contentStatus === "pending" ||
+            details.image.inspection.contentStatus === "verified"));
+      if (!eligible) {
         setSelectionGone(true);
         setConfirmError(
           mode === "image"
@@ -424,6 +450,100 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
     }
   };
 
+  const handleUploadFiles = async (fileList: FileList | null | undefined) => {
+    const files = Array.from(fileList ?? []);
+    if (!allowUpload || files.length === 0 || uploadBusy || confirming) return;
+    setUploadBusy(true);
+    setUploadProgress(0);
+    setUploadError(null);
+    const targetFolderId = scope.kind === "folder" ? scope.id : null;
+    const targetFolderName =
+      scope.kind === "folder"
+        ? (folders.find((f) => f.assetFolderId === scope.id)?.name ?? null)
+        : null;
+    let uploadedCount = 0;
+    try {
+      for (const file of files) {
+        setUploadProgress(0);
+        const { asset, version } = await uploadPickerAsset(
+          service,
+          projectId,
+          file,
+          {
+            mode,
+            folderId: targetFolderId,
+            onProgress: (fraction) => setUploadProgress(fraction),
+          },
+        );
+        uploadedCount += 1;
+        const newItem: AssetQueryItem = {
+          assetId: asset.assetId,
+          name: asset.name,
+          defaultAltText: asset.defaultAltText,
+          addedAt: version.createdAt,
+          metadataVersion: `uploaded-${asset.assetId}-${version.version}`,
+          folderId: targetFolderId,
+          folderName: targetFolderName,
+          currentVersion: {
+            version: version.version,
+            mediaType: version.mediaType,
+            byteSize: version.byteSize,
+            createdAt: version.createdAt,
+            image: version.image,
+          },
+        };
+        uploadedKeysRef.current.add(`${asset.assetId}:${version.version}`);
+        setRecentUploads((prev) => [
+          newItem,
+          ...prev.filter((entry) => entry.assetId !== newItem.assetId),
+        ]);
+        selectionTouched.current = true;
+        setSelected(newItem);
+        setSelectionGone(false);
+        setConfirmError(null);
+      }
+      if (uploadedCount > 0) {
+        if (targetFolderId === null) {
+          setUngroupedCount((count) => count + uploadedCount);
+        } else {
+          setFolders((prev) =>
+            prev.map((folder) =>
+              folder.assetFolderId === targetFolderId
+                ? { ...folder, assetCount: folder.assetCount + uploadedCount }
+                : folder,
+            ),
+          );
+        }
+        if (icoOnly) setIcoOnly(false);
+        if (searchInput) setSearchInput("");
+        if (search) setSearch("");
+        setCursorStack([undefined]);
+        setPageIndex(0);
+        setReloadToken((token) => token + 1);
+      }
+    } catch (err) {
+      setUploadError(uploadFailureMessage(err));
+    } finally {
+      setUploadBusy(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const displayedItems = useMemo(() => {
+    if (pageIndex !== 0 || search.trim() || (allowIco && icoOnly)) return items;
+    const matchesScope = (item: AssetQueryItem) =>
+      scope.kind === "all"
+        ? true
+        : scope.kind === "ungrouped"
+          ? item.folderId === null
+          : item.folderId === scope.id;
+    const existingIds = new Set(items.map((item) => item.assetId));
+    const pendingLocal = recentUploads.filter(
+      (item) => matchesScope(item) && !existingIds.has(item.assetId),
+    );
+    return pendingLocal.length > 0 ? [...pendingLocal, ...items] : items;
+  }, [items, recentUploads, pageIndex, search, allowIco, icoOnly, scope]);
+
   const modeLabel = mode === "image" ? "图片" : "PDF 附件";
   const pageLabel = `第 ${pageIndex + 1} 页`;
 
@@ -437,12 +557,13 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
       <DialogContent
         layout="panel"
         size="2xl"
-        showCloseButton={!confirming}
+        showCloseButton={!confirming && !uploadBusy}
+        className="h-[min(700px,88dvh)]"
         aria-label={mode === "image" ? "选择图片素材" : "选择附件素材"}
         // Esc/取消之外不因误触遮罩关闭：未提交的 AltText 覆写必须保留。
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
-          if (confirming) event.preventDefault();
+          if (confirming || uploadBusy) event.preventDefault();
         }}
       >
         <OverlayFocusRestorer />
@@ -505,39 +626,141 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
             )}
             <span className="text-muted-foreground truncate">
               {scope.kind === "all"
-                ? `当前目录 ${items.length} 项`
+                ? `本页 ${displayedItems.length} 项`
                 : "文件夹只用于定位"}
             </span>
           </div>
-          <div className="relative w-56 max-w-full shrink-0">
-            <ConsoleIcon
-              name="search"
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              type="text"
-              className="w-full h-8 pl-7 pr-2.5 text-xs bg-surface border border-input rounded-lg outline-none focus:border-ring"
-              placeholder="筛选可用素材（服务端）..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              aria-label="筛选可用素材"
-            />
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="relative w-52 max-w-full shrink-0">
+              <ConsoleIcon
+                name="search"
+                size={14}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                type="text"
+                className="w-full h-8 pl-7 pr-2.5 text-xs bg-surface border border-input rounded-lg outline-none focus:border-ring"
+                placeholder="筛选可用素材（服务端）..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                aria-label="筛选可用素材"
+              />
+            </div>
+            {allowUpload && (
+              <>
+                <input
+                  ref={uploadInputRef}
+                  type="file"
+                  accept={
+                    mode === "image"
+                      ? ".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
+                      : ".pdf,application/pdf"
+                  }
+                  disabled={uploadBusy || confirming}
+                  className="hidden"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  data-asset-picker-upload-input="true"
+                  onChange={(e) => {
+                    const files = e.target.files;
+                    if (files && files.length > 0) {
+                      void handleUploadFiles(files);
+                    }
+                    e.target.value = "";
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={uploadBusy || confirming}
+                  data-asset-picker-upload="true"
+                  onClick={() => uploadInputRef.current?.click()}
+                >
+                  <ConsoleIcon name="upload" size={14} />
+                  <span>
+                    {uploadBusy
+                      ? `上传中 ${Math.round(uploadProgress * 100)}%`
+                      : mode === "image"
+                        ? "上传图片"
+                        : "上传附件"}
+                  </span>
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Body Grid：只按当前页渲染，缩略图由可视范围懒加载。 */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 min-h-[220px]">
+        {uploadError && (
+          <div
+            className="px-6 py-2 border-b border-destructive-border bg-destructive-surface text-destructive text-xs flex items-center justify-between gap-2 shrink-0"
+            role="alert"
+          >
+            <span>{uploadError}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="h-auto px-1.5 py-0.5 text-destructive"
+              onClick={() => setUploadError(null)}
+            >
+              关闭
+            </Button>
+          </div>
+        )}
+
+        {/* Body Grid：固定弹窗高度下自适应滚动，避免翻页/切范围抖动；支持拖入直传。 */}
+        <div
+          className={`flex-1 min-h-0 overflow-y-auto px-6 py-5 transition-colors ${
+            uploadDragOver
+              ? "bg-primary/5 ring-2 ring-inset ring-primary/30"
+              : ""
+          }`}
+          onDragOver={
+            allowUpload
+              ? (e) => {
+                  if (uploadBusy || confirming) return;
+                  if (e.dataTransfer?.types?.includes("Files")) {
+                    e.preventDefault();
+                    setUploadDragOver(true);
+                  }
+                }
+              : undefined
+          }
+          onDragLeave={
+            allowUpload
+              ? (e) => {
+                  if (
+                    !e.currentTarget.contains(e.relatedTarget as Node | null)
+                  ) {
+                    setUploadDragOver(false);
+                  }
+                }
+              : undefined
+          }
+          onDrop={
+            allowUpload
+              ? (e) => {
+                  setUploadDragOver(false);
+                  if (uploadBusy || confirming) return;
+                  if (e.dataTransfer?.files?.length) {
+                    e.preventDefault();
+                    void handleUploadFiles(e.dataTransfer.files);
+                  }
+                }
+              : undefined
+          }
+        >
           {loading ? (
             <div
-              className="flex items-center justify-center h-40 text-muted-foreground text-xs"
+              className="flex items-center justify-center h-full min-h-[220px] text-muted-foreground text-xs"
               role="status"
             >
               正在加载素材库…
             </div>
           ) : error ? (
             <div
-              className="flex flex-col items-center justify-center h-40 text-muted-foreground text-xs gap-2"
+              className="flex flex-col items-center justify-center h-full min-h-[220px] text-muted-foreground text-xs gap-2"
               role="alert"
             >
               <ConsoleIcon
@@ -577,36 +800,50 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                 )}
               </div>
             </div>
-          ) : items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-40 text-muted-foreground text-xs">
+          ) : displayedItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full min-h-[220px] text-muted-foreground text-xs gap-2">
               <ConsoleIcon
                 name={mode === "image" ? "search_off" : "picture_as_pdf"}
                 size={24}
-                className="mb-1 text-muted-foreground/50"
+                className="text-muted-foreground/50"
               />
               <span>
                 {mode === "image"
                   ? "未找到可插入的图片素材"
                   : "未找到 PDF 附件素材"}
               </span>
-              {search && (
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  className="mt-1 h-auto p-0"
-                  onClick={() => {
-                    setSearchInput("");
-                    setSearch("");
-                  }}
-                >
-                  清空搜索
-                </Button>
-              )}
+              <div className="flex items-center gap-3">
+                {search && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0"
+                    onClick={() => {
+                      setSearchInput("");
+                      setSearch("");
+                    }}
+                  >
+                    清空搜索
+                  </Button>
+                )}
+                {allowUpload && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0"
+                    disabled={uploadBusy || confirming}
+                    onClick={() => uploadInputRef.current?.click()}
+                  >
+                    {mode === "image" ? "立即上传图片" : "立即上传 PDF"}
+                  </Button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {items.map((asset) => {
+              {displayedItems.map((asset) => {
                 const isSelected =
                   asset.assetId === selected?.assetId &&
                   asset.currentVersion.version ===
@@ -684,9 +921,9 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         </div>
 
         {/* Cursor paging */}
-        <div className="px-4 py-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground bg-card">
+        <div className="px-4 py-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground bg-card shrink-0">
           <span>
-            {pageLabel} · 本页 {items.length} 项
+            {pageLabel} · 本页 {displayedItems.length} 项
             <span className="text-muted-foreground">
               （服务端未提供同范围总数，仅按游标翻页）
             </span>
@@ -831,14 +1068,14 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
             <Button
               type="button"
               variant="outline"
-              disabled={confirming}
+              disabled={confirming || uploadBusy}
               onClick={closePicker}
             >
               取消
             </Button>
             <Button
               type="button"
-              disabled={!selected || selectionGone || confirming}
+              disabled={!selected || selectionGone || confirming || uploadBusy}
               onClick={() => void handleConfirm()}
             >
               <ConsoleIcon name="add" size={16} />

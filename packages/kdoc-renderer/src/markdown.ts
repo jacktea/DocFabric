@@ -25,7 +25,12 @@ import type {
   KdocExcerptTarget,
   KdocRenderContext,
 } from "./context.ts";
-import { KDOC_ZH_LABELS, kdocUiLabels, type KdocUiLabels } from "./labels.ts";
+import {
+  KDOC_ZH_LABELS,
+  formatAttachmentMeta,
+  kdocUiLabels,
+  type KdocUiLabels,
+} from "./labels.ts";
 import { computeHeadingNumbers, normalizeHeadingLevel } from "./numbering.ts";
 import {
   isSafeRenderImageSrc,
@@ -590,9 +595,18 @@ function renderBlock(
       if (!resolved) {
         return `[${t.missingAttachment}]`;
       }
-      const label = resolved.mediaType
-        ? `${t.attachment} (${resolved.mediaType})`
-        : t.attachment;
+      if (resolved.name) {
+        const meta = formatAttachmentMeta(
+          resolved.mediaType,
+          resolved.byteSize,
+        );
+        const label = meta
+          ? `${t.attachment}: ${resolved.name} ${meta}`
+          : `${t.attachment}: ${resolved.name}`;
+        return `[${escapeBracketText(label)}](${resolved.href})`;
+      }
+      const meta = formatAttachmentMeta(resolved.mediaType, resolved.byteSize);
+      const label = meta ? `${t.attachment} ${meta}` : t.attachment;
       return `[${escapeBracketText(label)}](${resolved.href})`;
     }
 

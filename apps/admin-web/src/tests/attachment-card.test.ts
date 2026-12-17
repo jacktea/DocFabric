@@ -7,7 +7,9 @@ import assert from "node:assert/strict";
 
 import {
   attachmentIconOf,
+  attachmentKindOf,
   createAttachmentDisplayRef,
+  formatAttachmentMeta,
   formatByteSize,
   resolveAttachmentMeta,
 } from "@docfabric/kdoc-editor/core";
@@ -67,4 +69,18 @@ test("attachmentIconOf 按 mediaType 家族映射", () => {
   assert.equal(attachmentIconOf("application/zip"), "folder_zip");
   assert.equal(attachmentIconOf("text/plain"), "article");
   assert.equal(attachmentIconOf("application/octet-stream"), "draft");
+});
+
+test("formatAttachmentMeta 与 attachmentKindOf 输出 PDF 卡片一致格式", () => {
+  assert.equal(
+    formatAttachmentMeta("application/pdf", 1445541),
+    "(application/pdf, 1.4 MB)",
+  );
+  assert.equal(formatAttachmentMeta("application/pdf"), "(application/pdf)");
+  assert.equal(formatAttachmentMeta(undefined, 2048), "(2.0 KB)");
+  assert.equal(formatAttachmentMeta(), "");
+  assert.equal(attachmentKindOf("application/pdf"), "pdf");
+  assert.equal(attachmentKindOf("application/zip"), "archive");
+  assert.equal(attachmentKindOf("image/png"), "image");
+  assert.equal(attachmentKindOf("application/octet-stream"), "file");
 });

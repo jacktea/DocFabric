@@ -17,6 +17,7 @@ import { toKdocInput } from "@docfabric/kdoc-editor/core";
 import {
   importEditorExternalImage,
   uploadFailureMessage,
+  uploadPickerAsset,
 } from "../services/adminAssetUpload.ts";
 
 const pngFile = (name = "shot.png", size = 1024, type = "image/png") =>
@@ -160,6 +161,73 @@ test("FixtureAssetService.importAssetFromUrl 与 importEditorExternalImage 正�
     uploadFailureMessage({
       body: { errors: [{ pointer: "/url", code: "file_too_large" }] },
     }),
+    /8 MiB/,
+  );
+});
+
+test("uploadPickerAsset 支持图片与 PDF 附件上传，严格校验类型/大小并传入目标文件夹", async () => {
+  const assets = new FixtureAssetService();
+  const folder = (
+    await assets.createAssetFolder("project-airplm", {
+      name: "设计图库",
+    })
+  ).value;
+
+  // 图片上传到指定文件夹
+  const imgResult = await uploadPickerAsset(
+    assets,
+    "project-airplm",
+    pngFile("diagram.png", 256, "image/png"),
+    { mode: "image", folderId: folder.assetFolderId },
+  );
+  assert.equal(imgResult.asset.name, "diagram.png");
+  assert.equal(imgResult.version.mediaType, "image/png");
+  const imgPage = await assets.queryAssets("project-airplm", {
+    folderId: folder.assetFolderId,
+    q: "diagram.png",
+  });
+  assert.equal(imgPage.items.length, 1);
+  assert.equal(imgPage.items[0].assetId, imgResult.asset.assetId);
+
+  // PDF 附件上传
+  const pdfFile = new File([new Uint8Array(512)], "manual.pdf", {
+    type: "application/pdf",
+  });
+  const pdfResult = await uploadPickerAsset(assets, "project-airplm", pdfFile, {
+    mode: "attachment",
+    folderId: null,
+  });
+  assert.equal(pdfResult.asset.name, "manual.pdf");
+  assert.equal(pdfResult.version.mediaType, "application/pdf");
+
+  // 模式隔离：图片模式拒绝 PDF，附件模式拒绝图片
+  await assert.rejects(
+    () =>
+      uploadPickerAsset(assets, "project-airplm", pdfFile, { mode: "image" }),
+    /仅支持 PNG、JPEG、WebP 与 SVG/,
+  );
+  await assert.rejects(
+    () =>
+      uploadPickerAsset(assets, "project-airplm", pngFile("x.png"), {
+        mode: "attachment",
+      }),
+    /仅支持 PDF 文件/,
+  );
+  await assert.rejects(
+    () =>
+      uploadPickerAsset(assets, "project-airplm", pngFile("empty.png", 0), {
+        mode: "image",
+      }),
+    /空文件无法上传/,
+  );
+  await assert.rejects(
+    () =>
+      uploadPickerAsset(
+        assets,
+        "project-airplm",
+        pngFile("huge.png", MAX_UPLOAD_BYTES + 1),
+        { mode: "image" },
+      ),
     /8 MiB/,
   );
 });

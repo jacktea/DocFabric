@@ -1089,8 +1089,8 @@
 
 /* P2-T026 attachment file card (air-editor AttachmentWrapper capability on
    the self-built component stack; metadata resolved at runtime).
-   P2-T034：卡片主体复用共享 `.kdoc-attachment`（名称 + mediaType），这里
-   只保留选中态与作者操作按钮。 */
+   卡片主体复用共享 `.kdoc-attachment`（顶栏「附件」+ 文件名 + (mediaType, 大小)），
+   这里只保留选中态、占位态与作者操作按钮。 */
 .tiptap .attachment-block {
   padding: 0;
   margin: var(--kdoc-gap-block, 1.25rem) 0;
@@ -1098,19 +1098,12 @@
 .tiptap .attachment-block .kdoc-attachment {
   margin: 0;
 }
-.attachment-card {
-  max-width: 560px;
-}
 .attachment-block-selected .attachment-card {
   border-color: var(--kdoc-editor-accent);
   box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.18);
 }
-.attachment-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .attachment-actions {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1126,8 +1119,9 @@
   background: var(--kdoc-editor-surface);
   color: var(--kdoc-editor-secondary);
   border-radius: 6px;
-  padding: 3px 10px;
+  padding: 2px 9px;
   font-size: 12px;
+  line-height: 1.4;
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -1140,6 +1134,8 @@
   color: var(--kdoc-editor-accent-strong);
 }
 .attachment-card[data-attachment-state="placeholder"] .attachment-name {
+  background: transparent;
+  padding: 0;
   color: var(--kdoc-editor-danger-fg);
   font-weight: 500;
 }

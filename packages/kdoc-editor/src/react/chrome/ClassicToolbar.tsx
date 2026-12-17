@@ -18,6 +18,7 @@ import {
   isEventInsideNode,
 } from "../../core/domRoot.ts";
 import {
+  applyTextStyle,
   blockAlignLabels,
   blockAligns,
   changeIndent,
@@ -521,32 +522,12 @@ export function ClassicToolbar({
     items[nextIdx]?.focus();
   };
 
-  const applyTextStyle = (patch: {
+  const handleApplyTextStyle = (patch: {
     color?: string | null;
     fontSize?: number | null;
   }) => {
     if (readOnly || snapshot.inCodeBlock) return;
-    const current = editor.getAttributes("textStyle") as {
-      color?: unknown;
-      fontSize?: unknown;
-    };
-    const next: Record<string, unknown> = {
-      ...(typeof current.color === "string" ? { color: current.color } : {}),
-      ...(typeof current.fontSize === "number"
-        ? { fontSize: current.fontSize }
-        : {}),
-      ...patch,
-    };
-    for (const key of Object.keys(next)) {
-      if (next[key] === null) delete next[key];
-    }
-    const chain = editor.chain();
-    if (patch.color === undefined) chain.focus();
-    if (Object.keys(next).length === 0) {
-      chain.unsetMark("textStyle").run();
-    } else {
-      chain.setMark("textStyle", next).run();
-    }
+    applyTextStyle(editor, patch, { focus: patch.color === undefined });
   };
 
   const setHighlight = (hex: string, opacity: number) => {
@@ -814,7 +795,7 @@ export function ClassicToolbar({
             <TextColorControl
               color={snapshot.textColor}
               disabled={inlineDisabled}
-              onColor={(hex) => applyTextStyle({ color: hex })}
+              onColor={(hex) => handleApplyTextStyle({ color: hex })}
               highlight={{
                 active: snapshot.activeMarks.highlight,
                 ...snapshot.highlight,
@@ -883,7 +864,7 @@ export function ClassicToolbar({
                     }`}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
-                      applyTextStyle({ fontSize: null });
+                      handleApplyTextStyle({ fontSize: null });
                       setOpenDropdown(null);
                     }}
                   >
@@ -904,7 +885,7 @@ export function ClassicToolbar({
                         }`}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => {
-                          applyTextStyle({ fontSize: size });
+                          handleApplyTextStyle({ fontSize: size });
                           setOpenDropdown(null);
                         }}
                       >
@@ -1625,7 +1606,7 @@ export function ClassicToolbar({
                           }`}
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
-                            applyTextStyle({ fontSize: null });
+                            handleApplyTextStyle({ fontSize: null });
                             setOpenDropdown(null);
                           }}
                         >
@@ -1647,7 +1628,7 @@ export function ClassicToolbar({
                             }`}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => {
-                              applyTextStyle({ fontSize: size });
+                              handleApplyTextStyle({ fontSize: size });
                               setOpenDropdown(null);
                             }}
                           >

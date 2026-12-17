@@ -218,6 +218,8 @@ export interface PublicationAsset {
     mediaType: string;
   };
   defaultAltText: string;
+  name?: string;
+  byteSize?: number;
 }
 
 export interface NavigationPage {

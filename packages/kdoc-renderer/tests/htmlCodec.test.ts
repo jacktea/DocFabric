@@ -586,6 +586,7 @@ test("kdocToHtmlAsync resolves assetId, snippet, drawing, attachment and release
       return {
         name: "guide.pdf",
         mediaType: "application/pdf",
+        byteSize: 2048,
         href: `https://files.example.com/${ref.assetId}`,
       };
     },
@@ -612,6 +613,14 @@ test("kdocToHtmlAsync resolves assetId, snippet, drawing, attachment and release
   assert.ok(html.includes('src="blob:async/0:'));
   assert.ok(html.includes('alt="Resolved PNG"'));
   assert.ok(html.includes('href="https://files.example.com/ast_att"'));
+  assert.ok(
+    html.includes('<span class="kdoc-attachment-name">guide.pdf</span>'),
+  );
+  assert.ok(
+    html.includes(
+      '<span class="kdoc-attachment-meta">(application/pdf, 2.0 KB)</span>',
+    ),
+  );
   assert.ok(html.includes("Snippet Paragraph"));
 
   let secondRelease: (() => void) | undefined;

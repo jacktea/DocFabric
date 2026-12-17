@@ -194,7 +194,12 @@ export function PreviewReader({
         );
         const href = pin ? resources[pin.assetId] : undefined;
         if (!asset || !href) return null;
-        return { href, mediaType: asset.resource.mediaType };
+        return {
+          href,
+          ...(asset.name ? { name: asset.name } : {}),
+          mediaType: asset.resource.mediaType,
+          ...(asset.byteSize !== undefined ? { byteSize: asset.byteSize } : {}),
+        };
       },
       resolveDrawing(blockId) {
         const pin = bindings.drawings?.find((b) => b.blockId === blockId);

@@ -7,7 +7,8 @@
 // 不直接持有 service（与 imageDisplay/attachmentDisplay 的稳定引用模式一致）。
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import {
-  formatByteSize,
+  attachmentKindOf,
+  formatAttachmentMeta,
   resolveAttachmentMeta,
   type AttachmentDisplayRef,
 } from "./attachmentDisplay.ts";
@@ -61,9 +62,18 @@ export class AttachmentNodeView {
     const card = document.createElement("div");
     card.className = "attachment-card kdoc-attachment";
     card.setAttribute("data-attachment-state", "loading");
+    card.setAttribute("data-attachment-kind", "file");
+    const header = document.createElement("div");
+    header.className = "kdoc-attachment-header";
     const icon = document.createElement("span");
     icon.className = "attachment-icon kdoc-attachment-icon";
     icon.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.className = "kdoc-attachment-label";
+    label.textContent = "附件";
+    const actions = document.createElement("div");
+    actions.className = "attachment-actions";
+    header.append(icon, label, actions);
     const body = document.createElement("div");
     body.className = "attachment-body kdoc-attachment-body";
     const name = document.createElement("span");
@@ -71,11 +81,9 @@ export class AttachmentNodeView {
     name.textContent = "正在读取素材元数据…";
     const meta = document.createElement("span");
     meta.className = "attachment-meta kdoc-attachment-meta";
-    meta.textContent = `附件 Asset · ${this.node.attrs.assetId ?? ""}`;
+    meta.textContent = `Asset · ${this.node.attrs.assetId ?? ""}`;
     body.append(name, meta);
-    const actions = document.createElement("div");
-    actions.className = "attachment-actions";
-    card.append(icon, body, actions);
+    card.append(header, body);
     this.dom.append(card);
   }
 
@@ -87,19 +95,23 @@ export class AttachmentNodeView {
   }) {
     const card = this.dom.querySelector<HTMLElement>(".attachment-card");
     const icon = this.dom.querySelector<HTMLElement>(".attachment-icon");
+    const label = this.dom.querySelector<HTMLElement>(".kdoc-attachment-label");
     const name = this.dom.querySelector<HTMLElement>(".attachment-name");
     const metaEl = this.dom.querySelector<HTMLElement>(".attachment-meta");
     const actions = this.dom.querySelector<HTMLElement>(".attachment-actions");
-    if (!card || !icon || !name || !metaEl || !actions) return;
+    if (!card || !icon || !label || !name || !metaEl || !actions) return;
     card.setAttribute("data-attachment-state", "ready");
-    // P2-T034：可见主体与读者端一致。发布快照不携带素材库文件名，若此处显示
-    // 真实文件名，同一文档在编辑器/修订与预览/读者端就会长得不一样；可见标签
-    // 固定为「附件」，精确文件名只作为作者悬停提示（title），不改变排版。
+    card.setAttribute("data-attachment-kind", attachmentKindOf(meta.mediaType));
     icon.textContent = "";
-    name.textContent = "附件";
+    label.textContent = "附件";
+    name.textContent = meta.name;
     name.title = meta.name;
-    metaEl.textContent = meta.mediaType;
-    metaEl.title = `${formatByteSize(meta.byteSize)} · 显示素材最新版本 v${meta.version}`;
+    metaEl.textContent = formatAttachmentMeta(meta.mediaType, meta.byteSize);
+    if (this.view.editable) {
+      metaEl.title = `显示素材最新版本 v${meta.version}`;
+    } else {
+      metaEl.removeAttribute("title");
+    }
     actions.textContent = "";
     const assetId = String(this.node.attrs.assetId ?? "");
     const download = document.createElement("button");
@@ -126,15 +138,18 @@ export class AttachmentNodeView {
 
   private renderPlaceholder(reason: string) {
     const card = this.dom.querySelector<HTMLElement>(".attachment-card");
+    const label = this.dom.querySelector<HTMLElement>(".kdoc-attachment-label");
     const name = this.dom.querySelector<HTMLElement>(".attachment-name");
     const meta = this.dom.querySelector<HTMLElement>(".attachment-meta");
     const actions = this.dom.querySelector<HTMLElement>(".attachment-actions");
-    if (!card || !name || !meta || !actions) return;
+    if (!card || !label || !name || !meta || !actions) return;
     card.setAttribute("data-attachment-state", "placeholder");
+    card.setAttribute("data-attachment-kind", "file");
+    label.textContent = "附件";
     // 只读预览与读者端使用同一句降级文案；编辑态保留可操作的诊断原因。
     if (this.view.editable) {
       name.textContent = `附件无法显示：${reasonCopy[reason] ?? reason}`;
-      meta.textContent = `附件 Asset · ${this.node.attrs.assetId ?? ""}`;
+      meta.textContent = `Asset · ${this.node.attrs.assetId ?? ""}`;
     } else {
       name.textContent = "此附件引用不可用。";
       meta.textContent = "";

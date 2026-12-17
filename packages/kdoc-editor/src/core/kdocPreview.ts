@@ -58,7 +58,7 @@ async function buildContext(
   const drawings = new Map<string, { src: string; title?: string }>();
   const attachments = new Map<
     string,
-    { href: string; name?: string; mediaType?: string }
+    { href: string; name?: string; mediaType?: string; byteSize?: number }
   >();
   const snippets = new Map<
     string,
@@ -134,7 +134,11 @@ async function buildContext(
         acquired.push(key);
         attachments.set(blockId, {
           href: entry.url,
+          name: state.meta.name,
           mediaType: state.meta.mediaType,
+          ...(state.meta.byteSize !== undefined
+            ? { byteSize: state.meta.byteSize }
+            : {}),
         });
       } catch {
         // Unreachable bytes render the shared missing card.

@@ -736,6 +736,15 @@
         },
         "defaultAltText": {
           "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "byteSize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         }
       }
     },

@@ -26,13 +26,12 @@ export interface KdocDrawingResolution {
 export interface KdocAttachmentResolution {
   /** Download URL the host is allowed to expose. */
   href: string;
-  /**
-   * Media type shown as the card's secondary line. The visible card label is
-   * always "附件": publication manifests carry no file name, so showing one in
-   * admin surfaces would break cross-surface consistency. Authors still see
-   * the exact name in the editor's hover title.
-   */
+  /** File name shown inside the card body when supplied by the host/manifest. */
+  name?: string;
+  /** Media type shown inside the card metadata summary. */
   mediaType?: string;
+  /** Byte size formatted in human-readable units inside the card metadata. */
+  byteSize?: number;
 }
 
 export interface KdocSnippetResolution {

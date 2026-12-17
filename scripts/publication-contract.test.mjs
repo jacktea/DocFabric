@@ -411,4 +411,17 @@ test("Publication V3 retires productVersion, keeps excerpts closure, and coexist
       (m.theme.appearance.favicon.resourcePath = "assets/wrong-asset-path.png"),
     "/theme/appearance/favicon/resourcePath",
   );
+
+  const assetRichV3 = structuredClone(v3);
+  assetRichV3.assets[0].name = "architecture.png";
+  assetRichV3.assets[0].byteSize = 1445541;
+  assert.equal(validator.validate(assetRichV3).verdict, "valid");
+
+  const assetEmptyName = structuredClone(assetRichV3);
+  assetEmptyName.assets[0].name = "";
+  assert.equal(validator.validate(assetEmptyName).verdict, "invalid");
+
+  const assetNegSize = structuredClone(assetRichV3);
+  assetNegSize.assets[0].byteSize = -1;
+  assert.equal(validator.validate(assetNegSize).verdict, "invalid");
 });

@@ -25,7 +25,12 @@ import type {
   KdocRenderContext,
   KdocRenderOptions,
 } from "./context.ts";
-import { KDOC_ZH_LABELS, type KdocUiLabels } from "./labels.ts";
+import {
+  KDOC_ZH_LABELS,
+  attachmentKindOf,
+  formatAttachmentMeta,
+  type KdocUiLabels,
+} from "./labels.ts";
 import {
   CALLOUT_LABELS,
   EMBED_PROVIDER_LABELS,
@@ -629,19 +634,28 @@ function renderBlock(
         : null;
       if (!resolved)
         return missing(node, options, labelsOf(options).missingAttachment);
-      // Publication manifests do not carry the library file name. The visible
-      // label is therefore resolution-independent; the host may still show the
-      // exact name in an author-only hover title (editor NodeView).
-      const name = labelsOf(options).attachment;
-      return `<a${idAttr(node, options)} class="kdoc-attachment" href="${escapeHtml(
-        resolved.href,
-      )}" download><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-body"><span class="kdoc-attachment-name">${escapeHtml(
-        name,
-      )}</span>${
-        resolved.mediaType
-          ? `<span class="kdoc-attachment-meta">${escapeHtml(resolved.mediaType)}</span>`
+      const label = labelsOf(options).attachment;
+      const metaText = formatAttachmentMeta(
+        resolved.mediaType,
+        resolved.byteSize,
+      );
+      const kind = attachmentKindOf(resolved.mediaType);
+      const nameHtml = resolved.name
+        ? `<span class="kdoc-attachment-name">${escapeHtml(resolved.name)}</span>`
+        : "";
+      const metaHtml = metaText
+        ? `<span class="kdoc-attachment-meta">${escapeHtml(metaText)}</span>`
+        : "";
+      const bodyInner = `${nameHtml}${metaHtml}`;
+      return `<a${idAttr(node, options)} class="kdoc-attachment" data-attachment-kind="${escapeHtml(
+        kind,
+      )}" href="${escapeHtml(resolved.href)}" download><span class="kdoc-attachment-header"><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-label">${escapeHtml(
+        label,
+      )}</span></span>${
+        bodyInner
+          ? `<span class="kdoc-attachment-body">${bodyInner}</span>`
           : ""
-      }</span></a>`;
+      }</a>`;
     }
 
     case "table": {
