@@ -279,7 +279,6 @@ async function publishDoc(spaceId, title, body, audience = "Public") {
     title,
     audience,
     body,
-    membership: { collectionIds: [], primaryCollectionId: null },
   });
   const documentId = created.body.documentId;
   await approveRevision(documentId, title, body, audience);
@@ -306,7 +305,7 @@ async function createSite(name, spaceId, accessMode) {
     "PUT",
     `/sites/${siteId}/sources`,
     {
-      sources: [{ kind: "space", label: "Space", spaceId, collectionId: null }],
+      sources: [{ kind: "space", label: "Space", spaceId, rootNodeId: null }],
     },
     { headers: { "if-match": sources.etag } },
   );
