@@ -15,10 +15,12 @@
 # on the build host ($BUILDPLATFORM) and emits architecture-independent
 # JavaScript, so a multi-platform build runs it once natively instead of once
 # per target platform under QEMU emulation. The runtime dependency stage is
-# deliberately NOT pinned: pnpm selects each optional package's platform
-# build (`@img/sharp-*`, `@esbuild/*`, `@rollup/*`, `lightningcss-*`, ...)
-# from the platform it runs on, so every target platform installs its own
-# node_modules.
+# deliberately NOT pinned: pnpm resolves optional platform packages from the
+# platform it runs on and the pruning smoke step executes the deployed tree,
+# so both must run on the target platform. After pruning (P3-T082) the deployed
+# node_modules holds only the store packages the dist/server import graph can
+# reach; today that set is empty and the directory carries just the generated
+# report file.
 
 # --------------------------------------------------------------------- build
 FROM --platform=$BUILDPLATFORM node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99 AS build
@@ -53,12 +55,12 @@ RUN pnpm -r --filter "{./apps/site-renderer}^..." run build
 RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build
 
 # --------------------------------------------------------------- runtime deps
-# Runs once per target platform on purpose (no $BUILDPLATFORM pin): the server
-# bundle loads `sharp` as an external module, and the production graph carries
-# further optional packages that ship one binary per platform (`esbuild`,
-# `rollup`, `lightningcss`). pnpm selects the variant of the platform it runs
-# on, so the install has to happen on the image's own platform; installing on
-# the build host would copy the build host's binaries into every target image.
+# Runs once per target platform on purpose (no $BUILDPLATFORM pin): the deploy
+# resolves the locked graph — including any optional package that ships one
+# binary per platform — for the platform it runs on, and the prune smoke step
+# starts the deployed tree on that platform. Installing on the build host would
+# copy the build host's binaries into every target image if the import graph
+# ever retains a platform-specific package.
 FROM node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99 AS runtime-deps
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -81,6 +83,20 @@ COPY --parents --from=build /app/packages/*/dist /
 # copied in; no pnpm store or monorepo symlinks leak into the runtime layer).
 RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm --filter @docfabric/site-renderer deploy --prod /deploy
+# Prune the deployed node_modules to the store packages the server bundle can
+# reach statically, then prove the pruned tree still starts. Astro bundles the
+# whole server runtime into dist/server; the only external references left in
+# the bundle are Node builtins and the optional `sharp` image service, which
+# was never resolvable from the deployed app tree and is not used by reader
+# pages (P3-T082). `--external sharp` keeps esbuild from failing on that
+# dynamic import; `--keep <package>` is the escape hatch if a future runtime
+# needs a package the static graph cannot see.
+COPY --from=build /app/apps/site-renderer/dist/server /deploy/dist/server
+COPY scripts/renderer-runtime-deps.mjs /usr/local/lib/docfabric/renderer-runtime-deps.mjs
+RUN node /usr/local/lib/docfabric/renderer-runtime-deps.mjs prune \
+      --app /deploy --external sharp \
+ && node /usr/local/lib/docfabric/renderer-runtime-deps.mjs smoke \
+      --app /deploy --timeout-ms 60000
 
 # ------------------------------------------------------------------- runtime
 FROM node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99 AS runtime

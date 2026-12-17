@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import {
+  packageNameFromPnpmDir,
+  pnpmDirNameFromPath,
+  pruneNodeModules,
+  selectReachablePackages,
+} from "./renderer-runtime-deps.mjs";
+
+/** @param {string} path @param {string} content */
+function put(path, content) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content);
+}
+
+/**
+ * Build a miniature pnpm deploy layout under a fresh temp directory.
+ * @param {object} fixtures
+ * @param {boolean} [fixtures.extraKeepProbe] add `unused` as an extra package
+ */
+function makeApp(fixtures = {}) {
+  const appDir = mkdtempSync(join(tmpdir(), "docfabric-runtime-deps-test-"));
+  const nm = join(appDir, "node_modules");
+  const pnpm = join(nm, ".pnpm");
+  put(join(pnpm, "astro@5.4.2_test/node_modules/astro/package.json"), "{}");
+  put(
+    join(pnpm, "astro@5.4.2_test/node_modules/astro/dist/core/app/node.js"),
+    "export const x = 1;\n",
+  );
+  put(
+    join(pnpm, "astro@5.4.2_test/node_modules/astro/dist/core/app/node.d.ts"),
+    "export declare const x: number;\n",
+  );
+  put(
+    join(pnpm, "astro@5.4.2_test/node_modules/astro/dist/core/app/node.js.map"),
+    "{}",
+  );
+  put(
+    join(pnpm, "astro@5.4.2_test/node_modules/astro/dist/core/app/README.md"),
+    "# readme\n",
+  );
+  put(join(pnpm, "astro@5.4.2_test/node_modules/astro/LICENSE"), "MIT\n");
+  put(join(pnpm, "kleur@4.1.5/node_modules/kleur/package.json"), "{}");
+  put(join(pnpm, "kleur@4.1.5/node_modules/kleur/index.js"), "export {};\n");
+  put(join(pnpm, "kleur@4.1.5/node_modules/kleur/index.d.ts"), "export {};\n");
+  put(join(pnpm, "kleur@4.1.5/node_modules/kleur/index.js.map"), "{}");
+  put(join(pnpm, "kleur@4.1.5/node_modules/kleur/README.md"), "# kleur\n");
+  put(join(pnpm, "mermaid@12.4.0/node_modules/mermaid/package.json"), "{}");
+  put(
+    join(pnpm, "mermaid@12.4.0/node_modules/mermaid/dist/mermaid.js"),
+    "export default {};\n",
+  );
+  put(
+    join(pnpm, "mermaid@12.4.0/node_modules/mermaid/dist/mermaid.js.map"),
+    "{}",
+  );
+  put(join(pnpm, "unused@1.0.0/node_modules/unused/package.json"), "{}");
+  put(join(pnpm, "unused@1.0.0/node_modules/unused/index.js"), "export {};\n");
+  put(
+    join(
+      pnpm,
+      "astrojs+node@9.0.0_astro@5.4.2/node_modules/@astrojs/node/package.json",
+    ),
+    "{}",
+  );
+  put(
+    join(
+      pnpm,
+      "astrojs+node@9.0.0_astro@5.4.2/node_modules/@astrojs/node/index.js",
+    ),
+    "export {};\n",
+  );
+  mkdirSync(join(pnpm, "node_modules"), { recursive: true });
+  symlinkSync(
+    "../astro@5.4.2_test/node_modules/astro",
+    join(pnpm, "node_modules/astro"),
+  );
+  symlinkSync(
+    "../unused@1.0.0/node_modules/unused",
+    join(pnpm, "node_modules/unused"),
+  );
+  symlinkSync(".pnpm/astro@5.4.2_test/node_modules/astro", join(nm, "astro"));
+  put(join(nm, "@docfabric/kdoc-renderer/package.json"), "{}");
+  put(join(nm, "@docfabric/kdoc-renderer/dist/index.js"), "export {};\n");
+  mkdirSync(join(nm, "@astrojs"), { recursive: true });
+  symlinkSync(
+    "../.pnpm/astrojs+node@9.0.0_astro@5.4.2/node_modules/@astrojs/node",
+    join(nm, "@astrojs/node"),
+  );
+  return { appDir, nodeModulesDir: nm, pnpmDir: pnpm, ...fixtures };
+}
+
+const reachableInputs = [
+  "dist/server/entry.mjs",
+  "node_modules/.pnpm/astro@5.4.2_test/node_modules/astro/dist/core/app/node.js",
+  "node_modules/.pnpm/kleur@4.1.5/node_modules/kleur/index.js",
+];
+
+test("packageNameFromPnpmDir maps plain and scoped store names", () => {
+  assert.equal(packageNameFromPnpmDir("astro@5.4.2_test"), "astro");
+  assert.equal(packageNameFromPnpmDir("mermaid@12.4.0"), "mermaid");
+  assert.equal(
+    packageNameFromPnpmDir(
+      "@astrojs+node@9.0.0_astro@5.4.2_@types+node@24.19.2",
+    ),
+    "@astrojs/node",
+  );
+  assert.equal(packageNameFromPnpmDir("not-a-package"), null);
+});
+
+test("pnpmDirNameFromPath extracts the store directory and ignores other paths", () => {
+  assert.equal(
+    pnpmDirNameFromPath(
+      "/deploy/node_modules/.pnpm/astro@5.4.2_test/node_modules/astro/index.js",
+    ),
+    "astro@5.4.2_test",
+  );
+  assert.equal(
+    pnpmDirNameFromPath(
+      "/deploy/node_modules/@docfabric/kdoc-renderer/dist/index.js",
+    ),
+    null,
+  );
+});
+
+test("selectReachablePackages keeps only packages backing metafile inputs", () => {
+  const appDir = "/deploy";
+  const { keepDirs, reachable } = selectReachablePackages(reachableInputs, {
+    appDir,
+  });
+  assert.deepEqual([...keepDirs].sort(), ["astro@5.4.2_test", "kleur@4.1.5"]);
+  assert.ok(reachable.includes("/deploy/dist/server/entry.mjs"));
+});
+
+test("prune keeps reachable packages, drops the rest and strips non-runtime files", () => {
+  const { appDir, nodeModulesDir } = makeApp();
+  try {
+    const { keepDirs, reachable } = selectReachablePackages(reachableInputs, {
+      appDir,
+    });
+    const summary = pruneNodeModules(nodeModulesDir, { keepDirs, reachable });
+    assert.deepEqual(summary.keptDirs, ["astro@5.4.2_test", "kleur@4.1.5"]);
+    assert.deepEqual(summary.removedDirs, [
+      "astrojs+node@9.0.0_astro@5.4.2",
+      "mermaid@12.4.0",
+      "unused@1.0.0",
+    ]);
+    assert.equal(summary.strippedFiles, 4);
+    assert.ok(summary.removedBytes > 0);
+    assert.ok(summary.keptBytes > 0);
+
+    // Reachable store packages survive, the rest are gone.
+    assert.ok(existsSync(join(nodeModulesDir, ".pnpm/astro@5.4.2_test")));
+    assert.ok(existsSync(join(nodeModulesDir, ".pnpm/kleur@4.1.5")));
+    assert.ok(!existsSync(join(nodeModulesDir, ".pnpm/mermaid@12.4.0")));
+    assert.ok(!existsSync(join(nodeModulesDir, ".pnpm/unused@1.0.0")));
+    assert.ok(
+      !existsSync(join(nodeModulesDir, ".pnpm/astrojs+node@9.0.0_astro@5.4.2")),
+    );
+
+    // Top-level links follow the store; unreachable workspace copies are gone.
+    assert.ok(lstatSync(join(nodeModulesDir, "astro")).isSymbolicLink());
+    assert.ok(!existsSync(join(nodeModulesDir, "@astrojs")));
+    assert.ok(!existsSync(join(nodeModulesDir, "@docfabric")));
+
+    // Hidden hoist links stay only for kept packages.
+    assert.ok(
+      lstatSync(
+        join(nodeModulesDir, ".pnpm/node_modules/astro"),
+      ).isSymbolicLink(),
+    );
+    assert.ok(!existsSync(join(nodeModulesDir, ".pnpm/node_modules/unused")));
+
+    // Source maps and declarations are stripped; runtime files and licences stay.
+    const astroDir = join(
+      nodeModulesDir,
+      ".pnpm/astro@5.4.2_test/node_modules/astro",
+    );
+    assert.ok(existsSync(join(astroDir, "dist/core/app/node.js")));
+    assert.ok(existsSync(join(astroDir, "LICENSE")));
+    assert.ok(existsSync(join(astroDir, "dist/core/app/README.md")));
+    assert.ok(!existsSync(join(astroDir, "dist/core/app/node.d.ts")));
+    assert.ok(!existsSync(join(astroDir, "dist/core/app/node.js.map")));
+    const kleurDir = join(
+      nodeModulesDir,
+      ".pnpm/kleur@4.1.5/node_modules/kleur",
+    );
+    assert.ok(existsSync(join(kleurDir, "index.js")));
+    assert.ok(existsSync(join(kleurDir, "README.md")));
+    assert.ok(!existsSync(join(kleurDir, "index.d.ts")));
+    assert.ok(!existsSync(join(kleurDir, "index.js.map")));
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});
+
+test("--keep retains a package that the static graph cannot see", () => {
+  const { appDir, nodeModulesDir } = makeApp();
+  try {
+    const { keepDirs, reachable } = selectReachablePackages(reachableInputs, {
+      appDir,
+    });
+    const summary = pruneNodeModules(nodeModulesDir, {
+      keepDirs,
+      reachable,
+      extraKeep: ["unused"],
+    });
+    assert.ok(summary.keptDirs.includes("unused@1.0.0"));
+    assert.ok(existsSync(join(nodeModulesDir, ".pnpm/unused@1.0.0")));
+    assert.ok(
+      lstatSync(
+        join(nodeModulesDir, ".pnpm/node_modules/unused"),
+      ).isSymbolicLink(),
+    );
+    // The extra-kept package still gets its non-runtime files stripped.
+    assert.ok(!existsSync(join(nodeModulesDir, ".pnpm/mermaid@12.4.0")));
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});
+
+test("dry run reports the same plan without touching the filesystem", () => {
+  const { appDir, nodeModulesDir } = makeApp();
+  try {
+    const { keepDirs, reachable } = selectReachablePackages(reachableInputs, {
+      appDir,
+    });
+    const summary = pruneNodeModules(nodeModulesDir, {
+      keepDirs,
+      reachable,
+      dryRun: true,
+    });
+    assert.equal(summary.removedDirs.length, 3);
+    assert.equal(summary.strippedFiles, 4);
+    assert.ok(existsSync(join(nodeModulesDir, ".pnpm/mermaid@12.4.0")));
+    assert.ok(existsSync(join(nodeModulesDir, "@docfabric/kdoc-renderer")));
+    assert.ok(
+      existsSync(
+        join(nodeModulesDir, ".pnpm/kleur@4.1.5/node_modules/kleur/index.d.ts"),
+      ),
+    );
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});
