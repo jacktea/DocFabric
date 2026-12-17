@@ -846,7 +846,7 @@ before(async () => {
       DOCFABRIC_CORE_URL: `http://127.0.0.1:${corePort}/api/v1`,
       DOCFABRIC_RENDERER_SECRET: "t040-renderer-secret-value",
       DOCFABRIC_RENDERER_CACHE_DIR: cacheRoot,
-      DOCFABRIC_RESOLVE_TTL_MS: "2000",
+      DOCFABRIC_RENDERER_RESOLVE_TTL_MS: "2000",
     },
     stdio: ["ignore", "pipe", "inherit"],
   });

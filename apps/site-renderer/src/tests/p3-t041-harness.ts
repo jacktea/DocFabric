@@ -984,7 +984,7 @@ export async function startStack(): Promise<Stack> {
         DOCFABRIC_CORE_URL: `http://127.0.0.1:${corePort}/api/v1`,
         DOCFABRIC_RENDERER_SECRET: RENDERER_SECRET,
         DOCFABRIC_RENDERER_CACHE_DIR: cacheRoot,
-        DOCFABRIC_RESOLVE_TTL_MS: "2000",
+        DOCFABRIC_RENDERER_RESOLVE_TTL_MS: "2000",
       },
       stdio: ["ignore", "ignore", "inherit"],
     },
