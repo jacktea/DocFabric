@@ -1,0 +1,126 @@
+{
+  "issue": "P3-T082",
+  "date": "2026-12-17",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "gates": [
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 1,
+      "result": "failed: 本机 PATH 上的 go1.26.10 与锁定 go1.25.5 不匹配（环境问题）"
+    },
+    {
+      "command": "PATH=\"/Users/xiaogang/.go/go1.25.5/bin:$PATH\" pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "PATH=\"/Users/xiaogang/.go/go1.25.5/bin:$PATH\" pnpm lint",
+      "exitCode": 0,
+      "durationSeconds": 51,
+      "result": "prettier + tsc + 各包 lint + gofmt/go vet 通过"
+    },
+    {
+      "command": "pnpm --dir packages/kdoc-renderer test",
+      "exitCode": 0,
+      "durationSeconds": 3.3,
+      "result": "96/96 pass"
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer test",
+      "exitCode": 0,
+      "durationSeconds": 213,
+      "result": "275/275 pass"
+    },
+    {
+      "command": "pnpm --dir packages/kdoc-editor test",
+      "exitCode": 0,
+      "durationSeconds": 16,
+      "result": "304/304 pass"
+    },
+    {
+      "command": "pnpm --dir packages/kdoc-diff test",
+      "exitCode": 0,
+      "durationSeconds": 2,
+      "result": "72/72 pass"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "durationSeconds": 24,
+      "result": "889/889 pass"
+    },
+    {
+      "command": "node --test scripts/renderer-runtime-deps.test.mjs scripts/architecture-invariants.test.mjs",
+      "exitCode": 0,
+      "result": "12/12 pass（含新单测 6）"
+    },
+    {
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exitCode": 0,
+      "result": "根 scripts 类型检查通过"
+    },
+    {
+      "command": "docker build -f deploy/docker/site-renderer.Dockerfile -t docfabric-renderer:p3-t082-baseline <main d2b78979 archive>",
+      "exitCode": 0,
+      "durationSeconds": 569,
+      "result": "arm64 589,827,238 B (589.8 MB), user=node"
+    },
+    {
+      "command": "docker build -f deploy/docker/site-renderer.Dockerfile -t docfabric-renderer:p3-t082 <HEAD 8e70fd31 archive>",
+      "exitCode": 0,
+      "durationSeconds": 241,
+      "result": "arm64 256,969,320 B (257.0 MB), user=node; prune keep 0 / remove 313 (140.1 MB); smoke ok"
+    },
+    {
+      "command": "docker buildx build --platform linux/amd64 --load -t docfabric-renderer:p3-t082-amd64 <HEAD archive>",
+      "exitCode": 0,
+      "durationSeconds": 69,
+      "result": "amd64 237,371,997 B (237.4 MB), user=node; prune keep 0 / remove 314 (144.0 MB); smoke ok"
+    },
+    {
+      "command": "node docs/issues/evidence/P3-T082-acceptance.mjs --browser --report docs/issues/evidence/P3-T082-compare.json",
+      "exitCode": 0,
+      "result": "33 PASS / 0 FAIL（19 响应逐字节一致 + 6 富内容 + 4 资产 + dist 等价 + node_modules + 浏览器 mermaid）"
+    },
+    {
+      "command": "docker build --target worker/server (compose build via compose-apps-e2e)",
+      "exitCode": 0,
+      "result": "三个镜像均构建（含管理端构建，验证 mermaid 归位后 admin-web 构建仍解析到 mermaid）"
+    },
+    {
+      "command": "PATH=… DOCFABRIC_GO_BIN=<go1.25.5> node scripts/compose-apps-e2e.mjs",
+      "exitCode": 1,
+      "durationSeconds": 415,
+      "result": "首跑 4 PASS 后失败：POST /spaces/{id}/documents 422（脚本发送已退役的 membership 字段）"
+    },
+    {
+      "command": "同上（修 membership 后）",
+      "exitCode": 1,
+      "durationSeconds": 55,
+      "result": "4 PASS 后失败：PUT /sites/{id}/sources 422（脚本发送已移除的 collectionId）"
+    },
+    {
+      "command": "同上（修 sources 的 rootNodeId 后）",
+      "exitCode": 0,
+      "durationSeconds": 69,
+      "result": "15 PASS / 0 FAIL / 0 unverified（六服务 healthy、非 root、建站发布激活 60ms/回滚 39ms、Chromium 登录与直达、受限 401/200/403、SSRF、gen-secret）"
+    }
+  ],
+  "notRun": [
+    {
+      "command": "pnpm validate-contracts / codegen:check",
+      "reason": "未改动 OpenAPI/Schema/迁移"
+    },
+    {
+      "command": "pnpm db:smoke / db:constraints / core:integration / worker:smoke / go test",
+      "reason": "未改动 Go 与数据库相关文件（compose-apps-e2e 已覆盖真实栈容器联调）"
+    },
+    {
+      "command": "pnpm test（整条）",
+      "reason": "按被改文件范围替代为：根 scripts 测试 + 受影响工作区包测试（kdoc-renderer 及其消费方）+ site-renderer"
+    }
+  ],
+  "verifiedNotRun": [
+    "Release 流水线多平台构建（单次 buildx linux/amd64,linux/arm64）与 GHCR/ACR 推送、mirror-aliyun 同步（本次未 push/tag）"
+  ]
+}
