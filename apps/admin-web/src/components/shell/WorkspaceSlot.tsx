@@ -153,15 +153,25 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   onSyncRouteFromHash,
 }) => {
   const currentNav = PROJECT_NAV_ITEMS.find((item) => item.id === activeRoute);
-  const [editorHash, setEditorHash] = useState(window.location.hash);
+  const [fallbackHash, setFallbackHash] = useState(window.location.hash);
   React.useEffect(() => {
-    const update = () => setEditorHash(window.location.hash);
+    if (parsedRoute) return;
+    const update = () => setFallbackHash(window.location.hash);
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
-  }, []);
+  }, [parsedRoute]);
+  // Derive route/query from AppRoot's `parsedRoute` when provided so
+  // `activeRoute` and query parameters stay atomically synchronized during
+  // hashchange transitions (avoids stale query reads in intermediate commits).
+  const editorHash = parsedRoute
+    ? `${parsedRoute.route}/${parsedRoute.spaceId ?? ""}/${parsedRoute.documentId ?? ""}/${parsedRoute.deepLinkDocumentId ?? ""}?${parsedRoute.queryString}`
+    : fallbackHash;
   const editorParams = React.useMemo(
-    () => new URLSearchParams(editorHash.split("?")[1] ?? ""),
-    [editorHash],
+    () =>
+      parsedRoute
+        ? new URLSearchParams(parsedRoute.queryString)
+        : new URLSearchParams(fallbackHash.split("?")[1] ?? ""),
+    [parsedRoute, fallbackHash],
   );
   // Single demo source: the project shell's fixture flag OR `?demo=fixture`
   // carried in the current hash. Every child view receives the same value.
@@ -180,10 +190,27 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     [currentProject.id, pageDemo],
   );
 
+  const syncAfterReplace = useCallback(
+    (hash: string) => {
+      if (!parsedRoute) setFallbackHash(hash);
+      onSyncRouteFromHash?.();
+    },
+    [parsedRoute, onSyncRouteFromHash],
+  );
   const handleDeepLinkResolved = useCallback(() => {
-    setEditorHash(window.location.hash);
-    onSyncRouteFromHash?.();
-  }, [onSyncRouteFromHash]);
+    syncAfterReplace(window.location.hash);
+  }, [syncAfterReplace]);
+  const applySpaceNavigationHash = useCallback(
+    (nextHash: string, replace?: boolean) => {
+      if (replace) {
+        window.history.replaceState(window.history.state, "", `#${nextHash}`);
+        syncAfterReplace(`#${nextHash}`);
+      } else {
+        window.location.hash = nextHash;
+      }
+    },
+    [syncAfterReplace],
+  );
   const handleDeepLinkNavigate = useCallback(
     (targetSpaceId: string, docId: string, locale?: string) => {
       window.location.hash = buildSpaceDocHash({
@@ -353,17 +380,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 view: opts?.view,
                 demo: pageDemo,
               });
-              if (opts?.replace) {
-                window.history.replaceState(
-                  window.history.state,
-                  "",
-                  `#${nextHash}`,
-                );
-                setEditorHash(`#${nextHash}`);
-                onSyncRouteFromHash?.();
-              } else {
-                window.location.hash = nextHash;
-              }
+              applySpaceNavigationHash(nextHash, opts?.replace);
             }}
             onSelectFolder={(folderId, opts) => {
               const nextHash = buildSpaceFolderHash(
@@ -375,17 +392,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                   locale: opts?.locale ?? editorParams.get("locale"),
                 },
               );
-              if (opts?.replace) {
-                window.history.replaceState(
-                  window.history.state,
-                  "",
-                  `#${nextHash}`,
-                );
-                setEditorHash(`#${nextHash}`);
-                onSyncRouteFromHash?.();
-              } else {
-                window.location.hash = nextHash;
-              }
+              applySpaceNavigationHash(nextHash, opts?.replace);
             }}
             onSelectSpaceRoot={(opts) => {
               const nextHash = buildSpaceWorkspaceHash(
@@ -397,17 +404,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                   demo: pageDemo,
                 },
               );
-              if (opts?.replace) {
-                window.history.replaceState(
-                  window.history.state,
-                  "",
-                  `#${nextHash}`,
-                );
-                setEditorHash(`#${nextHash}`);
-                onSyncRouteFromHash?.();
-              } else {
-                window.location.hash = nextHash;
-              }
+              applySpaceNavigationHash(nextHash, opts?.replace);
             }}
             onNavigateSpaceDoc={(targetSpaceId, docId, locale) => {
               window.location.hash = buildSpaceDocHash({
