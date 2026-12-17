@@ -7,12 +7,6 @@
 // Progressive browser path: extended Mermaid diagram types (pie, gantt, mindmap,
 // gitGraph, timeline, etc.) or syntax variants fall back to `mermaid` dynamically
 // in the browser via `attachKdocMermaid` / `renderMermaidInBrowser`.
-//
-// `mermaid` is a devDependency of this package on purpose: the dynamic import
-// lives in this package's compiled output, so bundlers resolve it upward from
-// here at build time. Production installs (`pnpm deploy --prod`) never contain
-// it, because the server bundle tree-shakes the browser branch and the browser
-// copy is bundled into the consumer's client assets.
 import { renderMermaidSVG } from "beautiful-mermaid";
 
 export interface MermaidDiagramTypeInfo {

@@ -16,6 +16,10 @@ KDoc V1 的**唯一内容呈现层**。四端（编辑器只读预览、修订�
 - `contract.ts`：颜色/透明度/边框/列宽/单元格底色的合同判定与 CSS 生成；admin 的 `color.ts`/`border.ts`/`tableDisplay.ts` 从这里 re-export，避免双份逻辑。
 - `styles.css`：规范样式表，作用域 `.kdoc-body`；`--kdoc-*` 变量桥接 `--reader-*`（读者主题）与 `--preview-*`（站点预览主题），编辑器使用默认值。
 
+## 浏览器端 Mermaid 渐进增强
+
+核心图型（flowchart、sequence、state、class、ER、XY chart）由 `beautiful-mermaid` 在服务端与浏览器同步渲染；扩展图型（pie、gantt、mindmap、gitGraph、timeline 等）由浏览器端 `attachKdocMermaid` / `renderMermaidInBrowser` 动态加载官方 `mermaid` 完成。`mermaid` 因此声明为本包的 **devDependency**：动态 import 写在本包编译产物里，打包器从本包目录向上解析它，构建消费方 bundle 时需要本包 `node_modules` 里的 `mermaid`；生产安装（`pnpm deploy --prod`）不包含它，因为服务端 bundle 会把浏览器分支摇掉，浏览器端的那份已打包进消费方的客户端资源。
+
 ## 安全边界
 
 - 所有文本与属性值转义；不输出原始 HTML。
