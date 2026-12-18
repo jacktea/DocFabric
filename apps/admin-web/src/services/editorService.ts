@@ -52,7 +52,7 @@ async function compressGzipJsonPayload(
   payload: string,
 ): Promise<Uint8Array | null> {
   if (
-    payload.length < REQUEST_GZIP_THRESHOLD_BYTES ||
+    payload.length * 3 < REQUEST_GZIP_THRESHOLD_BYTES ||
     typeof CompressionStream !== "function"
   ) {
     return null;
@@ -64,11 +64,20 @@ async function compressGzipJsonPayload(
     }
     const stream = new CompressionStream("gzip");
     const writer = stream.writable.getWriter();
-    await writer.write(rawBytes);
-    await writer.close();
-    const compressed = new Uint8Array(
-      await new Response(stream.readable).arrayBuffer(),
-    );
+    // Read readable concurrently while writing to prevent TransformStream
+    // backpressure deadlocks on payloads exceeding the internal high-water mark.
+    const readPromise = new Response(stream.readable).arrayBuffer();
+    const writePromise = (async () => {
+      try {
+        await writer.write(rawBytes);
+        await writer.close();
+      } catch (error) {
+        await writer.abort(error).catch(() => {});
+        throw error;
+      }
+    })();
+    const [, compressedBuffer] = await Promise.all([writePromise, readPromise]);
+    const compressed = new Uint8Array(compressedBuffer);
     return compressed.byteLength < rawBytes.byteLength ? compressed : null;
   } catch {
     return null;

@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -143,50 +144,107 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	return gunzipRequestMiddleware(gzipMiddleware(mux))
 }
 
-const maxCompressedRequestBodyBytes int64 = 16 << 20
+const (
+	maxCompressedRequestBodyBytes   int64 = 16 << 20
+	maxDecompressedRequestBodyBytes int64 = 24 << 20
+)
 
 type gunzipReadCloser struct {
 	io.Reader
-	closeFn func() error
+	once     sync.Once
+	closeFn  func() error
+	closeErr error
 }
 
-func (g gunzipReadCloser) Close() error { return g.closeFn() }
+func (g *gunzipReadCloser) Close() error {
+	g.once.Do(func() {
+		if g.closeFn != nil {
+			g.closeErr = g.closeFn()
+		}
+	})
+	return g.closeErr
+}
 
-// gunzipRequestMiddleware transparently decompresses `Content-Encoding: gzip`
-// request bodies before downstream JSON parsers apply their own uncompressed
-// MaxBytesReader caps, rejecting malformed or oversized streams fail-closed.
+func parseRequestContentEncoding(values []string) (string, error) {
+	var nonIdentity []string
+	for _, headerVal := range values {
+		if strings.TrimSpace(headerVal) == "" {
+			continue
+		}
+		for _, part := range strings.Split(headerVal, ",") {
+			token := strings.ToLower(strings.TrimSpace(part))
+			if token == "" {
+				return "", fmt.Errorf("empty content-encoding token")
+			}
+			if token == "identity" {
+				continue
+			}
+			nonIdentity = append(nonIdentity, token)
+		}
+	}
+	if len(nonIdentity) == 0 {
+		return "", nil
+	}
+	if len(nonIdentity) == 1 && nonIdentity[0] == "gzip" {
+		return "gzip", nil
+	}
+	return "", fmt.Errorf("unsupported content-encoding: %v", nonIdentity)
+}
+
+func writeMalformedRequestProblem(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusBadRequest)
+	_, _ = w.Write([]byte("{\"type\":\"urn:docfabric:problem:malformed-request\",\"title\":\"Malformed request\",\"status\":400,\"code\":\"MALFORMED_REQUEST\"}\n"))
+}
+
+// gunzipRequestMiddleware transparently decompresses single `Content-Encoding: gzip`
+// request bodies before downstream JSON parsers apply route-specific limits,
+// bounding both compressed and decompressed sizes and failing closed on
+// unsupported or stacked encodings.
 func gunzipRequestMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Body != nil && strings.EqualFold(strings.TrimSpace(r.Header.Get("Content-Encoding")), "gzip") {
-			limited := http.MaxBytesReader(w, r.Body, maxCompressedRequestBodyBytes)
-			gr, err := gzip.NewReader(limited)
+		if encValues := r.Header.Values("Content-Encoding"); len(encValues) > 0 {
+			encoding, err := parseRequestContentEncoding(encValues)
 			if err != nil {
-				_ = limited.Close()
-				w.Header().Set("Content-Type", "application/problem+json")
-				w.Header().Set("Cache-Control", "no-store")
-				var tooLarge *http.MaxBytesError
-				if errors.As(err, &tooLarge) {
-					w.WriteHeader(http.StatusRequestEntityTooLarge)
-					_, _ = w.Write([]byte("{\"type\":\"urn:docfabric:problem:payload-too-large\",\"title\":\"Payload too large\",\"status\":413,\"code\":\"PAYLOAD_TOO_LARGE\"}\n"))
-					return
-				}
-				w.WriteHeader(http.StatusBadRequest)
-				_, _ = w.Write([]byte("{\"type\":\"urn:docfabric:problem:malformed-request\",\"title\":\"Malformed request\",\"status\":400,\"code\":\"MALFORMED_REQUEST\"}\n"))
+				writeMalformedRequestProblem(w)
 				return
 			}
-			r.Body = gunzipReadCloser{
-				Reader: gr,
-				closeFn: func() error {
-					gErr := gr.Close()
-					bErr := limited.Close()
-					if gErr != nil {
-						return gErr
+			if encoding == "gzip" && r.Body != nil {
+				compressedLimited := http.MaxBytesReader(w, r.Body, maxCompressedRequestBodyBytes)
+				gr, err := gzip.NewReader(compressedLimited)
+				if err != nil {
+					_ = compressedLimited.Close()
+					w.Header().Set("Content-Type", "application/problem+json")
+					w.Header().Set("Cache-Control", "no-store")
+					var tooLarge *http.MaxBytesError
+					if errors.As(err, &tooLarge) {
+						w.WriteHeader(http.StatusRequestEntityTooLarge)
+						_, _ = w.Write([]byte("{\"type\":\"urn:docfabric:problem:payload-too-large\",\"title\":\"Payload too large\",\"status\":413,\"code\":\"PAYLOAD_TOO_LARGE\"}\n"))
+						return
 					}
-					return bErr
-				},
+					writeMalformedRequestProblem(w)
+					return
+				}
+				decompressedLimited := http.MaxBytesReader(w, gr, maxDecompressedRequestBodyBytes)
+				wrapped := &gunzipReadCloser{
+					Reader: decompressedLimited,
+					closeFn: func() error {
+						dErr := decompressedLimited.Close()
+						bErr := compressedLimited.Close()
+						if dErr != nil {
+							return dErr
+						}
+						return bErr
+					},
+				}
+				r.Body = wrapped
+				r.Header.Del("Content-Encoding")
+				r.ContentLength = -1
+				defer func() {
+					_ = wrapped.Close()
+				}()
 			}
-			r.Header.Del("Content-Encoding")
-			r.ContentLength = -1
 		}
 		next.ServeHTTP(w, r)
 	})

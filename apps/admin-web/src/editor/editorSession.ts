@@ -356,6 +356,12 @@ export class EditorSession {
     this.blocked = false;
     this.error = "";
     this.unapprovedCache = null;
+    this.persistedBaseline = this.computeBaseline({
+      title: this.snapshot.draft.value.title,
+      audience: this.snapshot.draft.value.audience,
+      body: this.snapshot.draft.value.body,
+      expectedApprovedRevision: this.snapshot.draft.value.approvedRevision,
+    });
     await this.save();
   }
   private computeBaseline(draft: SaveDraft) {
@@ -382,6 +388,11 @@ export class EditorSession {
     return (
       canonicalJsonString(draft.body) === this.persistedBaseline.bodyCanonical
     );
+  }
+  private clearRecoveryEntries() {
+    this.recovery?.remove();
+    if (this.restored) this.recovery?.remove(this.restored);
+    this.restored = undefined;
   }
   private canShortCircuitClean(): boolean {
     return (
@@ -702,12 +713,18 @@ export class EditorSession {
         ) {
           this.dirty = false;
         }
-        this.error = "";
         if (!this.dirty) {
-          this.recovery?.remove();
-          if (this.restored) this.recovery?.remove(this.restored);
-          this.restored = undefined;
-        } else this.cache();
+          if (!this.conflict && !this.invalidContent && !this.recoveryPending) {
+            this.blocked = false;
+          }
+          this.error = "";
+          this.clearRecoveryEntries();
+        } else {
+          if (!this.offline && !this.conflict) {
+            this.error = "";
+          }
+          this.cache();
+        }
         this.emitMutation("draft_saved");
       } catch (error) {
         this.fail(error);
@@ -760,7 +777,7 @@ export class EditorSession {
     }
     if (this.saving) {
       await this.saving;
-      if (this.conflict || this.blocked || this.offline) {
+      if (!this.canRestoreRevision) {
         throw new Error(
           this.error || "当前草稿存在未解决状态，请先核对后再还原",
         );
@@ -794,12 +811,13 @@ export class EditorSession {
       this.conflict = false;
       this.blocked = false;
       this.generation++;
-      this.recovery?.remove();
-      if (this.restored) this.recovery?.remove(this.restored);
-      this.restored = undefined;
+      this.clearRecoveryEntries();
       this.emitMutation("restored_from_revision");
     } catch (error) {
-      if (error instanceof EditorError && [409, 412].includes(error.status)) {
+      if (
+        error instanceof EditorError &&
+        [401, 403, 404, 409, 412].includes(error.status)
+      ) {
         this.fail(error);
       }
       throw error;

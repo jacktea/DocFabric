@@ -803,4 +803,110 @@ func TestGzipRequestBodyMiddleware(t *testing.T) {
 	if bombRec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("expected 413 when gzip bomb exceeds downstream uncompressed limit, got %d", bombRec.Code)
 	}
+
+	// 4. Wrapped request body is always closed via defer even if downstream skips Read/Close.
+	var gzSmall bytes.Buffer
+	zwSmall := gzip.NewWriter(&gzSmall)
+	_, _ = zwSmall.Write([]byte(`{"ok":true}`))
+	_ = zwSmall.Close()
+	bodyClosed := false
+	trackReq := httptest.NewRequest(http.MethodPut, "/api/v1/documents/d1/draft?locale=en", nil)
+	trackReq.Body = &trackingReadCloser{
+		Reader:  bytes.NewReader(gzSmall.Bytes()),
+		onClose: func() { bodyClosed = true },
+	}
+	trackReq.Header.Set("Content-Encoding", "gzip")
+	trackRec := httptest.NewRecorder()
+	noReadHandler := gunzipRequestMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	noReadHandler.ServeHTTP(trackRec, trackReq)
+	if trackRec.Code != http.StatusOK || !bodyClosed {
+		t.Fatalf("expected 200 and original body closed (closed=%v), got status %d", bodyClosed, trackRec.Code)
+	}
+
+	// 5. Reject stacked/unsupported Content-Encoding fail-closed; allow identity passthrough.
+	for _, tc := range []struct {
+		name    string
+		headers []string
+	}{
+		{name: "stacked", headers: []string{"gzip, br"}},
+		{name: "duplicate_header", headers: []string{"gzip", "gzip"}},
+		{name: "unsupported", headers: []string{"deflate"}},
+		{name: "empty_token", headers: []string{"gzip, "}},
+	} {
+		called := false
+		guarded := gunzipRequestMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+			w.WriteHeader(http.StatusOK)
+		}))
+		badEncReq := httptest.NewRequest(http.MethodPut, "/api/v1/documents/d1/draft?locale=en", strings.NewReader("{}"))
+		for _, hv := range tc.headers {
+			badEncReq.Header.Add("Content-Encoding", hv)
+		}
+		badEncRec := httptest.NewRecorder()
+		guarded.ServeHTTP(badEncRec, badEncReq)
+		if called {
+			t.Fatalf("%s: downstream handler must not run on invalid Content-Encoding", tc.name)
+		}
+		if badEncRec.Code != http.StatusBadRequest || badEncRec.Header().Get("Cache-Control") != "no-store" || !strings.Contains(badEncRec.Header().Get("Content-Type"), "application/problem+json") {
+			t.Fatalf("%s: expected 400 problem+json no-store, got %d headers=%v", tc.name, badEncRec.Code, badEncRec.Header())
+		}
+	}
+
+	gotBody = nil
+	idReq := httptest.NewRequest(http.MethodPut, "/api/v1/documents/d1/draft?locale=en", strings.NewReader(`{"plain":1}`))
+	idReq.Header.Set("Content-Encoding", "identity")
+	idRec := httptest.NewRecorder()
+	handler.ServeHTTP(idRec, idReq)
+	if idRec.Code != http.StatusOK || string(gotBody) != `{"plain":1}` {
+		t.Fatalf("expected identity passthrough 200, got %d body=%q", idRec.Code, string(gotBody))
+	}
+
+	// 6. Middleware enforces 24 MiB decompressed cap even if downstream reads without MaxBytesReader.
+	var bomb25Buf bytes.Buffer
+	b25w := gzip.NewWriter(&bomb25Buf)
+	zero64K := make([]byte, 64*1024)
+	for i := 0; i < 400; i++ { // 25 MiB uncompressed, ~25 KiB compressed
+		if _, err := b25w.Write(zero64K); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := b25w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var readErr error
+	unboundedInner := gunzipRequestMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, readErr = io.ReadAll(r.Body)
+		if readErr != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(readErr, &tooLarge) {
+				w.WriteHeader(http.StatusRequestEntityTooLarge)
+				return
+			}
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	bomb25Req := httptest.NewRequest(http.MethodPut, "/api/v1/documents/d1/draft?locale=en", &bomb25Buf)
+	bomb25Req.Header.Set("Content-Encoding", "gzip")
+	bomb25Rec := httptest.NewRecorder()
+	unboundedInner.ServeHTTP(bomb25Rec, bomb25Req)
+	var maxBytesErr *http.MaxBytesError
+	if bomb25Rec.Code != http.StatusRequestEntityTooLarge || !errors.As(readErr, &maxBytesErr) {
+		t.Fatalf("expected middleware 24 MiB cap MaxBytesError (413), got code=%d err=%v", bomb25Rec.Code, readErr)
+	}
+}
+
+type trackingReadCloser struct {
+	io.Reader
+	onClose func()
+}
+
+func (t *trackingReadCloser) Close() error {
+	if t.onClose != nil {
+		t.onClose()
+	}
+	return nil
 }

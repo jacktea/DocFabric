@@ -362,8 +362,16 @@ export function DocumentEditor({
   const localeSwitchSeqRef = useRef(0);
 
   useEffect(() => {
+    localeSwitchSeqRef.current += 1;
     setCurrentLocale(locale);
-  }, [locale]);
+    setPendingLocaleSwitch(null);
+  }, [locale, documentId]);
+
+  useEffect(() => {
+    return () => {
+      localeSwitchSeqRef.current += 1;
+    };
+  }, [session]);
 
   const commitLocaleSwitch = useCallback(
     (newLocale: string, locate?: LocaleSwitchLocate) => {
@@ -377,7 +385,15 @@ export function DocumentEditor({
 
   const switchLocale = useCallback(
     (newLocale: string, locate?: LocaleSwitchLocate) => {
-      if (newLocale === currentLocale && !locate?.reviewMode) return;
+      if (newLocale === currentLocale && !locate?.reviewMode) {
+        localeSwitchSeqRef.current += 1;
+        return;
+      }
+      if (embeddedInWorkspace && onSelectLocale) {
+        localeSwitchSeqRef.current += 1;
+        onSelectLocale(newLocale, locate);
+        return;
+      }
       if (
         session &&
         (session.dirty ||
@@ -393,6 +409,7 @@ export function DocumentEditor({
               if (seq !== localeSwitchSeqRef.current) return;
               if (
                 !session.dirty &&
+                !session.savingDraft &&
                 !session.blocked &&
                 !session.conflict &&
                 !session.error
@@ -413,7 +430,13 @@ export function DocumentEditor({
       }
       commitLocaleSwitch(newLocale, locate);
     },
-    [commitLocaleSwitch, currentLocale, session],
+    [
+      commitLocaleSwitch,
+      currentLocale,
+      embeddedInWorkspace,
+      onSelectLocale,
+      session,
+    ],
   );
 
   useEffect(() => {
@@ -647,6 +670,7 @@ export function DocumentEditor({
         confirmVariant="destructive"
         onConfirm={() => {
           if (pendingLocaleSwitch) {
+            session?.discardWorkingChanges();
             commitLocaleSwitch(
               pendingLocaleSwitch.locale,
               pendingLocaleSwitch.locate,
@@ -1255,59 +1279,47 @@ function EditorWorkspace({
   );
   useEffect(() => {
     if (!dirtyBridgeRef) return;
+    const runBridgeSave = async (retryBlocked: boolean): Promise<boolean> => {
+      try {
+        if (
+          retryBlocked &&
+          s.blocked &&
+          !s.conflict &&
+          !s.offline &&
+          !s.recoveryPending &&
+          !s.busy &&
+          !s.pendingOperation &&
+          s.writable
+        ) {
+          await s.retrySave();
+        }
+        await s.flushSave();
+        if (
+          !s.dirty &&
+          !s.savingDraft &&
+          !s.blocked &&
+          !s.conflict &&
+          !s.error
+        ) {
+          refresh();
+          return true;
+        }
+        refresh();
+        return false;
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : "保存失败");
+        refresh();
+        return false;
+      }
+    };
     dirtyBridgeRef.current = {
       isDirty: () => s.dirty || s.savingDraft || s.busy || s.pendingOperation,
       canSilentSave: () =>
         !previewMode &&
         liveTranslation?.status !== "streaming" &&
         canSilentSwitchSave(s),
-      silentSaveNow: async () => {
-        try {
-          await s.flushSave();
-          if (
-            !s.dirty &&
-            !s.savingDraft &&
-            !s.blocked &&
-            !s.conflict &&
-            !s.error
-          ) {
-            refresh();
-            return true;
-          }
-          refresh();
-          return false;
-        } catch (e) {
-          setNotice(e instanceof Error ? e.message : "保存失败");
-          refresh();
-          return false;
-        }
-      },
-      saveNow: async () => {
-        try {
-          if (
-            s.blocked &&
-            !s.conflict &&
-            !s.offline &&
-            !s.recoveryPending &&
-            !s.busy &&
-            !s.pendingOperation &&
-            s.writable
-          ) {
-            await s.retrySave();
-          }
-          await s.flushSave();
-          if (!s.dirty && !s.savingDraft && !s.blocked && !s.error) {
-            refresh();
-            return true;
-          }
-          refresh();
-          return false;
-        } catch (e) {
-          setNotice(e instanceof Error ? e.message : "保存失败");
-          refresh();
-          return false;
-        }
-      },
+      silentSaveNow: () => runBridgeSave(false),
+      saveNow: () => runBridgeSave(true),
       discardNow: () => {
         allowLeaveRef.current = true;
         s.discardWorkingChanges();
@@ -1388,7 +1400,8 @@ function EditorWorkspace({
   }, [liveTranslation?.status, previewMode, suspendAutoSave]);
   useEffect(() => {
     let acceptedHash = window.location.hash;
-    const pending = () => s.dirty || s.busy || s.pendingOperation;
+    const pending = () =>
+      s.dirty || s.savingDraft || s.busy || s.pendingOperation;
     const unload = (event: BeforeUnloadEvent) => {
       if (pending()) {
         event.preventDefault();

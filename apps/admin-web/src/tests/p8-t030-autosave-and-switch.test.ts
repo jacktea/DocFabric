@@ -482,6 +482,77 @@ test("HttpEditorService.save parses X-Document-* headers and compresses payloads
     gunzipSync(captured[1].body as Uint8Array).toString("utf8"),
   );
   assert.deepEqual(decompressed, largeInput);
+
+  // Multi-byte UTF-8 Chinese doc with string length < 16_384 but UTF-8 byte length >= 16_384 still compresses
+  const chineseText = "中文高并发文档编辑压缩验证".repeat(500); // 6000 chars -> 18000 UTF-8 bytes
+  assert.ok(chineseText.length < 16_384);
+  const chineseInput = {
+    title: "中文多字节压缩",
+    audience: "Customer" as const,
+    body: {
+      schema: "kdoc" as const,
+      version: 1 as const,
+      type: "document" as const,
+      content: [
+        {
+          type: "paragraph" as const,
+          id: "p-zh",
+          content: [{ type: "text" as const, text: chineseText }],
+        },
+      ],
+    },
+    expectedApprovedRevision: 17,
+  };
+  await http.save("doc-1", "zh-CN", chineseInput, '"wc-next"');
+  assert.equal(captured[2].headers.get("Content-Encoding"), "gzip");
+  assert.ok(captured[2].body instanceof Uint8Array);
+  assert.deepEqual(
+    JSON.parse(gunzipSync(captured[2].body as Uint8Array).toString("utf8")),
+    chineseInput,
+  );
+
+  // Very large payload (> 350 KiB) must NOT deadlock TransformStream backpressure
+  const hugeBlocks = Array.from({ length: 2_600 }, (_, i) => ({
+    type: "paragraph" as const,
+    id: `huge-${i}`,
+    content: [
+      {
+        type: "text" as const,
+        text: `High-concurrency draft editing stream backpressure regression payload block #${String(i).padStart(4, "0")}`,
+      },
+    ],
+  }));
+  const hugeInput = {
+    title: "Huge No-Deadlock Doc",
+    audience: "Customer" as const,
+    body: {
+      schema: "kdoc" as const,
+      version: 1 as const,
+      type: "document" as const,
+      content: hugeBlocks,
+    },
+    expectedApprovedRevision: 17,
+  };
+  const hugePayloadSize = Buffer.byteLength(JSON.stringify(hugeInput), "utf8");
+  assert.ok(
+    hugePayloadSize > 350 * 1024,
+    `expected >350 KiB payload, got ${hugePayloadSize}`,
+  );
+  await Promise.race([
+    http.save("doc-1", "zh-CN", hugeInput, '"wc-next"'),
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () => reject(new Error("compressGzipJsonPayload deadlocked")),
+        5000,
+      ),
+    ),
+  ]);
+  assert.equal(captured[3].headers.get("Content-Encoding"), "gzip");
+  assert.ok(captured[3].body instanceof Uint8Array);
+  assert.deepEqual(
+    JSON.parse(gunzipSync(captured[3].body as Uint8Array).toString("utf8")),
+    hugeInput,
+  );
 });
 
 test("WorkspaceTransitionGuard: smooth silent switch, awaits in-flight save, coalesces rapid clicks, and falls back safely on conflict/offline/rejection", async () => {
@@ -664,6 +735,92 @@ test("WorkspaceTransitionGuard: smooth silent switch, awaits in-flight save, coa
   clock.advanceBy(1);
 });
 
+test("EditorSession offline race & saveCompared persistedBaseline sync (P8-T030 review regressions)", async () => {
+  // 1. In-flight save() + setOffline(true) with NO further edits -> 200 clears dirty & unblocks
+  const svc1 = new FixtureEditorService();
+  const origSave1 = svc1.save.bind(svc1);
+  let release1!: () => void;
+  let blockSave1 = true;
+  svc1.save = async (...args) => {
+    if (blockSave1) {
+      await new Promise<void>((r) => {
+        release1 = r;
+      });
+    }
+    return origSave1(...args);
+  };
+  const session1 = new EditorSession(svc1, await svc1.load("doc-1", "zh-CN"));
+  session1.change("飞行中断网无新增编辑", paragraphDoc("正文1"));
+  const save1 = session1.save();
+  session1.setOffline(true);
+  assert.equal(session1.blocked, true);
+  blockSave1 = false;
+  release1();
+  await save1;
+  assert.equal(session1.dirty, false);
+  assert.equal(session1.blocked, false);
+  assert.equal(session1.error, "");
+  session1.setOffline(false);
+  session1.change("恢复在线后的新编辑", paragraphDoc("正文2"));
+  await session1.save();
+  assert.equal(session1.dirty, false);
+
+  // 2. In-flight save() + concurrent edit + setOffline(true) -> keeps dirty, blocked, and offline error
+  const svc2 = new FixtureEditorService();
+  const origSave2 = svc2.save.bind(svc2);
+  let release2!: () => void;
+  svc2.save = async (...args) => {
+    await new Promise<void>((r) => {
+      release2 = r;
+    });
+    return origSave2(...args);
+  };
+  const session2 = new EditorSession(svc2, await svc2.load("doc-1", "zh-CN"));
+  session2.change("首批修改", paragraphDoc("v1"));
+  const save2 = session2.save();
+  session2.change("飞行中追加修改", paragraphDoc("v2"));
+  session2.setOffline(true);
+  release2();
+  await save2;
+  assert.equal(session2.dirty, true);
+  assert.equal(session2.blocked, true);
+  assert.match(session2.error, /网络已断开/);
+
+  // 3. saveCompared() updates persistedBaseline before save(), so failed save does not short-circuit on stale baseline
+  const svc3 = new FixtureEditorService();
+  const initialSnap = await svc3.load("doc-1", "zh-CN");
+  const originalTitle = initialSnap.draft.value.title;
+  const session3 = new EditorSession(svc3, initialSnap);
+  const originalContent = session3.content();
+
+  // Advance server draft externally to trigger 412 conflict on stale etag
+  await svc3.save(
+    "doc-1",
+    "zh-CN",
+    {
+      title: "服务端先行版本",
+      audience: initialSnap.draft.value.audience,
+      body: initialSnap.draft.value.body,
+      expectedApprovedRevision: initialSnap.draft.value.approvedRevision,
+    },
+    initialSnap.draft.etag,
+  );
+  session3.change("本地冲突修改", paragraphDoc("本地"));
+  await assert.rejects(() => session3.save());
+  assert.equal(session3.conflict, true);
+  await session3.readComparison();
+  svc3.save = async () => {
+    throw new EditorError(500, { message: "transient failure" });
+  };
+  await assert.rejects(() => session3.saveCompared());
+  session3.change(originalTitle, originalContent);
+  assert.equal(
+    session3.dirty,
+    true,
+    "reverting to pre-conflict baseline after failed saveCompared must keep dirty=true",
+  );
+});
+
 test("UI wiring: DocumentEditor and SpaceWorkspaceView connect DocumentAutosaveController, blur/visibility flush, and WorkspaceTransitionGuard", () => {
   const srcRoot = path.resolve(import.meta.dirname, "..");
   const docEditorSrc = fs.readFileSync(
@@ -684,9 +841,17 @@ test("UI wiring: DocumentEditor and SpaceWorkspaceView connect DocumentAutosaveC
     docEditorSrc,
     /document\.addEventListener\("visibilitychange",\s*onVisibilityChange\)/,
   );
+  assert.match(
+    docEditorSrc,
+    /if\s*\(embeddedInWorkspace\s*&&\s*onSelectLocale\)/,
+  );
   assert.match(docEditorSrc, /canSilentSwitchSave\(session\)/);
   assert.match(docEditorSrc, /canSilentSave:/);
   assert.match(docEditorSrc, /silentSaveNow:/);
+  assert.match(
+    docEditorSrc,
+    /s\.dirty\s*\|\|\s*s\.savingDraft\s*\|\|\s*s\.busy\s*\|\|\s*s\.pendingOperation/,
+  );
 
   assert.match(workspaceSrc, /new WorkspaceTransitionGuard\(/);
   assert.match(workspaceSrc, /transitionGuardRef\.current\?\.request\(/);
