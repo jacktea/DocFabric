@@ -421,3 +421,81 @@ func TestLoadConfigCliDistDir(t *testing.T) {
 		t.Fatalf("CliDistDir with blank env = %q, want %q", cfg.CliDistDir, serverDefaultCliDistDir)
 	}
 }
+
+func TestLoadConfigDBPoolAndPgBouncerModes(t *testing.T) {
+	cfg, err := LoadConfig(validEnv().getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.DBPoolMode != DBPoolModeSession || cfg.DBQueryExecMode != DBQueryExecModeCacheStatement ||
+		cfg.DBMaxConnLifetimeJitter != DefaultDBMaxConnLifetimeJitter ||
+		cfg.DBHealthCheckPeriod != DefaultDBHealthCheckPeriod {
+		t.Fatalf("unexpected default DB pool settings: %+v", cfg)
+	}
+
+	e := validEnv()
+	e["DOCFABRIC_DB_POOL_MODE"] = "TRANSACTION"
+	e["DOCFABRIC_DB_QUERY_EXEC_MODE"] = "auto"
+	e["DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER"] = "2m"
+	e["DOCFABRIC_DB_HEALTH_CHECK_PERIOD"] = "30s"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("transaction pool auto mode failed: %v", err)
+	}
+	if cfg.DBPoolMode != DBPoolModeTransaction || cfg.DBQueryExecMode != DBQueryExecModeCacheDescribe ||
+		cfg.DBMaxConnLifetimeJitter != 2*time.Minute || cfg.DBHealthCheckPeriod != 30*time.Second {
+		t.Fatalf("unexpected transaction DB pool config: %+v", cfg)
+	}
+
+	for _, allowed := range []string{DBQueryExecModeCacheDescribe, DBQueryExecModeExec, DBQueryExecModeSimpleProtocol} {
+		e["DOCFABRIC_DB_QUERY_EXEC_MODE"] = strings.ToUpper(allowed)
+		cfg, err = LoadConfig(e.getenv)
+		if err != nil {
+			t.Fatalf("transaction pool mode %s failed: %v", allowed, err)
+		}
+		if cfg.DBQueryExecMode != allowed {
+			t.Fatalf("DBQueryExecMode = %q, want %q", cfg.DBQueryExecMode, allowed)
+		}
+	}
+
+	for _, incompatible := range []string{DBQueryExecModeCacheStatement, DBQueryExecModeDescribeExec} {
+		bad := validEnv()
+		bad["DOCFABRIC_DB_POOL_MODE"] = DBPoolModeTransaction
+		bad["DOCFABRIC_DB_QUERY_EXEC_MODE"] = incompatible
+		_, err := LoadConfig(bad.getenv)
+		if err == nil || !strings.Contains(err.Error(), "DOCFABRIC_DB_QUERY_EXEC_MODE") || !strings.Contains(err.Error(), "DOCFABRIC_DB_POOL_MODE") {
+			t.Fatalf("expected fail-fast error for transaction+%s, got %v", incompatible, err)
+		}
+	}
+
+	autoMigrateBad := validEnv()
+	autoMigrateBad["DOCFABRIC_DB_POOL_MODE"] = DBPoolModeTransaction
+	autoMigrateBad["DOCFABRIC_AUTO_MIGRATE"] = "true"
+	if _, err := LoadConfig(autoMigrateBad.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_AUTO_MIGRATE") || !strings.Contains(err.Error(), "DOCFABRIC_DB_POOL_MODE") {
+		t.Fatalf("expected fail-fast error for transaction+DOCFABRIC_AUTO_MIGRATE=true, got %v", err)
+	}
+
+	for _, tc := range [][2]string{
+		{"DOCFABRIC_DB_POOL_MODE", "statement"},
+		{"DOCFABRIC_DB_QUERY_EXEC_MODE", "prepared"},
+		{"DOCFABRIC_DB_MAX_CONNS", "0"},
+		{"DOCFABRIC_DB_MAX_CONNS", "1001"},
+		{"DOCFABRIC_DB_MIN_CONNS", "-1"},
+		{"DOCFABRIC_DB_MIN_CONNS", "26"},
+		{"DOCFABRIC_DB_MAX_CONN_LIFETIME", "0s"},
+		{"DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER", "-1s"},
+		{"DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER", "soon"},
+		{"DOCFABRIC_DB_MAX_CONN_IDLE_TIME", "0s"},
+		{"DOCFABRIC_DB_HEALTH_CHECK_PERIOD", "0s"},
+		{"DOCFABRIC_DB_HEALTH_CHECK_PERIOD", "-5s"},
+		{"DOCFABRIC_DB_STATEMENT_TIMEOUT", "0s"},
+		{"DOCFABRIC_DB_LOCK_TIMEOUT", "0s"},
+		{"DOCFABRIC_DB_IDLE_IN_TX_TIMEOUT", "-1s"},
+	} {
+		bad := validEnv()
+		bad[tc[0]] = tc[1]
+		if _, err := LoadConfig(bad.getenv); err == nil || !strings.Contains(err.Error(), tc[0]) {
+			t.Fatalf("expected error naming %s for value %q, got %v", tc[0], tc[1], err)
+		}
+	}
+}

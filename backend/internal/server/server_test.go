@@ -14,6 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
@@ -909,4 +912,97 @@ func (t *trackingReadCloser) Close() error {
 		t.onClose()
 	}
 	return nil
+}
+
+func TestApplyDBPoolConfigSessionAndTransactionModes(t *testing.T) {
+	base := Config{
+		ConnectTimeout:          4 * time.Second,
+		DBPoolMode:              DBPoolModeSession,
+		DBQueryExecMode:         DBQueryExecModeCacheStatement,
+		DBMaxConns:              25,
+		DBMinConns:              2,
+		DBMaxConnLifetime:       30 * time.Minute,
+		DBMaxConnLifetimeJitter: 90 * time.Second,
+		DBMaxConnIdleTime:       5 * time.Minute,
+		DBHealthCheckPeriod:     45 * time.Second,
+		DBStatementTimeout:      30 * time.Second,
+		DBLockTimeout:           10 * time.Second,
+		DBIdleInTxTimeout:       30 * time.Second,
+	}
+
+	sessionPoolCfg, err := pgxpool.ParseConfig("")
+	if err != nil {
+		t.Fatalf("ParseConfig: %v", err)
+	}
+	if err := applyDBPoolConfig(sessionPoolCfg, base); err != nil {
+		t.Fatalf("applyDBPoolConfig(session) failed: %v", err)
+	}
+	if sessionPoolCfg.ConnConfig.DefaultQueryExecMode != pgx.QueryExecModeCacheStatement {
+		t.Fatalf("session DefaultQueryExecMode = %v, want CacheStatement", sessionPoolCfg.ConnConfig.DefaultQueryExecMode)
+	}
+	if sessionPoolCfg.MaxConns != 25 || sessionPoolCfg.MinConns != 2 ||
+		sessionPoolCfg.MaxConnLifetime != 30*time.Minute ||
+		sessionPoolCfg.MaxConnLifetimeJitter != 90*time.Second ||
+		sessionPoolCfg.MaxConnIdleTime != 5*time.Minute ||
+		sessionPoolCfg.HealthCheckPeriod != 45*time.Second {
+		t.Fatalf("unexpected session pool sizing: %+v", sessionPoolCfg)
+	}
+	for _, key := range []string{"application_name", "statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout"} {
+		if sessionPoolCfg.ConnConfig.RuntimeParams[key] == "" {
+			t.Fatalf("session mode missing runtime param %q", key)
+		}
+	}
+
+	for _, tc := range []struct {
+		mode string
+		want pgx.QueryExecMode
+	}{
+		{DBQueryExecModeCacheDescribe, pgx.QueryExecModeCacheDescribe},
+		{DBQueryExecModeExec, pgx.QueryExecModeExec},
+		{DBQueryExecModeSimpleProtocol, pgx.QueryExecModeSimpleProtocol},
+	} {
+		txPoolCfg, err := pgxpool.ParseConfig("")
+		if err != nil {
+			t.Fatalf("ParseConfig: %v", err)
+		}
+		// Pre-populate untracked params to verify transaction mode strips them.
+		txPoolCfg.ConnConfig.RuntimeParams["statement_timeout"] = "1234"
+		txCfg := base
+		txCfg.DBPoolMode = DBPoolModeTransaction
+		txCfg.DBQueryExecMode = tc.mode
+		if err := applyDBPoolConfig(txPoolCfg, txCfg); err != nil {
+			t.Fatalf("applyDBPoolConfig(transaction/%s) failed: %v", tc.mode, err)
+		}
+		if txPoolCfg.ConnConfig.DefaultQueryExecMode != tc.want {
+			t.Fatalf("transaction/%s DefaultQueryExecMode = %v, want %v", tc.mode, txPoolCfg.ConnConfig.DefaultQueryExecMode, tc.want)
+		}
+		if txPoolCfg.ConnConfig.RuntimeParams["application_name"] != "docfabric-server" {
+			t.Fatalf("application_name = %q, want docfabric-server", txPoolCfg.ConnConfig.RuntimeParams["application_name"])
+		}
+		for _, forbidden := range []string{"statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout"} {
+			if val, exists := txPoolCfg.ConnConfig.RuntimeParams[forbidden]; exists {
+				t.Fatalf("transaction mode must not emit %q startup param (got %q)", forbidden, val)
+			}
+		}
+	}
+
+	clampCfg := base
+	clampCfg.DBMaxConns = 4
+	clampCfg.DBMinConns = 10
+	clampPoolCfg, err := pgxpool.ParseConfig("")
+	if err != nil {
+		t.Fatalf("ParseConfig: %v", err)
+	}
+	if err := applyDBPoolConfig(clampPoolCfg, clampCfg); err != nil {
+		t.Fatalf("applyDBPoolConfig(clamp) failed: %v", err)
+	}
+	if clampPoolCfg.MinConns != 4 || clampPoolCfg.MaxConns != 4 {
+		t.Fatalf("MinConns/MaxConns = (%d, %d), want (4, 4)", clampPoolCfg.MinConns, clampPoolCfg.MaxConns)
+	}
+
+	invalidMode := base
+	invalidMode.DBPoolMode = "statement"
+	if err := applyDBPoolConfig(clampPoolCfg, invalidMode); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_DB_POOL_MODE") {
+		t.Fatalf("invalid DBPoolMode must be rejected, got %v", err)
+	}
 }

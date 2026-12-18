@@ -1158,17 +1158,31 @@ func RunAIJobWatchdog(ctx context.Context, pool *pgxpool.Pool, staleAfter time.D
 // RunJobWatchdogs periodically recovers stalled ai_jobs and (when buildStaleAfter > 0)
 // orphaned publication_builds until ctx ends.
 func RunJobWatchdogs(ctx context.Context, pool *pgxpool.Pool, aiStaleAfter, buildStaleAfter time.Duration, maxOutboxAttempts int, interval time.Duration, logger *slog.Logger) {
+	RunScopedJobWatchdogs(ctx, pool, true, buildStaleAfter > 0, aiStaleAfter, buildStaleAfter, maxOutboxAttempts, interval, logger)
+}
+
+// RunScopedJobWatchdogs periodically recovers stale ai_jobs and/or
+// publication_builds according to the active worker roles.
+func RunScopedJobWatchdogs(ctx context.Context, pool *pgxpool.Pool, watchAI, watchBuilds bool, aiStaleAfter, buildStaleAfter time.Duration, maxOutboxAttempts int, interval time.Duration, logger *slog.Logger) {
+	if !watchAI && !watchBuilds {
+		return
+	}
 	if aiStaleAfter <= 0 {
 		aiStaleAfter = DefaultAIJobStaleAfter
+	}
+	if buildStaleAfter <= 0 {
+		buildStaleAfter = DefaultBuildStaleAfter
 	}
 	if interval <= 0 {
 		interval = DefaultAIJobWatchdogInterval
 	}
 	runSweep := func() {
-		if _, err := RecoverStaleAIJobs(ctx, pool, aiStaleAfter, maxOutboxAttempts, logger); err != nil && logger != nil && ctx.Err() == nil {
-			logger.Warn("ai job watchdog failed", "error", err.Error())
+		if watchAI {
+			if _, err := RecoverStaleAIJobs(ctx, pool, aiStaleAfter, maxOutboxAttempts, logger); err != nil && logger != nil && ctx.Err() == nil {
+				logger.Warn("ai job watchdog failed", "error", err.Error())
+			}
 		}
-		if buildStaleAfter > 0 {
+		if watchBuilds {
 			if _, err := RecoverStalePublicationBuilds(ctx, pool, buildStaleAfter, maxOutboxAttempts, logger); err != nil && logger != nil && ctx.Err() == nil {
 				logger.Warn("publication build watchdog failed", "error", err.Error())
 			}

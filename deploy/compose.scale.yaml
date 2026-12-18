@@ -1,0 +1,188 @@
+# DocFabric horizontal-scaling override for deploy/compose.prod.yaml (P8-T033).
+#
+# Usage (from deployment directory alongside .env):
+#
+#   docker compose -f compose.prod.yaml -f compose.scale.yaml up -d --wait
+#
+# Prerequisite for PgBouncer transaction mode: apply role-level timeouts on
+# PostgreSQL once (pgbouncer rejects statement_timeout/lock_timeout as startup
+# params; see deploy/README.md and docs/development/high-concurrency-deployment.md).
+#
+# Adds:
+#   - pgbouncer: Transaction Pooling proxy in front of PostgreSQL
+#   - server (replicas=2+): stateless Core API replicas via pgbouncer (transaction mode)
+#   - worker-projection (replicas=2+): low-latency search projection via pgbouncer (no S3 required)
+#   - worker-heavy (replicas=1+): publication builds, PDF/ZIP transfers, AI, webhooks, cleanup via direct PostgreSQL (session mode)
+#
+# Place an L7 reverse proxy / load balancer (Nginx, Caddy, Envoy, cloud ALB)
+# in front of the `server` service network endpoint (:8080); host ports are
+# reset here so multiple replicas can run on the same host.
+
+services:
+  postgres:
+    command:
+      - postgres
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-200}
+
+  pgbouncer:
+    image: edoburu/pgbouncer@sha256:377dec3c0e4a66a1077ec043e16a26ed5702a6d954011a7983a1457c2e070b1d # v1.23.1-p3
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_APP_USER:-docfabric_app}
+      DB_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD must be set in .env}
+      DB_NAME: ${POSTGRES_DB:-docfabric}
+      LISTEN_ADDR: 0.0.0.0
+      LISTEN_PORT: "6432"
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_PREPARED_STATEMENTS: "0"
+      MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-500}
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE:-40}
+      MIN_POOL_SIZE: ${PGBOUNCER_MIN_POOL_SIZE:-5}
+      RESERVE_POOL_SIZE: ${PGBOUNCER_RESERVE_POOL_SIZE:-10}
+      RESERVE_POOL_TIMEOUT: "3"
+      SERVER_ROUND_ROBIN: "1"
+      QUERY_TIMEOUT: "30"
+      IDLE_TRANSACTION_TIMEOUT: "30"
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-p",
+          "6432",
+          "-U",
+          "${POSTGRES_APP_USER:-docfabric_app}",
+          "-d",
+          "${POSTGRES_DB:-docfabric}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  server:
+    ports: !reset []
+    expose:
+      - "8080"
+    deploy:
+      replicas: ${DOCFABRIC_SERVER_REPLICAS:-2}
+    environment:
+      PGHOST: pgbouncer
+      PGPORT: "6432"
+      DOCFABRIC_DB_POOL_MODE: transaction
+      DOCFABRIC_DB_QUERY_EXEC_MODE: cache_describe
+      DOCFABRIC_DB_MAX_CONNS: ${DOCFABRIC_SERVER_DB_MAX_CONNS:-20}
+      DOCFABRIC_DB_MIN_CONNS: ${DOCFABRIC_SERVER_DB_MIN_CONNS:-2}
+      DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER: ${DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER:-2m}
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  # Replaced by worker-projection and worker-heavy below when compose.scale.yaml is active.
+  worker:
+    profiles: ["monolith-worker"]
+
+  worker-projection:
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea}/docfabric-worker:${DOCFABRIC_VERSION:-latest}
+    restart: unless-stopped
+    deploy:
+      replicas: ${DOCFABRIC_WORKER_PROJECTION_REPLICAS:-2}
+    environment:
+      DOCFABRIC_LOG_LEVEL: ${DOCFABRIC_LOG_LEVEL:-info}
+      DOCFABRIC_WORKER_ROLES: projection
+      PGHOST: pgbouncer
+      PGPORT: "6432"
+      PGUSER: ${POSTGRES_APP_USER:-docfabric_app}
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD must be set in .env}
+      PGDATABASE: ${POSTGRES_DB:-docfabric}
+      DOCFABRIC_DB_POOL_MODE: transaction
+      DOCFABRIC_DB_QUERY_EXEC_MODE: cache_describe
+      DOCFABRIC_DB_MAX_CONNS: ${DOCFABRIC_WORKER_PROJECTION_DB_MAX_CONNS:-10}
+      DOCFABRIC_DB_MIN_CONNS: ${DOCFABRIC_WORKER_PROJECTION_DB_MIN_CONNS:-2}
+      DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER: ${DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER:-2m}
+      DOCFABRIC_MEILISEARCH_URL: http://meilisearch:7700
+      DOCFABRIC_MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY:?MEILISEARCH_MASTER_KEY must be set in .env}
+      DOCFABRIC_WORKER_POLL_INTERVAL: ${DOCFABRIC_WORKER_PROJECTION_POLL_INTERVAL:-250ms}
+      DOCFABRIC_WORKER_CONCURRENCY: ${DOCFABRIC_WORKER_PROJECTION_CONCURRENCY:-4}
+      DOCFABRIC_WORKER_OUTBOX_BATCH_SIZE: ${DOCFABRIC_WORKER_OUTBOX_BATCH_SIZE:-150}
+      DOCFABRIC_WORKER_SEARCH_COALESCE_WINDOW: ${DOCFABRIC_WORKER_SEARCH_COALESCE_WINDOW:-500ms}
+      DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW: ${DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW:-45s}
+      DOCFABRIC_WORKER_CHUNK_MAX_DELAY: ${DOCFABRIC_WORKER_CHUNK_MAX_DELAY:-5m}
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docfabric-worker", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 20s
+
+  worker-heavy:
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea}/docfabric-worker:${DOCFABRIC_VERSION:-latest}
+    restart: unless-stopped
+    deploy:
+      replicas: ${DOCFABRIC_WORKER_HEAVY_REPLICAS:-1}
+    environment:
+      DOCFABRIC_LOG_LEVEL: ${DOCFABRIC_LOG_LEVEL:-info}
+      DOCFABRIC_WORKER_ROLES: heavy
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_APP_USER:-docfabric_app}
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD must be set in .env}
+      PGDATABASE: ${POSTGRES_DB:-docfabric}
+      DOCFABRIC_DB_POOL_MODE: session
+      DOCFABRIC_DB_MAX_CONNS: ${DOCFABRIC_WORKER_HEAVY_DB_MAX_CONNS:-12}
+      AWS_ENDPOINT_URL_S3: http://rustfs:9000
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-docfabric}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY must be set in .env}
+      DOCFABRIC_S3_BUCKET: ${DOCFABRIC_S3_BUCKET:-docfabric}
+      DOCFABRIC_MEILISEARCH_URL: http://meilisearch:7700
+      DOCFABRIC_MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY:?MEILISEARCH_MASTER_KEY must be set in .env}
+      DOCFABRIC_OIDC_SECRET_KEY: ${DOCFABRIC_OIDC_SECRET_KEY:?DOCFABRIC_OIDC_SECRET_KEY must be set in .env}
+      DOCFABRIC_AI_ALLOW_PRIVATE: ${DOCFABRIC_AI_ALLOW_PRIVATE:-false}
+      DOCFABRIC_AI_ALLOW_LOOPBACK: ${DOCFABRIC_AI_ALLOW_LOOPBACK:-false}
+      DOCFABRIC_WORKER_POLL_INTERVAL: ${DOCFABRIC_WORKER_POLL_INTERVAL:-1s}
+      DOCFABRIC_WORKER_CONCURRENCY: ${DOCFABRIC_WORKER_HEAVY_CONCURRENCY:-2}
+      DOCFABRIC_WORKER_AI_CONCURRENCY: ${DOCFABRIC_WORKER_AI_CONCURRENCY:-4}
+      DOCFABRIC_WORKER_TRANSFER_CONCURRENCY: ${DOCFABRIC_WORKER_TRANSFER_CONCURRENCY:-2}
+      DOCFABRIC_EXPORT_CLEANUP_INTERVAL: ${DOCFABRIC_EXPORT_CLEANUP_INTERVAL:-15m}
+      DOCFABRIC_ANALYTICS_RETENTION_INTERVAL: ${DOCFABRIC_ANALYTICS_RETENTION_INTERVAL:-1h}
+      DOCFABRIC_TYPST_BIN: ${DOCFABRIC_TYPST_BIN:-/usr/local/bin/typst}
+      DOCFABRIC_TYPST_FONT_DIR: ${DOCFABRIC_TYPST_FONT_DIR:-/usr/share/fonts}
+      DOCFABRIC_TYPST_PACKAGE_CACHE: ${DOCFABRIC_TYPST_PACKAGE_CACHE:-/usr/local/share/typst/packages}
+      DOCFABRIC_EXPORT_TIMEOUT: ${DOCFABRIC_EXPORT_TIMEOUT:-5m}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docfabric-worker", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s

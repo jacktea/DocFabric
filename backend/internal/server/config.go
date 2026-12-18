@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
@@ -20,23 +21,36 @@ import (
 // Defaults for optional settings. The database target has no default on
 // purpose: a server must name its database explicitly.
 const (
-	DefaultAddr               = "127.0.0.1:8080"
-	DefaultReadHeaderTimeout  = 10 * time.Second
-	DefaultIdleTimeout        = 120 * time.Second
-	DefaultMaxHeaderBytes     = 1 << 20
-	DefaultShutdownTimeout    = 10 * time.Second
-	DefaultLogLevel           = "info"
-	DefaultDatabasePort       = "5432"
-	DefaultConnectTimeout     = 5 * time.Second
-	DefaultDBMaxConns         = int32(25)
-	DefaultDBMinConns         = int32(2)
-	DefaultDBMaxConnLifetime  = 30 * time.Minute
-	DefaultDBMaxConnIdleTime  = 5 * time.Minute
-	DefaultDBStatementTimeout = 30 * time.Second
-	DefaultDBLockTimeout      = 10 * time.Second
-	DefaultDBIdleInTxTimeout  = 30 * time.Second
-	DefaultSessionTTL         = 8 * time.Hour
-	DefaultOIDCHTTPTimeout    = 10 * time.Second
+	DefaultAddr                    = "127.0.0.1:8080"
+	DefaultReadHeaderTimeout       = 10 * time.Second
+	DefaultIdleTimeout             = 120 * time.Second
+	DefaultMaxHeaderBytes          = 1 << 20
+	DefaultShutdownTimeout         = 10 * time.Second
+	DefaultLogLevel                = "info"
+	DefaultDatabasePort            = "5432"
+	DefaultConnectTimeout          = 5 * time.Second
+	DefaultDBMaxConns              = int32(25)
+	DefaultDBMinConns              = int32(2)
+	DefaultDBMaxConnLifetime       = 30 * time.Minute
+	DefaultDBMaxConnLifetimeJitter = time.Duration(0)
+	DefaultDBMaxConnIdleTime       = 5 * time.Minute
+	DefaultDBHealthCheckPeriod     = time.Minute
+	DefaultDBStatementTimeout      = 30 * time.Second
+	DefaultDBLockTimeout           = 10 * time.Second
+	DefaultDBIdleInTxTimeout       = 30 * time.Second
+	DefaultSessionTTL              = 8 * time.Hour
+	DefaultOIDCHTTPTimeout         = 10 * time.Second
+
+	DBPoolModeSession     = "session"
+	DBPoolModeTransaction = "transaction"
+	DefaultDBPoolMode     = DBPoolModeSession
+
+	DBQueryExecModeAuto           = "auto"
+	DBQueryExecModeCacheStatement = "cache_statement"
+	DBQueryExecModeCacheDescribe  = "cache_describe"
+	DBQueryExecModeDescribeExec   = "describe_exec"
+	DBQueryExecModeExec           = "exec"
+	DBQueryExecModeSimpleProtocol = "simple_protocol"
 )
 
 // Config is the validated server configuration. It deliberately stores no
@@ -53,14 +67,18 @@ type Config struct {
 	ShutdownTimeout   time.Duration
 	LogLevel          string
 	// ConnectTimeout bounds each database connection attempt.
-	ConnectTimeout     time.Duration
-	DBMaxConns         int32
-	DBMinConns         int32
-	DBMaxConnLifetime  time.Duration
-	DBMaxConnIdleTime  time.Duration
-	DBStatementTimeout time.Duration
-	DBLockTimeout      time.Duration
-	DBIdleInTxTimeout  time.Duration
+	ConnectTimeout          time.Duration
+	DBPoolMode              string
+	DBQueryExecMode         string
+	DBMaxConns              int32
+	DBMinConns              int32
+	DBMaxConnLifetime       time.Duration
+	DBMaxConnLifetimeJitter time.Duration
+	DBMaxConnIdleTime       time.Duration
+	DBHealthCheckPeriod     time.Duration
+	DBStatementTimeout      time.Duration
+	DBLockTimeout           time.Duration
+	DBIdleInTxTimeout       time.Duration
 	// DatabaseHost/Port/User/Name mirror the libpq variables for startup
 	// diagnostics; the pool re-reads the environment itself.
 	DatabaseHost string
@@ -207,6 +225,40 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		cfg.ConnectTimeout = time.Duration(seconds) * time.Second
 	}
 
+	cfg.DBPoolMode = DefaultDBPoolMode
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_POOL_MODE"); ok {
+		mode := strings.ToLower(raw)
+		switch mode {
+		case DBPoolModeSession, DBPoolModeTransaction:
+			cfg.DBPoolMode = mode
+		default:
+			return cfg, fmt.Errorf("DOCFABRIC_DB_POOL_MODE %q is invalid: want session or transaction", raw)
+		}
+	}
+	if cfg.DBPoolMode == DBPoolModeTransaction && cfg.AutoMigrate {
+		return cfg, fmt.Errorf("DOCFABRIC_AUTO_MIGRATE cannot be true when DOCFABRIC_DB_POOL_MODE is transaction; run migrations directly against PostgreSQL")
+	}
+
+	cfg.DBQueryExecMode = defaultQueryExecModeForPool(cfg.DBPoolMode)
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_QUERY_EXEC_MODE"); ok {
+		mode := strings.ToLower(raw)
+		switch mode {
+		case DBQueryExecModeAuto:
+			cfg.DBQueryExecMode = defaultQueryExecModeForPool(cfg.DBPoolMode)
+		case DBQueryExecModeCacheStatement, DBQueryExecModeCacheDescribe, DBQueryExecModeDescribeExec, DBQueryExecModeExec, DBQueryExecModeSimpleProtocol:
+			cfg.DBQueryExecMode = mode
+		default:
+			return cfg, fmt.Errorf("DOCFABRIC_DB_QUERY_EXEC_MODE %q is invalid: want auto, cache_statement, cache_describe, describe_exec, exec or simple_protocol", raw)
+		}
+	}
+	if cfg.DBPoolMode == DBPoolModeTransaction &&
+		(cfg.DBQueryExecMode == DBQueryExecModeCacheStatement || cfg.DBQueryExecMode == DBQueryExecModeDescribeExec) {
+		return cfg, fmt.Errorf(
+			"DOCFABRIC_DB_QUERY_EXEC_MODE %q is incompatible with DOCFABRIC_DB_POOL_MODE=transaction; use cache_describe, exec or simple_protocol",
+			cfg.DBQueryExecMode,
+		)
+	}
+
 	cfg.DBMaxConns = DefaultDBMaxConns
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MAX_CONNS"); ok {
 		n, err := strconv.Atoi(raw)
@@ -234,6 +286,14 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 		cfg.DBMaxConnLifetime = d
 	}
+	cfg.DBMaxConnLifetimeJitter = DefaultDBMaxConnLifetimeJitter
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER"); ok {
+		d, err := parseNonNegativeDuration("DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.DBMaxConnLifetimeJitter = d
+	}
 	cfg.DBMaxConnIdleTime = DefaultDBMaxConnIdleTime
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MAX_CONN_IDLE_TIME"); ok {
 		d, err := parsePositiveDuration("DOCFABRIC_DB_MAX_CONN_IDLE_TIME", raw)
@@ -241,6 +301,14 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, err
 		}
 		cfg.DBMaxConnIdleTime = d
+	}
+	cfg.DBHealthCheckPeriod = DefaultDBHealthCheckPeriod
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_HEALTH_CHECK_PERIOD"); ok {
+		d, err := parsePositiveDuration("DOCFABRIC_DB_HEALTH_CHECK_PERIOD", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.DBHealthCheckPeriod = d
 	}
 	cfg.DBStatementTimeout = DefaultDBStatementTimeout
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_STATEMENT_TIMEOUT"); ok {
@@ -641,4 +709,39 @@ func parsePositiveDuration(name, raw string) (time.Duration, error) {
 		return 0, fmt.Errorf("%s %s must be positive", name, duration)
 	}
 	return duration, nil
+}
+
+func parseNonNegativeDuration(name, raw string) (time.Duration, error) {
+	duration, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s %q is not a duration: %w", name, raw, err)
+	}
+	if duration < 0 {
+		return 0, fmt.Errorf("%s %s must be non-negative", name, duration)
+	}
+	return duration, nil
+}
+
+func defaultQueryExecModeForPool(poolMode string) string {
+	if strings.EqualFold(strings.TrimSpace(poolMode), DBPoolModeTransaction) {
+		return DBQueryExecModeCacheDescribe
+	}
+	return DBQueryExecModeCacheStatement
+}
+
+func resolvePGXQueryExecMode(mode string) (pgx.QueryExecMode, error) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case DBQueryExecModeCacheStatement:
+		return pgx.QueryExecModeCacheStatement, nil
+	case DBQueryExecModeCacheDescribe:
+		return pgx.QueryExecModeCacheDescribe, nil
+	case DBQueryExecModeDescribeExec:
+		return pgx.QueryExecModeDescribeExec, nil
+	case DBQueryExecModeExec:
+		return pgx.QueryExecModeExec, nil
+	case DBQueryExecModeSimpleProtocol:
+		return pgx.QueryExecModeSimpleProtocol, nil
+	default:
+		return 0, fmt.Errorf("unsupported DOCFABRIC_DB_QUERY_EXEC_MODE %q", mode)
+	}
 }

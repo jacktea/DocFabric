@@ -1,0 +1,46 @@
+; DocFabric PgBouncer Transaction Pooling reference configuration (P8-T033).
+;
+; Apply server-side role timeouts directly on PostgreSQL so transaction-pooled
+; clients do not send statement_timeout/lock_timeout as startup parameters:
+;
+;   ALTER ROLE docfabric_app SET statement_timeout = '30s';
+;   ALTER ROLE docfabric_app SET lock_timeout = '10s';
+;   ALTER ROLE docfabric_app SET idle_in_transaction_session_timeout = '30s';
+;
+; Run migrations (`docfabric-server migrate`) and `heavy`/`publication`/`maintenance`
+; workers directly against PostgreSQL (:5432), never through this transaction pool.
+
+[databases]
+; Credentials live in userlist.txt (`AUTH_TYPE = scram-sha-256`) so PgBouncer
+; does not need auth_query access against PostgreSQL pg_shadow.
+docfabric = host=postgres port=5432 dbname=docfabric
+
+[pgbouncer]
+listen_addr = 0.0.0.0
+listen_port = 6432
+auth_type = scram-sha-256
+auth_file = /etc/pgbouncer/userlist.txt
+
+pool_mode = transaction
+; Core Server & worker-projection use pgx QueryExecModeCacheDescribe (or exec /
+; simple_protocol), which never creates named prepared statements.
+max_prepared_statements = 0
+server_round_robin = 1
+
+max_client_conn = 500
+default_pool_size = 40
+min_pool_size = 5
+reserve_pool_size = 10
+reserve_pool_timeout = 3
+max_db_connections = 60
+
+; Core sets only application_name; tolerate extra_float_digits from generic clients.
+ignore_startup_parameters = extra_float_digits
+
+query_timeout = 30
+idle_transaction_timeout = 30
+server_reset_query = DISCARD ALL
+server_lifetime = 3600
+server_idle_timeout = 600
+server_check_delay = 30
+admin_users = postgres,docfabric_app

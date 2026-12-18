@@ -49,16 +49,20 @@ func RouteCoreChange(build, admin, reader Handler) Handler {
 func RouteCoreChangeWithChunks(build, admin, reader, adminChunk, readerChunk Handler) Handler {
 	return func(ctx context.Context, event Event) error {
 		var failures []error
-		if IsPublicationBuildCommand(event) {
+		if build != nil && (IsPublicationBuildCommand(event) || (admin == nil && reader == nil)) {
 			if err := build(ctx, event); err != nil {
 				failures = append(failures, fmt.Errorf("publication builder: %w", err))
 			}
 		}
-		if err := admin(ctx, event); err != nil {
-			failures = append(failures, fmt.Errorf("admin search projection: %w", err))
+		if admin != nil {
+			if err := admin(ctx, event); err != nil {
+				failures = append(failures, fmt.Errorf("admin search projection: %w", err))
+			}
 		}
-		if err := reader(ctx, event); err != nil {
-			failures = append(failures, fmt.Errorf("reader search projection: %w", err))
+		if reader != nil {
+			if err := reader(ctx, event); err != nil {
+				failures = append(failures, fmt.Errorf("reader search projection: %w", err))
+			}
 		}
 		if adminChunk != nil {
 			if err := adminChunk(ctx, event); err != nil {
@@ -94,7 +98,7 @@ func RouteCoreChangeBatchWithChunks(
 
 		if build != nil {
 			for _, event := range events {
-				if !IsPublicationBuildCommand(event) {
+				if !IsPublicationBuildCommand(event) && (admin != nil || reader != nil) {
 					continue
 				}
 				if err := build(ctx, event); err != nil {

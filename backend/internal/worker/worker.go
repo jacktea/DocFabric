@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
@@ -61,10 +62,17 @@ type Worker struct {
 	handlers      map[string]Handler
 	batchHandlers map[string]BatchHandler
 	deadLetter    []DeadLetterHook
+	claimFilter   OutboxClaimFilter
 	gatherMu      sync.Mutex
 
 	stop     chan struct{}
 	stopOnce sync.Once
+}
+
+// WithClaimFilter restricts which outbox_events rows this worker claims.
+func (w *Worker) WithClaimFilter(filter OutboxClaimFilter) *Worker {
+	w.claimFilter = filter
+	return w
 }
 
 // WithBatchHandler registers a batch-aware handler for eventType so claimed
@@ -115,6 +123,9 @@ func (w *Worker) Run(ctx context.Context) {
 	w.logger.Info("worker started",
 		"database", fmt.Sprintf("%s@%s:%s/%s", w.cfg.DatabaseUser, w.cfg.DatabaseHost,
 			w.cfg.DatabasePort, w.cfg.DatabaseName),
+		"roles", w.cfg.Roles.Strings(),
+		"db_pool_mode", w.cfg.DBPoolMode,
+		"db_query_exec_mode", w.cfg.DBQueryExecMode,
 		"poll_interval", w.cfg.PollInterval.String(),
 		"max_attempts", w.cfg.MaxAttempts,
 		"retry_backoff", w.cfg.RetryBackoff.String(),
@@ -187,7 +198,7 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("begin claim transaction: %w", err)
 	}
-	event, err := w.store.ClaimNextWithLease(ctx, claimTx, w.cfg.MaxAttempts, defaultOutboxLease)
+	event, err := w.store.ClaimNextWithLeaseFiltered(ctx, claimTx, w.cfg.MaxAttempts, defaultOutboxLease, w.claimFilter)
 	if err != nil {
 		_ = claimTx.Rollback(ctx)
 		return false, err
@@ -311,7 +322,7 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 		if err != nil {
 			return nil, fmt.Errorf("begin claim transaction: %w", err)
 		}
-		claimed, err := w.store.ClaimBatchWithLease(ctx, claimTx, w.cfg.MaxAttempts, limit, defaultOutboxLease)
+		claimed, err := w.store.ClaimBatchWithLeaseFiltered(ctx, claimTx, w.cfg.MaxAttempts, limit, defaultOutboxLease, w.claimFilter)
 		if err != nil {
 			_ = claimTx.Rollback(ctx)
 			return nil, err
@@ -678,6 +689,145 @@ func errorMessage(err error) string {
 	return string(runes)
 }
 
+func defaultWorkerMaxConns(cfg Config) int32 {
+	roles := cfg.Roles.Normalized()
+	if roles.IsAll() {
+		return int32(max(cfg.Concurrency+cfg.AIConcurrency+cfg.WebhookConcurrency+6, 12))
+	}
+	needed := 4
+	if roles.Projection || roles.Publication {
+		needed += max(cfg.Concurrency, 1)
+	}
+	if roles.AI {
+		needed += max(cfg.AIConcurrency, 1)
+	}
+	if roles.Transfer {
+		needed += max(cfg.TransferConcurrency, 1)
+	}
+	if roles.Webhook {
+		needed += max(cfg.WebhookConcurrency, 1)
+	}
+	if roles.Maintenance {
+		needed += 2
+	}
+	return int32(max(needed, 6))
+}
+
+func applyWorkerPoolConfig(poolConfig *pgxpool.Config, cfg Config, maxConnsOverride int32) error {
+	if poolConfig == nil || poolConfig.ConnConfig == nil {
+		return errors.New("worker pool config is nil")
+	}
+	roles := cfg.Roles.Normalized()
+	poolMode := strings.ToLower(strings.TrimSpace(cfg.DBPoolMode))
+	if poolMode == "" {
+		poolMode = DefaultDBPoolMode
+	}
+	switch poolMode {
+	case DBPoolModeSession, DBPoolModeTransaction:
+	default:
+		return fmt.Errorf("DOCFABRIC_DB_POOL_MODE %q is invalid: want session or transaction", cfg.DBPoolMode)
+	}
+	if poolMode == DBPoolModeTransaction && roles.UsesSessionAdvisoryLocks() {
+		return fmt.Errorf(
+			"DOCFABRIC_DB_POOL_MODE=transaction is incompatible with DOCFABRIC_WORKER_ROLES=%s because publication and retention use session-level pg_advisory_lock",
+			strings.Join(roles.Strings(), ","),
+		)
+	}
+	queryModeName := strings.ToLower(strings.TrimSpace(cfg.DBQueryExecMode))
+	if queryModeName == "" || queryModeName == DBQueryExecModeAuto {
+		queryModeName = defaultWorkerQueryExecModeForPool(poolMode)
+	}
+	if poolMode == DBPoolModeTransaction &&
+		(queryModeName == DBQueryExecModeCacheStatement || queryModeName == DBQueryExecModeDescribeExec) {
+		return fmt.Errorf(
+			"DOCFABRIC_DB_QUERY_EXEC_MODE %q is incompatible with DOCFABRIC_DB_POOL_MODE=transaction",
+			queryModeName,
+		)
+	}
+	execMode, err := resolveWorkerPGXQueryExecMode(queryModeName)
+	if err != nil {
+		return err
+	}
+	poolConfig.ConnConfig.DefaultQueryExecMode = execMode
+	if cfg.ConnectTimeout > 0 {
+		poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
+	}
+
+	defaultMax := defaultWorkerMaxConns(cfg)
+	maxSet := false
+	if maxConnsOverride > 0 {
+		poolConfig.MaxConns = maxConnsOverride
+		maxSet = true
+	} else if cfg.DBMaxConns > 0 {
+		poolConfig.MaxConns = cfg.DBMaxConns
+		maxSet = true
+	} else {
+		for _, envName := range []string{"DOCFABRIC_DB_MAX_CONNS", "PGPOOL_MAX_CONNS"} {
+			if raw := strings.TrimSpace(os.Getenv(envName)); raw != "" {
+				if parsed, err := strconv.ParseInt(raw, 10, 32); err == nil && parsed > 0 {
+					poolConfig.MaxConns = int32(parsed)
+					maxSet = true
+					break
+				}
+			}
+		}
+	}
+	if !maxSet {
+		if roles.IsAll() {
+			if poolConfig.MaxConns < defaultMax {
+				poolConfig.MaxConns = defaultMax
+			}
+		} else {
+			poolConfig.MaxConns = defaultMax
+		}
+	}
+	if cfg.DBMinConns > 0 {
+		poolConfig.MinConns = cfg.DBMinConns
+	}
+	if poolConfig.MinConns > poolConfig.MaxConns {
+		poolConfig.MinConns = poolConfig.MaxConns
+	}
+	if cfg.DBMaxConnLifetime > 0 {
+		poolConfig.MaxConnLifetime = cfg.DBMaxConnLifetime
+	} else {
+		poolConfig.MaxConnLifetime = DefaultDBMaxConnLifetime
+	}
+	if cfg.DBMaxConnLifetimeJitter > 0 {
+		poolConfig.MaxConnLifetimeJitter = cfg.DBMaxConnLifetimeJitter
+	}
+	if cfg.DBMaxConnIdleTime > 0 {
+		poolConfig.MaxConnIdleTime = cfg.DBMaxConnIdleTime
+	} else {
+		poolConfig.MaxConnIdleTime = DefaultDBMaxConnIdleTime
+	}
+	if cfg.DBHealthCheckPeriod > 0 {
+		poolConfig.HealthCheckPeriod = cfg.DBHealthCheckPeriod
+	}
+	if poolConfig.ConnConfig.RuntimeParams == nil {
+		poolConfig.ConnConfig.RuntimeParams = make(map[string]string)
+	}
+	if _, ok := poolConfig.ConnConfig.RuntimeParams["application_name"]; !ok {
+		poolConfig.ConnConfig.RuntimeParams["application_name"] = "docfabric-worker"
+	}
+	if poolMode == DBPoolModeTransaction {
+		delete(poolConfig.ConnConfig.RuntimeParams, "statement_timeout")
+		delete(poolConfig.ConnConfig.RuntimeParams, "lock_timeout")
+		delete(poolConfig.ConnConfig.RuntimeParams, "idle_in_transaction_session_timeout")
+	}
+	return nil
+}
+
+func buildWorkerPoolConfig(cfg Config, maxConnsOverride int32) (*pgxpool.Config, error) {
+	poolConfig, err := pgxpool.ParseConfig("")
+	if err != nil {
+		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
+	}
+	if err := applyWorkerPoolConfig(poolConfig, cfg, maxConnsOverride); err != nil {
+		return nil, err
+	}
+	return poolConfig, nil
+}
+
 // NewPool connects to PostgreSQL through the standard libpq environment,
 // mirroring the server's pool but tagged as the worker process so
 // pg_stat_activity can tell the two runtimes apart.
@@ -689,35 +839,19 @@ func NewPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 // cap. Maintenance CLIs (index rebuilds) pass a small cap so a one-shot job
 // does not reserve the Worker's 12+ connection budget.
 func NewPoolWithMaxConns(ctx context.Context, cfg Config, maxConnsOverride int32) (*pgxpool.Pool, error) {
-	poolConfig, err := pgxpool.ParseConfig("")
+	poolConfig, err := buildWorkerPoolConfig(cfg, maxConnsOverride)
 	if err != nil {
-		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
-	}
-	poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
-	minConns := int32(max(cfg.Concurrency+cfg.AIConcurrency+cfg.WebhookConcurrency+6, 12))
-	if maxConnsOverride > 0 {
-		poolConfig.MaxConns = maxConnsOverride
-	} else if raw := strings.TrimSpace(os.Getenv("DOCFABRIC_DB_MAX_CONNS")); raw != "" {
-		if parsed, err := strconv.ParseInt(raw, 10, 32); err == nil && parsed > 0 {
-			poolConfig.MaxConns = int32(parsed)
-		}
-	} else if raw := strings.TrimSpace(os.Getenv("PGPOOL_MAX_CONNS")); raw != "" {
-		if parsed, err := strconv.ParseInt(raw, 10, 32); err == nil && parsed > 0 {
-			poolConfig.MaxConns = int32(parsed)
-		}
-	} else if poolConfig.MaxConns < minConns {
-		poolConfig.MaxConns = minConns
-	}
-	poolConfig.MaxConnLifetime = 30 * time.Minute
-	poolConfig.MaxConnIdleTime = 5 * time.Minute
-	if _, ok := poolConfig.ConnConfig.RuntimeParams["application_name"]; !ok {
-		poolConfig.ConnConfig.RuntimeParams["application_name"] = "docfabric-worker"
+		return nil, err
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create database pool: %w", err)
 	}
-	pingCtx, cancel := context.WithTimeout(ctx, cfg.ConnectTimeout)
+	timeout := cfg.ConnectTimeout
+	if timeout <= 0 {
+		timeout = DefaultConnectTimeout
+	}
+	pingCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	if err := pool.Ping(pingCtx); err != nil {
 		pool.Close()

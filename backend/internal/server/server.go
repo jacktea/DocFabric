@@ -28,45 +28,117 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
+// applyDBPoolConfig configures pgxpool settings and PgBouncer protocol
+// compatibility on an existing pgxpool.Config.
+func applyDBPoolConfig(poolConfig *pgxpool.Config, cfg Config) error {
+	if poolConfig == nil || poolConfig.ConnConfig == nil {
+		return errors.New("database pool config is nil")
+	}
+	poolMode := strings.ToLower(strings.TrimSpace(cfg.DBPoolMode))
+	if poolMode == "" {
+		poolMode = DefaultDBPoolMode
+	}
+	switch poolMode {
+	case DBPoolModeSession, DBPoolModeTransaction:
+	default:
+		return fmt.Errorf("DOCFABRIC_DB_POOL_MODE %q is invalid: want session or transaction", cfg.DBPoolMode)
+	}
+	queryModeName := strings.ToLower(strings.TrimSpace(cfg.DBQueryExecMode))
+	if queryModeName == "" || queryModeName == DBQueryExecModeAuto {
+		queryModeName = defaultQueryExecModeForPool(poolMode)
+	}
+	if poolMode == DBPoolModeTransaction &&
+		(queryModeName == DBQueryExecModeCacheStatement || queryModeName == DBQueryExecModeDescribeExec) {
+		return fmt.Errorf(
+			"DOCFABRIC_DB_QUERY_EXEC_MODE %q is incompatible with DOCFABRIC_DB_POOL_MODE=transaction",
+			queryModeName,
+		)
+	}
+	execMode, err := resolvePGXQueryExecMode(queryModeName)
+	if err != nil {
+		return err
+	}
+	poolConfig.ConnConfig.DefaultQueryExecMode = execMode
+	if cfg.ConnectTimeout > 0 {
+		poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
+	}
+	if cfg.DBMaxConns > 0 {
+		poolConfig.MaxConns = cfg.DBMaxConns
+	}
+	if cfg.DBMinConns >= 0 {
+		poolConfig.MinConns = cfg.DBMinConns
+	}
+	if poolConfig.MinConns > poolConfig.MaxConns {
+		poolConfig.MinConns = poolConfig.MaxConns
+	}
+	if cfg.DBMaxConnLifetime > 0 {
+		poolConfig.MaxConnLifetime = cfg.DBMaxConnLifetime
+	}
+	if cfg.DBMaxConnLifetimeJitter > 0 {
+		poolConfig.MaxConnLifetimeJitter = cfg.DBMaxConnLifetimeJitter
+	}
+	if cfg.DBMaxConnIdleTime > 0 {
+		poolConfig.MaxConnIdleTime = cfg.DBMaxConnIdleTime
+	}
+	if cfg.DBHealthCheckPeriod > 0 {
+		poolConfig.HealthCheckPeriod = cfg.DBHealthCheckPeriod
+	}
+	if poolConfig.ConnConfig.RuntimeParams == nil {
+		poolConfig.ConnConfig.RuntimeParams = make(map[string]string)
+	}
+	if _, ok := poolConfig.ConnConfig.RuntimeParams["application_name"]; !ok {
+		poolConfig.ConnConfig.RuntimeParams["application_name"] = "docfabric-server"
+	}
+	if poolMode == DBPoolModeTransaction {
+		// PgBouncer transaction pooling rejects untracked startup GUC parameters
+		// such as statement_timeout/lock_timeout unless explicitly ignored; apply
+		// server-side role timeouts via ALTER ROLE and pooler timeouts instead.
+		delete(poolConfig.ConnConfig.RuntimeParams, "statement_timeout")
+		delete(poolConfig.ConnConfig.RuntimeParams, "lock_timeout")
+		delete(poolConfig.ConnConfig.RuntimeParams, "idle_in_transaction_session_timeout")
+	} else {
+		if _, ok := poolConfig.ConnConfig.RuntimeParams["statement_timeout"]; !ok && cfg.DBStatementTimeout > 0 {
+			poolConfig.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(cfg.DBStatementTimeout.Milliseconds(), 10)
+		}
+		if _, ok := poolConfig.ConnConfig.RuntimeParams["lock_timeout"]; !ok && cfg.DBLockTimeout > 0 {
+			poolConfig.ConnConfig.RuntimeParams["lock_timeout"] = strconv.FormatInt(cfg.DBLockTimeout.Milliseconds(), 10)
+		}
+		if _, ok := poolConfig.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"]; !ok && cfg.DBIdleInTxTimeout > 0 {
+			poolConfig.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = strconv.FormatInt(cfg.DBIdleInTxTimeout.Milliseconds(), 10)
+		}
+	}
+	return nil
+}
+
+func buildPoolConfig(cfg Config) (*pgxpool.Config, error) {
+	poolConfig, err := pgxpool.ParseConfig("")
+	if err != nil {
+		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
+	}
+	if err := applyDBPoolConfig(poolConfig, cfg); err != nil {
+		return nil, err
+	}
+	return poolConfig, nil
+}
+
 // newPool connects to PostgreSQL through the standard libpq environment
 // (PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE/...), the same variables the
 // migration tooling uses. An empty connection string makes pgx read that
 // environment directly, so no secret is duplicated here.
 func newPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
-	poolConfig, err := pgxpool.ParseConfig("")
+	poolConfig, err := buildPoolConfig(cfg)
 	if err != nil {
-		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
-	}
-	poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
-	if cfg.DBMaxConns > 0 {
-		poolConfig.MaxConns = cfg.DBMaxConns
-	}
-	if cfg.DBMinConns >= 0 && cfg.DBMinConns <= poolConfig.MaxConns {
-		poolConfig.MinConns = cfg.DBMinConns
-	}
-	if cfg.DBMaxConnLifetime > 0 {
-		poolConfig.MaxConnLifetime = cfg.DBMaxConnLifetime
-	}
-	if cfg.DBMaxConnIdleTime > 0 {
-		poolConfig.MaxConnIdleTime = cfg.DBMaxConnIdleTime
-	}
-	if _, ok := poolConfig.ConnConfig.RuntimeParams["application_name"]; !ok {
-		poolConfig.ConnConfig.RuntimeParams["application_name"] = "docfabric-server"
-	}
-	if _, ok := poolConfig.ConnConfig.RuntimeParams["statement_timeout"]; !ok && cfg.DBStatementTimeout > 0 {
-		poolConfig.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(cfg.DBStatementTimeout.Milliseconds(), 10)
-	}
-	if _, ok := poolConfig.ConnConfig.RuntimeParams["lock_timeout"]; !ok && cfg.DBLockTimeout > 0 {
-		poolConfig.ConnConfig.RuntimeParams["lock_timeout"] = strconv.FormatInt(cfg.DBLockTimeout.Milliseconds(), 10)
-	}
-	if _, ok := poolConfig.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"]; !ok && cfg.DBIdleInTxTimeout > 0 {
-		poolConfig.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = strconv.FormatInt(cfg.DBIdleInTxTimeout.Milliseconds(), 10)
+		return nil, err
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create database pool: %w", err)
 	}
-	pingCtx, cancel := context.WithTimeout(ctx, cfg.ConnectTimeout)
+	timeout := cfg.ConnectTimeout
+	if timeout <= 0 {
+		timeout = DefaultConnectTimeout
+	}
+	pingCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	if err := pool.Ping(pingCtx); err != nil {
 		pool.Close()
@@ -445,7 +517,10 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	}
 	logger.Info("database connection established",
 		"host", cfg.DatabaseHost, "port", cfg.DatabasePort,
-		"database", cfg.DatabaseName, "user", cfg.DatabaseUser)
+		"database", cfg.DatabaseName, "user", cfg.DatabaseUser,
+		"db_pool_mode", cfg.DBPoolMode,
+		"db_query_exec_mode", cfg.DBQueryExecMode,
+		"db_max_conns", cfg.DBMaxConns)
 	if err := ensureDatabaseSchema(ctx, pool, cfg.AutoMigrate, logger); err != nil {
 		pool.Close()
 		return err

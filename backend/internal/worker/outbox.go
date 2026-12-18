@@ -44,11 +44,21 @@ func NewOutboxStore() *OutboxStore { return &OutboxStore{} }
 // and not dead (attempts below maxAttempts). It returns nil when the queue
 // has no eligible event; pgx.ErrNoRows is the only swallowed error.
 func (s *OutboxStore) ClaimNext(ctx context.Context, tx pgx.Tx, maxAttempts int) (*Event, error) {
+	return s.ClaimNextFiltered(ctx, tx, maxAttempts, OutboxClaimFilter{})
+}
+
+// ClaimNextFiltered behaves like ClaimNext while restricting eligible rows to
+// the partition selected by filter.
+func (s *OutboxStore) ClaimNextFiltered(ctx context.Context, tx pgx.Tx, maxAttempts int, filter OutboxClaimFilter) (*Event, error) {
 	event := &Event{}
+	extraWhere := ""
+	if pred := filter.SQLPredicate(); pred != "" {
+		extraWhere = " AND " + pred
+	}
 	err := tx.QueryRow(ctx, `
 SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
 FROM outbox_events
-WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1
+WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1`+extraWhere+`
 ORDER BY available_at, id
 LIMIT 1
 FOR UPDATE SKIP LOCKED`, maxAttempts).
@@ -67,7 +77,12 @@ FOR UPDATE SKIP LOCKED`, maxAttempts).
 // available_at by lease so the claim transaction can commit before executing
 // long-running handlers without exposing the row to duplicate concurrent claims.
 func (s *OutboxStore) ClaimNextWithLease(ctx context.Context, tx pgx.Tx, maxAttempts int, lease time.Duration) (*Event, error) {
-	event, err := s.ClaimNext(ctx, tx, maxAttempts)
+	return s.ClaimNextWithLeaseFiltered(ctx, tx, maxAttempts, lease, OutboxClaimFilter{})
+}
+
+// ClaimNextWithLeaseFiltered behaves like ClaimNextWithLease restricted by filter.
+func (s *OutboxStore) ClaimNextWithLeaseFiltered(ctx context.Context, tx pgx.Tx, maxAttempts int, lease time.Duration, filter OutboxClaimFilter) (*Event, error) {
+	event, err := s.ClaimNextFiltered(ctx, tx, maxAttempts, filter)
 	if err != nil || event == nil {
 		return event, err
 	}
@@ -170,17 +185,26 @@ RETURNING attempts`, id, failure, backoff.Microseconds()).Scan(&attempts)
 // SKIP LOCKED and extends their available_at lease in a single CTE statement so
 // the claim transaction can commit immediately before running external I/O.
 func (s *OutboxStore) ClaimBatchWithLease(ctx context.Context, tx pgx.Tx, maxAttempts, limit int, lease time.Duration) ([]Event, error) {
+	return s.ClaimBatchWithLeaseFiltered(ctx, tx, maxAttempts, limit, lease, OutboxClaimFilter{})
+}
+
+// ClaimBatchWithLeaseFiltered behaves like ClaimBatchWithLease restricted by filter.
+func (s *OutboxStore) ClaimBatchWithLeaseFiltered(ctx context.Context, tx pgx.Tx, maxAttempts, limit int, lease time.Duration, filter OutboxClaimFilter) ([]Event, error) {
 	if limit <= 0 {
 		limit = 1
 	}
 	if lease <= 0 {
 		lease = 5 * time.Minute
 	}
+	extraWhere := ""
+	if pred := filter.SQLPredicate(); pred != "" {
+		extraWhere = " AND " + pred
+	}
 	rows, err := tx.Query(ctx, `
 WITH claimed AS (
 	SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
 	FROM outbox_events
-	WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1
+	WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1`+extraWhere+`
 	ORDER BY available_at, id
 	LIMIT $2
 	FOR UPDATE SKIP LOCKED

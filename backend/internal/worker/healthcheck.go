@@ -26,7 +26,7 @@ func HealthcheckCommand(getenv func(string) (string, bool)) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), healthcheckTimeout)
 	defer cancel()
-	pool, err := NewPool(ctx, cfg)
+	pool, err := NewPoolWithMaxConns(ctx, cfg, 1)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "worker healthcheck: %v\n", err)
 		return 1

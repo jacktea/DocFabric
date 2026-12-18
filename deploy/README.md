@@ -19,6 +19,8 @@
 
 - [compose.yaml](compose.yaml) — 项目名固定 `docfabric-dev`；默认三个基础设施服务，`apps` profile 追加三个应用单元；镜像、端口、卷、健康检查与环境变量约定。
 - [compose.prod.yaml](compose.prod.yaml) — **无源码自托管模板**；直接引用预构建镜像（无 `build:` 上下文、无宿主机脚本挂载），通过一次性 `migrate` 服务（`docfabric-server migrate --ensure-app-role`）自动完成 Schema 初始化与前向升级后再启动 `server` / `worker`。
+- [compose.scale.yaml](compose.scale.yaml) — **水平扩展覆盖编排（P8-T033）**；在 `compose.prod.yaml` 基础上追加 `pgbouncer`（Transaction Pooling）、多副本无状态 `server`、低延迟 `worker-projection` 与慢任务 `worker-heavy`。
+- [pgbouncer/pgbouncer.ini.example](pgbouncer/pgbouncer.ini.example) — PgBouncer Transaction Pooling 参考配置模板。
 - [install.sh](install.sh) — **无源码一键安装/升级脚本**；仅依赖 Docker + Compose v2，自动生成随机密钥 `.env`、初始化 `compose.yaml`、执行迁移、启动全栈与引导首个管理员（`install` / `upgrade` / `bootstrap-admin` / `uninstall` / `status`）。
 - [docker/](docker/) — 应用镜像定义：[backend.Dockerfile](docker/backend.Dockerfile)（`server` / `worker` 两个 target，server 内嵌 `/admin` 与内嵌迁移 SQL）与 [site-renderer.Dockerfile](docker/site-renderer.Dockerfile)（多阶段、非 root）。
 - [.env.example](.env.example) — 环境变量样例（基础设施 + `apps` profile）。全部为非秘密开发占位值；`deploy/.env`（gitignored）可覆盖，禁止提交真实秘密。
@@ -133,6 +135,18 @@ curl -fsSL https://raw.githubusercontent.com/jacktea/DocFabric/main/deploy/insta
 - 迁移与首个管理员是**显式**步骤：`/readyz` 只报告数据库与对象存储连通性，不代表 schema 已迁移或已有管理员。
 - `DOCFABRIC_RENDERER_PUBLIC_URL`（`deploy/.env`）必须等于浏览器实际访问 renderer 的 origin（含端口）；托管入口按 Host 精确匹配，改端口/域名时必须同时改它并重新 `up -d`。
 - `DOCFABRIC_RENDERER_INTERNAL_URL` 固定为 `http://renderer:4321`，走容器网络；因此生产默认 `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=false` 不需要放开环回。把它改成 `http://127.0.0.1:4321` 会被 SSRF 守卫拒绝（这正是该守卫的正例场景）。
+
+### 高并发水平扩展拓扑（PgBouncer + 多副本 + 快慢 Worker，P8-T033）
+
+面向百人～千人级并发编辑部署，可将 [compose.scale.yaml](compose.scale.yaml) 叠置于 [compose.prod.yaml](compose.prod.yaml) 之上启动：
+
+```sh
+docker compose -f compose.prod.yaml -f compose.scale.yaml up -d --wait
+```
+
+- **事务级连接池（PgBouncer）**：`pgbouncer` 运行在 `transaction` 模式（`MAX_PREPARED_STATEMENTS=0`）；多副本 `server` 与 `worker-projection` 经 `pgbouncer:6432` 接入，启用 `DOCFABRIC_DB_POOL_MODE=transaction` 与 `DOCFABRIC_DB_QUERY_EXEC_MODE=cache_describe`（自动剔除 `statement_timeout` 等启动参数，改由角色级 `ALTER ROLE` 与 PgBouncer 超时控制，参考 [pgbouncer.ini.example](pgbouncer/pgbouncer.ini.example)）。
+- **快慢 Worker 隔离**：`worker-projection`（`DOCFABRIC_WORKER_ROLES=projection`，无需 S3 凭证）专责管理/读者搜索投影与 `admin_chunk_projection_queue` 延迟入队；`worker-heavy`（`DOCFABRIC_WORKER_ROLES=heavy`，直连 `postgres:5432` `session` 模式）专责 Publication 构建、Typst PDF/ZIP 导出、AI 作业/向量重试、Webhook 与周期清理。
+- **连接预算、事件表时间分区与只读副本运维规范**：详见 [高并发多副本部署与数据库治理基线](../docs/development/high-concurrency-deployment.md)。
 
 ### 升级停机窗口（`0005` → `0010`）
 

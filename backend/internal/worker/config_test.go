@@ -1,6 +1,7 @@
 package worker
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -299,5 +300,110 @@ func TestLoadConfigZeroAndElevatedChunkDelaySettings(t *testing.T) {
 	}
 	if cfgHighQuiet.ChunkMaxDelay != 10*time.Minute {
 		t.Fatalf("expected default ChunkMaxDelay raised to match 10m quiet window, got %s", cfgHighQuiet.ChunkMaxDelay)
+	}
+}
+
+func TestLoadConfigRolesAndPoolModes(t *testing.T) {
+	// Default: monolithic all roles, session pool mode, cache_statement exec mode.
+	defCfg, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
+	))
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if !defCfg.Roles.IsAll() || defCfg.DBPoolMode != DBPoolModeSession || defCfg.DBQueryExecMode != DBQueryExecModeCacheStatement ||
+		defCfg.DBMaxConns != 0 || defCfg.DBMinConns != 0 || defCfg.DBMaxConnLifetime != DefaultDBMaxConnLifetime ||
+		defCfg.DBMaxConnLifetimeJitter != DefaultDBMaxConnLifetimeJitter ||
+		defCfg.DBMaxConnIdleTime != DefaultDBMaxConnIdleTime ||
+		defCfg.DBHealthCheckPeriod != DefaultDBHealthCheckPeriod {
+		t.Fatalf("unexpected defaults: %+v", defCfg)
+	}
+
+	// Non-search heavy subset (e.g. publication,transfer,webhook,maintenance) does not require Meilisearch env vars.
+	nonSearchCfg, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_WORKER_ROLES", "publication,transfer,webhook,maintenance",
+	))
+	if err != nil {
+		t.Fatalf("non-search roles without Meilisearch rejected: %v", err)
+	}
+	if nonSearchCfg.Roles.NeedsMeilisearch() || !nonSearchCfg.Roles.NeedsStorage() || !nonSearchCfg.Roles.UsesSessionAdvisoryLocks() {
+		t.Fatalf("unexpected non-search RoleSet flags: %+v", nonSearchCfg.Roles)
+	}
+
+	// Projection-only role works in PgBouncer transaction mode with auto -> cache_describe.
+	projCfg, err := LoadConfig(env(
+		"PGHOST", "pgbouncer.local", "PGUSER", "docfabric_app", "PGDATABASE", "docfabric",
+		"DOCFABRIC_WORKER_ROLES", "projection",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
+		"DOCFABRIC_DB_POOL_MODE", "TRANSACTION",
+		"DOCFABRIC_DB_MAX_CONNS", "10",
+		"DOCFABRIC_DB_MIN_CONNS", "2",
+		"DOCFABRIC_DB_MAX_CONN_LIFETIME", "20m",
+		"DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER", "90s",
+		"DOCFABRIC_DB_MAX_CONN_IDLE_TIME", "4m",
+		"DOCFABRIC_DB_HEALTH_CHECK_PERIOD", "30s",
+	))
+	if err != nil {
+		t.Fatalf("projection+transaction LoadConfig failed: %v", err)
+	}
+	if projCfg.Roles.IsAll() || !projCfg.Roles.Projection || projCfg.Roles.Publication || projCfg.Roles.AI ||
+		projCfg.Roles.NeedsStorage() || !projCfg.Roles.NeedsMeilisearch() ||
+		projCfg.DBPoolMode != DBPoolModeTransaction || projCfg.DBQueryExecMode != DBQueryExecModeCacheDescribe ||
+		projCfg.DBMaxConns != 10 || projCfg.DBMinConns != 2 ||
+		projCfg.DBMaxConnLifetime != 20*time.Minute || projCfg.DBMaxConnLifetimeJitter != 90*time.Second ||
+		projCfg.DBMaxConnIdleTime != 4*time.Minute || projCfg.DBHealthCheckPeriod != 30*time.Second {
+		t.Fatalf("unexpected projection+transaction config: %+v", projCfg)
+	}
+
+	// Heavy preset requires Meilisearch (due to AI chunk delay queue) and rejects transaction pooling.
+	if _, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_WORKER_ROLES", "heavy",
+	)); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_MEILISEARCH_URL") {
+		t.Fatalf("expected heavy role without Meilisearch to fail, got %v", err)
+	}
+
+	for _, role := range []string{"all", "heavy", "publication", "maintenance"} {
+		if _, err := LoadConfig(env(
+			"PGHOST", "pgbouncer.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+			"DOCFABRIC_WORKER_ROLES", role,
+			"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
+			"DOCFABRIC_DB_POOL_MODE", "transaction",
+		)); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_DB_POOL_MODE=transaction") {
+			t.Fatalf("role %q with transaction mode must fail fast, got %v", role, err)
+		}
+	}
+
+	for _, pair := range [][2]string{
+		{"DOCFABRIC_WORKER_ROLES", "unknown_role"},
+		{"DOCFABRIC_WORKER_ROLES", ",,,"},
+		{"DOCFABRIC_DB_POOL_MODE", "statement"},
+		{"DOCFABRIC_DB_QUERY_EXEC_MODE", "cache_statement"},
+		{"DOCFABRIC_DB_QUERY_EXEC_MODE", "describe_exec"},
+		{"DOCFABRIC_DB_QUERY_EXEC_MODE", "bogus"},
+		{"DOCFABRIC_DB_MAX_CONNS", "0"},
+		{"DOCFABRIC_DB_MAX_CONNS", "1001"},
+		{"DOCFABRIC_DB_MIN_CONNS", "-1"},
+		{"DOCFABRIC_DB_MIN_CONNS", "50"},
+		{"DOCFABRIC_DB_MAX_CONN_LIFETIME", "0s"},
+		{"DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER", "-1s"},
+		{"DOCFABRIC_DB_MAX_CONN_IDLE_TIME", "0s"},
+		{"DOCFABRIC_DB_HEALTH_CHECK_PERIOD", "0s"},
+	} {
+		args := map[string]string{
+			"PGHOST":                        "db.local",
+			"PGUSER":                        "postgres",
+			"PGDATABASE":                    "docfabric",
+			"DOCFABRIC_WORKER_ROLES":        "projection",
+			"DOCFABRIC_MEILISEARCH_URL":     "http://127.0.0.1:7700",
+			"DOCFABRIC_MEILISEARCH_API_KEY": "smoke-key",
+			"DOCFABRIC_DB_POOL_MODE":        "transaction",
+		}
+		args[pair[0]] = pair[1]
+		if _, err := LoadConfig(func(k string) (string, bool) { v, ok := args[k]; return v, ok }); err == nil {
+			t.Fatalf("%s=%q must be rejected", pair[0], pair[1])
+		}
 	}
 }

@@ -6,23 +6,39 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 )
 
 // Defaults for optional settings. As in the server, the database target has
 // no default on purpose: a worker must name its database explicitly.
 const (
-	DefaultPollInterval   = 1 * time.Second
-	DefaultMaxAttempts    = 5
-	DefaultRetryBackoff   = 1 * time.Second
-	DefaultShutdownWait   = 10 * time.Second
-	DefaultLogLevel       = "info"
-	DefaultDatabasePort   = "5432"
-	DefaultConnectTimeout = 5 * time.Second
-	DefaultConcurrency    = 4
-	DefaultAIConcurrency  = 4
-	MaxWorkerConcurrency  = 32
-	MaxAIConcurrency      = 16
+	DefaultPollInterval            = 1 * time.Second
+	DefaultMaxAttempts             = 5
+	DefaultRetryBackoff            = 1 * time.Second
+	DefaultShutdownWait            = 10 * time.Second
+	DefaultLogLevel                = "info"
+	DefaultDatabasePort            = "5432"
+	DefaultConnectTimeout          = 5 * time.Second
+	DefaultDBMaxConnLifetime       = 30 * time.Minute
+	DefaultDBMaxConnLifetimeJitter = time.Duration(0)
+	DefaultDBMaxConnIdleTime       = 5 * time.Minute
+	DefaultDBHealthCheckPeriod     = time.Minute
+	DefaultConcurrency             = 4
+	DefaultAIConcurrency           = 4
+	MaxWorkerConcurrency           = 32
+	MaxAIConcurrency               = 16
+
+	DBPoolModeSession     = "session"
+	DBPoolModeTransaction = "transaction"
+	DefaultDBPoolMode     = DBPoolModeSession
+
+	DBQueryExecModeAuto           = "auto"
+	DBQueryExecModeCacheStatement = "cache_statement"
+	DBQueryExecModeCacheDescribe  = "cache_describe"
+	DBQueryExecModeDescribeExec   = "describe_exec"
+	DBQueryExecModeExec           = "exec"
+	DBQueryExecModeSimpleProtocol = "simple_protocol"
 	// DefaultAnalyticsRetentionInterval is the P8-T004 aggregate + 90-day purge
 	// cadence. The worker also runs once at startup.
 	DefaultAnalyticsRetentionInterval = time.Hour
@@ -157,6 +173,18 @@ type Config struct {
 	ChunkQuietWindow time.Duration
 	ChunkMaxDelay    time.Duration
 	ChunkBatchSize   int
+	// Roles selects which worker responsibilities run in this process (P8-T033).
+	Roles RoleSet
+	// DBPoolMode / DBQueryExecMode / DB* configure database connection pooling
+	// and PgBouncer transaction pooling compatibility (P8-T033).
+	DBPoolMode              string
+	DBQueryExecMode         string
+	DBMaxConns              int32
+	DBMinConns              int32
+	DBMaxConnLifetime       time.Duration
+	DBMaxConnLifetimeJitter time.Duration
+	DBMaxConnIdleTime       time.Duration
+	DBHealthCheckPeriod     time.Duration
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -181,25 +209,110 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	cfg.DatabaseUser = strings.TrimSpace(mustEnv(getenv, "PGUSER"))
 	cfg.DatabaseName = strings.TrimSpace(mustEnv(getenv, "PGDATABASE"))
 
-	// The worker owns the admin search projection delivery, so the search
-	// engine target is required configuration, not an optional feature flag:
-	// a missing value must fail startup diagnostics, not silently skip
-	// indexing (a dummy loopback endpoint is the smoke-test convention, as
-	// with the object store).
-	var searchMissing []string
-	for _, name := range []string{"DOCFABRIC_MEILISEARCH_URL", "DOCFABRIC_MEILISEARCH_API_KEY"} {
-		value, ok := getenv(name)
-		if !ok || strings.TrimSpace(value) == "" {
-			searchMissing = append(searchMissing, name)
+	rolesRaw, _ := optionalEnv(getenv, "DOCFABRIC_WORKER_ROLES")
+	roles, rolesErr := ParseRoles(rolesRaw)
+	if rolesErr != nil {
+		return cfg, rolesErr
+	}
+	cfg.Roles = roles
+
+	// Projection and AI roles require Meilisearch credentials; non-search
+	// workers (publication/transfer/webhook/maintenance) may omit them.
+	if cfg.Roles.NeedsMeilisearch() {
+		var searchMissing []string
+		for _, name := range []string{"DOCFABRIC_MEILISEARCH_URL", "DOCFABRIC_MEILISEARCH_API_KEY"} {
+			value, ok := getenv(name)
+			if !ok || strings.TrimSpace(value) == "" {
+				searchMissing = append(searchMissing, name)
+			}
+		}
+		if len(searchMissing) > 0 {
+			return cfg, fmt.Errorf(
+				"required search variable(s) unset or empty: %s", strings.Join(searchMissing, ", "),
+			)
+		}
+		cfg.MeiliEndpoint = strings.TrimSpace(mustEnv(getenv, "DOCFABRIC_MEILISEARCH_URL"))
+		cfg.MeiliAPIKey = mustEnv(getenv, "DOCFABRIC_MEILISEARCH_API_KEY")
+	} else {
+		if raw, ok := optionalEnv(getenv, "DOCFABRIC_MEILISEARCH_URL"); ok {
+			cfg.MeiliEndpoint = raw
+		}
+		if raw, ok := optionalEnv(getenv, "DOCFABRIC_MEILISEARCH_API_KEY"); ok {
+			cfg.MeiliAPIKey = raw
 		}
 	}
-	if len(searchMissing) > 0 {
+
+	cfg.DBPoolMode = DefaultDBPoolMode
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_POOL_MODE"); ok {
+		mode := strings.ToLower(raw)
+		switch mode {
+		case DBPoolModeSession, DBPoolModeTransaction:
+			cfg.DBPoolMode = mode
+		default:
+			return cfg, fmt.Errorf("DOCFABRIC_DB_POOL_MODE %q is invalid: want session or transaction", raw)
+		}
+	}
+	if cfg.DBPoolMode == DBPoolModeTransaction && cfg.Roles.UsesSessionAdvisoryLocks() {
 		return cfg, fmt.Errorf(
-			"required search variable(s) unset or empty: %s", strings.Join(searchMissing, ", "),
+			"DOCFABRIC_DB_POOL_MODE=transaction is incompatible with DOCFABRIC_WORKER_ROLES=%s because publication and retention use session-level pg_advisory_lock; use session mode (direct PostgreSQL) for publication/maintenance/heavy roles",
+			strings.Join(cfg.Roles.Strings(), ","),
 		)
 	}
-	cfg.MeiliEndpoint = strings.TrimSpace(mustEnv(getenv, "DOCFABRIC_MEILISEARCH_URL"))
-	cfg.MeiliAPIKey = mustEnv(getenv, "DOCFABRIC_MEILISEARCH_API_KEY")
+
+	cfg.DBQueryExecMode = defaultWorkerQueryExecModeForPool(cfg.DBPoolMode)
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_QUERY_EXEC_MODE"); ok {
+		mode := strings.ToLower(raw)
+		switch mode {
+		case DBQueryExecModeAuto:
+			cfg.DBQueryExecMode = defaultWorkerQueryExecModeForPool(cfg.DBPoolMode)
+		case DBQueryExecModeCacheStatement, DBQueryExecModeCacheDescribe, DBQueryExecModeDescribeExec, DBQueryExecModeExec, DBQueryExecModeSimpleProtocol:
+			cfg.DBQueryExecMode = mode
+		default:
+			return cfg, fmt.Errorf("DOCFABRIC_DB_QUERY_EXEC_MODE %q is invalid: want auto, cache_statement, cache_describe, describe_exec, exec or simple_protocol", raw)
+		}
+	}
+	if cfg.DBPoolMode == DBPoolModeTransaction &&
+		(cfg.DBQueryExecMode == DBQueryExecModeCacheStatement || cfg.DBQueryExecMode == DBQueryExecModeDescribeExec) {
+		return cfg, fmt.Errorf(
+			"DOCFABRIC_DB_QUERY_EXEC_MODE %q is incompatible with DOCFABRIC_DB_POOL_MODE=transaction; use cache_describe, exec or simple_protocol",
+			cfg.DBQueryExecMode,
+		)
+	}
+
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MAX_CONNS"); ok {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 1000 {
+			return cfg, fmt.Errorf("DOCFABRIC_DB_MAX_CONNS %q must be between 1 and 1000", raw)
+		}
+		cfg.DBMaxConns = int32(n)
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MIN_CONNS"); ok {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 || n > 1000 {
+			return cfg, fmt.Errorf("DOCFABRIC_DB_MIN_CONNS %q must be between 0 and 1000", raw)
+		}
+		cfg.DBMinConns = int32(n)
+	}
+	dbLifetime, err := durationOrDefault(getenv, "DOCFABRIC_DB_MAX_CONN_LIFETIME", DefaultDBMaxConnLifetime)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.DBMaxConnLifetime = dbLifetime
+	dbJitter, err := nonNegativeDurationUnbounded(getenv, "DOCFABRIC_DB_MAX_CONN_LIFETIME_JITTER", DefaultDBMaxConnLifetimeJitter)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.DBMaxConnLifetimeJitter = dbJitter
+	dbIdle, err := durationOrDefault(getenv, "DOCFABRIC_DB_MAX_CONN_IDLE_TIME", DefaultDBMaxConnIdleTime)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.DBMaxConnIdleTime = dbIdle
+	dbHealth, err := durationOrDefault(getenv, "DOCFABRIC_DB_HEALTH_CHECK_PERIOD", DefaultDBHealthCheckPeriod)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.DBHealthCheckPeriod = dbHealth
 
 	cfg.DatabasePort = DefaultDatabasePort
 	if raw, ok := optionalEnv(getenv, "PGPORT"); ok {
@@ -442,6 +555,14 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	}
 	cfg.ChunkBatchSize = chunkBatchSize
 
+	effectiveMax := cfg.DBMaxConns
+	if effectiveMax == 0 {
+		effectiveMax = defaultWorkerMaxConns(cfg)
+	}
+	if cfg.DBMinConns > effectiveMax {
+		return cfg, fmt.Errorf("DOCFABRIC_DB_MIN_CONNS %q must be between 0 and effective DOCFABRIC_DB_MAX_CONNS (%d)", strconv.Itoa(int(cfg.DBMinConns)), effectiveMax)
+	}
+
 	return cfg, nil
 }
 
@@ -481,7 +602,7 @@ func durationOrDefault(getenv func(string) (string, bool), name string, def time
 	return duration, nil
 }
 
-func nonNegativeDurationOrDefault(getenv func(string) (string, bool), name string, def, maxVal time.Duration) (time.Duration, error) {
+func parseNonNegativeDurationValue(getenv func(string) (string, bool), name string, def, maxVal time.Duration) (time.Duration, error) {
 	raw, ok := optionalEnv(getenv, name)
 	if !ok {
 		return def, nil
@@ -490,10 +611,18 @@ func nonNegativeDurationOrDefault(getenv func(string) (string, bool), name strin
 	if err != nil {
 		return 0, fmt.Errorf("%s %q is not a duration: %w", name, raw, err)
 	}
-	if duration < 0 || duration > maxVal {
-		return 0, fmt.Errorf("%s %s must be between 0s and %s", name, duration, maxVal)
+	if maxVal > 0 {
+		if duration < 0 || duration > maxVal {
+			return 0, fmt.Errorf("%s %s must be between 0s and %s", name, duration, maxVal)
+		}
+	} else if duration < 0 {
+		return 0, fmt.Errorf("%s %s must be non-negative", name, duration)
 	}
 	return duration, nil
+}
+
+func nonNegativeDurationOrDefault(getenv func(string) (string, bool), name string, def, maxVal time.Duration) (time.Duration, error) {
+	return parseNonNegativeDurationValue(getenv, name, def, maxVal)
 }
 
 func intInRangeOrDefault(getenv func(string) (string, bool), name string, def, minVal, maxVal int) (int, error) {
@@ -524,4 +653,32 @@ func boolOrDefault(getenv func(string) (string, bool), name string, def bool) (b
 		return false, fmt.Errorf("%s %q is not a boolean: %w", name, raw, err)
 	}
 	return value, nil
+}
+
+func nonNegativeDurationUnbounded(getenv func(string) (string, bool), name string, def time.Duration) (time.Duration, error) {
+	return parseNonNegativeDurationValue(getenv, name, def, 0)
+}
+
+func defaultWorkerQueryExecModeForPool(poolMode string) string {
+	if strings.EqualFold(strings.TrimSpace(poolMode), DBPoolModeTransaction) {
+		return DBQueryExecModeCacheDescribe
+	}
+	return DBQueryExecModeCacheStatement
+}
+
+func resolveWorkerPGXQueryExecMode(mode string) (pgx.QueryExecMode, error) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case DBQueryExecModeCacheStatement:
+		return pgx.QueryExecModeCacheStatement, nil
+	case DBQueryExecModeCacheDescribe:
+		return pgx.QueryExecModeCacheDescribe, nil
+	case DBQueryExecModeDescribeExec:
+		return pgx.QueryExecModeDescribeExec, nil
+	case DBQueryExecModeExec:
+		return pgx.QueryExecModeExec, nil
+	case DBQueryExecModeSimpleProtocol:
+		return pgx.QueryExecModeSimpleProtocol, nil
+	default:
+		return 0, fmt.Errorf("unsupported DOCFABRIC_DB_QUERY_EXEC_MODE %q", mode)
+	}
 }
