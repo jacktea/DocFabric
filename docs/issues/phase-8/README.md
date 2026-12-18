@@ -77,6 +77,17 @@ Wave 5：巨型组件拆分、工程/基线收口与大规模压力验收复判�
 - [P8-T027 — 独立评审遗留项处置：升级迁移锁窗口、锁序与契约澄清、验收加固与修复后独立复审](P8-T027.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T027.md)；迁移 `0007` 实测、锁序统一与并发矩阵、OpenAPI `0.101.0` `includeBody`、`RowsAffected` Fencing）
 - [P8-T028 — 治理与验收遗留收口：认证域锁序、清理与检索 P1、T026 出口指标实测与工程收尾](P8-T028.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T028.md)；迁移 `0010`、认证域 5 死锁环修复、Worker 清理/Fencing/AI 计费、Core 检索/RAG 限流、UI/Renderer 收口、50MB/Analytics/RAG/`demo=fixture` 实测与 `console:embed`）
 
+## P8-E10
+
+高并发多文档草稿编辑优化（Phase 8 退出后扩展，2026-12-18 登记，不重开 `P8-EXIT` 历史判定；triage: `ready-for-agent`；见 [高并发多文档草稿编辑优化规格](../../design/high-concurrency-draft-editing-spec.md)）。由总览父任务 `P8-T029` 拆解为 5 个垂直子切片（`P8-T030` 与 `P8-T031` 无前置阻塞，可并行立即开工）：
+
+- [P8-T029 — 高并发多文档草稿编辑优化（百人～千人并发编辑不同文档）](P8-T029.md)（总览父任务 · `Planned` / triage: `ready-for-agent`）
+- [P8-T030 — P0：前端停笔防抖、平滑切页与单往返令牌同步](P8-T030.md)（`Planned` / triage: `ready-for-agent` · Blocked by: 无前置子票）
+- [P8-T031 — P1：Worker 管理端搜索微批合并与 AI Chunk 延迟解耦](P8-T031.md)（`Planned` / triage: `ready-for-agent` · Blocked by: 无前置子票）
+- [P8-T032 — P2：Core 保存事务瘦身、摘要列/轻触发器与 ADR-015 §7 去双写](P8-T032.md)（`Planned` / triage: `ready-for-agent` · Blocked by: [P8-T030](P8-T030.md)）
+- [P8-T033 — P3：无状态多副本、PgBouncer 事务池化与快慢 Worker 角色隔离](P8-T033.md)（`Planned` / triage: `ready-for-agent` · Blocked by: [P8-T031](P8-T031.md)）
+- [P8-T034 — 全栈压测门禁：100 / 500 / 1,000 并发编辑真实隔离全栈压测与锁拐点裁定](P8-T034.md)（`Planned` / triage: `ready-for-agent` · Blocked by: [P8-T030](P8-T030.md), [P8-T031](P8-T031.md), [P8-T032](P8-T032.md), [P8-T033](P8-T033.md)）
+
 ## Exit
 
 [P8-EXIT](../GATES.md#p8-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

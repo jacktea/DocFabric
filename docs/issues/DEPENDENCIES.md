@@ -516,3 +516,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P8-T026](phase-8/P8-T026.md) | [P8-T020](phase-8/P8-T020.md), [P8-T021](phase-8/P8-T021.md), [P8-T022](phase-8/P8-T022.md), [P8-T023](phase-8/P8-T023.md), [P8-T024](phase-8/P8-T024.md), [P8-T025](phase-8/P8-T025.md) → **Done** |
 | [P8-T027](phase-8/P8-T027.md) | [P8-T026](phase-8/P8-T026.md) → **Done** |
 | [P8-T028](phase-8/P8-T028.md) | [P8-T027](phase-8/P8-T027.md) → **Done** |
+
+## 2026-12-18 P8-E10 高并发多文档草稿编辑优化（百人～千人并发编辑不同文档）
+
+针对百人乃至千人同时编辑各自不同 `Document` 的场景立项规划 `P8-E10`（Phase 8 退出后扩展，不重开 `P8-EXIT` 历史判定；triage: `ready-for-agent`；[功能规格](../design/high-concurrency-draft-editing-spec.md)）。总览父任务 [P8-T029](phase-8/P8-T029.md) 拆解为 5 个垂直端到端交付子票：`P8-T030` 与 `P8-T031` 处于当前并发前线（无前置子票阻塞），待用户调度授权后可并行认领开工。
+
+| Issue | Depends on |
+| --- | --- |
+| [P8-T029](phase-8/P8-T029.md)（父任务） | [P8-T028](phase-8/P8-T028.md)（Done）→ **Planned**（triage: `ready-for-agent`） |
+| [P8-T030](phase-8/P8-T030.md) | [P8-T028](phase-8/P8-T028.md)（Done；无前置子票，可立即开工）→ **Planned**（triage: `ready-for-agent`） |
+| [P8-T031](phase-8/P8-T031.md) | [P8-T028](phase-8/P8-T028.md)（Done；无前置子票，可立即开工）→ **Planned**（triage: `ready-for-agent`） |
+| [P8-T032](phase-8/P8-T032.md) | [P8-T030](phase-8/P8-T030.md) → **Planned**（triage: `ready-for-agent`） |
+| [P8-T033](phase-8/P8-T033.md) | [P8-T031](phase-8/P8-T031.md) → **Planned**（triage: `ready-for-agent`） |
+| [P8-T034](phase-8/P8-T034.md) | [P8-T030](phase-8/P8-T030.md), [P8-T031](phase-8/P8-T031.md), [P8-T032](phase-8/P8-T032.md), [P8-T033](phase-8/P8-T033.md) → **Planned**（triage: `ready-for-agent`） |
