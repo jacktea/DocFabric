@@ -3,6 +3,7 @@ package nativepkg
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -901,5 +902,89 @@ func TestSingleDocumentAndApprovedSubtreePackages(t *testing.T) {
 	}
 	if subArch.Space.Space.DefaultLocale != nil {
 		t.Fatalf("expected nil DefaultLocale preserved, got %v", subArch.Space.Space.DefaultLocale)
+	}
+}
+
+func TestDocumentUnderDocumentTreeAllowedFolderUnderDocumentRejected(t *testing.T) {
+	simpleBody := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p_1",
+				"content": []any{map[string]any{"type": "text", "text": "Nested doc"}},
+			},
+		},
+	}
+	var buf bytes.Buffer
+	_, err := WritePackage(&buf, PackageInput{
+		Config: WriterConfig{
+			Kind:        KindSpace,
+			Scope:       ScopeFull,
+			ContentMode: ContentModeWorkingCopy,
+		},
+		Space: &SpaceSnapshot{
+			Space: SpaceMetadata{
+				OriginalID:      "spc_doc_tree",
+				Name:            "Doc Tree",
+				Slug:            "doc-tree",
+				Description:     "",
+				DefaultAudience: "Internal",
+				DefaultLocale:   strPtr("en"),
+			},
+			Nodes: []SpaceNode{
+				{OriginalID: "doc_parent", Kind: NodeKindDocument, ParentOriginalID: nil, Position: 1, DocumentID: strPtr("doc_parent")},
+				{OriginalID: "doc_child", Kind: NodeKindDocument, ParentOriginalID: strPtr("doc_parent"), Position: 1, DocumentID: strPtr("doc_child")},
+			},
+		},
+		Documents: []DocumentBundle{
+			{
+				Document: DocumentMetadata{OriginalID: "doc_parent"},
+				Variants: []Variant{{Locale: "en", Title: "Parent", Audience: "Internal", SourceState: ContentModeWorkingCopy, Body: simpleBody}},
+			},
+			{
+				Document: DocumentMetadata{OriginalID: "doc_child"},
+				Variants: []Variant{{Locale: "en", Title: "Child", Audience: "Internal", SourceState: ContentModeWorkingCopy, Body: simpleBody}},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("document-under-document should succeed, got %v", err)
+	}
+	arch, err := OpenArchiveBytes(buf.Bytes(), nil)
+	if err != nil {
+		t.Fatalf("OpenArchiveBytes failed: %v", err)
+	}
+	if len(arch.Space.Nodes) != 2 || *arch.Space.Nodes[1].ParentOriginalID != "doc_parent" {
+		t.Fatalf("unexpected round-tripped doc tree nodes: %+v", arch.Space.Nodes)
+	}
+
+	var badBuf bytes.Buffer
+	sw, err := NewStreamWriter(&badBuf, WriterConfig{
+		Kind:        KindSpace,
+		Scope:       ScopeFull,
+		ContentMode: ContentModeWorkingCopy,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = sw.WriteSpace(SpaceSnapshot{
+		Space: SpaceMetadata{
+			OriginalID:      "spc_bad",
+			Name:            "Bad",
+			Slug:            "bad",
+			Description:     "",
+			DefaultAudience: "Internal",
+			DefaultLocale:   strPtr("en"),
+		},
+		Nodes: []SpaceNode{
+			{OriginalID: "doc_parent", Kind: NodeKindDocument, ParentOriginalID: nil, Position: 1, DocumentID: strPtr("doc_parent")},
+			{OriginalID: "fld_child", Kind: NodeKindFolder, ParentOriginalID: strPtr("doc_parent"), Position: 1, Name: strPtr("Bad Folder")},
+		},
+	})
+	if !errors.Is(err, ErrValidationFailed) {
+		t.Fatalf("folder-under-document: got %v, want ErrValidationFailed", err)
 	}
 }

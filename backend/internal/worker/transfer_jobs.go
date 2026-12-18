@@ -36,6 +36,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/epub"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
 )
@@ -296,6 +297,7 @@ func (s *TransferScheduler) claim(ctx context.Context) (*transferJobRecord, bool
 type transferJobInput struct {
 	Format      string               `json:"format"`
 	Locale      string               `json:"locale"`
+	Locales     []string             `json:"locales"`
 	ContentMode string               `json:"contentMode"`
 	Source      string               `json:"source"`
 	Revision    *int64               `json:"revision"`
@@ -451,6 +453,32 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 	// enqueue must not produce bytes from a stale captured scope.
 	if err := loader.ValidateOperator(ctx); err != nil {
 		return transferArtifact{}, nil, 0, err
+	}
+	if job.jobType == "export_space_native" {
+		if input.SpaceID == "" {
+			return transferArtifact{}, nil, 0, source.ErrNoSpace
+		}
+		locales := input.Locales
+		if len(locales) == 0 && strings.TrimSpace(input.Locale) != "" {
+			locales = []string{strings.TrimSpace(input.Locale)}
+		}
+		root := ""
+		if input.RootNodeID != nil {
+			root = *input.RootNodeID
+		}
+		var nativeRes *source.NativeExportResult
+		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
+			res, werr := loader.WriteNativeSpacePackage(ctx, dst, input.SpaceID, root, locales)
+			if werr != nil {
+				return "", "", werr
+			}
+			nativeRes = res
+			return nativepkg.MIMEType, res.Filename, nil
+		})
+		if err != nil {
+			return transferArtifact{}, nil, 0, err
+		}
+		return artifact, nativeRes.Warnings, nativeRes.Manifest.Stats.DocumentCount, nil
 	}
 	// No separate bulk-role check here: the caller's readable documents are the
 	// produced scope, and an effectively empty scope is the documented
@@ -730,6 +758,10 @@ func classifyTransferError(err error) (string, string, bool) {
 		return ErrorCodeRenderFailed, "PDF export could not be rendered due to layout or content compatibility errors", false
 	case errors.Is(err, transfer.ErrInvalidKDoc):
 		return ErrorCodeRenderFailed, "a document body failed KDoc integrity validation", false
+	case errors.Is(err, nativepkg.ErrLimitExceeded), errors.Is(err, nativepkg.ErrAssetTooLarge),
+		errors.Is(err, nativepkg.ErrValidationFailed), errors.Is(err, nativepkg.ErrIntegrityFailed),
+		errors.Is(err, nativepkg.ErrInvalidStructure):
+		return ErrorCodeRenderFailed, err.Error(), false
 	case errors.Is(err, source.ErrNoOperator), errors.Is(err, source.ErrNotReadable),
 		errors.Is(err, source.ErrNoSpace), errors.Is(err, source.ErrNoRoot),
 		errors.Is(err, source.ErrNoVariant), errors.Is(err, source.ErrNoApproved),

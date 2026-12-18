@@ -7483,12 +7483,15 @@
       "phase": 2,
       "epic": "P2-E33",
       "title": "Core 与 Worker 原生包导出链路（单文档同步直出 + Space/子树异步导出）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T152",
         "P2-T153"
       ],
+      "owner": "codex",
+      "evidence": "evidence/P2-T154.md",
+      "handoff": "handoffs/P2-T155-next-session.md",
       "path": "phase-2/P2-T154.md"
     },
     {

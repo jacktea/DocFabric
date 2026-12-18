@@ -777,8 +777,8 @@ func validateSpaceTree(nodes []SpaceNode, maxDepth int) (map[string]int, int, ma
 			if !ok {
 				return nil, 0, nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("parent node %q missing or not in preorder before %q", parentID, node.OriginalID), nil)
 			}
-			if kinds[parentID] != NodeKindFolder {
-				return nil, 0, nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("parent node %q of %q must be a folder", parentID, node.OriginalID), nil)
+			if node.Kind == NodeKindFolder && kinds[parentID] != NodeKindFolder {
+				return nil, 0, nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("parent node %q of folder %q must be a folder", parentID, node.OriginalID), nil)
 			}
 			depth = parentDepth + 1
 		}

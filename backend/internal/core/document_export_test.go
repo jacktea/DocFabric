@@ -172,3 +172,190 @@ func TestValidateEpubAndCoverModeParsing(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateNativePackageExportParsing(t *testing.T) {
+	t.Parallel()
+
+	// Valid single-document native_package requests.
+	validDocCases := []struct {
+		name        string
+		body        map[string]json.RawMessage
+		wantLocales []string
+	}{
+		{
+			name: "all locales omitted",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"source":   json.RawMessage(`"working_copy"`),
+				"revision": json.RawMessage(`null`),
+			},
+			wantLocales: nil,
+		},
+		{
+			name: "all locales explicit null",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"locale":   json.RawMessage(`null`),
+				"locales":  json.RawMessage(`null`),
+				"source":   json.RawMessage(`"approved"`),
+				"revision": json.RawMessage(`null`),
+			},
+			wantLocales: nil,
+		},
+		{
+			name: "multi-locales array",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"locale":   json.RawMessage(`null`),
+				"locales":  json.RawMessage(`["zh-CN","en-US"]`),
+				"source":   json.RawMessage(`"working_copy"`),
+				"revision": json.RawMessage(`null`),
+			},
+			wantLocales: []string{"zh-CN", "en-US"},
+		},
+		{
+			name: "single locale for revision",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"locale":   json.RawMessage(`"en"`),
+				"locales":  json.RawMessage(`null`),
+				"source":   json.RawMessage(`"revision"`),
+				"revision": json.RawMessage(`2`),
+			},
+			wantLocales: []string{"en"},
+		},
+	}
+	for _, tc := range validDocCases {
+		req, rej := parseDocumentExport(tc.body, true, false)
+		if rej != nil {
+			t.Fatalf("%s: expected valid doc export, got %+v", tc.name, rej)
+		}
+		if len(req.locales) != len(tc.wantLocales) {
+			t.Fatalf("%s: locales = %+v, want %+v", tc.name, req.locales, tc.wantLocales)
+		}
+	}
+
+	// Invalid single-document native_package requests.
+	invalidDocCases := []struct {
+		name string
+		body map[string]json.RawMessage
+	}{
+		{
+			name: "both locale and locales specified",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"locale":   json.RawMessage(`"en"`),
+				"locales":  json.RawMessage(`["zh-CN"]`),
+				"source":   json.RawMessage(`"working_copy"`),
+				"revision": json.RawMessage(`null`),
+			},
+		},
+		{
+			name: "revision with locales array",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"locale":   json.RawMessage(`null`),
+				"locales":  json.RawMessage(`["zh-CN","en-US"]`),
+				"source":   json.RawMessage(`"revision"`),
+				"revision": json.RawMessage(`2`),
+			},
+		},
+		{
+			name: "duplicate locales",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"locales":  json.RawMessage(`["en","en"]`),
+				"source":   json.RawMessage(`"working_copy"`),
+				"revision": json.RawMessage(`null`),
+			},
+		},
+		{
+			name: "empty locales array",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"native_package"`),
+				"locales":  json.RawMessage(`[]`),
+				"source":   json.RawMessage(`"working_copy"`),
+				"revision": json.RawMessage(`null`),
+			},
+		},
+		{
+			name: "markdown forbids locales",
+			body: map[string]json.RawMessage{
+				"format":   json.RawMessage(`"markdown"`),
+				"locale":   json.RawMessage(`"en"`),
+				"locales":  json.RawMessage(`["en"]`),
+				"source":   json.RawMessage(`"working_copy"`),
+				"revision": json.RawMessage(`null`),
+			},
+		},
+	}
+	for _, tc := range invalidDocCases {
+		if _, rej := parseDocumentExport(tc.body, true, false); rej == nil {
+			t.Fatalf("%s: expected 422 rejection, got nil", tc.name)
+		}
+	}
+
+	// Space native_package parsing.
+	validSpaceCases := []map[string]json.RawMessage{
+		{
+			"format":      json.RawMessage(`"native_package"`),
+			"locale":      json.RawMessage(`null`),
+			"locales":     json.RawMessage(`["zh-CN","en-US"]`),
+			"contentMode": json.RawMessage(`"latest_draft"`),
+			"rootNodeId":  json.RawMessage(`null`),
+			"pdfOptions":  json.RawMessage(`null`),
+		},
+		{
+			"format":      json.RawMessage(`"native_package"`),
+			"contentMode": json.RawMessage(`"approved"`),
+			"rootNodeId":  json.RawMessage(`"fld_1"`),
+			"pdfOptions":  json.RawMessage(`null`),
+		},
+	}
+	for i, body := range validSpaceCases {
+		if _, rej := parseSpaceExport(body); rej != nil {
+			t.Fatalf("validSpaceCases[%d]: got reject %+v", i, rej)
+		}
+	}
+
+	invalidSpaceCases := []struct {
+		name string
+		body map[string]json.RawMessage
+	}{
+		{
+			name: "native space rejects non-null pdfOptions",
+			body: map[string]json.RawMessage{
+				"format":      json.RawMessage(`"native_package"`),
+				"contentMode": json.RawMessage(`"latest_draft"`),
+				"rootNodeId":  json.RawMessage(`null`),
+				"pdfOptions":  json.RawMessage(`{"includeCover":true}`),
+			},
+		},
+		{
+			name: "native space rejects non-null epubOptions",
+			body: map[string]json.RawMessage{
+				"format":      json.RawMessage(`"native_package"`),
+				"contentMode": json.RawMessage(`"latest_draft"`),
+				"rootNodeId":  json.RawMessage(`null`),
+				"pdfOptions":  json.RawMessage(`null`),
+				"epubOptions": json.RawMessage(`{"includeCover":true}`),
+			},
+		},
+		{
+			name: "markdown_zip rejects locales",
+			body: map[string]json.RawMessage{
+				"format":      json.RawMessage(`"markdown_zip"`),
+				"locale":      json.RawMessage(`"en"`),
+				"locales":     json.RawMessage(`["en"]`),
+				"contentMode": json.RawMessage(`"latest_draft"`),
+				"rootNodeId":  json.RawMessage(`null`),
+				"pdfOptions":  json.RawMessage(`null`),
+			},
+		},
+	}
+	for _, tc := range invalidSpaceCases {
+		if _, rej := parseSpaceExport(tc.body); rej == nil {
+			t.Fatalf("%s: expected 422 rejection, got nil", tc.name)
+		}
+	}
+}

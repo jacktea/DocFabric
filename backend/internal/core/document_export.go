@@ -11,7 +11,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 
@@ -19,13 +21,14 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/oapi-codegen/nullable"
 )
 
 var pdfHexColorPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
-var documentExportFormats = map[string]bool{"markdown": true, "docx": true}
+var documentExportFormats = map[string]bool{"markdown": true, "docx": true, "native_package": true}
 var documentExportSources = map[string]bool{"working_copy": true, "approved": true, "revision": true}
 
 // exportRequest is the validated, transport-neutral form of the synchronous and
@@ -33,6 +36,7 @@ var documentExportSources = map[string]bool{"working_copy": true, "approved": tr
 type exportRequest struct {
 	format         string
 	locale         string
+	locales        []string
 	source         string
 	revision       int64
 	hasRevision    bool
@@ -44,7 +48,22 @@ type exportRequest struct {
 	epubOptionsRaw json.RawMessage
 }
 
-// parseDocumentExport validates {format?, locale, source, revision, pdfOptions?}
+func parseOptionalLocales(raw json.RawMessage, pointer string) ([]string, *projectResponse) {
+	var list []string
+	if json.Unmarshal(raw, &list) != nil || len(list) == 0 || len(list) > 100 {
+		return nil, invalid(pointer)
+	}
+	seen := make(map[string]bool, len(list))
+	for _, loc := range list {
+		if !localePattern.MatchString(loc) || seen[loc] {
+			return nil, invalid(pointer)
+		}
+		seen[loc] = true
+	}
+	return list, nil
+}
+
+// parseDocumentExport validates {format?, locale?, locales?, source, revision, pdfOptions?}
 // strictly: unknown keys, an inconsistent revision and an unknown enum are each
 // 422 VALIDATION_FAILED at their own JSON pointer.
 func parseDocumentExport(body map[string]json.RawMessage, allowFormat, allowPDFOptions bool) (exportRequest, *projectResponse) {
@@ -52,6 +71,7 @@ func parseDocumentExport(body map[string]json.RawMessage, allowFormat, allowPDFO
 	allowed := map[string]bool{"locale": true, "source": true, "revision": true}
 	if allowFormat {
 		allowed["format"] = true
+		allowed["locales"] = true
 	}
 	if allowPDFOptions {
 		allowed["pdfOptions"] = true
@@ -61,14 +81,6 @@ func parseDocumentExport(body map[string]json.RawMessage, allowFormat, allowPDFO
 			return request, invalid("/" + key)
 		}
 	}
-	if raw, ok := body["locale"]; !ok || string(raw) == "null" {
-		return request, invalid("/locale")
-	}
-	locale, reject := parseRequiredLocale(body["locale"], "/locale")
-	if reject != nil {
-		return request, reject
-	}
-	request.locale = locale
 	if allowFormat {
 		var format string
 		if raw, ok := body["format"]; !ok || json.Unmarshal(raw, &format) != nil || !documentExportFormats[format] {
@@ -102,6 +114,42 @@ func parseDocumentExport(body map[string]json.RawMessage, allowFormat, allowPDFO
 			return request, invalid("/revision")
 		}
 		request.revision, request.hasRevision = value, true
+	}
+	rawLocale, hasLocale := body["locale"]
+	hasNonNullLocale := hasLocale && string(rawLocale) != "null"
+	rawLocales, hasLocales := body["locales"]
+	hasNonNullLocales := hasLocales && string(rawLocales) != "null"
+	if allowFormat && request.format == "native_package" && request.source != "revision" {
+		if hasNonNullLocale && hasNonNullLocales {
+			return request, invalid("/locales")
+		}
+		if hasNonNullLocale {
+			locale, reject := parseRequiredLocale(rawLocale, "/locale")
+			if reject != nil {
+				return request, reject
+			}
+			request.locale = locale
+			request.locales = []string{locale}
+		} else if hasNonNullLocales {
+			locales, reject := parseOptionalLocales(rawLocales, "/locales")
+			if reject != nil {
+				return request, reject
+			}
+			request.locales = locales
+		}
+	} else {
+		if hasNonNullLocales {
+			return request, invalid("/locales")
+		}
+		if !hasNonNullLocale {
+			return request, invalid("/locale")
+		}
+		locale, reject := parseRequiredLocale(rawLocale, "/locale")
+		if reject != nil {
+			return request, reject
+		}
+		request.locale = locale
+		request.locales = []string{locale}
 	}
 	if allowPDFOptions {
 		if rawPDF, ok := body["pdfOptions"]; ok && string(rawPDF) != "null" {
@@ -266,6 +314,54 @@ func (s *projectSession) exportDocument(documentID string) (*projectResponse, er
 	// alone: an empty body, a missing Locale or a missing Revision reads no
 	// object. The bundle, which resolves objects, is built after the commit.
 	refusal := source.New(s.tx, nil, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
+	if request.format == "native_package" {
+		if err = refusal.ExportableNativeDocument(s.ctx, meta, request.locales, request.source, request.revision); err != nil {
+			return exportSourceFailure(err)
+		}
+		db := s.api.db
+		orgID := scope.Project.OrganizationId
+		return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+			tmpFile, tmpErr := os.CreateTemp("", "docfabric-native-doc-*.dfpkg")
+			if tmpErr != nil {
+				return nil, tmpErr
+			}
+			tmpPath := tmpFile.Name()
+			cleanupTmp := func() {
+				_ = tmpFile.Close()
+				_ = os.Remove(tmpPath)
+			}
+			loader := source.New(db, storage, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
+			result, writeErr := loader.WriteNativeDocumentPackage(ctx, tmpFile, meta, orgID, request.locales, request.source, request.revision)
+			if writeErr != nil {
+				cleanupTmp()
+				return exportSourceFailure(writeErr)
+			}
+			stat, statErr := tmpFile.Stat()
+			if statErr != nil {
+				cleanupTmp()
+				return nil, statErr
+			}
+			if _, seekErr := tmpFile.Seek(0, io.SeekStart); seekErr != nil {
+				cleanupTmp()
+				return nil, seekErr
+			}
+			warnings, warnErr := json.Marshal(result.WarningCodes())
+			if warnErr != nil {
+				cleanupTmp()
+				return nil, warnErr
+			}
+			return &projectResponse{
+				status:       200,
+				stream:       &tempFileReadCloser{file: tmpFile, path: tmpPath},
+				streamLength: stat.Size(),
+				contentType:  nativepkg.MIMEType,
+				headers: map[string]string{
+					"Content-Disposition":         contentDisposition(result.Filename),
+					"X-DocFabric-Export-Warnings": string(warnings),
+				},
+			}, nil
+		})
+	}
 	if err = refusal.Exportable(s.ctx, meta, request.source, request.revision); err != nil {
 		return exportSourceFailure(err)
 	}
@@ -331,6 +427,9 @@ func exportSourceFailure(err error) (*projectResponse, error) {
 	switch {
 	case errors.Is(err, transfer.ErrEmptyScope), errors.Is(err, transfer.ErrInvalidKDoc):
 		return problem("EXPORT_EMPTY_SCOPE"), nil
+	case errors.Is(err, nativepkg.ErrLimitExceeded), errors.Is(err, nativepkg.ErrAssetTooLarge),
+		errors.Is(err, nativepkg.ErrValidationFailed):
+		return invalid(""), nil
 	case errors.Is(err, source.ErrNotReadable), errors.Is(err, source.ErrNoVariant),
 		errors.Is(err, source.ErrNoApproved), errors.Is(err, source.ErrNoRevision),
 		errors.Is(err, source.ErrNoSpace), errors.Is(err, source.ErrNoRoot):

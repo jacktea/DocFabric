@@ -1003,6 +1003,10 @@ func TestDocumentExportIntegration(t *testing.T) {
 		t.Fatalf("epub space export = %d %s", epubJob.status, epubJob.body)
 	}
 	capture("createSpaceExportJob", 202, epubJob)
+
+	t.Run("native_package_export", func(t *testing.T) {
+		runNativePackageExportIntegration(t, pool, store, server.URL, client)
+	})
 }
 
 // importUploadDigest hashes the exact tiny Markdown body the policy probe uploads.

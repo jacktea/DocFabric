@@ -102,28 +102,56 @@ func parseSpaceExport(body map[string]json.RawMessage) (exportRequest, *projectR
 	var request exportRequest
 	for key := range body {
 		switch key {
-		case "format", "locale", "contentMode", "rootNodeId", "pdfOptions", "epubOptions":
+		case "format", "locale", "locales", "contentMode", "rootNodeId", "pdfOptions", "epubOptions":
 		default:
 			return request, invalid("/" + key)
 		}
 	}
-	if raw, ok := body["locale"]; !ok || string(raw) == "null" {
-		return request, invalid("/locale")
-	}
-	locale, reject := parseRequiredLocale(body["locale"], "/locale")
-	if reject != nil {
-		return request, reject
-	}
-	request.locale = locale
 	var format string
 	if raw, ok := body["format"]; !ok || json.Unmarshal(raw, &format) != nil {
 		return request, invalid("/format")
 	}
 	switch format {
-	case "pdf", "docx_zip", "markdown_zip", "epub":
+	case "pdf", "docx_zip", "markdown_zip", "epub", "native_package":
 		request.format = format
 	default:
 		return request, invalid("/format")
+	}
+	rawLocale, hasLocale := body["locale"]
+	hasNonNullLocale := hasLocale && string(rawLocale) != "null"
+	rawLocales, hasLocales := body["locales"]
+	hasNonNullLocales := hasLocales && string(rawLocales) != "null"
+	if request.format == "native_package" {
+		if hasNonNullLocale && hasNonNullLocales {
+			return request, invalid("/locales")
+		}
+		if hasNonNullLocale {
+			locale, reject := parseRequiredLocale(rawLocale, "/locale")
+			if reject != nil {
+				return request, reject
+			}
+			request.locale = locale
+			request.locales = []string{locale}
+		} else if hasNonNullLocales {
+			locales, reject := parseOptionalLocales(rawLocales, "/locales")
+			if reject != nil {
+				return request, reject
+			}
+			request.locales = locales
+		}
+	} else {
+		if hasNonNullLocales {
+			return request, invalid("/locales")
+		}
+		if !hasNonNullLocale {
+			return request, invalid("/locale")
+		}
+		locale, reject := parseRequiredLocale(rawLocale, "/locale")
+		if reject != nil {
+			return request, reject
+		}
+		request.locale = locale
+		request.locales = []string{locale}
 	}
 	var mode string
 	if raw, ok := body["contentMode"]; !ok || json.Unmarshal(raw, &mode) != nil {
@@ -281,7 +309,12 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 	if !canBulkExport(spaceRole) {
 		return problem("FORBIDDEN"), nil
 	}
-	stats, err := loader.Stats(s.ctx, spaceID, request.rootNodeID)
+	var stats source.ScopeStats
+	if request.format == "native_package" {
+		stats, err = loader.NativeSpaceStats(s.ctx, spaceID, request.rootNodeID, request.locales)
+	} else {
+		stats, err = loader.Stats(s.ctx, spaceID, request.rootNodeID)
+	}
 	if err != nil {
 		return exportSourceFailure(err)
 	}
@@ -300,10 +333,11 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 		return reject, nil
 	}
 	jobType := map[string]string{
-		"pdf":          "export_space_pdf",
-		"docx_zip":     "export_space_docx_zip",
-		"markdown_zip": "export_space_markdown_zip",
-		"epub":         "export_space_epub",
+		"pdf":            "export_space_pdf",
+		"docx_zip":       "export_space_docx_zip",
+		"markdown_zip":   "export_space_markdown_zip",
+		"epub":           "export_space_epub",
+		"native_package": "export_space_native",
 	}[request.format]
 	if request.format == "pdf" && s.api.rendererUnavailable() {
 		return problem("EXPORT_RENDERER_UNAVAILABLE"), nil
@@ -317,6 +351,7 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 	payload := map[string]any{
 		"format":              request.format,
 		"locale":              request.locale,
+		"locales":             request.locales,
 		"contentMode":         string(request.contentMode),
 		"spaceId":             spaceID,
 		"rootNodeId":          nil,
