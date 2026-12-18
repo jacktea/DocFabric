@@ -41,17 +41,48 @@ func authenticateRequest(ctx context.Context, q rowQuerier, request *http.Reques
 	return readRequestPrincipal(ctx, q, request, false)
 }
 
+func parseBearerToken(values []string) (string, bool) {
+	if len(values) != 1 {
+		return "", false
+	}
+	parts := strings.Fields(values[0])
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
+		return "", false
+	}
+	return parts[1], true
+}
+
+func parseSessionCookieToken(request *http.Request) (string, bool) {
+	if request == nil {
+		return "", false
+	}
+	cookie, err := request.Cookie(sessionCookieName)
+	if err != nil || len(cookie.Value) < 32 || len(cookie.Value) > 128 {
+		return "", false
+	}
+	return cookie.Value, true
+}
+
+func hasPlausibleAuthCredentials(request *http.Request) bool {
+	if request == nil {
+		return false
+	}
+	if values := request.Header.Values("Authorization"); len(values) > 0 {
+		_, ok := parseBearerToken(values)
+		return ok
+	}
+	_, ok := parseSessionCookieToken(request)
+	return ok
+}
+
 func readRequestPrincipal(ctx context.Context, q rowQuerier, request *http.Request, lockCredential bool) (*authPrincipal, *projectResponse, error) {
 	credentialLock, sessionLock := "", ""
 	if lockCredential {
 		credentialLock, sessionLock = " FOR SHARE OF c", " FOR SHARE OF s"
 	}
 	if values := request.Header.Values("Authorization"); len(values) > 0 {
-		if len(values) != 1 {
-			return nil, problem("UNAUTHENTICATED"), nil
-		}
-		parts := strings.Fields(values[0])
-		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
+		token, ok := parseBearerToken(values)
+		if !ok {
 			return nil, problem("UNAUTHENTICATED"), nil
 		}
 		var p authPrincipal
@@ -60,7 +91,7 @@ func readRequestPrincipal(ctx context.Context, q rowQuerier, request *http.Reque
 		var accessScope string
 		err := q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,c.id,c.organization_id,c.access_scope
   FROM identity_credentials c JOIN users u ON u.id=c.user_id
-  WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()`+credentialLock, digest(parts[1])).Scan(
+  WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()`+credentialLock, digest(token)).Scan(
 			&p.UserID, &p.DisplayName, &p.Email, &status, &p.CredentialID, &scope, &accessScope)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, problem("UNAUTHENTICATED"), nil
@@ -79,18 +110,18 @@ func readRequestPrincipal(ctx context.Context, q rowQuerier, request *http.Reque
 		p.OrganizationScope = scope
 		return &p, nil, nil
 	}
-	cookie, err := request.Cookie(sessionCookieName)
-	if err != nil || len(cookie.Value) < 32 || len(cookie.Value) > 128 {
+	cookieToken, ok := parseSessionCookieToken(request)
+	if !ok {
 		return nil, problem("UNAUTHENTICATED"), nil
 	}
 	var p authPrincipal
 	var status, method string
 	var mustChange bool
 	var org string
-	err = q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,u.must_change_password,
+	err := q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,u.must_change_password,
   s.id,s.organization_id,s.auth_method
   FROM auth_sessions s JOIN users u ON u.id=s.user_id
-  WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()`+sessionLock, digest(cookie.Value)).Scan(
+  WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()`+sessionLock, digest(cookieToken)).Scan(
 		&p.UserID, &p.DisplayName, &p.Email, &status, &mustChange, &p.SessionID, &org, &method)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, problem("UNAUTHENTICATED"), nil

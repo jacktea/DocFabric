@@ -713,17 +713,20 @@ func (a *API) dispatchDomainOperation(ctx context.Context, wire *projectWire, op
 	case "draft-save":
 		loc := query.Get("locale")
 		tag, hasIfMatch, count := parseIfMatchPrecondition(wire.request)
+		_, hasBodyField := wire.body["body"]
+		hasAuthCredentials := hasPlausibleAuthCredentials(wire.request)
 		res, err := rt.SaveDocumentWorkingCopy(ctx, auth, SaveDocumentWorkingCopyInput{
 			DocumentID:              id,
 			Locale:                  &loc,
 			IfMatch:                 tag,
 			HasIfMatch:              hasIfMatch,
 			IfMatchCount:            count,
+			HasAuthCredentials:      hasAuthCredentials,
+			HasBodyField:            hasBodyField,
 			UseETagPreconditionOnly: false,
 			Operation:               "draft-save",
-			ParseRESTBody: func() (coreapi.SaveWorkingCopy, *DomainError) {
-				in, reject := parseSaveWorkingCopyBody(wire.body, a.inlineDocumentLinks)
-				return in, projectResponseToDomainErr(reject)
+			PrepareRESTBody: func() (*preparedSaveWorkingCopy, *DomainError) {
+				return parseAndPrepareSaveWorkingCopyBody(wire.body, a.inlineDocumentLinks)
 			},
 		})
 		if err != nil {

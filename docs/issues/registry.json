@@ -7328,11 +7328,16 @@
       "phase": 8,
       "epic": "P8-E10",
       "title": "P2：Core 保存事务瘦身、摘要列/轻触发器与 ADR-015 §7 去双写",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T030"
       ],
+      "owner": "Antigravity (T3 Code)",
+      "baseline": "codex/high-concurrency-draft-editing@1d3c810e334882e180b3c619943266f3d39cf630",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T032.md",
+      "handoff": "handoffs/P8-T033-next-session.md",
       "path": "phase-8/P8-T032.md"
     },
     {

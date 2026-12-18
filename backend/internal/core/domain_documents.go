@@ -76,6 +76,8 @@ type SaveDocumentWorkingCopyInput struct {
 	IfMatch                 string  // required when REST mode
 	HasIfMatch              bool
 	IfMatchCount            int
+	HasAuthCredentials      bool
+	HasBodyField            bool
 	UseETagPreconditionOnly bool // true for MCP, false for REST
 	ExpectedETag            string
 	ConfirmLossyOverwrite   bool
@@ -86,6 +88,7 @@ type SaveDocumentWorkingCopyInput struct {
 	ExpectedApprovedRev     nullable.Nullable[coreapi.NullableRevisionNumber]
 	ReferencedAssetIDs      []string
 	Operation               string
+	PrepareRESTBody         func() (*preparedSaveWorkingCopy, *DomainError)
 	ParseRESTBody           func() (coreapi.SaveWorkingCopy, *DomainError)
 	ResolveMCPContent       func(currentTitle string) (resolvedTitle string, body any, assetIDs []string, err error)
 }
@@ -176,72 +179,15 @@ func validateInlineDocumentTargetsTx(ctx context.Context, tx pgx.Tx, principal, 
 	if len(links) == 0 {
 		return nil
 	}
-	seen := make(map[string]struct{}, len(links))
 	ids := make([]string, 0, len(links))
 	for _, link := range links {
-		if !idPattern.MatchString(link.DocumentID) {
-			return domainInvalid(pointer)
-		}
-		if _, dup := seen[link.DocumentID]; !dup {
-			seen[link.DocumentID] = struct{}{}
-			ids = append(ids, link.DocumentID)
-		}
+		ids = append(ids, link.DocumentID)
 	}
-	rows, err := tx.Query(ctx, selectDocument+" WHERE d.id = ANY($1) AND d.project_id=$3 AND d.deleted_at IS NULL", ids, principal, project)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	found := make(map[string]struct{}, len(ids))
-	for rows.Next() {
-		row, scanErr := scanDocument(rows)
-		if scanErr != nil {
-			return scanErr
-		}
-		found[row.id] = struct{}{}
-		if row.role() == "" {
-			return domainInvalid(pointer)
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	for _, id := range ids {
-		if _, ok := found[id]; !ok {
-			return domainInvalid(pointer)
-		}
-	}
-	return nil
+	return validateInlineDocumentTargetIDsTx(ctx, tx, principal, project, ids, pointer)
 }
 
 func validateSnippetRefsTx(ctx context.Context, tx pgx.Tx, project, locale string, body any, pointer string) error {
-	refs := snippetOccurrences(body)
-	if len(refs) == 0 {
-		return nil
-	}
-	ids := make([]string, len(refs))
-	revs := make([]int, len(refs))
-	for i, ref := range refs {
-		ids[i] = ref.id
-		revs[i] = ref.revision
-	}
-	var allValid bool
-	err := tx.QueryRow(ctx, `SELECT NOT EXISTS (
-		SELECT 1 FROM unnest($1::text[], $2::int[]) AS refs(snippet_id, revision)
-		WHERE NOT EXISTS (
-			SELECT 1 FROM snippets sn JOIN snippet_revisions r ON r.snippet_id = sn.id
-			WHERE sn.id = refs.snippet_id AND sn.project_id = $3
-			  AND r.revision_no = refs.revision AND r.locale = $4
-			  AND r.approved_at IS NOT NULL AND r.approved_by IS NOT NULL
-		)
-	)`, ids, revs, project, locale).Scan(&allValid)
-	if err != nil {
-		return err
-	}
-	if !allValid {
-		return domainInvalid(pointer)
-	}
-	return nil
+	return validateSnippetRefsListTx(ctx, tx, project, locale, snippetOccurrences(body), pointer)
 }
 
 func validateProjectAssetsTx(ctx context.Context, tx pgx.Tx, projectID string, assetIDs []string) error {
@@ -260,6 +206,7 @@ func validateProjectAssetsTx(ctx context.Context, tx pgx.Tx, projectID string, a
       SELECT 1 FROM asset_cleanup_candidates c
       WHERE c.asset_id = a.id AND c.retired_at IS NOT NULL
     )
+  ORDER BY a.id COLLATE "C"
   FOR SHARE OF a`, assetIDs, projectID)
 	if err != nil {
 		return err
@@ -904,6 +851,46 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 	if op == "" {
 		op = "draft-save"
 	}
+
+	// Execute all DB-independent CPU work (body parsing, KDoc V1 + duplicate block ID
+	// validation, canonical SHA-256 digesting, wire-ready encoding, and single-pass
+	// reference extraction) before opening a database transaction or taking any locks.
+	// Only trigger eager out-of-tx work when auth/If-Match/target syntax are plausible
+	// and a "body" field is present, avoiding wasted CPU on 401/428/400/{} requests.
+	var prepped *preparedSaveWorkingCopy
+	var prepErr *DomainError
+	prepareREST := func() (*preparedSaveWorkingCopy, *DomainError) {
+		if in.PrepareRESTBody != nil {
+			return in.PrepareRESTBody()
+		}
+		if in.ParseRESTBody != nil {
+			parsed, pErr := in.ParseRESTBody()
+			if pErr != nil {
+				return nil, pErr
+			}
+			pb, kErr := prepareKDocBody(parsed.Body, rt != nil && rt.inlineDocumentLinks, "/body")
+			if kErr != nil {
+				return nil, kErr
+			}
+			return &preparedSaveWorkingCopy{
+				Title:                    parsed.Title,
+				Audience:                 parsed.Audience,
+				ExpectedApprovedRevision: parsed.ExpectedApprovedRevision,
+				Body:                     *pb,
+			}, nil
+		}
+		return nil, domainProblem("MALFORMED_REQUEST")
+	}
+	hasAuth := in.HasAuthCredentials || auth.Principal != nil || auth.BearerToken != ""
+	validIfMatchShape := in.HasIfMatch && in.IfMatchCount == 1 && etagPattern.MatchString(in.IfMatch)
+	validTargetSyntax := idPattern.MatchString(in.DocumentID) && (in.Locale == nil || localePattern.MatchString(*in.Locale))
+	if !in.UseETagPreconditionOnly && hasAuth && validIfMatchShape && validTargetSyntax && in.HasBodyField {
+		prepped, prepErr = prepareREST()
+		if prepErr != nil && isBodyValidationError(prepErr) {
+			return SaveDocumentWorkingCopyResult{}, prepErr
+		}
+	}
+
 	return runDomainWrite(ctx, rt, auth, TxSpec{Operation: op}, func(d *DomainTx) (SaveDocumentWorkingCopyResult, error) {
 		var zero SaveDocumentWorkingCopyResult
 		doc, err := d.OpenDocument(in.DocumentID, "", true)
@@ -933,9 +920,20 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 		if err := d.advanceLock(lockLevelVariant); err != nil {
 			return zero, err
 		}
-		var state string
-		err = d.Tx().QueryRow(d.Context(), "SELECT editorial_state FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE",
-			in.DocumentID, targetLocale).Scan(&state)
+		var (
+			state            string
+			approved         *int
+			nonce            string
+			currentTitle     string
+			currentAudience  string
+			pgBody           []byte
+			oldHasUnapproved bool
+		)
+		err = d.Tx().QueryRow(d.Context(), `SELECT v.editorial_state, v.approved_revision, w.version, w.title, w.audience, w.body, w.has_unapproved_changes
+ FROM document_variants v
+ JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ WHERE v.document_id=$1 AND v.locale=$2 AND v.deleted_at IS NULL FOR UPDATE OF v,w`,
+			in.DocumentID, targetLocale).Scan(&state, &approved, &nonce, &currentTitle, &currentAudience, &pgBody, &oldHasUnapproved)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return zero, domainProblem("NOT_FOUND")
 		}
@@ -946,17 +944,20 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 			return zero, domainProblem("ARCHIVED")
 		}
 
-		current, err := draftRepresentationTx(d.Context(), d.Tx(), in.DocumentID, targetLocale, d.Principal().UserID, doc.Document.role(), true)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return zero, domainProblem("NOT_FOUND")
-		}
+		approvedNullable := nullableApprovedRevision(approved)
+		role := doc.Document.role()
+		currentVersion, err := workingCopyVersionFromPGBytes(
+			nonce, d.Principal().UserID, role,
+			approvedNullable, coreapi.Audience(currentAudience),
+			pgBody, in.DocumentID, targetLocale, currentTitle,
+		)
 		if err != nil {
 			return zero, err
 		}
-		currentETag := strconv.Quote(current.WorkingCopyVersion)
+		currentETag := strconv.Quote(currentVersion)
 
 		var title, audience string
-		var saveBody any
+		var preparedBody *preparedKDocBody
 		var lossy []string
 		ptr := in.BodyPointer
 		if ptr == "" {
@@ -967,19 +968,23 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 			if in.ExpectedETag != currentETag {
 				return zero, domainPreconditionFailed("WorkingCopy etag does not match; re-read get_document before retrying", currentETag)
 			}
-			lossy = ScanLossyKDocBlocks(current.Body)
+			var currentBodyAny any
+			if uErr := json.Unmarshal(pgBody, &currentBodyAny); uErr != nil {
+				return zero, uErr
+			}
+			lossy = ScanLossyKDocBlocks(currentBodyAny)
 			if len(lossy) > 0 && !in.ConfirmLossyOverwrite {
 				return zero, domainLossyOverwrite(lossy)
 			}
-			title = current.Title
+			title = currentTitle
 			if in.Title != nil {
 				title = *in.Title
 			}
-			audience = string(current.Audience)
+			audience = currentAudience
 			if in.Audience != nil {
 				audience = *in.Audience
 			}
-			saveBody = in.Body
+			saveBody := in.Body
 			refAssetIDs := in.ReferencedAssetIDs
 			if in.ResolveMCPContent != nil {
 				var rErr error
@@ -991,8 +996,10 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 			if err := validateProjectAssetsTx(d.Context(), d.Tx(), doc.Project.ProjectId, refAssetIDs); err != nil {
 				return zero, err
 			}
-			if !validKDocForWriteTx(rt.inlineDocumentLinks, saveBody) {
-				return zero, domainInvalid(ptr)
+			var kErr *DomainError
+			preparedBody, kErr = prepareKDocBody(saveBody, rt.inlineDocumentLinks, ptr)
+			if kErr != nil {
+				return zero, kErr
 			}
 		} else {
 			if !in.HasIfMatch {
@@ -1001,17 +1008,16 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 			if in.IfMatchCount != 1 || !etagPattern.MatchString(in.IfMatch) {
 				return zero, domainProblem("MALFORMED_REQUEST")
 			}
-			if in.ParseRESTBody == nil {
-				return zero, domainProblem("MALFORMED_REQUEST")
+			if prepped == nil && prepErr == nil {
+				prepped, prepErr = prepareREST()
 			}
-			parsed, pErr := in.ParseRESTBody()
-			if pErr != nil {
-				return zero, pErr
+			if prepErr != nil {
+				return zero, prepErr
 			}
-			comparable := parsed.ExpectedApprovedRevision.IsNull() == current.ApprovedRevision.IsNull()
-			if comparable && !parsed.ExpectedApprovedRevision.IsNull() {
-				exp, _ := parsed.ExpectedApprovedRevision.Get()
-				app, _ := current.ApprovedRevision.Get()
+			comparable := prepped.ExpectedApprovedRevision.IsNull() == approvedNullable.IsNull()
+			if comparable && !prepped.ExpectedApprovedRevision.IsNull() {
+				exp, _ := prepped.ExpectedApprovedRevision.Get()
+				app, _ := approvedNullable.Get()
 				comparable = exp == app
 			}
 			if in.IfMatch != currentETag || !comparable {
@@ -1019,35 +1025,51 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 				if in.IfMatch != currentETag {
 					status = 412
 				}
-				cErr, err := documentConflictErr(d.Context(), d.Tx(), current, parsed.ExpectedApprovedRevision, comparable, status)
+				var currentBody coreapi.EditorialKDoc
+				if uErr := json.Unmarshal(pgBody, &currentBody); uErr != nil {
+					return zero, uErr
+				}
+				currentWC := coreapi.WorkingCopy{
+					DocumentId:         in.DocumentID,
+					Locale:             targetLocale,
+					Title:              currentTitle,
+					Audience:           coreapi.Audience(currentAudience),
+					ApprovedRevision:   approvedNullable,
+					Body:               currentBody,
+					WorkingCopyVersion: currentVersion,
+				}
+				cErr, err := documentConflictErr(d.Context(), d.Tx(), currentWC, prepped.ExpectedApprovedRevision, comparable, status)
 				if err != nil {
 					return zero, err
 				}
 				return zero, cErr
 			}
-			title, audience, saveBody = parsed.Title, string(parsed.Audience), parsed.Body
+			title = prepped.Title
+			audience = string(prepped.Audience)
+			preparedBody = &prepped.Body
 		}
 
-		if err := validateInlineDocumentTargetsTx(d.Context(), d.Tx(), d.Principal().UserID, doc.Project.ProjectId, saveBody, ptr); err != nil {
+		if err := validateInlineDocumentTargetIDsTx(d.Context(), d.Tx(), d.Principal().UserID, doc.Project.ProjectId, preparedBody.InlineDocIDs, ptr); err != nil {
 			return zero, err
 		}
-		if err := validateSnippetRefsTx(d.Context(), d.Tx(), doc.Project.ProjectId, targetLocale, saveBody, ptr); err != nil {
+		if err := validateSnippetRefsListTx(d.Context(), d.Tx(), doc.Project.ProjectId, targetLocale, preparedBody.SnippetRefs, ptr); err != nil {
 			return zero, err
 		}
-		bodyBytes, err := json.Marshal(saveBody)
-		if err != nil {
-			return zero, err
-		}
-		if _, err = d.Tx().Exec(d.Context(), `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,
- body=$6,updated_at=clock_timestamp() WHERE document_id=$1 AND locale=$2`,
-			in.DocumentID, targetLocale, randomSecretToken(), title, audience, bodyBytes); err != nil {
-			return zero, err
-		}
-		docETag, govETag, err := rotateDocumentMetadataETagsTx(d.Context(), d.Tx(), d.Principal().UserID, doc.Project.OrganizationId, doc.Document)
-		if err != nil {
-			return zero, err
-		}
-		updated, err := draftRepresentationTx(d.Context(), d.Tx(), in.DocumentID, targetLocale, d.Principal().UserID, doc.Document.role(), true)
+		updated, docETag, govETag, err := persistWorkingCopyAndETagsTx(d.Context(), d.Tx(), workingCopyPersistParams{
+			DocumentID:       in.DocumentID,
+			Locale:           targetLocale,
+			Principal:        d.Principal().UserID,
+			Role:             role,
+			OrganizationID:   doc.Project.OrganizationId,
+			Document:         doc.Document,
+			CurrentTitle:     currentTitle,
+			CurrentAudience:  currentAudience,
+			OldHasUnapproved: oldHasUnapproved,
+			Approved:         approvedNullable,
+			NewTitle:         title,
+			NewAudience:      coreapi.Audience(audience),
+			PreparedBody:     preparedBody,
+		})
 		if err != nil {
 			return zero, err
 		}

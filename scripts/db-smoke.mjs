@@ -335,6 +335,55 @@ UPDATE document_variants SET review_revision=1;`);
     "t",
   );
   assert.equal(
+    query(
+      "SELECT body_sha256 ~ '^[0-9a-f]{64}$' AND body_sha256 = public.core_jsonb_sha256(body) FROM document_working_copies WHERE document_id='doc';",
+    ),
+    "t",
+  );
+  assert.equal(
+    query(
+      "SELECT body_sha256 ~ '^[0-9a-f]{64}$' AND body_sha256 = public.core_jsonb_sha256(body) FROM document_revisions WHERE document_id='doc' AND revision_no=1;",
+    ),
+    "t",
+  );
+  assert.equal(
+    query(
+      "SELECT COALESCE(reloptions::text, '') LIKE '%fillfactor=75%' FROM pg_class WHERE oid='public.document_working_copies'::regclass;",
+    ),
+    "t",
+  );
+  // Revert title and mutate body, then revert body back to approved revision content to verify O(1) has_unapproved_changes flips t -> f.
+  const modifiedBodyLiteral = JSON.stringify({
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "smoke-p1",
+        content: [{ type: "text", text: "modified" }],
+      },
+    ],
+  }).replaceAll("'", "''");
+  query(
+    `UPDATE document_working_copies SET title='Title', body='${modifiedBodyLiteral}'::jsonb WHERE document_id='doc';`,
+  );
+  assert.equal(
+    query(
+      "SELECT has_unapproved_changes FROM document_working_copies WHERE document_id='doc';",
+    ),
+    "t",
+  );
+  query(
+    `UPDATE document_working_copies SET body='${literal}'::jsonb WHERE document_id='doc';`,
+  );
+  assert.equal(
+    query(
+      "SELECT has_unapproved_changes FROM document_working_copies WHERE document_id='doc';",
+    ),
+    "f",
+  );
+  assert.equal(
     query("SELECT updated_at > created_at FROM documents WHERE id='doc';"),
     "t",
   );
@@ -598,6 +647,22 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     INSERT INTO users(id,display_name) VALUES ('fwd_u','Forward User');
     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
       VALUES ('fwd_proj','fwd_org','Forward Project','en-US','fpm1');
+    INSERT INTO spaces(id,project_id,name) VALUES ('fwd_sp','fwd_proj','Forward Space');
+    INSERT INTO assets(id,project_id,name) VALUES ('fwd_ast_1','fwd_proj','Forward Asset');
+    INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256)
+      VALUES ('fwd_ast_1',1,'fwd/ast/1','image/png',1,repeat('a',64));
+    INSERT INTO drawings(id,project_id,title,current_version,created_by_user_id)
+      VALUES ('fwd_drw_1','fwd_proj','Forward Drawing',1,'fwd_u');
+    INSERT INTO drawing_revisions(drawing_id,version,project_id,schema_object_key,schema_sha256,schema_byte_size,svg_object_key,svg_sha256,svg_byte_size,width_px,height_px,created_by_user_id)
+      VALUES ('fwd_drw_1',1,'fwd_proj','fwd/drw/1.json',repeat('b',64),10,'fwd/drw/1.svg',repeat('c',64),10,100,100,'fwd_u');
+    INSERT INTO documents(id,project_id,space_id,metadata_version)
+      VALUES ('fwd_doc','fwd_proj','fwd_sp','fdm1');
+    INSERT INTO document_variants(document_id,locale) VALUES ('fwd_doc','en-US');
+    INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+      VALUES ('fwd_doc','en-US','fwd_wc_1','Forward Doc','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"fwd-img-1","attrs":{"assetId":"fwd_ast_1","alt":"x"}},{"type":"drawingBlock","id":"fwd-drw-1","attrs":{"drawingId":"fwd_drw_1","version":1}}]}'::jsonb);
+    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+      VALUES ('fwd_doc','en-US',1,'fwd_wc_1','Forward Doc','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"fwd-img-1","attrs":{"assetId":"fwd_ast_1","alt":"x"}},{"type":"drawingBlock","id":"fwd-drw-1","attrs":{"drawingId":"fwd_drw_1","version":1}}]}'::jsonb);
+    UPDATE document_variants SET approved_revision=1, editorial_state='approved' WHERE document_id='fwd_doc' AND locale='en-US';
     INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
       VALUES ('fwd_site','fwd_proj','fwd_org','fwd-site','fwd_u','{"name":"Forward Site"}'::jsonb,'fsm1');
     INSERT INTO site_distribution_settings(site_id,metadata_version)
@@ -625,6 +690,30 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   assert.equal(
     forwardQuery("SELECT count(*) FROM outbox_events;"),
     outboxBeforeFwd,
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT bool_and(body_sha256 ~ '^[0-9a-f]{64}$' AND body_sha256 = public.core_jsonb_sha256(body)) FROM document_working_copies;",
+    ),
+    "t",
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT bool_and(body_sha256 ~ '^[0-9a-f]{64}$' AND body_sha256 = public.core_jsonb_sha256(body)) FROM document_revisions;",
+    ),
+    "t",
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT array_to_string(asset_ref_ids, ',') || '|' || array_to_string(drawing_refs, ',') || '|' || has_unapproved_changes::text FROM document_working_copies WHERE document_id='fwd_doc' AND locale='en-US';",
+    ),
+    "fwd_ast_1|fwd_drw_1:1|false",
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT (SELECT count(*) FROM asset_content_references WHERE project_id='fwd_proj' AND source_kind='document_working_copies' AND asset_id='fwd_ast_1') || '|' || (SELECT count(*) FROM drawing_content_references WHERE project_id='fwd_proj' AND source_kind='document_working_copies' AND drawing_id='fwd_drw_1' AND version=1);",
+    ),
+    "1|1",
   );
   assert.equal(
     forwardQuery(

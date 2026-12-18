@@ -1724,7 +1724,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b149\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147; 0010 cleanup tombstones adds 1 to 148; 0012 admin_chunk_projection_queue adds 1 to 149.
+      /\b149\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147; 0010 cleanup tombstones adds 1 to 148; 0012 admin_chunk_projection_queue adds 1 to 149; 0013 adds 0.
     );
     assert.equal(
       query(
@@ -3874,6 +3874,105 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0005_outbound_webhooks enforces subscription channel/target/recipient/secret checks, delivery state/attempt/error/kind checks, SMTP security/credential pairing, same-transaction fan-out for business kinds and optional raw core.change.v1 with unique-index idempotency, CASCADE cleanup, the extended organization audit whitelist, paired context-derived audit that never fans out, and rejection of a change a notification operation may not make.",
+    );
+
+    // P8-T032 / 0013_working_copy_digest_and_light_triggers constraints & fallback maintenance
+    query(
+      db,
+      `INSERT INTO assets(id,project_id,name) VALUES ('wc13_ast_a','project','WC13 A'),('wc13_ast_b','project','WC13 B');
+       INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256)
+         VALUES ('wc13_ast_a',1,'wc13/a/1','image/png',1,repeat('a',64)),('wc13_ast_b',1,'wc13/b/1','image/png',1,repeat('b',64));
+       INSERT INTO drawings(id,project_id,title,current_version,created_by_user_id)
+         VALUES ('wc13_drw_1','project','WC13 Drawing',1,'user');
+       INSERT INTO drawing_revisions(drawing_id,version,project_id,schema_object_key,schema_sha256,schema_byte_size,svg_object_key,svg_sha256,svg_byte_size,width_px,height_px,created_by_user_id)
+         VALUES ('wc13_drw_1',1,'project','wc13/d/1.json',repeat('c',64),10,'wc13/d/1.svg',repeat('d',64),10,100,100,'user');
+       INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('wc13_doc','project','space','wc13_m1');
+       INSERT INTO document_variants(document_id,locale) VALUES ('wc13_doc','en-US');
+       INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+         VALUES ('wc13_doc','en-US','wc13_v1','WC13 Title','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"wc13-img","attrs":{"assetId":"wc13_ast_a","alt":"a"}}]}'::jsonb);
+       INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+         SELECT document_id,locale,1,version,title,audience,body FROM document_working_copies WHERE document_id='wc13_doc' AND locale='en-US';
+       UPDATE document_variants SET approved_revision=1, editorial_state='approved' WHERE document_id='wc13_doc' AND locale='en-US';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (w.body_sha256 = public.core_jsonb_sha256(w.body))
+            AND (r.body_sha256 = public.core_jsonb_sha256(r.body))
+            AND (NOT w.has_unapproved_changes)
+            AND w.asset_ref_ids = ARRAY['wc13_ast_a']::text[]
+            AND w.drawing_refs = '{}'::text[]
+         FROM document_working_copies w
+         JOIN document_revisions r ON r.document_id=w.document_id AND r.locale=w.locale AND r.revision_no=1
+         WHERE w.document_id='wc13_doc' AND w.locale='en-US';`,
+      ),
+      "t",
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_working_copies SET body_sha256='bad-sha' WHERE document_id='wc13_doc' AND locale='en-US';`,
+        false,
+      ),
+      /document_working_copies_body_sha256_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body,body_sha256)
+         VALUES ('wc13_doc','en-US',2,'wc13_v1','WC13 Title','Public','${literal}','INVALID');`,
+        false,
+      ),
+      /document_revisions_body_sha256_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_revisions SET body_sha256=repeat('0',64) WHERE document_id='wc13_doc' AND locale='en-US' AND revision_no=1;`,
+        false,
+      ),
+      /document_revisions rows are immutable/,
+    );
+    // Direct SQL update without GUC must authoritatively recompute body_sha256, refs, ledger rows, and has_unapproved_changes.
+    query(
+      db,
+      `UPDATE document_working_copies
+       SET body='{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"wc13-img-2","attrs":{"assetId":"wc13_ast_b","alt":"b"}},{"type":"drawingBlock","id":"wc13-drw-1","attrs":{"drawingId":"wc13_drw_1","version":1}}]}'::jsonb,
+           body_sha256=repeat('0',64)
+       WHERE document_id='wc13_doc' AND locale='en-US';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (body_sha256 = public.core_jsonb_sha256(body))
+            AND has_unapproved_changes
+            AND asset_ref_ids = ARRAY['wc13_ast_b']::text[]
+            AND drawing_refs = ARRAY['wc13_drw_1:1']::text[]
+            AND (SELECT COALESCE(string_agg(asset_id,',' ORDER BY asset_id),'') FROM asset_content_references WHERE project_id='project' AND source_kind='document_working_copies' AND source_id='["wc13_doc", "en-US"]') = 'wc13_ast_b'
+            AND (SELECT COALESCE(string_agg(drawing_id||':'||version::text,',' ORDER BY drawing_id,version),'') FROM drawing_content_references WHERE project_id='project' AND source_kind='document_working_copies' AND source_id='["wc13_doc", "en-US"]') = 'wc13_drw_1:1'
+         FROM document_working_copies WHERE document_id='wc13_doc' AND locale='en-US';`,
+      ),
+      "t",
+    );
+    // Revert back to original body and confirm has_unapproved_changes flips back to false.
+    query(
+      db,
+      `UPDATE document_working_copies
+       SET body='{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"wc13-img","attrs":{"assetId":"wc13_ast_a","alt":"a"}}]}'::jsonb
+       WHERE document_id='wc13_doc' AND locale='en-US';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (NOT has_unapproved_changes)
+            AND (SELECT COALESCE(string_agg(asset_id,','),'') FROM asset_content_references WHERE project_id='project' AND source_kind='document_working_copies' AND source_id='["wc13_doc", "en-US"]') = 'wc13_ast_a'
+            AND (SELECT count(*) FROM drawing_content_references WHERE project_id='project' AND source_kind='document_working_copies' AND source_id='["wc13_doc", "en-US"]') = 0
+         FROM document_working_copies WHERE document_id='wc13_doc' AND locale='en-US';`,
+      ),
+      "t",
+    );
+    console.log(
+      "PASS: 0013_working_copy_digest_and_light_triggers enforces body_sha256 checks, revision immutability, fallback digest/reference maintenance, lightweight asset/drawing reference ledger sync, and O(1) has_unapproved_changes.",
     );
 
     console.log(

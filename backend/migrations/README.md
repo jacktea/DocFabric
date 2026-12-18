@@ -8,6 +8,17 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0013 — WorkingCopy/Revision body_sha256 digests and lightweight triggers (`0013_working_copy_digest_and_light_triggers.sql`)
+
+Forward `0013_working_copy_digest_and_light_triggers.sql` (`P8-T032`) preserves `0001_core.sql` through `0012_admin_chunk_projection_queue.sql` byte-for-byte and brings the manifest to **13 migrations / 149 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables or `z_core_change` triggers added). It adds:
+
+- `public.core_jsonb_sha256(jsonb)`: deterministic SHA-256 hex digest of PostgreSQL canonical `jsonb::text`.
+- `public.document_revisions.body_sha256` (`text NOT NULL` with 64-hex check, backfilled with `document_revisions_immutable` temporarily disabled during migration, maintained on insert via `document_revisions_body_sha256`).
+- `public.document_working_copies.body_sha256` (`text NOT NULL` with 64-hex check), `asset_ref_ids` (`text[] NOT NULL DEFAULT '{}'`), and `drawing_refs` (`text[] NOT NULL DEFAULT '{}'`), deterministically backfilled and maintained via `document_working_copies_a_precomputed_meta` (adopts Core's transaction-local `docfabric.precomputed_wc_meta` digest/ref fingerprint when matched, otherwise recomputes authoritatively from `NEW.body`).
+- `public.compute_working_copy_unapproved_changes()`: upgraded to `O(1)` comparison over `(title, audience, body_sha256)` against the approved `document_revisions` row (preserving `TRUE` when unapproved or missing).
+- `public.core_track_document_wc_asset_references()` & `public.core_track_document_wc_drawing_references()`: lightweight reference synchronization on `document_working_copies` comparing `OLD` vs `NEW` reference arrays and performing `FOR KEY SHARE`, retired-asset tombstone guards, and reference ledger updates only when referenced IDs actually change.
+- Physical storage tuning on `public.document_working_copies` (`fillfactor = 75` and tighter table/TOAST `autovacuum` thresholds).
+
 ## 0012 — Admin chunk projection delay queue (`0012_admin_chunk_projection_queue.sql`)
 
 Forward `0012_admin_chunk_projection_queue.sql` (`P8-T031`) preserves `0001_core.sql` through `0011_space_folder_labels.sql` byte-for-byte and brings the manifest to **12 migrations / 149 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no `z_core_change` trigger added). It adds:

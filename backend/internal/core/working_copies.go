@@ -85,17 +85,46 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 			return problem("ARCHIVED"), nil
 		}
 	}
-	current, err := s.draftRepresentation(id, locale, r.role())
+	if !write {
+		current, err := s.draftRepresentation(id, locale, r.role())
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{status: 200, body: current, etag: strconv.Quote(current.WorkingCopyVersion)}, nil
+	}
+	var (
+		approved         *int
+		nonce            string
+		currentTitle     string
+		currentAudience  string
+		pgBody           []byte
+		oldHasUnapproved bool
+	)
+	err = s.tx.QueryRow(s.ctx, `SELECT v.approved_revision, w.version, w.title, w.audience, w.body, w.has_unapproved_changes
+ FROM document_variants v
+ JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ WHERE w.document_id=$1 AND w.locale=$2 AND v.deleted_at IS NULL FOR UPDATE OF v,w`, id, locale).
+		Scan(&approved, &nonce, &currentTitle, &currentAudience, &pgBody, &oldHasUnapproved)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	currentETag := strconv.Quote(current.WorkingCopyVersion)
-	if !write {
-		return &projectResponse{status: 200, body: current, etag: currentETag}, nil
+	approvedNullable := nullableApprovedRevision(approved)
+	role := r.role()
+	currentVersion, err := workingCopyVersionFromPGBytes(
+		nonce, s.principal, role,
+		approvedNullable, coreapi.Audience(currentAudience),
+		pgBody, id, locale, currentTitle,
+	)
+	if err != nil {
+		return nil, err
 	}
+	currentETag := strconv.Quote(currentVersion)
 	conditions := s.wire.request.Header.Values("If-Match")
 	if len(conditions) == 0 {
 		return problem("PRECONDITION_REQUIRED"), nil
@@ -103,100 +132,95 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 	if len(conditions) != 1 || !etagPattern.MatchString(conditions[0]) {
 		return problem("MALFORMED_REQUEST"), nil
 	}
-	in, reject, err := s.saveInput()
-	if reject != nil || err != nil {
-		return reject, err
+	inlineLinks := s.api == nil || s.api.inlineDocumentLinks
+	prepped, prepErr := parseAndPrepareSaveWorkingCopyBody(s.wire.body, inlineLinks)
+	if prepErr != nil {
+		return domainErrToProjectResponse(prepErr), nil
 	}
-	comparable := in.ExpectedApprovedRevision.IsNull() == current.ApprovedRevision.IsNull()
-	if comparable && !in.ExpectedApprovedRevision.IsNull() {
-		expected, _ := in.ExpectedApprovedRevision.Get()
-		approved, _ := current.ApprovedRevision.Get()
-		comparable = expected == approved
+	comparable := prepped.ExpectedApprovedRevision.IsNull() == approvedNullable.IsNull()
+	if comparable && !prepped.ExpectedApprovedRevision.IsNull() {
+		expected, _ := prepped.ExpectedApprovedRevision.Get()
+		appVal, _ := approvedNullable.Get()
+		comparable = expected == appVal
 	}
 	if conditions[0] != currentETag || !comparable {
 		status := http.StatusConflict
 		if conditions[0] != currentETag {
 			status = http.StatusPreconditionFailed
 		}
-		return s.draftConflict(current, in.ExpectedApprovedRevision, comparable, status)
+		var currentBody coreapi.EditorialKDoc
+		if uErr := json.Unmarshal(pgBody, &currentBody); uErr != nil {
+			return nil, uErr
+		}
+		current := coreapi.WorkingCopy{
+			DocumentId:         id,
+			Locale:             locale,
+			Title:              currentTitle,
+			Audience:           coreapi.Audience(currentAudience),
+			ApprovedRevision:   approvedNullable,
+			Body:               currentBody,
+			WorkingCopyVersion: currentVersion,
+		}
+		return s.draftConflict(current, prepped.ExpectedApprovedRevision, comparable, status)
 	}
-	if reject, err = s.validateInlineDocumentTargets(project, in.Body, "/body"); reject != nil || err != nil {
-		return reject, err
+	if err = validateInlineDocumentTargetIDsTx(s.ctx, s.tx, s.principal, project, prepped.Body.InlineDocIDs, "/body"); err != nil {
+		if dErr, ok := asDomainError(err); ok {
+			return domainErrToProjectResponse(dErr), nil
+		}
+		return nil, err
 	}
-	if reject, err = s.validateSnippetRefs(project, locale, in.Body); reject != nil || err != nil {
-		return reject, err
+	if err = validateSnippetRefsListTx(s.ctx, s.tx, project, locale, prepped.Body.SnippetRefs, "/body"); err != nil {
+		if dErr, ok := asDomainError(err); ok {
+			return domainErrToProjectResponse(dErr), nil
+		}
+		return nil, err
 	}
-	body, err := json.Marshal(in.Body)
+	updated, docETag, govETag, err := persistWorkingCopyAndETagsTx(s.ctx, s.tx, workingCopyPersistParams{
+		DocumentID:       id,
+		Locale:           locale,
+		Principal:        s.principal,
+		Role:             role,
+		OrganizationID:   r.organization,
+		Document:         r,
+		CurrentTitle:     currentTitle,
+		CurrentAudience:  currentAudience,
+		OldHasUnapproved: oldHasUnapproved,
+		Approved:         approvedNullable,
+		NewTitle:         prepped.Title,
+		NewAudience:      prepped.Audience,
+		PreparedBody:     &prepped.Body,
+	})
 	if err != nil {
 		return nil, err
 	}
-	if _, err = s.tx.Exec(s.ctx, `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,
- body=$6,updated_at=clock_timestamp() WHERE document_id=$1 AND locale=$2`,
-		id, locale, randomSecretToken(), in.Title, in.Audience, body); err != nil {
-		return nil, err
-	}
-	// The Document view includes Locale title/Audience. Rotate its metadata
-	// basis in the same transaction; existing list snapshots stay fixed.
-	docETag, govETag, err := rotateDocumentMetadataETagsTx(s.ctx, s.tx, s.principal, r.organization, r)
-	if err != nil {
-		return nil, err
-	}
-	updated, err := s.draftRepresentation(id, locale, r.role())
-	if err != nil {
-		return nil, err
+	var headers map[string]string
+	if docETag != "" || govETag != "" {
+		headers = make(map[string]string, 2)
+		if docETag != "" {
+			headers["X-Document-ETag"] = docETag
+		}
+		if govETag != "" {
+			headers["X-Document-Governance-ETag"] = govETag
+		}
 	}
 	return &projectResponse{
-		status: 200,
-		body:   updated,
-		etag:   strconv.Quote(updated.WorkingCopyVersion),
-		headers: map[string]string{
-			"X-Document-ETag":            docETag,
-			"X-Document-Governance-ETag": govETag,
-		},
+		status:  200,
+		body:    updated,
+		etag:    strconv.Quote(updated.WorkingCopyVersion),
+		headers: headers,
 	}, nil
 }
 
 func parseSaveWorkingCopyBody(body map[string]json.RawMessage, inlineDocumentLinks bool) (coreapi.SaveWorkingCopy, *projectResponse) {
 	var in coreapi.SaveWorkingCopy
-	required := []string{"title", "audience", "body", "expectedApprovedRevision"}
-	for _, key := range required {
-		if _, ok := body[key]; !ok {
-			return in, invalid("/" + key)
-		}
+	prepped, dErr := parseAndPrepareSaveWorkingCopyBody(body, inlineDocumentLinks)
+	if dErr != nil {
+		return in, domainErrToProjectResponse(dErr)
 	}
-	for key := range body {
-		if !slices.Contains(required, key) {
-			return in, invalid("")
-		}
-	}
-	in.Title = field(body, "title")
-	if in.Title == "" {
-		return in, invalid("/title")
-	}
-	audience := field(body, "audience")
-	if !slices.Contains([]string{"Public", "Customer", "Partner", "Internal", "Private"}, audience) {
-		return in, invalid("/audience")
-	}
-	in.Audience = coreapi.Audience(audience)
-	raw := body["expectedApprovedRevision"]
-	in.ExpectedApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
-	if string(raw) != "null" {
-		var number int64
-		if json.Unmarshal(raw, &number) != nil || number < 1 || number > 9007199254740991 {
-			return in, invalid("/expectedApprovedRevision")
-		}
-		in.ExpectedApprovedRevision = nullable.NewNullableWithValue(int(number))
-	}
-	var parsedBody any
-	if json.Unmarshal(body["body"], &parsedBody) != nil {
-		return in, invalid("/body")
-	}
-	if !validKDocForWriteTx(inlineDocumentLinks, parsedBody) {
-		return in, invalid("/body")
-	}
-	if err := json.Unmarshal(body["body"], &in.Body); err != nil {
-		return in, invalid("/body")
-	}
+	in.Title = prepped.Title
+	in.Audience = prepped.Audience
+	in.ExpectedApprovedRevision = prepped.ExpectedApprovedRevision
+	in.Body = prepped.Body.KDocBody
 	return in, nil
 }
 
