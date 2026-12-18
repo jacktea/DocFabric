@@ -1598,3 +1598,57 @@ test("0.103.0 additively extends ApiContract* read models for schema/media/heade
   assert.ok(respProps.headers, "ApiContractResponse.headers missing");
   assert.ok(respProps.example, "ApiContractResponse.example missing");
 });
+
+test("saveWorkingCopy declares optional strong X-Document-ETag and X-Document-Governance-ETag headers", async () => {
+  const api = await loadOpenAPI();
+  const validate = compileAPI(api).validateOperation;
+  const op = api.paths["/documents/{documentId}/draft"]?.put;
+  assert.ok(op, "saveWorkingCopy operation must exist");
+  const headers = op.responses?.["200"]?.headers;
+  assert.ok(
+    headers?.["X-Document-ETag"],
+    "X-Document-ETag header must be declared",
+  );
+  assert.ok(
+    headers?.["X-Document-Governance-ETag"],
+    "X-Document-Governance-ETag header must be declared",
+  );
+  assert.equal(api.components.headers.DocumentETag?.required, false);
+  assert.equal(api.components.headers.DocumentGovernanceETag?.required, false);
+
+  const baseResponse = structuredClone(
+    matrix().entries.find(
+      (/** @type {any} */ e) => e.id === "saveWorkingCopy-response",
+    ).input,
+  );
+  assert.equal(
+    validate("saveWorkingCopy", "response", baseResponse, 200).valid,
+    true,
+    "saveWorkingCopy response with declared headers validates",
+  );
+
+  const withoutOptionalHeaders = structuredClone(baseResponse);
+  delete withoutOptionalHeaders.headers["x-document-etag"];
+  delete withoutOptionalHeaders.headers["x-document-governance-etag"];
+  assert.equal(
+    validate("saveWorkingCopy", "response", withoutOptionalHeaders, 200).valid,
+    true,
+    "omitting optional X-Document-* headers remains valid for backward compatibility",
+  );
+
+  const weakDocEtag = structuredClone(baseResponse);
+  weakDocEtag.headers["x-document-etag"] = 'W/"weak"';
+  assert.equal(
+    validate("saveWorkingCopy", "response", weakDocEtag, 200).valid,
+    false,
+    "weak X-Document-ETag must fail validation",
+  );
+
+  const invalidGovEtag = structuredClone(baseResponse);
+  invalidGovEtag.headers["x-document-governance-etag"] = "unquoted";
+  assert.equal(
+    validate("saveWorkingCopy", "response", invalidGovEtag, 200).valid,
+    false,
+    "malformed X-Document-Governance-ETag must fail validation",
+  );
+});

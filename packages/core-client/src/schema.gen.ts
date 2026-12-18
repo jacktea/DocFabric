@@ -12068,6 +12068,10 @@ export interface components {
     CacheControl: "no-store";
     /** @description Required on tagged success responses. Strong, opaque, representation-specific; draft ETag quotes workingCopyVersion exactly. */
     ETag: components["schemas"]["StrongETag"];
+    /** @description Current strong ETag of the owning Document representation after a WorkingCopy replacement, matching GET /documents/{documentId}. */
+    DocumentETag: components["schemas"]["StrongETag"];
+    /** @description Current strong ETag of the owning Document governance metadata after a WorkingCopy replacement, matching GET /documents/{documentId}/governance. */
+    DocumentGovernanceETag: components["schemas"]["StrongETag"];
     /** @description Bearer challenge without object information */
     Authenticate: "Bearer";
     /** @description Exact redirect target produced from configured values, never the request Host */
@@ -15190,11 +15194,13 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Saved WorkingCopy with new version; no Revision or publication side effect */
+      /** @description Saved WorkingCopy with new version and synchronized Document / governance concurrency validators (`X-Document-ETag` and `X-Document-Governance-ETag`); no Revision or publication side effect. */
       200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
           ETag: components["headers"]["ETag"];
+          "X-Document-ETag": components["headers"]["DocumentETag"];
+          "X-Document-Governance-ETag": components["headers"]["DocumentGovernanceETag"];
           [name: string]: unknown;
         };
         content: {

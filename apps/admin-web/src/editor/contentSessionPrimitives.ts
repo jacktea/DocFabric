@@ -97,28 +97,44 @@ export class DualChannelNotifier {
   }
 }
 
+export const DOCUMENT_AUTOSAVE_DEBOUNCE_MS = 2_800;
+export const DOCUMENT_AUTOSAVE_MAX_WAIT_MS = 20_000;
+export const DOCUMENT_AUTOSAVE_JITTER_RATIO = 0.15;
+
 export interface AutosaveSchedulerOptions {
   delayMs?: number;
+  maxWaitMs?: number;
+  jitterRatio?: number;
+  now?: () => number;
+  random?: () => number;
   setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   clearTimer?: (id: ReturnType<typeof setTimeout>) => void;
 }
 
 /**
- * Framework-agnostic debounced autosave scheduler (default 1200ms).
+ * Framework-agnostic debounced autosave scheduler supporting stop-typing
+ * debounce, bounded maxWait floor flush, and optional jitter dispersion.
  */
 export class AutosaveScheduler {
   private readonly onFlush: () => void;
   private readonly delayMs: number;
+  private readonly maxWaitMs: number;
+  private readonly jitterRatio: number;
+  private readonly random: () => number;
   private readonly setTimer: (
     fn: () => void,
     ms: number,
   ) => ReturnType<typeof setTimeout>;
   private readonly clearTimer: (id: ReturnType<typeof setTimeout>) => void;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(onFlush: () => void, options: AutosaveSchedulerOptions = {}) {
     this.onFlush = onFlush;
     this.delayMs = options.delayMs ?? 1200;
+    this.maxWaitMs = options.maxWaitMs ?? 0;
+    this.jitterRatio = options.jitterRatio ?? 0;
+    this.random = options.random ?? Math.random;
     this.setTimer =
       options.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
     this.clearTimer =
@@ -126,27 +142,55 @@ export class AutosaveScheduler {
   }
 
   get pending(): boolean {
-    return this.timer !== null;
+    return this.timer !== null || this.maxWaitTimer !== null;
   }
 
-  schedule(): void {
-    this.cancel();
-    this.timer = this.setTimer(() => {
-      this.timer = null;
-      this.onFlush();
-    }, this.delayMs);
+  private jitteredDelay(baseMs: number): number {
+    if (baseMs <= 0 || this.jitterRatio <= 0) return baseMs;
+    const offset = (this.random() * 2 - 1) * this.jitterRatio;
+    return Math.max(0, Math.round(baseMs * (1 + offset)));
   }
 
-  cancel(): void {
+  private clearDebounce(): void {
     if (this.timer !== null) {
       this.clearTimer(this.timer);
       this.timer = null;
     }
   }
 
-  flushNow(): void {
+  private clearMaxWait(): void {
+    if (this.maxWaitTimer !== null) {
+      this.clearTimer(this.maxWaitTimer);
+      this.maxWaitTimer = null;
+    }
+  }
+
+  private fire(): void {
     this.cancel();
     this.onFlush();
+  }
+
+  schedule(): void {
+    this.clearDebounce();
+    if (this.maxWaitMs > 0 && this.maxWaitTimer === null) {
+      this.maxWaitTimer = this.setTimer(
+        () => this.fire(),
+        this.jitteredDelay(this.maxWaitMs),
+      );
+    }
+    this.timer = this.setTimer(
+      () => this.fire(),
+      this.jitteredDelay(this.delayMs),
+    );
+  }
+
+  cancel(): void {
+    this.clearDebounce();
+    this.clearMaxWait();
+  }
+
+  flushNow(): void {
+    this.fire();
   }
 }
 

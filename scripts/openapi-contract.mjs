@@ -1078,6 +1078,11 @@ export function compileAPI(api) {
             ]),
           ),
         };
+        const optionalHeaders = new Set(
+          Object.entries(response.headers ?? {})
+            .filter(([, value]) => deref(value).required === false)
+            .map(([key]) => key.toLowerCase()),
+        );
         check = ajv.compile(
           rebase({
             type: "object",
@@ -1089,10 +1094,12 @@ export function compileAPI(api) {
                 additionalProperties: false,
                 // Password login is the one operation whose 200 response has
                 // two shapes: a session cookie on success, or no cookie when an
-                // Organization must be selected. Every other declared response
-                // header remains mandatory.
+                // Organization must be selected. Headers marked required: false
+                // are additive/optional; every other declared response header
+                // remains mandatory.
                 required: Object.keys(properties).filter(
                   (name) =>
+                    !optionalHeaders.has(name) &&
                     !(
                       operationId === "loginWithPassword" &&
                       Number(status) === 200 &&

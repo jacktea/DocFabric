@@ -41,6 +41,39 @@ export interface Tagged<T> {
   value: T;
   etag: string;
 }
+export interface SaveDraftResult extends Tagged<WorkingCopy> {
+  documentEtag?: string;
+  governanceEtag?: string;
+}
+const STRONG_ETAG_RE = /^"[^"\r\n]+"$/;
+const REQUEST_GZIP_THRESHOLD_BYTES = 16_384;
+
+async function compressGzipJsonPayload(
+  payload: string,
+): Promise<Uint8Array | null> {
+  if (
+    payload.length < REQUEST_GZIP_THRESHOLD_BYTES ||
+    typeof CompressionStream !== "function"
+  ) {
+    return null;
+  }
+  try {
+    const rawBytes = new TextEncoder().encode(payload);
+    if (rawBytes.byteLength < REQUEST_GZIP_THRESHOLD_BYTES) {
+      return null;
+    }
+    const stream = new CompressionStream("gzip");
+    const writer = stream.writable.getWriter();
+    await writer.write(rawBytes);
+    await writer.close();
+    const compressed = new Uint8Array(
+      await new Response(stream.readable).arrayBuffer(),
+    );
+    return compressed.byteLength < rawBytes.byteLength ? compressed : null;
+  } catch {
+    return null;
+  }
+}
 export interface EditorSnapshot {
   document: Schemas["Document"];
   documentEtag: string;
@@ -99,7 +132,7 @@ export interface EditorService {
     locale: string,
     input: SaveDraft,
     etag: string,
-  ): Promise<Tagged<WorkingCopy>>;
+  ): Promise<SaveDraftResult>;
   freeze(
     documentId: string,
     locale: string,
@@ -218,11 +251,11 @@ export class HttpEditorService implements EditorService {
     this.token = token;
     this.transport = transport;
   }
-  private async request<T>(
+  private async requestWithHeaders<T>(
     path: string,
     init: RequestInit = {},
     tagged = false,
-  ): Promise<Tagged<T>> {
+  ): Promise<Tagged<T> & { headers: Headers }> {
     const res = await managedFetch(
       this.baseUrl.replace(/\/$/, "") + path,
       {
@@ -240,9 +273,21 @@ export class HttpEditorService implements EditorService {
     const value: unknown = await res.json().catch(() => null);
     if (!res.ok) throw new EditorError(res.status, value);
     const etag = res.headers.get("ETag") ?? "";
-    if (tagged && !/^"[^"\r\n]+"$/.test(etag))
+    if (tagged && !STRONG_ETAG_RE.test(etag))
       throw new Error("Core 响应缺少强 ETag，已停止写入");
-    return { value: value as T, etag };
+    return { value: value as T, etag, headers: res.headers };
+  }
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    tagged = false,
+  ): Promise<Tagged<T>> {
+    const { value, etag } = await this.requestWithHeaders<T>(
+      path,
+      init,
+      tagged,
+    );
+    return { value, etag };
   }
   private path(id: string, locale: string, tail: string) {
     return `/documents/${encodeURIComponent(id)}/${tail}?locale=${encodeURIComponent(locale)}`;
@@ -431,16 +476,36 @@ export class HttpEditorService implements EditorService {
       true,
     );
   }
-  save(id: string, locale: string, input: SaveDraft, etag: string) {
-    return this.request<WorkingCopy>(
+  async save(
+    id: string,
+    locale: string,
+    input: SaveDraft,
+    etag: string,
+  ): Promise<SaveDraftResult> {
+    const payload = JSON.stringify(input);
+    const compressed = await compressGzipJsonPayload(payload);
+    const res = await this.requestWithHeaders<WorkingCopy>(
       this.path(id, locale, "draft"),
       {
         method: "PUT",
-        headers: { "If-Match": etag },
-        body: JSON.stringify(input),
+        headers: {
+          "If-Match": etag,
+          ...(compressed ? { "Content-Encoding": "gzip" } : {}),
+        },
+        body: (compressed ?? payload) as BodyInit,
       },
       true,
     );
+    const rawDocEtag = res.headers.get("X-Document-ETag") ?? "";
+    const rawGovEtag = res.headers.get("X-Document-Governance-ETag") ?? "";
+    return {
+      value: res.value,
+      etag: res.etag,
+      ...(STRONG_ETAG_RE.test(rawDocEtag) ? { documentEtag: rawDocEtag } : {}),
+      ...(STRONG_ETAG_RE.test(rawGovEtag)
+        ? { governanceEtag: rawGovEtag }
+        : {}),
+    };
   }
   async freeze(
     id: string,

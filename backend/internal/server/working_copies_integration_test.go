@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -124,10 +125,13 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 			}
 		default:
 			operation = "getDocument"
+			if method == "DELETE" {
+				operation = "deleteDocument"
+			}
 		}
 		if res.StatusCode < 500 {
 			h := map[string]string{"content-type": res.Header.Get("Content-Type"), "cache-control": res.Header.Get("Cache-Control")}
-			for _, k := range []string{"ETag", "WWW-Authenticate"} {
+			for _, k := range []string{"ETag", "X-Document-ETag", "X-Document-Governance-ETag", "WWW-Authenticate"} {
 				if v := res.Header.Get(k); v != "" {
 					h[strings.ToLower(k)] = v
 				}
@@ -135,7 +139,7 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": res.StatusCode, "input": map[string]any{"headers": h, "body": decoded}})
 			t.Logf("LIVE_CONTRACT %s", capture)
 		}
-		return liveProjectResult{status: res.StatusCode, body: decoded, raw: data, etag: res.Header.Get("ETag")}
+		return liveProjectResult{status: res.StatusCode, body: decoded, raw: data, etag: res.Header.Get("ETag"), headers: res.Header.Clone()}
 	}
 	want := func(r liveProjectResult, status int, code string) {
 		t.Helper()
@@ -515,5 +519,106 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		}
 		want(request(0, "GET", "/documents/"+id+"/revisions?locale=en", "we", "", nil), 200, "")
 		want(request(0, "POST", "/documents/"+id+"/revisions?locale=en", "we", `{"expectedWorkingCopyVersion":"old","expectedApprovedRevision":null}`, map[string]string{"Idempotency-Key": "working-revision-key-01"}), 409, "DOCUMENT_CONFLICT")
+	})
+	t.Run("single_roundtrip_etags_and_gzip_request", func(t *testing.T) {
+		tempDoc := create("ws", "we", "working-single-rt-key-01")
+		tempDraftPath := "/documents/" + tempDoc + "/draft?locale=en"
+		initialDraft := request(0, "GET", tempDraftPath, "we", "", nil)
+		want(initialDraft, 200, "")
+		initialGov := request(0, "GET", "/documents/"+tempDoc+"/governance", "we", "", nil)
+		want(initialGov, 200, "")
+
+		// 1. PUT /draft with Content-Encoding: gzip succeeds and emits strong Document + Governance ETags.
+		payload := encode(input("Single Roundtrip Title", nil))
+		var gz bytes.Buffer
+		zw := gzip.NewWriter(&gz)
+		if _, wErr := zw.Write([]byte(payload)); wErr != nil {
+			t.Fatal(wErr)
+		}
+		if cErr := zw.Close(); cErr != nil {
+			t.Fatal(cErr)
+		}
+		gzReq, rErr := http.NewRequest("PUT", servers[0].URL+"/api/v1"+tempDraftPath, &gz)
+		if rErr != nil {
+			t.Fatal(rErr)
+		}
+		gzReq.Header.Set("Authorization", "Bearer "+tokens["we"])
+		gzReq.Header.Set("Content-Type", "application/json")
+		gzReq.Header.Set("Content-Encoding", "gzip")
+		gzReq.Header.Set("If-Match", initialDraft.etag)
+		gzRes, dErr := client.Do(gzReq)
+		if dErr != nil {
+			t.Fatal(dErr)
+		}
+		gzData, rAllErr := io.ReadAll(gzRes.Body)
+		_ = gzRes.Body.Close()
+		if rAllErr != nil {
+			t.Fatal(rAllErr)
+		}
+		if gzRes.StatusCode != 200 {
+			t.Fatalf("gzipped PUT /draft = %d: %s", gzRes.StatusCode, gzData)
+		}
+		docETag := gzRes.Header.Get("X-Document-ETag")
+		govETag := gzRes.Header.Get("X-Document-Governance-ETag")
+		draftETag := gzRes.Header.Get("ETag")
+		if docETag == "" || govETag == "" || draftETag == "" {
+			t.Fatalf("missing synchronized ETag headers: draft=%q doc=%q gov=%q", draftETag, docETag, govETag)
+		}
+		// Log LIVE_CONTRACT capture for the gzipped saveWorkingCopy response.
+		var gzDecoded map[string]any
+		if uErr := json.Unmarshal(gzData, &gzDecoded); uErr != nil {
+			t.Fatal(uErr)
+		}
+		capture, _ := json.Marshal(map[string]any{
+			"operationId": "saveWorkingCopy",
+			"status":      gzRes.StatusCode,
+			"input": map[string]any{
+				"headers": map[string]string{
+					"content-type":               gzRes.Header.Get("Content-Type"),
+					"cache-control":              gzRes.Header.Get("Cache-Control"),
+					"etag":                       draftETag,
+					"x-document-etag":            docETag,
+					"x-document-governance-etag": govETag,
+				},
+				"body": gzDecoded,
+			},
+		})
+		t.Logf("LIVE_CONTRACT %s", capture)
+
+		// 2.Returned headers match subsequent GET /documents/{id} and GET /documents/{id}/governance byte-for-byte.
+		latestMeta := request(0, "GET", "/documents/"+tempDoc, "we", "", nil)
+		want(latestMeta, 200, "")
+		if docETag != latestMeta.etag {
+			t.Fatalf("X-Document-ETag mismatch: got %q, want %q", docETag, latestMeta.etag)
+		}
+		latestGov := request(0, "GET", "/documents/"+tempDoc+"/governance", "we", "", nil)
+		want(latestGov, 200, "")
+		if govETag != latestGov.etag {
+			t.Fatalf("X-Document-Governance-ETag mismatch: got %q, want %q", govETag, latestGov.etag)
+		}
+
+		// 3. Zero-second-GET round-trip: save again and immediately mutate governance & delete without intermediate GETs.
+		saved2 := request(0, "PUT", tempDraftPath, "we", encode(input("Zero Second GET", nil)), map[string]string{"If-Match": draftETag})
+		want(saved2, 200, "")
+		nextDocETag := saved2.headers.Get("X-Document-ETag")
+		nextGovETag := saved2.headers.Get("X-Document-Governance-ETag")
+		if nextDocETag == "" || nextDocETag == docETag || nextGovETag == "" || nextGovETag == govETag {
+			t.Fatalf("expected rotated synchronized ETags, got doc=%q (prev %q) gov=%q (prev %q)", nextDocETag, docETag, nextGovETag, govETag)
+		}
+		// Pre-save governance ETag is stale -> 412.
+		want(request(0, "PUT", "/documents/"+tempDoc+"/governance", "we", `{"ownerUserId":null,"reviewDate":null,"expirationDate":null}`, map[string]string{"If-Match": initialGov.etag}), 412, "RESOURCE_CONFLICT")
+		// Synchronized X-Document-Governance-ETag succeeds without calling GET /governance.
+		govUpdate := request(0, "PUT", "/documents/"+tempDoc+"/governance", "we", `{"ownerUserId":"we","reviewDate":null,"expirationDate":null}`, map[string]string{"If-Match": nextGovETag})
+		want(govUpdate, 200, "")
+
+		// Save again to verify X-Document-ETag authorizes DELETE /documents/{id} directly without calling GET /documents/{id}.
+		saved3 := request(0, "PUT", tempDraftPath, "we", encode(input("Direct Delete ETag", nil)), map[string]string{"If-Match": saved2.etag})
+		want(saved3, 200, "")
+		directDocETag := saved3.headers.Get("X-Document-ETag")
+		if directDocETag == "" {
+			t.Fatal("missing X-Document-ETag on third save")
+		}
+		delRes := request(0, "DELETE", "/documents/"+tempDoc, "we", `{}`, map[string]string{"If-Match": directDocETag})
+		want(delRes, 200, "")
 	})
 }

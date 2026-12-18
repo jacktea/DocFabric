@@ -268,10 +268,11 @@ test("Editor: Audience updates among 5 valid values, dirty flag, and invalid aud
     "Private",
   ] as const;
 
+  const persistedAudience = s.draft.audience;
   for (const aud of validAudiences) {
     s.setAudience(aud);
     assert.equal(s.draft.audience, aud);
-    assert.equal(s.dirty, true);
+    assert.equal(s.dirty, aud !== persistedAudience);
   }
 
   // Invalid audiences must be rejected and throw

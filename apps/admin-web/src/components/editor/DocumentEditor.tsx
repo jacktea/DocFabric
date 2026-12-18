@@ -93,7 +93,16 @@ import {
   type AnnotationDraftRequest,
 } from "../annotations/index.ts";
 import { EditorSession } from "../../editor/editorSession.ts";
-import { emitDocumentMutation } from "../../editor/contentSessionPrimitives.ts";
+import {
+  DOCUMENT_AUTOSAVE_DEBOUNCE_MS,
+  DOCUMENT_AUTOSAVE_JITTER_RATIO,
+  DOCUMENT_AUTOSAVE_MAX_WAIT_MS,
+  emitDocumentMutation,
+} from "../../editor/contentSessionPrimitives.ts";
+import {
+  DocumentAutosaveController,
+  canSilentSwitchSave,
+} from "../../editor/documentAutosave.ts";
 import {
   createPreviewHost,
   openSnippetInNewTab,
@@ -198,8 +207,11 @@ export interface LocaleSwitchLocate {
 
 export interface EditorDirtyBridge {
   isDirty: () => boolean;
+  canSilentSave?: () => boolean;
+  silentSaveNow?: () => Promise<boolean>;
   saveNow: () => Promise<boolean>;
   discardNow: () => void;
+  getBlockReason?: () => string;
 }
 
 export function DocumentEditor({
@@ -347,12 +359,15 @@ export function DocumentEditor({
     projectAiSettings?.authoringEnabled,
   );
 
+  const localeSwitchSeqRef = useRef(0);
+
   useEffect(() => {
     setCurrentLocale(locale);
   }, [locale]);
 
   const commitLocaleSwitch = useCallback(
     (newLocale: string, locate?: LocaleSwitchLocate) => {
+      localeSwitchSeqRef.current += 1;
       setStandaloneLocate(locate ?? null);
       setCurrentLocale(newLocale);
       onSelectLocale?.(newLocale, locate);
@@ -365,8 +380,34 @@ export function DocumentEditor({
       if (newLocale === currentLocale && !locate?.reviewMode) return;
       if (
         session &&
-        (session.dirty || session.busy || session.pendingOperation)
+        (session.dirty ||
+          session.savingDraft ||
+          session.busy ||
+          session.pendingOperation)
       ) {
+        if (canSilentSwitchSave(session)) {
+          const seq = ++localeSwitchSeqRef.current;
+          void session
+            .flushSave()
+            .then(() => {
+              if (seq !== localeSwitchSeqRef.current) return;
+              if (
+                !session.dirty &&
+                !session.blocked &&
+                !session.conflict &&
+                !session.error
+              ) {
+                commitLocaleSwitch(newLocale, locate);
+              } else {
+                setPendingLocaleSwitch({ locale: newLocale, locate });
+              }
+            })
+            .catch(() => {
+              if (seq !== localeSwitchSeqRef.current) return;
+              setPendingLocaleSwitch({ locale: newLocale, locate });
+            });
+          return;
+        }
         setPendingLocaleSwitch({ locale: newLocale, locate });
         return;
       }
@@ -596,7 +637,11 @@ export function DocumentEditor({
           if (!open) setPendingLocaleSwitch(null);
         }}
         title="切换语言并放弃未保存更改？"
-        description="切换语言将离开当前未保存草稿，本地未保存更改将丢失。建议先保存或复制需要保留的内容。"
+        description={
+          session?.error
+            ? `${session.error} 继续切换语言将放弃当前未保存更改；建议先保存、核对冲突或复制需要保留的内容。`
+            : "切换语言将离开当前未保存草稿，本地未保存更改将丢失。建议先保存或复制需要保留的内容。"
+        }
         confirmLabel="继续切换语言"
         cancelLabel="取消"
         confirmVariant="destructive"
@@ -1211,11 +1256,47 @@ function EditorWorkspace({
   useEffect(() => {
     if (!dirtyBridgeRef) return;
     dirtyBridgeRef.current = {
-      isDirty: () => s.dirty || s.busy || s.pendingOperation,
+      isDirty: () => s.dirty || s.savingDraft || s.busy || s.pendingOperation,
+      canSilentSave: () =>
+        !previewMode &&
+        liveTranslation?.status !== "streaming" &&
+        canSilentSwitchSave(s),
+      silentSaveNow: async () => {
+        try {
+          await s.flushSave();
+          if (
+            !s.dirty &&
+            !s.savingDraft &&
+            !s.blocked &&
+            !s.conflict &&
+            !s.error
+          ) {
+            refresh();
+            return true;
+          }
+          refresh();
+          return false;
+        } catch (e) {
+          setNotice(e instanceof Error ? e.message : "保存失败");
+          refresh();
+          return false;
+        }
+      },
       saveNow: async () => {
         try {
-          await s.save();
-          if (!s.dirty && !s.blocked && !s.error) {
+          if (
+            s.blocked &&
+            !s.conflict &&
+            !s.offline &&
+            !s.recoveryPending &&
+            !s.busy &&
+            !s.pendingOperation &&
+            s.writable
+          ) {
+            await s.retrySave();
+          }
+          await s.flushSave();
+          if (!s.dirty && !s.savingDraft && !s.blocked && !s.error) {
             refresh();
             return true;
           }
@@ -1231,11 +1312,12 @@ function EditorWorkspace({
         allowLeaveRef.current = true;
         s.discardWorkingChanges();
       },
+      getBlockReason: () => s.error,
     };
     return () => {
       dirtyBridgeRef.current = null;
     };
-  }, [dirtyBridgeRef, s, refresh]);
+  }, [dirtyBridgeRef, liveTranslation?.status, previewMode, s, refresh]);
   useEffect(() => {
     return () => {
       // Locale/document switch or unmount must not lose the debounced cache.
@@ -1268,38 +1350,42 @@ function EditorWorkspace({
       window.removeEventListener("offline", offline);
     };
   }, [s, refresh]);
+  const autosaveControllerRef = useRef<DocumentAutosaveController | null>(null);
   useEffect(() => {
-    if (
-      suspendAutoSave ||
-      liveTranslation?.status === "streaming" ||
-      previewMode ||
-      !s.dirty ||
-      s.blocked ||
-      s.busy ||
-      !s.writable ||
-      s.offline ||
-      s.recoveryPending ||
-      s.savingDraft
-    )
-      return;
-    const timer = setTimeout(() => {
-      void run(() => s.save());
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [
-    liveTranslation?.status,
-    previewMode,
-    run,
-    s,
-    s.blocked,
-    s.busy,
-    s.dirty,
-    s.offline,
-    s.recoveryPending,
-    s.savingDraft,
-    s.writable,
-    suspendAutoSave,
-  ]);
+    const controller = new DocumentAutosaveController(
+      s,
+      () => run(() => s.save()),
+      {
+        delayMs: DOCUMENT_AUTOSAVE_DEBOUNCE_MS,
+        maxWaitMs: DOCUMENT_AUTOSAVE_MAX_WAIT_MS,
+        jitterRatio: DOCUMENT_AUTOSAVE_JITTER_RATIO,
+      },
+    );
+    autosaveControllerRef.current = controller;
+    const onWindowBlur = () => controller.flushIfEligible();
+    const onVisibilityChange = () => {
+      if (document.hidden) controller.flushIfEligible();
+    };
+    window.addEventListener("blur", onWindowBlur);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("blur", onWindowBlur);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      controller.dispose();
+      if (autosaveControllerRef.current === controller) {
+        autosaveControllerRef.current = null;
+      }
+    };
+  }, [s, run]);
+  useEffect(() => {
+    autosaveControllerRef.current?.setSuspended(
+      Boolean(
+        suspendAutoSave ||
+        liveTranslation?.status === "streaming" ||
+        previewMode,
+      ),
+    );
+  }, [liveTranslation?.status, previewMode, suspendAutoSave]);
   useEffect(() => {
     let acceptedHash = window.location.hash;
     const pending = () => s.dirty || s.busy || s.pendingOperation;

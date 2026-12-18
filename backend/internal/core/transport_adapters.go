@@ -729,7 +729,17 @@ func (a *API) dispatchDomainOperation(ctx context.Context, wire *projectWire, op
 		if err != nil {
 			return finishDomainHTTP(wire, operation, nil, err)
 		}
-		return finishDomainHTTP(wire, operation, &projectResponse{status: http.StatusOK, body: res.WorkingCopy, etag: res.ETag}, nil)
+		var headers map[string]string
+		if res.DocumentETag != "" || res.GovernanceETag != "" {
+			headers = make(map[string]string, 2)
+			if res.DocumentETag != "" {
+				headers["X-Document-ETag"] = res.DocumentETag
+			}
+			if res.GovernanceETag != "" {
+				headers["X-Document-Governance-ETag"] = res.GovernanceETag
+			}
+		}
+		return finishDomainHTTP(wire, operation, &projectResponse{status: http.StatusOK, body: res.WorkingCopy, etag: res.ETag, headers: headers}, nil)
 
 	case "revision-create":
 		body, status, err := rt.FreezeDocumentRevision(ctx, auth, FreezeDocumentRevisionInput{

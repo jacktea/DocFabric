@@ -56317,8 +56317,10 @@ type SaveWorkingCopyResponseObject interface {
 }
 
 type SaveWorkingCopy200ResponseHeaders struct {
-	CacheControl string
-	ETag         StrongETag
+	CacheControl            string
+	ETag                    StrongETag
+	XDocumentETag           *StrongETag
+	XDocumentGovernanceETag *StrongETag
 }
 
 type SaveWorkingCopy200JSONResponse struct {
@@ -56335,6 +56337,12 @@ func (response SaveWorkingCopy200JSONResponse) VisitSaveWorkingCopyResponse(w ht
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	if response.Headers.XDocumentETag != nil {
+		w.Header().Set("X-Document-ETag", fmt.Sprint(*response.Headers.XDocumentETag))
+	}
+	if response.Headers.XDocumentGovernanceETag != nil {
+		w.Header().Set("X-Document-Governance-ETag", fmt.Sprint(*response.Headers.XDocumentGovernanceETag))
+	}
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err

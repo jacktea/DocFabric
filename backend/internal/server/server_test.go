@@ -729,3 +729,78 @@ func TestGzipMiddlewareAndSanitized500(t *testing.T) {
 		t.Fatalf("unexpected DB config: %+v", cfg)
 	}
 }
+
+func TestGzipRequestBodyMiddleware(t *testing.T) {
+	// Test NewRouter request body decompression directly through a wrapped handler.
+	var gotBody []byte
+	var gotContentEncoding string
+	inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotContentEncoding = r.Header.Get("Content-Encoding")
+		limited := http.MaxBytesReader(w, r.Body, 1<<20)
+		data, err := io.ReadAll(limited)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
+			return
+		}
+		gotBody = data
+		w.WriteHeader(http.StatusOK)
+	})
+	handler := gunzipRequestMiddleware(inner)
+
+	// 1. Valid gzipped JSON body is transparently decompressed and strips Content-Encoding.
+	var gzBuf bytes.Buffer
+	zw := gzip.NewWriter(&gzBuf)
+	wantPayload := `{"title":"compressed","body":{"schema":"kdoc","version":1,"type":"document","content":[]}}`
+	if _, err := zw.Write([]byte(wantPayload)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/documents/d1/draft?locale=en", &gzBuf)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for valid gzip body, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if gotContentEncoding != "" {
+		t.Fatalf("expected Content-Encoding stripped after gunzip, got %q", gotContentEncoding)
+	}
+	if string(gotBody) != wantPayload {
+		t.Fatalf("decoded request body mismatch: got %q, want %q", string(gotBody), wantPayload)
+	}
+
+	// 2. Corrupt gzip payload fails closed with 400 problem+json and Cache-Control: no-store.
+	badReq := httptest.NewRequest(http.MethodPut, "/api/v1/documents/d1/draft?locale=en", strings.NewReader("not-valid-gzip"))
+	badReq.Header.Set("Content-Encoding", "gzip")
+	badRec := httptest.NewRecorder()
+	handler.ServeHTTP(badRec, badReq)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for corrupt gzip body, got %d", badRec.Code)
+	}
+	if badRec.Header().Get("Cache-Control") != "no-store" || !strings.Contains(badRec.Header().Get("Content-Type"), "application/problem+json") {
+		t.Fatalf("unexpected error headers: %v", badRec.Header())
+	}
+
+	// 3. Decompressed gzip bomb is bounded by downstream MaxBytesReader without OOM.
+	var bombBuf bytes.Buffer
+	bw := gzip.NewWriter(&bombBuf)
+	chunk := bytes.Repeat([]byte("a"), 1024)
+	for i := 0; i < 1200; i++ {
+		if _, err := bw.Write(chunk); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := bw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	bombReq := httptest.NewRequest(http.MethodPut, "/api/v1/documents/d1/draft?locale=en", &bombBuf)
+	bombReq.Header.Set("Content-Encoding", "gzip")
+	bombRec := httptest.NewRecorder()
+	handler.ServeHTTP(bombRec, bombReq)
+	if bombRec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413 when gzip bomb exceeds downstream uncompressed limit, got %d", bombRec.Code)
+	}
+}

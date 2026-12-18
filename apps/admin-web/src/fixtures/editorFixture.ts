@@ -8,6 +8,7 @@ import {
   type EditorService,
   type EditorSnapshot,
   type SaveDraft,
+  type SaveDraftResult,
   type Tagged,
   type WorkingCopy,
   type Editorial,
@@ -913,13 +914,14 @@ export class FixtureEditorService implements EditorService {
     _locale: string,
     input: SaveDraft,
     etag: string,
-  ): Promise<Tagged<WorkingCopy>> {
+  ): Promise<SaveDraftResult> {
     if (!this.snapshot || this.snapshot.frozen)
       throw new EditorError(409, null);
     if (this.scenario === "conflict" || etag !== this.snapshot.draft.etag)
       throw new EditorError(412, null);
     const version = `demo-${randomId()}`;
     const newDocEtag = `"demo-doc-${randomId()}"`;
+    const newGovEtag = `"demo-gov-${randomId()}"`;
     this.snapshot.draft = {
       value: {
         ...this.snapshot.draft.value,
@@ -931,6 +933,10 @@ export class FixtureEditorService implements EditorService {
       etag: `"${version}"`,
     };
     this.snapshot.documentEtag = newDocEtag;
+    this.snapshot.governance = {
+      ...this.snapshot.governance,
+      etag: newGovEtag,
+    };
     this.snapshot.document = {
       ...this.snapshot.document,
       variants: this.snapshot.document.variants.map((v) =>
@@ -943,7 +949,11 @@ export class FixtureEditorService implements EditorService {
           : v,
       ),
     };
-    return structuredClone(this.snapshot.draft);
+    return {
+      ...structuredClone(this.snapshot.draft),
+      documentEtag: newDocEtag,
+      governanceEtag: newGovEtag,
+    };
   }
   async freeze(
     _id: string,

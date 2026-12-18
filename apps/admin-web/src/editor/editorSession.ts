@@ -11,6 +11,7 @@ import type {
   EditorSnapshot,
   ReplaceDocumentGovernance,
   SaveDraft,
+  SaveDraftResult,
   Revision,
 } from "../services/editorService.ts";
 import { EditorError } from "../services/editorService.ts";
@@ -58,6 +59,12 @@ export class EditorSession {
   private contentListeners = new Set<() => void>();
   private mutationListeners = new Set<(event: DocumentMutationEvent) => void>();
   private generation = 0;
+  private persistedBaseline: {
+    title: string;
+    audience: SaveDraft["audience"];
+    blockCount: number;
+    bodyCanonical: string;
+  };
   private unapprovedCache: {
     draft: SaveDraft;
     approved: Revision | null;
@@ -98,6 +105,7 @@ export class EditorSession {
       body: structuredClone(d.body),
       expectedApprovedRevision: d.approvedRevision,
     };
+    this.persistedBaseline = this.computeBaseline(this.draft);
     this.content(); // fail closed before editing unknown/invalid KDoc
     this.recovery = recovery;
     this.recoveries = recovery?.list() ?? [];
@@ -350,6 +358,86 @@ export class EditorSession {
     this.unapprovedCache = null;
     await this.save();
   }
+  private computeBaseline(draft: SaveDraft) {
+    return {
+      title: draft.title,
+      audience: draft.audience,
+      blockCount: Array.isArray(draft.body?.content)
+        ? draft.body.content.length
+        : 0,
+      bodyCanonical: canonicalJsonString(draft.body),
+    };
+  }
+  private matchesPersistedBaseline(draft: SaveDraft): boolean {
+    const blockCount = Array.isArray(draft.body?.content)
+      ? draft.body.content.length
+      : 0;
+    if (
+      draft.title !== this.persistedBaseline.title ||
+      draft.audience !== this.persistedBaseline.audience ||
+      blockCount !== this.persistedBaseline.blockCount
+    ) {
+      return false;
+    }
+    return (
+      canonicalJsonString(draft.body) === this.persistedBaseline.bodyCanonical
+    );
+  }
+  private canShortCircuitClean(): boolean {
+    return (
+      this.saving === null &&
+      !this.conflict &&
+      !this.restored &&
+      !this.offline &&
+      this.matchesPersistedBaseline(this.draft)
+    );
+  }
+  private applySavedDraftResponse(saved: SaveDraftResult) {
+    this.snapshot.draft = {
+      value: saved.value,
+      etag: saved.etag,
+    };
+    if (saved.documentEtag) {
+      this.snapshot.documentEtag = saved.documentEtag;
+    }
+    if (saved.governanceEtag) {
+      this.snapshot.governance = {
+        ...this.snapshot.governance,
+        etag: saved.governanceEtag,
+      };
+    }
+    const syncedDraft: SaveDraft = {
+      title: saved.value.title,
+      audience: saved.value.audience,
+      body: saved.value.body,
+      expectedApprovedRevision: saved.value.approvedRevision,
+    };
+    this.persistedBaseline = this.computeBaseline(syncedDraft);
+    const hasUnapproved =
+      saved.value.approvedRevision === null
+        ? true
+        : this.approvedRevisionSnapshot
+          ? !draftMatchesRevision(syncedDraft, this.approvedRevisionSnapshot)
+          : true;
+    this.snapshot.document = {
+      ...this.snapshot.document,
+      variants: this.snapshot.document.variants.map((v) =>
+        v.locale === saved.value.locale
+          ? {
+              ...v,
+              title: saved.value.title,
+              audience: saved.value.audience,
+              approvedRevision: saved.value.approvedRevision,
+              hasUnapprovedChanges: hasUnapproved,
+            }
+          : v,
+      ),
+    };
+    this.unapprovedCache = null;
+  }
+  get editGeneration(): number {
+    return this.generation;
+  }
   get writable() {
     return !this.snapshot.frozen && this.snapshot.actions.includes("edit");
   }
@@ -467,8 +555,21 @@ export class EditorSession {
     };
     this.unapprovedCache = null;
     this.invalidContent = false;
-    this.dirty = true;
     this.generation++;
+    if (this.canShortCircuitClean()) {
+      this.dirty = false;
+      this.blocked = false;
+      this.error = "";
+      try {
+        this.recovery?.remove();
+      } catch {
+        /* ignore */
+      }
+      this.notifyContent();
+      if (wasDirty) this.notify();
+      return;
+    }
+    this.dirty = true;
     this.error = "";
     this.cache(true);
     // The first edit changes dirty/indicator state; later keystrokes only
@@ -494,8 +595,21 @@ export class EditorSession {
       ...this.draft,
       audience,
     };
-    this.dirty = true;
+    this.unapprovedCache = null;
     this.generation++;
+    if (this.canShortCircuitClean()) {
+      this.dirty = false;
+      this.blocked = false;
+      this.error = "";
+      try {
+        this.recovery?.remove();
+      } catch {
+        /* ignore */
+      }
+      this.notify();
+      return;
+    }
+    this.dirty = true;
     this.error = "";
     this.cache();
   }
@@ -575,22 +689,19 @@ export class EditorSession {
           sent,
           this.snapshot.draft.etag,
         );
-        this.snapshot.draft = saved;
-        // Clean draft without an approved snapshot falls back to the server
-        // variant flag; a successful save may have changed it.
-        this.unapprovedCache = null;
-        // Core API rotates documents.metadata_version on draft save (ADR-015).
-        // Refresh document representation and documentEtag to maintain If-Match concurrency basis.
-        try {
-          const docRes = await this.service.getDocument(
-            this.snapshot.document.documentId,
-          );
-          this.snapshot.document = docRes.value;
-          this.snapshot.documentEtag = docRes.etag;
-        } catch {
-          // Non-fatal if document refresh fails; local draft is saved
+        // Single-roundtrip token synchronization (P8-T030): derive updated
+        // document/governance ETags directly from PUT /draft headers instead of
+        // issuing a second GET /documents/{id}.
+        this.applySavedDraftResponse(saved);
+        if (
+          generation === this.generation ||
+          (!this.conflict &&
+            !this.restored &&
+            !this.offline &&
+            this.matchesPersistedBaseline(this.draft))
+        ) {
+          this.dirty = false;
         }
-        if (generation === this.generation) this.dirty = false;
         this.error = "";
         if (!this.dirty) {
           this.recovery?.remove();
@@ -606,6 +717,15 @@ export class EditorSession {
       }
     })();
     return this.saving;
+  }
+  async flushSave(): Promise<void> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (this.saving) {
+        await this.saving;
+      }
+      if (!this.dirty) return;
+      await this.save();
+    }
   }
   retrySave() {
     if (this.conflict || this.offline || this.recoveryPending)
@@ -660,16 +780,7 @@ export class EditorSession {
         },
         this.snapshot.draft.etag,
       );
-      this.snapshot.draft = saved;
-      try {
-        const docRes = await this.service.getDocument(
-          this.snapshot.document.documentId,
-        );
-        this.snapshot.document = docRes.value;
-        this.snapshot.documentEtag = docRes.etag;
-      } catch {
-        // Non-fatal if document refresh fails; local draft is saved
-      }
+      this.applySavedDraftResponse(saved);
       this.draft = {
         title: saved.value.title,
         audience: saved.value.audience,

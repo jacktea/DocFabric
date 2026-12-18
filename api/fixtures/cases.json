@@ -953,7 +953,9 @@
         "headers": {
           "content-type": "application/json",
           "cache-control": "no-store",
-          "etag": "\"wc-8\""
+          "etag": "\"wc-8\"",
+          "x-document-etag": "\"doc-meta-8\"",
+          "x-document-governance-etag": "\"doc-gov-8\""
         },
         "body": {
           "documentId": "doc-1",

@@ -90,11 +90,14 @@ type SaveDocumentWorkingCopyInput struct {
 	ResolveMCPContent       func(currentTitle string) (resolvedTitle string, body any, assetIDs []string, err error)
 }
 
-// SaveDocumentWorkingCopyResult holds the updated WorkingCopy and overwritten
-// rich block kinds (if any, when MCP confirmLossyOverwrite is true).
+// SaveDocumentWorkingCopyResult holds the updated WorkingCopy, synchronized
+// Document/governance strong ETags, and overwritten rich block kinds (if any,
+// when MCP confirmLossyOverwrite is true).
 type SaveDocumentWorkingCopyResult struct {
 	WorkingCopy           coreapi.WorkingCopy
 	ETag                  string
+	DocumentETag          string
+	GovernanceETag        string
 	ProjectID             string
 	SpaceID               string
 	EditorialState        string
@@ -1040,7 +1043,8 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 			in.DocumentID, targetLocale, randomSecretToken(), title, audience, bodyBytes); err != nil {
 			return zero, err
 		}
-		if _, err = d.Tx().Exec(d.Context(), "UPDATE documents SET metadata_version=$2 WHERE id=$1", in.DocumentID, randomSecretToken()); err != nil {
+		docETag, govETag, err := rotateDocumentMetadataETagsTx(d.Context(), d.Tx(), d.Principal().UserID, doc.Project.OrganizationId, doc.Document)
+		if err != nil {
 			return zero, err
 		}
 		updated, err := draftRepresentationTx(d.Context(), d.Tx(), in.DocumentID, targetLocale, d.Principal().UserID, doc.Document.role(), true)
@@ -1050,12 +1054,33 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 		return SaveDocumentWorkingCopyResult{
 			WorkingCopy:           updated,
 			ETag:                  strconv.Quote(updated.WorkingCopyVersion),
+			DocumentETag:          docETag,
+			GovernanceETag:        govETag,
 			ProjectID:             doc.Project.ProjectId,
 			SpaceID:               doc.Document.space,
 			EditorialState:        state,
 			OverwrittenRichBlocks: lossy,
 		}, nil
 	})
+}
+
+// rotateDocumentMetadataETagsTx rotates documents.metadata_version inside the
+// active write transaction and computes both the Document and governance strong
+// ETags from the committed trigger timestamp so clients can skip a second GET.
+func rotateDocumentMetadataETagsTx(ctx context.Context, tx pgx.Tx, principal, organizationID string, doc documentRow) (string, string, error) {
+	newMetaVersion := randomSecretToken()
+	var updatedAt time.Time
+	if err := tx.QueryRow(ctx, "UPDATE documents SET metadata_version=$2 WHERE id=$1 RETURNING updated_at", doc.id, newMetaVersion).Scan(&updatedAt); err != nil {
+		return "", "", err
+	}
+	updatedDocRow := doc
+	updatedDocRow.version = newMetaVersion
+	updatedDocRow.updatedAt = updatedAt
+	updatedDocRep, err := documentRepresentationTx(ctx, tx, principal, updatedDocRow, organizationID)
+	if err != nil {
+		return "", "", err
+	}
+	return documentETag(updatedDocRep, newMetaVersion), governanceETag(updatedDocRow), nil
 }
 
 func checkRevisionReplayTx(ctx context.Context, tx pgx.Tx, principal, id, locale, op, key, basis string, body any) (replayed bool, status int, result any, tag string, fingerprint string, err error) {

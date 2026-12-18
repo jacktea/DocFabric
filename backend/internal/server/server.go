@@ -140,7 +140,56 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	// of the routes above without changing any of them.
 	mux.Handle("GET /admin", http.RedirectHandler(console.Prefix, http.StatusSeeOther))
 	mux.Handle("GET /admin/", console.Handler())
-	return gzipMiddleware(mux)
+	return gunzipRequestMiddleware(gzipMiddleware(mux))
+}
+
+const maxCompressedRequestBodyBytes int64 = 16 << 20
+
+type gunzipReadCloser struct {
+	io.Reader
+	closeFn func() error
+}
+
+func (g gunzipReadCloser) Close() error { return g.closeFn() }
+
+// gunzipRequestMiddleware transparently decompresses `Content-Encoding: gzip`
+// request bodies before downstream JSON parsers apply their own uncompressed
+// MaxBytesReader caps, rejecting malformed or oversized streams fail-closed.
+func gunzipRequestMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body != nil && strings.EqualFold(strings.TrimSpace(r.Header.Get("Content-Encoding")), "gzip") {
+			limited := http.MaxBytesReader(w, r.Body, maxCompressedRequestBodyBytes)
+			gr, err := gzip.NewReader(limited)
+			if err != nil {
+				_ = limited.Close()
+				w.Header().Set("Content-Type", "application/problem+json")
+				w.Header().Set("Cache-Control", "no-store")
+				var tooLarge *http.MaxBytesError
+				if errors.As(err, &tooLarge) {
+					w.WriteHeader(http.StatusRequestEntityTooLarge)
+					_, _ = w.Write([]byte("{\"type\":\"urn:docfabric:problem:payload-too-large\",\"title\":\"Payload too large\",\"status\":413,\"code\":\"PAYLOAD_TOO_LARGE\"}\n"))
+					return
+				}
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte("{\"type\":\"urn:docfabric:problem:malformed-request\",\"title\":\"Malformed request\",\"status\":400,\"code\":\"MALFORMED_REQUEST\"}\n"))
+				return
+			}
+			r.Body = gunzipReadCloser{
+				Reader: gr,
+				closeFn: func() error {
+					gErr := gr.Close()
+					bErr := limited.Close()
+					if gErr != nil {
+						return gErr
+					}
+					return bErr
+				},
+			}
+			r.Header.Del("Content-Encoding")
+			r.ContentLength = -1
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func acceptsGzipEncoding(r *http.Request) bool {

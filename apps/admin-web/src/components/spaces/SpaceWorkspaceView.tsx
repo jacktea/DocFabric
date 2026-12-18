@@ -68,6 +68,7 @@ import {
 import type { SpaceWorkspaceTab } from "../../utils/projectRoutes.ts";
 import type { EditorDirtyBridge } from "../editor/DocumentEditor.tsx";
 import { subscribeDocumentMutations } from "../../editor/contentSessionPrimitives.ts";
+import { WorkspaceTransitionGuard } from "../../editor/documentAutosave.ts";
 import { DuplicateDocumentModal } from "../editor/DuplicateDocumentModal.tsx";
 import { CreateDocumentModal } from "../documents/CreateDocumentModal.tsx";
 import { SpaceOverviewTab } from "./SpaceOverviewTab.tsx";
@@ -347,6 +348,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     run: () => void;
   } | null>(null);
   const [dirtySaving, setDirtySaving] = useState(false);
+  const transitionGuardRef = useRef<WorkspaceTransitionGuard | null>(null);
+  transitionGuardRef.current ??= new WorkspaceTransitionGuard({
+    getBridge: () => dirtyBridgeRef.current,
+    onFallbackModal: (transition) => setPendingTransition(transition),
+  });
 
   const settingsLeaveCheck = useRef<(() => boolean) | null>(null);
   const registerSettingsLeaveCheck = useCallback(
@@ -383,11 +389,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
 
   const requestWithDirtyGuard = useCallback(
     (label: string, action: () => void) => {
-      if (dirtyBridgeRef.current?.isDirty()) {
-        setPendingTransition({ label, run: action });
-        return;
-      }
-      action();
+      void transitionGuardRef.current?.request(label, action);
     },
     [],
   );
@@ -1867,7 +1869,8 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           <Alert variant="warning">
             <ConsoleIcon name="warning" size={16} />
             <AlertDescription>
-              系统已拦截本次跳转，避免未保存草稿静默丢失；保存或显式放弃后再继续。
+              {dirtyBridgeRef.current?.getBlockReason?.() ||
+                "系统已拦截本次跳转，避免未保存草稿静默丢失；保存或显式放弃后再继续。"}
             </AlertDescription>
           </Alert>
         </ModalDialog>

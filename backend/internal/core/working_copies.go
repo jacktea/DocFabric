@@ -137,14 +137,23 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 	}
 	// The Document view includes Locale title/Audience. Rotate its metadata
 	// basis in the same transaction; existing list snapshots stay fixed.
-	if _, err = s.tx.Exec(s.ctx, "UPDATE documents SET metadata_version=$2 WHERE id=$1", id, randomSecretToken()); err != nil {
+	docETag, govETag, err := rotateDocumentMetadataETagsTx(s.ctx, s.tx, s.principal, r.organization, r)
+	if err != nil {
 		return nil, err
 	}
 	updated, err := s.draftRepresentation(id, locale, r.role())
 	if err != nil {
 		return nil, err
 	}
-	return &projectResponse{status: 200, body: updated, etag: strconv.Quote(updated.WorkingCopyVersion)}, nil
+	return &projectResponse{
+		status: 200,
+		body:   updated,
+		etag:   strconv.Quote(updated.WorkingCopyVersion),
+		headers: map[string]string{
+			"X-Document-ETag":            docETag,
+			"X-Document-Governance-ETag": govETag,
+		},
+	}, nil
 }
 
 func parseSaveWorkingCopyBody(body map[string]json.RawMessage, inlineDocumentLinks bool) (coreapi.SaveWorkingCopy, *projectResponse) {

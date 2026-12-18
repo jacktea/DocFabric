@@ -191,7 +191,14 @@ func fillResponseHeaders(headers reflect.Value, e Exchange) {
 		field := headers.Type().Field(i).Name
 		for name, value := range e.Response.Input.Headers {
 			if strings.EqualFold(field, strings.ReplaceAll(name, "-", "")) {
-				headers.Field(i).SetString(value)
+				f := headers.Field(i)
+				if f.Kind() == reflect.Pointer {
+					ptr := reflect.New(f.Type().Elem())
+					ptr.Elem().SetString(value)
+					f.Set(ptr)
+				} else {
+					f.SetString(value)
+				}
 			}
 		}
 	}

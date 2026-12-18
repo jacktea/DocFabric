@@ -22,10 +22,11 @@ import (
 )
 
 type liveProjectResult struct {
-	status int
-	body   map[string]any
-	raw    []byte
-	etag   string
+	status  int
+	body    map[string]any
+	raw     []byte
+	etag    string
+	headers http.Header
 }
 
 func TestProjectsIntegration(t *testing.T) {
