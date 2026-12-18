@@ -333,3 +333,10 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T147 — 分栏容器块（`columns`/`column`）编辑器交互、拖拽调宽与双端响应式布局](P2-T147.md)
 - [P2-T148 — 列表/标题编号与分栏块全链路同步（HTML Codec、Diff、AI 转换与四格式导入导出）](P2-T148.md)
 - [P2-T149 — `P2-E31` 全闭环联合验收与批次收口](P2-T149.md)
+
+## P2-E32
+
+PDF（Typst）导出链路鲁棒性增强与故障隔离降级体系（2026-12-18 立项登记，零数据库迁移、不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`；见 [PDF 导出链路鲁棒性增强与故障隔离规格](../../design/pdf-export-robustness-spec.md) 与 [ADR-061](../../adr/ADR-061-document-import-export-and-typst-publishing.md)）。按两阶段高内聚垂直闭环推进：
+
+- [P2-T150 — Phase 1：PDF 导出安全生成加固、前置媒体预检、确定性错误不重试与 Fuzz 门禁](P2-T150.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T150.md)）
+- [P2-T151 — Phase 2：PDF 导出分文档隔离、有界自动降级引擎、引擎中立告警契约与故障注入验收](P2-T151.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T151.md) · [收口交接](../handoffs/P2-E32-closeout-next-session.md)）

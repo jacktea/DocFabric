@@ -1048,6 +1048,16 @@
         "P8-T034"
       ],
       "path": "phase-8/README.md#p8-e10"
+    },
+    {
+      "id": "P2-E32",
+      "phase": 2,
+      "title": "PDF（Typst）导出链路鲁棒性增强与故障隔离降级体系（2026-12-18 立项）",
+      "issue_ids": [
+        "P2-T150",
+        "P2-T151"
+      ],
+      "path": "phase-2/README.md#p2-e32"
     }
   ],
   "issues": [
@@ -7391,6 +7401,38 @@
       "evidence": "evidence/P8-T034.md",
       "handoff": "handoffs/P8-E10-closeout-next-session.md",
       "path": "phase-8/P8-T034.md"
+    },
+    {
+      "id": "P2-T150",
+      "phase": 2,
+      "epic": "P2-E32",
+      "title": "Phase 1：PDF 导出安全生成加固、前置媒体预检、确定性错误不重试与 Fuzz 门禁",
+      "status": "Done",
+      "review": "self_review_passed",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T149"
+      ],
+      "owner": "Antigravity",
+      "evidence": "evidence/P2-T150.md",
+      "handoff": "handoffs/P2-T151-next-session.md",
+      "path": "phase-2/P2-T150.md"
+    },
+    {
+      "id": "P2-T151",
+      "phase": 2,
+      "epic": "P2-E32",
+      "title": "Phase 2：PDF 导出分文档隔离、有界自动降级引擎、引擎中立告警契约与故障注入验收",
+      "status": "Done",
+      "review": "self_review_passed",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T150"
+      ],
+      "owner": "Antigravity",
+      "evidence": "evidence/P2-T151.md",
+      "handoff": "handoffs/P2-E32-closeout-next-session.md",
+      "path": "phase-2/P2-T151.md"
     }
   ],
   "gates": [

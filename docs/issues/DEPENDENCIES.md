@@ -529,3 +529,12 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P8-T032](phase-8/P8-T032.md) | [P8-T030](phase-8/P8-T030.md) → **Planned**（triage: `ready-for-agent`） |
 | [P8-T033](phase-8/P8-T033.md) | [P8-T031](phase-8/P8-T031.md) → **Planned**（triage: `ready-for-agent`） |
 | [P8-T034](phase-8/P8-T034.md) | [P8-T030](phase-8/P8-T030.md), [P8-T031](phase-8/P8-T031.md), [P8-T032](phase-8/P8-T032.md), [P8-T033](phase-8/P8-T033.md) → **Planned**（triage: `ready-for-agent`） |
+
+## 2026-12-18 P2-E32 PDF（Typst）导出链路鲁棒性增强与故障隔离降级体系
+
+`P2-T150`～`P2-T151` 已于 2026-12-18 在本地分支完成双阶段实现、全仓门禁验证与自审收口（[PDF 导出链路鲁棒性增强与故障隔离规格](../design/pdf-export-robustness-spec.md) · [ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md) · [批次收口交接](handoffs/P2-E32-closeout-next-session.md)）。
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T150](phase-2/P2-T150.md) | [P2-T149](phase-2/P2-T149.md) → **Done** |
+| [P2-T151](phase-2/P2-T151.md) | [P2-T150](phase-2/P2-T150.md) → **Done** |
