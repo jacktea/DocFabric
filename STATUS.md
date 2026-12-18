@@ -28,7 +28,7 @@ Last updated: 2026-12-18
 
 ## Immediate Next Steps
 
-- `P8-T030`（`P8-E10` P0：前端停笔防抖、平滑切页与单往返令牌同步）已在本地分支 `codex/high-concurrency-draft-editing` 收口（Done / `self_review_passed` 自审，未 push、未合并 `main`）；已解锁 `P8-T032`，下一并行候选 `P8-T031`（Worker 管理端搜索微批合并与 AI Chunk 延迟解耦，`Planned`）待调度（交接：[P8-T031-next-session.md](./docs/issues/handoffs/P8-T031-next-session.md)）。
+- `P8-T030`（P0）与 `P8-T031`（P1，迁移 `0012` / Outbox 微批合并 / 事务外 Meili / AI Chunk 延迟队列）已在本地分支 `codex/high-concurrency-draft-editing` 收口（Done / `self_review_passed` 自审，未 push、未合并 `main`）；已同时解锁 `P8-T032` 与 `P8-T033`（均 `Planned`），下一优先候选 `P8-T032`（Core 保存事务瘦身、摘要列/轻触发器与 ADR-015 §7 去双写）待调度（交接：[P8-T032-next-session.md](./docs/issues/handoffs/P8-T032-next-session.md)）。
 - `P3-T082`（site-renderer 镜像体积优化）已在本地分支 `codex/renderer-image-slimming` 收口（Done / 自审，未 push）：arm64 解压 589.8 MB → 257.0 MB；下一候选 `P3-T083`（发布镜像构建门禁与体积记录，Planned）待调度，合并与发布需用户授权。
 - 后续演进路线见 [ROADMAP.md](./docs/plans/ROADMAP.md)；`P9-E01`（Yjs 实时协同）维持 `Deferred`，未经明确授权不启动。
 - 待修正文档：[deploy/README.md](./deploy/README.md) 升级停机窗口把已发布迁移基线写成了 `0005`（实际 `v1.0.6` 止于 `0004`，存量升级会在单事务内应用 `0005` 起全部前向迁移）。
