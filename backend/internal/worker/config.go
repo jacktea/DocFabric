@@ -40,6 +40,17 @@ const (
 	// Document expiry scan defaults (ADR-071 / P3-T065 worker side).
 	DefaultExpiryScanInterval = 24 * time.Hour
 	DefaultExpiryWindowDays   = 30
+	// Outbox batch claim & search/chunk coalescing defaults (P8-T031).
+	DefaultOutboxBatchSize      = 100
+	MaxOutboxBatchSize          = 500
+	DefaultSearchCoalesceWindow = 500 * time.Millisecond
+	MaxSearchCoalesceWindow     = 10 * time.Second
+	DefaultChunkQuietWindow     = 45 * time.Second
+	MaxChunkQuietWindow         = 15 * time.Minute
+	DefaultChunkMaxDelay        = 5 * time.Minute
+	MaxChunkMaxDelay            = 1 * time.Hour
+	DefaultChunkBatchSize       = 16
+	MaxChunkBatchSize           = 128
 )
 
 // Config is the validated worker configuration. Like the server config it
@@ -136,6 +147,16 @@ type Config struct {
 	// history. HistoryCleanupInterval is the daily sweep cadence (P8-T022).
 	HistoryRetentionDays   int
 	HistoryCleanupInterval time.Duration
+	// OutboxBatchSize bounds how many due outbox rows are claimed in one
+	// transaction; SearchCoalesceWindow bounds the short micro-batch window
+	// for admin search deduplication (P8-T031).
+	OutboxBatchSize      int
+	SearchCoalesceWindow time.Duration
+	// ChunkQuietWindow, ChunkMaxDelay, and ChunkBatchSize configure the durable
+	// admin AI chunk delay/quiet-window coalescing queue (P8-T031).
+	ChunkQuietWindow time.Duration
+	ChunkMaxDelay    time.Duration
+	ChunkBatchSize   int
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -391,6 +412,36 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	}
 	cfg.HistoryCleanupInterval = historyCleanup
 
+	outboxBatchSize, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_OUTBOX_BATCH_SIZE", DefaultOutboxBatchSize, 1, MaxOutboxBatchSize)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.OutboxBatchSize = outboxBatchSize
+	searchCoalesceWindow, err := nonNegativeDurationOrDefault(getenv, "DOCFABRIC_WORKER_SEARCH_COALESCE_WINDOW", DefaultSearchCoalesceWindow, MaxSearchCoalesceWindow)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.SearchCoalesceWindow = searchCoalesceWindow
+	chunkQuietWindow, err := nonNegativeDurationOrDefault(getenv, "DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW", DefaultChunkQuietWindow, MaxChunkQuietWindow)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.ChunkQuietWindow = chunkQuietWindow
+	defaultChunkMaxDelay := max(DefaultChunkMaxDelay, chunkQuietWindow)
+	chunkMaxDelay, err := nonNegativeDurationOrDefault(getenv, "DOCFABRIC_WORKER_CHUNK_MAX_DELAY", defaultChunkMaxDelay, MaxChunkMaxDelay)
+	if err != nil {
+		return cfg, err
+	}
+	if chunkMaxDelay < chunkQuietWindow {
+		return cfg, fmt.Errorf("DOCFABRIC_WORKER_CHUNK_MAX_DELAY %s must be >= DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW %s", chunkMaxDelay, chunkQuietWindow)
+	}
+	cfg.ChunkMaxDelay = chunkMaxDelay
+	chunkBatchSize, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_CHUNK_BATCH_SIZE", DefaultChunkBatchSize, 1, MaxChunkBatchSize)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.ChunkBatchSize = chunkBatchSize
+
 	return cfg, nil
 }
 
@@ -426,6 +477,21 @@ func durationOrDefault(getenv func(string) (string, bool), name string, def time
 	}
 	if duration <= 0 {
 		return 0, fmt.Errorf("%s %s must be positive", name, duration)
+	}
+	return duration, nil
+}
+
+func nonNegativeDurationOrDefault(getenv func(string) (string, bool), name string, def, maxVal time.Duration) (time.Duration, error) {
+	raw, ok := optionalEnv(getenv, name)
+	if !ok {
+		return def, nil
+	}
+	duration, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s %q is not a duration: %w", name, raw, err)
+	}
+	if duration < 0 || duration > maxVal {
+		return 0, fmt.Errorf("%s %s must be between 0s and %s", name, duration, maxVal)
 	}
 	return duration, nil
 }

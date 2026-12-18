@@ -209,6 +209,69 @@ func loadServingPublication(ctx context.Context, q Queryer, siteID, manifest str
 	}, nil
 }
 
+// PreparedReaderServing holds the database-derived serving Publication snapshot
+// payloads ready to be written to Meilisearch outside any open DB transaction.
+type PreparedReaderServing struct {
+	SiteID        string
+	PublicationID string
+	Serving       bool
+	Documents     []ReaderDocument
+	Faqs          []ReaderFaqDocument
+	APIs          []ReaderAPIDocument
+}
+
+// PrepareServingPublication reads and verifies all documents, FAQs, and APIs for
+// one Site's current serving Publication without contacting Meilisearch.
+func PrepareServingPublication(ctx context.Context, q Queryer, siteID string, serving *ReaderServing) (*PreparedReaderServing, error) {
+	if serving == nil {
+		return &PreparedReaderServing{SiteID: siteID, Serving: false}, nil
+	}
+	docDrawingTexts, err := loadDrawingTextsForManifest(ctx, q, serving.ProjectID, serving.Manifest)
+	if err != nil {
+		return nil, err
+	}
+	documents, err := BuildReaderDocumentsWithDrawings(siteID, serving.PublicationID, serving.Manifest, docDrawingTexts)
+	if err != nil {
+		return nil, err
+	}
+	// P5-T005: FAQ documents join the same atomic family write. The payloads
+	// come from the immutable snapshot resource table, never from Core
+	// editorial rows, and every digest is verified before projection.
+	faqs, err := BuildReaderFaqsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
+		return nil, err
+	}
+	// P6-T007: API entries of the same serving Publication join the atomic
+	// family write; their payloads are digest-verified frozen resources.
+	apis, err := BuildReaderAPIsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
+	if err != nil {
+		return nil, err
+	}
+	return &PreparedReaderServing{
+		SiteID:        siteID,
+		PublicationID: serving.PublicationID,
+		Serving:       true,
+		Documents:     documents,
+		Faqs:          faqs,
+		APIs:          apis,
+	}, nil
+}
+
+// WritePreparedServingPublication writes a prepared serving Publication family to
+// Meilisearch and removes stale Publication families without holding DB locks.
+func WritePreparedServingPublication(ctx context.Context, engine *Meili, siteID string, prepared *PreparedReaderServing) (int, error) {
+	if prepared == nil || !prepared.Serving {
+		return 0, engine.DeleteReaderSiteFamily(ctx, siteID)
+	}
+	if err := engine.AddReaderFamily(ctx, prepared.Documents, prepared.Faqs, prepared.APIs); err != nil {
+		return 0, err
+	}
+	if err := engine.DeleteReaderOtherPublications(ctx, siteID, prepared.PublicationID); err != nil {
+		return 0, err
+	}
+	return len(prepared.Documents) + len(prepared.Faqs) + len(prepared.APIs), nil
+}
+
 // ApplyServingPublication converges one Site's reader index to the gate state:
 // a serving Publication is written in one atomic add-documents task and then
 // every other Publication family of the Site is removed; an inactive Site has
@@ -216,37 +279,11 @@ func loadServingPublication(ctx context.Context, q Queryer, siteID, manifest str
 // intact for Outbox retry, and no query can see a mixed family because P4-T005
 // binds the DB head at query time.
 func ApplyServingPublication(ctx context.Context, q Queryer, engine *Meili, siteID string, serving *ReaderServing) (int, error) {
-	if serving == nil {
-		return 0, engine.DeleteReaderSiteFamily(ctx, siteID)
-	}
-	docDrawingTexts, err := loadDrawingTextsForManifest(ctx, q, serving.ProjectID, serving.Manifest)
+	prepared, err := PrepareServingPublication(ctx, q, siteID, serving)
 	if err != nil {
 		return 0, err
 	}
-	documents, err := BuildReaderDocumentsWithDrawings(siteID, serving.PublicationID, serving.Manifest, docDrawingTexts)
-	if err != nil {
-		return 0, err
-	}
-	// P5-T005: FAQ documents join the same atomic family write. The payloads
-	// come from the immutable snapshot resource table, never from Core
-	// editorial rows, and every digest is verified before projection.
-	faqs, err := BuildReaderFaqsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
-	if err != nil {
-		return 0, err
-	}
-	// P6-T007: API entries of the same serving Publication join the atomic
-	// family write; their payloads are digest-verified frozen resources.
-	apis, err := BuildReaderAPIsForServing(ctx, q, siteID, serving.PublicationID, serving.Manifest)
-	if err != nil {
-		return 0, err
-	}
-	if err := engine.AddReaderFamily(ctx, documents, faqs, apis); err != nil {
-		return 0, err
-	}
-	if err := engine.DeleteReaderOtherPublications(ctx, siteID, serving.PublicationID); err != nil {
-		return 0, err
-	}
-	return len(documents) + len(faqs) + len(apis), nil
+	return WritePreparedServingPublication(ctx, engine, siteID, prepared)
 }
 
 // ReconcileSite is the rebuild path for one Site. It writes the current

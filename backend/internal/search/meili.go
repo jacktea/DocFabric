@@ -281,7 +281,73 @@ func (m *Meili) AddAdminFaqDocuments(ctx context.Context, faqs []AdminFaqDocumen
 
 // deleteDocumentsBatch removes up to deleteDocumentsBatchSize primary keys in
 // one Meilisearch task per batch, replacing one DELETE request per document.
-const deleteDocumentsBatchSize = 500
+const (
+	deleteDocumentsBatchSize   = 500
+	adminUploadBatchSize       = 500
+	adminDeleteFilterBatchSize = 100
+)
+
+// AddAdminBatch validates and writes a mixed batch of Document, FAQ, and API
+// admin projection records to the isolated admin index in bounded batches,
+// rejecting any invalid payload before sending HTTP requests.
+func (m *Meili) AddAdminBatch(ctx context.Context, documents []AdminDocument, faqs []AdminFaqDocument, apis []AdminAPIDocument) error {
+	total := len(documents) + len(faqs) + len(apis)
+	if total == 0 {
+		return nil
+	}
+	batch := make([]any, 0, total)
+	for _, document := range documents {
+		verdict, issues, err := ValidateAdminDocument(document)
+		if err != nil {
+			return fmt.Errorf("admin projection %s: encode: %w", document.DocumentKey, err)
+		}
+		if verdict != VerdictValid {
+			return fmt.Errorf("admin projection %s: %s", document.DocumentKey, describeIssues(issues))
+		}
+		batch = append(batch, document)
+	}
+	for _, faq := range faqs {
+		encoded, err := json.Marshal(faq)
+		if err != nil {
+			return fmt.Errorf("admin FAQ projection %s: encode: %w", faq.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("admin FAQ projection %s: decode: %w", faq.DocumentKey, err)
+		}
+		verdict, issues := ValidateAdmin(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("admin FAQ projection %s: %s", faq.DocumentKey, describeIssues(issues))
+		}
+		batch = append(batch, faq)
+	}
+	for _, api := range apis {
+		encoded, err := json.Marshal(api)
+		if err != nil {
+			return fmt.Errorf("admin API projection %s: encode: %w", api.DocumentKey, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return fmt.Errorf("admin API projection %s: decode: %w", api.DocumentKey, err)
+		}
+		verdict, issues := ValidateAdmin(decoded)
+		if verdict != VerdictValid {
+			return fmt.Errorf("admin API projection %s: %s", api.DocumentKey, describeIssues(issues))
+		}
+		batch = append(batch, api)
+	}
+	for start := 0; start < len(batch); start += adminUploadBatchSize {
+		end := min(start+adminUploadBatchSize, len(batch))
+		var task meiliTask
+		if err := m.request(ctx, "add documents", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents", nil, batch[start:end], &task); err != nil {
+			return err
+		}
+		if err := m.awaitTask(ctx, task); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 func (m *Meili) deleteDocumentsBatch(ctx context.Context, indexUID, operation string, indexIDs []string) error {
 	for start := 0; start < len(indexIDs); start += deleteDocumentsBatchSize {
@@ -321,28 +387,24 @@ func (m *Meili) DeleteAdminDocuments(ctx context.Context, indexIDs []string) err
 // path keeps a stale key family from surviving if a truth row disappears
 // between resolve and load.
 func (m *Meili) DeleteAdminDocumentFamily(ctx context.Context, documentID string) error {
-	var task meiliTask
-	body := map[string]any{"filter": fmt.Sprintf("documentId = %q", documentID)}
-	// POST /documents/delete is the filter-deletion endpoint. DELETE
-	// /documents ignores the filter body in Meilisearch v1.55 and deletes the
-	// whole index (found by P4-T004's real reader run); the admin path carried
-	// the same latent defect.
-	if err := m.request(ctx, "delete document family", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents/delete", nil, body, &task); err != nil {
-		return err
-	}
-	return m.awaitTask(ctx, task)
+	return m.DeleteAdminDocumentFamilies(ctx, []string{documentID})
+}
+
+// DeleteAdminDocumentFamilies removes every index document for the given documentIds.
+func (m *Meili) DeleteAdminDocumentFamilies(ctx context.Context, documentIDs []string) error {
+	return m.deleteAdminByIDFilter(ctx, "delete document family", "documentId", documentIDs)
 }
 
 // DeleteAdminFaqFamily removes every index document of one faqId. The
 // contract has no FAQ deletion operation; this defensive path keeps a stale
 // FAQ key family from surviving if a truth row disappears.
 func (m *Meili) DeleteAdminFaqFamily(ctx context.Context, faqID string) error {
-	var task meiliTask
-	body := map[string]any{"filter": fmt.Sprintf("faqId = %q", faqID)}
-	if err := m.request(ctx, "delete FAQ family", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents/delete", nil, body, &task); err != nil {
-		return err
-	}
-	return m.awaitTask(ctx, task)
+	return m.DeleteAdminFaqFamilies(ctx, []string{faqID})
+}
+
+// DeleteAdminFaqFamilies removes every index document for the given faqIds.
+func (m *Meili) DeleteAdminFaqFamilies(ctx context.Context, faqIDs []string) error {
+	return m.deleteAdminByIDFilter(ctx, "delete FAQ family", "faqId", faqIDs)
 }
 
 // AddAdminAPIDocuments validates, writes and awaits one admin API batch. The
@@ -377,12 +439,53 @@ func (m *Meili) AddAdminAPIDocuments(ctx context.Context, apis []AdminAPIDocumen
 // The contract has no definition deletion operation; this defensive path keeps
 // a stale API key family from surviving if a truth row disappears.
 func (m *Meili) DeleteAdminAPIFamily(ctx context.Context, apiDefinitionID string) error {
-	var task meiliTask
-	body := map[string]any{"filter": fmt.Sprintf("apiDefinitionId = %q", apiDefinitionID)}
-	if err := m.request(ctx, "delete API family", http.MethodPost, "/indexes/"+AdminIndexUID+"/documents/delete", nil, body, &task); err != nil {
-		return err
+	return m.DeleteAdminAPIFamilies(ctx, []string{apiDefinitionID})
+}
+
+// DeleteAdminAPIFamilies removes every index document for the given apiDefinitionIds.
+func (m *Meili) DeleteAdminAPIFamilies(ctx context.Context, apiDefinitionIDs []string) error {
+	return m.deleteAdminByIDFilter(ctx, "delete API family", "apiDefinitionId", apiDefinitionIDs)
+}
+
+func (m *Meili) deleteAdminByIDFilter(ctx context.Context, op, attr string, rawIDs []string) error {
+	seen := make(map[string]bool, len(rawIDs))
+	ids := make([]string, 0, len(rawIDs))
+	for _, id := range rawIDs {
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		ids = append(ids, id)
 	}
-	return m.awaitTask(ctx, task)
+	if len(ids) == 0 {
+		return nil
+	}
+	// POST /documents/delete is the filter-deletion endpoint. DELETE
+	// /documents ignores the filter body in Meilisearch v1.55 and deletes the
+	// whole index (found by P4-T004's real reader run); the admin path carried
+	// the same latent defect.
+	for start := 0; start < len(ids); start += adminDeleteFilterBatchSize {
+		slice := ids[start:min(start+adminDeleteFilterBatchSize, len(ids))]
+		var filter string
+		if len(slice) == 1 {
+			filter = fmt.Sprintf("%s = %q", attr, slice[0])
+		} else {
+			quoted := make([]string, len(slice))
+			for i, id := range slice {
+				quoted[i] = fmt.Sprintf("%q", id)
+			}
+			filter = fmt.Sprintf("%s IN [%s]", attr, strings.Join(quoted, ", "))
+		}
+		var task meiliTask
+		body := map[string]any{"filter": filter}
+		if err := m.request(ctx, op, http.MethodPost, "/indexes/"+AdminIndexUID+"/documents/delete", nil, body, &task); err != nil {
+			return err
+		}
+		if err := m.awaitTask(ctx, task); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // AdminIndexDocument is one raw index document as read back for rebuild

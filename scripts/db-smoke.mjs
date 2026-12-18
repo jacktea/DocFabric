@@ -95,7 +95,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "148");
+  assert.equal(tableCount, "149");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
@@ -103,6 +103,7 @@ try {
     "42",
   );
   const expectedTables = [
+    "admin_chunk_projection_queue",
     "analytics_event_days",
     "object_cleanup_tombstones",
     "drawings",
@@ -435,6 +436,8 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
       VALUES ('smoke_org','embed:d3:abc',repeat('a',64),3,ARRAY[0.1,0.2,0.3]::real[]);
     INSERT INTO ai_chunk_projection_inbox(consumer,event_id,project_id,processed_at)
       VALUES ('admin-chunk-projection-v1','evt_smoke_1','smoke_proj',clock_timestamp());
+    INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale,last_event_id)
+      VALUES ('smoke_proj','document','smoke_doc_q','en-US','evt_smoke_1');
   `);
   assert.equal(
     query(
@@ -474,6 +477,18 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     [
       `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector) VALUES ('smoke_org','embed:d3:abc','bad-hash',3,ARRAY[0.1,0.2,0.3]::real[]);`,
       /ai_chunk_embedding_cache_content_hash_check/,
+    ],
+    [
+      `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale) VALUES ('smoke_proj','invalid_kind','smoke_doc_q','en');`,
+      /admin_chunk_projection_queue_entity_kind_check/,
+    ],
+    [
+      `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale,attempts) VALUES ('smoke_proj','document','smoke_doc_q2','en',-1);`,
+      /admin_chunk_projection_queue_attempts_check/,
+    ],
+    [
+      `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale,dirty_version) VALUES ('smoke_proj','document','smoke_doc_q3','en',0);`,
+      /admin_chunk_projection_queue_dirty_version_check/,
     ],
   ])) {
     assert.match(query(sql, false), err);
@@ -599,7 +614,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "148",
+    "149",
   );
   assert.equal(
     forwardQuery(

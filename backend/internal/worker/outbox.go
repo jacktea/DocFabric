@@ -133,6 +133,21 @@ WHERE id = $1 AND processed_at IS NULL`, id, failure, retryAt)
 // plus the retry backoff so host-vs-database clock skew cannot delay or skew retries,
 // returning the updated attempt count from PostgreSQL.
 func (s *OutboxStore) MarkFailedAfter(ctx context.Context, tx pgx.Tx, id, failure string, backoff time.Duration) (int, error) {
+	attempts, updated, err := s.MarkFailedAfterIfPending(ctx, tx, id, failure, backoff)
+	if err != nil {
+		return 0, err
+	}
+	if !updated {
+		return 0, fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
+	}
+	return attempts, nil
+}
+
+// MarkFailedAfterIfPending records one failed attempt while the row is still
+// pending (processed_at IS NULL). Returning updated=false allows mixed batch
+// commits to skip rows concurrently completed by another worker instead of
+// rolling back unrelated successes in the same transaction.
+func (s *OutboxStore) MarkFailedAfterIfPending(ctx context.Context, tx pgx.Tx, id, failure string, backoff time.Duration) (int, bool, error) {
 	if backoff < 0 {
 		backoff = 0
 	}
@@ -144,9 +159,119 @@ WHERE id = $1 AND processed_at IS NULL
 RETURNING attempts`, id, failure, backoff.Microseconds()).Scan(&attempts)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return 0, fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
+			return 0, false, nil
 		}
-		return 0, fmt.Errorf("mark outbox event failed: %w", err)
+		return 0, false, fmt.Errorf("mark outbox event failed: %w", err)
 	}
-	return attempts, nil
+	return attempts, true, nil
+}
+
+// ClaimBatchWithLease claims up to limit eligible outbox rows using FOR UPDATE
+// SKIP LOCKED and extends their available_at lease in a single CTE statement so
+// the claim transaction can commit immediately before running external I/O.
+func (s *OutboxStore) ClaimBatchWithLease(ctx context.Context, tx pgx.Tx, maxAttempts, limit int, lease time.Duration) ([]Event, error) {
+	if limit <= 0 {
+		limit = 1
+	}
+	if lease <= 0 {
+		lease = 5 * time.Minute
+	}
+	rows, err := tx.Query(ctx, `
+WITH claimed AS (
+	SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
+	FROM outbox_events
+	WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1
+	ORDER BY available_at, id
+	LIMIT $2
+	FOR UPDATE SKIP LOCKED
+), updated AS (
+	UPDATE outbox_events o
+	SET available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond')
+	FROM claimed c
+	WHERE o.id = c.id AND o.processed_at IS NULL
+	RETURNING o.id
+)
+SELECT c.id, c.project_id, c.event_type, c.aggregate_id, c.payload, c.occurred_at, c.available_at, c.attempts
+FROM claimed c
+JOIN updated u ON u.id = c.id
+ORDER BY c.available_at, c.id`, maxAttempts, limit, lease.Microseconds())
+	if err != nil {
+		return nil, fmt.Errorf("claim outbox batch: %w", err)
+	}
+	defer rows.Close()
+	var events []Event
+	for rows.Next() {
+		var event Event
+		if err := rows.Scan(&event.ID, &event.ProjectID, &event.Type, &event.AggregateID,
+			&event.Payload, &event.OccurredAt, &event.AvailableAt, &event.Attempts); err != nil {
+			return nil, fmt.Errorf("scan claimed outbox event: %w", err)
+		}
+		events = append(events, event)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate claimed outbox batch: %w", err)
+	}
+	return events, nil
+}
+
+// MarkProcessedBatch marks all still-pending event IDs in one statement and
+// returns the subset of IDs that transitioned to processed.
+func (s *OutboxStore) MarkProcessedBatch(ctx context.Context, tx pgx.Tx, ids []string) ([]string, error) {
+	unique := dedupeNonEmptyStrings(ids)
+	if len(unique) == 0 {
+		return nil, nil
+	}
+	rows, err := tx.Query(ctx, `
+UPDATE outbox_events
+SET processed_at = clock_timestamp(), last_error = NULL
+WHERE id = ANY($1::text[]) AND processed_at IS NULL
+RETURNING id`, unique)
+	if err != nil {
+		return nil, fmt.Errorf("mark outbox batch processed: %w", err)
+	}
+	defer rows.Close()
+	var marked []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan processed outbox id: %w", err)
+		}
+		marked = append(marked, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate processed outbox ids: %w", err)
+	}
+	return marked, nil
+}
+
+// ReleaseLeaseBatch clears leased future available_at timestamps for all pending
+// events in ids so another worker can reclaim them immediately on shutdown.
+func (s *OutboxStore) ReleaseLeaseBatch(ctx context.Context, tx pgx.Tx, ids []string) error {
+	unique := dedupeNonEmptyStrings(ids)
+	if len(unique) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `
+UPDATE outbox_events
+SET available_at = clock_timestamp()
+WHERE id = ANY($1::text[]) AND processed_at IS NULL`, unique); err != nil {
+		return fmt.Errorf("release outbox batch lease: %w", err)
+	}
+	return nil
+}
+
+func dedupeNonEmptyStrings(items []string) []string {
+	if len(items) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(items))
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		if item == "" || seen[item] {
+			continue
+		}
+		seen[item] = true
+		out = append(out, item)
+	}
+	return out
 }

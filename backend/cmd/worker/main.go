@@ -103,13 +103,17 @@ func main() {
 	aiScheduler := worker.NewAIJobScheduler(pool, aiJobCfg)
 	aiJobCfg.Scheduler = aiScheduler
 	chunkCfg := worker.ChunkProjectionConfig{
-		EnvAI:        cfg.AI,
-		SecretKey:    cfg.OIDCSecretKey,
-		Locker:       worker.NewChunkKeyLocker(),
-		RetryBackoff: cfg.RetryBackoff,
-		MaxAttempts:  cfg.MaxAttempts,
-		PollInterval: cfg.PollInterval,
-		Logger:       logger,
+		EnvAI:           cfg.AI,
+		SecretKey:       cfg.OIDCSecretKey,
+		Locker:          worker.NewChunkKeyLocker(),
+		RetryBackoff:    cfg.RetryBackoff,
+		MaxAttempts:     cfg.MaxAttempts,
+		PollInterval:    cfg.PollInterval,
+		QuietWindow:     cfg.ChunkQuietWindow,
+		QuietWindowZero: cfg.ChunkQuietWindow == 0,
+		MaxDelay:        cfg.ChunkMaxDelay,
+		BatchSize:       cfg.ChunkBatchSize,
+		Logger:          logger,
 	}
 
 	// P2-T106 (ADR-061 D2): the export scheduler claims document_transfer_jobs
@@ -128,19 +132,36 @@ func main() {
 	transferScheduler := worker.NewTransferScheduler(pool, transferCfg)
 	transferCfg.Concurrency = cfg.TransferConcurrency
 
+	buildHandler := worker.PublicationBuildHandlerWithMaxBytes(pool, store, cfg.PublicationMaxBytes)
+	adminSearchBatch := worker.AdminSearchBatchProjectionHandler(pool, engine, logger)
+	adminSearchSingle := worker.AdminSearchProjectionHandler(pool, engine, logger)
+	readerSearch := worker.ReaderSearchProjectionHandler(pool, engine, logger)
+	adminChunkEnqueuer := worker.AdminChunkDelayEnqueuer(pool, chunkCfg)
+	adminChunkSingle := worker.AdminChunkDelayEnqueueHandler(pool, chunkCfg)
+	readerChunkNonBlocking := worker.NonBlockingChunkConsumer(pool, search.ReaderChunkConsumer, chunkCfg, worker.ReaderChunkProjectionHandler(pool, engine, chunkCfg))
+
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
 		worker.ProbeEventType:        worker.ProbeHandler(logger),
 		worker.NotificationEventType: worker.NotificationEventHandler(),
 		worker.AIJobEventType:        worker.AIJobHandler(pool, aiJobCfg),
 		worker.TransferJobEventType:  worker.TransferJobHandler(transferScheduler, pool, transferCfg),
 		worker.CoreChangeEventType: worker.RouteCoreChangeWithChunks(
-			worker.PublicationBuildHandlerWithMaxBytes(pool, store, cfg.PublicationMaxBytes),
-			worker.AdminSearchProjectionHandler(pool, engine, logger),
-			worker.ReaderSearchProjectionHandler(pool, engine, logger),
-			worker.NonBlockingChunkConsumer(pool, search.AdminChunkConsumer, chunkCfg, worker.AdminChunkProjectionHandler(pool, engine, chunkCfg)),
-			worker.NonBlockingChunkConsumer(pool, search.ReaderChunkConsumer, chunkCfg, worker.ReaderChunkProjectionHandler(pool, engine, chunkCfg)),
+			buildHandler,
+			adminSearchSingle,
+			readerSearch,
+			adminChunkSingle,
+			readerChunkNonBlocking,
 		),
-	}).WithDeadLetter(worker.DeadBuildFinalizer(), worker.DeadAIJobFinalizer(logger))
+	}).WithBatchHandler(
+		worker.CoreChangeEventType,
+		worker.RouteCoreChangeBatchWithChunks(
+			buildHandler,
+			adminSearchBatch,
+			readerSearch,
+			adminChunkEnqueuer,
+			readerChunkNonBlocking,
+		),
+	).WithDeadLetter(worker.DeadBuildFinalizer(), worker.DeadAIJobFinalizer(logger))
 	// One process-level cancellation context owns every background loop; a
 	// shutdown signal cancels it so no loop can outlive its timeout budget.
 	runCtx, cancelRun := context.WithCancel(context.Background())
@@ -150,6 +171,11 @@ func main() {
 	go func() {
 		defer close(chunkRetryDone)
 		worker.RunChunkProjectionRetry(cleanupCtx, pool, engine, chunkCfg)
+	}()
+	adminChunkQueueDone := make(chan struct{})
+	go func() {
+		defer close(adminChunkQueueDone)
+		worker.RunAdminChunkDelayQueue(cleanupCtx, pool, engine, chunkCfg)
 	}()
 	aiJobsDone := make(chan struct{})
 	go func() {
@@ -270,20 +296,21 @@ func main() {
 	// I/O can no longer hang shutdown indefinitely.
 	deadline := time.Now().Add(2 * cfg.ShutdownWait)
 	for name, channel := range map[string]<-chan struct{}{
-		"chunk-retry":      chunkRetryDone,
-		"ai-jobs":          aiJobsDone,
-		"transfer-jobs":    transferJobsDone,
-		"transfer-cleanup": transferCleanupDone,
-		"drawing-cleanup":  drawingCleanupDone,
-		"asset-cleanup":    cleanupDone,
-		"asset-previews":   previewDone,
-		"analytics-retain": retentionDone,
-		"ai-retention":     aiRetentionDone,
-		"history-cleanup":  historyCleanupDone,
-		"ai-watchdog":      aiWatchdogDone,
-		"webhook-delivery": webhookDone,
-		"webhook-cleanup":  webhookCleanupDone,
-		"document-expiry":  expiryDone,
+		"chunk-retry":       chunkRetryDone,
+		"admin-chunk-queue": adminChunkQueueDone,
+		"ai-jobs":           aiJobsDone,
+		"transfer-jobs":     transferJobsDone,
+		"transfer-cleanup":  transferCleanupDone,
+		"drawing-cleanup":   drawingCleanupDone,
+		"asset-cleanup":     cleanupDone,
+		"asset-previews":    previewDone,
+		"analytics-retain":  retentionDone,
+		"ai-retention":      aiRetentionDone,
+		"history-cleanup":   historyCleanupDone,
+		"ai-watchdog":       aiWatchdogDone,
+		"webhook-delivery":  webhookDone,
+		"webhook-cleanup":   webhookCleanupDone,
+		"document-expiry":   expiryDone,
 	} {
 		remaining := time.Until(deadline)
 		if remaining <= 0 {

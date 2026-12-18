@@ -90,7 +90,12 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 	// One batched read for every target document replaces the previous 1..2
 	// point queries per target (P8-T023).
 	ids := make([]string, 0, len(targets))
+	seenIDs := make(map[string]bool, len(targets))
 	for _, target := range targets {
+		if target.DocumentID == "" || seenIDs[target.DocumentID] {
+			continue
+		}
+		seenIDs[target.DocumentID] = true
 		ids = append(ids, target.DocumentID)
 	}
 	if len(ids) == 0 {

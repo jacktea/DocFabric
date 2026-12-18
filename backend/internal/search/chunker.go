@@ -783,46 +783,272 @@ func BuildReaderChunksForServing(ctx context.Context, q Queryer, siteID string, 
 	return all, nil
 }
 
+// LoadAdminAPITargetChunks loads admin chunks and missing apiDefinitionIds for the given API targets.
+func LoadAdminAPITargetChunks(ctx context.Context, q Queryer, targets []ApiTarget, modelKey string) (chunks []AdminChunkDocument, missingFamilies []string, err error) {
+	chunks = []AdminChunkDocument{}
+	ids := make([]string, 0, len(targets))
+	seenIDs := make(map[string]bool, len(targets))
+	for _, target := range targets {
+		if target.ApiDefinitionID == "" || seenIDs[target.ApiDefinitionID] {
+			continue
+		}
+		seenIDs[target.ApiDefinitionID] = true
+		ids = append(ids, target.ApiDefinitionID)
+	}
+	if len(ids) == 0 {
+		return chunks, nil, nil
+	}
+	rows, e := q.Query(ctx, apiTruthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL ORDER BY d.id`, ids)
+	if e != nil {
+		return nil, nil, fmt.Errorf("load admin chunk api target: %w", e)
+	}
+	foundByID := map[string]bool{}
+	for rows.Next() {
+		var truth AdminAPITruthRow
+		if e := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
+			&truth.Description, &truth.Lifecycle, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
+			&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); e != nil {
+			rows.Close()
+			return nil, nil, fmt.Errorf("scan admin chunk api target: %w", e)
+		}
+		foundByID[truth.APIDefinitionID] = true
+		chunks = append(chunks, BuildAdminAPIChunks(truth, modelKey)...)
+	}
+	if e := rows.Err(); e != nil {
+		rows.Close()
+		return nil, nil, e
+	}
+	rows.Close()
+	for _, id := range ids {
+		if !foundByID[id] {
+			missingFamilies = append(missingFamilies, id)
+		}
+	}
+	return chunks, missingFamilies, nil
+}
+
+// LoadAdminFaqTargetChunks loads admin chunks plus missing FAQ families and variants for the given targets.
+func LoadAdminFaqTargetChunks(ctx context.Context, q Queryer, targets []FaqTarget, modelKey string, opts ChunkOptions) (chunks []AdminChunkDocument, missingFamilies []string, missingVariants []ProjectionTarget, err error) {
+	chunks = []AdminChunkDocument{}
+	seenDocs := map[string]bool{}
+	seenFam := map[string]bool{}
+	seenVar := map[string]bool{}
+	ids := make([]string, 0, len(targets))
+	seenIDs := make(map[string]bool, len(targets))
+	for _, target := range targets {
+		if target.FaqID == "" || seenIDs[target.FaqID] {
+			continue
+		}
+		seenIDs[target.FaqID] = true
+		ids = append(ids, target.FaqID)
+	}
+	rowsByFaq := map[string][]AdminFaqTruthRow{}
+	if len(ids) > 0 {
+		rows, e := q.Query(ctx, faqTruthSelect+` WHERE f.id = ANY($1::text[]) AND f.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY f.id, v.locale`, ids)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		for rows.Next() {
+			var truth AdminFaqTruthRow
+			if e := rows.Scan(&truth.FaqID, &truth.ProjectID,
+				&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
+				&truth.WCVersion, &truth.Title, &truth.Audience,
+				&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); e != nil {
+				rows.Close()
+				return nil, nil, nil, e
+			}
+			rowsByFaq[truth.FaqID] = append(rowsByFaq[truth.FaqID], truth)
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, nil, nil, e
+		}
+		rows.Close()
+	}
+	var collectedFaqs []AdminFaqTruthRow
+	seenRows := map[string]bool{}
+	appendOnce := func(truth AdminFaqTruthRow) {
+		key := truth.FaqID + "\x00" + truth.Locale
+		if seenRows[key] {
+			return
+		}
+		seenRows[key] = true
+		collectedFaqs = append(collectedFaqs, truth)
+	}
+	for _, target := range targets {
+		variants := rowsByFaq[target.FaqID]
+		matching := make([]AdminFaqTruthRow, 0, len(variants))
+		for _, truth := range variants {
+			if target.Locale != "" && truth.Locale != target.Locale {
+				continue
+			}
+			matching = append(matching, truth)
+		}
+		if len(matching) > 0 {
+			for _, truth := range matching {
+				appendOnce(truth)
+			}
+			continue
+		}
+		if target.Locale == "" {
+			if !seenFam[target.FaqID] {
+				seenFam[target.FaqID] = true
+				missingFamilies = append(missingFamilies, target.FaqID)
+			}
+			continue
+		}
+		if len(variants) > 0 {
+			for _, truth := range variants {
+				appendOnce(truth)
+			}
+			vk := target.FaqID + "\x00" + target.Locale
+			if !seenVar[vk] {
+				seenVar[vk] = true
+				missingVariants = append(missingVariants, ProjectionTarget{DocumentID: target.FaqID, Locale: target.Locale})
+			}
+		} else if !seenFam[target.FaqID] {
+			seenFam[target.FaqID] = true
+			missingFamilies = append(missingFamilies, target.FaqID)
+		}
+	}
+	drawingTextsByProject, e := loadDrawingTextsByProjectForFaqs(ctx, q, collectedFaqs)
+	if e != nil {
+		return nil, nil, nil, e
+	}
+	for _, truth := range collectedFaqs {
+		drawingTexts := opts.DrawingTexts
+		if len(drawingTexts) == 0 {
+			drawingTexts = drawingTextsByProject[truth.ProjectID]
+		}
+		built, e := BuildAdminFaqChunksWithDrawings(truth, modelKey, drawingTexts)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		for _, c := range built {
+			if !seenDocs[c.ChunkKey] {
+				seenDocs[c.ChunkKey] = true
+				chunks = append(chunks, c)
+			}
+		}
+	}
+	return chunks, missingFamilies, missingVariants, nil
+}
+
+// LoadAdminDocumentTargetChunks loads admin chunks plus missing document families and variants for the given targets.
+func LoadAdminDocumentTargetChunks(ctx context.Context, q Queryer, targets []ProjectionTarget, modelKey string, opts ChunkOptions) (chunks []AdminChunkDocument, missingFamilies []string, missingVariants []ProjectionTarget, err error) {
+	chunks = []AdminChunkDocument{}
+	seenDocs := map[string]bool{}
+	seenFam := map[string]bool{}
+	seenVar := map[string]bool{}
+	ids := make([]string, 0, len(targets))
+	seenIDs := make(map[string]bool, len(targets))
+	for _, target := range targets {
+		if target.DocumentID == "" || seenIDs[target.DocumentID] {
+			continue
+		}
+		seenIDs[target.DocumentID] = true
+		ids = append(ids, target.DocumentID)
+	}
+	rowsByDocument := map[string][]TruthRow{}
+	if len(ids) > 0 {
+		rows, e := q.Query(ctx, truthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, ids)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		for rows.Next() {
+			var truth TruthRow
+			if e := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
+				&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
+				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); e != nil {
+				rows.Close()
+				return nil, nil, nil, e
+			}
+			rowsByDocument[truth.DocumentID] = append(rowsByDocument[truth.DocumentID], truth)
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, nil, nil, e
+		}
+		rows.Close()
+	}
+	var collectedDocs []TruthRow
+	seenRows := map[string]bool{}
+	appendOnce := func(truth TruthRow) {
+		key := truth.DocumentID + "\x00" + truth.Locale
+		if seenRows[key] {
+			return
+		}
+		seenRows[key] = true
+		collectedDocs = append(collectedDocs, truth)
+	}
+	for _, target := range targets {
+		variants := rowsByDocument[target.DocumentID]
+		matching := make([]TruthRow, 0, len(variants))
+		for _, truth := range variants {
+			if target.Locale != "" && truth.Locale != target.Locale {
+				continue
+			}
+			matching = append(matching, truth)
+		}
+		if len(matching) > 0 {
+			for _, truth := range matching {
+				appendOnce(truth)
+			}
+			continue
+		}
+		if target.Locale == "" {
+			if !seenFam[target.DocumentID] {
+				seenFam[target.DocumentID] = true
+				missingFamilies = append(missingFamilies, target.DocumentID)
+			}
+			continue
+		}
+		if len(variants) > 0 {
+			for _, truth := range variants {
+				appendOnce(truth)
+			}
+			vk := target.DocumentID + "\x00" + target.Locale
+			if !seenVar[vk] {
+				seenVar[vk] = true
+				missingVariants = append(missingVariants, target)
+			}
+		} else if !seenFam[target.DocumentID] {
+			seenFam[target.DocumentID] = true
+			missingFamilies = append(missingFamilies, target.DocumentID)
+		}
+	}
+	drawingTextsByProject, e := loadDrawingTextsByProjectForTruth(ctx, q, collectedDocs)
+	if e != nil {
+		return nil, nil, nil, e
+	}
+	for _, truth := range collectedDocs {
+		docOpts := opts
+		if loaded := drawingTextsByProject[truth.ProjectID]; len(loaded) > 0 && len(docOpts.DrawingTexts) == 0 {
+			docOpts.DrawingTexts = loaded
+		}
+		built, e := BuildAdminDocumentChunks(truth, modelKey, docOpts)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		for _, c := range built {
+			if !seenDocs[c.ChunkKey] {
+				seenDocs[c.ChunkKey] = true
+				chunks = append(chunks, c)
+			}
+		}
+	}
+	return chunks, missingFamilies, missingVariants, nil
+}
+
 // LoadAdminTargetChunks resolves changed targets for one admitted admin Core event
 // and returns active chunks plus entity/variant deletion descriptors.
 func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelope, modelKey string, opts ChunkOptions) (chunks []AdminChunkDocument, missingKind string, missingFamilies []string, missingVariants []ProjectionTarget, err error) {
-	chunks = []AdminChunkDocument{}
 	switch {
 	case IsApiEventKind(envelope.Target.Kind):
 		missingKind = "api_contract"
 		targets := ResolveApiTargets(envelope)
-		ids := make([]string, 0, len(targets))
-		for _, target := range targets {
-			ids = append(ids, target.ApiDefinitionID)
-		}
-		// One batched read for every targeted API definition.
-		rows, e := q.Query(ctx, apiTruthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL ORDER BY d.id`, ids)
-		if e != nil {
-			return nil, "", nil, nil, fmt.Errorf("load admin chunk api target: %w", e)
-		}
-		foundByID := map[string]bool{}
-		for rows.Next() {
-			var truth AdminAPITruthRow
-			if e := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
-				&truth.Description, &truth.Lifecycle, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
-				&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); e != nil {
-				rows.Close()
-				return nil, "", nil, nil, fmt.Errorf("scan admin chunk api target: %w", e)
-			}
-			foundByID[truth.APIDefinitionID] = true
-			chunks = append(chunks, BuildAdminAPIChunks(truth, modelKey)...)
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, "", nil, nil, e
-		}
-		rows.Close()
-		for _, target := range targets {
-			if !foundByID[target.ApiDefinitionID] {
-				missingFamilies = append(missingFamilies, target.ApiDefinitionID)
-			}
-		}
-		return chunks, missingKind, missingFamilies, nil, nil
+		chunks, missingFamilies, err = LoadAdminAPITargetChunks(ctx, q, targets, modelKey)
+		return chunks, missingKind, missingFamilies, nil, err
 
 	case IsFaqEventKind(envelope.Target.Kind):
 		missingKind = "faq"
@@ -830,99 +1056,8 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 		if e != nil {
 			return nil, "", nil, nil, e
 		}
-		seenDocs := map[string]bool{}
-		seenFam := map[string]bool{}
-		seenVar := map[string]bool{}
-		ids := make([]string, 0, len(targets))
-		for _, target := range targets {
-			ids = append(ids, target.FaqID)
-		}
-		rowsByFaq := map[string][]AdminFaqTruthRow{}
-		if len(ids) > 0 {
-			rows, e := q.Query(ctx, faqTruthSelect+` WHERE f.id = ANY($1::text[]) AND f.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY f.id, v.locale`, ids)
-			if e != nil {
-				return nil, "", nil, nil, e
-			}
-			for rows.Next() {
-				var truth AdminFaqTruthRow
-				if e := rows.Scan(&truth.FaqID, &truth.ProjectID,
-					&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
-					&truth.WCVersion, &truth.Title, &truth.Audience,
-					&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); e != nil {
-					rows.Close()
-					return nil, "", nil, nil, e
-				}
-				rowsByFaq[truth.FaqID] = append(rowsByFaq[truth.FaqID], truth)
-			}
-			if e := rows.Err(); e != nil {
-				rows.Close()
-				return nil, "", nil, nil, e
-			}
-			rows.Close()
-		}
-		var collectedFaqs []AdminFaqTruthRow
-		seenRows := map[string]bool{}
-		appendOnce := func(truth AdminFaqTruthRow) {
-			key := truth.FaqID + "\x00" + truth.Locale
-			if seenRows[key] {
-				return
-			}
-			seenRows[key] = true
-			collectedFaqs = append(collectedFaqs, truth)
-		}
-		for _, target := range targets {
-			variants := rowsByFaq[target.FaqID]
-			matching := make([]AdminFaqTruthRow, 0, len(variants))
-			for _, truth := range variants {
-				if target.Locale != "" && truth.Locale != target.Locale {
-					continue
-				}
-				matching = append(matching, truth)
-			}
-			if len(matching) > 0 {
-				for _, truth := range matching {
-					appendOnce(truth)
-				}
-				continue
-			}
-			if target.Locale == "" {
-				if !seenFam[target.FaqID] {
-					seenFam[target.FaqID] = true
-					missingFamilies = append(missingFamilies, target.FaqID)
-				}
-				continue
-			}
-			if len(variants) > 0 {
-				for _, truth := range variants {
-					appendOnce(truth)
-				}
-				vk := target.FaqID + "\x00" + target.Locale
-				if !seenVar[vk] {
-					seenVar[vk] = true
-					missingVariants = append(missingVariants, ProjectionTarget{DocumentID: target.FaqID, Locale: target.Locale})
-				}
-			} else if !seenFam[target.FaqID] {
-				seenFam[target.FaqID] = true
-				missingFamilies = append(missingFamilies, target.FaqID)
-			}
-		}
-		drawingTextsByProject, e := loadDrawingTextsByProjectForFaqs(ctx, q, collectedFaqs)
-		if e != nil {
-			return nil, "", nil, nil, e
-		}
-		for _, truth := range collectedFaqs {
-			built, e := BuildAdminFaqChunksWithDrawings(truth, modelKey, drawingTextsByProject[truth.ProjectID])
-			if e != nil {
-				return nil, "", nil, nil, e
-			}
-			for _, c := range built {
-				if !seenDocs[c.ChunkKey] {
-					seenDocs[c.ChunkKey] = true
-					chunks = append(chunks, c)
-				}
-			}
-		}
-		return chunks, missingKind, missingFamilies, missingVariants, nil
+		chunks, missingFamilies, missingVariants, err = LoadAdminFaqTargetChunks(ctx, q, targets, modelKey, opts)
+		return chunks, missingKind, missingFamilies, missingVariants, err
 
 	default:
 		missingKind = "document"
@@ -930,101 +1065,7 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 		if e != nil {
 			return nil, "", nil, nil, e
 		}
-		seenDocs := map[string]bool{}
-		seenFam := map[string]bool{}
-		seenVar := map[string]bool{}
-		ids := make([]string, 0, len(targets))
-		for _, target := range targets {
-			ids = append(ids, target.DocumentID)
-		}
-		rowsByDocument := map[string][]TruthRow{}
-		if len(ids) > 0 {
-			rows, e := q.Query(ctx, truthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, ids)
-			if e != nil {
-				return nil, "", nil, nil, e
-			}
-			for rows.Next() {
-				var truth TruthRow
-				if e := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
-					&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
-					&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); e != nil {
-					rows.Close()
-					return nil, "", nil, nil, e
-				}
-				rowsByDocument[truth.DocumentID] = append(rowsByDocument[truth.DocumentID], truth)
-			}
-			if e := rows.Err(); e != nil {
-				rows.Close()
-				return nil, "", nil, nil, e
-			}
-			rows.Close()
-		}
-		var collectedDocs []TruthRow
-		seenRows := map[string]bool{}
-		appendOnce := func(truth TruthRow) {
-			key := truth.DocumentID + "\x00" + truth.Locale
-			if seenRows[key] {
-				return
-			}
-			seenRows[key] = true
-			collectedDocs = append(collectedDocs, truth)
-		}
-		for _, target := range targets {
-			variants := rowsByDocument[target.DocumentID]
-			matching := make([]TruthRow, 0, len(variants))
-			for _, truth := range variants {
-				if target.Locale != "" && truth.Locale != target.Locale {
-					continue
-				}
-				matching = append(matching, truth)
-			}
-			if len(matching) > 0 {
-				for _, truth := range matching {
-					appendOnce(truth)
-				}
-				continue
-			}
-			if target.Locale == "" {
-				if !seenFam[target.DocumentID] {
-					seenFam[target.DocumentID] = true
-					missingFamilies = append(missingFamilies, target.DocumentID)
-				}
-				continue
-			}
-			if len(variants) > 0 {
-				for _, truth := range variants {
-					appendOnce(truth)
-				}
-				vk := target.DocumentID + "\x00" + target.Locale
-				if !seenVar[vk] {
-					seenVar[vk] = true
-					missingVariants = append(missingVariants, target)
-				}
-			} else if !seenFam[target.DocumentID] {
-				seenFam[target.DocumentID] = true
-				missingFamilies = append(missingFamilies, target.DocumentID)
-			}
-		}
-		drawingTextsByProject, e := loadDrawingTextsByProjectForTruth(ctx, q, collectedDocs)
-		if e != nil {
-			return nil, "", nil, nil, e
-		}
-		for _, truth := range collectedDocs {
-			docOpts := opts
-			if loaded := drawingTextsByProject[truth.ProjectID]; len(loaded) > 0 && len(docOpts.DrawingTexts) == 0 {
-				docOpts.DrawingTexts = loaded
-			}
-			built, e := BuildAdminDocumentChunks(truth, modelKey, docOpts)
-			if e != nil {
-				return nil, "", nil, nil, e
-			}
-			for _, c := range built {
-				if !seenDocs[c.ChunkKey] {
-					seenDocs[c.ChunkKey] = true
-					chunks = append(chunks, c)
-				}
-			}
-		}
-		return chunks, missingKind, missingFamilies, missingVariants, nil
+		chunks, missingFamilies, missingVariants, err = LoadAdminDocumentTargetChunks(ctx, q, targets, modelKey, opts)
+		return chunks, missingKind, missingFamilies, missingVariants, err
 	}
 }

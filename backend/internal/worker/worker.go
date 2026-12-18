@@ -21,6 +21,11 @@ import (
 // at-least-once, so a retried or rolled-back event is delivered again.
 type Handler func(ctx context.Context, event Event) error
 
+// BatchHandler processes a claimed batch of events sharing one eventType
+// outside any open database transaction, returning per-event errors keyed by
+// event.ID. Missing or nil map entries mark the event succeeded.
+type BatchHandler func(ctx context.Context, events []Event) map[string]error
+
 // Pool is the database surface the worker needs; *pgxpool.Pool satisfies it.
 type Pool interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
@@ -49,15 +54,29 @@ type DeadLetterHook func(ctx context.Context, tx pgx.Tx, event Event) error
 // Worker is the outbox claim loop. Stop asks the loop to end after the
 // in-flight event; the caller bounds that wait (shutdown timeout).
 type Worker struct {
-	pool       Pool
-	store      *OutboxStore
-	cfg        Config
-	logger     *slog.Logger
-	handlers   map[string]Handler
-	deadLetter []DeadLetterHook
+	pool          Pool
+	store         *OutboxStore
+	cfg           Config
+	logger        *slog.Logger
+	handlers      map[string]Handler
+	batchHandlers map[string]BatchHandler
+	deadLetter    []DeadLetterHook
+	gatherMu      sync.Mutex
 
 	stop     chan struct{}
 	stopOnce sync.Once
+}
+
+// WithBatchHandler registers a batch-aware handler for eventType so claimed
+// batches sharing that type can coalesce projections outside DB transactions.
+func (w *Worker) WithBatchHandler(eventType string, handler BatchHandler) *Worker {
+	if handler != nil {
+		if w.batchHandlers == nil {
+			w.batchHandlers = make(map[string]BatchHandler)
+		}
+		w.batchHandlers[eventType] = handler
+	}
+	return w
 }
 
 // WithDeadLetter appends domain dead-letter finalizers that run when an event
@@ -74,12 +93,13 @@ func (w *Worker) WithDeadLetter(hooks ...DeadLetterHook) *Worker {
 // New builds a worker over the given pool with an explicit handler registry.
 func New(pool Pool, cfg Config, logger *slog.Logger, handlers map[string]Handler) *Worker {
 	return &Worker{
-		pool:     pool,
-		store:    NewOutboxStore(),
-		cfg:      cfg,
-		logger:   logger,
-		handlers: handlers,
-		stop:     make(chan struct{}),
+		pool:          pool,
+		store:         NewOutboxStore(),
+		cfg:           cfg,
+		logger:        logger,
+		handlers:      handlers,
+		batchHandlers: make(map[string]BatchHandler),
+		stop:          make(chan struct{}),
 	}
 }
 
@@ -99,6 +119,8 @@ func (w *Worker) Run(ctx context.Context) {
 		"max_attempts", w.cfg.MaxAttempts,
 		"retry_backoff", w.cfg.RetryBackoff.String(),
 		"concurrency", concurrency,
+		"outbox_batch_size", max(w.cfg.OutboxBatchSize, 1),
+		"search_coalesce_window", w.cfg.SearchCoalesceWindow.String(),
 		"handlers", handlerTypes(w.handlers))
 	var wg sync.WaitGroup
 	for i := 0; i < concurrency; i++ {
@@ -118,7 +140,7 @@ func (w *Worker) runLoop(ctx context.Context, _ int) {
 		if w.stopping() || ctx.Err() != nil {
 			break
 		}
-		claimed, err := w.ProcessOne(ctx)
+		claimed, err := w.ProcessBatch(ctx)
 		if err != nil {
 			w.logger.Error("outbox iteration failed", "error", err.Error())
 			if !w.sleep(ctx, jitteredPollInterval(nextIdlePollDelay(w.cfg.PollInterval, idleStreak))) {
@@ -129,7 +151,7 @@ func (w *Worker) runLoop(ctx context.Context, _ int) {
 			}
 			continue
 		}
-		if claimed {
+		if claimed > 0 {
 			idleStreak = 0
 			continue
 		}
@@ -257,15 +279,342 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 }
 
 func (w *Worker) releaseLeaseBestEffort(ctx context.Context, id string) {
-	tx, err := w.pool.Begin(ctx)
+	w.releaseLeaseBatchBestEffort(ctx, []string{id})
+}
+
+func (w *Worker) releaseLeaseBatchBestEffort(_ context.Context, ids []string) {
+	if len(ids) == 0 {
+		return
+	}
+	relCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	tx, err := w.pool.Begin(relCtx)
 	if err != nil {
 		return
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := w.store.ReleaseLease(ctx, tx, id); err != nil {
+	defer func() { _ = tx.Rollback(relCtx) }()
+	if err := w.store.ReleaseLeaseBatch(relCtx, tx, ids); err != nil {
 		return
 	}
-	_ = tx.Commit(ctx)
+	_ = tx.Commit(relCtx)
+}
+
+// ProcessBatch claims up to OutboxBatchSize due events (and optionally gathers
+// additional admin-search trigger events over SearchCoalesceWindow) in short
+// claim transactions, runs batch or per-event handlers outside any open DB
+// transaction, and persists outcomes in a batch write transaction.
+func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
+	batchSize := max(w.cfg.OutboxBatchSize, 1)
+
+	claimSlice := func(limit int) ([]Event, error) {
+		claimTx, err := w.pool.Begin(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("begin claim transaction: %w", err)
+		}
+		claimed, err := w.store.ClaimBatchWithLease(ctx, claimTx, w.cfg.MaxAttempts, limit, defaultOutboxLease)
+		if err != nil {
+			_ = claimTx.Rollback(ctx)
+			return nil, err
+		}
+		if len(claimed) == 0 {
+			_ = claimTx.Rollback(ctx)
+			return nil, nil
+		}
+		if err := claimTx.Commit(ctx); err != nil {
+			_ = claimTx.Rollback(ctx)
+			return nil, fmt.Errorf("commit claim transaction: %w", err)
+		}
+		for _, ev := range claimed {
+			w.logger.Info("event claimed",
+				"id", ev.ID, "type", ev.Type, "project_id", ev.ProjectID,
+				"aggregate_id", ev.AggregateID, "attempts", ev.Attempts)
+		}
+		return claimed, nil
+	}
+
+	w.gatherMu.Lock()
+	if w.stopping() || ctx.Err() != nil {
+		w.gatherMu.Unlock()
+		return 0, nil
+	}
+	events, err := claimSlice(batchSize)
+	if err != nil || len(events) == 0 {
+		w.gatherMu.Unlock()
+		return 0, err
+	}
+	if w.cfg.SearchCoalesceWindow > 0 && len(events) < batchSize && shouldCoalesceOutboxBatch(events) {
+		deadline := time.Now().Add(w.cfg.SearchCoalesceWindow)
+		step := min(250*time.Millisecond, max(20*time.Millisecond, w.cfg.SearchCoalesceWindow/4))
+		for !w.stopping() && ctx.Err() == nil && len(events) < batchSize {
+			remaining := time.Until(deadline)
+			if remaining <= 0 {
+				break
+			}
+			wait := min(step, remaining)
+			if !w.sleep(ctx, wait) {
+				break
+			}
+			more, moreErr := claimSlice(batchSize - len(events))
+			if moreErr != nil {
+				w.logger.Warn("coalesce batch extra claim failed", "error", moreErr.Error())
+				break
+			}
+			if len(more) > 0 {
+				events = append(events, more...)
+				if hasPublicationBuildCommand(more) {
+					break
+				}
+			}
+		}
+	}
+	w.gatherMu.Unlock()
+
+	grouped := make(map[string][]Event)
+	var typeOrder []string
+	for _, ev := range events {
+		if _, exists := grouped[ev.Type]; !exists {
+			typeOrder = append(typeOrder, ev.Type)
+		}
+		grouped[ev.Type] = append(grouped[ev.Type], ev)
+	}
+
+	var succeededEvents []Event
+	var cancelledIDs []string
+	var failedEvents []Event
+	errByID := make(map[string]error, len(events))
+
+	for _, eventType := range typeOrder {
+		group := grouped[eventType]
+		if ctx.Err() != nil {
+			for _, ev := range group {
+				cancelledIDs = append(cancelledIDs, ev.ID)
+			}
+			continue
+		}
+		if bh := w.batchHandlers[eventType]; bh != nil {
+			groupErrs := bh(ctx, group)
+			for _, ev := range group {
+				handleErr := groupErrs[ev.ID]
+				if handleErr == nil {
+					succeededEvents = append(succeededEvents, ev)
+				} else if ctx.Err() != nil {
+					cancelledIDs = append(cancelledIDs, ev.ID)
+				} else {
+					errByID[ev.ID] = handleErr
+					failedEvents = append(failedEvents, ev)
+				}
+			}
+			continue
+		}
+		h := w.handlers[eventType]
+		for _, ev := range group {
+			if ctx.Err() != nil {
+				cancelledIDs = append(cancelledIDs, ev.ID)
+				continue
+			}
+			var handleErr error
+			if h == nil {
+				handleErr = fmt.Errorf("no handler registered for event type %q", ev.Type)
+			} else {
+				handleErr = h(ctx, ev)
+			}
+			if handleErr == nil {
+				succeededEvents = append(succeededEvents, ev)
+			} else if ctx.Err() != nil {
+				cancelledIDs = append(cancelledIDs, ev.ID)
+			} else {
+				errByID[ev.ID] = handleErr
+				failedEvents = append(failedEvents, ev)
+			}
+		}
+	}
+
+	var regularFailed []Event
+	var deadLetterCandidates []Event
+	for _, ev := range failedEvents {
+		if len(w.deadLetter) > 0 && w.cfg.MaxAttempts > 0 && ev.Attempts+1 >= w.cfg.MaxAttempts {
+			deadLetterCandidates = append(deadLetterCandidates, ev)
+		} else {
+			regularFailed = append(regularFailed, ev)
+		}
+	}
+
+	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+
+	var allIDs []string
+	for _, ev := range events {
+		allIDs = append(allIDs, ev.ID)
+	}
+
+	type failedOutcome struct {
+		event    Event
+		attempts int
+		retryAt  time.Time
+		err      error
+	}
+
+	committedBatch := false
+	if len(succeededEvents) > 0 || len(cancelledIDs) > 0 || len(regularFailed) > 0 {
+		recordTx, err := w.pool.Begin(recordCtx)
+		if err != nil {
+			w.releaseLeaseBatchBestEffort(recordCtx, allIDs)
+			return 0, fmt.Errorf("begin batch record transaction: %w", err)
+		}
+		defer func() { _ = recordTx.Rollback(recordCtx) }()
+
+		succeededIDs := make([]string, len(succeededEvents))
+		for i, ev := range succeededEvents {
+			succeededIDs[i] = ev.ID
+		}
+		markedIDs, err := w.store.MarkProcessedBatch(recordCtx, recordTx, succeededIDs)
+		if err != nil {
+			_ = recordTx.Rollback(recordCtx)
+			w.releaseLeaseBatchBestEffort(recordCtx, allIDs)
+			return 0, err
+		}
+		if err := w.store.ReleaseLeaseBatch(recordCtx, recordTx, cancelledIDs); err != nil {
+			_ = recordTx.Rollback(recordCtx)
+			w.releaseLeaseBatchBestEffort(recordCtx, allIDs)
+			return 0, err
+		}
+		outcomes := make([]failedOutcome, 0, len(regularFailed))
+		for _, ev := range regularFailed {
+			handleErr := errByID[ev.ID]
+			attempts := ev.Attempts + 1
+			backoff := NextBackoff(w.cfg.RetryBackoff, attempts)
+			retryAt := time.Now().Add(backoff)
+			persistedAttempts, updated, err := w.store.MarkFailedAfterIfPending(recordCtx, recordTx, ev.ID, errorMessage(handleErr), backoff)
+			if err != nil {
+				_ = recordTx.Rollback(recordCtx)
+				w.releaseLeaseBatchBestEffort(recordCtx, allIDs)
+				return 0, err
+			}
+			if !updated {
+				continue
+			}
+			if persistedAttempts > 0 {
+				attempts = persistedAttempts
+			}
+			outcomes = append(outcomes, failedOutcome{
+				event:    ev,
+				attempts: attempts,
+				retryAt:  retryAt,
+				err:      handleErr,
+			})
+		}
+		if err := recordTx.Commit(recordCtx); err != nil {
+			w.releaseLeaseBatchBestEffort(recordCtx, allIDs)
+			return 0, fmt.Errorf("commit batch outcomes: %w", err)
+		}
+		committedBatch = true
+
+		markedSet := make(map[string]bool, len(markedIDs))
+		for _, id := range markedIDs {
+			markedSet[id] = true
+		}
+		for _, ev := range succeededEvents {
+			if markedSet[ev.ID] {
+				w.logger.Info("event processed", "id", ev.ID, "type", ev.Type)
+			}
+		}
+		for _, out := range outcomes {
+			w.logger.Warn("event failed",
+				"id", out.event.ID, "type", out.event.Type, "attempts", out.attempts,
+				"retry_at", out.retryAt.UTC().Format(time.RFC3339Nano),
+				"dead_lettered", w.cfg.MaxAttempts > 0 && out.attempts >= w.cfg.MaxAttempts,
+				"error", out.err.Error())
+		}
+	}
+
+	var firstDeadErr error
+	deadRecorded := 0
+	for _, ev := range deadLetterCandidates {
+		handleErr := errByID[ev.ID]
+		deadTx, err := w.pool.Begin(recordCtx)
+		if err != nil {
+			w.releaseLeaseBestEffort(recordCtx, ev.ID)
+			if firstDeadErr == nil {
+				firstDeadErr = fmt.Errorf("begin dead-letter record transaction: %w", err)
+			}
+			continue
+		}
+		attempts := ev.Attempts + 1
+		backoff := NextBackoff(w.cfg.RetryBackoff, attempts)
+		retryAt := time.Now().Add(backoff)
+		persistedAttempts, err := w.store.MarkFailedAfter(recordCtx, deadTx, ev.ID, errorMessage(handleErr), backoff)
+		if err != nil {
+			_ = deadTx.Rollback(recordCtx)
+			w.releaseLeaseBestEffort(recordCtx, ev.ID)
+			if firstDeadErr == nil {
+				firstDeadErr = err
+			}
+			continue
+		}
+		if persistedAttempts > 0 {
+			attempts = persistedAttempts
+		}
+		hookFailed := false
+		if w.cfg.MaxAttempts > 0 && attempts >= w.cfg.MaxAttempts {
+			for _, hook := range w.deadLetter {
+				if err := hook(recordCtx, deadTx, ev); err != nil {
+					_ = deadTx.Rollback(recordCtx)
+					w.releaseLeaseBestEffort(recordCtx, ev.ID)
+					if firstDeadErr == nil {
+						firstDeadErr = fmt.Errorf("dead-letter hook: %w", err)
+					}
+					hookFailed = true
+					break
+				}
+			}
+		}
+		if hookFailed {
+			continue
+		}
+		if err := deadTx.Commit(recordCtx); err != nil {
+			_ = deadTx.Rollback(recordCtx)
+			w.releaseLeaseBestEffort(recordCtx, ev.ID)
+			if firstDeadErr == nil {
+				firstDeadErr = fmt.Errorf("commit dead-letter event: %w", err)
+			}
+			continue
+		}
+		deadRecorded++
+		w.logger.Warn("event failed",
+			"id", ev.ID, "type", ev.Type, "attempts", attempts,
+			"retry_at", retryAt.UTC().Format(time.RFC3339Nano),
+			"dead_lettered", w.cfg.MaxAttempts > 0 && attempts >= w.cfg.MaxAttempts,
+			"error", handleErr.Error())
+	}
+
+	if firstDeadErr != nil && !committedBatch && deadRecorded == 0 {
+		return 0, firstDeadErr
+	}
+	if ctx.Err() != nil && len(succeededEvents) == 0 && len(regularFailed) == 0 && deadRecorded == 0 {
+		return 0, nil
+	}
+	return len(events), firstDeadErr
+}
+
+func hasPublicationBuildCommand(events []Event) bool {
+	for _, ev := range events {
+		if IsPublicationBuildCommand(ev) {
+			return true
+		}
+	}
+	return false
+}
+
+func shouldCoalesceOutboxBatch(events []Event) bool {
+	if hasPublicationBuildCommand(events) {
+		return false
+	}
+	for _, ev := range events {
+		if isCoalesceableAdminSearchEvent(ev) {
+			return true
+		}
+	}
+	return false
 }
 
 func (w *Worker) stopping() bool {

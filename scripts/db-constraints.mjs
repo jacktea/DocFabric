@@ -1724,7 +1724,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b148\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147; 0010 cleanup tombstones adds 1 to 148.
+      /\b149\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147; 0010 cleanup tombstones adds 1 to 148; 0012 admin_chunk_projection_queue adds 1 to 149.
     );
     assert.equal(
       query(
@@ -2846,6 +2846,62 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     ])) {
       assert.match(query(db, sql, false), err);
     }
+
+    // P8-T031 (0012): admin_chunk_projection_queue constraints, indexes, and zero z_core_change triggers.
+    query(
+      db,
+      `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale,last_event_id)
+         VALUES ('project','document','doc_q_1','en-US','evt_q_1'),
+                ('project','document','doc_q_2','','evt_q_2'),
+                ('project','faq','faq_q_1','zh-CN','evt_q_3'),
+                ('project','api_contract','api_q_1','und','evt_q_4');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='admin_chunk_projection_queue' AND indexname IN ('admin_chunk_projection_queue_due_idx','admin_chunk_projection_queue_project_idx');`,
+      ),
+      "2",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal AND tgrelid='admin_chunk_projection_queue'::regclass;`,
+      ),
+      "0",
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale) VALUES ('project','document','doc_q_1','en-US')`,
+        /admin_chunk_projection_queue_pkey/,
+      ],
+      [
+        `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale) VALUES ('project','snippet','snp_q_1','en')`,
+        /admin_chunk_projection_queue_entity_kind_check/,
+      ],
+      [
+        `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale) VALUES ('project','document','doc_q_bad_loc','not a locale!')`,
+        /admin_chunk_projection_queue_locale_check/,
+      ],
+      [
+        `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale,dirty_version) VALUES ('project','document','doc_q_bad_ver','en',0)`,
+        /admin_chunk_projection_queue_dirty_version_check/,
+      ],
+      [
+        `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale,attempts) VALUES ('project','document','doc_q_bad_att','en',-1)`,
+        /admin_chunk_projection_queue_attempts_check/,
+      ],
+      [
+        `INSERT INTO admin_chunk_projection_queue(project_id,entity_kind,entity_id,locale,last_error) VALUES ('project','document','doc_q_bad_err','en',repeat('x',2001))`,
+        /admin_chunk_projection_queue_last_error_check/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    query(
+      db,
+      `DELETE FROM admin_chunk_projection_queue WHERE project_id='project';`,
+    );
 
     // P2-T103 (0066): document transfer job enum/shape constraints. Every
     // negative case below must be rejected by the database itself, not only by

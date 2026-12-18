@@ -67,15 +67,43 @@ func (l *ChunkKeyLocker) lock(key string) func() {
 
 // ChunkProjectionConfig configures chunk vector projection and retry behavior.
 type ChunkProjectionConfig struct {
-	EnvAI        ai.EnvConfig
-	SecretKey    []byte
-	Client       *ai.Client
-	Usage        ai.UsageWriter
-	Locker       *ChunkKeyLocker
-	RetryBackoff time.Duration
-	MaxAttempts  int
-	PollInterval time.Duration
-	Logger       *slog.Logger
+	EnvAI           ai.EnvConfig
+	SecretKey       []byte
+	Client          *ai.Client
+	Usage           ai.UsageWriter
+	Locker          *ChunkKeyLocker
+	RetryBackoff    time.Duration
+	MaxAttempts     int
+	PollInterval    time.Duration
+	QuietWindow     time.Duration
+	QuietWindowZero bool
+	MaxDelay        time.Duration
+	BatchSize       int
+	Logger          *slog.Logger
+}
+
+func resolveChunkDelaySettings(cfg ChunkProjectionConfig) (quietWindow, maxDelay time.Duration, batchSize int) {
+	if cfg.QuietWindowZero {
+		quietWindow = 0
+	} else if cfg.QuietWindow > 0 {
+		quietWindow = cfg.QuietWindow
+	} else {
+		quietWindow = DefaultChunkQuietWindow
+	}
+
+	if cfg.MaxDelay > 0 {
+		maxDelay = max(cfg.MaxDelay, quietWindow)
+	} else if cfg.QuietWindowZero {
+		maxDelay = 0
+	} else {
+		maxDelay = max(DefaultChunkMaxDelay, quietWindow)
+	}
+
+	batchSize = cfg.BatchSize
+	if batchSize <= 0 {
+		batchSize = DefaultChunkBatchSize
+	}
+	return quietWindow, maxDelay, batchSize
 }
 
 func resolveChunkRuntime(pool *pgxpool.Pool, cfg ChunkProjectionConfig) (*ai.Client, ai.UsageWriter, *slog.Logger, time.Duration, int, time.Duration) {
@@ -490,37 +518,8 @@ func AdminChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg C
 			if err := attachAdminChunkVectors(ctx, pool, client, usageWriter, orgID, envelope.ProjectID, resolved, chunks); err != nil {
 				return err
 			}
-			if err := engine.EnsureAdminChunkIndex(ctx); err != nil {
-				return fmt.Errorf("ensure admin chunk index: %w", err)
-			}
-			if err := upsertAdminChunksInBatches(ctx, engine, chunks); err != nil {
+			if err := reconcileAdminChunksInMeili(ctx, engine, envelope.ProjectID, chunks); err != nil {
 				return err
-			}
-
-			// Reconcile shrunk chunk counts for each touched (kind, entityId, locale).
-			type variantKey struct{ kind, entityID, locale string }
-			variantChunks := make(map[variantKey]map[string]bool)
-			for _, c := range chunks {
-				vk := variantKey{c.Kind, c.EntityID, c.Locale}
-				if variantChunks[vk] == nil {
-					variantChunks[vk] = make(map[string]bool)
-				}
-				variantChunks[vk][c.ChunkKey] = true
-			}
-			for vk, keep := range variantChunks {
-				existing, err := engine.ListAdminChunkVariantKeys(ctx, envelope.ProjectID, vk.kind, vk.entityID, vk.locale)
-				if err != nil {
-					return err
-				}
-				var stale []string
-				for chunkKey, indexID := range existing {
-					if !keep[chunkKey] {
-						stale = append(stale, indexID)
-					}
-				}
-				if err := engine.DeleteAdminChunks(ctx, stale); err != nil {
-					return err
-				}
 			}
 		}
 
@@ -1015,4 +1014,606 @@ func ReconcileReaderSiteChunks(ctx context.Context, pool *pgxpool.Pool, engine *
 	}
 	sort.Strings(deleted)
 	return serving.PublicationID, written, deleted, false, nil
+}
+
+func reconcileAdminChunksInMeili(ctx context.Context, engine *search.Meili, projectID string, chunks []search.AdminChunkDocument) error {
+	if err := engine.EnsureAdminChunkIndex(ctx); err != nil {
+		return fmt.Errorf("ensure admin chunk index: %w", err)
+	}
+	if err := upsertAdminChunksInBatches(ctx, engine, chunks); err != nil {
+		return err
+	}
+	// Reconcile shrunk chunk counts for each touched (kind, entityId, locale).
+	type variantKey struct{ kind, entityID, locale string }
+	variantChunks := make(map[variantKey]map[string]bool)
+	for _, c := range chunks {
+		vk := variantKey{c.Kind, c.EntityID, c.Locale}
+		if variantChunks[vk] == nil {
+			variantChunks[vk] = make(map[string]bool)
+		}
+		variantChunks[vk][c.ChunkKey] = true
+	}
+	for vk, keep := range variantChunks {
+		existing, err := engine.ListAdminChunkVariantKeys(ctx, projectID, vk.kind, vk.entityID, vk.locale)
+		if err != nil {
+			return err
+		}
+		var stale []string
+		for chunkKey, indexID := range existing {
+			if !keep[chunkKey] {
+				stale = append(stale, indexID)
+			}
+		}
+		if err := engine.DeleteAdminChunks(ctx, stale); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func isAdminChunkDelayedOperation(op string) bool {
+	switch op {
+	case "draft-save", "faq-draft-save", "mcp.update_document_draft", "mcp.upsert_faq_draft":
+		return true
+	default:
+		return false
+	}
+}
+
+type chunkQueueTargetKey struct {
+	projectID  string
+	entityKind string
+	entityID   string
+	locale     string
+}
+
+type chunkQueueEntry struct {
+	key         chunkQueueTargetKey
+	delayed     bool
+	lastEventID string
+}
+
+// AdminChunkDelayEnqueuer coalesces admitted admin Core change triggers into
+// the persistent admin_chunk_projection_queue table, deferring draft-save
+// triggers by the quiet window (capped by MaxDelay) while keeping outbox
+// consumption completely decoupled from external Embedding calls.
+func AdminChunkDelayEnqueuer(pool *pgxpool.Pool, cfg ChunkProjectionConfig) BatchHandler {
+	_, _, logger, _, _, _ := resolveChunkRuntime(pool, cfg)
+	quietWindow, maxDelay, _ := resolveChunkDelaySettings(cfg)
+
+	return func(ctx context.Context, events []Event) map[string]error {
+		errByID := make(map[string]error)
+		if pool == nil || len(events) == 0 {
+			return errByID
+		}
+
+		var candidates []adminProjectionEvent
+		projectSet := make(map[string]bool)
+		for _, ev := range events {
+			env, err := search.ParseChange(ev.ID, ev.Type, ev.ProjectID, ev.AggregateID, ev.Payload)
+			if err != nil {
+				continue
+			}
+			rule, classified := search.ClassifyAdmin(env.Target.Kind)
+			if !classified || rule.Role != search.RoleTrigger || !search.AdmittedTrigger(env.Target.Kind, env.Operation) {
+				continue
+			}
+			candidates = append(candidates, adminProjectionEvent{event: ev, envelope: env})
+			projectSet[env.ProjectID] = true
+		}
+		if len(candidates) == 0 {
+			return errByID
+		}
+
+		projectIDs := make([]string, 0, len(projectSet))
+		for pid := range projectSet {
+			projectIDs = append(projectIDs, pid)
+		}
+		sort.Strings(projectIDs)
+
+		enabledProjects := make(map[string]bool, len(projectIDs))
+		var active []adminProjectionEvent
+		var indirectTargets map[string][]string
+
+		err := func() error {
+			readTx, err := pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+			if err != nil {
+				return err
+			}
+			defer func() { _ = readTx.Rollback(ctx) }()
+
+			rows, err := readTx.Query(ctx, `
+				SELECT p.id
+				FROM projects p
+				JOIN organization_ai_settings s ON s.organization_id = p.organization_id
+				WHERE p.id = ANY($1::text[]) AND s.enabled = true`, projectIDs)
+			if err != nil {
+				return err
+			}
+			for rows.Next() {
+				var pid string
+				if scanErr := rows.Scan(&pid); scanErr != nil {
+					rows.Close()
+					return scanErr
+				}
+				enabledProjects[pid] = true
+			}
+			if err := rows.Err(); err != nil {
+				rows.Close()
+				return err
+			}
+			rows.Close()
+
+			var activeEnvs []search.ChangeEnvelope
+			for _, item := range candidates {
+				if enabledProjects[item.envelope.ProjectID] {
+					active = append(active, item)
+					activeEnvs = append(activeEnvs, item.envelope)
+				}
+			}
+			if len(active) == 0 {
+				return readTx.Commit(ctx)
+			}
+
+			indirectTargets, err = resolveAdminIndirectTargets(ctx, readTx, activeEnvs)
+			if err != nil {
+				return err
+			}
+			return readTx.Commit(ctx)
+		}()
+		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				for _, item := range candidates {
+					errByID[item.event.ID] = ctxErr
+				}
+				return errByID
+			}
+			logger.Warn("admin chunk delay enqueue lookup failed; outbox continues unblocked", "error", err.Error())
+			return errByID
+		}
+		if len(active) == 0 {
+			return errByID
+		}
+
+		// Coalesce entries by (project_id, entity_kind, entity_id, locale).
+		// Keep both whole-entity (locale == "") and explicit locale != "" entries
+		// in a mixed batch so variant delete/purge targets can still emit missingVariants
+		// when another active variant remains on the entity.
+		merged := make(map[chunkQueueTargetKey]*chunkQueueEntry)
+
+		addEntry := func(projectID, kind, entityID, locale string, delayed bool, eventID string) {
+			if projectID == "" || entityID == "" {
+				return
+			}
+			k := chunkQueueTargetKey{projectID: projectID, entityKind: kind, entityID: entityID, locale: locale}
+			if existing := merged[k]; existing != nil {
+				if !delayed {
+					existing.delayed = false
+				}
+				existing.lastEventID = eventID
+				return
+			}
+			merged[k] = &chunkQueueEntry{
+				key:         k,
+				delayed:     delayed,
+				lastEventID: eventID,
+			}
+		}
+
+		for _, item := range active {
+			env := item.envelope
+			delayed := isAdminChunkDelayedOperation(env.Operation)
+			switch {
+			case search.IsApiEventKind(env.Target.Kind):
+				addEntry(env.ProjectID, "api_contract", env.Target.ID, "und", delayed, item.event.ID)
+			case search.IsFaqEventKind(env.Target.Kind):
+				if env.Target.Kind == "faq_category" {
+					for _, faqID := range indirectTargets["faq_category:"+env.Target.ID] {
+						addEntry(env.ProjectID, "faq", faqID, "", delayed, item.event.ID)
+					}
+				} else {
+					locale := ""
+					if env.Target.Kind != "faq" && env.Target.Locale != nil {
+						locale = *env.Target.Locale
+					}
+					addEntry(env.ProjectID, "faq", env.Target.ID, locale, delayed, item.event.ID)
+				}
+			case env.Target.Kind == "space" || env.Target.Kind == "space_node":
+				for _, docID := range indirectTargets[env.Target.Kind+":"+env.Target.ID] {
+					addEntry(env.ProjectID, "document", docID, "", delayed, item.event.ID)
+				}
+			case env.Target.Kind == "document":
+				addEntry(env.ProjectID, "document", env.Target.ID, "", delayed, item.event.ID)
+			default:
+				locale := ""
+				if env.Target.Locale != nil {
+					locale = *env.Target.Locale
+				}
+				addEntry(env.ProjectID, "document", env.Target.ID, locale, delayed, item.event.ID)
+			}
+		}
+
+		if len(merged) == 0 {
+			return errByID
+		}
+
+		entries := make([]*chunkQueueEntry, 0, len(merged))
+		for _, entry := range merged {
+			entries = append(entries, entry)
+		}
+		sort.Slice(entries, func(i, j int) bool {
+			a, b := entries[i].key, entries[j].key
+			if a.projectID != b.projectID {
+				return a.projectID < b.projectID
+			}
+			if a.entityKind != b.entityKind {
+				return a.entityKind < b.entityKind
+			}
+			if a.entityID != b.entityID {
+				return a.entityID < b.entityID
+			}
+			return a.locale < b.locale
+		})
+
+		quietUs := quietWindow.Microseconds()
+		maxUs := maxDelay.Microseconds()
+		if err := func() error {
+			writeTx, err := pool.Begin(ctx)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = writeTx.Rollback(ctx) }()
+
+			batch := &pgx.Batch{}
+			for _, entry := range entries {
+				if entry.delayed {
+					batch.Queue(`
+						INSERT INTO admin_chunk_projection_queue (
+							project_id, entity_kind, entity_id, locale,
+							dirty_version, first_dirty_at, last_dirty_at, available_at,
+							attempts, last_error, last_event_id, created_at, updated_at
+						) VALUES (
+							$1, $2, $3, $4,
+							1, clock_timestamp(), clock_timestamp(),
+							LEAST(clock_timestamp() + ($6::bigint * interval '1 microsecond'), clock_timestamp() + ($5::bigint * interval '1 microsecond')),
+							0, NULL, $7, clock_timestamp(), clock_timestamp()
+						)
+						ON CONFLICT (project_id, entity_kind, entity_id, locale)
+						DO UPDATE SET
+							dirty_version = admin_chunk_projection_queue.dirty_version + 1,
+							first_dirty_at = CASE
+								WHEN admin_chunk_projection_queue.attempts > 0 THEN clock_timestamp()
+								ELSE admin_chunk_projection_queue.first_dirty_at
+							END,
+							last_dirty_at = GREATEST(admin_chunk_projection_queue.last_dirty_at, clock_timestamp()),
+							available_at = LEAST(
+								CASE
+									WHEN admin_chunk_projection_queue.attempts > 0 THEN clock_timestamp()
+									ELSE admin_chunk_projection_queue.first_dirty_at
+								END + ($6::bigint * interval '1 microsecond'),
+								clock_timestamp() + ($5::bigint * interval '1 microsecond')
+							),
+							attempts = 0,
+							last_error = NULL,
+							last_event_id = EXCLUDED.last_event_id,
+							updated_at = clock_timestamp()`,
+						entry.key.projectID, entry.key.entityKind, entry.key.entityID, entry.key.locale,
+						quietUs, maxUs, entry.lastEventID)
+				} else {
+					batch.Queue(`
+						INSERT INTO admin_chunk_projection_queue (
+							project_id, entity_kind, entity_id, locale,
+							dirty_version, first_dirty_at, last_dirty_at, available_at,
+							attempts, last_error, last_event_id, created_at, updated_at
+						) VALUES (
+							$1, $2, $3, $4,
+							1, clock_timestamp(), clock_timestamp(), clock_timestamp(),
+							0, NULL, $5, clock_timestamp(), clock_timestamp()
+						)
+						ON CONFLICT (project_id, entity_kind, entity_id, locale)
+						DO UPDATE SET
+							dirty_version = admin_chunk_projection_queue.dirty_version + 1,
+							first_dirty_at = CASE
+								WHEN admin_chunk_projection_queue.attempts > 0 THEN clock_timestamp()
+								ELSE admin_chunk_projection_queue.first_dirty_at
+							END,
+							last_dirty_at = GREATEST(admin_chunk_projection_queue.last_dirty_at, clock_timestamp()),
+							available_at = LEAST(admin_chunk_projection_queue.available_at, clock_timestamp()),
+							attempts = 0,
+							last_error = NULL,
+							last_event_id = EXCLUDED.last_event_id,
+							updated_at = clock_timestamp()`,
+						entry.key.projectID, entry.key.entityKind, entry.key.entityID, entry.key.locale,
+						entry.lastEventID)
+				}
+			}
+			if err := writeTx.SendBatch(ctx, batch).Close(); err != nil {
+				return err
+			}
+			return writeTx.Commit(ctx)
+		}(); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				for _, item := range active {
+					errByID[item.event.ID] = ctxErr
+				}
+				return errByID
+			}
+			logger.Warn("admin chunk delay enqueue commit failed; outbox continues unblocked", "error", err.Error())
+		}
+		return errByID
+	}
+}
+
+// AdminChunkDelayEnqueueHandler adapts AdminChunkDelayEnqueuer for single-event callers.
+func AdminChunkDelayEnqueueHandler(pool *pgxpool.Pool, cfg ChunkProjectionConfig) Handler {
+	enqueuer := AdminChunkDelayEnqueuer(pool, cfg)
+	return func(ctx context.Context, event Event) error {
+		errs := enqueuer(ctx, []Event{event})
+		return errs[event.ID]
+	}
+}
+
+type adminChunkQueueItem struct {
+	projectID    string
+	entityKind   string
+	entityID     string
+	locale       string
+	dirtyVersion int64
+	attempts     int
+}
+
+// RunAdminChunkDelayQueue periodically drains due admin chunk projection queue
+// entries until ctx is canceled.
+func RunAdminChunkDelayQueue(ctx context.Context, pool *pgxpool.Pool, engine *search.Meili, cfg ChunkProjectionConfig) {
+	if pool == nil || engine == nil {
+		return
+	}
+	if cfg.Locker == nil {
+		cfg.Locker = NewChunkKeyLocker()
+	}
+	_, _, _, _, _, pollInterval := resolveChunkRuntime(pool, cfg)
+	_, _, batchSize := resolveChunkDelaySettings(cfg)
+
+	ticker := time.NewTicker(pollInterval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			for ctx.Err() == nil {
+				processed := ProcessDueAdminChunkQueue(ctx, pool, engine, cfg)
+				if processed < batchSize {
+					break
+				}
+			}
+		}
+	}
+}
+
+// ProcessDueAdminChunkQueue claims up to BatchSize due rows from
+// admin_chunk_projection_queue using FOR UPDATE SKIP LOCKED in a short claim
+// transaction, commits the lease immediately, runs Embedding/Meilisearch I/O
+// outside any DB transaction, and deletes or reschedules rows fenced by
+// (dirty_version, attempts).
+func ProcessDueAdminChunkQueue(ctx context.Context, pool *pgxpool.Pool, engine *search.Meili, cfg ChunkProjectionConfig) int {
+	if pool == nil || engine == nil {
+		return 0
+	}
+	if cfg.Locker == nil {
+		cfg.Locker = NewChunkKeyLocker()
+	}
+	client, usageWriter, logger, retryBase, maxAttempts, _ := resolveChunkRuntime(pool, cfg)
+	_, _, batchSize := resolveChunkDelaySettings(cfg)
+
+	var items []adminChunkQueueItem
+	err := func() error {
+		claimTx, err := pool.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = claimTx.Rollback(ctx) }()
+
+		rows, err := claimTx.Query(ctx, `
+			SELECT project_id, entity_kind, entity_id, locale, dirty_version, attempts
+			FROM admin_chunk_projection_queue
+			WHERE available_at <= clock_timestamp() AND attempts < $1
+			ORDER BY available_at ASC, project_id ASC, entity_kind ASC, entity_id ASC, locale ASC
+			LIMIT $2
+			FOR UPDATE SKIP LOCKED`, maxAttempts, batchSize)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var it adminChunkQueueItem
+			if scanErr := rows.Scan(&it.projectID, &it.entityKind, &it.entityID, &it.locale, &it.dirtyVersion, &it.attempts); scanErr != nil {
+				rows.Close()
+				return scanErr
+			}
+			items = append(items, it)
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+		if len(items) == 0 {
+			return claimTx.Commit(ctx)
+		}
+
+		leaseBatch := &pgx.Batch{}
+		for i := range items {
+			items[i].attempts++
+			leaseBatch.Queue(`
+				UPDATE admin_chunk_projection_queue
+				SET available_at = clock_timestamp() + ($5::bigint * interval '1 microsecond'),
+				    attempts = attempts + 1,
+				    updated_at = clock_timestamp()
+				WHERE project_id = $1 AND entity_kind = $2 AND entity_id = $3 AND locale = $4
+				  AND dirty_version = $6`,
+				items[i].projectID, items[i].entityKind, items[i].entityID, items[i].locale,
+				chunkRetryLease.Microseconds(), items[i].dirtyVersion)
+		}
+		if err := claimTx.SendBatch(ctx, leaseBatch).Close(); err != nil {
+			return err
+		}
+		return claimTx.Commit(ctx)
+	}()
+	if err != nil {
+		if ctx.Err() == nil {
+			logger.Warn("admin chunk queue claim failed", "error", err.Error())
+		}
+		return 0
+	}
+	if len(items) == 0 {
+		return 0
+	}
+
+	releaseLease := func(it adminChunkQueueItem) {
+		relCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		_, _ = pool.Exec(relCtx, `
+			UPDATE admin_chunk_projection_queue
+			SET available_at = clock_timestamp(),
+			    attempts = GREATEST(attempts - 1, 0),
+			    updated_at = clock_timestamp()
+			WHERE project_id = $1 AND entity_kind = $2 AND entity_id = $3 AND locale = $4
+			  AND dirty_version = $5 AND attempts = $6`,
+			it.projectID, it.entityKind, it.entityID, it.locale, it.dirtyVersion, it.attempts)
+	}
+
+	processed := 0
+	for i, it := range items {
+		if ctx.Err() != nil {
+			for _, rem := range items[i:] {
+				releaseLease(rem)
+			}
+			break
+		}
+
+		procErr := processAdminChunkQueueItem(ctx, pool, engine, client, usageWriter, cfg, it)
+		if procErr != nil {
+			if ctx.Err() != nil {
+				for _, rem := range items[i:] {
+					releaseLease(rem)
+				}
+				break
+			}
+			backoff := NextBackoff(retryBase, it.attempts)
+			writeCtx, cancelWrite := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			tag, dbErr := pool.Exec(writeCtx, `
+				UPDATE admin_chunk_projection_queue
+				SET last_error = $5,
+				    available_at = clock_timestamp() + ($6::bigint * interval '1 microsecond'),
+				    updated_at = clock_timestamp()
+				WHERE project_id = $1 AND entity_kind = $2 AND entity_id = $3 AND locale = $4
+				  AND dirty_version = $7 AND attempts = $8`,
+				it.projectID, it.entityKind, it.entityID, it.locale,
+				errorMessage(procErr), backoff.Microseconds(), it.dirtyVersion, it.attempts)
+			cancelWrite()
+			if dbErr != nil {
+				logger.Error("admin chunk queue failure bookkeeping failed",
+					"project_id", it.projectID, "kind", it.entityKind, "entity_id", it.entityID,
+					"attempt", it.attempts, "error", dbErr.Error(), "cause", procErr.Error())
+			} else if tag.RowsAffected() == 0 {
+				logger.Debug("admin chunk queue retry fenced by newer edit or lease takeover",
+					"project_id", it.projectID, "kind", it.entityKind, "entity_id", it.entityID,
+					"dirty_version", it.dirtyVersion, "attempt", it.attempts)
+			} else {
+				logger.Warn("admin chunk delay projection failed; isolated retry scheduled",
+					"project_id", it.projectID, "kind", it.entityKind, "entity_id", it.entityID,
+					"attempt", it.attempts, "retry_at", time.Now().Add(backoff).UTC().Format(time.RFC3339Nano),
+					"error", procErr.Error())
+			}
+			continue
+		}
+
+		delCtx, cancelDel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		tag, dbErr := pool.Exec(delCtx, `
+			DELETE FROM admin_chunk_projection_queue
+			WHERE project_id = $1 AND entity_kind = $2 AND entity_id = $3 AND locale = $4
+			  AND dirty_version = $5`,
+			it.projectID, it.entityKind, it.entityID, it.locale, it.dirtyVersion)
+		cancelDel()
+		if dbErr != nil {
+			logger.Warn("admin chunk queue delete completed row failed",
+				"project_id", it.projectID, "kind", it.entityKind, "entity_id", it.entityID, "error", dbErr.Error())
+		} else if tag.RowsAffected() == 0 {
+			logger.Debug("admin chunk queue retained row after concurrent dirty_version bump",
+				"project_id", it.projectID, "kind", it.entityKind, "entity_id", it.entityID, "dirty_version", it.dirtyVersion)
+		}
+		processed++
+	}
+	return processed
+}
+
+func processAdminChunkQueueItem(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	engine *search.Meili,
+	client *ai.Client,
+	usageWriter ai.UsageWriter,
+	cfg ChunkProjectionConfig,
+	it adminChunkQueueItem,
+) error {
+	unlock := cfg.Locker.lock(fmt.Sprintf("admin:%s:%s:%s", it.projectID, it.entityKind, it.entityID))
+	defer unlock()
+
+	var orgID string
+	err := pool.QueryRow(ctx, `SELECT organization_id FROM projects WHERE id = $1`, it.projectID).Scan(&orgID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	resolved, err := ResolveOrgEmbedding(ctx, pool, orgID, cfg.EnvAI, cfg.SecretKey)
+	if err != nil {
+		return err
+	}
+	if !resolved.Configured {
+		return nil
+	}
+
+	var (
+		chunks          []search.AdminChunkDocument
+		missingFamilies []string
+		missingVariants []search.ProjectionTarget
+	)
+	switch it.entityKind {
+	case "api_contract":
+		chunks, missingFamilies, err = search.LoadAdminAPITargetChunks(ctx, pool, []search.ApiTarget{{ApiDefinitionID: it.entityID}}, resolved.ModelKey)
+	case "faq":
+		chunks, missingFamilies, missingVariants, err = search.LoadAdminFaqTargetChunks(ctx, pool, []search.FaqTarget{{FaqID: it.entityID, Locale: it.locale}}, resolved.ModelKey, search.ChunkOptions{})
+	case "document":
+		chunks, missingFamilies, missingVariants, err = search.LoadAdminDocumentTargetChunks(ctx, pool, []search.ProjectionTarget{{DocumentID: it.entityID, Locale: it.locale}}, resolved.ModelKey, search.ChunkOptions{})
+	default:
+		return fmt.Errorf("unsupported admin chunk queue entity_kind %q", it.entityKind)
+	}
+	if err != nil {
+		return err
+	}
+
+	if len(chunks) > 0 {
+		if err := attachAdminChunkVectors(ctx, pool, client, usageWriter, orgID, it.projectID, resolved, chunks); err != nil {
+			return err
+		}
+		if err := reconcileAdminChunksInMeili(ctx, engine, it.projectID, chunks); err != nil {
+			return err
+		}
+	}
+
+	for _, variant := range missingVariants {
+		if err := engine.DeleteAdminChunkVariant(ctx, it.projectID, it.entityKind, variant.DocumentID, variant.Locale); err != nil {
+			return err
+		}
+	}
+	for _, entityID := range missingFamilies {
+		if err := engine.DeleteAdminChunkFamily(ctx, it.projectID, it.entityKind, entityID); err != nil {
+			return err
+		}
+	}
+	return nil
 }

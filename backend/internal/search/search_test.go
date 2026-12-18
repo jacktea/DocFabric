@@ -656,3 +656,122 @@ func TestMeiliEnsureIndexCachesPerProcessAndRetriesOnFailure(t *testing.T) {
 		t.Fatalf("EnsureReaderIndex hit Meili %d times, want 1", got)
 	}
 }
+
+func TestAddAdminBatchAndDeleteAdminFamilies(t *testing.T) {
+	var postCount atomic.Int32
+	var deleteFilters []string
+	var lastAdded []map[string]any
+	var mu sync.Mutex
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/indexes/"+AdminIndexUID+"/documents":
+			postCount.Add(1)
+			var docs []map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&docs); err != nil {
+				t.Fatalf("decode batch docs: %v", err)
+			}
+			mu.Lock()
+			lastAdded = docs
+			mu.Unlock()
+			_ = json.NewEncoder(w).Encode(map[string]any{"taskUid": 1})
+		case r.Method == http.MethodPost && r.URL.Path == "/indexes/"+AdminIndexUID+"/documents/delete":
+			var body struct {
+				Filter string `json:"filter"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Fatalf("decode delete filter: %v", err)
+			}
+			mu.Lock()
+			deleteFilters = append(deleteFilters, body.Filter)
+			mu.Unlock()
+			_ = json.NewEncoder(w).Encode(map[string]any{"taskUid": 2})
+		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/tasks/"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"status": "succeeded"})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	engine, err := NewMeili(MeiliConfig{Endpoint: srv.URL, APIKey: "unit-key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	doc, err := BuildAdminDocument(TruthRow{
+		DocumentID: "doc-1", ProjectID: "proj-1", SpaceID: "sp-1", Locale: "en",
+		EditorialState: "draft", WCVersion: "v1", Title: "Doc One", Audience: "Public",
+		Body:      []byte(`{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Hello"}]}]}`),
+		UpdatedAt: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	faq, err := BuildAdminFaqDocument(AdminFaqTruthRow{
+		FaqID: "faq-1", ProjectID: "proj-1", Locale: "en", State: "draft",
+		WCVersion: "fv1", Title: "FAQ One?", Audience: "Public",
+		Answer:      []byte(`{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p2","content":[{"type":"text","text":"Answer"}]}]}`),
+		CategoryIDs: []byte(`[]`),
+		UpdatedAt:   time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	apiDoc, err := BuildAdminAPIDocument(AdminAPITruthRow{
+		APIDefinitionID: "api-1", ProjectID: "proj-1", Name: "Orders API",
+		Description: "Orders spec", Lifecycle: "active",
+		UpdatedAt: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Invalid document must reject before any HTTP request is sent.
+	badDoc := doc
+	badDoc.EditorialState = "in_review"
+	badDoc.ReviewRevision = nil
+	if err := engine.AddAdminBatch(context.Background(), []AdminDocument{badDoc}, []AdminFaqDocument{faq}, []AdminAPIDocument{apiDoc}); err == nil {
+		t.Fatal("expected AddAdminBatch to reject invalid admin document before HTTP")
+	}
+	if postCount.Load() != 0 {
+		t.Fatalf("expected 0 HTTP requests on validation failure, got %d", postCount.Load())
+	}
+
+	// Valid mixed Document/FAQ/API batch sends a single POST request.
+	if err := engine.AddAdminBatch(context.Background(), []AdminDocument{doc}, []AdminFaqDocument{faq}, []AdminAPIDocument{apiDoc}); err != nil {
+		t.Fatalf("AddAdminBatch failed: %v", err)
+	}
+	if postCount.Load() != 1 {
+		t.Fatalf("expected 1 batched POST request, got %d", postCount.Load())
+	}
+	mu.Lock()
+	if len(lastAdded) != 3 {
+		t.Fatalf("expected 3 documents in single POST payload, got %d", len(lastAdded))
+	}
+	mu.Unlock()
+
+	// Family deletions: single ID uses '=', multiple deduplicated IDs use 'IN [...]'.
+	if err := engine.DeleteAdminDocumentFamilies(context.Background(), []string{"doc-1", "doc-1", ""}); err != nil {
+		t.Fatalf("single DeleteAdminDocumentFamilies failed: %v", err)
+	}
+	if err := engine.DeleteAdminFaqFamilies(context.Background(), []string{"faq-1", "faq-2", "faq-1"}); err != nil {
+		t.Fatalf("multi DeleteAdminFaqFamilies failed: %v", err)
+	}
+	if err := engine.DeleteAdminAPIFamilies(context.Background(), []string{"api-1", "api-2"}); err != nil {
+		t.Fatalf("multi DeleteAdminAPIFamilies failed: %v", err)
+	}
+
+	mu.Lock()
+	gotFilters := append([]string(nil), deleteFilters...)
+	mu.Unlock()
+	wantFilters := []string{
+		`documentId = "doc-1"`,
+		`faqId IN ["faq-1", "faq-2"]`,
+		`apiDefinitionId IN ["api-1", "api-2"]`,
+	}
+	if !reflect.DeepEqual(gotFilters, wantFilters) {
+		t.Fatalf("delete filters = %v, want %v", gotFilters, wantFilters)
+	}
+}

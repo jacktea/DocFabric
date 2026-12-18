@@ -145,39 +145,53 @@ func ResolveApiTargets(envelope ChangeEnvelope) []ApiTarget {
 func LoadTargetApis(ctx context.Context, q Queryer, targets []ApiTarget) ([]AdminAPIDocument, []string, error) {
 	documents := []AdminAPIDocument{}
 	missing := []string{}
-	seen := map[string]bool{}
+	ids := make([]string, 0, len(targets))
+	seenIDs := make(map[string]bool, len(targets))
 	for _, target := range targets {
-		rows, err := q.Query(ctx, apiTruthSelect+` WHERE d.id=$1 AND d.deleted_at IS NULL`, target.ApiDefinitionID)
-		if err != nil {
-			return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
+		if target.ApiDefinitionID == "" || seenIDs[target.ApiDefinitionID] {
+			continue
 		}
-		found := false
-		for rows.Next() {
-			var truth AdminAPITruthRow
-			if err := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
-				&truth.Description, &truth.Lifecycle, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
-				&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); err != nil {
-				rows.Close()
-				return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
-			}
-			document, err := BuildAdminAPIDocument(truth)
-			if err != nil {
-				rows.Close()
-				return nil, nil, fmt.Errorf("build admin API projection: %w", err)
-			}
-			if !seen[document.DocumentKey] {
-				seen[document.DocumentKey] = true
-				documents = append(documents, document)
-			}
-			found = true
-		}
-		if err := rows.Err(); err != nil {
+		seenIDs[target.ApiDefinitionID] = true
+		ids = append(ids, target.ApiDefinitionID)
+	}
+	if len(ids) == 0 {
+		return documents, missing, nil
+	}
+
+	rows, err := q.Query(ctx, apiTruthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL ORDER BY d.id`, ids)
+	if err != nil {
+		return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
+	}
+	found := make(map[string]bool, len(ids))
+	seenDocs := make(map[string]bool, len(ids))
+	for rows.Next() {
+		var truth AdminAPITruthRow
+		if err := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
+			&truth.Description, &truth.Lifecycle, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
+			&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); err != nil {
 			rows.Close()
 			return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
 		}
+		document, err := BuildAdminAPIDocument(truth)
+		if err != nil {
+			rows.Close()
+			return nil, nil, fmt.Errorf("build admin API projection: %w", err)
+		}
+		found[truth.APIDefinitionID] = true
+		if !seenDocs[document.DocumentKey] {
+			seenDocs[document.DocumentKey] = true
+			documents = append(documents, document)
+		}
+	}
+	if err := rows.Err(); err != nil {
 		rows.Close()
-		if !found {
-			missing = append(missing, target.ApiDefinitionID)
+		return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
+	}
+	rows.Close()
+
+	for _, id := range ids {
+		if !found[id] {
+			missing = append(missing, id)
 		}
 	}
 	return documents, missing, nil

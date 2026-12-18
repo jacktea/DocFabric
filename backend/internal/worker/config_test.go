@@ -45,6 +45,11 @@ func TestLoadConfigDefaults(t *testing.T) {
 		cfg.AIConcurrency != DefaultAIConcurrency || cfg.ExportTimeout != DefaultExportTimeout ||
 		cfg.HistoryRetentionDays != DefaultHistoryRetentionDays ||
 		cfg.HistoryCleanupInterval != DefaultHistoryCleanupInterval ||
+		cfg.OutboxBatchSize != DefaultOutboxBatchSize ||
+		cfg.SearchCoalesceWindow != DefaultSearchCoalesceWindow ||
+		cfg.ChunkQuietWindow != DefaultChunkQuietWindow ||
+		cfg.ChunkMaxDelay != DefaultChunkMaxDelay ||
+		cfg.ChunkBatchSize != DefaultChunkBatchSize ||
 		cfg.TypstBin != "" || cfg.TypstFontDir != "" || cfg.TypstPackageCache != "" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
@@ -89,6 +94,11 @@ func TestLoadConfigOverrides(t *testing.T) {
 		"DOCFABRIC_TYPST_FONT_DIR", "/usr/share/fonts",
 		"DOCFABRIC_TYPST_PACKAGE_CACHE", "/usr/local/share/typst/packages",
 		"DOCFABRIC_EXPORT_TIMEOUT", "3m",
+		"DOCFABRIC_WORKER_OUTBOX_BATCH_SIZE", "250",
+		"DOCFABRIC_WORKER_SEARCH_COALESCE_WINDOW", "1500ms",
+		"DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW", "90s",
+		"DOCFABRIC_WORKER_CHUNK_MAX_DELAY", "10m",
+		"DOCFABRIC_WORKER_CHUNK_BATCH_SIZE", "32",
 	))
 	if err != nil {
 		t.Fatalf("valid overrides rejected: %v", err)
@@ -101,7 +111,12 @@ func TestLoadConfigOverrides(t *testing.T) {
 		cfg.TypstBin != "/usr/local/bin/typst" ||
 		cfg.TypstFontDir != "/usr/share/fonts" ||
 		cfg.TypstPackageCache != "/usr/local/share/typst/packages" ||
-		cfg.ExportTimeout != 3*time.Minute {
+		cfg.ExportTimeout != 3*time.Minute ||
+		cfg.OutboxBatchSize != 250 ||
+		cfg.SearchCoalesceWindow != 1500*time.Millisecond ||
+		cfg.ChunkQuietWindow != 90*time.Second ||
+		cfg.ChunkMaxDelay != 10*time.Minute ||
+		cfg.ChunkBatchSize != 32 {
 		t.Fatalf("overrides not applied: %+v", cfg)
 	}
 	if cfg.MeiliEndpoint != "http://127.0.0.1:7700" || cfg.MeiliAPIKey != "smoke-key" {
@@ -220,6 +235,17 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_IMPORT_ARCHIVE_MAX_BYTES", "notanint"},
 		{"DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES", "-5"},
 		{"DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES", "bad"},
+		{"DOCFABRIC_WORKER_OUTBOX_BATCH_SIZE", "0"},
+		{"DOCFABRIC_WORKER_OUTBOX_BATCH_SIZE", "501"},
+		{"DOCFABRIC_WORKER_SEARCH_COALESCE_WINDOW", "-1ms"},
+		{"DOCFABRIC_WORKER_SEARCH_COALESCE_WINDOW", "11s"},
+		{"DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW", "-1s"},
+		{"DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW", "16m"},
+		{"DOCFABRIC_WORKER_CHUNK_MAX_DELAY", "-1s"},
+		{"DOCFABRIC_WORKER_CHUNK_MAX_DELAY", "61m"},
+		{"DOCFABRIC_WORKER_CHUNK_MAX_DELAY", "10s"},
+		{"DOCFABRIC_WORKER_CHUNK_BATCH_SIZE", "0"},
+		{"DOCFABRIC_WORKER_CHUNK_BATCH_SIZE", "129"},
 	}
 	for _, pair := range cases {
 		getenv := func(key string) (string, bool) {
@@ -231,5 +257,47 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		if _, err := LoadConfig(getenv); err == nil {
 			t.Fatalf("%s=%q must be rejected", pair[0], pair[1])
 		}
+	}
+}
+
+func TestLoadConfigZeroAndElevatedChunkDelaySettings(t *testing.T) {
+	baseArgs := []string{
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
+	}
+
+	cfgZero, err := LoadConfig(env(append(append([]string{}, baseArgs...),
+		"DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW", "0s",
+		"DOCFABRIC_WORKER_SEARCH_COALESCE_WINDOW", "0s",
+	)...))
+	if err != nil {
+		t.Fatalf("0s delay windows rejected: %v", err)
+	}
+	if cfgZero.ChunkQuietWindow != 0 || cfgZero.ChunkMaxDelay != DefaultChunkMaxDelay || cfgZero.SearchCoalesceWindow != 0 {
+		t.Fatalf("unexpected 0s config: %+v", cfgZero)
+	}
+	if q, m, _ := resolveChunkDelaySettings(ChunkProjectionConfig{QuietWindowZero: cfgZero.ChunkQuietWindow == 0, MaxDelay: cfgZero.ChunkMaxDelay}); q != 0 || m != DefaultChunkMaxDelay {
+		t.Fatalf("resolveChunkDelaySettings(0s, defaultMax) = (%s, %s), want (0s, %s)", q, m, DefaultChunkMaxDelay)
+	}
+
+	cfgZeroMax, err := LoadConfig(env(append(append([]string{}, baseArgs...),
+		"DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW", "0s",
+		"DOCFABRIC_WORKER_CHUNK_MAX_DELAY", "0s",
+	)...))
+	if err != nil {
+		t.Fatalf("0s chunk max delay rejected: %v", err)
+	}
+	if cfgZeroMax.ChunkMaxDelay != 0 {
+		t.Fatalf("expected 0s max delay, got %s", cfgZeroMax.ChunkMaxDelay)
+	}
+
+	cfgHighQuiet, err := LoadConfig(env(append(append([]string{}, baseArgs...),
+		"DOCFABRIC_WORKER_CHUNK_QUIET_WINDOW", "10m",
+	)...))
+	if err != nil {
+		t.Fatalf("10m quiet window rejected: %v", err)
+	}
+	if cfgHighQuiet.ChunkMaxDelay != 10*time.Minute {
+		t.Fatalf("expected default ChunkMaxDelay raised to match 10m quiet window, got %s", cfgHighQuiet.ChunkMaxDelay)
 	}
 }

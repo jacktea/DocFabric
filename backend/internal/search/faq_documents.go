@@ -10,8 +10,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 )
 
 // P5-T005: FAQ document types for the two existing projections (ADR-030
@@ -208,40 +206,65 @@ func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) (docume
 	seenFamilies := map[string]bool{}
 	seenVariants := map[string]bool{}
 
-	var collected []AdminFaqTruthRow
-	scanRows := func(rows pgx.Rows) (bool, error) {
-		found := false
-		for rows.Next() {
-			var truth AdminFaqTruthRow
-			if e := rows.Scan(&truth.FaqID, &truth.ProjectID,
-				&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
-				&truth.WCVersion, &truth.Title, &truth.Audience,
-				&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); e != nil {
-				rows.Close()
-				return false, fmt.Errorf("load admin FAQ projection truth: %w", e)
-			}
-			collected = append(collected, truth)
-			found = true
+	ids := make([]string, 0, len(targets))
+	seenIDs := make(map[string]bool, len(targets))
+	for _, target := range targets {
+		if target.FaqID == "" || seenIDs[target.FaqID] {
+			continue
 		}
-		if e := rows.Err(); e != nil {
+		seenIDs[target.FaqID] = true
+		ids = append(ids, target.FaqID)
+	}
+	if len(ids) == 0 {
+		return documents, missingFamilies, missingVariants, nil
+	}
+
+	rowsByFaq := map[string][]AdminFaqTruthRow{}
+	rows, e := q.Query(ctx, faqTruthSelect+` WHERE f.id = ANY($1::text[]) AND f.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY f.id, v.locale`, ids)
+	if e != nil {
+		return nil, nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", e)
+	}
+	for rows.Next() {
+		var truth AdminFaqTruthRow
+		if e := rows.Scan(&truth.FaqID, &truth.ProjectID,
+			&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
+			&truth.WCVersion, &truth.Title, &truth.Audience,
+			&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); e != nil {
 			rows.Close()
-			return false, fmt.Errorf("load admin FAQ projection truth: %w", e)
+			return nil, nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", e)
 		}
+		rowsByFaq[truth.FaqID] = append(rowsByFaq[truth.FaqID], truth)
+	}
+	if e := rows.Err(); e != nil {
 		rows.Close()
-		return found, nil
+		return nil, nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", e)
+	}
+	rows.Close()
+
+	var collected []AdminFaqTruthRow
+	seenRows := map[string]bool{}
+	appendOnce := func(truth AdminFaqTruthRow) {
+		key := truth.FaqID + "\x00" + truth.Locale
+		if seenRows[key] {
+			return
+		}
+		seenRows[key] = true
+		collected = append(collected, truth)
 	}
 
 	for _, target := range targets {
-		rows, e := q.Query(ctx, faqTruthSelect+` WHERE f.id=$1 AND f.deleted_at IS NULL AND v.deleted_at IS NULL AND ($2='' OR v.locale=$2) ORDER BY v.locale`,
-			target.FaqID, target.Locale)
-		if e != nil {
-			return nil, nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", e)
+		variants := rowsByFaq[target.FaqID]
+		matching := make([]AdminFaqTruthRow, 0, len(variants))
+		for _, truth := range variants {
+			if target.Locale != "" && truth.Locale != target.Locale {
+				continue
+			}
+			matching = append(matching, truth)
 		}
-		found, e := scanRows(rows)
-		if e != nil {
-			return nil, nil, nil, e
-		}
-		if found {
+		if len(matching) > 0 {
+			for _, truth := range matching {
+				appendOnce(truth)
+			}
 			continue
 		}
 		if target.Locale == "" {
@@ -251,16 +274,10 @@ func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) (docume
 			}
 			continue
 		}
-		allRows, e := q.Query(ctx, faqTruthSelect+` WHERE f.id=$1 AND f.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY v.locale`,
-			target.FaqID)
-		if e != nil {
-			return nil, nil, nil, fmt.Errorf("load remaining admin FAQ projection truth: %w", e)
-		}
-		anyActive, e := scanRows(allRows)
-		if e != nil {
-			return nil, nil, nil, e
-		}
-		if anyActive {
+		if len(variants) > 0 {
+			for _, truth := range variants {
+				appendOnce(truth)
+			}
 			vk := target.FaqID + "\x00" + target.Locale
 			if !seenVariants[vk] {
 				seenVariants[vk] = true
