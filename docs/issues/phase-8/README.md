@@ -82,7 +82,7 @@ Wave 5：巨型组件拆分、工程/基线收口与大规模压力验收复判�
 高并发多文档草稿编辑优化（Phase 8 退出后扩展，2026-12-18 登记，不重开 `P8-EXIT` 历史判定；triage: `ready-for-agent`；见 [高并发多文档草稿编辑优化规格](../../design/high-concurrency-draft-editing-spec.md)）。由总览父任务 `P8-T029` 拆解为 5 个垂直子切片（`P8-T030` 与 `P8-T031` 无前置阻塞，可并行立即开工）：
 
 - [P8-T029 — 高并发多文档草稿编辑优化（百人～千人并发编辑不同文档）](P8-T029.md)（总览父任务 · `Planned` / triage: `ready-for-agent`）
-- [P8-T030 — P0：前端停笔防抖、平滑切页与单往返令牌同步](P8-T030.md)（`Planned` / triage: `ready-for-agent` · Blocked by: 无前置子票）
+- [P8-T030 — P0：前端停笔防抖、平滑切页与单往返令牌同步](P8-T030.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T030.md)；OpenAPI `0.104.0` 可选强 ETag 响应头、单往返令牌同步、请求 gzip 压缩解压、2.8s/20s 停笔防抖、基线短路与平滑切页）
 - [P8-T031 — P1：Worker 管理端搜索微批合并与 AI Chunk 延迟解耦](P8-T031.md)（`Planned` / triage: `ready-for-agent` · Blocked by: 无前置子票）
 - [P8-T032 — P2：Core 保存事务瘦身、摘要列/轻触发器与 ADR-015 §7 去双写](P8-T032.md)（`Planned` / triage: `ready-for-agent` · Blocked by: [P8-T030](P8-T030.md)）
 - [P8-T033 — P3：无状态多副本、PgBouncer 事务池化与快慢 Worker 角色隔离](P8-T033.md)（`Planned` / triage: `ready-for-agent` · Blocked by: [P8-T031](P8-T031.md)）

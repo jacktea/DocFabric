@@ -7295,11 +7295,15 @@
       "phase": 8,
       "epic": "P8-E10",
       "title": "P0：前端停笔防抖、平滑切页与单往返令牌同步",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T028"
       ],
+      "owner": "Antigravity (T3 Code)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T030.md",
+      "handoff": "handoffs/P8-T031-next-session.md",
       "path": "phase-8/P8-T030.md"
     },
     {
