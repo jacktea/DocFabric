@@ -177,7 +177,23 @@ docker compose up -d --wait                # 启动新版本 server / worker / r
      该命令会构建 `@docfabric/admin-web`（base `/admin/`）、同步资产到 `backend/internal/console/dist/` 并执行 `go build ./...` 校验嵌入编译。
 2. **确认迁移序与停机窗口**：仅允许前向增量迁移（不得修改 `0001`～`0010` 已发布校验和）；包含 `0007` 的存量升级需遵循上方「停止旧实例 → `migrate` → 启动新版本」顺序并预留 WAL 空间与停机窗口。
 3. **验证代理与密钥配置**：确认已配置非泛化私网的 `DOCFABRIC_TRUSTED_PROXIES`、`DOCFABRIC_OIDC_SECRET_KEY`（32 字节 hex）与 `DOCFABRIC_RENDERER_SECRET`，且不暴露直连渲染器端口（见下节）。
-4. **全仓根门禁**：确认 `pnpm toolchain:check && pnpm validate-contracts && pnpm codegen:check && pnpm db:smoke && pnpm db:constraints && pnpm worker:smoke && pnpm lint && pnpm test && pnpm build && pnpm core:integration` 全部通过（退出码 `0`）。
+4. **本地验证发布镜像可构建（构建期自检，P3-T083）**：发布前至少本地构建一次 `docfabric-site-renderer` 镜像，确认 Dockerfile `runtime-deps` 阶段在 `pnpm deploy --prod` 之后的裁剪与自检通过；`scripts/renderer-runtime-deps.mjs prune --external sharp` 裁掉不可达依赖，`smoke` 会实际启动裁剪后的 `dist/server/entry.mjs` 并断言 `/_healthz` 与未知站点 fail-closed `404`，任一步失败都会让镜像构建失败（Release 流水线构建同一 Dockerfile，主分支 CI 不常驻构建镜像，因此这一步是发布前必做门禁）：
+   ```sh
+   # 当前宿主架构（本机为 arm64）
+   docker build -f deploy/docker/site-renderer.Dockerfile -t docfabric/site-renderer:release-check .
+   docker image inspect docfabric/site-renderer:release-check \
+     --format '{{.Config.User}} {{.Size}}'
+
+   # 交叉验证 linux/amd64（需要 buildx + QEMU）
+   docker buildx build --platform linux/amd64 --load \
+     -f deploy/docker/site-renderer.Dockerfile \
+     -t docfabric/site-renderer:release-check-amd64 .
+   docker image inspect docfabric/site-renderer:release-check-amd64 \
+     --format '{{.Config.User}} {{.Size}}'
+   ```
+   - 期望 `User` 为 `node`（非 root）；体积按 `docker image inspect .Size`（解压后，十进制 MB = bytes / 1,000,000）与 [P3-T082 证据](../docs/issues/evidence/P3-T082.md) 基线核对：site-renderer **arm64 257.0 MB（约 256,969,320 B）/ amd64 237.4 MB（约 237,371,997 B）**。体积明显上涨或构建日志缺少 `renderer-runtime-deps: smoke ok` 时先排查层变化，再继续发布。
+   - Release 流水线（`.github/workflows/release-images.yml`）构建并推送三个镜像（server / worker / site-renderer）后，会把每个镜像 `linux/amd64` / `linux/arm64` 的解压体积与压缩 manifest 体积写入该次运行的 Job Summary，发布后可直接与本次本地核对值对照（该记录不阻断发布；体积预算阈值告警未启用）。
+5. **全仓根门禁**：确认 `pnpm toolchain:check && pnpm validate-contracts && pnpm codegen:check && pnpm db:smoke && pnpm db:constraints && pnpm worker:smoke && pnpm lint && pnpm test && pnpm build && pnpm core:integration` 全部通过（退出码 `0`）。
 
 ### renderer 转发 IP 的信任前提
 

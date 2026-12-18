@@ -107,6 +107,7 @@ jobs:
             type=raw,value=${{ github.event.inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Build and push image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -125,6 +126,31 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           build-args: ${{ matrix.cli_build_arg }}
+
+      # P3-T083: record the pushed image size for linux/amd64 and linux/arm64
+      # in the Job Summary after every image build. The step resolves the
+      # platform manifests from the pushed index digest and records both the
+      # uncompressed `docker image inspect .Size` (same metric as the P3-T082
+      # renderer baseline) and the compressed OCI manifest size. The renderer
+      # image's build-time prune/smoke gate runs inside its Dockerfile during
+      # the build step above, so a failing self-check fails the job before here.
+      - name: Set up Node for size recording
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Record image sizes in Job Summary
+        env:
+          IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          OWNER_LOWER="$(printf '%s' "${IMAGE_REPO#ghcr.io/}" | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')"
+          IMAGE_NAME="${IMAGE_REPO##*/}"
+          node scripts/release-image-sizes.mjs \
+            --image "ghcr.io/${OWNER_LOWER}/${IMAGE_NAME}" \
+            --digest "${IMAGE_DIGEST}" \
+            --summary "${GITHUB_STEP_SUMMARY}"
 
   # P3-T076: the same docfabric CLI builds that the server image bundles are
   # attached to the GitHub Release, so both stay on one platform matrix

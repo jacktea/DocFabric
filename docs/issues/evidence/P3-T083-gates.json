@@ -1,0 +1,76 @@
+{
+  "issue": "P3-T083",
+  "date": "2026-12-18",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/p3-t083-release-image-gate",
+  "baseline": "d5c92ba5136702ef46212097bab42c4b7c17f89c",
+  "gates": [
+    {
+      "command": "node --test scripts/release-image-sizes.test.mjs scripts/architecture-invariants.test.mjs",
+      "exitCode": 0,
+      "result": "15/15 pass（新增 9 例 + 架构不变量 6 例）"
+    },
+    {
+      "command": "node --test scripts/*.test.mjs",
+      "exitCode": 0,
+      "durationSeconds": 51,
+      "result": "154/154 pass"
+    },
+    {
+      "command": "PATH=\"$HOME/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm lint",
+      "exitCode": 0,
+      "result": "prettier + tsc + 各 workspace lint + gofmt / go vet 通过"
+    },
+    {
+      "command": "PATH=\"$HOME/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "迁移 13 份有序 SQL、KDoc 141 案例、Publication/FAQ/API payload、OpenAPI 0.104.0 / 295 operations 通过"
+    },
+    {
+      "command": "PATH=\"$HOME/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm codegen:check",
+      "exitCode": 0,
+      "result": "0.104.0, 295 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "ruby -ryaml 解析 .github/workflows/release-images.yml 并断言 images steps",
+      "exitCode": 0,
+      "result": "YAML 可解析；Build and push image id=build，Record image sizes 步骤调用 scripts/release-image-sizes.mjs"
+    },
+    {
+      "command": "docker build -f deploy/docker/site-renderer.Dockerfile -t docfabric/site-renderer:release-check .",
+      "exitCode": 0,
+      "durationSeconds": 138,
+      "result": "构建期 prune（remove 313 / 140.1 MB）+ smoke ok（health status=ok mode=multi-site, version=0.72.0）；user=node，arm64 256,968,950 B（257.0 MB）"
+    },
+    {
+      "command": "docker buildx build --platform linux/amd64 --load -f deploy/docker/site-renderer.Dockerfile -t docfabric/site-renderer:release-check-amd64 .",
+      "exitCode": 0,
+      "durationSeconds": 120,
+      "result": "构建期 prune（remove 314 / 144.0 MB）+ smoke ok；user=node，amd64 237,372,002 B（237.4 MB）"
+    },
+    {
+      "command": "node scripts/release-image-sizes.mjs --image docker.io/library/alpine --digest sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc --summary <tmp>",
+      "exitCode": 0,
+      "result": "amd64 解压 7.8 MB / 压缩 3.6 MB；arm64 解压 8.8 MB / 压缩 4.1 MB；stdout 与 summary 文件一致；digest 引用已清理"
+    }
+  ],
+  "notRun": [
+    {
+      "command": "GitHub Actions release-images.yml 实跑（多架构构建、GHCR 推送、Job Summary 渲染、mirror-aliyun）",
+      "reason": "未 push、未打 tag、未触发 workflow_dispatch，需用户单独授权"
+    },
+    {
+      "command": "pnpm test（整条）",
+      "reason": "未改应用/后端/契约/迁移；已跑根 scripts 全量 154/154 + 全仓 lint + validate-contracts + codegen:check"
+    },
+    {
+      "command": "pnpm db:smoke / db:constraints / core:integration / worker:smoke / go test",
+      "reason": "零 Go / 数据库 / 服务端变更"
+    }
+  ],
+  "limitations": [
+    "无独立第二执行者，Review 为自审",
+    "Release Job Summary 的 GHCR 私有镜像 pull 鉴权路径未实跑",
+    "体积预算阈值告警/阻断未实现（可选，需用户确认阈值与行为）"
+  ]
+}

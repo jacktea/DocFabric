@@ -7271,11 +7271,21 @@
       "phase": 3,
       "epic": "P3-E07",
       "title": "发布镜像构建门禁与体积记录",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P3-T082"
       ],
+      "owner": "DeepSeek V4.1 Flash (Pi Coding Agent)",
+      "baseline": "codex/p3-t083-release-image-gate@d5c92ba5136702ef46212097bab42c4b7c17f89c",
+      "started_at": "2026-12-18",
+      "completed_at": "2026-12-18",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P3-T083.md",
+        "evidence/P3-T083-gates.json"
+      ],
+      "handoff": "handoffs/P3-T083-closeout-next-session.md",
       "path": "phase-3/P3-T083.md"
     },
     {
