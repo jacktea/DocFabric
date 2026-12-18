@@ -121,6 +121,10 @@ export function exportWarningLabel(code: ExportWarningCode): string {
       return "附件节点仅保留元数据卡片";
     case "filename_normalized":
       return "部分文件名已做跨平台字符规范化或重名去重";
+    case "render_block_degraded":
+      return "部分内容块因 PDF 排版兼容问题已简化展示";
+    case "render_document_degraded":
+      return "部分文档正文因 PDF 排版兼容问题已降级为纯文本展示";
   }
 }
 

@@ -245,11 +245,12 @@
 
 #let df-cover-image-frame(img-path, max-height) = {
   layout(avail => {
-    let at-w = measure(image(img-path, width: avail.width))
+    let safe-w = calc.max(24pt, avail.width)
+    let at-w = measure(image(img-path, width: safe-w))
     let img = if at-w.height > max-height {
       image(img-path, height: max-height, fit: "contain")
     } else {
-      image(img-path, width: avail.width)
+      image(img-path, width: safe-w)
     }
     align(left, img)
   })
@@ -272,7 +273,7 @@
 
 #let df-figure(alignment, body, caption) = {
   block(width: 100%, above: 0.85em, below: 0.95em, align(alignment, layout(avail => {
-    let safe-w = calc.min(460pt, avail.width)
+    let safe-w = calc.max(24pt, calc.min(460pt, avail.width))
     let sz = measure(body)
     let box-w = calc.min(safe-w, calc.max(sz.width, 80pt))
     let media-align = if sz.width < 80pt { center } else { alignment }

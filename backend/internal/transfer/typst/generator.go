@@ -9,7 +9,10 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"encoding/binary"
 	"fmt"
+	"image/gif"
+	"image/jpeg"
 	"image/png"
 	"mime"
 	"net/url"
@@ -19,8 +22,10 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"golang.org/x/image/webp"
 )
@@ -50,6 +55,10 @@ type Options struct {
 	CoverImageAsset *transfer.ExportAsset
 	// CoverDate overrides the cover footer date string (defaults to UTC YYYY-MM-DD).
 	CoverDate string
+	// StrictMode disables bounded fallback degradation in ExportPDF/CompileWithFallback
+	// so any deterministic compilation failure fails immediately (internal testing/CI only;
+	// never exposed on OpenAPI PdfOptions).
+	StrictMode bool
 }
 
 // SourceFile represents one local file written into the Typst sandbox root.
@@ -59,13 +68,107 @@ type SourceFile struct {
 	Data    []byte
 }
 
+// BlockLineRange records the 1-based inclusive line span and risk attributes of
+// one top-level block inside a generated per-document Typst file.
+type BlockLineRange struct {
+	BlockIdx       int
+	BlockID        string
+	BlockType      string
+	StartLine      int
+	EndLine        int
+	DeclaredLabels []string
+	UsesMitex      bool
+	HasMath        bool
+	HasMedia       bool
+	HasTable       bool
+	IsContainer    bool
+}
+
+// DocFile represents one per-document Typst body file generated under `docs/`.
+type DocFile struct {
+	Index          int
+	DocumentID     string
+	Title          string
+	RelPath        string
+	Source         string
+	UsesMitex      bool
+	HeadingOffset  int
+	DeclaredLabels []string
+	BlockRanges    []BlockLineRange
+	BlockSources   []string
+	PreparedBlocks []transfer.ResolvedBlock
+	Node           *transfer.ExportNode
+}
+
 // SourcePackage is the complete, self-contained Typst input bundle ready for
 // sandboxed `typst compile` execution.
 type SourcePackage struct {
 	MainTypst string
 	Files     []SourceFile
+	DocFiles  []DocFile
 	UsesMitex bool
 	Warnings  []coreapi.ExportWarning
+
+	ro               resolvedOptions
+	allLabels        []string
+	referencedLabels map[string]bool
+	singleDocument   bool
+	attachmentLines  string
+	skeletonBody     string
+}
+
+// CombinedTypst returns MainTypst followed by all per-document Typst files in
+// document order, supporting assertions across the full generated Typst source.
+func (p *SourcePackage) CombinedTypst() string {
+	if p == nil {
+		return ""
+	}
+	if len(p.DocFiles) == 0 {
+		return p.MainTypst
+	}
+	var b strings.Builder
+	b.WriteString(p.MainTypst)
+	for _, df := range p.DocFiles {
+		b.WriteByte('\n')
+		b.WriteString(df.Source)
+	}
+	return b.String()
+}
+
+// DocFileByID looks up a generated per-document source file by DocumentID.
+func (p *SourcePackage) DocFileByID(docID string) (DocFile, bool) {
+	if p == nil {
+		return DocFile{}, false
+	}
+	for _, df := range p.DocFiles {
+		if df.DocumentID == docID {
+			return df, true
+		}
+	}
+	return DocFile{}, false
+}
+
+// FileData returns the bytes of a staged sandbox file (or main.typ) by path.
+func (p *SourcePackage) FileData(relPath string) ([]byte, bool) {
+	if p == nil {
+		return nil, false
+	}
+	clean := path.Clean(strings.TrimPrefix(relPath, "/"))
+	if clean == "main.typ" {
+		return []byte(p.MainTypst), true
+	}
+	for _, f := range p.Files {
+		if path.Clean(strings.TrimPrefix(f.RelPath, "/")) == clean {
+			return f.Data, true
+		}
+	}
+	return nil, false
+}
+
+type stagedAttachmentEntry struct {
+	relPath   string
+	filename  string
+	mediaType string
 }
 
 type resolvedOptions struct {
@@ -104,41 +207,60 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 
 	ro := resolvePDFOptions(bundle, opts)
 	g := &generator{
-		bundle:          bundle,
-		opts:            opts,
-		ro:              ro,
-		usedLabels:      make(map[string]bool),
-		assetFiles:      make(map[string]string),
-		attachmentFiles: make(map[string]string),
-		attachedPaths:   make(map[string]bool),
-		embeddedDocs:    make(map[string]bool),
-		unembeddedDocs:  make(map[string]bool),
-		drawingFiles:    make(map[string]string),
-		mermaidFiles:    make(map[string]string),
-		directBlock:     make(map[string]map[string]bool),
-		headingTracker:  transfer.NewHeadingTracker(),
+		bundle:           bundle,
+		opts:             opts,
+		ro:               ro,
+		usedLabels:       make(map[string]bool),
+		referencedLabels: make(map[string]bool),
+		assetFiles:       make(map[string]string),
+		attachmentFiles:  make(map[string]string),
+		attachedPaths:    make(map[string]bool),
+		embeddedDocs:     make(map[string]bool),
+		unembeddedDocs:   make(map[string]bool),
+		drawingFiles:     make(map[string]string),
+		mermaidFiles:     make(map[string]string),
+		directBlock:      make(map[string]map[string]bool),
+		preparedBlocks:   make(map[string][]transfer.ResolvedBlock, len(bundle.OrderedDocs)),
+		sandboxPaths:     map[string]bool{"template.typ": true},
+		headingTracker:   transfer.NewHeadingTracker(),
 	}
 
-	// Pre-index direct block IDs per document so documentLink can decide whether
-	// to target #<blk-...> or fall back to #<doc-...> without dangling labels.
+	// Normalize over-deep or illegally nested containers in memory only (never
+	// mutating bundle/database bodies), then pre-index direct block IDs so
+	// documentLink targets align 1:1 with emitted <blk-...> anchors.
 	for _, doc := range bundle.OrderedDocs {
+		prepared := normalizeResolvedBlocksForExport(doc.ResolvedBlocks)
+		g.preparedBlocks[doc.DocumentID] = prepared
 		set := make(map[string]bool)
-		collectDirectBlockIDs(doc.ResolvedBlocks, set)
+		collectDirectBlockIDs(prepared, set)
 		g.directBlock[doc.DocumentID] = set
 	}
 
-	// Stage sandbox files: template.typ + referenced images + optional cover logo.
-	files := []SourceFile{
+	// Stage sandbox files: template.typ + validated media/diagrams + optional cover assets.
+	g.files = []SourceFile{
 		{RelPath: "template.typ", Data: []byte(embeddedTemplate)},
 	}
 	for _, assetID := range bundle.AssetOrder {
 		asset := bundle.Assets[assetID]
-		if asset == nil || len(asset.Data) == 0 {
+		if asset == nil {
 			continue
 		}
-		rel, data := prepareSandboxAsset(asset.ZipPath, asset.MediaType, asset.Data)
+		rawData := asset.Data
+		if len(rawData) == 0 && asset.OpenStream != nil {
+			if loaded, loadErr := asset.LoadBytes(context.Background()); loadErr == nil {
+				rawData = loaded
+			}
+		}
+		if len(rawData) == 0 {
+			continue
+		}
+		rel, data, ok := prepareSandboxAsset(asset.ZipPath, asset.MediaType, rawData)
+		if !ok {
+			continue
+		}
+		rel = g.dedupSandboxPath(rel)
 		g.assetFiles[assetID] = rel
-		files = append(files, SourceFile{RelPath: rel, Data: data})
+		g.files = append(g.files, SourceFile{RelPath: rel, Data: data})
 	}
 	for _, sha := range bundle.MermaidRenderOrder {
 		mr := bundle.MermaidRenders[sha]
@@ -149,9 +271,14 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		if len(short) > 16 {
 			short = short[:16]
 		}
-		rel := path.Join("assets", "mermaid-"+short+".png")
+		candidateRel := path.Join("assets", "mermaid-"+short+".png")
+		rel, data, ok := prepareSandboxAsset(candidateRel, mr.MediaType, mr.Data)
+		if !ok {
+			continue
+		}
+		rel = g.dedupSandboxPath(rel)
 		g.mermaidFiles[sha] = rel
-		files = append(files, SourceFile{RelPath: rel, Data: mr.Data})
+		g.files = append(g.files, SourceFile{RelPath: rel, Data: data})
 	}
 	for _, drKey := range bundle.DrawingOrder {
 		dr := bundle.Drawings[drKey]
@@ -163,35 +290,52 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 			svgPath = transfer.DrawingZipSvgPath(dr.DrawingID, dr.Version)
 		}
 		if len(dr.SvgData) > 0 && transfer.ValidateDrawingSVG(dr.SvgData) == nil {
-			cleanRel, data := prepareSandboxAsset(svgPath, "image/svg+xml", dr.SvgData)
-			g.drawingFiles[drKey] = cleanRel
-			files = append(files, SourceFile{RelPath: cleanRel, Data: data})
-			continue
+			if cleanRel, data, ok := prepareSandboxAsset(svgPath, "image/svg+xml", dr.SvgData); ok {
+				cleanRel = g.dedupSandboxPath(cleanRel)
+				g.drawingFiles[drKey] = cleanRel
+				g.files = append(g.files, SourceFile{RelPath: cleanRel, Data: data})
+				continue
+			}
 		}
 		if len(dr.PngData) > 0 {
-			if cfg, err := png.DecodeConfig(bytes.NewReader(dr.PngData)); err == nil && cfg.Width > 0 && cfg.Height > 0 {
-				pngPath := strings.TrimSuffix(svgPath, ".svg") + ".png"
-				if pngPath == svgPath {
-					pngPath = svgPath + ".png"
-				}
-				cleanRel, data := prepareSandboxAsset(pngPath, "image/png", dr.PngData)
+			pngPath := strings.TrimSuffix(svgPath, ".svg") + ".png"
+			if pngPath == svgPath {
+				pngPath = svgPath + ".png"
+			}
+			if cleanRel, data, ok := prepareSandboxAsset(pngPath, "image/png", dr.PngData); ok {
+				cleanRel = g.dedupSandboxPath(cleanRel)
 				g.drawingFiles[drKey] = cleanRel
-				files = append(files, SourceFile{RelPath: cleanRel, Data: data})
+				g.files = append(g.files, SourceFile{RelPath: cleanRel, Data: data})
 			}
 		}
 	}
-	stageCoverAsset := func(asset *transfer.ExportAsset, namePrefix string) string {
-		if asset == nil || len(asset.Data) == 0 {
+	stageCoverAsset := func(asset *transfer.ExportAsset, namePrefix, kindLabel string) string {
+		if asset == nil {
 			return ""
 		}
-		if existing, ok := g.assetFiles[asset.AssetID]; ok {
+		if existing, ok := g.assetFiles[asset.AssetID]; ok && existing != "" {
 			return existing
+		}
+		rawData := asset.Data
+		if len(rawData) == 0 && asset.OpenStream != nil {
+			if loaded, loadErr := asset.LoadBytes(context.Background()); loadErr == nil {
+				rawData = loaded
+			}
+		}
+		if len(rawData) == 0 {
+			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("%s asset invalid or unsupported during PDF export", kindLabel), "")
+			return ""
 		}
 		ext := extForAsset(asset.Filename, asset.MediaType)
 		rel := path.Join("assets", namePrefix+ext)
-		rel, data := prepareSandboxAsset(rel, asset.MediaType, asset.Data)
-		files = append(files, SourceFile{RelPath: rel, Data: data})
-		return rel
+		cleanRel, data, ok := prepareSandboxAsset(rel, asset.MediaType, rawData)
+		if !ok {
+			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("%s asset invalid or unsupported during PDF export", kindLabel), "")
+			return ""
+		}
+		cleanRel = g.dedupSandboxPath(cleanRel)
+		g.files = append(g.files, SourceFile{RelPath: cleanRel, Data: data})
+		return cleanRel
 	}
 	attachmentDedup := transfer.NewNameDeduplicator()
 	var stageAttachments func(docID string, blocks []transfer.ResolvedBlock)
@@ -217,16 +361,32 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 							}
 							sanitized, _ := transfer.SanitizeAssetFilename(blk.Asset.Filename, stem, fallbackExt)
 							uniqueName, _ := attachmentDedup.AllocateWithExt(sanitized)
-							rel := path.Join("attachments", uniqueName)
+							rel := g.dedupSandboxPath(path.Join("attachments", uniqueName))
 							g.attachmentFiles[key] = rel
-							files = append(files, SourceFile{RelPath: rel, Data: data})
+							g.files = append(g.files, SourceFile{RelPath: rel, Data: data})
 							g.embeddedDocs[docID] = true
+							if !g.attachedPaths[rel] {
+								g.attachedPaths[rel] = true
+								g.stagedAttachments = append(g.stagedAttachments, stagedAttachmentEntry{
+									relPath:   rel,
+									filename:  blk.Asset.Filename,
+									mediaType: blk.Asset.MediaType,
+								})
+							}
 						} else {
 							g.attachmentFiles[key] = ""
 							g.unembeddedDocs[docID] = true
 						}
-					} else if g.attachmentFiles[key] != "" {
+					} else if rel := g.attachmentFiles[key]; rel != "" {
 						g.embeddedDocs[docID] = true
+						if !g.attachedPaths[rel] {
+							g.attachedPaths[rel] = true
+							g.stagedAttachments = append(g.stagedAttachments, stagedAttachmentEntry{
+								relPath:   rel,
+								filename:  blk.Asset.Filename,
+								mediaType: blk.Asset.MediaType,
+							})
+						}
 					} else {
 						g.unembeddedDocs[docID] = true
 					}
@@ -244,10 +404,10 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		}
 	}
 	for _, doc := range bundle.OrderedDocs {
-		stageAttachments(doc.DocumentID, doc.ResolvedBlocks)
+		stageAttachments(doc.DocumentID, g.docBlocks(doc))
 	}
-	ro.coverLogoPath = stageCoverAsset(opts.CoverLogoAsset, "cover-logo")
-	ro.coverImagePath = stageCoverAsset(opts.CoverImageAsset, "cover-image")
+	ro.coverLogoPath = stageCoverAsset(opts.CoverLogoAsset, "cover-logo", "cover logo")
+	ro.coverImagePath = stageCoverAsset(opts.CoverImageAsset, "cover-image", "cover image")
 	g.ro = ro
 
 	var bodyBuf strings.Builder
@@ -257,39 +417,9 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		g.writeTreeNodes(&bodyBuf, bundle.Nodes, 1)
 	}
 
-	var mainBuf strings.Builder
-	mainBuf.WriteString("// Generated by DocFabric Typst Publisher (ADR-061)\n")
-	if g.usesMitex {
-		mainBuf.WriteString(`#import "@preview/mitex:0.2.7": mitex, mi` + "\n")
-	}
-	mainBuf.WriteString(`#import "template.typ": *` + "\n\n")
-	mainBuf.WriteString("#show: docfabric-handbook.with(\n")
-	fmt.Fprintf(&mainBuf, "  template: %s,\n", typstString(ro.template))
-	fmt.Fprintf(&mainBuf, "  paper: %s,\n", typstString(ro.paper))
-	fmt.Fprintf(&mainBuf, "  include-cover: %t,\n", ro.includeCover)
-	fmt.Fprintf(&mainBuf, "  cover-title: %s,\n", typstString(ro.coverTitle))
-	fmt.Fprintf(&mainBuf, "  cover-subtitle: %s,\n", typstString(ro.coverSubtitle))
-	if ro.coverLogoPath != "" {
-		fmt.Fprintf(&mainBuf, "  cover-logo: %s,\n", typstString(ro.coverLogoPath))
-	} else {
-		mainBuf.WriteString("  cover-logo: none,\n")
-	}
-	if ro.coverImagePath != "" {
-		fmt.Fprintf(&mainBuf, "  cover-image: %s,\n", typstString(ro.coverImagePath))
-	} else {
-		mainBuf.WriteString("  cover-image: none,\n")
-	}
-	fmt.Fprintf(&mainBuf, "  cover-footer: %s,\n", typstString(ro.coverFooter))
-	fmt.Fprintf(&mainBuf, "  cover-date: %s,\n", typstString(ro.coverDate))
-	fmt.Fprintf(&mainBuf, "  accent-color: %s,\n", typstString(ro.accentColor))
-	fmt.Fprintf(&mainBuf, "  locale: %s,\n", typstString(ro.locale))
-	fmt.Fprintf(&mainBuf, "  include-toc: %t,\n", ro.includeToc)
-	fmt.Fprintf(&mainBuf, "  toc-depth: %d,\n", ro.tocDepth)
-	fmt.Fprintf(&mainBuf, "  number-sections: %t,\n", ro.numberSections)
-	fmt.Fprintf(&mainBuf, "  header-text: %s,\n", typstString(ro.headerText))
-	fmt.Fprintf(&mainBuf, "  footer-text: %s,\n", typstString(ro.footerText))
-	mainBuf.WriteString(")\n\n")
-	mainBuf.WriteString(bodyBuf.String())
+	attachmentLines := buildAttachmentLines(g.stagedAttachments)
+	skeletonBody := bodyBuf.String()
+	mainSrc := buildMainTypst(ro, attachmentLines, skeletonBody)
 
 	pkgWarnings := make([]coreapi.ExportWarning, 0, len(bundle.Warnings))
 	for _, w := range bundle.Warnings {
@@ -313,10 +443,17 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 	}
 
 	return &SourcePackage{
-		MainTypst: mainBuf.String(),
-		Files:     files,
-		UsesMitex: g.usesMitex,
-		Warnings:  pkgWarnings,
+		MainTypst:        mainSrc,
+		Files:            g.files,
+		DocFiles:         g.docFiles,
+		UsesMitex:        g.usesMitex,
+		Warnings:         pkgWarnings,
+		ro:               ro,
+		allLabels:        g.allLabels,
+		referencedLabels: g.referencedLabels,
+		singleDocument:   opts.SingleDocument,
+		attachmentLines:  attachmentLines,
+		skeletonBody:     skeletonBody,
 	}, nil
 }
 
@@ -421,23 +558,170 @@ func typstLangCode(locale string) string {
 	}
 }
 
-func prepareSandboxAsset(relPath, mediaType string, data []byte) (string, []byte) {
+func prepareSandboxAsset(relPath, _ string, data []byte) (string, []byte, bool) {
+	if len(data) == 0 {
+		return "", nil, false
+	}
 	clean := path.Clean(strings.TrimPrefix(relPath, "/"))
 	if clean == "." || strings.HasPrefix(clean, "..") {
 		clean = "assets/asset.bin"
 	}
-	ext := strings.ToLower(path.Ext(clean))
-	// Transcode WebP to PNG so Typst renders it reliably regardless of decoder support.
-	if ext == ".webp" || strings.EqualFold(mediaType, "image/webp") {
-		if img, err := webp.Decode(bytes.NewReader(data)); err == nil {
-			var buf bytes.Buffer
-			if err := png.Encode(&buf, img); err == nil {
-				clean = strings.TrimSuffix(clean, ext) + ".png"
-				return clean, buf.Bytes()
-			}
-		}
+
+	if hasUnsupportedImageMagic(data) {
+		return "", nil, false
 	}
-	return clean, data
+
+	switch {
+	case bytes.HasPrefix(data, []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}):
+		if !isStructurallyCompletePNG(data) {
+			return "", nil, false
+		}
+		cfg, err := png.DecodeConfig(bytes.NewReader(data))
+		if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
+			return "", nil, false
+		}
+		return replaceExt(clean, ".png"), data, true
+
+	case len(data) >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF:
+		cfg, err := jpeg.DecodeConfig(bytes.NewReader(data))
+		if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || !jpegHasScanData(data) {
+			return "", nil, false
+		}
+		ext := ".jpg"
+		if strings.EqualFold(path.Ext(clean), ".jpeg") {
+			ext = ".jpeg"
+		}
+		return replaceExt(clean, ext), data, true
+
+	case bytes.HasPrefix(data, []byte("GIF87a")) || bytes.HasPrefix(data, []byte("GIF89a")):
+		cfg, err := gif.DecodeConfig(bytes.NewReader(data))
+		if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
+			return "", nil, false
+		}
+		return replaceExt(clean, ".gif"), data, true
+
+	case len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP":
+		// Transcode WebP to PNG so Typst renders it reliably; never pass corrupt WebP bytes through.
+		img, err := webp.Decode(bytes.NewReader(data))
+		if err != nil || img == nil || img.Bounds().Dx() <= 0 || img.Bounds().Dy() <= 0 {
+			return "", nil, false
+		}
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, img); err != nil || buf.Len() == 0 {
+			return "", nil, false
+		}
+		return replaceExt(clean, ".png"), buf.Bytes(), true
+
+	case looksLikeSVGData(data):
+		if !transfer.IsWellFormedSVG(data) {
+			return "", nil, false
+		}
+		return replaceExt(clean, ".svg"), data, true
+
+	default:
+		return "", nil, false
+	}
+}
+
+func hasUnsupportedImageMagic(data []byte) bool {
+	if len(data) >= 2 && data[0] == 'B' && data[1] == 'M' {
+		return true // BMP
+	}
+	if len(data) >= 4 && data[0] == 0 && data[1] == 0 && (data[2] == 1 || data[2] == 2) && data[3] == 0 {
+		return true // ICO / CUR
+	}
+	if len(data) >= 4 && ((data[0] == 'I' && data[1] == 'I' && data[2] == 42 && data[3] == 0) ||
+		(data[0] == 'M' && data[1] == 'M' && data[2] == 0 && data[3] == 42)) {
+		return true // TIFF
+	}
+	if len(data) >= 12 && string(data[4:8]) == "ftyp" {
+		return true // ISO BMFF (AVIF / HEIC / HEIF)
+	}
+	return false
+}
+
+func isStructurallyCompletePNG(data []byte) bool {
+	if len(data) < 8 {
+		return false
+	}
+	pos := 8
+	seenIHDR := false
+	seenIDAT := false
+	for pos+12 <= len(data) {
+		chunkLen := int(binary.BigEndian.Uint32(data[pos : pos+4]))
+		if chunkLen < 0 || pos+12+chunkLen > len(data) {
+			return false
+		}
+		chunkType := string(data[pos+4 : pos+8])
+		switch chunkType {
+		case "IHDR":
+			if seenIHDR || chunkLen != 13 {
+				return false
+			}
+			seenIHDR = true
+		case "IDAT":
+			if !seenIHDR {
+				return false
+			}
+			if chunkLen > 0 {
+				seenIDAT = true
+			}
+		case "IEND":
+			return seenIHDR && seenIDAT && chunkLen == 0
+		}
+		pos += 12 + chunkLen
+	}
+	return false
+}
+
+func jpegHasScanData(data []byte) bool {
+	pos := 2
+	for pos+1 < len(data) {
+		if data[pos] != 0xFF {
+			return false
+		}
+		for pos < len(data) && data[pos] == 0xFF {
+			pos++
+		}
+		if pos >= len(data) {
+			return false
+		}
+		marker := data[pos]
+		pos++
+		if marker == 0x00 || (marker >= 0xD0 && marker <= 0xD7) || marker == 0x01 || marker == 0xD8 {
+			continue
+		}
+		if marker == 0xD9 {
+			return false
+		}
+		if pos+2 > len(data) {
+			return false
+		}
+		segLen := int(binary.BigEndian.Uint16(data[pos : pos+2]))
+		if segLen < 2 || pos+segLen > len(data) {
+			return false
+		}
+		if marker == 0xDA {
+			return pos+segLen < len(data)
+		}
+		pos += segLen
+	}
+	return false
+}
+
+func looksLikeSVGData(data []byte) bool {
+	trimmed := bytes.TrimSpace(data)
+	trimmed = bytes.TrimPrefix(trimmed, []byte{0xEF, 0xBB, 0xBF})
+	trimmed = bytes.TrimSpace(trimmed)
+	return bytes.HasPrefix(trimmed, []byte("<"))
+}
+
+func replaceExt(cleanPath, targetExt string) string {
+	cur := path.Ext(cleanPath)
+	if cur == "" {
+		return cleanPath + targetExt
+	}
+	return strings.TrimSuffix(cleanPath, cur) + targetExt
 }
 
 func extForAsset(filename, mediaType string) string {
@@ -468,15 +752,54 @@ type generator struct {
 	hasEmittedDoc      bool
 	inFreshFolderGroup bool
 	usedLabels         map[string]bool
+	allLabels          []string
+	referencedLabels   map[string]bool
+	activeBlockLabels  *[]string
+	activeBlockMitex   bool
 	assetFiles         map[string]string
 	attachmentFiles    map[string]string
 	attachedPaths      map[string]bool
+	stagedAttachments  []stagedAttachmentEntry
 	embeddedDocs       map[string]bool
 	unembeddedDocs     map[string]bool
 	drawingFiles       map[string]string
 	mermaidFiles       map[string]string
 	directBlock        map[string]map[string]bool
+	preparedBlocks     map[string][]transfer.ResolvedBlock
+	sandboxPaths       map[string]bool
+	files              []SourceFile
+	docFiles           []DocFile
 	headingTracker     *transfer.HeadingTracker
+}
+
+func (g *generator) docBlocks(doc *transfer.ExportNode) []transfer.ResolvedBlock {
+	if doc == nil {
+		return nil
+	}
+	if blocks, ok := g.preparedBlocks[doc.DocumentID]; ok {
+		return blocks
+	}
+	return doc.ResolvedBlocks
+}
+
+func (g *generator) dedupSandboxPath(rel string) string {
+	clean := path.Clean(strings.TrimPrefix(rel, "/"))
+	if clean == "." || strings.HasPrefix(clean, "..") {
+		clean = "assets/asset.bin"
+	}
+	if !g.sandboxPaths[clean] {
+		g.sandboxPaths[clean] = true
+		return clean
+	}
+	ext := path.Ext(clean)
+	stem := strings.TrimSuffix(clean, ext)
+	for i := 2; ; i++ {
+		candidate := fmt.Sprintf("%s-%d%s", stem, i, ext)
+		if !g.sandboxPaths[candidate] {
+			g.sandboxPaths[candidate] = true
+			return candidate
+		}
+	}
 }
 
 func attachmentAssetKey(asset *transfer.ExportAsset) string {
@@ -534,23 +857,117 @@ func (g *generator) claimLabel(candidate string) (string, bool) {
 		return "", false
 	}
 	g.usedLabels[candidate] = true
+	g.allLabels = append(g.allLabels, candidate)
+	if g.activeBlockLabels != nil {
+		*g.activeBlockLabels = append(*g.activeBlockLabels, candidate)
+	}
 	return candidate, true
 }
 
+func (g *generator) recordReferencedLabel(lbl string) {
+	if lbl != "" && g.referencedLabels != nil {
+		g.referencedLabels[lbl] = true
+	}
+}
+
 func (g *generator) t(zh, en string) string {
-	if g.ro.locale == "zh" {
+	return localizedText(g.ro.locale, zh, en)
+}
+
+func localizedText(locale, zh, en string) string {
+	if locale == "zh" {
 		return zh
 	}
 	return en
+}
+
+func rootAbsPath(rel string) string {
+	clean := path.Clean(strings.TrimPrefix(rel, "/"))
+	if clean == "" || clean == "." || strings.HasPrefix(clean, "..") {
+		return ""
+	}
+	return "/" + clean
+}
+
+func sanitizeDocFilenamePart(docID string) string {
+	part := sanitizeLabelPart(docID)
+	if len(part) > 48 {
+		part = strings.TrimRight(part[:48], "-_")
+		if part == "" {
+			part = "doc"
+		}
+	}
+	return part
+}
+
+func buildAttachmentLines(entries []stagedAttachmentEntry) string {
+	if len(entries) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for _, entry := range entries {
+		absPath := rootAbsPath(entry.relPath)
+		if absPath == "" {
+			continue
+		}
+		args := []string{typstString(absPath)}
+		if desc := strings.TrimSpace(entry.filename); desc != "" {
+			args = append(args, "description: "+typstString(desc))
+		}
+		if mimeType := sanitizeTypstMimeType(entry.mediaType); mimeType != "" {
+			args = append(args, "mime-type: "+typstString(mimeType))
+		}
+		args = append(args, `relationship: "supplement"`)
+		fmt.Fprintf(&b, "#pdf.attach(%s)\n", strings.Join(args, ", "))
+	}
+	b.WriteByte('\n')
+	return b.String()
+}
+
+func buildMainTypst(ro resolvedOptions, attachmentLines, body string) string {
+	var mainBuf strings.Builder
+	mainBuf.WriteString("// Generated by DocFabric Typst Publisher (ADR-061)\n")
+	mainBuf.WriteString(`#import "/template.typ": *` + "\n\n")
+	mainBuf.WriteString("#show: docfabric-handbook.with(\n")
+	fmt.Fprintf(&mainBuf, "  template: %s,\n", typstString(ro.template))
+	fmt.Fprintf(&mainBuf, "  paper: %s,\n", typstString(ro.paper))
+	fmt.Fprintf(&mainBuf, "  include-cover: %t,\n", ro.includeCover)
+	fmt.Fprintf(&mainBuf, "  cover-title: %s,\n", typstString(ro.coverTitle))
+	fmt.Fprintf(&mainBuf, "  cover-subtitle: %s,\n", typstString(ro.coverSubtitle))
+	if absLogo := rootAbsPath(ro.coverLogoPath); absLogo != "" {
+		fmt.Fprintf(&mainBuf, "  cover-logo: %s,\n", typstString(absLogo))
+	} else {
+		mainBuf.WriteString("  cover-logo: none,\n")
+	}
+	if absImg := rootAbsPath(ro.coverImagePath); absImg != "" {
+		fmt.Fprintf(&mainBuf, "  cover-image: %s,\n", typstString(absImg))
+	} else {
+		mainBuf.WriteString("  cover-image: none,\n")
+	}
+	fmt.Fprintf(&mainBuf, "  cover-footer: %s,\n", typstString(ro.coverFooter))
+	fmt.Fprintf(&mainBuf, "  cover-date: %s,\n", typstString(ro.coverDate))
+	fmt.Fprintf(&mainBuf, "  accent-color: %s,\n", typstString(ro.accentColor))
+	fmt.Fprintf(&mainBuf, "  locale: %s,\n", typstString(ro.locale))
+	fmt.Fprintf(&mainBuf, "  include-toc: %t,\n", ro.includeToc)
+	fmt.Fprintf(&mainBuf, "  toc-depth: %d,\n", ro.tocDepth)
+	fmt.Fprintf(&mainBuf, "  number-sections: %t,\n", ro.numberSections)
+	fmt.Fprintf(&mainBuf, "  header-text: %s,\n", typstString(ro.headerText))
+	fmt.Fprintf(&mainBuf, "  footer-text: %s,\n", typstString(ro.footerText))
+	mainBuf.WriteString(")\n\n")
+	if attachmentLines != "" {
+		mainBuf.WriteString(attachmentLines)
+	}
+	mainBuf.WriteString(body)
+	return mainBuf.String()
 }
 
 func (g *generator) writeSingleDocument(b *strings.Builder, doc *transfer.ExportNode) {
 	if doc == nil {
 		return
 	}
-	g.headingTracker = transfer.NewHeadingTracker()
+	blocks := g.docBlocks(doc)
 	docLbl := docLabel(doc.DocumentID)
-	if !g.ro.includeCover && doc.Title != "" && !startsWithH1(doc.ResolvedBlocks) {
+	if !g.ro.includeCover && doc.Title != "" && !startsWithH1(blocks) {
 		fmt.Fprintf(b, "#heading(level: 1)[%s]", escapeTypstMarkup(doc.Title))
 		if lbl, ok := g.claimLabel(docLbl); ok {
 			fmt.Fprintf(b, " <%s>", lbl)
@@ -559,7 +976,7 @@ func (g *generator) writeSingleDocument(b *strings.Builder, doc *transfer.Export
 	} else if lbl, ok := g.claimLabel(docLbl); ok {
 		fmt.Fprintf(b, "#metadata(\"doc\") <%s>\n\n", lbl)
 	}
-	g.writeBlocks(b, doc, doc.ResolvedBlocks, renderCtx{headingOffset: 0, allowLabels: true})
+	g.emitDocumentFile(b, doc, doc.Title, 0)
 }
 
 func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportNode, depth int) {
@@ -590,7 +1007,7 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 
 		// Document node: start on a fresh page when enabled (unless we are
 		// directly under a newly emitted folder heading with no prior body),
-		// then emit the document heading at tree depth and offset internal headings.
+		// then emit the document heading at tree depth and include its body file.
 		if g.ro.pageBreakPerDoc && g.hasEmittedDoc && !g.inFreshFolderGroup {
 			b.WriteString("#pagebreak(weak: true)\n\n")
 		}
@@ -606,8 +1023,7 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 			fmt.Fprintf(b, " <%s>", lbl)
 		}
 		b.WriteString("\n\n")
-		g.headingTracker = transfer.NewHeadingTracker()
-		g.writeBlocks(b, n, n.ResolvedBlocks, renderCtx{headingOffset: depth, allowLabels: true})
+		g.emitDocumentFile(b, n, title, depth)
 		g.hasEmittedDoc = true
 		g.inFreshFolderGroup = false
 
@@ -615,6 +1031,68 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 			g.writeTreeNodes(b, n.Children, depth+1)
 		}
 	}
+}
+
+func (g *generator) emitDocumentFile(mainBody *strings.Builder, doc *transfer.ExportNode, title string, headingOffset int) {
+	if doc == nil {
+		return
+	}
+	g.headingTracker = transfer.NewHeadingTracker()
+	blocks := g.docBlocks(doc)
+	docIdx := len(g.docFiles)
+	relPath := g.dedupSandboxPath(fmt.Sprintf("docs/%04d_%s.typ", docIdx, sanitizeDocFilenamePart(doc.DocumentID)))
+
+	blockSources := make([]string, len(blocks))
+	blockMeta := make([]BlockLineRange, len(blocks))
+	var docDeclaredLabels []string
+	docUsesMitex := false
+
+	for blkIdx, blk := range blocks {
+		var blkBuf strings.Builder
+		var blkLabels []string
+		g.activeBlockLabels = &blkLabels
+		g.activeBlockMitex = false
+		g.writeBlock(&blkBuf, doc, blk, renderCtx{headingOffset: headingOffset, allowLabels: true})
+		g.activeBlockLabels = nil
+
+		if g.activeBlockMitex {
+			docUsesMitex = true
+		}
+		docDeclaredLabels = append(docDeclaredLabels, blkLabels...)
+		hasMath, hasMedia, hasTable, isContainer := classifyBlockHazards(blk)
+
+		blockSources[blkIdx] = blkBuf.String()
+		blockMeta[blkIdx] = BlockLineRange{
+			BlockIdx:       blkIdx,
+			BlockID:        blk.ID,
+			BlockType:      blk.Type,
+			DeclaredLabels: blkLabels,
+			UsesMitex:      g.activeBlockMitex,
+			HasMath:        hasMath,
+			HasMedia:       hasMedia,
+			HasTable:       hasTable,
+			IsContainer:    isContainer,
+		}
+	}
+
+	docSource, ranges := assembleDocFileSource(blockSources, blockMeta, docUsesMitex)
+	df := DocFile{
+		Index:          docIdx,
+		DocumentID:     doc.DocumentID,
+		Title:          title,
+		RelPath:        relPath,
+		Source:         docSource,
+		UsesMitex:      docUsesMitex,
+		HeadingOffset:  headingOffset,
+		DeclaredLabels: docDeclaredLabels,
+		BlockRanges:    ranges,
+		BlockSources:   blockSources,
+		PreparedBlocks: blocks,
+		Node:           doc,
+	}
+	g.docFiles = append(g.docFiles, df)
+	g.files = append(g.files, SourceFile{RelPath: relPath, Data: []byte(docSource)})
+	fmt.Fprintf(mainBody, "#include %s\n\n", typstString(rootAbsPath(relPath)))
 }
 
 type renderCtx struct {
@@ -708,7 +1186,9 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		var inner strings.Builder
 		g.writeBlocks(&inner, doc, blk.Content, ctx.enterContainer())
-		fmt.Fprintf(b, "#df-quote[\n%s]\n\n", strings.TrimSpace(inner.String()))
+		b.WriteString("#df-quote")
+		writeBracketBlock(b, inner.String(), "")
+		b.WriteString("\n\n")
 
 	case "codeBlock":
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
@@ -752,26 +1232,13 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 
 	case "image":
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
-		g.writeImage(b, blk, ctx)
+		g.writeImage(b, doc, blk, ctx)
 
 	case "attachment":
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		if blk.Unavailable || blk.Asset == nil {
 			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("附件", "Attachment")), escapeTypstMarkup(g.t("附件不可用", "Attachment unavailable")))
 			return
-		}
-		key := attachmentAssetKey(blk.Asset)
-		if relPath, ok := g.attachmentFiles[key]; ok && relPath != "" && !g.attachedPaths[relPath] {
-			g.attachedPaths[relPath] = true
-			args := []string{typstString(relPath)}
-			if desc := strings.TrimSpace(blk.Asset.Filename); desc != "" {
-				args = append(args, "description: "+typstString(desc))
-			}
-			if mimeType := sanitizeTypstMimeType(blk.Asset.MediaType); mimeType != "" {
-				args = append(args, "mime-type: "+typstString(mimeType))
-			}
-			args = append(args, `relationship: "supplement"`)
-			fmt.Fprintf(b, "#pdf.attach(%s)\n", strings.Join(args, ", "))
 		}
 		fmt.Fprintf(b, "#df-card(%s, [#raw(%s, block: false); (%s, %s)])\n\n",
 			typstString(g.t("附件", "Attachment")),
@@ -795,10 +1262,12 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		g.writeBlocks(&inner, doc, blk.Content, ctx.enterContainer())
 		docLocale := strings.TrimSpace(doc.Locale)
 		if docLocale != "" && typstLangCode(docLocale) != g.ro.locale {
-			fmt.Fprintf(b, "#df-callout(%s, title: %s, [\n%s\n])\n\n", typstString(k), typstString(transfer.CalloutLabel(k, docLocale)), strings.TrimSpace(inner.String()))
+			fmt.Fprintf(b, "#df-callout(%s, title: %s, ", typstString(k), typstString(transfer.CalloutLabel(k, docLocale)))
 		} else {
-			fmt.Fprintf(b, "#df-callout(%s, [\n%s\n])\n\n", typstString(k), strings.TrimSpace(inner.String()))
+			fmt.Fprintf(b, "#df-callout(%s, ", typstString(k))
 		}
+		writeBracketBlock(b, inner.String(), "")
+		b.WriteString(")\n\n")
 
 	case "steps":
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
@@ -810,7 +1279,9 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			if bodyStr == "" {
 				bodyStr = fmt.Sprintf(g.t("步骤 %d", "Step %d"), idx+1)
 			}
-			fmt.Fprintf(b, "#df-step(%d, [\n%s\n])\n\n", idx+1, bodyStr)
+			fmt.Fprintf(b, "#df-step(%d, ", idx+1)
+			writeBracketBlock(b, bodyStr, "")
+			b.WriteString(")\n\n")
 		}
 
 	case "tabs":
@@ -823,7 +1294,9 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			}
 			var inner strings.Builder
 			g.writeBlocks(&inner, doc, tab.Content, childCtx)
-			fmt.Fprintf(b, "#df-tab(%s, [\n%s\n])\n\n", typstString(label), strings.TrimSpace(inner.String()))
+			fmt.Fprintf(b, "#df-tab(%s, ", typstString(label))
+			writeBracketBlock(b, inner.String(), "")
+			b.WriteString(")\n\n")
 		}
 
 	case "details":
@@ -834,7 +1307,9 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 		var inner strings.Builder
 		g.writeBlocks(&inner, doc, blk.Content, ctx.enterContainer())
-		fmt.Fprintf(b, "#df-details(%s, [\n%s\n])\n\n", typstString(summary), strings.TrimSpace(inner.String()))
+		fmt.Fprintf(b, "#df-details(%s, ", typstString(summary))
+		writeBracketBlock(b, inner.String(), "")
+		b.WriteString(")\n\n")
 
 	case "snippetRef":
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
@@ -857,11 +1332,20 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		if blk.DocumentRefTitle != "" {
 			title = g.t("引用: ", "Reference: ") + blk.DocumentRefTitle
 		}
-		var inner strings.Builder
 		refCtx := ctx
 		refCtx.allowLabels = false
-		g.writeBlocks(&inner, doc, blk.DocumentRefBlocks, refCtx)
-		fmt.Fprintf(b, "#df-card(%s, [\n%s\n])\n\n", typstString(title), strings.TrimSpace(inner.String()))
+		if ctx.containerDepth >= kdoc.MaxStructuralNestingDepth {
+			if strings.TrimSpace(title) != "" {
+				fmt.Fprintf(b, "#text(weight: \"semibold\", fill: rgb(\"#334155\"))[%s]\n\n", escapeTypstMarkup(title))
+			}
+			g.writeBlocks(b, doc, blk.DocumentRefBlocks, refCtx)
+			return
+		}
+		var inner strings.Builder
+		g.writeBlocks(&inner, doc, blk.DocumentRefBlocks, refCtx.enterContainer())
+		fmt.Fprintf(b, "#df-card(%s, ", typstString(title))
+		writeBracketBlock(b, inner.String(), "")
+		b.WriteString(")\n\n")
 
 	case "apiRef":
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
@@ -908,6 +1392,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		align, _ := blk.Attrs["align"].(string)
 		if ok, _ := isSupportedMitexLatex(latex); ok {
 			g.usesMitex = true
+			g.activeBlockMitex = true
 			expr := fmt.Sprintf("mitex(%s)", typstString(strings.TrimSpace(latex)))
 			switch align {
 			case "left":
@@ -920,7 +1405,11 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			return
 		}
 		if g.bundle != nil {
-			g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in PDF", doc.DocumentID)
+			docID := ""
+			if doc != nil {
+				docID = doc.DocumentID
+			}
+			g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in PDF", docID)
 		}
 		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("LaTeX 公式源码", "LaTeX Formula Source")), typstString(strings.TrimSpace(latex)))
 
@@ -934,12 +1423,15 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 		code, _ := blk.Attrs["code"].(string)
 		if g.bundle != nil {
-			g.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in PDF", doc.DocumentID)
+			docID := ""
+			if doc != nil {
+				docID = doc.DocumentID
+			}
+			g.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in PDF", docID)
 		}
 		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("Mermaid 图表源码", "Mermaid Diagram Source")), typstString(strings.TrimRight(code, "\n")))
 
 	case "columns":
-		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		cols := make([]transfer.ResolvedBlock, 0, len(blk.Content))
 		for _, c := range blk.Content {
 			if c.Type == "column" {
@@ -949,6 +1441,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		if len(cols) == 0 {
 			return
 		}
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		gapPx := clamp(intAttr(blk.Attrs, "gap", 24), 0, 64)
 		gutterPt := float64(gapPx) * 0.75
 		trackParts := make([]string, 0, len(cols))
@@ -969,7 +1462,9 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			if bodyStr == "" {
 				bodyStr = " "
 			}
-			fmt.Fprintf(b, "  [\n%s\n  ],\n", bodyStr)
+			b.WriteString("  ")
+			writeBracketBlock(b, bodyStr, "  ")
+			b.WriteString(",\n")
 		}
 		b.WriteString(")]\n\n")
 
@@ -990,16 +1485,22 @@ func (g *generator) emitBlockAnchor(b *strings.Builder, doc *transfer.ExportNode
 }
 
 func (g *generator) writeWithAlignAndIndent(b *strings.Builder, expr string, align string, indentLevel int) {
+	safeWrap := func(s string) string {
+		if hasTrailingOddBackslashes(s) {
+			return s + `\`
+		}
+		return s
+	}
 	if indentLevel > 0 {
-		expr = fmt.Sprintf("#pad(left: %dpt)[%s]", indentLevel*16, expr)
+		expr = fmt.Sprintf("#pad(left: %dpt)[%s]", indentLevel*16, safeWrap(expr))
 	}
 	switch align {
 	case "center":
-		fmt.Fprintf(b, "#align(center)[%s]", expr)
+		fmt.Fprintf(b, "#align(center)[%s]", safeWrap(expr))
 	case "right":
-		fmt.Fprintf(b, "#align(right)[%s]", expr)
+		fmt.Fprintf(b, "#align(right)[%s]", safeWrap(expr))
 	case "left":
-		fmt.Fprintf(b, "#align(left)[%s]", expr)
+		fmt.Fprintf(b, "#align(left)[%s]", safeWrap(expr))
 	default:
 		b.WriteString(expr)
 	}
@@ -1021,7 +1522,9 @@ func (g *generator) writeList(b *strings.Builder, doc *transfer.ExportNode, blk 
 		if body == "" {
 			body = " "
 		}
-		fmt.Fprintf(b, "  [\n%s\n  ],\n", body)
+		b.WriteString("  ")
+		writeBracketBlock(b, body, "  ")
+		b.WriteString(",\n")
 	}
 	b.WriteString(")\n")
 }
@@ -1040,16 +1543,23 @@ func (g *generator) writeTaskList(b *strings.Builder, doc *transfer.ExportNode, 
 		var inner strings.Builder
 		g.writeBlocks(&inner, doc, item.Content, ctx)
 		body := strings.TrimSpace(inner.String())
-		fmt.Fprintf(b, "  [%s %s],\n", boxSym, body)
+		if body != "" {
+			body = boxSym + " " + body
+		} else {
+			body = boxSym
+		}
+		b.WriteString("  ")
+		writeBracketBlock(b, body, "  ")
+		b.WriteString(",\n")
 	}
 	b.WriteString(")\n")
 }
 
-func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, ctx renderCtx) {
+func (g *generator) writeImage(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ctx renderCtx) {
 	alt := transfer.EffectiveImageAltText(blk)
 	align, _ := blk.Attrs["align"].(string)
 
-	if blk.Unavailable || blk.Asset == nil {
+	unavailableCard := func() {
 		label := strings.TrimSpace(alt)
 		if label == "" {
 			label = g.t("图片不可用", "Image unavailable")
@@ -1057,13 +1567,26 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, c
 			label = g.t("图片不可用: ", "Image unavailable: ") + label
 		}
 		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("图片", "Image")), escapeTypstMarkup(label))
+	}
+
+	if blk.Unavailable || blk.Asset == nil {
+		unavailableCard()
 		return
 	}
 	relPath, ok := g.assetFiles[blk.Asset.AssetID]
 	if !ok || relPath == "" {
-		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("图片", "Image")), escapeTypstMarkup(g.t("图片不可用", "Image unavailable")))
+		if g.bundle != nil {
+			docID := ""
+			if doc != nil {
+				docID = doc.DocumentID
+			}
+			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "image asset invalid or unsupported during PDF export", docID)
+		}
+		unavailableCard()
 		return
 	}
+
+	absPath := rootAbsPath(relPath)
 
 	// KDoc image defaults to left alignment when `align` is omitted.
 	typAlign := "left"
@@ -1088,12 +1611,12 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, c
 			capArg = fmt.Sprintf("[%s]", escapeTypstMarkup(alt))
 		}
 		fmt.Fprintf(b, "#df-nested-media(%s, %s, req-w: %s, req-h: %s, caption: %s)\n\n",
-			typAlign, typstString(relPath), reqWArg, reqHArg, capArg)
+			typAlign, typstString(absPath), reqWArg, reqHArg, capArg)
 		return
 	}
 
 	var imgArgs []string
-	imgArgs = append(imgArgs, typstString(relPath))
+	imgArgs = append(imgArgs, typstString(absPath))
 	if reqW > 0 {
 		// Convert CSS px (~96dpi) to pt (~72dpi) capped to page text width (460pt).
 		rawWPt := max(24, reqW*3/4)
@@ -1113,7 +1636,7 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, c
 	}
 	imgExpr := fmt.Sprintf("box(width: auto, image(%s))", strings.Join(imgArgs, ", "))
 	if reqW == 0 && reqH == 0 {
-		imgExpr = fmt.Sprintf("box(width: auto, image(%s, fit: \"contain\"))", typstString(relPath))
+		imgExpr = fmt.Sprintf("box(width: auto, image(%s, fit: \"contain\"))", typstString(absPath))
 	}
 
 	if strings.TrimSpace(alt) != "" {
@@ -1151,6 +1674,7 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("画板", "Drawing")), escapeTypstMarkup(label))
 		return
 	}
+	absPath := rootAbsPath(relPath)
 
 	reqW := intAttr(blk.Attrs, "width", 0)
 	natW, natH := blk.Drawing.WidthPx, blk.Drawing.HeightPx
@@ -1178,7 +1702,7 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 			capArg = fmt.Sprintf("[%s]", escapeTypstMarkup(title))
 		}
 		fmt.Fprintf(b, "#df-nested-media(%s, %s, req-w: %s, req-h: %s, caption: %s, keep-together: true)\n\n",
-			typAlign, typstString(relPath), reqWArg, reqHArg, capArg)
+			typAlign, typstString(absPath), reqWArg, reqHArg, capArg)
 		return
 	}
 
@@ -1202,7 +1726,7 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 		sizeArgs = `, fit: "contain"`
 	}
 
-	imgExpr := fmt.Sprintf("box(width: auto, image(%s%s))", typstString(relPath), sizeArgs)
+	imgExpr := fmt.Sprintf("box(width: auto, image(%s%s))", typstString(absPath), sizeArgs)
 	if title != "" {
 		fmt.Fprintf(b, "#df-figure(%s, %s, [%s])\n\n",
 			typAlign, imgExpr, escapeTypstMarkup(title))
@@ -1212,6 +1736,7 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 }
 
 func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedBlock, relPath string, ctx renderCtx) {
+	absPath := rootAbsPath(relPath)
 	align, _ := blk.Attrs["align"].(string)
 	typAlign := "center"
 	switch align {
@@ -1232,7 +1757,7 @@ func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedB
 			}
 		}
 		fmt.Fprintf(b, "#df-nested-media(%s, %s, req-w: %s, req-h: %s, keep-together: true)\n\n",
-			typAlign, typstString(relPath), reqWArg, reqHArg)
+			typAlign, typstString(absPath), reqWArg, reqHArg)
 		return
 	}
 	// Browser renders Mermaid PNG at 2x DPI (~192px/in), so divide by 2 for CSS px
@@ -1249,8 +1774,67 @@ func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedB
 	} else {
 		sizeArgs = `, fit: "contain"`
 	}
-	imgExpr := fmt.Sprintf("box(width: auto, image(%s%s))", typstString(relPath), sizeArgs)
+	imgExpr := fmt.Sprintf("box(width: auto, image(%s%s))", typstString(absPath), sizeArgs)
 	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, breakable: false, align(%s, %s))\n\n", typAlign, imgExpr)
+}
+
+type tableCellPlacement struct {
+	cell    transfer.ResolvedBlock
+	col     int
+	colspan int
+	rowspan int
+}
+
+// computeTableLayout maps each cell onto a collision-free grid, clamping
+// header rowspans so they never cross into body rows and truncating colspans
+// that collide with cells spanned from earlier rows.
+func computeTableLayout(rows []transfer.ResolvedBlock, headerRowCount int) (int, [][]tableCellPlacement, map[[2]int]bool) {
+	maxCols := 0
+	occupied := make(map[[2]int]bool)
+	placements := make([][]tableCellPlacement, len(rows))
+	for rIdx, row := range rows {
+		rowEnd := len(rows)
+		if rIdx < headerRowCount {
+			rowEnd = headerRowCount
+		}
+		cIdx := 0
+		rowPlacements := make([]tableCellPlacement, 0, len(row.Content))
+		for _, cell := range row.Content {
+			for occupied[[2]int{rIdx, cIdx}] {
+				cIdx++
+			}
+			colspan := clamp(intAttr(cell.Attrs, "colspan", 1), 1, 64)
+			rowspan := max(1, intAttr(cell.Attrs, "rowspan", 1))
+			if rIdx+rowspan > rowEnd {
+				rowspan = max(1, rowEnd-rIdx)
+			}
+			availColspan := 1
+			for availColspan < colspan && !occupied[[2]int{rIdx, cIdx + availColspan}] {
+				availColspan++
+			}
+			colspan = availColspan
+			for dr := 0; dr < rowspan; dr++ {
+				for dc := 0; dc < colspan; dc++ {
+					occupied[[2]int{rIdx + dr, cIdx + dc}] = true
+				}
+			}
+			rowPlacements = append(rowPlacements, tableCellPlacement{
+				cell:    cell,
+				col:     cIdx,
+				colspan: colspan,
+				rowspan: rowspan,
+			})
+			if cIdx+colspan > maxCols {
+				maxCols = cIdx + colspan
+			}
+			cIdx += colspan
+		}
+		placements[rIdx] = rowPlacements
+	}
+	if maxCols < 1 {
+		maxCols = 1
+	}
+	return maxCols, placements, occupied
 }
 
 func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ctx renderCtx) {
@@ -1259,64 +1843,24 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 		return
 	}
 
-	// Calculate grid dimensions with merged cell occupancy so colspan/rowspan never overflow.
-	maxCols := 0
-	occupied := make(map[[2]int]bool)
-	for rIdx, row := range rows {
-		cIdx := 0
-		for _, cell := range row.Content {
-			for occupied[[2]int{rIdx, cIdx}] {
-				cIdx++
-			}
-			colspan := max(1, intAttr(cell.Attrs, "colspan", 1))
-			rowspan := max(1, intAttr(cell.Attrs, "rowspan", 1))
-			for dr := 0; dr < rowspan; dr++ {
-				for dc := 0; dc < colspan; dc++ {
-					occupied[[2]int{rIdx + dr, cIdx + dc}] = true
-				}
-			}
-			if cIdx+colspan > maxCols {
-				maxCols = cIdx + colspan
-			}
-			cIdx += colspan
-		}
-	}
-	if maxCols < 1 {
-		maxCols = 1
-	}
+	// Leading rows composed of tableHeader cells become repeatable table.header(repeat: true, ...).
+	headerRowCount := tableHeaderRowCount(rows)
+
+	maxCols, placements, occupied := computeTableLayout(rows, headerRowCount)
 
 	// KDoc carries column widths on each cell as `colwidth` (one resolved CSS
 	// px entry per spanned grid column); there is no table-level width list.
 	// Derive one weight per grid column so Typst's `fr` units preserve the
 	// authored ratios while scaling the table to the printable width.
 	colWeights := make([]int, maxCols)
-	occupied = make(map[[2]int]bool)
-	for rIdx, row := range rows {
-		cIdx := 0
-		for _, cell := range row.Content {
-			for occupied[[2]int{rIdx, cIdx}] {
-				cIdx++
-			}
-			colspan := max(1, intAttr(cell.Attrs, "colspan", 1))
-			rowspan := max(1, intAttr(cell.Attrs, "rowspan", 1))
-			if rIdx+rowspan > len(rows) {
-				rowspan = max(1, len(rows)-rIdx)
-			}
-			if cIdx+colspan > maxCols {
-				colspan = max(1, maxCols-cIdx)
-			}
-			for dr := 0; dr < rowspan; dr++ {
-				for dc := 0; dc < colspan; dc++ {
-					occupied[[2]int{rIdx + dr, cIdx + dc}] = true
+	for _, rowPlacements := range placements {
+		for _, p := range rowPlacements {
+			rawWidths, _ := p.cell.Attrs["colwidth"].([]any)
+			for dc := 0; dc < p.colspan && dc < len(rawWidths); dc++ {
+				if w := intFromAny(rawWidths[dc]); w > 0 && p.col+dc < maxCols && colWeights[p.col+dc] == 0 {
+					colWeights[p.col+dc] = w
 				}
 			}
-			rawWidths, _ := cell.Attrs["colwidth"].([]any)
-			for dc := 0; dc < colspan && dc < len(rawWidths); dc++ {
-				if w := intFromAny(rawWidths[dc]); w > 0 && cIdx+dc < maxCols && colWeights[cIdx+dc] == 0 {
-					colWeights[cIdx+dc] = w
-				}
-			}
-			cIdx += colspan
 		}
 	}
 
@@ -1358,16 +1902,6 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 		tblStroke = fmt.Sprintf("%.2fpt + rgb(\"#%s\")", borderWidthPt, borderColorHex)
 	}
 
-	// Leading rows composed of tableHeader cells become repeatable table.header(repeat: true, ...).
-	headerRowCount := 0
-	for _, row := range rows {
-		if rowHasHeader(row) {
-			headerRowCount++
-		} else {
-			break
-		}
-	}
-
 	useSizedWrapper := allSized && totalPx > 0
 	if useSizedWrapper {
 		fmt.Fprintf(b, "#df-sized-table(%.2fpt, table(\n  columns: (%s),\n  inset: 6pt,\n  stroke: %s,\n  align: left + top,\n",
@@ -1377,33 +1911,16 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 			strings.Join(colSpec, ", "), tblStroke)
 	}
 
-	occupied = make(map[[2]int]bool)
-	emitRow := func(rIdx int, row transfer.ResolvedBlock, indent string) {
+	emitRow := func(rIdx int, indent string) {
 		cIdx := 0
-		for _, cell := range row.Content {
-			for occupied[[2]int{rIdx, cIdx}] {
-				cIdx++
-			}
-			colspan := max(1, intAttr(cell.Attrs, "colspan", 1))
-			rowspan := max(1, intAttr(cell.Attrs, "rowspan", 1))
-			if rIdx+rowspan > len(rows) {
-				rowspan = max(1, len(rows)-rIdx)
-			}
-			if cIdx+colspan > maxCols {
-				colspan = max(1, maxCols-cIdx)
-			}
-			for dr := 0; dr < rowspan; dr++ {
-				for dc := 0; dc < colspan; dc++ {
-					occupied[[2]int{rIdx + dr, cIdx + dc}] = true
-				}
-			}
-
+		for _, p := range placements[rIdx] {
+			cell := p.cell
 			var args []string
-			if colspan > 1 {
-				args = append(args, fmt.Sprintf("colspan: %d", colspan))
+			if p.colspan > 1 {
+				args = append(args, fmt.Sprintf("colspan: %d", p.colspan))
 			}
-			if rowspan > 1 {
-				args = append(args, fmt.Sprintf("rowspan: %d", rowspan))
+			if p.rowspan > 1 {
+				args = append(args, fmt.Sprintf("rowspan: %d", p.rowspan))
 			}
 			if bg, ok := cell.Attrs["backgroundColor"].(string); ok && bg != "" {
 				fillHex := blendHexOnWhite(bg, intAttr(cell.Attrs, "backgroundOpacity", 100))
@@ -1412,20 +1929,28 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 				args = append(args, "fill: rgb(\"#F1F5F9\")")
 			}
 
+			cellCtx := ctx.enterTableCell()
+			if rIdx < headerRowCount {
+				// Repeating table.header rows are re-instantiated across page breaks
+				// by Typst, so emitting <blk-...> inside them causes duplicate label errors.
+				cellCtx.allowLabels = false
+			}
 			var cellBody strings.Builder
-			g.writeBlocks(&cellBody, doc, cell.Content, ctx.enterTableCell())
+			g.writeBlocks(&cellBody, doc, cell.Content, cellCtx)
 			bodyStr := strings.TrimSpace(cellBody.String())
 			if cell.Type == "tableHeader" && bodyStr != "" {
 				bodyStr = fmt.Sprintf("#set text(weight: \"bold\"); %s", bodyStr)
 			}
 			if len(args) > 0 {
-				fmt.Fprintf(b, "%s  table.cell(%s)[%s],\n", indent, strings.Join(args, ", "), bodyStr)
+				fmt.Fprintf(b, "%s  table.cell(%s)", indent, strings.Join(args, ", "))
 			} else {
-				fmt.Fprintf(b, "%s  [%s],\n", indent, bodyStr)
+				fmt.Fprintf(b, "%s  ", indent)
 			}
-			cIdx += colspan
+			writeBracketBlock(b, bodyStr, indent+"  ")
+			b.WriteString(",\n")
+			cIdx = p.col + p.colspan
 		}
-		// Pad trailing uncovered cells in non-header rows if a row had fewer cells.
+		// Pad trailing uncovered cells if a row had fewer cells.
 		for cIdx < maxCols {
 			if !occupied[[2]int{rIdx, cIdx}] {
 				fmt.Fprintf(b, "%s  [],\n", indent)
@@ -1437,18 +1962,30 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 	if headerRowCount > 0 {
 		b.WriteString("  table.header(\n    repeat: true,\n")
 		for rIdx := 0; rIdx < headerRowCount; rIdx++ {
-			emitRow(rIdx, rows[rIdx], "  ")
+			emitRow(rIdx, "  ")
 		}
 		b.WriteString("  ),\n")
 	}
 	for rIdx := headerRowCount; rIdx < len(rows); rIdx++ {
-		emitRow(rIdx, rows[rIdx], "")
+		emitRow(rIdx, "")
 	}
 	if useSizedWrapper {
 		b.WriteString("))\n\n")
 	} else {
 		b.WriteString(")\n\n")
 	}
+}
+
+func tableHeaderRowCount(rows []transfer.ResolvedBlock) int {
+	count := 0
+	for _, row := range rows {
+		if rowHasHeader(row) {
+			count++
+		} else {
+			break
+		}
+	}
+	return count
 }
 
 func rowHasHeader(row transfer.ResolvedBlock) bool {
@@ -1471,7 +2008,7 @@ func (g *generator) renderInlines(doc *transfer.ExportNode, inlines []transfer.R
 	for _, inl := range inlines {
 		switch inl.Type {
 		case "hardBreak":
-			b.WriteString("\\ \n")
+			b.WriteString("#linebreak();")
 		case "mention":
 			name := inl.DisplayName
 			if name == "" {
@@ -1481,10 +2018,15 @@ func (g *generator) renderInlines(doc *transfer.ExportNode, inlines []transfer.R
 		case "inlineMath":
 			if ok, _ := isSupportedMitexLatex(inl.Latex); ok {
 				g.usesMitex = true
+				g.activeBlockMitex = true
 				fmt.Fprintf(&b, "#mi(%s);", typstString(strings.TrimSpace(inl.Latex)))
 			} else {
 				if g.bundle != nil {
-					g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in PDF", doc.DocumentID)
+					docID := ""
+					if doc != nil {
+						docID = doc.DocumentID
+					}
+					g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in PDF", docID)
 				}
 				fmt.Fprintf(&b, "#raw(%s, block: false);", typstString(strings.TrimSpace(inl.Latex)))
 			}
@@ -1495,7 +2037,7 @@ func (g *generator) renderInlines(doc *transfer.ExportNode, inlines []transfer.R
 			b.WriteString(g.renderTextRun(doc, inl.Text, inl.Marks))
 		}
 	}
-	return b.String()
+	return escapeLinebreakOrderedLists(b.String())
 }
 
 func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks []transfer.ResolvedMark) string {
@@ -1548,6 +2090,7 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 			href, _ := m.Attrs["href"].(string)
 			if targetID, ok := parseInternalAnchorHref(href); ok {
 				if lbl := g.resolveLocalBlockLabel(doc, targetID); lbl != "" {
+					g.recordReferencedLabel(lbl)
 					out = fmt.Sprintf("#link(<%s>)[%s]", lbl, out)
 				}
 			} else if isSafeExternalHref(href) {
@@ -1558,6 +2101,7 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 				if target, ok := doc.LookupLinkTarget(m.Attrs); ok && target.InScope && target.TargetNode != nil {
 					lbl := g.resolveLinkLabel(target)
 					if lbl != "" {
+						g.recordReferencedLabel(lbl)
 						out = fmt.Sprintf("#link(<%s>)[%s]", lbl, out)
 					}
 				}
@@ -1623,16 +2167,51 @@ func (g *generator) resolveLinkLabel(target transfer.LinkTarget) string {
 
 func collectDirectBlockIDs(blocks []transfer.ResolvedBlock, set map[string]bool) {
 	for _, blk := range blocks {
+		if blk.Type == "columns" {
+			hasValidCol := false
+			for _, c := range blk.Content {
+				if c.Type == "column" {
+					hasValidCol = true
+					break
+				}
+			}
+			if !hasValidCol {
+				continue
+			}
+		}
 		if blk.ID != "" && isLabelledBlockType(blk.Type) && !set[blk.ID] {
 			set[blk.ID] = true
 		}
-		// Do not recurse into snippetRef/documentRef expanded payloads because
-		// labels are only emitted for a document's own direct/container blocks.
-		if blk.Type == "snippetRef" || blk.Type == "documentRef" {
+		switch blk.Type {
+		case "snippetRef", "documentRef", "heading", "paragraph", "codeBlock", "divider",
+			"image", "drawingBlock", "attachment", "apiRef", "embed", "mathBlock", "mermaidBlock":
+			// Leaf blocks or externally expanded references never emit <blk-...> anchors for children.
 			continue
-		}
-		if len(blk.Content) > 0 {
-			collectDirectBlockIDs(blk.Content, set)
+		case "columns":
+			for _, c := range blk.Content {
+				if c.Type == "column" && len(c.Content) > 0 {
+					collectDirectBlockIDs(c.Content, set)
+				}
+			}
+		case "bulletList", "orderedList", "taskList", "steps", "tabs":
+			for _, item := range blk.Content {
+				if len(item.Content) > 0 {
+					collectDirectBlockIDs(item.Content, set)
+				}
+			}
+		case "table":
+			headerRows := tableHeaderRowCount(blk.Content)
+			for rIdx := headerRows; rIdx < len(blk.Content); rIdx++ {
+				for _, cell := range blk.Content[rIdx].Content {
+					if len(cell.Content) > 0 {
+						collectDirectBlockIDs(cell.Content, set)
+					}
+				}
+			}
+		default:
+			if len(blk.Content) > 0 {
+				collectDirectBlockIDs(blk.Content, set)
+			}
 		}
 	}
 }
@@ -1654,6 +2233,7 @@ func isLabelledBlockType(blockType string) bool {
 		"steps",
 		"tabs",
 		"details",
+		"columns",
 		"snippetRef",
 		"documentRef",
 		"apiRef",
@@ -1701,6 +2281,34 @@ func sanitizeLabelPart(s string) string {
 	return out
 }
 
+// writeBracketBlock writes rawBody enclosed in `[...]` with newline isolation
+// when non-empty, guaranteeing an even trailing backslash count so `\]` can
+// never swallow the closing bracket.
+func writeBracketBlock(b *strings.Builder, rawBody, closingIndent string) {
+	body := strings.TrimSpace(rawBody)
+	if body == "" {
+		b.WriteString("[]")
+		return
+	}
+	if hasTrailingOddBackslashes(body) {
+		body += `\`
+	}
+	b.WriteByte('[')
+	b.WriteByte('\n')
+	b.WriteString(body)
+	b.WriteByte('\n')
+	b.WriteString(closingIndent)
+	b.WriteByte(']')
+}
+
+func hasTrailingOddBackslashes(s string) bool {
+	count := 0
+	for i := len(s) - 1; i >= 0 && s[i] == '\\'; i-- {
+		count++
+	}
+	return count%2 == 1
+}
+
 // escapeTypstMarkup escapes every Typst markup metacharacter so arbitrary user
 // text (including `#import`, `$...$`, `<label>`, `@ref`, `//`, `/*`, `[...]`)
 // renders literally and cannot inject Typst directives or code.
@@ -1708,30 +2316,81 @@ func escapeTypstMarkup(s string) string {
 	if s == "" {
 		return ""
 	}
+	s = strings.ToValidUTF8(s, "")
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	s = strings.ReplaceAll(s, "\r", "\n")
+	lines := strings.Split(s, "\n")
 	var b strings.Builder
 	b.Grow(len(s) + 8)
-	for _, r := range s {
-		switch r {
-		case '\\', '#', '$', '@', '<', '>', '[', ']', '*', '_', '`', '~', '=', '-', '+', '/':
-			b.WriteByte('\\')
-			b.WriteRune(r)
-		case '\n':
-			b.WriteString("\\ \n")
-		default:
-			if r < 0x20 && r != '\t' {
-				continue
-			}
-			b.WriteRune(r)
+	for lineIdx, line := range lines {
+		if lineIdx > 0 {
+			b.WriteString("#linebreak();")
 		}
+		var lb strings.Builder
+		lb.Grow(len(line) + 4)
+		for _, r := range line {
+			switch r {
+			case '\\', '#', '$', '@', '<', '>', '[', ']', '*', '_', '`', '~', '=', '-', '+', '/':
+				lb.WriteByte('\\')
+				lb.WriteRune(r)
+			default:
+				if (r < 0x20 && r != '\t') || r == 0x7f {
+					continue
+				}
+				lb.WriteRune(r)
+			}
+		}
+		b.WriteString(escapeLeadingOrderedList(lb.String()))
 	}
 	return b.String()
+}
+
+func escapeLinebreakOrderedLists(s string) string {
+	const sep = "#linebreak();"
+	if !strings.Contains(s, sep) {
+		return escapeLeadingOrderedList(s)
+	}
+	parts := strings.Split(s, sep)
+	for i, part := range parts {
+		parts[i] = escapeLeadingOrderedList(part)
+	}
+	return strings.Join(parts, sep)
+}
+
+func escapeLeadingOrderedList(s string) string {
+	if s == "" {
+		return ""
+	}
+	idx := 0
+	for idx < len(s) {
+		r, size := utf8.DecodeRuneInString(s[idx:])
+		if !unicode.IsSpace(r) || r == '\n' || r == '\r' {
+			break
+		}
+		idx += size
+	}
+	digitStart := idx
+	for idx < len(s) && s[idx] >= '0' && s[idx] <= '9' {
+		idx++
+	}
+	if idx == digitStart || idx >= len(s) || s[idx] != '.' {
+		return s
+	}
+	dotIdx := idx
+	afterDot := dotIdx + 1
+	if afterDot < len(s) {
+		nextRune, _ := utf8.DecodeRuneInString(s[afterDot:])
+		if !unicode.IsSpace(nextRune) {
+			return s
+		}
+	}
+	return s[:dotIdx] + `\.` + s[afterDot:]
 }
 
 // typstString encodes s as a double-quoted Typst string literal with strict
 // escaping of backslashes, quotes, newlines, and control characters.
 func typstString(s string) string {
+	s = strings.ToValidUTF8(s, "")
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	s = strings.ReplaceAll(s, "\r", "\n")
 	var b strings.Builder
@@ -1748,7 +2407,7 @@ func typstString(s string) string {
 		case '\t':
 			b.WriteString(`\t`)
 		default:
-			if r < 0x20 {
+			if r < 0x20 || r == 0x7f {
 				continue
 			}
 			b.WriteRune(r)
@@ -1756,6 +2415,217 @@ func typstString(s string) string {
 	}
 	b.WriteByte('"')
 	return b.String()
+}
+
+const maxExportListDepth = 8
+
+// normalizeResolvedBlocksForExport performs bounded in-memory container
+// flattening on over-deep or illegally nested containers (including expanded
+// snippetRef/documentRef subtrees) without mutating bundle or database models.
+func normalizeResolvedBlocksForExport(blocks []transfer.ResolvedBlock) []transfer.ResolvedBlock {
+	return normalizeResolvedBlockList(blocks, false, false, false, 0, 0)
+}
+
+func normalizeResolvedBlockList(
+	blocks []transfer.ResolvedBlock,
+	inTable bool,
+	inTabs bool,
+	inColumns bool,
+	structDepth int,
+	listDepth int,
+) []transfer.ResolvedBlock {
+	if len(blocks) == 0 {
+		return nil
+	}
+	out := make([]transfer.ResolvedBlock, 0, len(blocks))
+	for _, blk := range blocks {
+		if blk.Type == "column" {
+			out = append(out, normalizeResolvedBlockList(blk.Content, inTable, inTabs, inColumns, structDepth, listDepth)...)
+			continue
+		}
+		isStructural := kdoc.IsStructuralContainer(blk.Type)
+		isNestedTable := blk.Type == "table" && inTable
+		isNestedTabs := blk.Type == "tabs" && inTabs
+		isNestedColumns := blk.Type == "columns" && inColumns
+		isColumnsInTable := blk.Type == "columns" && inTable
+		isOverDepth := isStructural && (structDepth+1 > kdoc.MaxStructuralNestingDepth)
+
+		if isNestedTable || isNestedTabs || isNestedColumns || isColumnsInTable || isOverDepth {
+			flattened := flattenResolvedStructuralBlock(blk)
+			out = append(out, normalizeResolvedBlockList(flattened, inTable, inTabs, inColumns, structDepth, listDepth)...)
+			continue
+		}
+
+		nextInTable := inTable || blk.Type == "table"
+		nextInTabs := inTabs || blk.Type == "tabs"
+		nextInColumns := inColumns || blk.Type == "columns"
+		nextStructDepth := structDepth
+		if isStructural {
+			nextStructDepth++
+		}
+
+		copied := blk
+		switch blk.Type {
+		case "table":
+			rows := make([]transfer.ResolvedBlock, len(blk.Content))
+			for rIdx, row := range blk.Content {
+				rowCopy := row
+				cells := make([]transfer.ResolvedBlock, len(row.Content))
+				for cIdx, cell := range row.Content {
+					cellCopy := cell
+					cellCopy.Content = normalizeResolvedBlockList(cell.Content, true, nextInTabs, nextInColumns, nextStructDepth, listDepth)
+					cells[cIdx] = cellCopy
+				}
+				rowCopy.Content = cells
+				rows[rIdx] = rowCopy
+			}
+			copied.Content = rows
+
+		case "tabs":
+			tabs := make([]transfer.ResolvedBlock, len(blk.Content))
+			for tIdx, tab := range blk.Content {
+				tabCopy := tab
+				tabCopy.Content = normalizeResolvedBlockList(tab.Content, nextInTable, true, nextInColumns, nextStructDepth, listDepth)
+				tabs[tIdx] = tabCopy
+			}
+			copied.Content = tabs
+
+		case "columns":
+			validCols := make([]transfer.ResolvedBlock, 0, len(blk.Content))
+			for _, col := range blk.Content {
+				if col.Type != "column" {
+					continue
+				}
+				colCopy := col
+				colCopy.Content = normalizeResolvedBlockList(col.Content, nextInTable, nextInTabs, true, nextStructDepth, listDepth)
+				validCols = append(validCols, colCopy)
+			}
+			if len(validCols) == 0 {
+				continue
+			}
+			if len(validCols) > 6 {
+				sixth := make([]transfer.ResolvedBlock, 0, len(validCols[5].Content))
+				sixth = append(sixth, validCols[5].Content...)
+				for _, extra := range validCols[6:] {
+					sixth = append(sixth, extra.Content...)
+				}
+				validCols[5].Content = sixth
+				validCols = validCols[:6]
+			}
+			copied.Content = validCols
+
+		case "steps":
+			steps := make([]transfer.ResolvedBlock, len(blk.Content))
+			for sIdx, step := range blk.Content {
+				stepCopy := step
+				stepCopy.Content = normalizeResolvedBlockList(step.Content, nextInTable, nextInTabs, nextInColumns, nextStructDepth, listDepth)
+				steps[sIdx] = stepCopy
+			}
+			copied.Content = steps
+
+		case "bulletList", "orderedList", "taskList":
+			if listDepth >= maxExportListDepth {
+				var flattened []transfer.ResolvedBlock
+				for _, item := range blk.Content {
+					flattened = append(flattened, item.Content...)
+				}
+				out = append(out, normalizeResolvedBlockList(flattened, inTable, inTabs, inColumns, structDepth, listDepth)...)
+				continue
+			}
+			items := make([]transfer.ResolvedBlock, len(blk.Content))
+			for iIdx, item := range blk.Content {
+				itemCopy := item
+				itemCopy.Content = normalizeResolvedBlockList(item.Content, nextInTable, nextInTabs, nextInColumns, structDepth, listDepth+1)
+				items[iIdx] = itemCopy
+			}
+			copied.Content = items
+
+		case "details", "callout", "blockquote":
+			copied.Content = normalizeResolvedBlockList(blk.Content, nextInTable, nextInTabs, nextInColumns, nextStructDepth, listDepth)
+
+		case "snippetRef":
+			if !blk.Unavailable && len(blk.SnippetBlocks) > 0 {
+				copied.SnippetBlocks = normalizeResolvedBlockList(blk.SnippetBlocks, inTable, inTabs, inColumns, structDepth, listDepth)
+			}
+
+		case "documentRef":
+			if !blk.Unavailable && len(blk.DocumentRefBlocks) > 0 {
+				refDepth := structDepth + 1
+				if structDepth >= kdoc.MaxStructuralNestingDepth {
+					refDepth = structDepth
+				}
+				copied.DocumentRefBlocks = normalizeResolvedBlockList(blk.DocumentRefBlocks, inTable, inTabs, inColumns, refDepth, listDepth)
+			}
+
+		default:
+			if len(blk.Content) > 0 {
+				copied.Content = normalizeResolvedBlockList(blk.Content, inTable, inTabs, inColumns, structDepth, listDepth)
+			}
+		}
+		out = append(out, copied)
+	}
+	return out
+}
+
+func flattenResolvedStructuralBlock(blk transfer.ResolvedBlock) []transfer.ResolvedBlock {
+	var collected []transfer.ResolvedBlock
+	appendNonEmpty := func(blocks []transfer.ResolvedBlock) {
+		for _, b := range blocks {
+			if b.Type == "paragraph" && len(b.Inlines) == 0 {
+				continue
+			}
+			collected = append(collected, b)
+		}
+	}
+
+	switch blk.Type {
+	case "table":
+		for _, row := range blk.Content {
+			for _, cell := range row.Content {
+				appendNonEmpty(cell.Content)
+			}
+		}
+	case "tabs":
+		for _, tab := range blk.Content {
+			if label, _ := tab.Attrs["label"].(string); strings.TrimSpace(label) != "" && strings.TrimSpace(label) != "Tab" {
+				collected = append(collected, resolvedBoldParagraph(strings.TrimSpace(label)))
+			}
+			collected = append(collected, tab.Content...)
+		}
+	case "steps":
+		for _, step := range blk.Content {
+			collected = append(collected, step.Content...)
+		}
+	case "details":
+		if summary, _ := blk.Attrs["summary"].(string); strings.TrimSpace(summary) != "" {
+			collected = append(collected, resolvedBoldParagraph(strings.TrimSpace(summary)))
+		}
+		collected = append(collected, blk.Content...)
+	case "columns":
+		for _, col := range blk.Content {
+			if col.Type == "column" {
+				appendNonEmpty(col.Content)
+			}
+		}
+	case "column":
+		collected = append(collected, blk.Content...)
+	default:
+		collected = append(collected, blk.Content...)
+	}
+	return collected
+}
+
+func resolvedBoldParagraph(text string) transfer.ResolvedBlock {
+	return transfer.ResolvedBlock{
+		Type: "paragraph",
+		Inlines: []transfer.ResolvedInline{
+			{
+				Type:  "text",
+				Text:  text,
+				Marks: []transfer.ResolvedMark{{Type: "bold"}},
+			},
+		},
+	}
 }
 
 func sanitizeLang(lang string) string {
@@ -1930,4 +2800,373 @@ func wrapCodeLines(code string, maxRunes int) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+func docFileHeader(usesMitex bool) string {
+	var b strings.Builder
+	b.WriteString(`#import "/template.typ": *` + "\n")
+	if usesMitex {
+		b.WriteString(`#import "@preview/mitex:0.2.7": mitex, mi` + "\n")
+	}
+	b.WriteByte('\n')
+	return b.String()
+}
+
+func assembleDocFileSource(blockSources []string, blockMeta []BlockLineRange, docUsesMitex bool) (string, []BlockLineRange) {
+	var docBuf strings.Builder
+	header := docFileHeader(docUsesMitex)
+	docBuf.WriteString(header)
+	curLine := 1 + strings.Count(header, "\n")
+
+	ranges := make([]BlockLineRange, len(blockSources))
+	for i, src := range blockSources {
+		var meta BlockLineRange
+		if i < len(blockMeta) {
+			meta = blockMeta[i]
+		}
+		meta.BlockIdx = i
+		if src == "" {
+			meta.StartLine = 0
+			meta.EndLine = 0
+			ranges[i] = meta
+			continue
+		}
+		newlines := strings.Count(src, "\n")
+		meta.StartLine = curLine
+		if strings.HasSuffix(src, "\n") {
+			meta.EndLine = curLine + newlines - 1
+			docBuf.WriteString(src)
+			curLine += newlines
+		} else {
+			meta.EndLine = curLine + newlines
+			docBuf.WriteString(src)
+			docBuf.WriteByte('\n')
+			curLine += newlines + 1
+		}
+		ranges[i] = meta
+	}
+	return docBuf.String(), ranges
+}
+
+func classifyBlockHazards(blk transfer.ResolvedBlock) (hasMath, hasMedia, hasTable, isContainer bool) {
+	switch blk.Type {
+	case "mathBlock":
+		hasMath = true
+	case "image", "drawingBlock", "mermaidBlock":
+		hasMedia = true
+	case "table":
+		hasTable = true
+		isContainer = true
+	case "blockquote", "callout", "steps", "tabs", "details", "columns", "column",
+		"documentRef", "snippetRef", "bulletList", "orderedList", "taskList", "listItem":
+		isContainer = true
+	}
+	for _, inl := range blk.Inlines {
+		if inl.Type == "inlineMath" {
+			hasMath = true
+			break
+		}
+	}
+	for _, child := range blk.Content {
+		m, med, tbl, cont := classifyBlockHazards(child)
+		hasMath = hasMath || m
+		hasMedia = hasMedia || med
+		hasTable = hasTable || tbl
+		isContainer = isContainer || cont
+	}
+	for _, child := range blk.SnippetBlocks {
+		m, med, tbl, cont := classifyBlockHazards(child)
+		hasMath = hasMath || m
+		hasMedia = hasMedia || med
+		hasTable = hasTable || tbl
+		isContainer = isContainer || cont
+	}
+	for _, child := range blk.DocumentRefBlocks {
+		m, med, tbl, cont := classifyBlockHazards(child)
+		hasMath = hasMath || m
+		hasMedia = hasMedia || med
+		hasTable = hasTable || tbl
+		isContainer = isContainer || cont
+	}
+	return hasMath, hasMedia, hasTable, isContainer
+}
+
+func renderDocFileWithDegradedBlocks(df DocFile, degraded map[int]bool, locale string) (string, []BlockLineRange) {
+	docUsesMitex := false
+	for i := range df.BlockSources {
+		if !degraded[i] && i < len(df.BlockRanges) && df.BlockRanges[i].UsesMitex {
+			docUsesMitex = true
+			break
+		}
+	}
+	sources := make([]string, len(df.BlockSources))
+	metas := make([]BlockLineRange, len(df.BlockRanges))
+	for i, src := range df.BlockSources {
+		var meta BlockLineRange
+		if i < len(df.BlockRanges) {
+			meta = df.BlockRanges[i]
+		}
+		if degraded[i] {
+			var blk transfer.ResolvedBlock
+			if i < len(df.PreparedBlocks) {
+				blk = df.PreparedBlocks[i]
+			}
+			sources[i] = renderDegradedBlockTypst(blk, meta.DeclaredLabels, locale)
+			meta.UsesMitex = false
+		} else {
+			sources[i] = src
+		}
+		metas[i] = meta
+	}
+	return assembleDocFileSource(sources, metas, docUsesMitex)
+}
+
+func renderDegradedBlockTypst(blk transfer.ResolvedBlock, declaredLabels []string, locale string) string {
+	var out strings.Builder
+	for _, lbl := range declaredLabels {
+		if lbl != "" {
+			fmt.Fprintf(&out, "#metadata(\"blk\") <%s>\n", lbl)
+		}
+	}
+	title := localizedText(locale, "内容块已简化展示", "Simplified Content")
+	lines := extractSafePlainTextFromBlock(blk, locale)
+	notice := localizedText(locale,
+		"该内容块因 PDF 排版兼容问题已简化展示。",
+		"This content block was simplified due to PDF layout compatibility.",
+	)
+	var cardBody strings.Builder
+	fmt.Fprintf(&cardBody, "#text(size: 8.5pt, fill: rgb(\"#475569\"), %s)", typstString(notice))
+	const maxLines = 12
+	emitted := 0
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		cardBody.WriteString("\n#v(3pt)\n")
+		fmt.Fprintf(&cardBody, "#text(%s)", typstString(truncateRunes(trimmed, 500)))
+		emitted++
+		if emitted >= maxLines {
+			break
+		}
+	}
+	fmt.Fprintf(&out, "#df-card(%s, ", typstString(title))
+	writeBracketBlock(&out, cardBody.String(), "")
+	out.WriteString(")\n\n")
+	return out.String()
+}
+
+func renderDegradedDocumentPlainText(df DocFile, referencedLabels map[string]bool, locale string) string {
+	var b strings.Builder
+	b.WriteString(docFileHeader(false))
+	for _, lbl := range df.DeclaredLabels {
+		if lbl != "" && referencedLabels[lbl] {
+			fmt.Fprintf(&b, "#metadata(\"blk\") <%s>\n", lbl)
+		}
+	}
+	title := localizedText(locale, "兼容展示提示", "Compatibility Notice")
+	notice := localizedText(locale,
+		"本文档正文因 PDF 排版兼容问题已降级为纯文本安全展示。",
+		"This document body was rendered as plain text due to PDF layout compatibility.",
+	)
+	fmt.Fprintf(&b, "#df-card(%s, [#text(%s)])\n\n", typstString(title), typstString(notice))
+	for _, blk := range df.PreparedBlocks {
+		for _, para := range extractSafePlainTextFromBlock(blk, locale) {
+			trimmed := strings.TrimSpace(para)
+			if trimmed == "" {
+				continue
+			}
+			fmt.Fprintf(&b, "#text(%s)\n\n", typstString(trimmed))
+		}
+	}
+	return b.String()
+}
+
+func extractSafePlainTextFromBlock(blk transfer.ResolvedBlock, locale string) []string {
+	switch blk.Type {
+	case "heading", "paragraph":
+		if line := extractSafeInlinePlainText(blk.Inlines); line != "" {
+			return []string{line}
+		}
+		return nil
+	case "codeBlock":
+		var parts []string
+		for _, inl := range blk.Inlines {
+			if strings.TrimSpace(inl.Text) != "" {
+				parts = append(parts, inl.Text)
+			}
+		}
+		if len(parts) > 0 {
+			return []string{strings.Join(parts, "\n")}
+		}
+		return nil
+	case "mathBlock":
+		if latex, _ := blk.Attrs["latex"].(string); strings.TrimSpace(latex) != "" {
+			return []string{strings.TrimSpace(latex)}
+		}
+		return nil
+	case "mermaidBlock":
+		if code, _ := blk.Attrs["code"].(string); strings.TrimSpace(code) != "" {
+			return []string{strings.TrimSpace(code)}
+		}
+		return nil
+	case "image":
+		if blk.Unavailable || blk.Asset == nil {
+			return []string{localizedText(locale, "图片不可用", "Image unavailable")}
+		}
+		if alt := strings.TrimSpace(transfer.EffectiveImageAltText(blk)); alt != "" {
+			return []string{localizedText(locale, "图片: ", "Image: ") + alt}
+		}
+		return []string{localizedText(locale, "图片", "Image")}
+	case "drawingBlock":
+		if blk.Unavailable || blk.Drawing == nil {
+			return []string{localizedText(locale, "画板不可用", "Drawing unavailable")}
+		}
+		if title := strings.TrimSpace(transfer.EffectiveDrawingTitle(blk)); title != "" {
+			return []string{localizedText(locale, "画板: ", "Drawing: ") + title}
+		}
+		return []string{localizedText(locale, "画板", "Drawing")}
+	case "attachment":
+		if blk.Unavailable || blk.Asset == nil {
+			return []string{localizedText(locale, "附件不可用", "Attachment unavailable")}
+		}
+		if name := strings.TrimSpace(blk.Asset.Filename); name != "" {
+			return []string{localizedText(locale, "附件: ", "Attachment: ") + name}
+		}
+		return []string{localizedText(locale, "附件", "Attachment")}
+	case "snippetRef":
+		if blk.Unavailable {
+			return []string{localizedText(locale, "引用片段不可用", "Snippet unavailable")}
+		}
+		var out []string
+		for _, child := range blk.SnippetBlocks {
+			out = append(out, extractSafePlainTextFromBlock(child, locale)...)
+		}
+		return out
+	case "documentRef":
+		if blk.Unavailable || len(blk.DocumentRefBlocks) == 0 {
+			return []string{localizedText(locale, "引用内容不可用", "Referenced content unavailable")}
+		}
+		var out []string
+		if title := strings.TrimSpace(blk.DocumentRefTitle); title != "" {
+			out = append(out, localizedText(locale, "引用: ", "Reference: ")+title)
+		}
+		for _, child := range blk.DocumentRefBlocks {
+			out = append(out, extractSafePlainTextFromBlock(child, locale)...)
+		}
+		return out
+	case "apiRef":
+		if blk.APIInfo != nil {
+			if blk.APIInfo.Method != "" && blk.APIInfo.Path != "" {
+				return []string{strings.TrimSpace(blk.APIInfo.Title + " " + blk.APIInfo.Method + " " + blk.APIInfo.Path)}
+			}
+			if blk.APIInfo.Title != "" {
+				return []string{blk.APIInfo.Title}
+			}
+		}
+		return []string{localizedText(locale, "API 引用", "API Reference")}
+	case "embed":
+		provider, _ := blk.Attrs["provider"].(string)
+		resID, _ := blk.Attrs["resourceId"].(string)
+		if provider == "youtube" && resID != "" {
+			return []string{"https://www.youtube.com/watch?v=" + resID}
+		}
+		if provider == "vimeo" && resID != "" {
+			return []string{"https://vimeo.com/" + resID}
+		}
+		return []string{localizedText(locale, "嵌入内容不可用", "Embed unavailable")}
+	case "table":
+		var out []string
+		for _, row := range blk.Content {
+			var cellTexts []string
+			for _, cell := range row.Content {
+				parts := extractSafePlainTextFromBlocks(cell.Content, locale)
+				if joined := strings.Join(parts, " "); joined != "" {
+					cellTexts = append(cellTexts, joined)
+				}
+			}
+			if len(cellTexts) > 0 {
+				out = append(out, strings.Join(cellTexts, " | "))
+			}
+		}
+		return out
+	case "tabs":
+		var out []string
+		for _, tab := range blk.Content {
+			if label, _ := tab.Attrs["label"].(string); strings.TrimSpace(label) != "" {
+				out = append(out, strings.TrimSpace(label))
+			}
+			out = append(out, extractSafePlainTextFromBlocks(tab.Content, locale)...)
+		}
+		return out
+	case "details":
+		var out []string
+		if summary, _ := blk.Attrs["summary"].(string); strings.TrimSpace(summary) != "" {
+			out = append(out, strings.TrimSpace(summary))
+		}
+		out = append(out, extractSafePlainTextFromBlocks(blk.Content, locale)...)
+		return out
+	case "taskItem":
+		checked, _ := blk.Attrs["checked"].(bool)
+		prefix := "[ ] "
+		if checked {
+			prefix = "[x] "
+		}
+		childLines := extractSafePlainTextFromBlocks(blk.Content, locale)
+		if len(childLines) == 0 {
+			return []string{strings.TrimSpace(prefix)}
+		}
+		childLines[0] = prefix + childLines[0]
+		return childLines
+	default:
+		var out []string
+		if line := extractSafeInlinePlainText(blk.Inlines); line != "" {
+			out = append(out, line)
+		}
+		out = append(out, extractSafePlainTextFromBlocks(blk.Content, locale)...)
+		return out
+	}
+}
+
+func extractSafePlainTextFromBlocks(blocks []transfer.ResolvedBlock, locale string) []string {
+	var out []string
+	for _, blk := range blocks {
+		out = append(out, extractSafePlainTextFromBlock(blk, locale)...)
+	}
+	return out
+}
+
+func extractSafeInlinePlainText(inlines []transfer.ResolvedInline) string {
+	var b strings.Builder
+	for _, inl := range inlines {
+		switch inl.Type {
+		case "hardBreak":
+			b.WriteByte(' ')
+		case "mention":
+			name := strings.TrimSpace(inl.DisplayName)
+			if name == "" {
+				name = strings.TrimSpace(inl.UserID)
+			}
+			if name != "" {
+				b.WriteByte('@')
+				b.WriteString(name)
+			}
+		case "inlineMath":
+			b.WriteString(strings.TrimSpace(inl.Latex))
+		case "text":
+			b.WriteString(inl.Text)
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func truncateRunes(s string, maxLen int) string {
+	if maxLen <= 0 || s == "" {
+		return ""
+	}
+	runes := []rune(s)
+	if len(runes) <= maxLen {
+		return s
+	}
+	return string(runes[:maxLen]) + "..."
 }

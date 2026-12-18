@@ -149,17 +149,18 @@ func TestTypstNumberingListCyclesAndColumnsCompile(t *testing.T) {
 	}
 
 	// Verify explicit numbered heading suppresses double numbering with numbering: none.
-	if !strings.Contains(pkg.MainTypst, `#heading(level: 2, numbering: none)[#text(fill: rgb("#64748B"), weight: "semibold")[1] System Architecture]`) {
-		t.Errorf("expected explicit numbered heading with numbering: none, got:\n%s", pkg.MainTypst)
+	combined := pkg.CombinedTypst()
+	if !strings.Contains(combined, `#heading(level: 2, numbering: none)[#text(fill: rgb("#64748B"), weight: "semibold")[1] System Architecture]`) {
+		t.Errorf("expected explicit numbered heading with numbering: none, got:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `#heading(level: 3, numbering: none)[#text(fill: rgb("#64748B"), weight: "semibold")[1.4] Layout Grid]`) {
-		t.Errorf("expected explicit restarted heading 1.4, got:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `#heading(level: 3, numbering: none)[#text(fill: rgb("#64748B"), weight: "semibold")[1.4] Layout Grid]`) {
+		t.Errorf("expected explicit restarted heading 1.4, got:\n%s", combined)
 	}
 	// Verify #grid columns output with proportional fr tracks & nested container guards.
-	if !strings.Contains(pkg.MainTypst, `columns: (40fr, 60fr),`) || !strings.Contains(pkg.MainTypst, `column-gutter: 12.00pt,`) {
-		t.Errorf("expected typst #grid with proportional columns and gutter, got:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `columns: (40fr, 60fr),`) || !strings.Contains(combined, `column-gutter: 12.00pt,`) {
+		t.Errorf("expected typst #grid with proportional columns and gutter, got:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `#df-nested-media(`) {
+	if !strings.Contains(combined, `#df-nested-media(`) {
 		t.Errorf("expected image inside column to use #df-nested-media")
 	}
 

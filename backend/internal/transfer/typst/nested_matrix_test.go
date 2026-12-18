@@ -42,21 +42,22 @@ func TestTypstNestedMatrixNoTableHeadingPollutionAndRealCompile(t *testing.T) {
 	}
 
 	// 1. Table-cell heading must NOT emit #heading(...) or native Typst heading `=`.
-	for _, line := range strings.Split(pkg.MainTypst, "\n") {
+	combined := pkg.CombinedTypst()
+	for _, line := range strings.Split(combined, "\n") {
 		if strings.Contains(line, nestedfixture.MatrixCellHeadingTitle) {
 			if strings.Contains(line, "#heading(") || strings.HasPrefix(strings.TrimSpace(line), "=") {
 				t.Fatalf("tableCell heading must not emit Typst heading/outline entry: %s", line)
 			}
 		}
 	}
-	if !strings.Contains(pkg.MainTypst, nestedfixture.MatrixCellHeadingTitle) {
+	if !strings.Contains(combined, nestedfixture.MatrixCellHeadingTitle) {
 		t.Fatalf("tableCell heading text missing from generated Typst")
 	}
-	if !strings.Contains(pkg.MainTypst, `#heading(level: 1)[`+nestedfixture.MatrixHeadingOutsideTableTitle+`]`) {
+	if !strings.Contains(combined, `#heading(level: 1)[`+nestedfixture.MatrixHeadingOutsideTableTitle+`]`) {
 		t.Fatalf("top-level heading missing from generated Typst")
 	}
 	// 2. Nested images/drawings/mermaid inside containers/tableCell must use #df-nested-media.
-	if !strings.Contains(pkg.MainTypst, "#df-nested-media(") {
+	if !strings.Contains(combined, "#df-nested-media(") {
 		t.Fatalf("expected #df-nested-media for nested container/tableCell media")
 	}
 

@@ -119,14 +119,15 @@ func TestGenerateDrawingBlockVectorSVGPNGFallbackAndMissingCard(t *testing.T) {
 	if !filePaths["assets/drawings/drw_png-v2.png"] {
 		t.Fatalf("expected fallback PNG staged in typst package files, got=%v", filePaths)
 	}
-	if !strings.Contains(pkg.MainTypst, `assets/drawings/drw_svg-v1.svg`) || !strings.Contains(pkg.MainTypst, `Vector Topology`) {
-		t.Fatalf("MainTypst missing SVG drawing embed:\n%s", pkg.MainTypst)
+	combined := pkg.CombinedTypst()
+	if !strings.Contains(combined, `/assets/drawings/drw_svg-v1.svg`) || !strings.Contains(combined, `Vector Topology`) {
+		t.Fatalf("CombinedTypst missing SVG drawing embed:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `assets/drawings/drw_png-v2.png`) || !strings.Contains(pkg.MainTypst, `PNG Fallback Flow`) {
-		t.Fatalf("MainTypst missing PNG fallback embed:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `/assets/drawings/drw_png-v2.png`) || !strings.Contains(combined, `PNG Fallback Flow`) {
+		t.Fatalf("CombinedTypst missing PNG fallback embed:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `Lost Whiteboard`) || !strings.Contains(pkg.MainTypst, `#df-card("Drawing"`) {
-		t.Fatalf("MainTypst missing degraded placeholder card:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `Lost Whiteboard`) || !strings.Contains(combined, `#df-card("Drawing"`) {
+		t.Fatalf("CombinedTypst missing degraded placeholder card:\n%s", combined)
 	}
 
 	if len(bundle.Warnings) == 0 || bundle.Warnings[0].Code != coreapi.ExportWarningImageUnavailable {
@@ -247,18 +248,19 @@ func TestTypstImageAndDrawingHorizontalAlignment(t *testing.T) {
 		t.Fatalf("typst.Generate: %v", err)
 	}
 
+	combined := pkg.CombinedTypst()
 	for _, want := range []string{
-		`#df-figure(left, box(width: auto, image("assets/`,
+		`#df-figure(left, box(width: auto, image("/assets/`,
 		`Default Left Image]`,
-		`#block(above: 0.85em, below: 0.95em, width: 100%, align(right, box(width: auto, image("assets/`,
-		`#df-figure(center, box(width: auto, image("assets/`,
+		`#block(above: 0.85em, below: 0.95em, width: 100%, align(right, box(width: auto, image("/assets/`,
+		`#df-figure(center, box(width: auto, image("/assets/`,
 		`Centered Image]`,
 		`Left Drawing]`,
 		`Right Drawing]`,
-		`#df-figure(right, box(width: auto, image("assets/drawings/drw_align-v1.svg"`,
+		`#df-figure(right, box(width: auto, image("/assets/drawings/drw_align-v1.svg"`,
 	} {
-		if !strings.Contains(pkg.MainTypst, want) {
-			t.Fatalf("expected MainTypst to contain %q, got:\n%s", want, pkg.MainTypst)
+		if !strings.Contains(combined, want) {
+			t.Fatalf("expected CombinedTypst to contain %q, got:\n%s", want, combined)
 		}
 	}
 

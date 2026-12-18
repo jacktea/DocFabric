@@ -139,10 +139,10 @@ func TestGenerateAll20KDocBlocksAndInjectionEscaping(t *testing.T) {
 		t.Fatalf("expected rich document math blocks to enable mitex import")
 	}
 
-	src := pkg.MainTypst
+	src := pkg.CombinedTypst()
 	checks := []string{
 		`#import "@preview/mitex:0.2.7": mitex, mi`,
-		`#import "template.typ": *`,
+		`#import "/template.typ": *`,
 		`paper: "a4"`,
 		`include-cover: false`,
 		`include-toc: false`,
@@ -271,14 +271,15 @@ func TestTypstInjectionEscapingAndMergedTableSpans(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Generate err: %v", err)
 	}
-	if strings.Contains(pkg.MainTypst, `#import "/etc/passwd"`) {
-		t.Fatalf("unescaped #import directive leaked into Typst source:\n%s", pkg.MainTypst)
+	combined := pkg.CombinedTypst()
+	if strings.Contains(combined, `#import "/etc/passwd"`) {
+		t.Fatalf("unescaped #import directive leaked into Typst source:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `\#import`) || !strings.Contains(pkg.MainTypst, `\<evil\>`) || !strings.Contains(pkg.MainTypst, `\$a\$`) {
-		t.Fatalf("expected strict escaping of Typst metacharacters:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `\#import`) || !strings.Contains(combined, `\<evil\>`) || !strings.Contains(combined, `\$a\$`) {
+		t.Fatalf("expected strict escaping of Typst metacharacters:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `colspan: 2`) || !strings.Contains(pkg.MainTypst, `table.header(`) {
-		t.Fatalf("expected merged colspan and table.header in table:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `colspan: 2`) || !strings.Contains(combined, `table.header(`) {
+		t.Fatalf("expected merged colspan and table.header in table:\n%s", combined)
 	}
 }
 
@@ -426,8 +427,8 @@ func TestTypstTableColumnsFollowCellColwidth(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Generate err: %v", err)
 			}
-			if !strings.Contains(pkg.MainTypst, tc.want) {
-				t.Fatalf("expected %q in generated Typst source:\n%s", tc.want, pkg.MainTypst)
+			if !strings.Contains(pkg.CombinedTypst(), tc.want) {
+				t.Fatalf("expected %q in generated Typst source:\n%s", tc.want, pkg.CombinedTypst())
 			}
 		})
 	}
@@ -448,8 +449,8 @@ func TestTypstTableColumnsFollowCellColwidth(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Generate err: %v", err)
 			}
-			if strings.Contains(pkg.MainTypst, "#df-sized-table(") {
-				t.Fatalf("unexpected df-sized-table for partial/unset table:\n%s", pkg.MainTypst)
+			if strings.Contains(pkg.CombinedTypst(), "#df-sized-table(") {
+				t.Fatalf("unexpected df-sized-table for partial/unset table:\n%s", pkg.CombinedTypst())
 			}
 		}
 
@@ -619,14 +620,14 @@ func TestSpaceBookOptionsHeadingOffsetAndCrossDocLinks(t *testing.T) {
 		t.Fatalf("Generate err: %v", err)
 	}
 
-	src := pkg.MainTypst
+	src := pkg.CombinedTypst()
 	// Folder is level 1, docs inside folder are level 2, internal H1 inside doc is offset by 2 -> level 3.
 	for _, want := range []string{
 		`paper: "us-letter"`,
 		`include-cover: true`,
 		`cover-title: "定制封面标题"`,
 		`cover-subtitle: "定制副标题"`,
-		`cover-logo: "assets/cover-logo.png"`,
+		`cover-logo: "/assets/cover-logo.png"`,
 		`include-toc: true`,
 		`toc-depth: 4`,
 		`number-sections: true`,
@@ -696,16 +697,17 @@ func TestComplexAndMalformedMathDegradesSafelyWithWarning(t *testing.T) {
 		t.Fatalf("Generate err: %v", err)
 	}
 
-	if !strings.Contains(pkg.MainTypst, `mitex("\\frac{\\alpha + \\beta}{\\sqrt{x^2 + 1}}")`) {
-		t.Fatalf("expected valid math rendered via mitex:\n%s", pkg.MainTypst)
+	combined := pkg.CombinedTypst()
+	if !strings.Contains(combined, `mitex("\\frac{\\alpha + \\beta}{\\sqrt{x^2 + 1}}")`) {
+		t.Fatalf("expected valid math rendered via mitex:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `#df-codebox("LaTeX 公式源码",`) {
-		t.Fatalf("expected degraded mathBlock rendered as df-codebox:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `#df-codebox("LaTeX 公式源码",`) {
+		t.Fatalf("expected degraded mathBlock rendered as df-codebox:\n%s", combined)
 	}
-	if strings.Contains(pkg.MainTypst, `tikzpicture`) && strings.Contains(pkg.MainTypst, `#mitex("\\begin{tikzpicture}`) {
+	if strings.Contains(combined, `tikzpicture`) && strings.Contains(combined, `#mitex("\\begin{tikzpicture}`) {
 		t.Fatalf("tikzpicture must not be passed to mitex")
 	}
-	if !strings.Contains(pkg.MainTypst, `#raw("\\newcommand{\\foo}{1}", block: false)`) {
+	if !strings.Contains(combined, `#raw("\\newcommand{\\foo}{1}", block: false)`) {
 		t.Fatalf("expected unsupported inlineMath degraded to inline #raw")
 	}
 
@@ -1120,7 +1122,7 @@ func TestInDocumentAnchorLinksAndMissingTargetDegradation(t *testing.T) {
 		t.Fatalf("Generate err: %v", err)
 	}
 
-	src := pkg.MainTypst
+	src := pkg.CombinedTypst()
 	for _, want := range []string{
 		`#link(<blk-doc-anchor-sec-summary>)[Jump to Summary]`,
 		`#link(<blk-doc-anchor-p-target>)[Jump to Note]`,
@@ -1300,11 +1302,13 @@ func TestLocaleMatrixZhAndEnAndTypographyParams(t *testing.T) {
 	zhBook := buildBook("zh-CN", "中文手册", "第一章", "中文小节", "中文整库正文段落内容。")
 	enBook := buildBook("en", "Clean Architecture", "Chapter One", "Introduction", "English book body paragraph.")
 
-	if !strings.Contains(zhBook.MainTypst, `locale: "zh"`) || !strings.Contains(zhBook.MainTypst, `#df-card("附件"`) {
+	zhCombined := zhBook.CombinedTypst()
+	enCombined := enBook.CombinedTypst()
+	if !strings.Contains(zhCombined, `locale: "zh"`) || !strings.Contains(zhCombined, `#df-card("附件"`) {
 		t.Fatalf("expected zh locale and Chinese fallback labels in zhBook")
 	}
-	if !strings.Contains(enBook.MainTypst, `locale: "en"`) || !strings.Contains(enBook.MainTypst, `#df-card("Attachment"`) {
-		t.Fatalf("expected en locale and English fallback labels in enBook:\n%s", enBook.MainTypst)
+	if !strings.Contains(enCombined, `locale: "en"`) || !strings.Contains(enCombined, `#df-card("Attachment"`) {
+		t.Fatalf("expected en locale and English fallback labels in enBook:\n%s", enCombined)
 	}
 
 	// Verify template typography and font stack decisions in embedded template.typ.
@@ -1653,8 +1657,8 @@ func TestAllTemplatesCoverImageCoverFooterAndRealCompile(t *testing.T) {
 		}
 		for _, want := range []string{
 			fmt.Sprintf(`template: %q`, tpl),
-			`cover-logo: "assets/cover-logo.png"`,
-			`cover-image: "assets/cover-image.png"`,
+			`cover-logo: "/assets/cover-logo.png"`,
+			`cover-image: "/assets/cover-image.png"`,
 			`cover-footer: "© 2026 AirEdge 内部参考"`,
 			`accent-color: "#0F766E"`,
 		} {
@@ -1745,11 +1749,12 @@ func TestTypstGeneratesMermaidCodeboxAndDegradedWarning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("typst.Generate err: %v", err)
 	}
-	if !strings.Contains(pkg.MainTypst, `#df-codebox("Mermaid 图表源码",`) {
-		t.Fatalf("expected mermaidBlock rendered as df-codebox in Typst:\n%s", pkg.MainTypst)
+	combined := pkg.CombinedTypst()
+	if !strings.Contains(combined, `#df-codebox("Mermaid 图表源码",`) {
+		t.Fatalf("expected mermaidBlock rendered as df-codebox in Typst:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `flowchart LR`) {
-		t.Fatalf("expected mermaid code inside Typst source box:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `flowchart LR`) {
+		t.Fatalf("expected mermaid code inside Typst source box:\n%s", combined)
 	}
 	codes := bundle.WarningCodes()
 	found := false
@@ -1821,11 +1826,12 @@ func TestTypstEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("typst.Generate err: %v", err)
 	}
-	if strings.Contains(pkg.MainTypst, `#df-codebox(`) {
-		t.Fatalf("cached mermaid should render as image, not codebox:\n%s", pkg.MainTypst)
+	combined := pkg.CombinedTypst()
+	if strings.Contains(combined, `#df-codebox(`) {
+		t.Fatalf("cached mermaid should render as image, not codebox:\n%s", combined)
 	}
-	if !strings.Contains(pkg.MainTypst, `image("assets/mermaid-`) {
-		t.Fatalf("expected embedded mermaid image in Typst:\n%s", pkg.MainTypst)
+	if !strings.Contains(combined, `image("/assets/mermaid-`) {
+		t.Fatalf("expected embedded mermaid image in Typst:\n%s", combined)
 	}
 	for _, c := range bundle.WarningCodes() {
 		if c == coreapi.ExportWarningMermaidDegraded {
@@ -1883,9 +1889,10 @@ func TestTypstCodeBlockWithWrapAndUnknownLanguageDegradesCleanly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("typst.Generate err: %v", err)
 	}
+	combined := pkg.CombinedTypst()
 	for _, want := range []string{`#df-codeblock("c#"`, `#df-codeblock("custom-dsl"`, `rule a -> b;`} {
-		if !strings.Contains(pkg.MainTypst, want) {
-			t.Fatalf("expected %q in generated Typst source:\n%s", want, pkg.MainTypst)
+		if !strings.Contains(combined, want) {
+			t.Fatalf("expected %q in generated Typst source:\n%s", want, combined)
 		}
 	}
 }
@@ -2165,10 +2172,11 @@ func TestTypstTableCellHeadingSpacingAndCompile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("typst.Generate: %v", err)
 	}
-	if !strings.Contains(pkg.MainTypst, `#block(above: 1.05em, below: 1.2em, sticky: true)[#set par(leading: 0.65em); #text(weight: "bold", size: 1.25em, fill: rgb("#0F172A"))[标题 2]]`) {
-		t.Fatalf("expected cell heading with generous below spacing and em sizing, got:\n%s", pkg.MainTypst)
+	combined := pkg.CombinedTypst()
+	if !strings.Contains(combined, `#block(above: 1.05em, below: 1.2em, sticky: true)[#set par(leading: 0.65em); #text(weight: "bold", size: 1.25em, fill: rgb("#0F172A"))[标题 2]]`) {
+		t.Fatalf("expected cell heading with generous below spacing and em sizing, got:\n%s", combined)
 	}
-	if strings.Contains(pkg.MainTypst, "below: 0.3em") {
+	if strings.Contains(combined, "below: 0.3em") {
 		t.Fatalf("cramped below: 0.3em should no longer be emitted for cell headings")
 	}
 
@@ -2342,14 +2350,15 @@ func TestTypstMathBlockAlignmentLeftCenterRightAndCompile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("typst.Generate: %v", err)
 	}
+	combined := pkg.CombinedTypst()
 	for _, want := range []string{
 		`#df-math-block(left, mitex("E = mc^2"))`,
 		`#df-math-block(center, mitex("a^2 + b^2 = c^2"))`,
 		`#df-math-block(right, mitex("\\int_0^1 x\\,dx"))`,
 		`#df-math-block(center, mitex("y = kx + b"))`,
 	} {
-		if !strings.Contains(pkg.MainTypst, want) {
-			t.Fatalf("MainTypst missing %q:\n%s", want, pkg.MainTypst)
+		if !strings.Contains(combined, want) {
+			t.Fatalf("CombinedTypst missing %q:\n%s", want, combined)
 		}
 	}
 
@@ -2447,6 +2456,7 @@ func TestGenerate_InlineExpressionsFollowedByPunctuationAndParens(t *testing.T) 
 		t.Fatalf("typst.Generate: %v", err)
 	}
 
+	combined := pkg.CombinedTypst()
 	for _, want := range []string{
 		`#raw("vtable", block: false);(virtual function table)`,
 		`#raw("config", block: false);.yaml; next item`,
@@ -2458,8 +2468,8 @@ func TestGenerate_InlineExpressionsFollowedByPunctuationAndParens(t *testing.T) 
 		`#strong[#raw("boldCode", block: false)];(nested)`,
 		`#raw("\\newcommand{\\foo}{1}", block: false);(fallback); ok.`,
 	} {
-		if !strings.Contains(pkg.MainTypst, want) {
-			t.Fatalf("MainTypst missing %q:\n%s", want, pkg.MainTypst)
+		if !strings.Contains(combined, want) {
+			t.Fatalf("CombinedTypst missing %q:\n%s", want, combined)
 		}
 	}
 
@@ -2641,6 +2651,7 @@ func TestTypstTextStyleFontSizeScaling(t *testing.T) {
 	if err != nil {
 		t.Fatalf("typst.Generate(default): %v", err)
 	}
+	combined := pkg.CombinedTypst()
 	for _, want := range []string{
 		`#text(size: 7.88pt)[小号12]`,
 		`#text(fill: rgb("#047857"), size: 9.19pt)[小号14]`,
@@ -2648,8 +2659,8 @@ func TestTypstTextStyleFontSizeScaling(t *testing.T) {
 		`#text(fill: rgb("#D97706"), size: 13.12pt)[大号20]`,
 		`#text(size: 15.75pt)[大号24]`,
 	} {
-		if !strings.Contains(pkg.MainTypst, want) {
-			t.Fatalf("default template missing %q in MainTypst:\n%s", want, pkg.MainTypst)
+		if !strings.Contains(combined, want) {
+			t.Fatalf("default template missing %q in CombinedTypst:\n%s", want, combined)
 		}
 	}
 
@@ -2663,13 +2674,14 @@ func TestTypstTextStyleFontSizeScaling(t *testing.T) {
 	if err != nil {
 		t.Fatalf("typst.Generate(compact_print): %v", err)
 	}
+	compactCombined := compactPkg.CombinedTypst()
 	for _, want := range []string{
 		`#text(fill: rgb("#047857"), size: 8.31pt)[小号14]`,
 		`#text(size: 9.50pt)[基准16]`,
 		`#text(fill: rgb("#D97706"), size: 11.88pt)[大号20]`,
 	} {
-		if !strings.Contains(compactPkg.MainTypst, want) {
-			t.Fatalf("compact_print template missing %q in MainTypst:\n%s", want, compactPkg.MainTypst)
+		if !strings.Contains(compactCombined, want) {
+			t.Fatalf("compact_print template missing %q in CombinedTypst:\n%s", want, compactCombined)
 		}
 	}
 
@@ -2689,5 +2701,915 @@ func TestTypstTextStyleFontSizeScaling(t *testing.T) {
 	}
 	if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
 		t.Fatalf("expected valid %%PDF- output")
+	}
+}
+
+func TestTypstTrailingHardBreakInContainersCompiles(t *testing.T) {
+	ctx := context.Background()
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "blockquote",
+				"id":   "q-trailing-hb",
+				"content": []any{
+					map[string]any{
+						"type": "paragraph",
+						"id":   "q-p1",
+						"content": []any{
+							map[string]any{"type": "text", "text": "译注：复用 "},
+							map[string]any{
+								"type":  "text",
+								"text":  "fig-17-2-2.png",
+								"marks": []any{map[string]any{"type": "code"}},
+							},
+							map[string]any{"type": "text", "text": "。 "},
+							map[string]any{"type": "hardBreak"},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type": "blockquote",
+				"id":   "q-trailing-nl",
+				"content": []any{
+					map[string]any{
+						"type": "paragraph",
+						"id":   "q-p2",
+						"content": []any{
+							map[string]any{"type": "text", "text": "line with trailing newline\n"},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type": "taskList",
+				"id":   "tl-trailing-hb",
+				"content": []any{
+					map[string]any{
+						"type":  "taskItem",
+						"id":    "ti-1",
+						"attrs": map[string]any{"checked": true},
+						"content": []any{
+							map[string]any{
+								"type": "paragraph",
+								"id":   "ti-p1",
+								"content": []any{
+									map[string]any{"type": "text", "text": "task item"},
+									map[string]any{"type": "hardBreak"},
+								},
+							},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type": "table",
+				"id":   "tbl-trailing-hb",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow",
+						"id":   "tr-1",
+						"content": []any{
+							map[string]any{
+								"type": "tableHeader",
+								"id":   "th-1",
+								"content": []any{
+									map[string]any{
+										"type": "paragraph",
+										"id":   "th-p1",
+										"content": []any{
+											map[string]any{"type": "text", "text": "header"},
+											map[string]any{"type": "hardBreak"},
+										},
+									},
+								},
+							},
+							map[string]any{
+								"type": "tableCell",
+								"id":   "td-1",
+								"content": []any{
+									map[string]any{
+										"type": "paragraph",
+										"id":   "td-p1",
+										"content": []any{
+											map[string]any{"type": "text", "text": "cell"},
+											map[string]any{"type": "hardBreak"},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-trailing-hb",
+		Locale:     "zh-CN",
+		Title:      "Trailing HardBreak Test",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-18"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if strings.Contains(pkg.CombinedTypst(), `\]`) {
+		t.Fatalf("unexpected escaped closing bracket in CombinedTypst:\n%s", pkg.CombinedTypst())
+	}
+
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed; skipping real Typst compile check")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+	res, err := typst.ExportPDF(ctx, bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-18"}, nil, compiler)
+	if err != nil {
+		t.Fatalf("typst.ExportPDF failed: %v\nmain.typ:\n%s", err, pkg.MainTypst)
+	}
+	if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
+		t.Fatalf("expected valid %%PDF- output")
+	}
+}
+
+func compileTestPackageWithRealTypst(t *testing.T, pkg *typst.SourcePackage) []byte {
+	t.Helper()
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed; skipping real Typst compile check")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: resolveTypstPackageCacheForTest(),
+		Timeout:         60 * time.Second,
+	})
+	res, err := compiler.Compile(context.Background(), pkg)
+	if err != nil {
+		t.Fatalf("real typst compile failed: %v\nMainTypst:\n%s", err, pkg.MainTypst)
+	}
+	if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) || len(res.PDF) == 0 {
+		t.Fatalf("expected valid %%PDF- output, got %d bytes", len(res.PDF))
+	}
+	return res.PDF
+}
+
+func TestTypstAllContainersSafeClosingAndTrailingHardBreakPreserved(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	hbPara := func(id, prefix string) map[string]any {
+		return map[string]any{
+			"type": "paragraph",
+			"id":   id,
+			"content": []any{
+				map[string]any{"type": "text", "text": prefix + ` \`},
+				map[string]any{"type": "hardBreak"},
+			},
+		}
+	}
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{"type": "blockquote", "id": "c-bq", "content": []any{hbPara("c-bq-p", "Quote")}},
+			map[string]any{"type": "callout", "id": "c-co", "attrs": map[string]any{"kind": "warning"}, "content": []any{hbPara("c-co-p", "Callout")}},
+			map[string]any{
+				"type": "steps", "id": "c-st",
+				"content": []any{
+					map[string]any{"type": "step", "id": "c-st-1", "content": []any{hbPara("c-st-p", "Step")}},
+				},
+			},
+			map[string]any{
+				"type": "tabs", "id": "c-tb",
+				"content": []any{
+					map[string]any{"type": "tab", "id": "c-tb-1", "attrs": map[string]any{"label": "TabOne"}, "content": []any{hbPara("c-tb-p", "Tab")}},
+				},
+			},
+			map[string]any{"type": "details", "id": "c-det", "attrs": map[string]any{"summary": "More"}, "content": []any{hbPara("c-det-p", "Details")}},
+			map[string]any{"type": "documentRef", "id": "c-dref", "attrs": map[string]any{"documentId": "doc-ext", "blockId": "ext-p"}},
+			map[string]any{
+				"type": "columns", "id": "c-cols",
+				"content": []any{
+					map[string]any{"type": "column", "id": "c-col1", "content": []any{hbPara("c-col1-p", "Col1")}},
+					map[string]any{"type": "column", "id": "c-col2", "content": []any{hbPara("c-col2-p", "Col2")}},
+				},
+			},
+			map[string]any{
+				"type": "bulletList", "id": "c-bl",
+				"content": []any{map[string]any{"type": "listItem", "id": "c-bli", "content": []any{hbPara("c-bl-p", "Bullet")}}},
+			},
+			map[string]any{
+				"type": "orderedList", "id": "c-ol", "attrs": map[string]any{"start": float64(2)},
+				"content": []any{map[string]any{"type": "listItem", "id": "c-oli", "content": []any{hbPara("c-ol-p", "Ordered")}}},
+			},
+			map[string]any{
+				"type": "taskList", "id": "c-tl",
+				"content": []any{map[string]any{"type": "taskItem", "id": "c-tli", "attrs": map[string]any{"checked": true}, "content": []any{hbPara("c-tl-p", "Task")}}},
+			},
+			map[string]any{
+				"type": "table", "id": "c-tbl",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow", "id": "c-tr1",
+						"content": []any{
+							map[string]any{"type": "tableHeader", "id": "c-th1", "content": []any{hbPara("c-th1-p", "Header")}},
+							map[string]any{"type": "tableCell", "id": "c-td1", "content": []any{hbPara("c-td1-p", "BodyCell")}},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	resolver := transfer.FuncResolver{
+		DocumentRef: func(_ context.Context, docID, blockID string) (*transfer.DocumentRefContent, error) {
+			return &transfer.DocumentRefContent{
+				DocumentID:    docID,
+				DocumentTitle: "External",
+				BlockID:       blockID,
+				Blocks: []map[string]any{
+					hbPara("ext-p", "RefLine"),
+				},
+			}, nil
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-all-containers",
+		Locale:     "en-US",
+		Title:      "All Containers",
+		Body:       body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-18"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if err := verifySourcePackageInvariants(pkg); err != nil {
+		t.Fatalf("verifySourcePackageInvariants: %v\n%s", err, pkg.CombinedTypst())
+	}
+	combined := pkg.CombinedTypst()
+	if strings.Contains(combined, `\]`) {
+		t.Fatalf("unexpected escaped closing bracket in CombinedTypst:\n%s", combined)
+	}
+	// Legal trailing hardBreak must be preserved across all container kinds.
+	if got := strings.Count(combined, "#linebreak();"); got < 12 {
+		t.Fatalf("expected >= 12 preserved #linebreak(); occurrences across containers, got %d", got)
+	}
+	compileTestPackageWithRealTypst(t, pkg)
+}
+
+func TestTypstLeadingOrderedListTextNotParsedAsEnum(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "paragraph", "id": "p-ord-1",
+				"content": []any{map[string]any{"type": "text", "text": "1. foo"}},
+			},
+			map[string]any{
+				"type": "paragraph", "id": "p-ord-2",
+				"content": []any{map[string]any{"type": "text", "text": "  42. indented item"}},
+			},
+			map[string]any{
+				"type": "paragraph", "id": "p-ord-3",
+				"content": []any{map[string]any{"type": "text", "text": "1.\ttab item"}},
+			},
+			map[string]any{
+				"type": "paragraph", "id": "p-ord-4",
+				"content": []any{map[string]any{"type": "text", "text": "1.\u00a0nbsp item"}},
+			},
+			map[string]any{
+				"type": "paragraph", "id": "p-ord-5",
+				"content": []any{map[string]any{"type": "text", "text": "1."}},
+			},
+			map[string]any{
+				"type": "paragraph", "id": "p-ord-split",
+				"content": []any{
+					map[string]any{"type": "text", "text": "1"},
+					map[string]any{"type": "text", "text": ". split runs"},
+				},
+			},
+			map[string]any{
+				"type": "paragraph", "id": "p-ord-ctrl",
+				"content": []any{map[string]any{"type": "text", "text": "\x011. after stripped control"}},
+			},
+			map[string]any{
+				"type": "blockquote", "id": "bq-ord",
+				"content": []any{
+					map[string]any{
+						"type": "paragraph", "id": "p-ord-bq",
+						"content": []any{map[string]any{"type": "text", "text": "7. inside quote"}},
+					},
+				},
+			},
+			map[string]any{
+				"type": "paragraph", "id": "p-keep-dots",
+				"content": []any{map[string]any{"type": "text", "text": "1.4 decimal and .yaml and mid 1. text"}},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-ord-escape",
+		Locale:     "en-US",
+		Title:      "Ordered Lookalike Escaping",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-18"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if err := verifySourcePackageInvariants(pkg); err != nil {
+		t.Fatalf("verifySourcePackageInvariants: %v\n%s", err, pkg.CombinedTypst())
+	}
+	combined := pkg.CombinedTypst()
+	for _, want := range []string{`1\. foo`, `  42\. indented item`, "1\\.\ttab item", "1\\.\u00a0nbsp item", `1\. split runs`, `7\. inside quote`, `1.4 decimal and .yaml and mid 1. text`} {
+		if !strings.Contains(combined, want) {
+			t.Fatalf("CombinedTypst missing %q:\n%s", want, combined)
+		}
+	}
+
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed; skipping real Typst enum query check")
+	}
+	tmpDir := t.TempDir()
+	writeSourcePackageForTest(t, tmpDir, pkg)
+	evalCmd := exec.CommandContext(ctx, binPath, "eval", "query(enum)", "--root", tmpDir, "--in", filepath.Join(tmpDir, "main.typ"))
+	var evalStderr bytes.Buffer
+	evalCmd.Stderr = &evalStderr
+	evalOut, evalErr := evalCmd.Output()
+	if evalErr != nil {
+		t.Fatalf("typst eval query(enum) failed: %v\nstderr=%s", evalErr, evalStderr.String())
+	}
+	if strings.TrimSpace(string(evalOut)) != "[]" {
+		t.Fatalf("expected 0 accidental enum elements from leading numbered text, got: %s", string(evalOut))
+	}
+	compileTestPackageWithRealTypst(t, pkg)
+}
+
+func TestTypstTableHeaderRowspanClampAndColspanCollision(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	tbl2 := kdocTableBody(
+		[]any{
+			kdocTableCell("tableHeader", "sh1", map[string]any{"rowspan": float64(3)}, "SingleHdr"),
+			kdocTableCell("tableHeader", "sh2", nil, "Col2"),
+			kdocTableCell("tableHeader", "sh3", nil, "Col3"),
+		},
+		[]any{
+			kdocTableCell("tableCell", "sc1", nil, "Left"),
+			kdocTableCell("tableCell", "sc2", map[string]any{"rowspan": float64(2)}, "TallBody"),
+			kdocTableCell("tableCell", "sc3", nil, "Right"),
+		},
+		[]any{
+			kdocTableCell("tableCell", "sc4", map[string]any{"colspan": float64(3)}, "CollidesCol1"),
+		},
+	)["content"].([]any)[0].(map[string]any)
+	tbl2["id"] = "tbl-2"
+	for idx, rawRow := range tbl2["content"].([]any) {
+		rawRow.(map[string]any)["id"] = fmt.Sprintf("t2-row-%d", idx)
+	}
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			// 1. Multi-row table.header with rowspan exceeding headerRowCount (2) -> clamped to 2.
+			kdocTableBody(
+				[]any{
+					kdocTableCell("tableHeader", "mh1", map[string]any{"rowspan": float64(5)}, "SpanHdr"),
+					kdocTableCell("tableHeader", "mh2", nil, "TopRight"),
+				},
+				[]any{
+					kdocTableCell("tableHeader", "mh3", map[string]any{"rowspan": float64(3)}, "Row2Hdr"),
+				},
+				[]any{
+					kdocTableCell("tableCell", "mb1", nil, "Body1"),
+					kdocTableCell("tableCell", "mb2", nil, "Body2"),
+				},
+			)["content"].([]any)[0],
+			// 2. Single-row header rowspan=3 (clamped to 1) + body colspan colliding with prior rowspan.
+			tbl2,
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-table-clamp",
+		Locale:     "en-US",
+		Title:      "Table Clamping",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-18"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if err := verifySourcePackageInvariants(pkg); err != nil {
+		t.Fatalf("verifySourcePackageInvariants: %v\n%s", err, pkg.MainTypst)
+	}
+	combined := pkg.CombinedTypst()
+	for _, forbidden := range []string{"rowspan: 5", "rowspan: 3", "colspan: 3"} {
+		if strings.Contains(combined, forbidden) {
+			t.Fatalf("expected %q to be clamped out of CombinedTypst:\n%s", forbidden, combined)
+		}
+	}
+	if !strings.Contains(combined, "rowspan: 2, fill:") {
+		t.Fatalf("expected multi-row header rowspan: 5 to clamp to rowspan: 2:\n%s", combined)
+	}
+	compileTestPackageWithRealTypst(t, pkg)
+}
+
+func TestTypstRepeatingTableHeaderSuppressesInnerBlockLabelsAndCompiles(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	rows := [][]any{
+		{
+			kdocTableCell("tableHeader", "hdr-cell", nil, "Repeating Header"),
+			kdocTableCell("tableHeader", "hdr-cell-2", nil, "Notes"),
+		},
+	}
+	for i := 0; i < 45; i++ {
+		rows = append(rows, []any{
+			kdocTableCell("tableCell", fmt.Sprintf("body-c1-%d", i), nil, fmt.Sprintf("Row %d", i)),
+			kdocTableCell("tableCell", fmt.Sprintf("body-c2-%d", i), nil, "Long multi-page cell body content"),
+		})
+	}
+	tbl := kdocTableBody(rows...)["content"].([]any)[0].(map[string]any)
+	tbl["id"] = "tbl-repeat"
+
+	targetBody := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "paragraph", "id": "p-local-links",
+				"content": []any{
+					map[string]any{"type": "text", "text": "Header target", "marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": "#hdr-cell-p"}}}},
+					map[string]any{"type": "text", "text": " | Body target", "marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": "#body-c1-0-p"}}}},
+				},
+			},
+			tbl,
+		},
+	}
+	callerBody := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "paragraph", "id": "p-cross-links",
+				"content": []any{
+					map[string]any{"type": "text", "text": "To Header", "marks": []any{map[string]any{"type": "documentLink", "attrs": map[string]any{"occurrenceId": "occ-h", "documentId": "doc-hdr", "blockId": "hdr-cell-p"}}}},
+					map[string]any{"type": "text", "text": " | To Table", "marks": []any{map[string]any{"type": "documentLink", "attrs": map[string]any{"occurrenceId": "occ-t", "documentId": "doc-hdr", "blockId": "tbl-repeat"}}}},
+					map[string]any{"type": "text", "text": " | To Body", "marks": []any{map[string]any{"type": "documentLink", "attrs": map[string]any{"occurrenceId": "occ-b", "documentId": "doc-hdr", "blockId": "body-c1-0-p"}}}},
+				},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSpaceBundle(ctx, transfer.SpaceBundleInput{
+		SpaceID: "sp-hdr-lbl", SpaceName: "Repeating Header Labels", ProjectName: "DocFabric",
+		Locale: "en-US", ContentMode: transfer.ContentModeApproved,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID: "n1", DocumentID: "doc-hdr", Kind: transfer.NodeKindDocument, Title: "Target", Position: 1,
+				Readable: true, HasLocale: true, HasApprovedRevision: true,
+				Content: &transfer.DocumentContent{DocumentID: "doc-hdr", Locale: "en-US", Title: "Target", Body: targetBody},
+			},
+			{
+				ID: "n2", DocumentID: "doc-caller", Kind: transfer.NodeKindDocument, Title: "Caller", Position: 2,
+				Readable: true, HasLocale: true, HasApprovedRevision: true,
+				Content: &transfer.DocumentContent{DocumentID: "doc-caller", Locale: "en-US", Title: "Caller", Body: callerBody},
+			},
+		},
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSpaceBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: false, CoverDate: "2026-12-18"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if err := verifySourcePackageInvariants(pkg); err != nil {
+		t.Fatalf("verifySourcePackageInvariants: %v", err)
+	}
+	combined := pkg.CombinedTypst()
+	if strings.Contains(combined, `blk-doc-hdr-hdr-cell-p`) {
+		t.Fatalf("repeating table.header must not emit or reference inner header-cell labels")
+	}
+	for _, want := range []string{`<blk-doc-hdr-tbl-repeat>`, `<blk-doc-hdr-body-c1-0-p>`, `#link(<doc-doc-hdr>)[To Header]`, `#link(<blk-doc-hdr-tbl-repeat>)[ | To Table]`} {
+		if !strings.Contains(combined, want) {
+			t.Fatalf("CombinedTypst missing %q", want)
+		}
+	}
+	compileTestPackageWithRealTypst(t, pkg)
+}
+
+func TestTypstColumnsLabelAlignmentAndNoDanglingAnchors(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// Build ResolvedBlocks directly to include an anomalous non-column child inside
+	// columns (historical/unvalidated payload) alongside valid columns targeting.
+	docNode := &transfer.ExportNode{
+		ID:         "doc-cols-lbl",
+		Kind:       transfer.NodeKindDocument,
+		DocumentID: "doc-cols-lbl",
+		Locale:     "en-US",
+		Title:      "Columns Label Alignment",
+		ResolvedBlocks: []transfer.ResolvedBlock{
+			{
+				Type: "paragraph",
+				ID:   "p-links",
+				Inlines: []transfer.ResolvedInline{
+					{Type: "text", Text: "GoCols", Marks: []transfer.ResolvedMark{{Type: "link", Attrs: map[string]any{"href": "#cols-target"}}}},
+					{Type: "text", Text: " | IgnoredChild", Marks: []transfer.ResolvedMark{{Type: "link", Attrs: map[string]any{"href": "#orphan-in-cols"}}}},
+				},
+			},
+			{
+				Type: "columns",
+				ID:   "cols-target",
+				Content: []transfer.ResolvedBlock{
+					{Type: "column", ID: "col-a", Content: []transfer.ResolvedBlock{{Type: "paragraph", ID: "col-a-p", Inlines: []transfer.ResolvedInline{{Type: "text", Text: "Col A"}}}}},
+					{Type: "paragraph", ID: "orphan-in-cols", Inlines: []transfer.ResolvedInline{{Type: "text", Text: "Not a column"}}},
+					{Type: "column", ID: "col-b", Content: []transfer.ResolvedBlock{{Type: "paragraph", ID: "col-b-p", Inlines: []transfer.ResolvedInline{{Type: "text", Text: "Col B"}}}}},
+				},
+			},
+		},
+		HeadingAnchors: make(map[string]string),
+		LinkTargets:    make(map[string]transfer.LinkTarget),
+	}
+	docCaller := &transfer.ExportNode{
+		ID:         "doc-cols-caller",
+		Kind:       transfer.NodeKindDocument,
+		DocumentID: "doc-cols-caller",
+		Locale:     "en-US",
+		Title:      "Caller",
+		ResolvedBlocks: []transfer.ResolvedBlock{
+			{
+				Type: "paragraph",
+				ID:   "p-xdoc-cols",
+				Inlines: []transfer.ResolvedInline{
+					{
+						Type: "text",
+						Text: "CrossDocToCols",
+						Marks: []transfer.ResolvedMark{{
+							Type: "documentLink",
+							Attrs: map[string]any{
+								"occurrenceId": "occ-cols-1",
+								"documentId":   "doc-cols-lbl",
+								"blockId":      "cols-target",
+							},
+						}},
+					},
+				},
+			},
+		},
+		HeadingAnchors: make(map[string]string),
+		LinkTargets: map[string]transfer.LinkTarget{
+			"occ:occ-cols-1": {
+				DocumentID: "doc-cols-lbl",
+				BlockID:    "cols-target",
+				InScope:    true,
+				TargetNode: docNode,
+			},
+		},
+	}
+	bundle := transfer.NewExportBundle("sp-cols", "Cols", "DocFabric", "", "en-US", transfer.ContentModeApproved)
+	bundle.Nodes = []*transfer.ExportNode{docNode, docCaller}
+	bundle.Documents[docNode.DocumentID] = docNode
+	bundle.Documents[docCaller.DocumentID] = docCaller
+	bundle.OrderedDocs = []*transfer.ExportNode{docNode, docCaller}
+	bundle.DocumentCount = 2
+	_ = ctx
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: false, CoverDate: "2026-12-18"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if err := verifySourcePackageInvariants(pkg); err != nil {
+		t.Fatalf("verifySourcePackageInvariants: %v\n%s", err, pkg.MainTypst)
+	}
+	combined := pkg.CombinedTypst()
+	if !strings.Contains(combined, `#link(<blk-doc-cols-lbl-cols-target>)[GoCols]`) {
+		t.Fatalf("expected #link targeting <blk-doc-cols-lbl-cols-target>:\n%s", combined)
+	}
+	if !strings.Contains(combined, `#link(<blk-doc-cols-lbl-cols-target>)[CrossDocToCols]`) {
+		t.Fatalf("expected cross-doc #link targeting <blk-doc-cols-lbl-cols-target>:\n%s", combined)
+	}
+	if strings.Contains(combined, `blk-doc-cols-lbl-orphan-in-cols`) {
+		t.Fatalf("unexpected label or link for non-column child inside columns:\n%s", combined)
+	}
+	compileTestPackageWithRealTypst(t, pkg)
+}
+
+func TestTypstDeepNestingInMemoryFlatteningAndFigureFloorWidth(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// 5-level direct structural nesting + snippetRef injecting table inside table +
+	// documentRef inside level 3 + narrow 6-column image with caption.
+	deepBody := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "callout", "id": "d-l1", "attrs": map[string]any{"kind": "info"},
+				"content": []any{
+					map[string]any{
+						"type": "blockquote", "id": "d-l2",
+						"content": []any{
+							map[string]any{
+								"type": "details", "id": "d-l3", "attrs": map[string]any{"summary": "Level 3"},
+								"content": []any{
+									map[string]any{
+										"type": "callout", "id": "d-l4", "attrs": map[string]any{"kind": "tip"},
+										"content": []any{
+											map[string]any{
+												"type": "blockquote", "id": "d-l5",
+												"content": []any{
+													map[string]any{"type": "paragraph", "id": "d-leaf", "content": []any{map[string]any{"type": "text", "text": "Deep leaf survived"}}},
+												},
+											},
+										},
+									},
+									map[string]any{"type": "documentRef", "id": "d-ref-l3", "attrs": map[string]any{"documentId": "doc-other", "blockId": "b1"}},
+								},
+							},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type": "table", "id": "outer-tbl",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow", "id": "outer-tr",
+						"content": []any{
+							map[string]any{
+								"type": "tableCell", "id": "outer-td",
+								"content": []any{
+									map[string]any{"type": "snippetRef", "id": "snip-in-tbl", "attrs": map[string]any{"snippetId": "snip-table", "revision": float64(1)}},
+								},
+							},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type": "columns", "id": "narrow-6cols",
+				"content": []any{
+					map[string]any{"type": "column", "id": "nc1", "attrs": map[string]any{"width": float64(10)}, "content": []any{map[string]any{"type": "image", "id": "nimg", "attrs": map[string]any{"assetId": "asset-png", "altText": "Narrow caption"}}}},
+					map[string]any{"type": "column", "id": "nc2", "attrs": map[string]any{"width": float64(18)}, "content": []any{map[string]any{"type": "paragraph", "id": "np2", "content": []any{map[string]any{"type": "text", "text": "2"}}}}},
+					map[string]any{"type": "column", "id": "nc3", "attrs": map[string]any{"width": float64(18)}, "content": []any{map[string]any{"type": "paragraph", "id": "np3", "content": []any{map[string]any{"type": "text", "text": "3"}}}}},
+					map[string]any{"type": "column", "id": "nc4", "attrs": map[string]any{"width": float64(18)}, "content": []any{map[string]any{"type": "paragraph", "id": "np4", "content": []any{map[string]any{"type": "text", "text": "4"}}}}},
+					map[string]any{"type": "column", "id": "nc5", "attrs": map[string]any{"width": float64(18)}, "content": []any{map[string]any{"type": "paragraph", "id": "np5", "content": []any{map[string]any{"type": "text", "text": "5"}}}}},
+					map[string]any{"type": "column", "id": "nc6", "attrs": map[string]any{"width": float64(18)}, "content": []any{map[string]any{"type": "paragraph", "id": "np6", "content": []any{map[string]any{"type": "text", "text": "6"}}}}},
+				},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-deep",
+		Locale:     "en-US",
+		Title:      "Deep Nesting",
+		Body:       deepBody,
+	}, fuzzResolver())
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	// Snapshot original ResolvedBlocks depth to assert non-mutation.
+	origCallout := bundle.OrderedDocs[0].ResolvedBlocks[0]
+	origL4Type := origCallout.Content[0].Content[0].Content[0].Type
+	if origL4Type != "callout" {
+		t.Fatalf("expected original unresolved-in-memory L4 block to be callout, got %q", origL4Type)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-18"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if err := verifySourcePackageInvariants(pkg); err != nil {
+		t.Fatalf("verifySourcePackageInvariants: %v\n%s", err, pkg.MainTypst)
+	}
+	// Verify input bundle.OrderedDocs was NOT mutated by in-memory flattening.
+	if got := bundle.OrderedDocs[0].ResolvedBlocks[0].Content[0].Content[0].Content[0].Type; got != "callout" {
+		t.Fatalf("expected bundle ResolvedBlocks not to be mutated, got %q", got)
+	}
+	// Verify L4/L5 containers were flattened out while preserving leaf text.
+	combined := pkg.CombinedTypst()
+	if !strings.Contains(combined, "Deep leaf survived") || !strings.Contains(combined, "Snippet Table") {
+		t.Fatalf("expected flattened leaf text in CombinedTypst:\n%s", combined)
+	}
+	if strings.Contains(combined, `blk-doc-deep-d-l4`) || strings.Contains(combined, `blk-doc-deep-d-l5`) {
+		t.Fatalf("flattened L4/L5 containers should not emit labels:\n%s", combined)
+	}
+	// Nested table inside outer-tbl via snippetRef must be flattened (only 1 #table call).
+	if count := strings.Count(combined, "#table("); count != 1 {
+		t.Fatalf("expected nested table inside tableCell to flatten to 1 #table, got %d", count)
+	}
+
+	tplSrc := ""
+	for _, f := range pkg.Files {
+		if f.RelPath == "template.typ" {
+			tplSrc = string(f.Data)
+			break
+		}
+	}
+	if !strings.Contains(tplSrc, `let safe-w = calc.max(24pt, calc.min(460pt, avail.width))`) {
+		t.Fatalf("template.typ missing df-figure floor width guard")
+	}
+
+	compileTestPackageWithRealTypst(t, pkg)
+}
+
+func TestTypstPreGenerationMediaPrecheckAndDegradation(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	blocks := make([]any, 0, len(fuzzMediaCatalog)+2)
+	for i, m := range fuzzMediaCatalog {
+		blocks = append(blocks, map[string]any{
+			"type": "image",
+			"id":   fmt.Sprintf("img-%d", i),
+			"attrs": map[string]any{
+				"assetId": m.id,
+				"altText": "Alt-" + m.id,
+			},
+		})
+	}
+	// Bad Mermaid render should degrade to codebox + ExportWarningMermaidDegraded instead of crashing Typst.
+	blocks = append(blocks, map[string]any{
+		"type": "mermaidBlock", "id": "mmd-bad-render",
+		"attrs": map[string]any{"code": "sequenceDiagram\n  A->>B: BadPNG"},
+	})
+
+	// Add another asset that also produces valid.jpg to test path-collision dedup
+	// when asset-mismatch (.png filename with JPEG magic) is normalized to .jpg.
+	baseResolver := fuzzResolver()
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-media-precheck",
+		Locale:     "en-US",
+		Title:      "Media Precheck",
+		Body: map[string]any{
+			"schema":  "kdoc",
+			"version": float64(1),
+			"type":    "document",
+			"content": blocks,
+		},
+	}, baseResolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{
+		SingleDocument: false,
+		CoverDate:      "2026-12-18",
+		CoverLogoAsset: &transfer.ExportAsset{
+			AssetID:   "bad-cover-logo",
+			Filename:  "logo.webp",
+			MediaType: "image/webp",
+			Data:      fuzzCorruptWebP,
+		},
+		CoverImageAsset: &transfer.ExportAsset{
+			AssetID:   "bad-cover-hero",
+			Filename:  "hero.avif",
+			MediaType: "image/avif",
+			Data:      fuzzUnsupportedAVIF,
+		},
+	})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if err := verifySourcePackageInvariants(pkg); err != nil {
+		t.Fatalf("verifySourcePackageInvariants: %v\n%s", err, pkg.MainTypst)
+	}
+
+	// Bad cover assets must be skipped (none), never crashing cover rendering.
+	for _, want := range []string{`cover-logo: none,`, `cover-image: none,`} {
+		if !strings.Contains(pkg.MainTypst, want) {
+			t.Fatalf("expected %q for invalid cover assets:\n%s", want, pkg.MainTypst)
+		}
+	}
+	// Corrupt WebP raw bytes must NEVER be staged into sandbox files.
+	stagedByPath := make(map[string][]byte, len(pkg.Files))
+	for _, f := range pkg.Files {
+		stagedByPath[f.RelPath] = f.Data
+		if strings.HasSuffix(strings.ToLower(f.RelPath), ".webp") {
+			t.Fatalf("unexpected raw .webp file staged into sandbox: %s", f.RelPath)
+		}
+		if bytes.Contains(f.Data, []byte("corrupt-webp!")) {
+			t.Fatalf("corrupt WebP bytes leaked into sandbox file %s", f.RelPath)
+		}
+	}
+	// Valid WebP transcoded to PNG & mismatched .png JPEG rewritten to .jpg.
+	if d, ok := stagedByPath["assets/valid.png"]; !ok || !bytes.HasPrefix(d, []byte{0x89, 'P', 'N', 'G'}) {
+		t.Fatalf("expected valid.png staged")
+	}
+	if d, ok := stagedByPath["assets/valid-2.png"]; !ok || !bytes.HasPrefix(d, []byte{0x89, 'P', 'N', 'G'}) {
+		t.Fatalf("expected transcoded valid WebP staged without path collision as assets/valid-2.png, files=%v", stagedByPath)
+	}
+	if d, ok := stagedByPath["assets/mismatch.jpg"]; !ok || d[0] != 0xFF || d[1] != 0xD8 {
+		t.Fatalf("expected JPEG-in-.png renamed to assets/mismatch.jpg")
+	}
+	combined := pkg.CombinedTypst()
+	// Bad images degraded to #df-card("Image", [Image unavailable: Alt\-...])
+	for _, m := range fuzzMediaCatalog {
+		if !m.valid {
+			wantCard := "Image unavailable: Alt\\-" + strings.ReplaceAll(m.id, "-", `\-`)
+			if !strings.Contains(combined, wantCard) {
+				t.Fatalf("expected degraded card %q for invalid media %s\nCombinedTypst:\n%s", wantCard, m.id, combined)
+			}
+		}
+	}
+	// Bad Mermaid degraded to #df-codebox
+	if !strings.Contains(combined, `#df-codebox("Mermaid Diagram Source"`) {
+		t.Fatalf("expected bad Mermaid render to fall back to df-codebox")
+	}
+	// Structured warnings recorded.
+	hasImgWarn, hasMermaidWarn := false, false
+	for _, w := range pkg.Warnings {
+		if w.Code == coreapi.ExportWarningImageUnavailable {
+			hasImgWarn = true
+		}
+		if w.Code == coreapi.ExportWarningMermaidDegraded {
+			hasMermaidWarn = true
+		}
+	}
+	if !hasImgWarn || !hasMermaidWarn {
+		t.Fatalf("expected image_unavailable and mermaid_degraded warnings, got %+v", pkg.Warnings)
+	}
+
+	compileTestPackageWithRealTypst(t, pkg)
+}
+
+func TestCompilerExitErrorReturnsErrRenderFailed(t *testing.T) {
+	t.Parallel()
+	tmpBinDir := t.TempDir()
+
+	// 1. Non-zero exit code -> ErrRenderFailed (deterministic)
+	failBin := filepath.Join(tmpBinDir, "fail-typst")
+	if err := os.WriteFile(failBin, []byte("#!/bin/sh\necho 'error: unknown variable' >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatalf("write fail-typst: %v", err)
+	}
+	_, err := typst.NewCompiler(typst.CompilerConfig{BinPath: failBin, Timeout: 5 * time.Second}).
+		Compile(context.Background(), &typst.SourcePackage{MainTypst: "broken"})
+	if !errors.Is(err, typst.ErrRenderFailed) {
+		t.Fatalf("expected ErrRenderFailed, got %v", err)
+	}
+	if errors.Is(err, typst.ErrCompileTimeout) || errors.Is(err, typst.ErrRendererUnavailable) {
+		t.Fatalf("ErrRenderFailed must stay distinct from timeout/unavailable: %v", err)
+	}
+
+	// 2. Exit 0 producing non-%PDF- bytes -> ErrRenderFailed
+	corruptOutBin := filepath.Join(tmpBinDir, "bad-pdf-typst")
+	script := "#!/bin/sh\neval out=\"\\$$#\"\nprintf 'NOT_A_PDF' > \"$out\"\nexit 0\n"
+	if err := os.WriteFile(corruptOutBin, []byte(script), 0o755); err != nil {
+		t.Fatalf("write bad-pdf-typst: %v", err)
+	}
+	_, err = typst.NewCompiler(typst.CompilerConfig{BinPath: corruptOutBin, Timeout: 5 * time.Second}).
+		Compile(context.Background(), &typst.SourcePackage{MainTypst: "hello"})
+	if !errors.Is(err, typst.ErrRenderFailed) {
+		t.Fatalf("expected ErrRenderFailed on invalid PDF output, got %v", err)
 	}
 }

@@ -13259,6 +13259,8 @@ components:
           link_target_outside_scope,
           attachment_metadata_only,
           filename_normalized,
+          render_block_degraded,
+          render_document_degraded,
         ]
       # Explicit Go names: `missing_locale`/`no_approved_revision` also exist on
       # NavigationUnusableReason, and an implicit collision would rename that
@@ -13276,10 +13278,13 @@ components:
         - ExportWarningLinkTargetOutsideScope
         - ExportWarningAttachmentMetadataOnly
         - ExportWarningFilenameNormalized
+        - ExportWarningRenderBlockDegraded
+        - ExportWarningRenderDocumentDegraded
       description: >-
         Structured degradation reasons. A warning never silently substitutes a
         different Locale or a draft for an approved Revision; it records that a
-        node was skipped, degraded or renamed (ADR-061 D3/D4).
+        node was skipped, degraded, simplified for PDF layout compatibility, or
+        renamed (ADR-061 D3/D4).
     ExportWarning:
       type: object
       additionalProperties: false

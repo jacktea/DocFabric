@@ -492,7 +492,27 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		options := typst.Options{SingleDocument: job.jobType == "export_document_pdf", PdfOptions: input.PdfOptions}
 		result, err := typst.ExportPDF(ctx, bundle, options, loader, s.cfg.Compiler)
 		if err != nil {
+			if errors.Is(err, typst.ErrRenderFailed) {
+				s.logger.Warn("pdf export render failed",
+					"job_id", job.id,
+					"job_type", job.jobType,
+					"error", err.Error(),
+				)
+			}
 			return transferArtifact{}, nil, progressTotal, err
+		}
+		for _, diag := range result.Diagnostics {
+			s.logger.Warn("pdf export fallback degradation applied",
+				"job_id", job.id,
+				"job_type", job.jobType,
+				"code", string(diag.Code),
+				"document_id", diag.DocumentID,
+				"doc_rel_path", diag.DocRelPath,
+				"block_idx", diag.BlockIdx,
+				"block_id", diag.BlockID,
+				"block_type", diag.BlockType,
+				"reason", diag.Reason,
+			)
 		}
 		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, result.Warnings, progressTotal, nil
 	case "export_space_markdown_zip":
@@ -706,6 +726,8 @@ func classifyTransferError(err error) (string, string, bool) {
 		return ErrorCodeRendererUnavailable, "offline Typst renderer is unavailable in this worker", false
 	case errors.Is(err, typst.ErrCompileTimeout):
 		return ErrorCodeRenderFailed, err.Error(), true
+	case errors.Is(err, typst.ErrRenderFailed):
+		return ErrorCodeRenderFailed, "PDF export could not be rendered due to layout or content compatibility errors", false
 	case errors.Is(err, transfer.ErrInvalidKDoc):
 		return ErrorCodeRenderFailed, "a document body failed KDoc integrity validation", false
 	case errors.Is(err, source.ErrNoOperator), errors.Is(err, source.ErrNotReadable),

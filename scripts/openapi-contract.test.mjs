@@ -1652,3 +1652,99 @@ test("saveWorkingCopy declares optional strong X-Document-ETag and X-Document-Go
     "malformed X-Document-Governance-ETag must fail validation",
   );
 });
+
+test("ExportWarningCode additively declares engine-neutral render degradation codes and PdfOptions excludes strictMode", async () => {
+  const api = await loadOpenAPI();
+  const validate = compileAPI(api).validateOperation;
+  const warningSchema = api.components.schemas.ExportWarningCode;
+  assert.ok(
+    warningSchema.enum.includes("render_block_degraded"),
+    "ExportWarningCode.enum must include render_block_degraded",
+  );
+  assert.ok(
+    warningSchema.enum.includes("render_document_degraded"),
+    "ExportWarningCode.enum must include render_document_degraded",
+  );
+  assert.ok(
+    warningSchema["x-enum-varnames"].includes(
+      "ExportWarningRenderBlockDegraded",
+    ),
+    "x-enum-varnames must include ExportWarningRenderBlockDegraded",
+  );
+  assert.ok(
+    warningSchema["x-enum-varnames"].includes(
+      "ExportWarningRenderDocumentDegraded",
+    ),
+    "x-enum-varnames must include ExportWarningRenderDocumentDegraded",
+  );
+  assert.equal(
+    warningSchema.enum.length,
+    warningSchema["x-enum-varnames"].length,
+    "ExportWarningCode enum and x-enum-varnames lengths must match",
+  );
+  for (const code of warningSchema.enum) {
+    assert.equal(
+      /typst/i.test(code),
+      false,
+      `ExportWarningCode must stay engine-neutral, found ${code}`,
+    );
+  }
+  assert.equal(
+    "strictMode" in (api.components.schemas.PdfOptions?.properties ?? {}),
+    false,
+    "PdfOptions must not expose strictMode",
+  );
+  assert.equal(
+    validate("createSpaceExportJob", "request", {
+      path: { spaceId: "space-1" },
+      headers: { "idempotency-key": "test-pdf-options-strict-0001" },
+      body: {
+        format: "pdf",
+        locale: "zh-CN",
+        contentMode: "approved",
+        rootNodeId: null,
+        pdfOptions: { strictMode: true },
+      },
+    }).valid,
+    false,
+    "createSpaceExportJob must reject unknown pdfOptions.strictMode",
+  );
+  assert.equal(
+    validate("createDocumentExportJob", "request", {
+      path: { documentId: "doc-1" },
+      headers: { "idempotency-key": "test-doc-pdf-strict-0001" },
+      body: {
+        locale: "zh-CN",
+        source: "working_copy",
+        revision: null,
+        pdfOptions: { strictMode: true },
+      },
+    }).valid,
+    false,
+    "createDocumentExportJob must reject unknown pdfOptions.strictMode",
+  );
+
+  const jobResp = structuredClone(
+    matrix().entries.find(
+      (/** @type {any} */ e) => e.id === "getTransferJob-response",
+    ).input,
+  );
+  assert.equal(
+    validate("getTransferJob", "response", jobResp, 200).valid,
+    true,
+    "getTransferJob response with render_block_degraded and render_document_degraded validates",
+  );
+  const badResp = structuredClone(jobResp);
+  badResp.body.warnings = [
+    {
+      code: "typst_block_degraded",
+      message: "bad",
+      documentIds: ["doc-1"],
+    },
+  ];
+  assert.equal(
+    validate("getTransferJob", "response", badResp, 200).valid,
+    false,
+    "getTransferJob response with non-contract typst_* warning code must fail",
+  );
+});

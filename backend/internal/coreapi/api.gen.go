@@ -3821,6 +3821,8 @@ const (
 	ExportWarningMermaidDegraded           ExportWarningCode = "mermaid_degraded"
 	ExportWarningMissingLocale             ExportWarningCode = "missing_locale"
 	ExportWarningNoApprovedRevision        ExportWarningCode = "no_approved_revision"
+	ExportWarningRenderBlockDegraded       ExportWarningCode = "render_block_degraded"
+	ExportWarningRenderDocumentDegraded    ExportWarningCode = "render_document_degraded"
 	ExportWarningSnippetUnavailable        ExportWarningCode = "snippet_unavailable"
 	ExportWarningTableMergedCellsFlattened ExportWarningCode = "table_merged_cells_flattened"
 )
@@ -3845,6 +3847,10 @@ func (e ExportWarningCode) Valid() bool {
 	case ExportWarningMissingLocale:
 		return true
 	case ExportWarningNoApprovedRevision:
+		return true
+	case ExportWarningRenderBlockDegraded:
+		return true
+	case ExportWarningRenderDocumentDegraded:
 		return true
 	case ExportWarningSnippetUnavailable:
 		return true
@@ -13512,7 +13518,7 @@ type ExportScopeProblem struct {
 
 // ExportWarning defines model for ExportWarning.
 type ExportWarning struct {
-	// Code Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded or renamed (ADR-061 D3/D4).
+	// Code Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded, simplified for PDF layout compatibility, or renamed (ADR-061 D3/D4).
 	Code ExportWarningCode `json:"code"`
 
 	// DocumentIds Documents affected by this warning. Always empty for permission-trimmed Documents: an unreadable Document never appears here or in any count (ADR-061 D3).
@@ -13520,7 +13526,7 @@ type ExportWarning struct {
 	Message     string `json:"message"`
 }
 
-// ExportWarningCode Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded or renamed (ADR-061 D3/D4).
+// ExportWarningCode Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded, simplified for PDF layout compatibility, or renamed (ADR-061 D3/D4).
 type ExportWarningCode string
 
 // ExportWarningList defines model for ExportWarningList.

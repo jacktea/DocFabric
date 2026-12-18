@@ -13,14 +13,21 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
 )
 
 // transferFixture is one seeded Space with a readable and a restricted Document
@@ -774,5 +781,239 @@ func TestWriteExportToTempFileAndUploadStream(t *testing.T) {
 	}
 	if _, statErr := os.Stat(tmpPath); !errors.Is(statErr, os.ErrNotExist) {
 		t.Fatalf("expected cleanup to remove temp file %s, stat=%v", tmpPath, statErr)
+	}
+}
+
+func TestClassifyTransferError(t *testing.T) {
+	t.Parallel()
+
+	tmpBinDir := t.TempDir()
+	failBin := filepath.Join(tmpBinDir, "fail-typst")
+	if err := os.WriteFile(failBin, []byte("#!/bin/sh\necho 'error: unclosed delimiter' >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatalf("write fail-typst: %v", err)
+	}
+	failCompiler := typst.NewCompiler(typst.CompilerConfig{BinPath: failBin, Timeout: 5 * time.Second})
+	_, compiledRenderErr := failCompiler.Compile(context.Background(), &typst.SourcePackage{MainTypst: "broken"})
+	if !errors.Is(compiledRenderErr, typst.ErrRenderFailed) {
+		t.Fatalf("expected Compiler.Compile exit 1 to return ErrRenderFailed, got %v", compiledRenderErr)
+	}
+
+	slowBin := filepath.Join(tmpBinDir, "slow-typst")
+	if err := os.WriteFile(slowBin, []byte("#!/bin/sh\nsleep 2\n"), 0o755); err != nil {
+		t.Fatalf("write slow-typst: %v", err)
+	}
+	slowCompiler := typst.NewCompiler(typst.CompilerConfig{BinPath: slowBin, Timeout: 60 * time.Millisecond})
+	_, compiledTimeoutErr := slowCompiler.Compile(context.Background(), &typst.SourcePackage{MainTypst: "slow"})
+	if !errors.Is(compiledTimeoutErr, typst.ErrCompileTimeout) {
+		t.Fatalf("expected slow Compiler.Compile to return ErrCompileTimeout, got %v", compiledTimeoutErr)
+	}
+
+	cases := []struct {
+		name          string
+		err           error
+		wantCode      string
+		wantRetryable bool
+	}{
+		{name: "direct ErrRenderFailed", err: typst.ErrRenderFailed, wantCode: ErrorCodeRenderFailed, wantRetryable: false},
+		{name: "wrapped ErrRenderFailed", err: fmt.Errorf("wrap: %w", typst.ErrRenderFailed), wantCode: ErrorCodeRenderFailed, wantRetryable: false},
+		{name: "compiler exit 1 ErrRenderFailed", err: compiledRenderErr, wantCode: ErrorCodeRenderFailed, wantRetryable: false},
+		{name: "direct ErrCompileTimeout", err: typst.ErrCompileTimeout, wantCode: ErrorCodeRenderFailed, wantRetryable: true},
+		{name: "compiler timeout ErrCompileTimeout", err: compiledTimeoutErr, wantCode: ErrorCodeRenderFailed, wantRetryable: true},
+		{name: "ErrRendererUnavailable", err: typst.ErrRendererUnavailable, wantCode: ErrorCodeRendererUnavailable, wantRetryable: false},
+		{name: "ErrEmptyScope", err: transfer.ErrEmptyScope, wantCode: ErrorCodeEmptyScope, wantRetryable: false},
+		{name: "ErrInvalidKDoc", err: transfer.ErrInvalidKDoc, wantCode: ErrorCodeRenderFailed, wantRetryable: false},
+		{name: "context.DeadlineExceeded", err: context.DeadlineExceeded, wantCode: ErrorCodeRenderFailed, wantRetryable: true},
+		{name: "generic transient error", err: errors.New("temporary io error"), wantCode: ErrorCodeRenderFailed, wantRetryable: true},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			gotCode, gotMsg, gotRetryable := classifyTransferError(tc.err)
+			if gotCode != tc.wantCode || gotRetryable != tc.wantRetryable {
+				t.Fatalf("classifyTransferError(%v) = (code=%q, retryable=%v), want (code=%q, retryable=%v)",
+					tc.err, gotCode, gotRetryable, tc.wantCode, tc.wantRetryable)
+			}
+			if errors.Is(tc.err, typst.ErrRenderFailed) {
+				lower := strings.ToLower(gotMsg)
+				for _, leak := range []string{"/tmp", "typst", "unclosed delimiter", "while calling"} {
+					if strings.Contains(lower, leak) {
+						t.Fatalf("ErrRenderFailed author message leaked internal detail %q: %q", leak, gotMsg)
+					}
+				}
+			}
+		})
+	}
+}
+
+func resolveTypstPackageCacheForWorkerTest() string {
+	if env := strings.TrimSpace(os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE")); env != "" {
+		return env
+	}
+	if cacheDir, err := os.UserCacheDir(); err == nil && cacheDir != "" {
+		candidate := filepath.Join(cacheDir, "typst", "packages")
+		if info, statErr := os.Stat(candidate); statErr == nil && info.IsDir() {
+			return candidate
+		}
+	}
+	return ""
+}
+
+func TestTransferJobPDFUnrecoverableRenderFailedTerminatesWithoutRetry(t *testing.T) {
+	pool := requireDatabase(t)
+	f := seedTransferFixture(t, pool, "trjnoret")
+	jobID := "trjnoret-job"
+	insertTransferJob(t, pool, f, jobID, "export_document_pdf", map[string]any{
+		"locale": "en", "source": "working_copy", "documentId": f.doc, "spaceId": f.space,
+		"pdfOptions": nil,
+	}, time.Now().Add(time.Hour))
+
+	failBin := filepath.Join(t.TempDir(), "fail-typst")
+	if err := os.WriteFile(failBin, []byte("#!/bin/sh\necho 'error: layout panic at /tmp/secret/main.typ:12:4' >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatalf("write fail-typst: %v", err)
+	}
+	var logBuf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	store := newTestTransferStore(nil)
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{
+		Store:    store,
+		Logger:   logger,
+		Compiler: NewTransferCompiler(failBin, "", "", 10*time.Second),
+	})
+	claimed, err := scheduler.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("ProcessOne: claimed=%v err=%v", claimed, err)
+	}
+
+	var status, errCode, errMsg string
+	var attempts int
+	if err := pool.QueryRow(context.Background(),
+		`SELECT status, attempts, COALESCE(error_code,''), COALESCE(error_message,'') FROM document_transfer_jobs WHERE id=$1`, jobID).
+		Scan(&status, &attempts, &errCode, &errMsg); err != nil {
+		t.Fatalf("query job: %v", err)
+	}
+	if status != "failed" || attempts != 1 || errCode != ErrorCodeRenderFailed {
+		t.Fatalf("expected immediate terminal failure on attempt 1: status=%s attempts=%d code=%s msg=%q", status, attempts, errCode, errMsg)
+	}
+	lowerMsg := strings.ToLower(errMsg)
+	for _, leak := range []string{"/tmp/secret", "typst", "layout panic"} {
+		if strings.Contains(lowerMsg, leak) {
+			t.Fatalf("persisted error_message leaked internal detail %q: %q", leak, errMsg)
+		}
+	}
+	logOut := logBuf.String()
+	if !strings.Contains(logOut, "pdf export render failed") || !strings.Contains(logOut, jobID) {
+		t.Fatalf("expected detailed slog.Warn diagnostic for failed PDF render, got:\n%s", logOut)
+	}
+	if store.mem.Count() != 0 {
+		t.Fatalf("failed job must not upload artifact bytes")
+	}
+}
+
+func TestTransferJobPDFDegradationLogsDiagnosticsAndAntiLeakWarnings(t *testing.T) {
+	bin := strings.TrimSpace(os.Getenv("DOCFABRIC_TYPST_BIN"))
+	if bin == "" {
+		var err error
+		bin, err = exec.LookPath("typst")
+		if err != nil || bin == "" {
+			t.Skip("typst binary not installed; skipping real PDF degradation worker test")
+		}
+	}
+	pool := requireDatabase(t)
+	f := seedTransferFixture(t, pool, "trjdeg")
+
+	badBody, _ := json.Marshal(map[string]any{
+		"schema":  "kdoc",
+		"version": 1,
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p-ok",
+				"content": []any{map[string]any{"type": "text", "text": "Healthy paragraph"}},
+			},
+			map[string]any{
+				"type":  "mathBlock",
+				"id":    "m-runtime-bad",
+				"attrs": map[string]any{"latex": `\frac{1}`, "align": "center"},
+			},
+		},
+	})
+	if _, err := pool.Exec(context.Background(),
+		`UPDATE document_working_copies SET body=$2::jsonb WHERE document_id=$1 AND locale='en'`,
+		f.doc, string(badBody)); err != nil {
+		t.Fatalf("update working copy body: %v", err)
+	}
+
+	jobID := "trjdeg-job"
+	insertTransferJob(t, pool, f, jobID, "export_document_pdf", map[string]any{
+		"locale": "en", "source": "working_copy", "documentId": f.doc, "spaceId": f.space,
+		"pdfOptions": nil,
+	}, time.Now().Add(time.Hour))
+
+	var logBuf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	store := newTestTransferStore(nil)
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{
+		Store:    store,
+		Logger:   logger,
+		Compiler: NewTransferCompiler(bin, os.Getenv("DOCFABRIC_TYPST_FONT_DIR"), resolveTypstPackageCacheForWorkerTest(), 90*time.Second),
+	})
+	claimed, err := scheduler.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("ProcessOne: claimed=%v err=%v", claimed, err)
+	}
+
+	status, code, key, media, _, _, size, resultJSON := transferJobStatus(t, pool, jobID)
+	if status != "succeeded" || media != "application/pdf" || size <= 0 {
+		t.Fatalf("expected succeeded PDF export after bounded degradation, got status=%s code=%s media=%s size=%d", status, code, media, size)
+	}
+	pdfBytes, ok := store.mem.Snapshot(key)
+	if !ok || !bytes.HasPrefix(pdfBytes, []byte("%PDF-")) {
+		t.Fatalf("uploaded artifact is not valid %%PDF-")
+	}
+
+	var payload struct {
+		Warnings []struct {
+			Code        string   `json:"code"`
+			Message     string   `json:"message"`
+			DocumentIds []string `json:"documentIds"`
+		} `json:"warnings"`
+	}
+	if err := json.Unmarshal(resultJSON, &payload); err != nil {
+		t.Fatalf("unmarshal result_payload: %v", err)
+	}
+	foundBlockDegraded := false
+	for _, w := range payload.Warnings {
+		lower := strings.ToLower(w.Message)
+		for _, forbidden := range []string{"typst", "ast", "schema", "s3", "/tmp", "mitex", "error:"} {
+			if strings.Contains(lower, forbidden) {
+				t.Fatalf("warning message leaked internal detail %q: %+v", forbidden, w)
+			}
+		}
+		if w.Code == "render_block_degraded" {
+			for _, id := range w.DocumentIds {
+				if id == f.doc {
+					foundBlockDegraded = true
+				}
+			}
+		}
+	}
+	if !foundBlockDegraded {
+		t.Fatalf("expected render_block_degraded warning for %s, got %s", f.doc, string(resultJSON))
+	}
+
+	logOut := logBuf.String()
+	for _, wantLog := range []string{
+		`"msg":"pdf export fallback degradation applied"`,
+		`"document_id":"` + f.doc + `"`,
+		`"block_idx":1`,
+		`"block_id":"m-runtime-bad"`,
+		`"code":"render_block_degraded"`,
+	} {
+		if !strings.Contains(logOut, wantLog) {
+			t.Fatalf("expected slog.Warn structured diagnostic %s in logs:\n%s", wantLog, logOut)
+		}
 	}
 }

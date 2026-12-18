@@ -235,6 +235,8 @@ const KNOWN_EXPORT_WARNING_CODES = new Set<string>([
   "link_target_outside_scope",
   "attachment_metadata_only",
   "filename_normalized",
+  "render_block_degraded",
+  "render_document_degraded",
 ]);
 
 /**

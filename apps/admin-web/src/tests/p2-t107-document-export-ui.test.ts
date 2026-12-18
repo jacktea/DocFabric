@@ -59,9 +59,14 @@ test("parseContentDispositionFilename and parseExportWarningsHeader handle RFC 6
   assert.deepEqual(parseExportWarningsHeader("[]"), []);
   assert.deepEqual(
     parseExportWarningsHeader(
-      '["math_degraded","table_merged_cells_flattened","math_degraded","unknown_code"]',
+      '["math_degraded","table_merged_cells_flattened","render_block_degraded","render_document_degraded","math_degraded","typst_block_degraded","unknown_code"]',
     ),
-    ["math_degraded", "table_merged_cells_flattened"],
+    [
+      "math_degraded",
+      "table_merged_cells_flattened",
+      "render_block_degraded",
+      "render_document_degraded",
+    ],
   );
   assert.deepEqual(parseExportWarningsHeader("not-json"), []);
 });
@@ -434,6 +439,22 @@ test("FixtureTransferService and transferLabels support full export lifecycle, r
   assert.equal(epubJob.artifact?.filename, "spc-1-zh-CN.epub");
   assert.equal(transferJobStatusMeta("expired").label, "已过期 (24h)");
   assert.match(exportWarningLabel("no_approved_revision"), /已批准修订/);
+  for (const code of [
+    "render_block_degraded",
+    "render_document_degraded",
+  ] as const) {
+    const label = exportWarningLabel(code);
+    assert.ok(label.length > 0);
+    assert.doesNotMatch(label, /typst|ast|schema|s3|\/tmp|sandbox/i);
+  }
+  assert.match(
+    exportWarningLabel("render_block_degraded"),
+    /内容块.*PDF 排版兼容问题.*简化展示/,
+  );
+  assert.match(
+    exportWarningLabel("render_document_degraded"),
+    /文档正文.*PDF 排版兼容问题.*纯文本展示/,
+  );
   assert.equal(formatTransferByteSize(1536), "1.5 KB");
   assert.match(
     formatRetentionRemaining(

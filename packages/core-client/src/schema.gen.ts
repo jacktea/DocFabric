@@ -4972,7 +4972,7 @@ export interface components {
       | "cancelled"
       | "expired";
     /**
-     * @description Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded or renamed (ADR-061 D3/D4).
+     * @description Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded, simplified for PDF layout compatibility, or renamed (ADR-061 D3/D4).
      * @enum {string}
      */
     ExportWarningCode:
@@ -4986,7 +4986,9 @@ export interface components {
       | "mermaid_degraded"
       | "link_target_outside_scope"
       | "attachment_metadata_only"
-      | "filename_normalized";
+      | "filename_normalized"
+      | "render_block_degraded"
+      | "render_document_degraded";
     ExportWarning: {
       code: components["schemas"]["ExportWarningCode"];
       message: string;

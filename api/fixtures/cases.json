@@ -20658,6 +20658,16 @@
               "code": "missing_locale",
               "message": "1 document has no en variant and was skipped",
               "documentIds": ["document-2"]
+            },
+            {
+              "code": "render_block_degraded",
+              "message": "Some content blocks were simplified due to PDF layout compatibility",
+              "documentIds": ["document-1"]
+            },
+            {
+              "code": "render_document_degraded",
+              "message": "Some documents were rendered as plain text due to PDF layout compatibility",
+              "documentIds": ["document-3"]
             }
           ],
           "artifact": {
