@@ -1,0 +1,1025 @@
+{
+  "description": "Shared TS/Go validation matrix for @docfabric/package-schema (.dfpkg V1). Every entry pins an exact target schema and expected verdict/issues.",
+  "entries": [
+    {
+      "id": "manifest-space-full-valid",
+      "target": "manifest",
+      "expect": "valid",
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "full",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN", "en-US"],
+        "source": {
+          "organizationId": "org_01",
+          "projectId": "prj_01",
+          "spaceId": "spc_01",
+          "rootNodeId": null,
+          "rootDocumentId": null
+        },
+        "stats": {
+          "documentCount": 2,
+          "variantCount": 4,
+          "folderCount": 1,
+          "assetCount": 1,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 1,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "space.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 256
+          },
+          {
+            "path": "documents/doc_01/document.json",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 128
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-space-subtree-valid",
+      "target": "manifest",
+      "expect": "valid",
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "subtree",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00+08:00",
+        "contentMode": "approved",
+        "locales": ["zh-CN"],
+        "source": {
+          "organizationId": "org_01",
+          "projectId": "prj_01",
+          "spaceId": "spc_01",
+          "rootNodeId": "fld_01",
+          "rootDocumentId": null
+        },
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 1,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 1
+        },
+        "files": [
+          {
+            "path": "space.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-document-forward-compat-valid",
+      "target": "manifest",
+      "expect": "valid",
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "document",
+        "scope": "document",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00.123Z",
+        "contentMode": "working_copy",
+        "locales": ["en-US"],
+        "source": {
+          "organizationId": null,
+          "projectId": "prj_01",
+          "spaceId": "spc_01",
+          "rootNodeId": null,
+          "rootDocumentId": "doc_01",
+          "futureHint": "ignored-within-v1"
+        },
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "documents/doc_01/document.json",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 96
+          }
+        ],
+        "xMinorExtension": {
+          "producer": "docfabric-1.x"
+        }
+      }
+    },
+    {
+      "id": "space-valid-nested-labels",
+      "target": "space",
+      "expect": "valid",
+      "input": {
+        "space": {
+          "originalId": "spc_01",
+          "name": "Product Handbook",
+          "slug": "product-handbook",
+          "description": "Lossless snapshot",
+          "defaultAudience": "Customer",
+          "defaultLocale": "zh-CN",
+          "coverImageAssetId": "ast_01",
+          "ownerUserId": "usr_01",
+          "ownerTeamId": null
+        },
+        "nodes": [
+          {
+            "originalId": "fld_root",
+            "kind": "folder",
+            "parentOriginalId": null,
+            "position": 1,
+            "name": "Getting Started",
+            "slug": "getting-started",
+            "labels": {
+              "zh-CN": "快速入门",
+              "en-US": "Getting Started"
+            },
+            "documentId": null
+          },
+          {
+            "originalId": "doc_01",
+            "kind": "document",
+            "parentOriginalId": "fld_root",
+            "position": 1,
+            "name": null,
+            "slug": null,
+            "labels": null,
+            "documentId": "doc_01"
+          }
+        ]
+      }
+    },
+    {
+      "id": "document-valid-full",
+      "target": "document",
+      "expect": "valid",
+      "input": {
+        "originalId": "doc_01",
+        "slug": "install-guide",
+        "reviewDate": "2027-01-15",
+        "expirationDate": "2027-12-31",
+        "ownerUserId": "usr_01",
+        "createdAt": "2026-10-01T08:00:00Z",
+        "updatedAt": "2026-12-18T11:30:00Z"
+      }
+    },
+    {
+      "id": "variant-valid-working-copy",
+      "target": "variant",
+      "expect": "valid",
+      "input": {
+        "locale": "zh-CN",
+        "title": "安装指南",
+        "audience": "Public",
+        "sourceState": "working_copy",
+        "sourceRevisionNo": null,
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "blk-intro-1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Hello DocFabric"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "variant-valid-approved",
+      "target": "variant",
+      "expect": "valid",
+      "input": {
+        "locale": "en-US",
+        "title": "Install Guide",
+        "audience": "Partner",
+        "sourceState": "approved",
+        "sourceRevisionNo": 3,
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "blk-approved-1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Approved content"
+                }
+              ]
+            },
+            {
+              "type": "snippetRef",
+              "id": "blk-snip-1",
+              "attrs": {
+                "snippetId": "snp_01",
+                "revision": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "assets-valid-image-and-pdf",
+      "target": "assets",
+      "expect": "valid",
+      "input": [
+        {
+          "originalId": "ast_01",
+          "name": "architecture.png",
+          "mediaType": "image/png",
+          "byteSize": 2048,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "defaultAltText": "System architecture",
+          "folderName": "Diagrams",
+          "blobPath": "blobs/1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "originalId": "ast_02",
+          "name": "spec.pdf",
+          "mediaType": "application/pdf",
+          "byteSize": 4096,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "defaultAltText": null,
+          "folderName": null,
+          "blobPath": "blobs/2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ]
+    },
+    {
+      "id": "drawings-valid-with-and-without-png",
+      "target": "drawings",
+      "expect": "valid",
+      "input": [
+        {
+          "originalId": "drw_01",
+          "version": 2,
+          "title": "Pipeline Topology",
+          "widthPx": 1200,
+          "heightPx": 800,
+          "extractedText": "Core -> Worker",
+          "schemaSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "schemaBytes": 512,
+          "schemaBlobPath": "blobs/3333333333333333333333333333333333333333333333333333333333333333",
+          "svgSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "svgBytes": 1024,
+          "svgBlobPath": "blobs/4444444444444444444444444444444444444444444444444444444444444444",
+          "pngSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "pngBytes": 2048,
+          "pngBlobPath": "blobs/5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "originalId": "drw_02",
+          "version": 1,
+          "title": "Vector Only",
+          "widthPx": 640,
+          "heightPx": 480,
+          "extractedText": null,
+          "schemaSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "schemaBytes": 256,
+          "schemaBlobPath": "blobs/6666666666666666666666666666666666666666666666666666666666666666",
+          "svgSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "svgBytes": 512,
+          "svgBlobPath": "blobs/7777777777777777777777777777777777777777777777777777777777777777",
+          "pngSha256": null,
+          "pngBytes": null,
+          "pngBlobPath": null
+        }
+      ]
+    },
+    {
+      "id": "snippets-valid-multi-locale",
+      "target": "snippets",
+      "expect": "valid",
+      "input": [
+        {
+          "originalId": "snp_01",
+          "name": "Safety Notice",
+          "revision": 2,
+          "variants": [
+            {
+              "locale": "zh-CN",
+              "bodySha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "snp-zh-1",
+                    "content": [{ "type": "text", "text": "安全提示" }]
+                  }
+                ]
+              }
+            },
+            {
+              "locale": "en-US",
+              "bodySha256": "9999999999999999999999999999999999999999999999999999999999999999",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "snp-en-1",
+                    "content": [{ "type": "text", "text": "Safety Notice" }]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "manifest-invalid-format-version-2",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["schema"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 2,
+        "kind": "document",
+        "scope": "document",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "documents/doc_01/document.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-kdoc-version-2",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["schema"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "document",
+        "scope": "document",
+        "kdocSchemaVersion": 2,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "documents/doc_01/document.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-document-full-scope",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["invalid_scope"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "document",
+        "scope": "full",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "documents/doc_01/document.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-space-document-scope",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["invalid_scope"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "document",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "space.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-file-traversal",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["unsafe_path"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "full",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "../etc/passwd",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-file-absolute-path",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["unsafe_path"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "full",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "/space.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-file-duplicate-path",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["duplicate_path"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "full",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "space.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          },
+          {
+            "path": "space.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-file-self-ref",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["reserved_path"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "full",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 0,
+          "variantCount": 0,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "manifest.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "manifest-invalid-file-bad-sha256",
+      "target": "manifest",
+      "expect": "invalid",
+      "expectedIssueCodes": ["schema"],
+      "input": {
+        "format": "docfabric.package",
+        "formatVersion": 1,
+        "kind": "space",
+        "scope": "full",
+        "kdocSchemaVersion": 1,
+        "exportedAt": "2026-12-18T12:00:00Z",
+        "contentMode": "working_copy",
+        "locales": ["zh-CN"],
+        "source": {},
+        "stats": {
+          "documentCount": 0,
+          "variantCount": 0,
+          "folderCount": 0,
+          "assetCount": 0,
+          "drawingCount": 0,
+          "snippetCount": 0,
+          "blobCount": 0,
+          "skippedUnapprovedCount": 0
+        },
+        "files": [
+          {
+            "path": "space.json",
+            "sha256": "NOT_A_SHA256",
+            "bytes": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "space-invalid-non-preorder",
+      "target": "space",
+      "expect": "invalid",
+      "expectedIssueCodes": ["non_preorder_node"],
+      "input": {
+        "space": {
+          "originalId": "spc_01",
+          "name": "Product Handbook",
+          "slug": "product-handbook",
+          "description": "",
+          "defaultAudience": "Customer",
+          "defaultLocale": "zh-CN"
+        },
+        "nodes": [
+          {
+            "originalId": "doc_01",
+            "kind": "document",
+            "parentOriginalId": "fld_root",
+            "position": 1,
+            "documentId": "doc_01"
+          },
+          {
+            "originalId": "fld_root",
+            "kind": "folder",
+            "parentOriginalId": null,
+            "position": 1,
+            "name": "Getting Started"
+          }
+        ]
+      }
+    },
+    {
+      "id": "space-invalid-folder-missing-name",
+      "target": "space",
+      "expect": "invalid",
+      "expectedIssueCodes": ["missing_folder_name"],
+      "input": {
+        "space": {
+          "originalId": "spc_01",
+          "name": "Product Handbook",
+          "slug": "product-handbook",
+          "description": "",
+          "defaultAudience": "Customer",
+          "defaultLocale": null
+        },
+        "nodes": [
+          {
+            "originalId": "fld_root",
+            "kind": "folder",
+            "parentOriginalId": null,
+            "position": 1,
+            "name": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "space-invalid-folder-nonstring-label",
+      "target": "space",
+      "expect": "invalid",
+      "expectedIssueCodes": ["invalid_folder_label"],
+      "input": {
+        "space": {
+          "originalId": "spc_01",
+          "name": "Product Handbook",
+          "slug": "product-handbook",
+          "description": "",
+          "defaultAudience": "Customer",
+          "defaultLocale": "en-US"
+        },
+        "nodes": [
+          {
+            "originalId": "fld_root",
+            "kind": "folder",
+            "parentOriginalId": null,
+            "position": 1,
+            "name": "Root",
+            "labels": {
+              "en-US": 123
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "space-invalid-doc-node-mismatch",
+      "target": "space",
+      "expect": "invalid",
+      "expectedIssueCodes": ["document_node_id_mismatch"],
+      "input": {
+        "space": {
+          "originalId": "spc_01",
+          "name": "Product Handbook",
+          "slug": "product-handbook",
+          "description": "",
+          "defaultAudience": "Customer",
+          "defaultLocale": "en-US"
+        },
+        "nodes": [
+          {
+            "originalId": "node_01",
+            "kind": "document",
+            "parentOriginalId": null,
+            "position": 1,
+            "documentId": "doc_01"
+          }
+        ]
+      }
+    },
+    {
+      "id": "variant-invalid-approved-no-rev",
+      "target": "variant",
+      "expect": "invalid",
+      "expectedIssueCodes": ["missing_source_revision"],
+      "input": {
+        "locale": "zh-CN",
+        "title": "Approved Doc",
+        "audience": "Public",
+        "sourceState": "approved",
+        "sourceRevisionNo": null,
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": []
+        }
+      }
+    },
+    {
+      "id": "variant-invalid-working-copy-with-rev",
+      "target": "variant",
+      "expect": "invalid",
+      "expectedIssueCodes": ["unexpected_source_revision"],
+      "input": {
+        "locale": "zh-CN",
+        "title": "Draft Doc",
+        "audience": "Public",
+        "sourceState": "working_copy",
+        "sourceRevisionNo": 2,
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": []
+        }
+      }
+    },
+    {
+      "id": "variant-invalid-kdoc-raw-html",
+      "target": "variant",
+      "expect": "invalid",
+      "expectedIssueCodes": ["schema"],
+      "input": {
+        "locale": "zh-CN",
+        "title": "Forbidden HTML",
+        "audience": "Public",
+        "sourceState": "working_copy",
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "rawHtml",
+              "id": "blk-bad-1",
+              "attrs": { "html": "<script/>" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "variant-invalid-kdoc-dup-block-id",
+      "target": "variant",
+      "expect": "invalid",
+      "expectedIssueCodes": ["duplicate_block_id"],
+      "input": {
+        "locale": "zh-CN",
+        "title": "Dup Block ID",
+        "audience": "Public",
+        "sourceState": "working_copy",
+        "body": {
+          "schema": "kdoc",
+          "version": 1,
+          "type": "document",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "dup-1",
+              "content": [{ "type": "text", "text": "A" }]
+            },
+            {
+              "type": "paragraph",
+              "id": "dup-1",
+              "content": [{ "type": "text", "text": "B" }]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "assets-invalid-blob-path-mismatch",
+      "target": "assets",
+      "expect": "invalid",
+      "expectedIssueCodes": ["blob_path_mismatch"],
+      "input": [
+        {
+          "originalId": "ast_01",
+          "name": "img.png",
+          "mediaType": "image/png",
+          "byteSize": 100,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "blobPath": "blobs/2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ]
+    },
+    {
+      "id": "drawings-invalid-missing-svg-sha",
+      "target": "drawings",
+      "expect": "invalid",
+      "expectedIssueCodes": ["schema"],
+      "input": [
+        {
+          "originalId": "drw_01",
+          "version": 1,
+          "title": "Bad Drawing",
+          "widthPx": 100,
+          "heightPx": 100,
+          "schemaSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "schemaBytes": 128,
+          "schemaBlobPath": "blobs/3333333333333333333333333333333333333333333333333333333333333333",
+          "svgBytes": 256,
+          "svgBlobPath": "blobs/4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      ]
+    },
+    {
+      "id": "drawings-invalid-partial-png",
+      "target": "drawings",
+      "expect": "invalid",
+      "expectedIssueCodes": ["incomplete_png_triple"],
+      "input": [
+        {
+          "originalId": "drw_01",
+          "version": 1,
+          "title": "Partial PNG",
+          "widthPx": 100,
+          "heightPx": 100,
+          "schemaSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "schemaBytes": 128,
+          "schemaBlobPath": "blobs/3333333333333333333333333333333333333333333333333333333333333333",
+          "svgSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "svgBytes": 256,
+          "svgBlobPath": "blobs/4444444444444444444444444444444444444444444444444444444444444444",
+          "pngSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "pngBytes": 512,
+          "pngBlobPath": null
+        }
+      ]
+    },
+    {
+      "id": "snippets-invalid-zero-revision",
+      "target": "snippets",
+      "expect": "invalid",
+      "expectedIssueCodes": ["schema"],
+      "input": [
+        {
+          "originalId": "snp_01",
+          "name": "Bad Revision",
+          "revision": 0,
+          "variants": [
+            {
+              "locale": "zh-CN",
+              "bodySha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snippets-invalid-dup-locale",
+      "target": "snippets",
+      "expect": "invalid",
+      "expectedIssueCodes": ["duplicate_snippet_locale"],
+      "input": [
+        {
+          "originalId": "snp_01",
+          "name": "Dup Locale",
+          "revision": 1,
+          "variants": [
+            {
+              "locale": "zh-CN",
+              "bodySha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": []
+              }
+            },
+            {
+              "locale": "zh-CN",
+              "bodySha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snippets-invalid-kdoc-bad-body",
+      "target": "snippets",
+      "expect": "invalid",
+      "expectedIssueCodes": ["schema"],
+      "input": [
+        {
+          "originalId": "snp_01",
+          "name": "Bad KDoc",
+          "revision": 1,
+          "variants": [
+            {
+              "locale": "zh-CN",
+              "bodySha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "body": {
+                "schema": "kdoc",
+                "version": 2,
+                "type": "document",
+                "content": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

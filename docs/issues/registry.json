@@ -1058,6 +1058,20 @@
         "P2-T151"
       ],
       "path": "phase-2/README.md#p2-e32"
+    },
+    {
+      "id": "P2-E33",
+      "phase": 2,
+      "title": "DocFabric 原生无损导入导出格式（.dfpkg）与 Space / Document 级无损迁移（2026-12-18 立项）",
+      "issue_ids": [
+        "P2-T152",
+        "P2-T153",
+        "P2-T154",
+        "P2-T155",
+        "P2-T156",
+        "P2-T157"
+      ],
+      "path": "phase-2/README.md#p2-e33"
     }
   ],
   "issues": [
@@ -7433,6 +7447,84 @@
       "evidence": "evidence/P2-T151.md",
       "handoff": "handoffs/P2-E32-closeout-next-session.md",
       "path": "phase-2/P2-T151.md"
+    },
+    {
+      "id": "P2-T152",
+      "phase": 2,
+      "epic": "P2-E33",
+      "title": "原生包契约底座：packages/package-schema、OpenAPI 0.105.0 与迁移 0014",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T151"
+      ],
+      "owner": "codex",
+      "evidence": "evidence/P2-T152.md",
+      "handoff": "handoffs/P2-T153-next-session.md",
+      "path": "phase-2/P2-T152.md"
+    },
+    {
+      "id": "P2-T153",
+      "phase": 2,
+      "epic": "P2-E33",
+      "title": "纯 Go .dfpkg 流式编解码引擎与引用重映射内核",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T152"
+      ],
+      "path": "phase-2/P2-T153.md"
+    },
+    {
+      "id": "P2-T154",
+      "phase": 2,
+      "epic": "P2-E33",
+      "title": "Core 与 Worker 原生包导出链路（单文档同步直出 + Space/子树异步导出）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T152",
+        "P2-T153"
+      ],
+      "path": "phase-2/P2-T154.md"
+    },
+    {
+      "id": "P2-T155",
+      "phase": 2,
+      "epic": "P2-E33",
+      "title": "Core 与 Worker 原生包导入链路（预检、单文档覆盖、已有 Space 与新建 Space 原子导入）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T152",
+        "P2-T153"
+      ],
+      "path": "phase-2/P2-T155.md"
+    },
+    {
+      "id": "P2-T156",
+      "phase": 2,
+      "epic": "P2-E33",
+      "title": "Admin-Web 五大交互入口接入与 docfabric CLI 原生导入导出子命令",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T154",
+        "P2-T155"
+      ],
+      "path": "phase-2/P2-T156.md"
+    },
+    {
+      "id": "P2-T157",
+      "phase": 2,
+      "epic": "P2-E33",
+      "title": "原生无损格式（.dfpkg）全闭环真实隔离栈联合验收与 0013→0014 升级演练",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T156"
+      ],
+      "path": "phase-2/P2-T157.md"
     }
   ],
   "gates": [

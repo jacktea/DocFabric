@@ -30,6 +30,13 @@ export const IMPORT_WARNING_LABELS: Record<ImportWarningCode, string> = {
   path_normalized: "路径或文件名已做跨平台安全规范化",
   system_file_ignored: "已忽略系统隐藏文件（如 __MACOSX / .DS_Store）",
   empty_folder_skipped: "已跳过不包含有效文档的空目录",
+  dangling_document_link_flattened: "部分指向外部缺失文档的链接已转为普通文本",
+  unresolved_document_ref: "部分跨文档内容摘录在目标环境中未找到对应文档",
+  unresolved_api_ref: "部分接口引用在目标环境中未找到对应接口定义",
+  unresolved_mention: "部分成员提及在目标环境中未找到对应账号",
+  unresolved_owner_cleared: "目标环境中不存在的负责人信息已自动置空",
+  slug_disambiguated: "路径标识与已有内容冲突，已自动追加数字后缀避让",
+  snippet_inline_expanded: "缺失的复用内容片段已按确认选择展开为普通正文块",
 };
 
 export function importWarningLabel(code: ImportWarningCode): string {
@@ -48,6 +55,18 @@ export function importBlockingCodeLabel(code: ImportBlockingCode): string {
       return "预检暂存已过期";
     case "IMPORT_PAYLOAD_TOO_LARGE":
       return "文件或解压体积超出限制";
+    case "PACKAGE_INTEGRITY_FAILED":
+      return "原生包内容完整性校验未通过";
+    case "INVALID_PACKAGE_STRUCTURE":
+      return "原生包目录或文件结构不合法";
+    case "UNSUPPORTED_PACKAGE_VERSION":
+      return "原生包版本高于当前系统支持范围，请先升级系统";
+    case "INVALID_PACKAGE_KIND":
+      return "原生包类型与当前导入入口不匹配";
+    case "TRANSFER_LIMIT_EXCEEDED":
+      return "导入规模超过系统允许的上限";
+    case "SNIPPET_APPROVAL_FORBIDDEN":
+      return "导入包含缺失的复用内容片段，需要审校员或管理员角色批准";
   }
 }
 
@@ -69,8 +88,14 @@ export function transferJobTypeLabel(jobType: TransferJobType): string {
       return "整库 Markdown 压缩包导出";
     case "export_space_epub":
       return "整库 EPUB 电子书导出";
+    case "export_space_native":
+      return "整库 DocFabric 原生包导出";
     case "import_markdown_zip":
       return "Markdown ZIP 批量导入";
+    case "import_space_native":
+      return "原生包导入到当前空间";
+    case "import_new_space_native":
+      return "原生包导入为新知识空间";
   }
 }
 

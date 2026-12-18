@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/package/v1/variant.schema.json",
+  "title": "DocFabric Native Package Variant V1",
+  "description": "documents/<docId>/variants/<locale>.json contract for .dfpkg V1 archives (ADR-078). Body strictly binds KDoc V1.",
+  "type": "object",
+  "required": ["locale", "title", "audience", "sourceState", "body"],
+  "properties": {
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "audience": {
+      "type": "string",
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    },
+    "sourceState": {
+      "type": "string",
+      "enum": ["working_copy", "approved"]
+    },
+    "sourceRevisionNo": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        { "type": "null" }
+      ]
+    },
+    "body": {
+      "$ref": "https://github.com/jacktea/DocFabric/kdoc/v1/schema.json"
+    }
+  }
+}

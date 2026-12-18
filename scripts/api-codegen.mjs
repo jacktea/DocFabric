@@ -31,6 +31,11 @@ export const embeddedSchemaFiles = [
   "packages/publication-schema/schema-v3.json",
   "packages/publication-schema/faq-payload.schema.json",
   "packages/publication-schema/faq-payload-v3.schema.json",
+  "packages/package-schema/manifest.schema.json",
+  "packages/package-schema/space.schema.json",
+  "packages/package-schema/document.schema.json",
+  "packages/package-schema/variant.schema.json",
+  "packages/package-schema/resources.schema.json",
 ];
 export const inputs = [
   ...embeddedSchemaFiles,
@@ -254,6 +259,16 @@ var formalSchemas = func() map[string]any {
 }()
 // FormalSchema binds a validator to a known local contract resource.
 func FormalSchema(id string) *Validator { return NewWithReferences(formalSchemas[id], formalSchemas) }
+
+// FormalSubschema binds a validator to one $defs entry of a known contract resource.
+func FormalSubschema(id, defName string) *Validator {
+	root, _ := formalSchemas[id].(map[string]any)
+	sub := map[string]any{"$ref": "#/$defs/" + defName}
+	if defs, ok := root["$defs"]; ok {
+		sub["$defs"] = defs
+	}
+	return NewWithReferences(sub, formalSchemas)
+}
 `,
     );
     execFileSync("gofmt", ["-w", schemaFile]);

@@ -607,9 +607,9 @@ export const ImportSpaceWizardModal: React.FC<ImportSpaceWizardModalProps> = ({
 
             {preview.mode === "single" ? (
               <SinglePreviewSummary preview={preview} />
-            ) : (
+            ) : preview.mode === "archive" ? (
               <ArchivePreviewSection preview={preview} />
-            )}
+            ) : null}
 
             {/* 公共元数据与落盘选项 */}
             <section

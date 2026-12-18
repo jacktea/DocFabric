@@ -2735,8 +2735,9 @@ func (e DocumentConflictType) Valid() bool {
 
 // Defines values for DocumentExportFormat.
 const (
-	DocumentExportFormatDocx     DocumentExportFormat = "docx"
-	DocumentExportFormatMarkdown DocumentExportFormat = "markdown"
+	DocumentExportFormatDocx          DocumentExportFormat = "docx"
+	DocumentExportFormatMarkdown      DocumentExportFormat = "markdown"
+	DocumentExportFormatNativePackage DocumentExportFormat = "native_package"
 )
 
 // Valid indicates whether the value is a known member of the DocumentExportFormat enum.
@@ -2745,6 +2746,8 @@ func (e DocumentExportFormat) Valid() bool {
 	case DocumentExportFormatDocx:
 		return true
 	case DocumentExportFormatMarkdown:
+		return true
+	case DocumentExportFormatNativePackage:
 		return true
 	default:
 		return false
@@ -2789,8 +2792,9 @@ func (e DocumentImportApplyResultRevisionCreated) Valid() bool {
 
 // Defines values for DocumentImportPreviewFormat.
 const (
-	DocumentImportPreviewFormatDocx     DocumentImportPreviewFormat = "docx"
-	DocumentImportPreviewFormatMarkdown DocumentImportPreviewFormat = "markdown"
+	DocumentImportPreviewFormatDocx          DocumentImportPreviewFormat = "docx"
+	DocumentImportPreviewFormatMarkdown      DocumentImportPreviewFormat = "markdown"
+	DocumentImportPreviewFormatNativePackage DocumentImportPreviewFormat = "native_package"
 )
 
 // Valid indicates whether the value is a known member of the DocumentImportPreviewFormat enum.
@@ -2799,6 +2803,8 @@ func (e DocumentImportPreviewFormat) Valid() bool {
 	case DocumentImportPreviewFormatDocx:
 		return true
 	case DocumentImportPreviewFormatMarkdown:
+		return true
+	case DocumentImportPreviewFormatNativePackage:
 		return true
 	default:
 		return false
@@ -4598,11 +4604,17 @@ func (e ImportArchiveUnsafeProblemType) Valid() bool {
 
 // Defines values for ImportBlockingCode.
 const (
-	ImportBlockingCodeImportArchiveUnsafe     ImportBlockingCode = "IMPORT_ARCHIVE_UNSAFE"
-	ImportBlockingCodeImportPayloadTooLarge   ImportBlockingCode = "IMPORT_PAYLOAD_TOO_LARGE"
-	ImportBlockingCodeImportPreviewExpired    ImportBlockingCode = "IMPORT_PREVIEW_EXPIRED"
-	ImportBlockingCodeImportTreeDepthExceeded ImportBlockingCode = "IMPORT_TREE_DEPTH_EXCEEDED"
-	ImportBlockingCodeImportUnsupportedFormat ImportBlockingCode = "IMPORT_UNSUPPORTED_FORMAT"
+	ImportBlockingCodeImportArchiveUnsafe             ImportBlockingCode = "IMPORT_ARCHIVE_UNSAFE"
+	ImportBlockingCodeImportInvalidPackageKind        ImportBlockingCode = "INVALID_PACKAGE_KIND"
+	ImportBlockingCodeImportInvalidPackageStructure   ImportBlockingCode = "INVALID_PACKAGE_STRUCTURE"
+	ImportBlockingCodeImportPackageIntegrityFailed    ImportBlockingCode = "PACKAGE_INTEGRITY_FAILED"
+	ImportBlockingCodeImportPayloadTooLarge           ImportBlockingCode = "IMPORT_PAYLOAD_TOO_LARGE"
+	ImportBlockingCodeImportPreviewExpired            ImportBlockingCode = "IMPORT_PREVIEW_EXPIRED"
+	ImportBlockingCodeImportSnippetApprovalForbidden  ImportBlockingCode = "SNIPPET_APPROVAL_FORBIDDEN"
+	ImportBlockingCodeImportTransferLimitExceeded     ImportBlockingCode = "TRANSFER_LIMIT_EXCEEDED"
+	ImportBlockingCodeImportTreeDepthExceeded         ImportBlockingCode = "IMPORT_TREE_DEPTH_EXCEEDED"
+	ImportBlockingCodeImportUnsupportedFormat         ImportBlockingCode = "IMPORT_UNSUPPORTED_FORMAT"
+	ImportBlockingCodeImportUnsupportedPackageVersion ImportBlockingCode = "UNSUPPORTED_PACKAGE_VERSION"
 )
 
 // Valid indicates whether the value is a known member of the ImportBlockingCode enum.
@@ -4610,13 +4622,25 @@ func (e ImportBlockingCode) Valid() bool {
 	switch e {
 	case ImportBlockingCodeImportArchiveUnsafe:
 		return true
+	case ImportBlockingCodeImportInvalidPackageKind:
+		return true
+	case ImportBlockingCodeImportInvalidPackageStructure:
+		return true
+	case ImportBlockingCodeImportPackageIntegrityFailed:
+		return true
 	case ImportBlockingCodeImportPayloadTooLarge:
 		return true
 	case ImportBlockingCodeImportPreviewExpired:
 		return true
+	case ImportBlockingCodeImportSnippetApprovalForbidden:
+		return true
+	case ImportBlockingCodeImportTransferLimitExceeded:
+		return true
 	case ImportBlockingCodeImportTreeDepthExceeded:
 		return true
 	case ImportBlockingCodeImportUnsupportedFormat:
+		return true
+	case ImportBlockingCodeImportUnsupportedPackageVersion:
 		return true
 	default:
 		return false
@@ -4628,6 +4652,7 @@ const (
 	ImportFormatArchiveMarkdown ImportFormat = "archive_markdown"
 	ImportFormatDocx            ImportFormat = "docx"
 	ImportFormatMarkdown        ImportFormat = "markdown"
+	ImportFormatNativePackage   ImportFormat = "native_package"
 )
 
 // Valid indicates whether the value is a known member of the ImportFormat enum.
@@ -4638,6 +4663,8 @@ func (e ImportFormat) Valid() bool {
 	case ImportFormatDocx:
 		return true
 	case ImportFormatMarkdown:
+		return true
+	case ImportFormatNativePackage:
 		return true
 	default:
 		return false
@@ -4808,14 +4835,17 @@ func (e ImportPreviewExpiredProblemType) Valid() bool {
 
 // Defines values for ImportSource.
 const (
-	ImportSourceArchivePreview ImportSource = "archive_preview"
-	ImportSourceSingleFile     ImportSource = "single_file"
+	ImportSourceArchivePreview       ImportSource = "archive_preview"
+	ImportSourceNativePackagePreview ImportSource = "native_package_preview"
+	ImportSourceSingleFile           ImportSource = "single_file"
 )
 
 // Valid indicates whether the value is a known member of the ImportSource enum.
 func (e ImportSource) Valid() bool {
 	switch e {
 	case ImportSourceArchivePreview:
+		return true
+	case ImportSourceNativePackagePreview:
 		return true
 	case ImportSourceSingleFile:
 		return true
@@ -4961,31 +4991,40 @@ func (e ImportUnsupportedFormatProblemType) Valid() bool {
 
 // Defines values for ImportWarningCode.
 const (
-	ImportWarningCommentRemoved            ImportWarningCode = "comment_removed"
-	ImportWarningEmptyFolderSkipped        ImportWarningCode = "empty_folder_skipped"
-	ImportWarningExternalImageFetchFailed  ImportWarningCode = "external_image_fetch_failed"
-	ImportWarningExternalImageSkipped      ImportWarningCode = "external_image_skipped"
-	ImportWarningFrontMatterRemoved        ImportWarningCode = "front_matter_removed"
-	ImportWarningHTMLStripped              ImportWarningCode = "html_stripped"
-	ImportWarningHeaderFooterIgnored       ImportWarningCode = "header_footer_ignored"
-	ImportWarningImageDeduplicated         ImportWarningCode = "image_deduplicated"
-	ImportWarningImageUnavailable          ImportWarningCode = "image_unavailable"
-	ImportWarningLinkTargetOutsideArchive  ImportWarningCode = "link_target_outside_archive"
-	ImportWarningLinkTargetUnresolved      ImportWarningCode = "link_target_unresolved"
-	ImportWarningMacroIgnored              ImportWarningCode = "macro_ignored"
-	ImportWarningMathDegraded              ImportWarningCode = "math_degraded"
-	ImportWarningPathNormalized            ImportWarningCode = "path_normalized"
-	ImportWarningStyleIgnored              ImportWarningCode = "style_ignored"
-	ImportWarningSystemFileIgnored         ImportWarningCode = "system_file_ignored"
-	ImportWarningTableMergedCellsFlattened ImportWarningCode = "table_merged_cells_flattened"
-	ImportWarningTextBoxFlattened          ImportWarningCode = "text_box_flattened"
-	ImportWarningTrackedChangesFlattened   ImportWarningCode = "tracked_changes_flattened"
+	ImportWarningCommentRemoved                ImportWarningCode = "comment_removed"
+	ImportWarningDanglingDocumentLinkFlattened ImportWarningCode = "dangling_document_link_flattened"
+	ImportWarningEmptyFolderSkipped            ImportWarningCode = "empty_folder_skipped"
+	ImportWarningExternalImageFetchFailed      ImportWarningCode = "external_image_fetch_failed"
+	ImportWarningExternalImageSkipped          ImportWarningCode = "external_image_skipped"
+	ImportWarningFrontMatterRemoved            ImportWarningCode = "front_matter_removed"
+	ImportWarningHTMLStripped                  ImportWarningCode = "html_stripped"
+	ImportWarningHeaderFooterIgnored           ImportWarningCode = "header_footer_ignored"
+	ImportWarningImageDeduplicated             ImportWarningCode = "image_deduplicated"
+	ImportWarningImageUnavailable              ImportWarningCode = "image_unavailable"
+	ImportWarningLinkTargetOutsideArchive      ImportWarningCode = "link_target_outside_archive"
+	ImportWarningLinkTargetUnresolved          ImportWarningCode = "link_target_unresolved"
+	ImportWarningMacroIgnored                  ImportWarningCode = "macro_ignored"
+	ImportWarningMathDegraded                  ImportWarningCode = "math_degraded"
+	ImportWarningPathNormalized                ImportWarningCode = "path_normalized"
+	ImportWarningSlugDisambiguated             ImportWarningCode = "slug_disambiguated"
+	ImportWarningSnippetInlineExpanded         ImportWarningCode = "snippet_inline_expanded"
+	ImportWarningStyleIgnored                  ImportWarningCode = "style_ignored"
+	ImportWarningSystemFileIgnored             ImportWarningCode = "system_file_ignored"
+	ImportWarningTableMergedCellsFlattened     ImportWarningCode = "table_merged_cells_flattened"
+	ImportWarningTextBoxFlattened              ImportWarningCode = "text_box_flattened"
+	ImportWarningTrackedChangesFlattened       ImportWarningCode = "tracked_changes_flattened"
+	ImportWarningUnresolvedApiRef              ImportWarningCode = "unresolved_api_ref"
+	ImportWarningUnresolvedDocumentRef         ImportWarningCode = "unresolved_document_ref"
+	ImportWarningUnresolvedMention             ImportWarningCode = "unresolved_mention"
+	ImportWarningUnresolvedOwnerCleared        ImportWarningCode = "unresolved_owner_cleared"
 )
 
 // Valid indicates whether the value is a known member of the ImportWarningCode enum.
 func (e ImportWarningCode) Valid() bool {
 	switch e {
 	case ImportWarningCommentRemoved:
+		return true
+	case ImportWarningDanglingDocumentLinkFlattened:
 		return true
 	case ImportWarningEmptyFolderSkipped:
 		return true
@@ -5013,6 +5052,10 @@ func (e ImportWarningCode) Valid() bool {
 		return true
 	case ImportWarningPathNormalized:
 		return true
+	case ImportWarningSlugDisambiguated:
+		return true
+	case ImportWarningSnippetInlineExpanded:
+		return true
 	case ImportWarningStyleIgnored:
 		return true
 	case ImportWarningSystemFileIgnored:
@@ -5022,6 +5065,14 @@ func (e ImportWarningCode) Valid() bool {
 	case ImportWarningTextBoxFlattened:
 		return true
 	case ImportWarningTrackedChangesFlattened:
+		return true
+	case ImportWarningUnresolvedApiRef:
+		return true
+	case ImportWarningUnresolvedDocumentRef:
+		return true
+	case ImportWarningUnresolvedMention:
+		return true
+	case ImportWarningUnresolvedOwnerCleared:
 		return true
 	default:
 		return false
@@ -5073,6 +5124,126 @@ func (e InputIssueCode) Valid() bool {
 	case InputIssueCodeSsrfBlocked:
 		return true
 	case InputIssueCodeUnsupportedMediaType:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageKindProblemCode.
+const (
+	INVALIDPACKAGEKIND InvalidPackageKindProblemCode = "INVALID_PACKAGE_KIND"
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageKindProblemCode enum.
+func (e InvalidPackageKindProblemCode) Valid() bool {
+	switch e {
+	case INVALIDPACKAGEKIND:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageKindProblemStatus.
+const (
+	InvalidPackageKindProblemStatusN422 InvalidPackageKindProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageKindProblemStatus enum.
+func (e InvalidPackageKindProblemStatus) Valid() bool {
+	switch e {
+	case InvalidPackageKindProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageKindProblemTitle.
+const (
+	InvalidNativePackageKindForTarget InvalidPackageKindProblemTitle = "Invalid native package kind for target"
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageKindProblemTitle enum.
+func (e InvalidPackageKindProblemTitle) Valid() bool {
+	switch e {
+	case InvalidNativePackageKindForTarget:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageKindProblemType.
+const (
+	UrnDocfabricProblemInvalidPackageKind InvalidPackageKindProblemType = "urn:docfabric:problem:invalid-package-kind"
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageKindProblemType enum.
+func (e InvalidPackageKindProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemInvalidPackageKind:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageStructureProblemCode.
+const (
+	INVALIDPACKAGESTRUCTURE InvalidPackageStructureProblemCode = "INVALID_PACKAGE_STRUCTURE"
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageStructureProblemCode enum.
+func (e InvalidPackageStructureProblemCode) Valid() bool {
+	switch e {
+	case INVALIDPACKAGESTRUCTURE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageStructureProblemStatus.
+const (
+	InvalidPackageStructureProblemStatusN422 InvalidPackageStructureProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageStructureProblemStatus enum.
+func (e InvalidPackageStructureProblemStatus) Valid() bool {
+	switch e {
+	case InvalidPackageStructureProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageStructureProblemTitle.
+const (
+	InvalidNativePackageStructure InvalidPackageStructureProblemTitle = "Invalid native package structure"
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageStructureProblemTitle enum.
+func (e InvalidPackageStructureProblemTitle) Valid() bool {
+	switch e {
+	case InvalidNativePackageStructure:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvalidPackageStructureProblemType.
+const (
+	UrnDocfabricProblemInvalidPackageStructure InvalidPackageStructureProblemType = "urn:docfabric:problem:invalid-package-structure"
+)
+
+// Valid indicates whether the value is a known member of the InvalidPackageStructureProblemType enum.
+func (e InvalidPackageStructureProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemInvalidPackageStructure:
 		return true
 	default:
 		return false
@@ -5466,6 +5637,132 @@ const (
 func (e MermaidRenderCachePutItemMediaType) Valid() bool {
 	switch e {
 	case MermaidRenderCachePutItemMediaTypeImagepng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NativePackageImportPreviewContentMode.
+const (
+	NativePackageImportPreviewContentModeApproved    NativePackageImportPreviewContentMode = "approved"
+	NativePackageImportPreviewContentModeWorkingCopy NativePackageImportPreviewContentMode = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the NativePackageImportPreviewContentMode enum.
+func (e NativePackageImportPreviewContentMode) Valid() bool {
+	switch e {
+	case NativePackageImportPreviewContentModeApproved:
+		return true
+	case NativePackageImportPreviewContentModeWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NativePackageImportPreviewFormat.
+const (
+	NativePackageImportPreviewFormatNativePackage NativePackageImportPreviewFormat = "native_package"
+)
+
+// Valid indicates whether the value is a known member of the NativePackageImportPreviewFormat enum.
+func (e NativePackageImportPreviewFormat) Valid() bool {
+	switch e {
+	case NativePackageImportPreviewFormatNativePackage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NativePackageImportPreviewKind.
+const (
+	NativePackageImportPreviewKindDocument NativePackageImportPreviewKind = "document"
+	NativePackageImportPreviewKindSpace    NativePackageImportPreviewKind = "space"
+)
+
+// Valid indicates whether the value is a known member of the NativePackageImportPreviewKind enum.
+func (e NativePackageImportPreviewKind) Valid() bool {
+	switch e {
+	case NativePackageImportPreviewKindDocument:
+		return true
+	case NativePackageImportPreviewKindSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NativePackageImportPreviewMode.
+const (
+	NativePackageImportPreviewModeNativePackage NativePackageImportPreviewMode = "native_package"
+)
+
+// Valid indicates whether the value is a known member of the NativePackageImportPreviewMode enum.
+func (e NativePackageImportPreviewMode) Valid() bool {
+	switch e {
+	case NativePackageImportPreviewModeNativePackage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NativePackageImportPreviewScope.
+const (
+	NativePackageImportPreviewScopeDocument NativePackageImportPreviewScope = "document"
+	NativePackageImportPreviewScopeFull     NativePackageImportPreviewScope = "full"
+	NativePackageImportPreviewScopeSubtree  NativePackageImportPreviewScope = "subtree"
+)
+
+// Valid indicates whether the value is a known member of the NativePackageImportPreviewScope enum.
+func (e NativePackageImportPreviewScope) Valid() bool {
+	switch e {
+	case NativePackageImportPreviewScopeDocument:
+		return true
+	case NativePackageImportPreviewScopeFull:
+		return true
+	case NativePackageImportPreviewScopeSubtree:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NativePackageSlugAdjustmentKind.
+const (
+	NativePackageSlugAdjustmentKindDocument NativePackageSlugAdjustmentKind = "document"
+	NativePackageSlugAdjustmentKindFolder   NativePackageSlugAdjustmentKind = "folder"
+	NativePackageSlugAdjustmentKindSpace    NativePackageSlugAdjustmentKind = "space"
+)
+
+// Valid indicates whether the value is a known member of the NativePackageSlugAdjustmentKind enum.
+func (e NativePackageSlugAdjustmentKind) Valid() bool {
+	switch e {
+	case NativePackageSlugAdjustmentKindDocument:
+		return true
+	case NativePackageSlugAdjustmentKindFolder:
+		return true
+	case NativePackageSlugAdjustmentKindSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NativeSnippetFallbackMode.
+const (
+	InlineExpand NativeSnippetFallbackMode = "inline_expand"
+	Strict       NativeSnippetFallbackMode = "strict"
+)
+
+// Valid indicates whether the value is a known member of the NativeSnippetFallbackMode enum.
+func (e NativeSnippetFallbackMode) Valid() bool {
+	switch e {
+	case InlineExpand:
+		return true
+	case Strict:
 		return true
 	default:
 		return false
@@ -5925,6 +6222,66 @@ func (e OrganizationMemberStatus) Valid() bool {
 	case OrganizationMemberStatusActive:
 		return true
 	case OrganizationMemberStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PackageIntegrityFailedProblemCode.
+const (
+	PACKAGEINTEGRITYFAILED PackageIntegrityFailedProblemCode = "PACKAGE_INTEGRITY_FAILED"
+)
+
+// Valid indicates whether the value is a known member of the PackageIntegrityFailedProblemCode enum.
+func (e PackageIntegrityFailedProblemCode) Valid() bool {
+	switch e {
+	case PACKAGEINTEGRITYFAILED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PackageIntegrityFailedProblemStatus.
+const (
+	PackageIntegrityFailedProblemStatusN422 PackageIntegrityFailedProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the PackageIntegrityFailedProblemStatus enum.
+func (e PackageIntegrityFailedProblemStatus) Valid() bool {
+	switch e {
+	case PackageIntegrityFailedProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PackageIntegrityFailedProblemTitle.
+const (
+	PackageIntegrityCheckFailed PackageIntegrityFailedProblemTitle = "Package integrity check failed"
+)
+
+// Valid indicates whether the value is a known member of the PackageIntegrityFailedProblemTitle enum.
+func (e PackageIntegrityFailedProblemTitle) Valid() bool {
+	switch e {
+	case PackageIntegrityCheckFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PackageIntegrityFailedProblemType.
+const (
+	UrnDocfabricProblemPackageIntegrityFailed PackageIntegrityFailedProblemType = "urn:docfabric:problem:package-integrity-failed"
+)
+
+// Valid indicates whether the value is a known member of the PackageIntegrityFailedProblemType enum.
+func (e PackageIntegrityFailedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemPackageIntegrityFailed:
 		return true
 	default:
 		return false
@@ -8250,6 +8607,66 @@ func (e SiteThemeResolutionV2Version) Valid() bool {
 	}
 }
 
+// Defines values for SnippetApprovalForbiddenProblemCode.
+const (
+	SNIPPETAPPROVALFORBIDDEN SnippetApprovalForbiddenProblemCode = "SNIPPET_APPROVAL_FORBIDDEN"
+)
+
+// Valid indicates whether the value is a known member of the SnippetApprovalForbiddenProblemCode enum.
+func (e SnippetApprovalForbiddenProblemCode) Valid() bool {
+	switch e {
+	case SNIPPETAPPROVALFORBIDDEN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SnippetApprovalForbiddenProblemStatus.
+const (
+	SnippetApprovalForbiddenProblemStatusN403 SnippetApprovalForbiddenProblemStatus = 403
+)
+
+// Valid indicates whether the value is a known member of the SnippetApprovalForbiddenProblemStatus enum.
+func (e SnippetApprovalForbiddenProblemStatus) Valid() bool {
+	switch e {
+	case SnippetApprovalForbiddenProblemStatusN403:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SnippetApprovalForbiddenProblemTitle.
+const (
+	SnippetApprovalRequiresReviewerOrAdministratorRole SnippetApprovalForbiddenProblemTitle = "Snippet approval requires Reviewer or Administrator role"
+)
+
+// Valid indicates whether the value is a known member of the SnippetApprovalForbiddenProblemTitle enum.
+func (e SnippetApprovalForbiddenProblemTitle) Valid() bool {
+	switch e {
+	case SnippetApprovalRequiresReviewerOrAdministratorRole:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SnippetApprovalForbiddenProblemType.
+const (
+	UrnDocfabricProblemSnippetApprovalForbidden SnippetApprovalForbiddenProblemType = "urn:docfabric:problem:snippet-approval-forbidden"
+)
+
+// Valid indicates whether the value is a known member of the SnippetApprovalForbiddenProblemType enum.
+func (e SnippetApprovalForbiddenProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSnippetApprovalForbidden:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SnippetReferenceSource.
 const (
 	SnippetReferenceSourceRevision    SnippetReferenceSource = "revision"
@@ -8288,10 +8705,11 @@ func (e SpaceContentMode) Valid() bool {
 
 // Defines values for SpaceExportFormat.
 const (
-	SpaceExportFormatDocxZip     SpaceExportFormat = "docx_zip"
-	SpaceExportFormatEpub        SpaceExportFormat = "epub"
-	SpaceExportFormatMarkdownZip SpaceExportFormat = "markdown_zip"
-	SpaceExportFormatPdf         SpaceExportFormat = "pdf"
+	SpaceExportFormatDocxZip       SpaceExportFormat = "docx_zip"
+	SpaceExportFormatEpub          SpaceExportFormat = "epub"
+	SpaceExportFormatMarkdownZip   SpaceExportFormat = "markdown_zip"
+	SpaceExportFormatNativePackage SpaceExportFormat = "native_package"
+	SpaceExportFormatPdf           SpaceExportFormat = "pdf"
 )
 
 // Valid indicates whether the value is a known member of the SpaceExportFormat enum.
@@ -8302,6 +8720,8 @@ func (e SpaceExportFormat) Valid() bool {
 	case SpaceExportFormatEpub:
 		return true
 	case SpaceExportFormatMarkdownZip:
+		return true
+	case SpaceExportFormatNativePackage:
 		return true
 	case SpaceExportFormatPdf:
 		return true
@@ -8862,8 +9282,11 @@ const (
 	ExportSpaceDocxZip     TransferJobType = "export_space_docx_zip"
 	ExportSpaceEpub        TransferJobType = "export_space_epub"
 	ExportSpaceMarkdownZip TransferJobType = "export_space_markdown_zip"
+	ExportSpaceNative      TransferJobType = "export_space_native"
 	ExportSpacePdf         TransferJobType = "export_space_pdf"
 	ImportMarkdownZip      TransferJobType = "import_markdown_zip"
+	ImportNewSpaceNative   TransferJobType = "import_new_space_native"
+	ImportSpaceNative      TransferJobType = "import_space_native"
 )
 
 // Valid indicates whether the value is a known member of the TransferJobType enum.
@@ -8877,9 +9300,75 @@ func (e TransferJobType) Valid() bool {
 		return true
 	case ExportSpaceMarkdownZip:
 		return true
+	case ExportSpaceNative:
+		return true
 	case ExportSpacePdf:
 		return true
 	case ImportMarkdownZip:
+		return true
+	case ImportNewSpaceNative:
+		return true
+	case ImportSpaceNative:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferLimitExceededProblemCode.
+const (
+	TRANSFERLIMITEXCEEDED TransferLimitExceededProblemCode = "TRANSFER_LIMIT_EXCEEDED"
+)
+
+// Valid indicates whether the value is a known member of the TransferLimitExceededProblemCode enum.
+func (e TransferLimitExceededProblemCode) Valid() bool {
+	switch e {
+	case TRANSFERLIMITEXCEEDED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferLimitExceededProblemStatus.
+const (
+	TransferLimitExceededProblemStatusN422 TransferLimitExceededProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the TransferLimitExceededProblemStatus enum.
+func (e TransferLimitExceededProblemStatus) Valid() bool {
+	switch e {
+	case TransferLimitExceededProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferLimitExceededProblemTitle.
+const (
+	TransferLimitExceeded TransferLimitExceededProblemTitle = "Transfer limit exceeded"
+)
+
+// Valid indicates whether the value is a known member of the TransferLimitExceededProblemTitle enum.
+func (e TransferLimitExceededProblemTitle) Valid() bool {
+	switch e {
+	case TransferLimitExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferLimitExceededProblemType.
+const (
+	UrnDocfabricProblemTransferLimitExceeded TransferLimitExceededProblemType = "urn:docfabric:problem:transfer-limit-exceeded"
+)
+
+// Valid indicates whether the value is a known member of the TransferLimitExceededProblemType enum.
+func (e TransferLimitExceededProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTransferLimitExceeded:
 		return true
 	default:
 		return false
@@ -8940,6 +9429,66 @@ const (
 func (e UnauthenticatedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemUnauthenticated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnsupportedPackageVersionProblemCode.
+const (
+	UNSUPPORTEDPACKAGEVERSION UnsupportedPackageVersionProblemCode = "UNSUPPORTED_PACKAGE_VERSION"
+)
+
+// Valid indicates whether the value is a known member of the UnsupportedPackageVersionProblemCode enum.
+func (e UnsupportedPackageVersionProblemCode) Valid() bool {
+	switch e {
+	case UNSUPPORTEDPACKAGEVERSION:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnsupportedPackageVersionProblemStatus.
+const (
+	UnsupportedPackageVersionProblemStatusN422 UnsupportedPackageVersionProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the UnsupportedPackageVersionProblemStatus enum.
+func (e UnsupportedPackageVersionProblemStatus) Valid() bool {
+	switch e {
+	case UnsupportedPackageVersionProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnsupportedPackageVersionProblemTitle.
+const (
+	UnsupportedNativePackageVersion UnsupportedPackageVersionProblemTitle = "Unsupported native package version"
+)
+
+// Valid indicates whether the value is a known member of the UnsupportedPackageVersionProblemTitle enum.
+func (e UnsupportedPackageVersionProblemTitle) Valid() bool {
+	switch e {
+	case UnsupportedNativePackageVersion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnsupportedPackageVersionProblemType.
+const (
+	UrnDocfabricProblemUnsupportedPackageVersion UnsupportedPackageVersionProblemType = "urn:docfabric:problem:unsupported-package-version"
+)
+
+// Valid indicates whether the value is a known member of the UnsupportedPackageVersionProblemType enum.
+func (e UnsupportedPackageVersionProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemUnsupportedPackageVersion:
 		return true
 	default:
 		return false
@@ -12780,16 +13329,15 @@ type DocumentDeletePreflight struct {
 	ReferencingDocumentCount           int  `json:"referencingDocumentCount"`
 }
 
-// DocumentExportFormat Synchronous single-Document export format (`markdown` or `docx`).
+// DocumentExportFormat Synchronous single-Document export format (`markdown`, `docx`, or `native_package`).
 type DocumentExportFormat string
 
-// DocumentExportRequest Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`.
+// DocumentExportRequest Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`. For `markdown` and `docx` (or `source=revision`), a single `locale` is required and `locales` must be null/omitted; for `native_package`, `locales` may select multiple locales or be omitted/null for all non-deleted locales.
 type DocumentExportRequest struct {
-	// Format Synchronous single-Document export format (`markdown` or `docx`).
-	Format DocumentExportFormat `json:"format"`
-
-	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale   Locale                            `json:"locale"`
+	// Format Synchronous single-Document export format (`markdown`, `docx`, or `native_package`).
+	Format   DocumentExportFormat              `json:"format"`
+	Locale   nullable.Nullable[Locale]         `json:"locale,omitempty"`
+	Locales  nullable.Nullable[[]Locale]       `json:"locales,omitempty"`
 	Revision nullable.Nullable[RevisionNumber] `json:"revision"`
 
 	// Source Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
@@ -12840,12 +13388,14 @@ type DocumentHealth struct {
 	Summary HealthIssueSummary `json:"summary"`
 }
 
-// DocumentImportApplyRequest The exact bytes the preview assessed plus the optional Asset destination and external-image choice. `sourceSha256` must describe `file`, so a different payload can never be applied under a preview's digest.
+// DocumentImportApplyRequest The exact bytes the preview assessed plus optional destination, multi-locale selection (`selectedLocales` for `.dfpkg`) and `snippetFallbackMode`.
 type DocumentImportApplyRequest struct {
-	AssetFolderId        nullable.Nullable[Id] `json:"assetFolderId,omitempty"`
-	File                 openapi_types.File    `json:"file"`
-	FileName             string                `json:"fileName"`
-	ImportExternalImages *bool                 `json:"importExternalImages,omitempty"`
+	AssetFolderId        nullable.Nullable[Id]                        `json:"assetFolderId,omitempty"`
+	File                 openapi_types.File                           `json:"file"`
+	FileName             string                                       `json:"fileName"`
+	ImportExternalImages *bool                                        `json:"importExternalImages,omitempty"`
+	SelectedLocales      nullable.Nullable[[]Locale]                  `json:"selectedLocales,omitempty"`
+	SnippetFallbackMode  nullable.Nullable[NativeSnippetFallbackMode] `json:"snippetFallbackMode,omitempty"`
 
 	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
 	SourceSha256 Sha256 `json:"sourceSha256"`
@@ -12853,6 +13403,7 @@ type DocumentImportApplyRequest struct {
 
 // DocumentImportApplyResult The replaced draft and its rotated version. `revisionCreated` is always false: an import apply is a WorkingCopy write, so the approved Revision, review state and every Publication stay untouched.
 type DocumentImportApplyResult struct {
+	AppliedLocales  nullable.Nullable[[]Locale]              `json:"appliedLocales,omitempty"`
 	RevisionCreated DocumentImportApplyResultRevisionCreated `json:"revisionCreated"`
 	Warnings        ImportWarningList                        `json:"warnings"`
 
@@ -12863,7 +13414,7 @@ type DocumentImportApplyResult struct {
 // DocumentImportApplyResultRevisionCreated defines model for DocumentImportApplyResult.RevisionCreated.
 type DocumentImportApplyResultRevisionCreated bool
 
-// DocumentImportPreview Overwrite assessment for one exact Document/Locale draft. The diff source pair is the client's current draft body plus this `body`; `workingCopyVersion` is the value to quote into the apply `If-Match`.
+// DocumentImportPreview Overwrite assessment for one Document draft. For `format=native_package`, `nativeVariants` carries all locale variants in the `.dfpkg` so the caller can overwrite or add multiple locales in one atomic apply.
 type DocumentImportPreview struct {
 	// Body The exact KDoc V1 body an apply would write, with each `image` node carrying its reference's `placeholderAssetId`; the apply substitutes the real `assetId`.
 	Body     EditorialKDoc `json:"body"`
@@ -12877,7 +13428,10 @@ type DocumentImportPreview struct {
 	Images     []ImportImageRef            `json:"images"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale Locale `json:"locale"`
+	Locale                      Locale                                                  `json:"locale"`
+	NativeResources             nullable.Nullable[NativePackageResourceSummary]         `json:"nativeResources,omitempty"`
+	NativeVariants              nullable.Nullable[[]DocumentNativeImportVariantPreview] `json:"nativeVariants,omitempty"`
+	RequiresReviewerForSnippets *bool                                                   `json:"requiresReviewerForSnippets,omitempty"`
 
 	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
 	SourceSha256   Sha256            `json:"sourceSha256"`
@@ -12902,6 +13456,20 @@ type DocumentList struct {
 	Items      []Document                     `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 	Total      *int                           `json:"total,omitempty"`
+}
+
+// DocumentNativeImportVariantPreview defines model for DocumentNativeImportVariantPreview.
+type DocumentNativeImportVariantPreview struct {
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body           EditorialKDoc `json:"body"`
+	ExistsInTarget bool          `json:"existsInTarget"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+	Title  string `json:"title"`
 }
 
 // DocumentPdfExportRequest defines model for DocumentPdfExportRequest.
@@ -14273,12 +14841,17 @@ type ImportBlockingError struct {
 	Path    nullable.Nullable[string] `json:"path"`
 }
 
+// ImportCommitForbiddenProblem defines model for ImportCommitForbiddenProblem.
+type ImportCommitForbiddenProblem struct {
+	union json.RawMessage
+}
+
 // ImportCommitProblem defines model for ImportCommitProblem.
 type ImportCommitProblem struct {
 	union json.RawMessage
 }
 
-// ImportFormat Provider format of one import upload. `archive_markdown` is a `.zip` whose entries are Markdown and images; it is never a single Document.
+// ImportFormat Provider format of one import upload. `archive_markdown` is a `.zip` whose entries are Markdown and images; `native_package` is a lossless DocFabric `.dfpkg` archive.
 type ImportFormat string
 
 // ImportImageKind `embedded` is an OOXML `word/media/*` part, `local` a same-archive relative image, `external` an `http(s)://` reference.
@@ -14303,15 +14876,21 @@ type ImportImageRef struct {
 	SourceRef string `json:"sourceRef"`
 }
 
-// ImportJobResult Final statistics of an `import_markdown_zip` job. Only import jobs carry it; export jobs omit the optional `TransferJob.importResult`.
+// ImportJobResult Final statistics of an import job (`import_markdown_zip`, `import_space_native`, or `import_new_space_native`).
 type ImportJobResult struct {
-	AssetsReused     int               `json:"assetsReused"`
-	AssetsUploaded   int               `json:"assetsUploaded"`
-	DocumentsCreated int               `json:"documentsCreated"`
-	FoldersCreated   int               `json:"foldersCreated"`
-	LinksResolved    int               `json:"linksResolved"`
-	LinksUnresolved  int               `json:"linksUnresolved"`
-	Warnings         ImportWarningList `json:"warnings"`
+	AssetsReused     int                   `json:"assetsReused"`
+	AssetsUploaded   int                   `json:"assetsUploaded"`
+	CreatedSpaceId   nullable.Nullable[Id] `json:"createdSpaceId,omitempty"`
+	DocumentsCreated int                   `json:"documentsCreated"`
+	DrawingsCreated  *int                  `json:"drawingsCreated,omitempty"`
+	DrawingsReused   *int                  `json:"drawingsReused,omitempty"`
+	FoldersCreated   int                   `json:"foldersCreated"`
+	LinksResolved    int                   `json:"linksResolved"`
+	LinksUnresolved  int                   `json:"linksUnresolved"`
+	SnippetsCreated  *int                  `json:"snippetsCreated,omitempty"`
+	SnippetsReused   *int                  `json:"snippetsReused,omitempty"`
+	VariantsCreated  *int                  `json:"variantsCreated,omitempty"`
+	Warnings         ImportWarningList     `json:"warnings"`
 }
 
 // ImportLinkStats Same-archive link accounting. `resolved` counts relative `.md` links that become KDoc `documentLink` marks, `unresolved` the relative links that degrade to plain text (each with a `link_target_unresolved` warning) and `external` absolute URLs left as ordinary links.
@@ -14382,7 +14961,7 @@ type ImportRejectedProblem struct {
 	union json.RawMessage
 }
 
-// ImportSource Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` carries a staged `previewJobId` and answers 202.
+// ImportSource Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` or `native_package_preview` carries a staged `previewJobId` and answers 202.
 type ImportSource string
 
 // ImportTreeDepthExceededProblem defines model for ImportTreeDepthExceededProblem.
@@ -14515,6 +15094,56 @@ type InputIssue struct {
 
 // InputIssueCode defines model for InputIssue.Code.
 type InputIssueCode string
+
+// InvalidPackageKindProblem defines model for InvalidPackageKindProblem.
+type InvalidPackageKindProblem struct {
+	Code   InvalidPackageKindProblemCode   `json:"code"`
+	Status InvalidPackageKindProblemStatus `json:"status"`
+	Title  InvalidPackageKindProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    InvalidPackageKindProblemType `json:"type"`
+}
+
+// InvalidPackageKindProblemCode defines model for InvalidPackageKindProblem.Code.
+type InvalidPackageKindProblemCode string
+
+// InvalidPackageKindProblemStatus defines model for InvalidPackageKindProblem.Status.
+type InvalidPackageKindProblemStatus int
+
+// InvalidPackageKindProblemTitle defines model for InvalidPackageKindProblem.Title.
+type InvalidPackageKindProblemTitle string
+
+// InvalidPackageKindProblemType defines model for InvalidPackageKindProblem.Type.
+type InvalidPackageKindProblemType string
+
+// InvalidPackageStructureProblem defines model for InvalidPackageStructureProblem.
+type InvalidPackageStructureProblem struct {
+	Code   InvalidPackageStructureProblemCode   `json:"code"`
+	Status InvalidPackageStructureProblemStatus `json:"status"`
+	Title  InvalidPackageStructureProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                 `json:"traceId"`
+	Type    InvalidPackageStructureProblemType `json:"type"`
+}
+
+// InvalidPackageStructureProblemCode defines model for InvalidPackageStructureProblem.Code.
+type InvalidPackageStructureProblemCode string
+
+// InvalidPackageStructureProblemStatus defines model for InvalidPackageStructureProblem.Status.
+type InvalidPackageStructureProblemStatus int
+
+// InvalidPackageStructureProblemTitle defines model for InvalidPackageStructureProblem.Title.
+type InvalidPackageStructureProblemTitle string
+
+// InvalidPackageStructureProblemType defines model for InvalidPackageStructureProblem.Type.
+type InvalidPackageStructureProblemType string
 
 // InvalidProblem defines model for InvalidProblem.
 type InvalidProblem struct {
@@ -15368,6 +15997,107 @@ type MoveAssetsResult struct {
 // Name Non-empty human-readable display name.
 type Name = string
 
+// NativePackageImportPreview defines model for NativePackageImportPreview.
+type NativePackageImportPreview struct {
+	BlockingErrors              []ImportBlockingError                 `json:"blockingErrors"`
+	ByteSize                    int                                   `json:"byteSize"`
+	ContentMode                 NativePackageImportPreviewContentMode `json:"contentMode"`
+	DocumentCount               int                                   `json:"documentCount"`
+	ExpiresAt                   nullable.Nullable[time.Time]          `json:"expiresAt"`
+	FolderCount                 int                                   `json:"folderCount"`
+	Format                      NativePackageImportPreviewFormat      `json:"format"`
+	Kind                        NativePackageImportPreviewKind        `json:"kind"`
+	Locales                     []Locale                              `json:"locales"`
+	MissingSnippets             []NativePackageMissingSnippet         `json:"missingSnippets"`
+	Mode                        NativePackageImportPreviewMode        `json:"mode"`
+	PreviewJobId                nullable.Nullable[Id]                 `json:"previewJobId"`
+	RequiresReviewerForSnippets bool                                  `json:"requiresReviewerForSnippets"`
+	Resources                   NativePackageResourceSummary          `json:"resources"`
+	Scope                       NativePackageImportPreviewScope       `json:"scope"`
+	SlugAdjustments             []NativePackageSlugAdjustment         `json:"slugAdjustments"`
+
+	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SourceSha256 Sha256                                       `json:"sourceSha256"`
+	SpaceSummary nullable.Nullable[NativePackageSpaceSummary] `json:"spaceSummary"`
+
+	// State `blocked` archives are fully explained but not committable: the response carries at least one `blockingErrors[]` entry and no `previewJobId`.
+	State        ImportArchiveState `json:"state"`
+	VariantCount int                `json:"variantCount"`
+	Warnings     ImportWarningList  `json:"warnings"`
+}
+
+// NativePackageImportPreviewContentMode defines model for NativePackageImportPreview.ContentMode.
+type NativePackageImportPreviewContentMode string
+
+// NativePackageImportPreviewFormat defines model for NativePackageImportPreview.Format.
+type NativePackageImportPreviewFormat string
+
+// NativePackageImportPreviewKind defines model for NativePackageImportPreview.Kind.
+type NativePackageImportPreviewKind string
+
+// NativePackageImportPreviewMode defines model for NativePackageImportPreview.Mode.
+type NativePackageImportPreviewMode string
+
+// NativePackageImportPreviewScope defines model for NativePackageImportPreview.Scope.
+type NativePackageImportPreviewScope string
+
+// NativePackageMissingSnippet defines model for NativePackageMissingSnippet.
+type NativePackageMissingSnippet struct {
+	Locales []Locale `json:"locales"`
+	Name    string   `json:"name"`
+
+	// OriginalId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OriginalId Id `json:"originalId"`
+
+	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Revision RevisionNumber `json:"revision"`
+}
+
+// NativePackageResourceSummary defines model for NativePackageResourceSummary.
+type NativePackageResourceSummary struct {
+	AssetsCreated   int `json:"assetsCreated"`
+	AssetsReused    int `json:"assetsReused"`
+	DrawingsCreated int `json:"drawingsCreated"`
+	DrawingsReused  int `json:"drawingsReused"`
+	SnippetsCreated int `json:"snippetsCreated"`
+	SnippetsReused  int `json:"snippetsReused"`
+}
+
+// NativePackageSlugAdjustment defines model for NativePackageSlugAdjustment.
+type NativePackageSlugAdjustment struct {
+	Kind NativePackageSlugAdjustmentKind `json:"kind"`
+
+	// OriginalSlug Readable identity-level route segment, unique per entity kind within a Space.
+	OriginalSlug ContentSlug `json:"originalSlug"`
+
+	// ResolvedSlug Readable identity-level route segment, unique per entity kind within a Space.
+	ResolvedSlug ContentSlug `json:"resolvedSlug"`
+}
+
+// NativePackageSlugAdjustmentKind defines model for NativePackageSlugAdjustment.Kind.
+type NativePackageSlugAdjustmentKind string
+
+// NativePackageSpaceSummary defines model for NativePackageSpaceSummary.
+type NativePackageSpaceSummary struct {
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience Audience                  `json:"defaultAudience"`
+	DefaultLocale   nullable.Nullable[Locale] `json:"defaultLocale"`
+
+	// Name Non-empty human-readable display name.
+	Name Name `json:"name"`
+
+	// RequestedSlug Readable identity-level route segment, unique per entity kind within a Space.
+	RequestedSlug ContentSlug `json:"requestedSlug"`
+
+	// ResolvedSlug Readable identity-level route segment, unique per entity kind within a Space.
+	ResolvedSlug ContentSlug `json:"resolvedSlug"`
+}
+
+// NativeSnippetFallbackMode How missing Snippets are handled when imported by an Editor without Snippet approval privileges: `strict` fails with 403 SNIPPET_APPROVAL_FORBIDDEN; `inline_expand` expands missing snippetRefs inline as ordinary KDoc blocks.
+type NativeSnippetFallbackMode string
+
 // NavigationAvailableDocument defines model for NavigationAvailableDocument.
 type NavigationAvailableDocument struct {
 	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
@@ -15800,6 +16530,31 @@ type OrganizationProfile struct {
 	// Examples: prj_01J9EXAMPLE
 	OrganizationId Id `json:"organizationId"`
 }
+
+// PackageIntegrityFailedProblem defines model for PackageIntegrityFailedProblem.
+type PackageIntegrityFailedProblem struct {
+	Code   PackageIntegrityFailedProblemCode   `json:"code"`
+	Status PackageIntegrityFailedProblemStatus `json:"status"`
+	Title  PackageIntegrityFailedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                `json:"traceId"`
+	Type    PackageIntegrityFailedProblemType `json:"type"`
+}
+
+// PackageIntegrityFailedProblemCode defines model for PackageIntegrityFailedProblem.Code.
+type PackageIntegrityFailedProblemCode string
+
+// PackageIntegrityFailedProblemStatus defines model for PackageIntegrityFailedProblem.Status.
+type PackageIntegrityFailedProblemStatus int
+
+// PackageIntegrityFailedProblemTitle defines model for PackageIntegrityFailedProblem.Title.
+type PackageIntegrityFailedProblemTitle string
+
+// PackageIntegrityFailedProblemType defines model for PackageIntegrityFailedProblem.Type.
+type PackageIntegrityFailedProblemType string
 
 // PasswordLoginRequest Exactly one of username or email identifies the global account. Sending both or neither is invalid (/email). The password bound is checked by the password policy at runtime.
 type PasswordLoginRequest struct {
@@ -16288,6 +17043,18 @@ type ProjectSearchResult struct {
 	// SearchMode Search execution mode reported by Project and Site search results (P9-T008).
 	SearchMode *SearchMode `json:"searchMode,omitempty"`
 	Total      int         `json:"total"`
+}
+
+// ProjectSpaceImportCommitRequest JSON commit payload for Project-level new-Space creation from a staged `.dfpkg` preview (`previewProjectSpaceImport`).
+type ProjectSpaceImportCommitRequest struct {
+	Name nullable.Nullable[Name] `json:"name,omitempty"`
+
+	// PreviewJobId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	PreviewJobId        Id                                           `json:"previewJobId"`
+	Slug                nullable.Nullable[ContentSlug]               `json:"slug,omitempty"`
+	SnippetFallbackMode nullable.Nullable[NativeSnippetFallbackMode] `json:"snippetFallbackMode,omitempty"`
 }
 
 // PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1/V2 for historical snapshots, V3 for new snapshots without productVersion). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).
@@ -18710,6 +19477,32 @@ type Snippet struct {
 	SnippetId Id `json:"snippetId"`
 }
 
+// SnippetApprovalForbiddenProblem defines model for SnippetApprovalForbiddenProblem.
+type SnippetApprovalForbiddenProblem struct {
+	Code            SnippetApprovalForbiddenProblemCode   `json:"code"`
+	MissingSnippets []NativePackageMissingSnippet         `json:"missingSnippets"`
+	Status          SnippetApprovalForbiddenProblemStatus `json:"status"`
+	Title           SnippetApprovalForbiddenProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                  `json:"traceId"`
+	Type    SnippetApprovalForbiddenProblemType `json:"type"`
+}
+
+// SnippetApprovalForbiddenProblemCode defines model for SnippetApprovalForbiddenProblem.Code.
+type SnippetApprovalForbiddenProblemCode string
+
+// SnippetApprovalForbiddenProblemStatus defines model for SnippetApprovalForbiddenProblem.Status.
+type SnippetApprovalForbiddenProblemStatus int
+
+// SnippetApprovalForbiddenProblemTitle defines model for SnippetApprovalForbiddenProblem.Title.
+type SnippetApprovalForbiddenProblemTitle string
+
+// SnippetApprovalForbiddenProblemType defines model for SnippetApprovalForbiddenProblem.Type.
+type SnippetApprovalForbiddenProblemType string
+
 // SnippetDraft defines model for SnippetDraft.
 type SnippetDraft struct {
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
@@ -18880,7 +19673,7 @@ type Space struct {
 	SpaceId Id `json:"spaceId"`
 }
 
-// SpaceContentMode Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
+// SpaceContentMode Whole-scope collection mode. `approved` collects only approved Revisions and warns instead of falling back to drafts; `latest_draft` collects the current draft (corresponding to `.dfpkg` manifest `contentMode=working_copy`).
 type SpaceContentMode string
 
 // SpaceDefaultLocale Initial language for new Documents; null follows the current Project default
@@ -18889,20 +19682,19 @@ type SpaceDefaultLocale = Locale
 // SpaceDescription Plain text, rendered as text; whitespace-only input is stored as an empty string
 type SpaceDescription = string
 
-// SpaceExportFormat Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
+// SpaceExportFormat Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
 type SpaceExportFormat string
 
-// SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub` so a caller cannot believe non-PDF output honoured PDF layout. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats.
+// SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip`, `epub`, and `native_package`. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. For `native_package`, `locales` may filter exported locales or be omitted/null for all non-deleted locales; all other formats require a single `locale`.
 type SpaceExportRequest struct {
-	// ContentMode Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
+	// ContentMode Whole-scope collection mode. `approved` collects only approved Revisions and warns instead of falling back to drafts; `latest_draft` collects the current draft (corresponding to `.dfpkg` manifest `contentMode=working_copy`).
 	ContentMode SpaceContentMode               `json:"contentMode"`
 	EpubOptions nullable.Nullable[EpubOptions] `json:"epubOptions,omitempty"`
 
-	// Format Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
-	Format SpaceExportFormat `json:"format"`
-
-	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale     Locale                        `json:"locale"`
+	// Format Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
+	Format     SpaceExportFormat             `json:"format"`
+	Locale     nullable.Nullable[Locale]     `json:"locale,omitempty"`
+	Locales    nullable.Nullable[[]Locale]   `json:"locales,omitempty"`
 	PdfOptions nullable.Nullable[PdfOptions] `json:"pdfOptions"`
 	RootNodeId nullable.Nullable[Id]         `json:"rootNodeId"`
 }
@@ -18912,23 +19704,19 @@ type SpaceFolderDeleteProblem struct {
 	union json.RawMessage
 }
 
-// SpaceImportCommitRequest Two shapes in one multipart body. `source=single_file` re-sends the previewed bytes (`file`, `fileName`, `sourceSha256`) with the accepted `title`, optional `slug` and optional `position`. `source=archive_preview` sends only `previewJobId`: a file, title or slug there is refused, and a single-file commit without the exact digest is refused at its pointer.
+// SpaceImportCommitRequest Three shapes in one multipart body. `source=single_file` re-sends the previewed bytes (`file`, `fileName`, `sourceSha256`) with `locale`, `audience`, the accepted `title`, optional `slug` and optional `position`. `source=archive_preview` sends `locale`, `audience` and `previewJobId`. `source=native_package_preview` sends `previewJobId` and optional `snippetFallbackMode` (`strict` | `inline_expand`).
 type SpaceImportCommitRequest struct {
 	// AssetFolderId Optional Project Asset folder for every uploaded/deduplicated image; null keeps them at the library root.
-	AssetFolderId nullable.Nullable[Id] `json:"assetFolderId,omitempty"`
-
-	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience Audience            `json:"audience"`
-	File     *openapi_types.File `json:"file,omitempty"`
-	FileName *string             `json:"fileName,omitempty"`
+	AssetFolderId nullable.Nullable[Id]       `json:"assetFolderId,omitempty"`
+	Audience      nullable.Nullable[Audience] `json:"audience,omitempty"`
+	File          *openapi_types.File         `json:"file,omitempty"`
+	FileName      *string                     `json:"fileName,omitempty"`
 
 	// ImportExternalImages Transfer `http(s)://` images into the Project Asset library; false keeps them as ordinary links with an `external_image_skipped` warning. Omitted means true.
-	ImportExternalImages *bool `json:"importExternalImages,omitempty"`
+	ImportExternalImages *bool                     `json:"importExternalImages,omitempty"`
+	Locale               nullable.Nullable[Locale] `json:"locale,omitempty"`
 
-	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale Locale `json:"locale"`
-
-	// ParentNodeId Target parent folder or document in the owning Space; null means the Space root. For an archive this is the parent of its first level.
+	// ParentNodeId Target parent folder or document in the owning Space; null means the Space root. For an archive/native package this is the parent of its first level.
 	ParentNodeId nullable.Nullable[Id] `json:"parentNodeId"`
 
 	// Position Single-file sibling slot; archives append their levels.
@@ -18936,9 +19724,10 @@ type SpaceImportCommitRequest struct {
 	PreviewJobId nullable.Nullable[Id]  `json:"previewJobId,omitempty"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug *ContentSlug `json:"slug,omitempty"`
+	Slug                *ContentSlug                                 `json:"slug,omitempty"`
+	SnippetFallbackMode nullable.Nullable[NativeSnippetFallbackMode] `json:"snippetFallbackMode,omitempty"`
 
-	// Source Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` carries a staged `previewJobId` and answers 202.
+	// Source Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` or `native_package_preview` carries a staged `previewJobId` and answers 202.
 	Source ImportSource `json:"source"`
 
 	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
@@ -18948,7 +19737,7 @@ type SpaceImportCommitRequest struct {
 	Title *Name `json:"title,omitempty"`
 }
 
-// SpaceImportPreview `mode` selects the shape. A single file never returns a tree or a staging id; an archive never returns a single body.
+// SpaceImportPreview `mode` selects the shape. A single file never returns a tree or a staging id; an archive or native package returns a staged `previewJobId`.
 type SpaceImportPreview struct {
 	union json.RawMessage
 }
@@ -19403,7 +20192,7 @@ type TransferJob struct {
 	// Examples: prj_01J9EXAMPLE
 	JobId Id `json:"jobId"`
 
-	// JobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
+	// JobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_*` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
 	JobType     TransferJobType           `json:"jobType"`
 	Locale      nullable.Nullable[Locale] `json:"locale"`
 	MaxAttempts int                       `json:"maxAttempts"`
@@ -19516,8 +20305,33 @@ type TransferJobNotDeletableProblemType string
 // TransferJobStatus `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
 type TransferJobStatus string
 
-// TransferJobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
+// TransferJobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_*` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
 type TransferJobType string
+
+// TransferLimitExceededProblem defines model for TransferLimitExceededProblem.
+type TransferLimitExceededProblem struct {
+	Code   TransferLimitExceededProblemCode   `json:"code"`
+	Status TransferLimitExceededProblemStatus `json:"status"`
+	Title  TransferLimitExceededProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                               `json:"traceId"`
+	Type    TransferLimitExceededProblemType `json:"type"`
+}
+
+// TransferLimitExceededProblemCode defines model for TransferLimitExceededProblem.Code.
+type TransferLimitExceededProblemCode string
+
+// TransferLimitExceededProblemStatus defines model for TransferLimitExceededProblem.Status.
+type TransferLimitExceededProblemStatus int
+
+// TransferLimitExceededProblemTitle defines model for TransferLimitExceededProblem.Title.
+type TransferLimitExceededProblemTitle string
+
+// TransferLimitExceededProblemType defines model for TransferLimitExceededProblem.Type.
+type TransferLimitExceededProblemType string
 
 // TranslateDocumentVariantConflictProblem defines model for TranslateDocumentVariantConflictProblem.
 type TranslateDocumentVariantConflictProblem struct {
@@ -19739,6 +20553,31 @@ type UnauthenticatedProblemTitle string
 
 // UnauthenticatedProblemType defines model for UnauthenticatedProblem.Type.
 type UnauthenticatedProblemType string
+
+// UnsupportedPackageVersionProblem defines model for UnsupportedPackageVersionProblem.
+type UnsupportedPackageVersionProblem struct {
+	Code   UnsupportedPackageVersionProblemCode   `json:"code"`
+	Status UnsupportedPackageVersionProblemStatus `json:"status"`
+	Title  UnsupportedPackageVersionProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                   `json:"traceId"`
+	Type    UnsupportedPackageVersionProblemType `json:"type"`
+}
+
+// UnsupportedPackageVersionProblemCode defines model for UnsupportedPackageVersionProblem.Code.
+type UnsupportedPackageVersionProblemCode string
+
+// UnsupportedPackageVersionProblemStatus defines model for UnsupportedPackageVersionProblem.Status.
+type UnsupportedPackageVersionProblemStatus int
+
+// UnsupportedPackageVersionProblemTitle defines model for UnsupportedPackageVersionProblem.Title.
+type UnsupportedPackageVersionProblemTitle string
+
+// UnsupportedPackageVersionProblemType defines model for UnsupportedPackageVersionProblem.Type.
+type UnsupportedPackageVersionProblemType string
 
 // UpdateApiDefinition defines model for UpdateApiDefinition.
 type UpdateApiDefinition struct {
@@ -20409,6 +21248,9 @@ type IdentityRejected = IdentityRejectedProblem
 
 // ImportCommitConflict defines model for ImportCommitConflict.
 type ImportCommitConflict = ImportCommitProblem
+
+// ImportCommitForbidden defines model for ImportCommitForbidden.
+type ImportCommitForbidden = ImportCommitForbiddenProblem
 
 // ImportPayloadTooLarge defines model for ImportPayloadTooLarge.
 type ImportPayloadTooLarge = ImportPayloadTooLargeProblem
@@ -21838,6 +22680,18 @@ type CreateSpaceParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// CommitProjectSpaceImportParams defines parameters for CommitProjectSpaceImport.
+type CommitProjectSpaceImportParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// PreviewProjectSpaceImportParams defines parameters for PreviewProjectSpaceImport.
+type PreviewProjectSpaceImportParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListProjectTransferJobsParams defines parameters for ListProjectTransferJobs.
 type ListProjectTransferJobsParams struct {
 	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
@@ -22635,6 +23489,12 @@ type CreateSnippetJSONRequestBody = CreateSnippet
 
 // CreateSpaceJSONRequestBody defines body for CreateSpace for application/json ContentType.
 type CreateSpaceJSONRequestBody = CreateSpace
+
+// CommitProjectSpaceImportJSONRequestBody defines body for CommitProjectSpaceImport for application/json ContentType.
+type CommitProjectSpaceImportJSONRequestBody = ProjectSpaceImportCommitRequest
+
+// PreviewProjectSpaceImportMultipartRequestBody defines body for PreviewProjectSpaceImport for multipart/form-data ContentType.
+type PreviewProjectSpaceImportMultipartRequestBody = SpaceImportPreviewRequest
 
 // CreateProjectWebhookSubscriptionJSONRequestBody defines body for CreateProjectWebhookSubscription for application/json ContentType.
 type CreateProjectWebhookSubscriptionJSONRequestBody = WebhookSubscriptionCreateRequest
@@ -24597,6 +25457,68 @@ func (t *IdentityRejectedProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsForbiddenProblem returns the union data inside the ImportCommitForbiddenProblem as a ForbiddenProblem
+func (t ImportCommitForbiddenProblem) AsForbiddenProblem() (ForbiddenProblem, error) {
+	var body ForbiddenProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromForbiddenProblem overwrites any union data inside the ImportCommitForbiddenProblem as the provided ForbiddenProblem
+func (t *ImportCommitForbiddenProblem) FromForbiddenProblem(v ForbiddenProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeForbiddenProblem performs a merge with any union data inside the ImportCommitForbiddenProblem, using the provided ForbiddenProblem
+func (t *ImportCommitForbiddenProblem) MergeForbiddenProblem(v ForbiddenProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSnippetApprovalForbiddenProblem returns the union data inside the ImportCommitForbiddenProblem as a SnippetApprovalForbiddenProblem
+func (t ImportCommitForbiddenProblem) AsSnippetApprovalForbiddenProblem() (SnippetApprovalForbiddenProblem, error) {
+	var body SnippetApprovalForbiddenProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSnippetApprovalForbiddenProblem overwrites any union data inside the ImportCommitForbiddenProblem as the provided SnippetApprovalForbiddenProblem
+func (t *ImportCommitForbiddenProblem) FromSnippetApprovalForbiddenProblem(v SnippetApprovalForbiddenProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSnippetApprovalForbiddenProblem performs a merge with any union data inside the ImportCommitForbiddenProblem, using the provided SnippetApprovalForbiddenProblem
+func (t *ImportCommitForbiddenProblem) MergeSnippetApprovalForbiddenProblem(v SnippetApprovalForbiddenProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ImportCommitForbiddenProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ImportCommitForbiddenProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the ImportCommitProblem as a ArchivedProblem
 func (t ImportCommitProblem) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -24753,6 +25675,136 @@ func (t *ImportRejectedProblem) FromImportTreeDepthExceededProblem(v ImportTreeD
 
 // MergeImportTreeDepthExceededProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided ImportTreeDepthExceededProblem
 func (t *ImportRejectedProblem) MergeImportTreeDepthExceededProblem(v ImportTreeDepthExceededProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPackageIntegrityFailedProblem returns the union data inside the ImportRejectedProblem as a PackageIntegrityFailedProblem
+func (t ImportRejectedProblem) AsPackageIntegrityFailedProblem() (PackageIntegrityFailedProblem, error) {
+	var body PackageIntegrityFailedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPackageIntegrityFailedProblem overwrites any union data inside the ImportRejectedProblem as the provided PackageIntegrityFailedProblem
+func (t *ImportRejectedProblem) FromPackageIntegrityFailedProblem(v PackageIntegrityFailedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePackageIntegrityFailedProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided PackageIntegrityFailedProblem
+func (t *ImportRejectedProblem) MergePackageIntegrityFailedProblem(v PackageIntegrityFailedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInvalidPackageStructureProblem returns the union data inside the ImportRejectedProblem as a InvalidPackageStructureProblem
+func (t ImportRejectedProblem) AsInvalidPackageStructureProblem() (InvalidPackageStructureProblem, error) {
+	var body InvalidPackageStructureProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidPackageStructureProblem overwrites any union data inside the ImportRejectedProblem as the provided InvalidPackageStructureProblem
+func (t *ImportRejectedProblem) FromInvalidPackageStructureProblem(v InvalidPackageStructureProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidPackageStructureProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided InvalidPackageStructureProblem
+func (t *ImportRejectedProblem) MergeInvalidPackageStructureProblem(v InvalidPackageStructureProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnsupportedPackageVersionProblem returns the union data inside the ImportRejectedProblem as a UnsupportedPackageVersionProblem
+func (t ImportRejectedProblem) AsUnsupportedPackageVersionProblem() (UnsupportedPackageVersionProblem, error) {
+	var body UnsupportedPackageVersionProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnsupportedPackageVersionProblem overwrites any union data inside the ImportRejectedProblem as the provided UnsupportedPackageVersionProblem
+func (t *ImportRejectedProblem) FromUnsupportedPackageVersionProblem(v UnsupportedPackageVersionProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUnsupportedPackageVersionProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided UnsupportedPackageVersionProblem
+func (t *ImportRejectedProblem) MergeUnsupportedPackageVersionProblem(v UnsupportedPackageVersionProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInvalidPackageKindProblem returns the union data inside the ImportRejectedProblem as a InvalidPackageKindProblem
+func (t ImportRejectedProblem) AsInvalidPackageKindProblem() (InvalidPackageKindProblem, error) {
+	var body InvalidPackageKindProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidPackageKindProblem overwrites any union data inside the ImportRejectedProblem as the provided InvalidPackageKindProblem
+func (t *ImportRejectedProblem) FromInvalidPackageKindProblem(v InvalidPackageKindProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidPackageKindProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided InvalidPackageKindProblem
+func (t *ImportRejectedProblem) MergeInvalidPackageKindProblem(v InvalidPackageKindProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTransferLimitExceededProblem returns the union data inside the ImportRejectedProblem as a TransferLimitExceededProblem
+func (t ImportRejectedProblem) AsTransferLimitExceededProblem() (TransferLimitExceededProblem, error) {
+	var body TransferLimitExceededProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTransferLimitExceededProblem overwrites any union data inside the ImportRejectedProblem as the provided TransferLimitExceededProblem
+func (t *ImportRejectedProblem) FromTransferLimitExceededProblem(v TransferLimitExceededProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTransferLimitExceededProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided TransferLimitExceededProblem
+func (t *ImportRejectedProblem) MergeTransferLimitExceededProblem(v TransferLimitExceededProblem) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -27912,6 +28964,32 @@ func (t *SpaceImportPreview) FromArchiveImportPreview(v ArchiveImportPreview) er
 
 // MergeArchiveImportPreview performs a merge with any union data inside the SpaceImportPreview, using the provided ArchiveImportPreview
 func (t *SpaceImportPreview) MergeArchiveImportPreview(v ArchiveImportPreview) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNativePackageImportPreview returns the union data inside the SpaceImportPreview as a NativePackageImportPreview
+func (t SpaceImportPreview) AsNativePackageImportPreview() (NativePackageImportPreview, error) {
+	var body NativePackageImportPreview
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNativePackageImportPreview overwrites any union data inside the SpaceImportPreview as the provided NativePackageImportPreview
+func (t *SpaceImportPreview) FromNativePackageImportPreview(v NativePackageImportPreview) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNativePackageImportPreview performs a merge with any union data inside the SpaceImportPreview, using the provided NativePackageImportPreview
+func (t *SpaceImportPreview) MergeNativePackageImportPreview(v NativePackageImportPreview) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -32007,6 +33085,12 @@ type ServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateSpaceParams)
+	// CommitProjectSpaceImport Enqueue atomic creation of a new Space from a staged native .dfpkg preview
+	// (POST /projects/{projectId}/spaces/import/commit)
+	CommitProjectSpaceImport(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CommitProjectSpaceImportParams)
+	// PreviewProjectSpaceImport Preflight a native .dfpkg package for creating a new Space
+	// (POST /projects/{projectId}/spaces/import/preview)
+	PreviewProjectSpaceImport(w http.ResponseWriter, r *http.Request, projectId ProjectId, params PreviewProjectSpaceImportParams)
 	// ListProjectTransferJobs List Project export and import transfer jobs
 	// (GET /projects/{projectId}/transfer-jobs)
 	ListProjectTransferJobs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectTransferJobsParams)
@@ -42966,6 +44050,114 @@ func (siw *ServerInterfaceWrapper) CreateSpace(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// CommitProjectSpaceImport operation middleware
+func (siw *ServerInterfaceWrapper) CommitProjectSpaceImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CommitProjectSpaceImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CommitProjectSpaceImport(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewProjectSpaceImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewProjectSpaceImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewProjectSpaceImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewProjectSpaceImport(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProjectTransferJobs operation middleware
 func (siw *ServerInterfaceWrapper) ListProjectTransferJobs(w http.ResponseWriter, r *http.Request) {
 
@@ -48428,6 +49620,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/space-owner-candidates", wrapper.ListSpaceOwnerCandidates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.ListSpaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces/import/commit", wrapper.CommitProjectSpaceImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces/import/preview", wrapper.PreviewProjectSpaceImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/transfer-jobs", wrapper.ListProjectTransferJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/webhook-deliveries", wrapper.ListProjectWebhookDeliveries)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions", wrapper.ListProjectWebhookSubscriptions)
@@ -48786,6 +49980,15 @@ type ImportCommitConflictApplicationProblemPlusJSONResponse struct {
 	Body ImportCommitProblem
 
 	Headers ImportCommitConflictResponseHeaders
+}
+
+type ImportCommitForbiddenResponseHeaders struct {
+	CacheControl string
+}
+type ImportCommitForbiddenApplicationProblemPlusJSONResponse struct {
+	Body ImportCommitForbiddenProblem
+
+	Headers ImportCommitForbiddenResponseHeaders
 }
 
 type ImportPayloadTooLargeResponseHeaders struct {
@@ -56947,6 +58150,30 @@ type ExportDocument200ResponseHeaders struct {
 	XDocFabricExportWarnings string
 }
 
+type ExportDocument200ApplicationvndDocfabricPackageZipResponse struct {
+	Body          io.Reader
+	Headers       ExportDocument200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportDocument200ApplicationvndDocfabricPackageZipResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.docfabric.package+zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-DocFabric-Export-Warnings", fmt.Sprint(response.Headers.XDocFabricExportWarnings))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type ExportDocument200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse struct {
 	Body          io.Reader
 	Headers       ExportDocument200ResponseHeaders
@@ -57742,7 +58969,7 @@ func (response ApplyDocumentImport401ApplicationProblemPlusJSONResponse) VisitAp
 }
 
 type ApplyDocumentImport403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
+	ImportCommitForbiddenApplicationProblemPlusJSONResponse
 }
 
 func (response ApplyDocumentImport403ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
@@ -75344,6 +76571,310 @@ func (response CreateSpace422ApplicationProblemPlusJSONResponse) VisitCreateSpac
 	return err
 }
 
+type CommitProjectSpaceImportRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    CommitProjectSpaceImportParams
+	Body      *CommitProjectSpaceImportJSONRequestBody
+}
+
+type CommitProjectSpaceImportResponseObject interface {
+	VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error
+}
+
+type CommitProjectSpaceImport202ResponseHeaders struct {
+	CacheControl string
+}
+
+type CommitProjectSpaceImport202JSONResponse struct {
+	Body    TransferJob
+	Headers CommitProjectSpaceImport202ResponseHeaders
+}
+
+func (response CommitProjectSpaceImport202JSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitProjectSpaceImport400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CommitProjectSpaceImport400ApplicationProblemPlusJSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitProjectSpaceImport401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitProjectSpaceImport401ApplicationProblemPlusJSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitProjectSpaceImport403ApplicationProblemPlusJSONResponse struct {
+	ImportCommitForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CommitProjectSpaceImport403ApplicationProblemPlusJSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitProjectSpaceImport404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CommitProjectSpaceImport404ApplicationProblemPlusJSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitProjectSpaceImport409ApplicationProblemPlusJSONResponse struct {
+	ImportCommitConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CommitProjectSpaceImport409ApplicationProblemPlusJSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitProjectSpaceImport410ApplicationProblemPlusJSONResponse struct {
+	ImportPreviewExpiredApplicationProblemPlusJSONResponse
+}
+
+func (response CommitProjectSpaceImport410ApplicationProblemPlusJSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitProjectSpaceImport422ApplicationProblemPlusJSONResponse struct {
+	ImportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitProjectSpaceImport422ApplicationProblemPlusJSONResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImportRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    PreviewProjectSpaceImportParams
+	Body      *multipart.Reader
+}
+
+type PreviewProjectSpaceImportResponseObject interface {
+	VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error
+}
+
+type PreviewProjectSpaceImport200ResponseHeaders struct {
+	CacheControl string
+}
+
+type PreviewProjectSpaceImport200JSONResponse struct {
+	Body    NativePackageImportPreview
+	Headers PreviewProjectSpaceImport200ResponseHeaders
+}
+
+func (response PreviewProjectSpaceImport200JSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImport400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectSpaceImport400ApplicationProblemPlusJSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImport401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectSpaceImport401ApplicationProblemPlusJSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImport403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectSpaceImport403ApplicationProblemPlusJSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImport404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectSpaceImport404ApplicationProblemPlusJSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImport409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectSpaceImport409ApplicationProblemPlusJSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImport413ApplicationProblemPlusJSONResponse struct {
+	ImportPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectSpaceImport413ApplicationProblemPlusJSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectSpaceImport422ApplicationProblemPlusJSONResponse struct {
+	ImportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectSpaceImport422ApplicationProblemPlusJSONResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProjectTransferJobsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListProjectTransferJobsParams
@@ -87304,7 +88835,7 @@ func (response CommitSpaceImport401ApplicationProblemPlusJSONResponse) VisitComm
 }
 
 type CommitSpaceImport403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
+	ImportCommitForbiddenApplicationProblemPlusJSONResponse
 }
 
 func (response CommitSpaceImport403ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
@@ -88941,6 +90472,29 @@ func (response GetTransferJobArtifact200ApplicationpdfResponse) VisitGetTransfer
 	return err
 }
 
+type GetTransferJobArtifact200ApplicationvndDocfabricPackageZipResponse struct {
+	Body          io.Reader
+	Headers       GetTransferJobArtifact200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetTransferJobArtifact200ApplicationvndDocfabricPackageZipResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.docfabric.package+zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type GetTransferJobArtifact200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse struct {
 	Body          io.Reader
 	Headers       GetTransferJobArtifact200ResponseHeaders
@@ -89793,6 +91347,12 @@ type StrictServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(ctx context.Context, request CreateSpaceRequestObject) (CreateSpaceResponseObject, error)
+	// CommitProjectSpaceImport Enqueue atomic creation of a new Space from a staged native .dfpkg preview
+	// (POST /projects/{projectId}/spaces/import/commit)
+	CommitProjectSpaceImport(ctx context.Context, request CommitProjectSpaceImportRequestObject) (CommitProjectSpaceImportResponseObject, error)
+	// PreviewProjectSpaceImport Preflight a native .dfpkg package for creating a new Space
+	// (POST /projects/{projectId}/spaces/import/preview)
+	PreviewProjectSpaceImport(ctx context.Context, request PreviewProjectSpaceImportRequestObject) (PreviewProjectSpaceImportResponseObject, error)
 	// ListProjectTransferJobs List Project export and import transfer jobs
 	// (GET /projects/{projectId}/transfer-jobs)
 	ListProjectTransferJobs(ctx context.Context, request ListProjectTransferJobsRequestObject) (ListProjectTransferJobsResponseObject, error)
@@ -95980,6 +97540,74 @@ func (sh *strictHandler) CreateSpace(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSpaceResponseObject); ok {
 		if err := validResponse.VisitCreateSpaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CommitProjectSpaceImport operation middleware
+func (sh *strictHandler) CommitProjectSpaceImport(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CommitProjectSpaceImportParams) {
+	var request CommitProjectSpaceImportRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body CommitProjectSpaceImportJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CommitProjectSpaceImport(ctx, request.(CommitProjectSpaceImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CommitProjectSpaceImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CommitProjectSpaceImportResponseObject); ok {
+		if err := validResponse.VisitCommitProjectSpaceImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewProjectSpaceImport operation middleware
+func (sh *strictHandler) PreviewProjectSpaceImport(w http.ResponseWriter, r *http.Request, projectId ProjectId, params PreviewProjectSpaceImportParams) {
+	var request PreviewProjectSpaceImportRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewProjectSpaceImport(ctx, request.(PreviewProjectSpaceImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewProjectSpaceImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewProjectSpaceImportResponseObject); ok {
+		if err := validResponse.VisitPreviewProjectSpaceImportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

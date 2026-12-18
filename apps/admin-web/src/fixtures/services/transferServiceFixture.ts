@@ -69,7 +69,7 @@ export class FixtureTransferService implements TransferService {
     projectId: string,
     spaceId: string | null,
     jobType: TransferJobType,
-    locale: string,
+    locale: string | null,
     filename: string,
     mediaType: string,
     progressTotal: number,
@@ -143,21 +143,32 @@ export class FixtureTransferService implements TransferService {
           ? "export_space_docx_zip"
           : input.format === "epub"
             ? "export_space_epub"
-            : "export_space_markdown_zip";
+            : input.format === "native_package"
+              ? "export_space_native"
+              : "export_space_markdown_zip";
     const ext =
-      input.format === "pdf" ? "pdf" : input.format === "epub" ? "epub" : "zip";
+      input.format === "pdf"
+        ? "pdf"
+        : input.format === "epub"
+          ? "epub"
+          : input.format === "native_package"
+            ? "dfpkg"
+            : "zip";
     const mediaType =
       input.format === "pdf"
         ? "application/pdf"
         : input.format === "epub"
           ? "application/epub+zip"
-          : "application/zip";
+          : input.format === "native_package"
+            ? "application/vnd.docfabric.package+zip"
+            : "application/zip";
+    const displayLocale = input.locale ?? input.locales?.[0] ?? "all";
     return this.enqueueFixtureJob(
       "project-airplm",
       spaceId,
       jobType,
-      input.locale,
-      `${spaceId}-${input.locale}.${ext}`,
+      input.locale ?? null,
+      `${spaceId}-${displayLocale}.${ext}`,
       mediaType,
       4,
     );

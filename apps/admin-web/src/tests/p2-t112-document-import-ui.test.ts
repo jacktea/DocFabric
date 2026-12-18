@@ -566,8 +566,8 @@ test("FixtureTransferService supports preview/commit/overwrite round-trip", asyn
   assert.equal(applied.result.revisionCreated, false);
 });
 
-test("All 19 ImportWarningCode values and all 5 ImportBlockingCode labels have readable Chinese copy", () => {
-  const all19: ImportWarningCode[] = [
+test("All 26 ImportWarningCode values and all 11 ImportBlockingCode labels have readable Chinese copy", () => {
+  const all26: ImportWarningCode[] = [
     "html_stripped",
     "front_matter_removed",
     "style_ignored",
@@ -587,9 +587,16 @@ test("All 19 ImportWarningCode values and all 5 ImportBlockingCode labels have r
     "path_normalized",
     "system_file_ignored",
     "empty_folder_skipped",
+    "dangling_document_link_flattened",
+    "unresolved_document_ref",
+    "unresolved_api_ref",
+    "unresolved_mention",
+    "unresolved_owner_cleared",
+    "slug_disambiguated",
+    "snippet_inline_expanded",
   ];
-  assert.equal(Object.keys(IMPORT_WARNING_LABELS).length, 19);
-  for (const code of all19) {
+  assert.equal(Object.keys(IMPORT_WARNING_LABELS).length, 26);
+  for (const code of all26) {
     const label = importWarningLabel(code);
     assert.ok(label && label !== code, `Missing Chinese label for ${code}`);
   }

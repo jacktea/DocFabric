@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/package/v1/resources.schema.json",
+  "title": "DocFabric Native Package Resources V1",
+  "description": "Contracts for resources/assets.json, resources/drawings.json, and resources/snippets.json in .dfpkg V1 archives (ADR-078).",
+  "type": "object",
+  "properties": {
+    "assets": { "$ref": "#/$defs/assets" },
+    "drawings": { "$ref": "#/$defs/drawings" },
+    "snippets": { "$ref": "#/$defs/snippets" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nullableSha256": {
+      "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }]
+    },
+    "blobPath": {
+      "type": "string",
+      "pattern": "^blobs/[0-9a-f]{64}$"
+    },
+    "nullableBlobPath": {
+      "oneOf": [{ "$ref": "#/$defs/blobPath" }, { "type": "null" }]
+    },
+    "nonNegativeInt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "nullableNonNegativeInt": {
+      "oneOf": [{ "$ref": "#/$defs/nonNegativeInt" }, { "type": "null" }]
+    },
+    "nullableString": {
+      "oneOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }]
+    },
+    "assetItem": {
+      "type": "object",
+      "required": [
+        "originalId",
+        "name",
+        "mediaType",
+        "byteSize",
+        "sha256",
+        "blobPath"
+      ],
+      "properties": {
+        "originalId": { "$ref": "#/$defs/id" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "mediaType": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+        },
+        "byteSize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8388608
+        },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "defaultAltText": { "$ref": "#/$defs/nullableString" },
+        "folderName": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 200 },
+            { "type": "null" }
+          ]
+        },
+        "blobPath": { "$ref": "#/$defs/blobPath" }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "maxItems": 8000,
+      "items": { "$ref": "#/$defs/assetItem" }
+    },
+    "drawingItem": {
+      "type": "object",
+      "required": [
+        "originalId",
+        "version",
+        "title",
+        "widthPx",
+        "heightPx",
+        "schemaSha256",
+        "schemaBytes",
+        "schemaBlobPath",
+        "svgSha256",
+        "svgBytes",
+        "svgBlobPath"
+      ],
+      "properties": {
+        "originalId": { "$ref": "#/$defs/id" },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "widthPx": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "heightPx": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "extractedText": {
+          "oneOf": [
+            { "type": "string", "maxLength": 200000 },
+            { "type": "null" }
+          ]
+        },
+        "schemaSha256": { "$ref": "#/$defs/sha256" },
+        "schemaBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4194304
+        },
+        "schemaBlobPath": { "$ref": "#/$defs/blobPath" },
+        "svgSha256": { "$ref": "#/$defs/sha256" },
+        "svgBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4194304
+        },
+        "svgBlobPath": { "$ref": "#/$defs/blobPath" },
+        "pngSha256": { "$ref": "#/$defs/nullableSha256" },
+        "pngBytes": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0, "maximum": 8388608 },
+            { "type": "null" }
+          ]
+        },
+        "pngBlobPath": { "$ref": "#/$defs/nullableBlobPath" }
+      }
+    },
+    "drawings": {
+      "type": "array",
+      "maxItems": 4000,
+      "items": { "$ref": "#/$defs/drawingItem" }
+    },
+    "snippetVariant": {
+      "type": "object",
+      "required": ["locale", "bodySha256", "body"],
+      "properties": {
+        "locale": { "$ref": "#/$defs/locale" },
+        "bodySha256": { "$ref": "#/$defs/sha256" },
+        "body": {
+          "$ref": "https://github.com/jacktea/DocFabric/kdoc/v1/schema.json"
+        }
+      }
+    },
+    "snippetItem": {
+      "type": "object",
+      "required": ["originalId", "name", "revision", "variants"],
+      "properties": {
+        "originalId": { "$ref": "#/$defs/id" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/snippetVariant" }
+        }
+      }
+    },
+    "snippets": {
+      "type": "array",
+      "maxItems": 4000,
+      "items": { "$ref": "#/$defs/snippetItem" }
+    }
+  }
+}

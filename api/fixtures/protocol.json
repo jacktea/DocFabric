@@ -76452,6 +76452,703 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "exportDocument-200-native",
+      "operationId": "exportDocument",
+      "request": {
+        "path": { "documentId": "document-1" },
+        "body": {
+          "format": "native_package",
+          "locale": null,
+          "locales": ["zh-CN", "en-US"],
+          "source": "working_copy",
+          "revision": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/vnd.docfabric.package+zip",
+            "cache-control": "no-store",
+            "content-disposition": "attachment; filename=\"guide.dfpkg\"",
+            "x-docfabric-export-warnings": "[]"
+          },
+          "body": "UEsDBAoAAAAAAAAAAAA="
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJobArtifact-200-native",
+      "operationId": "getTransferJobArtifact",
+      "request": { "path": { "jobId": "trj_native_exp_1" } },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/vnd.docfabric.package+zip",
+            "cache-control": "no-store",
+            "content-disposition": "attachment; filename=\"space.dfpkg\""
+          },
+          "body": "UEsDBAoAAAAAAAAAAAA="
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-403-snippet-forbidden",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "import-space-snippet-403-01" },
+        "body": {
+          "source": "native_package_preview",
+          "locale": null,
+          "audience": null,
+          "parentNodeId": null,
+          "snippetFallbackMode": "strict",
+          "previewJobId": "trj_native_imp_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:snippet-approval-forbidden",
+            "title": "Snippet approval requires Reviewer or Administrator role",
+            "status": 403,
+            "code": "SNIPPET_APPROVAL_FORBIDDEN",
+            "traceId": "trace-1",
+            "missingSnippets": [
+              {
+                "originalId": "snp_01",
+                "name": "Safety Notice",
+                "revision": 2,
+                "locales": ["zh-CN"]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-403-snippet-forbidden",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": { "documentId": "doc-1" },
+        "query": { "locale": "zh-CN" },
+        "headers": {
+          "idempotency-key": "import-doc-snippet-403-01",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "install.dfpkg",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "selectedLocales": ["zh-CN"],
+          "snippetFallbackMode": "strict"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:snippet-approval-forbidden",
+            "title": "Snippet approval requires Reviewer or Administrator role",
+            "status": 403,
+            "code": "SNIPPET_APPROVAL_FORBIDDEN",
+            "traceId": "trace-1",
+            "missingSnippets": [
+              {
+                "originalId": "snp_01",
+                "name": "Safety Notice",
+                "revision": 2,
+                "locales": ["zh-CN"]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-200",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-01" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "mode": "native_package",
+            "state": "ready",
+            "format": "native_package",
+            "kind": "space",
+            "scope": "full",
+            "contentMode": "working_copy",
+            "locales": ["zh-CN", "en-US"],
+            "spaceSummary": {
+              "name": "Product Handbook",
+              "requestedSlug": "product-handbook",
+              "resolvedSlug": "product-handbook-2",
+              "defaultAudience": "Customer",
+              "defaultLocale": "zh-CN"
+            },
+            "documentCount": 4,
+            "variantCount": 8,
+            "folderCount": 2,
+            "resources": {
+              "assetsReused": 1,
+              "assetsCreated": 2,
+              "drawingsReused": 0,
+              "drawingsCreated": 1,
+              "snippetsReused": 1,
+              "snippetsCreated": 0
+            },
+            "missingSnippets": [],
+            "requiresReviewerForSnippets": false,
+            "slugAdjustments": [
+              {
+                "kind": "space",
+                "originalSlug": "product-handbook",
+                "resolvedSlug": "product-handbook-2"
+              }
+            ],
+            "warnings": [],
+            "blockingErrors": [],
+            "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteSize": 4096,
+            "previewJobId": "trj_new_space_1",
+            "expiresAt": "2026-12-18T13:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-400",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-400" },
+        "body": {
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-401",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-401" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-403",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-403" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-404",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-missing" },
+        "headers": { "idempotency-key": "proj-space-import-preview-404" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-409",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-409" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-413",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-413" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-payload-too-large",
+            "title": "Import payload too large",
+            "status": 413,
+            "code": "IMPORT_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "scope": "archive_upload",
+            "limitBytes": 52428800
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-422-integrity",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-422" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:package-integrity-failed",
+            "title": "Package integrity check failed",
+            "status": 422,
+            "code": "PACKAGE_INTEGRITY_FAILED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-422-kind",
+      "operationId": "previewProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-422-kind" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "single-doc.dfpkg"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-package-kind",
+            "title": "Invalid native package kind for target",
+            "status": 422,
+            "code": "INVALID_PACKAGE_KIND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-202",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-202" },
+        "body": {
+          "previewJobId": "trj_new_space_1",
+          "name": "Product Handbook Copy",
+          "slug": "product-handbook-copy",
+          "snippetFallbackMode": "strict"
+        }
+      },
+      "response": {
+        "status": 202,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "trj_new_space_1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "createdByUserId": "user-1",
+            "direction": "import",
+            "jobType": "import_new_space_native",
+            "status": "queued",
+            "locale": null,
+            "progressCurrent": 0,
+            "progressTotal": 4,
+            "attempts": 0,
+            "maxAttempts": 3,
+            "warnings": [],
+            "artifact": null,
+            "errorCode": null,
+            "errorMessage": null,
+            "expiresAt": "2026-12-18T13:00:00Z",
+            "createdAt": "2026-12-18T12:00:00Z",
+            "updatedAt": "2026-12-18T12:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-400",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-400" },
+        "body": { "previewJobId": "trj_new_space_1" }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-401",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-401" },
+        "body": { "previewJobId": "trj_new_space_1" }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-403",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-403" },
+        "body": { "previewJobId": "trj_new_space_1" }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-403-snippet-forbidden",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-403-snp" },
+        "body": {
+          "previewJobId": "trj_new_space_1",
+          "snippetFallbackMode": "strict"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:snippet-approval-forbidden",
+            "title": "Snippet approval requires Reviewer or Administrator role",
+            "status": 403,
+            "code": "SNIPPET_APPROVAL_FORBIDDEN",
+            "traceId": "trace-1",
+            "missingSnippets": [
+              {
+                "originalId": "snp_01",
+                "name": "Safety Notice",
+                "revision": 2,
+                "locales": ["zh-CN"]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-404",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-missing" },
+        "headers": { "idempotency-key": "proj-space-import-commit-404" },
+        "body": { "previewJobId": "trj_new_space_1" }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-409",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-409" },
+        "body": { "previewJobId": "trj_new_space_1" }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-410",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-410" },
+        "body": { "previewJobId": "trj_expired_1" }
+      },
+      "response": {
+        "status": 410,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-preview-expired",
+            "title": "Import preview expired",
+            "status": 410,
+            "code": "IMPORT_PREVIEW_EXPIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-422",
+      "operationId": "commitProjectSpaceImport",
+      "request": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-422" },
+        "body": {
+          "previewJobId": "trj_new_space_1",
+          "slug": "INVALID SLUG"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [{ "pointer": "/slug", "code": "invalid" }]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -82000,6 +82697,101 @@
                   }
                 ],
                 "nextCursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "commitProjectSpaceImport",
+          "request": {
+            "path": { "projectId": "project-1" },
+            "headers": { "idempotency-key": "proj-space-import-seq-01" },
+            "body": {
+              "previewJobId": "trj_new_space_1",
+              "name": "Product Handbook Copy",
+              "slug": "product-handbook-copy",
+              "snippetFallbackMode": "strict"
+            }
+          },
+          "response": {
+            "status": 202,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "jobId": "trj_new_space_1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": null,
+                "createdByUserId": "user-1",
+                "direction": "import",
+                "jobType": "import_new_space_native",
+                "status": "queued",
+                "locale": null,
+                "progressCurrent": 0,
+                "progressTotal": 4,
+                "attempts": 0,
+                "maxAttempts": 3,
+                "warnings": [],
+                "artifact": null,
+                "errorCode": null,
+                "errorMessage": null,
+                "expiresAt": "2026-12-18T13:00:00Z",
+                "createdAt": "2026-12-18T12:00:00Z",
+                "updatedAt": "2026-12-18T12:00:00Z"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "commitProjectSpaceImport",
+          "request": {
+            "path": { "projectId": "project-1" },
+            "headers": { "idempotency-key": "proj-space-import-seq-01" },
+            "body": {
+              "previewJobId": "trj_new_space_1",
+              "name": "Product Handbook Copy",
+              "slug": "product-handbook-copy",
+              "snippetFallbackMode": "strict"
+            }
+          },
+          "response": {
+            "status": 202,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "jobId": "trj_new_space_1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": null,
+                "createdByUserId": "user-1",
+                "direction": "import",
+                "jobType": "import_new_space_native",
+                "status": "queued",
+                "locale": null,
+                "progressCurrent": 0,
+                "progressTotal": 4,
+                "attempts": 0,
+                "maxAttempts": 3,
+                "warnings": [],
+                "artifact": null,
+                "errorCode": null,
+                "errorMessage": null,
+                "expiresAt": "2026-12-18T13:00:00Z",
+                "createdAt": "2026-12-18T12:00:00Z",
+                "updatedAt": "2026-12-18T12:00:00Z"
               }
             }
           }

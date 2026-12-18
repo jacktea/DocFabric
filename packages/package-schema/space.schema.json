@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/package/v1/space.schema.json",
+  "title": "DocFabric Native Package Space Snapshot V1",
+  "description": "space.json contract for kind=space .dfpkg V1 archives (ADR-078).",
+  "type": "object",
+  "required": ["space", "nodes"],
+  "properties": {
+    "space": {
+      "$ref": "#/$defs/spaceMetadata"
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/$defs/spaceNode"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "nullableId": {
+      "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "nullableLocale": {
+      "oneOf": [{ "$ref": "#/$defs/locale" }, { "type": "null" }]
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "nullableSlug": {
+      "oneOf": [{ "$ref": "#/$defs/slug" }, { "type": "null" }]
+    },
+    "audience": {
+      "type": "string",
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    },
+    "spaceMetadata": {
+      "type": "object",
+      "required": [
+        "originalId",
+        "name",
+        "slug",
+        "description",
+        "defaultAudience",
+        "defaultLocale"
+      ],
+      "properties": {
+        "originalId": { "$ref": "#/$defs/id" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "slug": { "$ref": "#/$defs/slug" },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "defaultAudience": { "$ref": "#/$defs/audience" },
+        "defaultLocale": { "$ref": "#/$defs/nullableLocale" },
+        "coverImageAssetId": { "$ref": "#/$defs/nullableId" },
+        "ownerUserId": { "$ref": "#/$defs/nullableId" },
+        "ownerTeamId": { "$ref": "#/$defs/nullableId" }
+      }
+    },
+    "spaceNode": {
+      "type": "object",
+      "required": ["originalId", "kind", "parentOriginalId", "position"],
+      "properties": {
+        "originalId": { "$ref": "#/$defs/id" },
+        "kind": {
+          "type": "string",
+          "enum": ["folder", "document"]
+        },
+        "parentOriginalId": { "$ref": "#/$defs/nullableId" },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 200 },
+            { "type": "null" }
+          ]
+        },
+        "slug": { "$ref": "#/$defs/nullableSlug" },
+        "labels": {
+          "oneOf": [{ "type": "object" }, { "type": "null" }]
+        },
+        "documentId": { "$ref": "#/$defs/nullableId" }
+      }
+    }
+  }
+}

@@ -25603,6 +25603,585 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "exportDocument-request-native",
+      "operationId": "exportDocument",
+      "direction": "request",
+      "input": {
+        "path": { "documentId": "document-1" },
+        "body": {
+          "format": "native_package",
+          "locale": null,
+          "locales": ["zh-CN", "en-US"],
+          "source": "working_copy",
+          "revision": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocument-invalid-native-revision-multi-locale",
+      "operationId": "exportDocument",
+      "direction": "request",
+      "input": {
+        "path": { "documentId": "document-1" },
+        "body": {
+          "format": "native_package",
+          "locale": null,
+          "locales": ["zh-CN", "en-US"],
+          "source": "revision",
+          "revision": 2
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "exportDocument-response-native",
+      "operationId": "exportDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/vnd.docfabric.package+zip",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"guide.dfpkg\"",
+          "x-docfabric-export-warnings": "[]"
+        },
+        "body": "UEsDBAoAAAAAAAAAAAA="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-request-native",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "export-space-native-0001" },
+        "body": {
+          "format": "native_package",
+          "locale": null,
+          "locales": ["zh-CN", "en-US"],
+          "contentMode": "latest_draft",
+          "rootNodeId": null,
+          "pdfOptions": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-invalid-markdown-zip-no-locale",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "export-space-md-bad-0001" },
+        "body": {
+          "format": "markdown_zip",
+          "locale": null,
+          "locales": ["zh-CN"],
+          "contentMode": "latest_draft",
+          "rootNodeId": null,
+          "pdfOptions": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getTransferJobArtifact-response-native-pkg",
+      "operationId": "getTransferJobArtifact",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/vnd.docfabric.package+zip",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"handbook.dfpkg\""
+        },
+        "body": "UEsDBAoAAAAAAAAAAAA="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-request-native",
+      "operationId": "previewSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "import-space-native-preview-01" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "space-export.dfpkg"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-response-native",
+      "operationId": "previewSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "native_package",
+          "state": "ready",
+          "format": "native_package",
+          "kind": "space",
+          "scope": "full",
+          "contentMode": "working_copy",
+          "locales": ["zh-CN", "en-US"],
+          "spaceSummary": {
+            "name": "Product Handbook",
+            "requestedSlug": "product-handbook",
+            "resolvedSlug": "product-handbook-2",
+            "defaultAudience": "Customer",
+            "defaultLocale": "zh-CN"
+          },
+          "documentCount": 4,
+          "variantCount": 8,
+          "folderCount": 2,
+          "resources": {
+            "assetsReused": 1,
+            "assetsCreated": 2,
+            "drawingsReused": 0,
+            "drawingsCreated": 1,
+            "snippetsReused": 1,
+            "snippetsCreated": 0
+          },
+          "missingSnippets": [],
+          "requiresReviewerForSnippets": false,
+          "slugAdjustments": [
+            {
+              "kind": "space",
+              "originalSlug": "product-handbook",
+              "resolvedSlug": "product-handbook-2"
+            }
+          ],
+          "warnings": [],
+          "blockingErrors": [],
+          "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "byteSize": 4096,
+          "previewJobId": "trj_native_imp_1",
+          "expiresAt": "2026-12-18T13:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-request-native",
+      "operationId": "commitSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": { "idempotency-key": "import-space-native-commit-01" },
+        "body": {
+          "source": "native_package_preview",
+          "locale": null,
+          "audience": null,
+          "parentNodeId": "folder-1",
+          "snippetFallbackMode": "inline_expand",
+          "previewJobId": "trj_native_imp_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-request-native",
+      "operationId": "previewDocumentImport",
+      "direction": "request",
+      "input": {
+        "path": { "documentId": "doc-1" },
+        "query": { "locale": "zh-CN" },
+        "headers": { "idempotency-key": "import-doc-native-preview-01" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "install.dfpkg"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-response-native",
+      "operationId": "previewDocumentImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-current\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "locale": "zh-CN",
+          "format": "native_package",
+          "suggestedTitle": "安装指南",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p-intro",
+                "content": [{ "type": "text", "text": "安装步骤" }]
+              }
+            ]
+          },
+          "images": [],
+          "warnings": [],
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "byteSize": 2048,
+          "workingCopyVersion": "wc-current",
+          "nativeVariants": [
+            {
+              "locale": "zh-CN",
+              "title": "安装指南",
+              "audience": "Customer",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "p-intro",
+                    "content": [{ "type": "text", "text": "安装步骤" }]
+                  }
+                ]
+              },
+              "existsInTarget": true
+            }
+          ],
+          "nativeResources": {
+            "assetsReused": 0,
+            "assetsCreated": 1,
+            "drawingsReused": 0,
+            "drawingsCreated": 0,
+            "snippetsReused": 0,
+            "snippetsCreated": 1
+          },
+          "requiresReviewerForSnippets": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-request-native",
+      "operationId": "applyDocumentImport",
+      "direction": "request",
+      "input": {
+        "path": { "documentId": "doc-1" },
+        "query": { "locale": "zh-CN" },
+        "headers": {
+          "idempotency-key": "import-doc-native-apply-01",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "install.dfpkg",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "assetFolderId": null,
+          "importExternalImages": true,
+          "selectedLocales": ["zh-CN", "en-US"],
+          "snippetFallbackMode": "inline_expand"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-response-native",
+      "operationId": "applyDocumentImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-applied\""
+        },
+        "body": {
+          "workingCopy": {
+            "documentId": "doc-1",
+            "locale": "zh-CN",
+            "workingCopyVersion": "wc-applied",
+            "approvedRevision": 17,
+            "title": "安装指南",
+            "audience": "Customer",
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "p-intro",
+                  "content": [{ "type": "text", "text": "安装步骤" }]
+                }
+              ]
+            }
+          },
+          "warnings": [
+            {
+              "code": "snippet_inline_expanded",
+              "message": "1 missing snippet expanded inline",
+              "path": "documents/doc-1/variants/zh-CN.json"
+            }
+          ],
+          "revisionCreated": false,
+          "appliedLocales": ["zh-CN", "en-US"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-request",
+      "operationId": "previewProjectSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-01" },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-invalid-missing-file",
+      "operationId": "previewProjectSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-preview-02" },
+        "body": {
+          "fileName": "handbook.dfpkg"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "previewProjectSpaceImport-response",
+      "operationId": "previewProjectSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "native_package",
+          "state": "ready",
+          "format": "native_package",
+          "kind": "space",
+          "scope": "full",
+          "contentMode": "working_copy",
+          "locales": ["zh-CN", "en-US"],
+          "spaceSummary": {
+            "name": "Product Handbook",
+            "requestedSlug": "product-handbook",
+            "resolvedSlug": "product-handbook-2",
+            "defaultAudience": "Customer",
+            "defaultLocale": "zh-CN"
+          },
+          "documentCount": 4,
+          "variantCount": 8,
+          "folderCount": 2,
+          "resources": {
+            "assetsReused": 1,
+            "assetsCreated": 2,
+            "drawingsReused": 0,
+            "drawingsCreated": 1,
+            "snippetsReused": 1,
+            "snippetsCreated": 0
+          },
+          "missingSnippets": [],
+          "requiresReviewerForSnippets": false,
+          "slugAdjustments": [
+            {
+              "kind": "space",
+              "originalSlug": "product-handbook",
+              "resolvedSlug": "product-handbook-2"
+            }
+          ],
+          "warnings": [],
+          "blockingErrors": [],
+          "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "byteSize": 4096,
+          "previewJobId": "trj_new_space_1",
+          "expiresAt": "2026-12-18T13:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-response-blocked",
+      "operationId": "previewProjectSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "native_package",
+          "state": "blocked",
+          "format": "native_package",
+          "kind": "space",
+          "scope": "full",
+          "contentMode": "working_copy",
+          "locales": ["zh-CN"],
+          "spaceSummary": null,
+          "documentCount": 0,
+          "variantCount": 0,
+          "folderCount": 0,
+          "resources": {
+            "assetsReused": 0,
+            "assetsCreated": 0,
+            "drawingsReused": 0,
+            "drawingsCreated": 0,
+            "snippetsReused": 0,
+            "snippetsCreated": 0
+          },
+          "missingSnippets": [],
+          "requiresReviewerForSnippets": false,
+          "slugAdjustments": [],
+          "warnings": [],
+          "blockingErrors": [
+            {
+              "code": "PACKAGE_INTEGRITY_FAILED",
+              "message": "sha256 mismatch for space.json",
+              "path": "space.json"
+            }
+          ],
+          "sourceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "byteSize": 512,
+          "previewJobId": null,
+          "expiresAt": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewProjectSpaceImport-invalid-ready-with-error",
+      "operationId": "previewProjectSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "native_package",
+          "state": "ready",
+          "format": "native_package",
+          "kind": "space",
+          "scope": "full",
+          "contentMode": "working_copy",
+          "locales": ["zh-CN"],
+          "spaceSummary": null,
+          "documentCount": 1,
+          "variantCount": 1,
+          "folderCount": 0,
+          "resources": {
+            "assetsReused": 0,
+            "assetsCreated": 0,
+            "drawingsReused": 0,
+            "drawingsCreated": 0,
+            "snippetsReused": 0,
+            "snippetsCreated": 0
+          },
+          "missingSnippets": [],
+          "requiresReviewerForSnippets": false,
+          "slugAdjustments": [],
+          "warnings": [],
+          "blockingErrors": [
+            {
+              "code": "PACKAGE_INTEGRITY_FAILED",
+              "message": "unexpected blocking error on ready",
+              "path": "space.json"
+            }
+          ],
+          "sourceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "byteSize": 512,
+          "previewJobId": "trj_bad_ready",
+          "expiresAt": "2026-12-18T13:00:00Z"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitProjectSpaceImport-request",
+      "operationId": "commitProjectSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-01" },
+        "body": {
+          "previewJobId": "trj_new_space_1",
+          "name": "Product Handbook Copy",
+          "slug": "product-handbook-copy",
+          "snippetFallbackMode": "strict"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitProjectSpaceImport-invalid-missing-preview",
+      "operationId": "commitProjectSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": { "projectId": "project-1" },
+        "headers": { "idempotency-key": "proj-space-import-commit-02" },
+        "body": {
+          "name": "Missing preview"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitProjectSpaceImport-response",
+      "operationId": "commitProjectSpaceImport",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_new_space_1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "createdByUserId": "user-1",
+          "direction": "import",
+          "jobType": "import_new_space_native",
+          "status": "queued",
+          "locale": null,
+          "progressCurrent": 0,
+          "progressTotal": 4,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "warnings": [],
+          "artifact": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-12-18T13:00:00Z",
+          "createdAt": "2026-12-18T12:00:00Z",
+          "updatedAt": "2026-12-18T12:00:00Z"
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

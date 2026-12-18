@@ -25,6 +25,10 @@ import {
   searchProjectionFixtureFiles,
 } from "./search-projection-contract.mjs";
 import {
+  packageSchemaFiles,
+  packageFixtureFiles,
+} from "./package-contract.mjs";
+import {
   inputs as codegenInputs,
   outputs as codegenOutputs,
 } from "./api-codegen.mjs";
@@ -80,6 +84,7 @@ export function plan(root, action) {
   const contractFiles = [
     "api",
     "packages/kdoc-schema",
+    "packages/package-schema",
     "packages/publication-schema",
     "packages/search-projection-schema",
   ]
@@ -148,6 +153,9 @@ export function plan(root, action) {
     const hasSearchProjection = contractFiles.some((p) =>
       relative(root, p).startsWith("packages/search-projection-schema/"),
     );
+    const hasPackageSchema = contractFiles.some((p) =>
+      relative(root, p).startsWith("packages/package-schema/"),
+    );
     const hasOpenAPI =
       contractFiles.some((p) => relative(root, p).startsWith("api/")) ||
       existsSync(join(root, "scripts/openapi-contract.mjs"));
@@ -162,6 +170,8 @@ export function plan(root, action) {
           ...publicationFiles,
           ...searchProjectionFiles,
           ...searchProjectionFixtureFiles,
+          ...packageSchemaFiles,
+          ...packageFixtureFiles,
           ...openapiFiles,
           ...mcpProtocolFiles,
           ...coreEventFiles,
@@ -211,6 +221,12 @@ export function plan(root, action) {
               `Missing search projection validation input: ${path}`,
             );
         add("node", [join(root, "scripts/search-projection-contract.mjs")]);
+      }
+      if (hasPackageSchema) {
+        for (const path of [...packageSchemaFiles, ...packageFixtureFiles])
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing package schema validation input: ${path}`);
+        add("node", [join(root, "scripts/package-contract.mjs")]);
       }
       if (hasOpenAPI) {
         for (const path of openapiFiles)
@@ -285,6 +301,9 @@ export function plan(root, action) {
             !/fixtures\/airplm\/api\/[^/]+\.json$/.test(p),
         ),
       ...files(join(root, "packages/search-projection-schema")).map((p) =>
+        relative(root, p),
+      ),
+      ...files(join(root, "packages/package-schema")).map((p) =>
         relative(root, p),
       ),
       ...files(join(root, "scripts")).map((p) => relative(root, p)),

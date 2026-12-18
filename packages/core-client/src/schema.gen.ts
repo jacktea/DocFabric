@@ -499,6 +499,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/spaces/import/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preflight a native .dfpkg package for creating a new Space
+     * @description Step 1 of Project-level new-Space import from a DocFabric native package (`.dfpkg`). Requires effective Project Administrator permission and an active Project (`403` for Editor/Reviewer/Viewer, `409 ARCHIVED` when archived). Validates ZIP integrity (SHA-256), format/KDoc version bounds, and `kind=space`, stages ready packages for 1 hour as a `pending_confirm` `import_new_space_native` job, and returns structured statistics, resource reuse vs creation counts, missing snippets, and conflict-resolved Space slug preview without writing any Space, Document or Asset.
+     */
+    post: operations["previewProjectSpaceImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/spaces/import/commit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue atomic creation of a new Space from a staged native .dfpkg preview
+     * @description Step 2 of Project-level new-Space import from a staged `.dfpkg` preview. Requires effective Project Administrator permission and an active Project. Advances the staged `pending_confirm` `import_new_space_native` job to `queued` and answers `202` with the TransferJob. Optionally accepts custom target Space `name`/`slug` and `snippetFallbackMode`.
+     */
+    post: operations["commitProjectSpaceImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/space-owner-candidates": {
     parameters: {
       query?: never;
@@ -4949,7 +4993,7 @@ export interface components {
      */
     TransferJobDirection: "export" | "import";
     /**
-     * @description Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
+     * @description Exact producer job type, closed and paired with `direction`: an export job is never typed `import_*` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
      * @enum {string}
      */
     TransferJobType:
@@ -4958,7 +5002,10 @@ export interface components {
       | "export_space_docx_zip"
       | "export_space_markdown_zip"
       | "export_space_epub"
-      | "import_markdown_zip";
+      | "export_space_native"
+      | "import_markdown_zip"
+      | "import_space_native"
+      | "import_new_space_native";
     /**
      * @description `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
      * @enum {string}
@@ -5046,17 +5093,18 @@ export interface components {
      */
     DocumentExportSource: "working_copy" | "approved" | "revision";
     /**
-     * @description Synchronous single-Document export format (`markdown` or `docx`).
+     * @description Synchronous single-Document export format (`markdown`, `docx`, or `native_package`).
      * @enum {string}
      */
-    DocumentExportFormat: "markdown" | "docx";
-    /** @description Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`. */
+    DocumentExportFormat: "markdown" | "docx" | "native_package";
+    /** @description Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`. For `markdown` and `docx` (or `source=revision`), a single `locale` is required and `locales` must be null/omitted; for `native_package`, `locales` may select multiple locales or be omitted/null for all non-deleted locales. */
     DocumentExportRequest: {
       format: components["schemas"]["DocumentExportFormat"];
-      locale: components["schemas"]["Locale"];
+      locale?: components["schemas"]["Locale"] | null;
+      locales?: components["schemas"]["Locale"][] | null;
       source: components["schemas"]["DocumentExportSource"];
       revision: components["schemas"]["RevisionNumber"] | null;
-    } & unknown;
+    } & (unknown & unknown);
     DocumentPdfExportRequest: {
       locale: components["schemas"]["Locale"];
       source: components["schemas"]["DocumentExportSource"];
@@ -5064,24 +5112,26 @@ export interface components {
       pdfOptions: components["schemas"]["PdfOptions"] | null;
     } & unknown;
     /**
-     * @description Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
+     * @description Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
      * @enum {string}
      */
-    SpaceExportFormat: "pdf" | "docx_zip" | "markdown_zip" | "epub";
+    SpaceExportFormat:
+      "pdf" | "docx_zip" | "markdown_zip" | "epub" | "native_package";
     /**
-     * @description Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
+     * @description Whole-scope collection mode. `approved` collects only approved Revisions and warns instead of falling back to drafts; `latest_draft` collects the current draft (corresponding to `.dfpkg` manifest `contentMode=working_copy`).
      * @enum {string}
      */
     SpaceContentMode: "approved" | "latest_draft";
-    /** @description Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub` so a caller cannot believe non-PDF output honoured PDF layout. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. */
+    /** @description Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip`, `epub`, and `native_package`. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. For `native_package`, `locales` may filter exported locales or be omitted/null for all non-deleted locales; all other formats require a single `locale`. */
     SpaceExportRequest: {
       format: components["schemas"]["SpaceExportFormat"];
-      locale: components["schemas"]["Locale"];
+      locale?: components["schemas"]["Locale"] | null;
+      locales?: components["schemas"]["Locale"][] | null;
       contentMode: components["schemas"]["SpaceContentMode"];
       rootNodeId: components["schemas"]["Id"] | null;
       pdfOptions: components["schemas"]["PdfOptions"] | null;
       epubOptions?: components["schemas"]["EpubOptions"] | null;
-    } & (unknown & unknown);
+    } & (unknown & unknown & unknown);
     /** @description Artifact metadata only. The storage key is internal and never leaves Core; bytes are reachable exclusively through the authorized download operation. */
     TransferJobArtifact: {
       mediaType: components["schemas"]["MediaType"];
@@ -9978,15 +10028,20 @@ export interface components {
       snippet: string;
     };
     /**
-     * @description Provider format of one import upload. `archive_markdown` is a `.zip` whose entries are Markdown and images; it is never a single Document.
+     * @description Provider format of one import upload. `archive_markdown` is a `.zip` whose entries are Markdown and images; `native_package` is a lossless DocFabric `.dfpkg` archive.
      * @enum {string}
      */
-    ImportFormat: "markdown" | "docx" | "archive_markdown";
+    ImportFormat: "markdown" | "docx" | "archive_markdown" | "native_package";
     /**
-     * @description Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` carries a staged `previewJobId` and answers 202.
+     * @description Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` or `native_package_preview` carries a staged `previewJobId` and answers 202.
      * @enum {string}
      */
-    ImportSource: "single_file" | "archive_preview";
+    ImportSource: "single_file" | "archive_preview" | "native_package_preview";
+    /**
+     * @description How missing Snippets are handled when imported by an Editor without Snippet approval privileges: `strict` fails with 403 SNIPPET_APPROVAL_FORBIDDEN; `inline_expand` expands missing snippetRefs inline as ordinary KDoc blocks.
+     * @enum {string}
+     */
+    NativeSnippetFallbackMode: "strict" | "inline_expand";
     /**
      * @description `blocked` archives are fully explained but not committable: the response carries at least one `blockingErrors[]` entry and no `previewJobId`.
      * @enum {string}
@@ -10015,7 +10070,14 @@ export interface components {
       | "link_target_outside_archive"
       | "path_normalized"
       | "system_file_ignored"
-      | "empty_folder_skipped";
+      | "empty_folder_skipped"
+      | "dangling_document_link_flattened"
+      | "unresolved_document_ref"
+      | "unresolved_api_ref"
+      | "unresolved_mention"
+      | "unresolved_owner_cleared"
+      | "slug_disambiguated"
+      | "snippet_inline_expanded";
     ImportWarning: {
       code: components["schemas"]["ImportWarningCode"];
       message: string;
@@ -10032,7 +10094,13 @@ export interface components {
       | "IMPORT_ARCHIVE_UNSAFE"
       | "IMPORT_TREE_DEPTH_EXCEEDED"
       | "IMPORT_PREVIEW_EXPIRED"
-      | "IMPORT_PAYLOAD_TOO_LARGE";
+      | "IMPORT_PAYLOAD_TOO_LARGE"
+      | "PACKAGE_INTEGRITY_FAILED"
+      | "INVALID_PACKAGE_STRUCTURE"
+      | "UNSUPPORTED_PACKAGE_VERSION"
+      | "INVALID_PACKAGE_KIND"
+      | "TRANSFER_LIMIT_EXCEEDED"
+      | "SNIPPET_APPROVAL_FORBIDDEN";
     ImportBlockingError: {
       code: components["schemas"]["ImportBlockingCode"];
       message: string;
@@ -10115,10 +10183,66 @@ export interface components {
       /** @description Staging deadline (one hour); non-null exactly when ready. */
       expiresAt: string | null;
     } & unknown;
-    /** @description `mode` selects the shape. A single file never returns a tree or a staging id; an archive never returns a single body. */
+    NativePackageMissingSnippet: {
+      originalId: components["schemas"]["Id"];
+      name: string;
+      revision: components["schemas"]["RevisionNumber"];
+      locales: components["schemas"]["Locale"][];
+    };
+    NativePackageResourceSummary: {
+      assetsReused: number;
+      assetsCreated: number;
+      drawingsReused: number;
+      drawingsCreated: number;
+      snippetsReused: number;
+      snippetsCreated: number;
+    };
+    NativePackageSlugAdjustment: {
+      /** @enum {string} */
+      kind: "space" | "folder" | "document";
+      originalSlug: components["schemas"]["ContentSlug"];
+      resolvedSlug: components["schemas"]["ContentSlug"];
+    };
+    NativePackageSpaceSummary: {
+      name: components["schemas"]["Name"];
+      requestedSlug: components["schemas"]["ContentSlug"];
+      resolvedSlug: components["schemas"]["ContentSlug"];
+      defaultAudience: components["schemas"]["Audience"];
+      defaultLocale: components["schemas"]["Locale"] | null;
+    };
+    NativePackageImportPreview: {
+      /** @constant */
+      mode: "native_package";
+      state: components["schemas"]["ImportArchiveState"];
+      /** @constant */
+      format: "native_package";
+      /** @enum {string} */
+      kind: "space" | "document";
+      /** @enum {string} */
+      scope: "full" | "subtree" | "document";
+      /** @enum {string} */
+      contentMode: "working_copy" | "approved";
+      locales: components["schemas"]["Locale"][];
+      spaceSummary: components["schemas"]["NativePackageSpaceSummary"] | null;
+      documentCount: number;
+      variantCount: number;
+      folderCount: number;
+      resources: components["schemas"]["NativePackageResourceSummary"];
+      missingSnippets: components["schemas"]["NativePackageMissingSnippet"][];
+      requiresReviewerForSnippets: boolean;
+      slugAdjustments: components["schemas"]["NativePackageSlugAdjustment"][];
+      warnings: components["schemas"]["ImportWarningList"];
+      blockingErrors: components["schemas"]["ImportBlockingError"][];
+      sourceSha256: components["schemas"]["Sha256"];
+      byteSize: number;
+      previewJobId: components["schemas"]["Id"] | null;
+      expiresAt: string | null;
+    } & unknown;
+    /** @description `mode` selects the shape. A single file never returns a tree or a staging id; an archive or native package returns a staged `previewJobId`. */
     SpaceImportPreview:
       | components["schemas"]["SingleDocumentImportPreview"]
-      | components["schemas"]["ArchiveImportPreview"];
+      | components["schemas"]["ArchiveImportPreview"]
+      | components["schemas"]["NativePackageImportPreview"];
     /** @description The exact draft Document one synchronous import created. `ETag` quotes `workingCopyVersion`, exactly like `createDocument` and `saveWorkingCopy`; no Revision exists yet and no editorial state advanced. */
     ImportedDocument: {
       documentId: components["schemas"]["Id"];
@@ -10132,12 +10256,12 @@ export interface components {
       workingCopyVersion: components["schemas"]["VersionToken"];
       warnings: components["schemas"]["ImportWarningList"];
     };
-    /** @description Two shapes in one multipart body. `source=single_file` re-sends the previewed bytes (`file`, `fileName`, `sourceSha256`) with the accepted `title`, optional `slug` and optional `position`. `source=archive_preview` sends only `previewJobId`: a file, title or slug there is refused, and a single-file commit without the exact digest is refused at its pointer. */
+    /** @description Three shapes in one multipart body. `source=single_file` re-sends the previewed bytes (`file`, `fileName`, `sourceSha256`) with `locale`, `audience`, the accepted `title`, optional `slug` and optional `position`. `source=archive_preview` sends `locale`, `audience` and `previewJobId`. `source=native_package_preview` sends `previewJobId` and optional `snippetFallbackMode` (`strict` | `inline_expand`). */
     SpaceImportCommitRequest: {
       source: components["schemas"]["ImportSource"];
-      locale: components["schemas"]["Locale"];
-      audience: components["schemas"]["Audience"];
-      /** @description Target parent folder or document in the owning Space; null means the Space root. For an archive this is the parent of its first level. */
+      locale?: components["schemas"]["Locale"] | null;
+      audience?: components["schemas"]["Audience"] | null;
+      /** @description Target parent folder or document in the owning Space; null means the Space root. For an archive/native package this is the parent of its first level. */
       parentNodeId: components["schemas"]["Id"] | null;
       /** @description Single-file sibling slot; archives append their levels. */
       position?: number | null;
@@ -10148,6 +10272,8 @@ export interface components {
        * @default true
        */
       importExternalImages: boolean;
+      snippetFallbackMode?:
+        components["schemas"]["NativeSnippetFallbackMode"] | null;
       previewJobId?: components["schemas"]["Id"] | null;
       /** Format: binary */
       file?: string;
@@ -10155,18 +10281,33 @@ export interface components {
       sourceSha256?: components["schemas"]["Sha256"];
       title?: components["schemas"]["Name"];
       slug?: components["schemas"]["ContentSlug"];
-    } & (unknown & unknown);
+    } & (unknown & unknown & unknown);
+    /** @description JSON commit payload for Project-level new-Space creation from a staged `.dfpkg` preview (`previewProjectSpaceImport`). */
+    ProjectSpaceImportCommitRequest: {
+      previewJobId: components["schemas"]["Id"];
+      name?: components["schemas"]["Name"] | null;
+      slug?: components["schemas"]["ContentSlug"] | null;
+      snippetFallbackMode?:
+        components["schemas"]["NativeSnippetFallbackMode"] | null;
+    };
+    DocumentNativeImportVariantPreview: {
+      locale: components["schemas"]["Locale"];
+      title: string;
+      audience: components["schemas"]["Audience"];
+      body: components["schemas"]["EditorialKDoc"];
+      existsInTarget: boolean;
+    };
     DocumentImportPreviewRequest: {
       /** Format: binary */
       file: string;
       fileName: string;
     };
-    /** @description Overwrite assessment for one exact Document/Locale draft. The diff source pair is the client's current draft body plus this `body`; `workingCopyVersion` is the value to quote into the apply `If-Match`. */
+    /** @description Overwrite assessment for one Document draft. For `format=native_package`, `nativeVariants` carries all locale variants in the `.dfpkg` so the caller can overwrite or add multiple locales in one atomic apply. */
     DocumentImportPreview: {
       documentId: components["schemas"]["Id"];
       locale: components["schemas"]["Locale"];
       /** @enum {string} */
-      format: "markdown" | "docx";
+      format: "markdown" | "docx" | "native_package";
       suggestedTitle: string;
       /** @description The exact KDoc V1 body an apply would write, with each `image` node carrying its reference's `placeholderAssetId`; the apply substitutes the real `assetId`. */
       body: components["schemas"]["EditorialKDoc"];
@@ -10175,8 +10316,13 @@ export interface components {
       sourceSha256: components["schemas"]["Sha256"];
       byteSize: number;
       workingCopyVersion: components["schemas"]["VersionToken"];
+      nativeVariants?:
+        components["schemas"]["DocumentNativeImportVariantPreview"][] | null;
+      nativeResources?:
+        components["schemas"]["NativePackageResourceSummary"] | null;
+      requiresReviewerForSnippets?: boolean;
     };
-    /** @description The exact bytes the preview assessed plus the optional Asset destination and external-image choice. `sourceSha256` must describe `file`, so a different payload can never be applied under a preview's digest. */
+    /** @description The exact bytes the preview assessed plus optional destination, multi-locale selection (`selectedLocales` for `.dfpkg`) and `snippetFallbackMode`. */
     DocumentImportApplyRequest: {
       /** Format: binary */
       file: string;
@@ -10185,6 +10331,9 @@ export interface components {
       assetFolderId?: components["schemas"]["Id"] | null;
       /** @default true */
       importExternalImages: boolean;
+      selectedLocales?: components["schemas"]["Locale"][] | null;
+      snippetFallbackMode?:
+        components["schemas"]["NativeSnippetFallbackMode"] | null;
     };
     /** @description The replaced draft and its rotated version. `revisionCreated` is always false: an import apply is a WorkingCopy write, so the approved Revision, review state and every Publication stay untouched. */
     DocumentImportApplyResult: {
@@ -10192,8 +10341,9 @@ export interface components {
       warnings: components["schemas"]["ImportWarningList"];
       /** @constant */
       revisionCreated: false;
+      appliedLocales?: components["schemas"]["Locale"][] | null;
     };
-    /** @description Final statistics of an `import_markdown_zip` job. Only import jobs carry it; export jobs omit the optional `TransferJob.importResult`. */
+    /** @description Final statistics of an import job (`import_markdown_zip`, `import_space_native`, or `import_new_space_native`). */
     ImportJobResult: {
       foldersCreated: number;
       documentsCreated: number;
@@ -10202,6 +10352,12 @@ export interface components {
       linksResolved: number;
       linksUnresolved: number;
       warnings: components["schemas"]["ImportWarningList"];
+      createdSpaceId?: components["schemas"]["Id"] | null;
+      variantsCreated?: number;
+      drawingsCreated?: number;
+      drawingsReused?: number;
+      snippetsCreated?: number;
+      snippetsReused?: number;
     };
     ImportUnsupportedFormatProblem: {
       /** @constant */
@@ -10265,10 +10421,85 @@ export interface components {
       scope: "single_file" | "archive_upload" | "archive_expanded";
       limitBytes: number;
     };
+    PackageIntegrityFailedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:package-integrity-failed";
+      /** @constant */
+      title: "Package integrity check failed";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "PACKAGE_INTEGRITY_FAILED";
+      traceId: components["schemas"]["Id"];
+    };
+    InvalidPackageStructureProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:invalid-package-structure";
+      /** @constant */
+      title: "Invalid native package structure";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "INVALID_PACKAGE_STRUCTURE";
+      traceId: components["schemas"]["Id"];
+    };
+    UnsupportedPackageVersionProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:unsupported-package-version";
+      /** @constant */
+      title: "Unsupported native package version";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "UNSUPPORTED_PACKAGE_VERSION";
+      traceId: components["schemas"]["Id"];
+    };
+    InvalidPackageKindProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:invalid-package-kind";
+      /** @constant */
+      title: "Invalid native package kind for target";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "INVALID_PACKAGE_KIND";
+      traceId: components["schemas"]["Id"];
+    };
+    TransferLimitExceededProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:transfer-limit-exceeded";
+      /** @constant */
+      title: "Transfer limit exceeded";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "TRANSFER_LIMIT_EXCEEDED";
+      traceId: components["schemas"]["Id"];
+    };
+    SnippetApprovalForbiddenProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:snippet-approval-forbidden";
+      /** @constant */
+      title: "Snippet approval requires Reviewer or Administrator role";
+      /** @constant */
+      status: 403;
+      /** @constant */
+      code: "SNIPPET_APPROVAL_FORBIDDEN";
+      traceId: components["schemas"]["Id"];
+      missingSnippets: components["schemas"]["NativePackageMissingSnippet"][];
+    };
+    ImportCommitForbiddenProblem:
+      | components["schemas"]["ForbiddenProblem"]
+      | components["schemas"]["SnippetApprovalForbiddenProblem"];
     ImportRejectedProblem:
       | components["schemas"]["ImportUnsupportedFormatProblem"]
       | components["schemas"]["ImportArchiveUnsafeProblem"]
       | components["schemas"]["ImportTreeDepthExceededProblem"]
+      | components["schemas"]["PackageIntegrityFailedProblem"]
+      | components["schemas"]["InvalidPackageStructureProblem"]
+      | components["schemas"]["UnsupportedPackageVersionProblem"]
+      | components["schemas"]["InvalidPackageKindProblem"]
+      | components["schemas"]["TransferLimitExceededProblem"]
       | components["schemas"]["InvalidProblem"];
     ImportCommitProblem:
       | components["schemas"]["ArchivedProblem"]
@@ -11909,6 +12140,16 @@ export interface components {
         "application/problem+json": components["schemas"]["ImportCommitProblem"];
       };
     };
+    /** @description Import commit denied: either missing Space/Project/Document write permission (`FORBIDDEN`) or an Editor attempted to auto-approve missing Snippets (`SNIPPET_APPROVAL_FORBIDDEN`). */
+    ImportCommitForbidden: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ImportCommitForbiddenProblem"];
+      };
+    };
     /** @description Annotation thread or comment creation conflict: the owning Project/Space is archived (`ARCHIVED`) or the `Idempotency-Key` was already used for a different payload or is still in progress. */
     AnnotationCreateConflict: {
       headers: {
@@ -13521,6 +13762,80 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["CreationRejected"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  previewProjectSpaceImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["SpaceImportPreviewRequest"];
+      };
+    };
+    responses: {
+      /** @description Structured native package new-Space preview; nothing was written */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NativePackageImportPreview"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      413: components["responses"]["ImportPayloadTooLarge"];
+      422: components["responses"]["ImportRejected"];
+    };
+  };
+  commitProjectSpaceImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectSpaceImportCommitRequest"];
+      };
+    };
+    responses: {
+      /** @description Staged native new-Space import queued for the Worker */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["ImportCommitForbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportCommitConflict"];
+      410: components["responses"]["ImportPreviewExpired"];
+      422: components["responses"]["ImportRejected"];
     };
   };
   listSpaceOwnerCandidates: {
@@ -21048,6 +21363,7 @@ export interface operations {
           "text/markdown": string;
           "application/zip": string;
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+          "application/vnd.docfabric.package+zip": string;
         };
       };
       400: components["responses"]["BadRequest"];
@@ -21276,6 +21592,7 @@ export interface operations {
           "application/pdf": string;
           "application/zip": string;
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+          "application/vnd.docfabric.package+zip": string;
         };
       };
       401: components["responses"]["Unauthenticated"];
@@ -21429,7 +21746,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
-      403: components["responses"]["Forbidden"];
+      403: components["responses"]["ImportCommitForbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ImportCommitConflict"];
       410: components["responses"]["ImportPreviewExpired"];
@@ -21514,7 +21831,7 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
-      403: components["responses"]["Forbidden"];
+      403: components["responses"]["ImportCommitForbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ImportCommitConflict"];
       412: components["responses"]["DraftPreconditionFailed"];

@@ -100,6 +100,18 @@ func (a *API) ApplyDocumentImport(ctx context.Context, r coreapi.ApplyDocumentIm
 	return a.projectOperation(ctx, ImportDocumentApplyOp, string(r.DocumentId), r)
 }
 
+// PreviewProjectSpaceImport implements StrictServerInterface for Project-level
+// new-Space native package preflight. TODO(P2-T155): wire projectOperation handler.
+func (a *API) PreviewProjectSpaceImport(ctx context.Context, r coreapi.PreviewProjectSpaceImportRequestObject) (coreapi.PreviewProjectSpaceImportResponseObject, error) {
+	return nil, errors.New("core: PreviewProjectSpaceImport not implemented (scheduled for P2-T155)")
+}
+
+// CommitProjectSpaceImport implements StrictServerInterface for Project-level
+// new-Space native package atomic commit. TODO(P2-T155): wire projectOperation handler.
+func (a *API) CommitProjectSpaceImport(ctx context.Context, r coreapi.CommitProjectSpaceImportRequestObject) (coreapi.CommitProjectSpaceImportResponseObject, error) {
+	return nil, errors.New("core: CommitProjectSpaceImport not implemented (scheduled for P2-T155)")
+}
+
 // The import problems carry required fields the generic problem() table cannot
 // express (acceptedFormats, scope/limitBytes).
 

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/package/v1/document.schema.json",
+  "title": "DocFabric Native Package Document Metadata V1",
+  "description": "documents/<docId>/document.json contract for .dfpkg V1 archives (ADR-078).",
+  "type": "object",
+  "required": ["originalId"],
+  "properties": {
+    "originalId": { "$ref": "#/$defs/id" },
+    "slug": { "$ref": "#/$defs/nullableSlug" },
+    "reviewDate": { "$ref": "#/$defs/nullableIsoDate" },
+    "expirationDate": { "$ref": "#/$defs/nullableIsoDate" },
+    "ownerUserId": { "$ref": "#/$defs/nullableId" },
+    "createdAt": { "$ref": "#/$defs/nullableTimestamp" },
+    "updatedAt": { "$ref": "#/$defs/nullableTimestamp" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "nullableId": {
+      "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "nullableSlug": {
+      "oneOf": [{ "$ref": "#/$defs/slug" }, { "type": "null" }]
+    },
+    "isoDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "nullableIsoDate": {
+      "oneOf": [{ "$ref": "#/$defs/isoDate" }, { "type": "null" }]
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "nullableTimestamp": {
+      "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+    }
+  }
+}

@@ -235,6 +235,14 @@ export const routes = {
   ],
   listSpaces: ["/projects/{projectId}/spaces", "get"],
   createSpace: ["/projects/{projectId}/spaces", "post"],
+  previewProjectSpaceImport: [
+    "/projects/{projectId}/spaces/import/preview",
+    "post",
+  ],
+  commitProjectSpaceImport: [
+    "/projects/{projectId}/spaces/import/commit",
+    "post",
+  ],
   getSpace: ["/spaces/{spaceId}", "get"],
   updateSpace: ["/spaces/{spaceId}", "patch"],
   archiveSpace: ["/spaces/{spaceId}/archive", "post"],

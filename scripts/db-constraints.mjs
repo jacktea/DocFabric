@@ -2926,7 +2926,13 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
        INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,artifact_sha256,expires_at)
          VALUES ('trj_expired','org','project','export','export_space_markdown_zip','expired','transfer/exports/x.zip','application/zip','x.zip',0,repeat('b',64),clock_timestamp()+interval '24 hours');
        INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at)
-         VALUES ('trj_valid_epub','org','project','export','export_space_epub','queued',clock_timestamp()+interval '24 hours');`,
+         VALUES ('trj_valid_epub','org','project','export','export_space_epub','queued',clock_timestamp()+interval '24 hours');
+       INSERT INTO document_transfer_jobs(id,organization_id,project_id,space_id,direction,job_type,status,expires_at)
+         VALUES ('trj_valid_native_export','org','project','space','export','export_space_native','queued',clock_timestamp()+interval '24 hours');
+       INSERT INTO document_transfer_jobs(id,organization_id,project_id,space_id,direction,job_type,status,input_payload,expires_at)
+         VALUES ('trj_valid_native_import_space','org','project','space','import','import_space_native','pending_confirm','{"format":"native_package"}'::jsonb,clock_timestamp()+interval '1 hour');
+       INSERT INTO document_transfer_jobs(id,organization_id,project_id,space_id,direction,job_type,status,input_payload,expires_at)
+         VALUES ('trj_valid_native_import_new_space','org','project',NULL,'import','import_new_space_native','pending_confirm','{"format":"native_package"}'::jsonb,clock_timestamp()+interval '1 hour');`,
     );
     assert.equal(
       query(
@@ -2974,6 +2980,22 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       ],
       [
         `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at) VALUES ('trj_export_confirm','org','project','export','export_space_pdf','pending_confirm',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_direction_status_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_cross_native_import_space','org','project','export','import_space_native',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_direction_type_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_cross_native_import_new','org','project','export','import_new_space_native',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_direction_type_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_cross_native_export','org','project','import','export_space_native',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_direction_type_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at) VALUES ('trj_native_export_confirm','org','project','export','export_space_native','pending_confirm',clock_timestamp()+interval '1 hour')`,
         /document_transfer_jobs_direction_status_check/,
       ],
       [

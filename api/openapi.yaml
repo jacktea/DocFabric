@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.104.0
+  version: 0.105.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2209,6 +2209,82 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/CreationRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/spaces/import/preview:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Transfers]
+      operationId: previewProjectSpaceImport
+      summary: Preflight a native .dfpkg package for creating a new Space
+      description: >-
+        Step 1 of Project-level new-Space import from a DocFabric native package
+        (`.dfpkg`). Requires effective Project Administrator permission and an
+        active Project (`403` for Editor/Reviewer/Viewer, `409 ARCHIVED` when
+        archived). Validates ZIP integrity (SHA-256), format/KDoc version
+        bounds, and `kind=space`, stages ready packages for 1 hour as a
+        `pending_confirm` `import_new_space_native` job, and returns structured
+        statistics, resource reuse vs creation counts, missing snippets, and
+        conflict-resolved Space slug preview without writing any Space,
+        Document or Asset.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/SpaceImportPreviewRequest" }
+      responses:
+        "200":
+          description: Structured native package new-Space preview; nothing was written
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/NativePackageImportPreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "413": { $ref: "#/components/responses/ImportPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ImportRejected" }
+  /projects/{projectId}/spaces/import/commit:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Transfers]
+      operationId: commitProjectSpaceImport
+      summary: Enqueue atomic creation of a new Space from a staged native .dfpkg preview
+      description: >-
+        Step 2 of Project-level new-Space import from a staged `.dfpkg` preview.
+        Requires effective Project Administrator permission and an active
+        Project. Advances the staged `pending_confirm` `import_new_space_native`
+        job to `queued` and answers `202` with the TransferJob. Optionally accepts
+        custom target Space `name`/`slug` and `snippetFallbackMode`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/ProjectSpaceImportCommitRequest" }
+      responses:
+        "202":
+          description: Staged native new-Space import queued for the Worker
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/ImportCommitForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ImportCommitConflict" }
+        "410": { $ref: "#/components/responses/ImportPreviewExpired" }
+        "422": { $ref: "#/components/responses/ImportRejected" }
   /projects/{projectId}/space-owner-candidates:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -10385,6 +10461,8 @@ paths:
               schema: { type: string, format: binary }
             application/vnd.openxmlformats-officedocument.wordprocessingml.document:
               schema: { type: string, format: binary }
+            application/vnd.docfabric.package+zip:
+              schema: { type: string, format: binary }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -10642,6 +10720,8 @@ paths:
               schema: { type: string, format: binary }
             application/vnd.openxmlformats-officedocument.wordprocessingml.document:
               schema: { type: string, format: binary }
+            application/vnd.docfabric.package+zip:
+              schema: { type: string, format: binary }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -10819,7 +10899,7 @@ paths:
               schema: { $ref: "#/components/schemas/TransferJob" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ImportCommitForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/ImportCommitConflict" }
         "410": { $ref: "#/components/responses/ImportPreviewExpired" }
@@ -10917,7 +10997,7 @@ paths:
               schema: { $ref: "#/components/schemas/DocumentImportApplyResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ImportCommitForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/ImportCommitConflict" }
         "412": { $ref: "#/components/responses/DraftPreconditionFailed" }
@@ -13102,6 +13182,16 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ImportCommitProblem" }
+    ImportCommitForbidden:
+      description: >-
+        Import commit denied: either missing Space/Project/Document write
+        permission (`FORBIDDEN`) or an Editor attempted to auto-approve missing
+        Snippets (`SNIPPET_APPROVAL_FORBIDDEN`).
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ImportCommitForbiddenProblem" }
     AnnotationCreateConflict:
       description: >-
         Annotation thread or comment creation conflict: the owning Project/Space
@@ -13222,11 +13312,14 @@ components:
           export_space_docx_zip,
           export_space_markdown_zip,
           export_space_epub,
+          export_space_native,
           import_markdown_zip,
+          import_space_native,
+          import_new_space_native,
         ]
       description: >-
         Exact producer job type, closed and paired with `direction`: an export
-        job is never typed `import_markdown_zip` and the reverse (DB constraint
+        job is never typed `import_*` and the reverse (DB constraint
         `document_transfer_jobs_direction_type_check`).
     TransferJobStatus:
       type: string
@@ -13444,19 +13537,33 @@ components:
         Revision. Export never approves, reviews or publishes.
     DocumentExportFormat:
       type: string
-      enum: [markdown, docx]
-      description: Synchronous single-Document export format (`markdown` or `docx`).
+      enum: [markdown, docx, native_package]
+      description: Synchronous single-Document export format (`markdown`, `docx`, or `native_package`).
     DocumentExportRequest:
       type: object
       additionalProperties: false
-      required: [format, locale, source, revision]
+      required: [format, source, revision]
       description: >-
         Synchronous single-Document export. `revision` is required (nullable) so
         the basis is always explicit: it stays null for `working_copy` and
-        `approved` and is a revision number for `revision`.
+        `approved` and is a revision number for `revision`. For `markdown` and
+        `docx` (or `source=revision`), a single `locale` is required and
+        `locales` must be null/omitted; for `native_package`, `locales` may
+        select multiple locales or be omitted/null for all non-deleted locales.
       properties:
         format: { $ref: "#/components/schemas/DocumentExportFormat" }
-        locale: { $ref: "#/components/schemas/Locale" }
+        locale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        locales:
+          anyOf:
+            - type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items: { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
         source: { $ref: "#/components/schemas/DocumentExportSource" }
         revision:
           anyOf:
@@ -13468,11 +13575,24 @@ components:
               source: { const: revision }
             required: [source]
           then:
+            required: [locale]
             properties:
+              locale: { $ref: "#/components/schemas/Locale" }
+              locales: { type: "null" }
               revision: { $ref: "#/components/schemas/RevisionNumber" }
           else:
             properties:
               revision: { type: "null" }
+        - if:
+            properties:
+              format:
+                enum: [markdown, docx]
+            required: [format]
+          then:
+            required: [locale]
+            properties:
+              locale: { $ref: "#/components/schemas/Locale" }
+              locales: { type: "null" }
     DocumentPdfExportRequest:
       type: object
       additionalProperties: false
@@ -13501,28 +13621,41 @@ components:
               revision: { type: "null" }
     SpaceExportFormat:
       type: string
-      enum: [pdf, docx_zip, markdown_zip, epub]
-      description: Asynchronous Space or subtree archive/book export format (`pdf`, `docx_zip`, `markdown_zip`, or `epub`).
+      enum: [pdf, docx_zip, markdown_zip, epub, native_package]
+      description: Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
     SpaceContentMode:
       type: string
       enum: [approved, latest_draft]
       description: >-
         Whole-scope collection mode. `approved` collects only approved Revisions
-        in the single requested Locale and warns instead of falling back to a
-        draft or another Locale; `latest_draft` collects the current draft.
+        and warns instead of falling back to drafts; `latest_draft` collects the
+        current draft (corresponding to `.dfpkg` manifest `contentMode=working_copy`).
     SpaceExportRequest:
       type: object
       additionalProperties: false
-      required: [format, locale, contentMode, rootNodeId, pdfOptions]
+      required: [format, contentMode, rootNodeId, pdfOptions]
       description: >-
         Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is
         meaningful only for `format=pdf` and must be null for `docx_zip`,
-        `markdown_zip` and `epub` so a caller cannot believe non-PDF output
-        honoured PDF layout. `epubOptions` is meaningful only for `format=epub`
-        and must be null or omitted for other formats.
+        `markdown_zip`, `epub`, and `native_package`. `epubOptions` is
+        meaningful only for `format=epub` and must be null or omitted for other
+        formats. For `native_package`, `locales` may filter exported locales or
+        be omitted/null for all non-deleted locales; all other formats require a
+        single `locale`.
       properties:
         format: { $ref: "#/components/schemas/SpaceExportFormat" }
-        locale: { $ref: "#/components/schemas/Locale" }
+        locale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        locales:
+          anyOf:
+            - type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items: { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
         contentMode: { $ref: "#/components/schemas/SpaceContentMode" }
         rootNodeId:
           anyOf:
@@ -13553,6 +13686,16 @@ components:
           else:
             properties:
               epubOptions: { type: "null" }
+        - if:
+            properties:
+              format:
+                enum: [pdf, docx_zip, markdown_zip, epub]
+            required: [format]
+          then:
+            required: [locale]
+            properties:
+              locale: { $ref: "#/components/schemas/Locale" }
+              locales: { type: "null" }
     TransferJobArtifact:
       type: object
       additionalProperties: false
@@ -24699,17 +24842,26 @@ components:
         snippet: { type: string }
     ImportFormat:
       type: string
-      enum: [markdown, docx, archive_markdown]
+      enum: [markdown, docx, archive_markdown, native_package]
       description: >-
         Provider format of one import upload. `archive_markdown` is a `.zip`
-        whose entries are Markdown and images; it is never a single Document.
+        whose entries are Markdown and images; `native_package` is a lossless
+        DocFabric `.dfpkg` archive.
     ImportSource:
       type: string
-      enum: [single_file, archive_preview]
+      enum: [single_file, archive_preview, native_package_preview]
       description: >-
         Which commit shape the body describes. `single_file` carries the exact
-        previewed bytes and answers 201; `archive_preview` carries a staged
-        `previewJobId` and answers 202.
+        previewed bytes and answers 201; `archive_preview` or
+        `native_package_preview` carries a staged `previewJobId` and answers 202.
+    NativeSnippetFallbackMode:
+      type: string
+      enum: [strict, inline_expand]
+      description: >-
+        How missing Snippets are handled when imported by an Editor without
+        Snippet approval privileges: `strict` fails with 403
+        SNIPPET_APPROVAL_FORBIDDEN; `inline_expand` expands missing snippetRefs
+        inline as ordinary KDoc blocks.
     ImportArchiveState:
       type: string
       enum: [ready, blocked]
@@ -24739,6 +24891,13 @@ components:
           path_normalized,
           system_file_ignored,
           empty_folder_skipped,
+          dangling_document_link_flattened,
+          unresolved_document_ref,
+          unresolved_api_ref,
+          unresolved_mention,
+          unresolved_owner_cleared,
+          slug_disambiguated,
+          snippet_inline_expanded,
         ]
       # Explicit Go names: `math_degraded` and `image_unavailable` already exist
       # on ExportWarningCode, and the two enums must keep separate constants.
@@ -24762,6 +24921,13 @@ components:
         - ImportWarningPathNormalized
         - ImportWarningSystemFileIgnored
         - ImportWarningEmptyFolderSkipped
+        - ImportWarningDanglingDocumentLinkFlattened
+        - ImportWarningUnresolvedDocumentRef
+        - ImportWarningUnresolvedApiRef
+        - ImportWarningUnresolvedMention
+        - ImportWarningUnresolvedOwnerCleared
+        - ImportWarningSlugDisambiguated
+        - ImportWarningSnippetInlineExpanded
       description: >-
         Closed degradation vocabulary for import. A warning describes content
         that was dropped, flattened, downgraded or reused; it never silently
@@ -24793,6 +24959,12 @@ components:
           IMPORT_TREE_DEPTH_EXCEEDED,
           IMPORT_PREVIEW_EXPIRED,
           IMPORT_PAYLOAD_TOO_LARGE,
+          PACKAGE_INTEGRITY_FAILED,
+          INVALID_PACKAGE_STRUCTURE,
+          UNSUPPORTED_PACKAGE_VERSION,
+          INVALID_PACKAGE_KIND,
+          TRANSFER_LIMIT_EXCEEDED,
+          SNIPPET_APPROVAL_FORBIDDEN,
         ]
       x-enum-varnames:
         - ImportUnsupportedFormat
@@ -24800,6 +24972,12 @@ components:
         - ImportTreeDepthExceeded
         - ImportPreviewExpired
         - ImportPayloadTooLarge
+        - ImportPackageIntegrityFailed
+        - ImportInvalidPackageStructure
+        - ImportUnsupportedPackageVersion
+        - ImportInvalidPackageKind
+        - ImportTransferLimitExceeded
+        - ImportSnippetApprovalForbidden
       description: >-
         The one closed import refusal vocabulary. `IMPORT_UNSUPPORTED_FORMAT`
         (422), `IMPORT_ARCHIVE_UNSAFE` (422), `IMPORT_TREE_DEPTH_EXCEEDED` (422)
@@ -25051,13 +25229,160 @@ components:
               blockingErrors: { type: array, minItems: 1 }
               previewJobId: { type: "null" }
               expiresAt: { type: "null" }
+    NativePackageMissingSnippet:
+      type: object
+      additionalProperties: false
+      required: [originalId, name, revision, locales]
+      properties:
+        originalId: { $ref: "#/components/schemas/Id" }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        locales:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Locale" }
+    NativePackageResourceSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          assetsReused,
+          assetsCreated,
+          drawingsReused,
+          drawingsCreated,
+          snippetsReused,
+          snippetsCreated,
+        ]
+      properties:
+        assetsReused: { type: integer, minimum: 0 }
+        assetsCreated: { type: integer, minimum: 0 }
+        drawingsReused: { type: integer, minimum: 0 }
+        drawingsCreated: { type: integer, minimum: 0 }
+        snippetsReused: { type: integer, minimum: 0 }
+        snippetsCreated: { type: integer, minimum: 0 }
+    NativePackageSlugAdjustment:
+      type: object
+      additionalProperties: false
+      required: [kind, originalSlug, resolvedSlug]
+      properties:
+        kind:
+          type: string
+          enum: [space, folder, document]
+        originalSlug: { $ref: "#/components/schemas/ContentSlug" }
+        resolvedSlug: { $ref: "#/components/schemas/ContentSlug" }
+    NativePackageSpaceSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [name, requestedSlug, resolvedSlug, defaultAudience, defaultLocale]
+      properties:
+        name: { $ref: "#/components/schemas/Name" }
+        requestedSlug: { $ref: "#/components/schemas/ContentSlug" }
+        resolvedSlug: { $ref: "#/components/schemas/ContentSlug" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        defaultLocale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+    NativePackageImportPreview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          mode,
+          state,
+          format,
+          kind,
+          scope,
+          contentMode,
+          locales,
+          spaceSummary,
+          documentCount,
+          variantCount,
+          folderCount,
+          resources,
+          missingSnippets,
+          requiresReviewerForSnippets,
+          slugAdjustments,
+          warnings,
+          blockingErrors,
+          sourceSha256,
+          byteSize,
+          previewJobId,
+          expiresAt,
+        ]
+      properties:
+        mode: { type: string, const: native_package }
+        state: { $ref: "#/components/schemas/ImportArchiveState" }
+        format: { type: string, const: native_package }
+        kind:
+          type: string
+          enum: [space, document]
+        scope:
+          type: string
+          enum: [full, subtree, document]
+        contentMode:
+          type: string
+          enum: [working_copy, approved]
+        locales:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Locale" }
+        spaceSummary:
+          anyOf:
+            - { $ref: "#/components/schemas/NativePackageSpaceSummary" }
+            - { type: "null" }
+        documentCount: { type: integer, minimum: 0, maximum: 1000 }
+        variantCount: { type: integer, minimum: 0, maximum: 10000 }
+        folderCount: { type: integer, minimum: 0, maximum: 2000 }
+        resources: { $ref: "#/components/schemas/NativePackageResourceSummary" }
+        missingSnippets:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/NativePackageMissingSnippet" }
+        requiresReviewerForSnippets: { type: boolean }
+        slugAdjustments:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/NativePackageSlugAdjustment" }
+        warnings: { $ref: "#/components/schemas/ImportWarningList" }
+        blockingErrors:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/ImportBlockingError" }
+        sourceSha256: { $ref: "#/components/schemas/Sha256" }
+        byteSize: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        previewJobId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        expiresAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+      allOf:
+        - if:
+            properties: { state: { const: ready } }
+            required: [state]
+          then:
+            properties:
+              blockingErrors: { type: array, maxItems: 0 }
+              previewJobId: { $ref: "#/components/schemas/Id" }
+              expiresAt: { type: string, format: date-time }
+          else:
+            properties:
+              blockingErrors: { type: array, minItems: 1 }
+              previewJobId: { type: "null" }
+              expiresAt: { type: "null" }
     SpaceImportPreview:
       oneOf:
         - { $ref: "#/components/schemas/SingleDocumentImportPreview" }
         - { $ref: "#/components/schemas/ArchiveImportPreview" }
+        - { $ref: "#/components/schemas/NativePackageImportPreview" }
       description: >-
         `mode` selects the shape. A single file never returns a tree or a
-        staging id; an archive never returns a single body.
+        staging id; an archive or native package returns a staged `previewJobId`.
     ImportedDocument:
       type: object
       additionalProperties: false
@@ -25095,24 +25420,32 @@ components:
     SpaceImportCommitRequest:
       type: object
       additionalProperties: false
-      required: [source, locale, audience, parentNodeId]
+      required: [source, parentNodeId]
       description: >-
-        Two shapes in one multipart body. `source=single_file` re-sends the
-        previewed bytes (`file`, `fileName`, `sourceSha256`) with the accepted
-        `title`, optional `slug` and optional `position`. `source=archive_preview`
-        sends only `previewJobId`: a file, title or slug there is refused, and a
-        single-file commit without the exact digest is refused at its pointer.
+        Three shapes in one multipart body. `source=single_file` re-sends the
+        previewed bytes (`file`, `fileName`, `sourceSha256`) with `locale`,
+        `audience`, the accepted `title`, optional `slug` and optional `position`.
+        `source=archive_preview` sends `locale`, `audience` and `previewJobId`.
+        `source=native_package_preview` sends `previewJobId` and optional
+        `snippetFallbackMode` (`strict` | `inline_expand`).
       properties:
         source: { $ref: "#/components/schemas/ImportSource" }
-        locale: { $ref: "#/components/schemas/Locale" }
-        audience: { $ref: "#/components/schemas/Audience" }
+        locale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        audience:
+          anyOf:
+            - { $ref: "#/components/schemas/Audience" }
+            - { type: "null" }
         parentNodeId:
           anyOf:
             - { $ref: "#/components/schemas/Id" }
             - { type: "null" }
           description: >-
             Target parent folder or document in the owning Space; null means the
-            Space root. For an archive this is the parent of its first level.
+            Space root. For an archive/native package this is the parent of its
+            first level.
         position:
           anyOf:
             - { type: integer, minimum: 1 }
@@ -25132,6 +25465,10 @@ components:
             Transfer `http(s)://` images into the Project Asset library; false
             keeps them as ordinary links with an `external_image_skipped`
             warning. Omitted means true.
+        snippetFallbackMode:
+          anyOf:
+            - { $ref: "#/components/schemas/NativeSnippetFallbackMode" }
+            - { type: "null" }
         previewJobId:
           anyOf:
             - { $ref: "#/components/schemas/Id" }
@@ -25146,9 +25483,26 @@ components:
             properties: { source: { const: archive_preview } }
             required: [source]
           then:
+            required: [previewJobId, locale, audience]
+            properties:
+              previewJobId: { $ref: "#/components/schemas/Id" }
+              locale: { $ref: "#/components/schemas/Locale" }
+              audience: { $ref: "#/components/schemas/Audience" }
+              file: { type: "null" }
+              fileName: { type: "null" }
+              sourceSha256: { type: "null" }
+              title: { type: "null" }
+              slug: { type: "null" }
+              position: { type: "null" }
+        - if:
+            properties: { source: { const: native_package_preview } }
+            required: [source]
+          then:
             required: [previewJobId]
             properties:
               previewJobId: { $ref: "#/components/schemas/Id" }
+              locale: { type: "null" }
+              audience: { type: "null" }
               file: { type: "null" }
               fileName: { type: "null" }
               sourceSha256: { type: "null" }
@@ -25159,13 +25513,46 @@ components:
             properties: { source: { const: single_file } }
             required: [source]
           then:
-            required: [file, fileName, sourceSha256, title]
+            required: [file, fileName, sourceSha256, title, locale, audience]
             properties:
               previewJobId: { type: "null" }
+              locale: { $ref: "#/components/schemas/Locale" }
+              audience: { $ref: "#/components/schemas/Audience" }
               file: { type: string, format: binary }
               fileName: { type: string, minLength: 1, maxLength: 255 }
               sourceSha256: { $ref: "#/components/schemas/Sha256" }
               title: { $ref: "#/components/schemas/Name" }
+    ProjectSpaceImportCommitRequest:
+      type: object
+      additionalProperties: false
+      required: [previewJobId]
+      description: >-
+        JSON commit payload for Project-level new-Space creation from a staged
+        `.dfpkg` preview (`previewProjectSpaceImport`).
+      properties:
+        previewJobId: { $ref: "#/components/schemas/Id" }
+        name:
+          anyOf:
+            - { $ref: "#/components/schemas/Name" }
+            - { type: "null" }
+        slug:
+          anyOf:
+            - { $ref: "#/components/schemas/ContentSlug" }
+            - { type: "null" }
+        snippetFallbackMode:
+          anyOf:
+            - { $ref: "#/components/schemas/NativeSnippetFallbackMode" }
+            - { type: "null" }
+    DocumentNativeImportVariantPreview:
+      type: object
+      additionalProperties: false
+      required: [locale, title, audience, body, existsInTarget]
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        audience: { $ref: "#/components/schemas/Audience" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
+        existsInTarget: { type: boolean }
     DocumentImportPreviewRequest:
       type: object
       additionalProperties: false
@@ -25190,15 +25577,15 @@ components:
           workingCopyVersion,
         ]
       description: >-
-        Overwrite assessment for one exact Document/Locale draft. The diff
-        source pair is the client's current draft body plus this `body`;
-        `workingCopyVersion` is the value to quote into the apply `If-Match`.
+        Overwrite assessment for one Document draft. For `format=native_package`,
+        `nativeVariants` carries all locale variants in the `.dfpkg` so the
+        caller can overwrite or add multiple locales in one atomic apply.
       properties:
         documentId: { $ref: "#/components/schemas/Id" }
         locale: { $ref: "#/components/schemas/Locale" }
         format:
           type: string
-          enum: [markdown, docx]
+          enum: [markdown, docx, native_package]
         suggestedTitle: { type: string, minLength: 1, maxLength: 200 }
         body:
           $ref: "#/components/schemas/EditorialKDoc"
@@ -25214,15 +25601,30 @@ components:
         sourceSha256: { $ref: "#/components/schemas/Sha256" }
         byteSize: { type: integer, minimum: 0, maximum: 9007199254740991 }
         workingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
+        nativeVariants:
+          anyOf:
+            - type: array
+              minItems: 1
+              maxItems: 100
+              items:
+                {
+                  $ref: "#/components/schemas/DocumentNativeImportVariantPreview",
+                }
+            - { type: "null" }
+        nativeResources:
+          anyOf:
+            - { $ref: "#/components/schemas/NativePackageResourceSummary" }
+            - { type: "null" }
+        requiresReviewerForSnippets:
+          type: boolean
     DocumentImportApplyRequest:
       type: object
       additionalProperties: false
       required: [file, fileName, sourceSha256]
       description: >-
-        The exact bytes the preview assessed plus the optional Asset
-        destination and external-image choice. `sourceSha256` must describe
-        `file`, so a different payload can never be applied under a preview's
-        digest.
+        The exact bytes the preview assessed plus optional destination,
+        multi-locale selection (`selectedLocales` for `.dfpkg`) and
+        `snippetFallbackMode`.
       properties:
         file: { type: string, format: binary }
         fileName: { type: string, minLength: 1, maxLength: 255 }
@@ -25234,6 +25636,18 @@ components:
         importExternalImages:
           type: boolean
           default: true
+        selectedLocales:
+          anyOf:
+            - type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items: { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        snippetFallbackMode:
+          anyOf:
+            - { $ref: "#/components/schemas/NativeSnippetFallbackMode" }
+            - { type: "null" }
     DocumentImportApplyResult:
       type: object
       additionalProperties: false
@@ -25246,6 +25660,13 @@ components:
         workingCopy: { $ref: "#/components/schemas/WorkingCopy" }
         warnings: { $ref: "#/components/schemas/ImportWarningList" }
         revisionCreated: { type: boolean, const: false }
+        appliedLocales:
+          anyOf:
+            - type: array
+              minItems: 1
+              maxItems: 100
+              items: { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
     ImportJobResult:
       type: object
       additionalProperties: false
@@ -25260,8 +25681,8 @@ components:
           warnings,
         ]
       description: >-
-        Final statistics of an `import_markdown_zip` job. Only import jobs carry
-        it; export jobs omit the optional `TransferJob.importResult`.
+        Final statistics of an import job (`import_markdown_zip`,
+        `import_space_native`, or `import_new_space_native`).
       properties:
         foldersCreated: { type: integer, minimum: 0 }
         documentsCreated: { type: integer, minimum: 0 }
@@ -25270,6 +25691,15 @@ components:
         linksResolved: { type: integer, minimum: 0 }
         linksUnresolved: { type: integer, minimum: 0 }
         warnings: { $ref: "#/components/schemas/ImportWarningList" }
+        createdSpaceId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        variantsCreated: { type: integer, minimum: 0 }
+        drawingsCreated: { type: integer, minimum: 0 }
+        drawingsReused: { type: integer, minimum: 0 }
+        snippetsCreated: { type: integer, minimum: 0 }
+        snippetsReused: { type: integer, minimum: 0 }
     ImportUnsupportedFormatProblem:
       type: object
       additionalProperties: false
@@ -25287,7 +25717,7 @@ components:
         acceptedFormats:
           type: array
           minItems: 1
-          maxItems: 3
+          maxItems: 4
           items: { $ref: "#/components/schemas/ImportFormat" }
     ImportArchiveUnsafeProblem:
       type: object
@@ -25351,11 +25781,110 @@ components:
           type: integer
           minimum: 1
           maximum: 9007199254740991
+    PackageIntegrityFailedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:package-integrity-failed",
+          }
+        title: { type: string, const: "Package integrity check failed" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "PACKAGE_INTEGRITY_FAILED" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    InvalidPackageStructureProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:invalid-package-structure",
+          }
+        title: { type: string, const: "Invalid native package structure" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "INVALID_PACKAGE_STRUCTURE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    UnsupportedPackageVersionProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:unsupported-package-version",
+          }
+        title: { type: string, const: "Unsupported native package version" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "UNSUPPORTED_PACKAGE_VERSION" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    InvalidPackageKindProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:invalid-package-kind" }
+        title: { type: string, const: "Invalid native package kind for target" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "INVALID_PACKAGE_KIND" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TransferLimitExceededProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:transfer-limit-exceeded",
+          }
+        title: { type: string, const: "Transfer limit exceeded" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "TRANSFER_LIMIT_EXCEEDED" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    SnippetApprovalForbiddenProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, missingSnippets]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:snippet-approval-forbidden",
+          }
+        title:
+          {
+            type: string,
+            const: "Snippet approval requires Reviewer or Administrator role",
+          }
+        status: { type: integer, const: 403 }
+        code: { type: string, const: "SNIPPET_APPROVAL_FORBIDDEN" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        missingSnippets:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/NativePackageMissingSnippet" }
+    ImportCommitForbiddenProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ForbiddenProblem" }
+        - { $ref: "#/components/schemas/SnippetApprovalForbiddenProblem" }
     ImportRejectedProblem:
       oneOf:
         - { $ref: "#/components/schemas/ImportUnsupportedFormatProblem" }
         - { $ref: "#/components/schemas/ImportArchiveUnsafeProblem" }
         - { $ref: "#/components/schemas/ImportTreeDepthExceededProblem" }
+        - { $ref: "#/components/schemas/PackageIntegrityFailedProblem" }
+        - { $ref: "#/components/schemas/InvalidPackageStructureProblem" }
+        - { $ref: "#/components/schemas/UnsupportedPackageVersionProblem" }
+        - { $ref: "#/components/schemas/InvalidPackageKindProblem" }
+        - { $ref: "#/components/schemas/TransferLimitExceededProblem" }
         - { $ref: "#/components/schemas/InvalidProblem" }
     ImportCommitProblem:
       oneOf:

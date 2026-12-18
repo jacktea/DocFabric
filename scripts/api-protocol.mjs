@@ -533,9 +533,10 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "activateSitePublication" ||
         operation === "rollbackSitePublication" ||
         operation === "deactivateSite" ||
-        // P2-T109: the two import commits are POST creation/apply commands.
+        // P2-T109/P2-T152: import commit/apply commands require Idempotency-Key.
         operation === "commitSpaceImport" ||
         operation === "applyDocumentImport" ||
+        operation === "commitProjectSpaceImport" ||
         // P9-T013: cross-entity generation enqueue and commit are POST
         // commands that require Idempotency-Key.
         operation === "generateProjectFaqDrafts" ||
@@ -1620,7 +1621,8 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
           first.operationId === "replaceAsset" ||
           first.operationId === "approveSnippetRevision" ||
           first.operationId === "rollbackSitePublication" ||
-          first.operationId === "deactivateSite"
+          first.operationId === "deactivateSite" ||
+          first.operationId === "commitProjectSpaceImport"
         ) ||
         current.operationId !== first.operationId ||
         canonical(current.request.path) !== canonical(first.request.path) ||

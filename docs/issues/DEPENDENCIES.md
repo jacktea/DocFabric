@@ -538,3 +538,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | --- | --- |
 | [P2-T150](phase-2/P2-T150.md) | [P2-T149](phase-2/P2-T149.md) → **Done** |
 | [P2-T151](phase-2/P2-T151.md) | [P2-T150](phase-2/P2-T150.md) → **Done** |
+
+## 2026-12-18 P2-E33 DocFabric 原生无损导入导出格式（`.dfpkg`）
+
+经 `/grill-me` 确认 16 项边界后立项规划 `P2-E33`（Phase 2 退出后扩展，不重开 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`；当前全部 `Planned` 待用户授权调度）。[ADR-078](../adr/ADR-078-native-lossless-package-format.md) · [Spec](../design/native-lossless-package-spec.md) · [实施计划](../plans/native-lossless-package-plan.md)。
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T152](phase-2/P2-T152.md) | [P2-T151](phase-2/P2-T151.md)（`Done`）→ **Planned**（triage: `ready-for-agent`） |
+| [P2-T153](phase-2/P2-T153.md) | [P2-T152](phase-2/P2-T152.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T154](phase-2/P2-T154.md) | [P2-T152](phase-2/P2-T152.md), [P2-T153](phase-2/P2-T153.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T155](phase-2/P2-T155.md) | [P2-T152](phase-2/P2-T152.md), [P2-T153](phase-2/P2-T153.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T156](phase-2/P2-T156.md) | [P2-T154](phase-2/P2-T154.md), [P2-T155](phase-2/P2-T155.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T157](phase-2/P2-T157.md) | [P2-T156](phase-2/P2-T156.md) → **Planned**（triage: `ready-for-agent`） |

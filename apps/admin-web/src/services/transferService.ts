@@ -135,6 +135,8 @@ function importFormatLabel(format: ImportFormat): string {
       return "Word (.docx)";
     case "archive_markdown":
       return "Markdown 压缩包 (.zip)";
+    case "native_package":
+      return "DocFabric 原生包 (.dfpkg)";
   }
 }
 

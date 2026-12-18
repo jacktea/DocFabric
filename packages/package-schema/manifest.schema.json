@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/package/v1/manifest.schema.json",
+  "title": "DocFabric Native Package Manifest V1",
+  "description": "Root manifest.json contract for .dfpkg V1 archives (ADR-078). Unknown optional fields within major version 1 are ignored for forward compatibility.",
+  "type": "object",
+  "required": [
+    "format",
+    "formatVersion",
+    "kind",
+    "scope",
+    "kdocSchemaVersion",
+    "exportedAt",
+    "contentMode",
+    "locales",
+    "source",
+    "stats",
+    "files"
+  ],
+  "properties": {
+    "format": {
+      "const": "docfabric.package"
+    },
+    "formatVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["space", "document"]
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["full", "subtree", "document"]
+    },
+    "kdocSchemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "exportedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "contentMode": {
+      "type": "string",
+      "enum": ["working_copy", "approved"]
+    },
+    "locales": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/locale"
+      }
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "stats": {
+      "$ref": "#/$defs/stats"
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8000,
+      "items": {
+        "$ref": "#/$defs/fileEntry"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "nullableId": {
+      "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nonNegativeInt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "organizationId": { "$ref": "#/$defs/nullableId" },
+        "projectId": { "$ref": "#/$defs/nullableId" },
+        "spaceId": { "$ref": "#/$defs/nullableId" },
+        "rootNodeId": { "$ref": "#/$defs/nullableId" },
+        "rootDocumentId": { "$ref": "#/$defs/nullableId" }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "required": [
+        "documentCount",
+        "variantCount",
+        "folderCount",
+        "assetCount",
+        "drawingCount",
+        "snippetCount",
+        "blobCount",
+        "skippedUnapprovedCount"
+      ],
+      "properties": {
+        "documentCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "variantCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "folderCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "assetCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "drawingCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "snippetCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "blobCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "skippedUnapprovedCount": { "$ref": "#/$defs/nonNegativeInt" }
+      }
+    },
+    "fileEntry": {
+      "type": "object",
+      "required": ["path", "sha256", "bytes"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^[^\\\\\\x00-\\x1f]+$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "$ref": "#/$defs/nonNegativeInt" }
+      }
+    }
+  }
+}

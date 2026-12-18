@@ -20,6 +20,10 @@ import {
   searchProjectionFiles,
   searchProjectionFixtureFiles,
 } from "./search-projection-contract.mjs";
+import {
+  packageSchemaFiles,
+  packageFixtureFiles,
+} from "./package-contract.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
 import {
   inputs as codegenInputs,
@@ -55,6 +59,8 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
     "packages/publication-schema/fixtures/example.json",
     "packages/search-projection-schema/unowned-schema.json",
     "packages/search-projection-schema/fixtures/unowned.json",
+    "packages/package-schema/unowned-schema.json",
+    "packages/package-schema/fixtures/unowned.json",
   ]) {
     const { root, put } = fixture(t);
     put(path, "intentionally invalid contract");
@@ -199,6 +205,23 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     ),
     "search projection validator must be dispatched",
   );
+  for (const path of [...packageSchemaFiles, ...packageFixtureFiles]) {
+    put(path, "dispatch fixture only");
+    if (path !== [...packageSchemaFiles, ...packageFixtureFiles].at(-1))
+      assert.throws(
+        () => plan(root, "validate-contracts"),
+        /Missing package schema validation input/,
+      );
+  }
+  assert(
+    plan(root, "validate-contracts").steps.some(
+      (step) =>
+        step.cmd === "node" &&
+        step.args[0] === join(root, "scripts/package-contract.mjs") &&
+        step.cwd === root,
+    ),
+    "package schema validator must be dispatched",
+  );
   assert(
     plan(root, "validate-contracts").steps.some(
       (step) =>
@@ -232,7 +255,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     rmSync(join(root, path));
     assert.throws(
       () => plan(root, "validate-contracts"),
-      /Missing (codegen|OpenAPI|KDoc|Publication) validation input/,
+      /Missing (codegen|OpenAPI|KDoc|Publication|package schema) validation input/,
     );
     put(path, "dispatch fixture only");
   }

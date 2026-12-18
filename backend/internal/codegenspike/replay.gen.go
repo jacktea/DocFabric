@@ -1185,6 +1185,72 @@ func (s *Server) CreateSpace(ctx context.Context, request coreapi.CreateSpaceReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) PreviewProjectSpaceImport(ctx context.Context, request coreapi.PreviewProjectSpaceImportRequestObject) (coreapi.PreviewProjectSpaceImportResponseObject, error) {
+	e, err := prepare(ctx, "previewProjectSpaceImport", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.PreviewProjectSpaceImport200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PreviewProjectSpaceImport400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PreviewProjectSpaceImport401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PreviewProjectSpaceImport403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PreviewProjectSpaceImport404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PreviewProjectSpaceImport409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.PreviewProjectSpaceImport413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PreviewProjectSpaceImport422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CommitProjectSpaceImport(ctx context.Context, request coreapi.CommitProjectSpaceImportRequestObject) (coreapi.CommitProjectSpaceImportResponseObject, error) {
+	e, err := prepare(ctx, "commitProjectSpaceImport", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.CommitProjectSpaceImport202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CommitProjectSpaceImport400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CommitProjectSpaceImport401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CommitProjectSpaceImport403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CommitProjectSpaceImport404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CommitProjectSpaceImport409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 410:
+		var response coreapi.CommitProjectSpaceImport410ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CommitProjectSpaceImport422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) ListSpaceOwnerCandidates(ctx context.Context, request coreapi.ListSpaceOwnerCandidatesRequestObject) (coreapi.ListSpaceOwnerCandidatesResponseObject, error) {
 	e, err := prepare(ctx, "listSpaceOwnerCandidates", request)
 	if err != nil {
@@ -7217,6 +7283,9 @@ func (s *Server) ExportDocument(ctx context.Context, request coreapi.ExportDocum
 		case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
 			var response coreapi.ExportDocument200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse
 			return response, populate(&response, e)
+		case "application/vnd.docfabric.package+zip":
+			var response coreapi.ExportDocument200ApplicationvndDocfabricPackageZipResponse
+			return response, populate(&response, e)
 		}
 		return nil, fmt.Errorf("unhandled fixture content type %q for exportDocument", responseContentType(e))
 	case 400:
@@ -7430,6 +7499,9 @@ func (s *Server) GetTransferJobArtifact(ctx context.Context, request coreapi.Get
 			return response, populate(&response, e)
 		case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
 			var response coreapi.GetTransferJobArtifact200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse
+			return response, populate(&response, e)
+		case "application/vnd.docfabric.package+zip":
+			var response coreapi.GetTransferJobArtifact200ApplicationvndDocfabricPackageZipResponse
 			return response, populate(&response, e)
 		}
 		return nil, fmt.Errorf("unhandled fixture content type %q for getTransferJobArtifact", responseContentType(e))

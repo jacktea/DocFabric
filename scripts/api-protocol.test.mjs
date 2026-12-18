@@ -104,8 +104,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // 0.100.0 (P8-T015) adds 41 conditional GET exchanges (one 304 per declared operation).
   // 0.103.0 (ADR-075) adds 6 executeApiDefinitionTryIt exchanges (200 + 400/401/403/404/422).
   // 0.104.0 (P3-T077/ADR-076) adds 8 listCliDownloads/downloadCliBuild exchanges.
-  assert.equal(report.cases, 2174);
-  assert.equal(report.sequences, 54);
+  // 0.105.0 (P2-T152/ADR-078) adds 22 native-package / Project space import exchanges and 1 sequence.
+  assert.equal(report.cases, 2196);
+  assert.equal(report.sequences, 55);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected
