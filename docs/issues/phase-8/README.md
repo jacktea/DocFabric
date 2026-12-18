@@ -81,12 +81,12 @@ Wave 5：巨型组件拆分、工程/基线收口与大规模压力验收复判�
 
 高并发多文档草稿编辑优化（Phase 8 退出后扩展，2026-12-18 登记，不重开 `P8-EXIT` 历史判定；triage: `ready-for-agent`；见 [高并发多文档草稿编辑优化规格](../../design/high-concurrency-draft-editing-spec.md)）。由总览父任务 `P8-T029` 拆解为 5 个垂直子切片（`P8-T030` 与 `P8-T031` 无前置阻塞，可并行立即开工）：
 
-- [P8-T029 — 高并发多文档草稿编辑优化（百人～千人并发编辑不同文档）](P8-T029.md)（总览父任务 · `Planned` / triage: `ready-for-agent`）
+- [P8-T029 — 高并发多文档草稿编辑优化（百人～千人并发编辑不同文档）](P8-T029.md)（总览父任务 · Done / `self_review_passed`（自审）· [证据](../evidence/P8-T029.md)；P0～P3 子票与全栈压测门禁全部收口）
 - [P8-T030 — P0：前端停笔防抖、平滑切页与单往返令牌同步](P8-T030.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T030.md)；OpenAPI `0.104.0` 可选强 ETag 响应头、单往返令牌同步、请求 gzip 压缩解压、2.8s/20s 停笔防抖、基线短路与平滑切页）
 - [P8-T031 — P1：Worker 管理端搜索微批合并与 AI Chunk 延迟解耦](P8-T031.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T031.md)；Outbox `FOR UPDATE SKIP LOCKED` 批量认领与 500ms 微批合并、Meili 事务外批量写入及双端零污染隔离、迁移 `0012` `admin_chunk_projection_queue` 45s/5m 延迟静默窗口与非阻塞独立重试，并已解锁 [P8-T033](P8-T033.md)）
 - [P8-T032 — P2：Core 保存事务瘦身、摘要列/轻触发器与 ADR-015 §7 去双写](P8-T032.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T032.md)；[ADR-015](../../adr/ADR-015-working-copy-save.md) §7 显式修订、迁移 `0013` `body_sha256`/O(1) `has_unapproved_changes`/增量引用同步与 `fillfactor=75`、事务外纯 CPU 校验/单次遍历、纯正文去双写与接缝 2 并发 ACL 交错矩阵）
-- [P8-T033 — P3：无状态多副本、PgBouncer 事务池化与快慢 Worker 角色隔离](P8-T033.md)（`Planned` / triage: `ready-for-agent` · Blocked by: [P8-T031](P8-T031.md)）
-- [P8-T034 — 全栈压测门禁：100 / 500 / 1,000 并发编辑真实隔离全栈压测与锁拐点裁定](P8-T034.md)（`Planned` / triage: `ready-for-agent` · Blocked by: [P8-T030](P8-T030.md), [P8-T031](P8-T031.md), [P8-T032](P8-T032.md), [P8-T033](P8-T033.md)）
+- [P8-T033 — P3：无状态多副本、PgBouncer 事务池化与快慢 Worker 角色隔离](P8-T033.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T033.md)；Core 连接池与 PgBouncer `transaction` 协议兼容、`DOCFABRIC_WORKER_ROLES` 快慢角色拆分、Reader Chunk 延迟移交、`compose.scale.yaml` / 分区与只读副本运维基线，及双副本 Core + PgBouncer + 快慢 Worker 容器冒烟实测；已解锁 [P8-T034](P8-T034.md)）
+- [P8-T034 — 全栈压测门禁：100 / 500 / 1,000 并发编辑真实隔离全栈压测与锁拐点裁定](P8-T034.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T034.md) · [机读报告](../evidence/P8-T034-report.json)；连续两轮 100/500/1,000 并发真实全栈压测 84/84 checks 通过，1,000 并发 `MultiXact*` 等待恒 0、零 40P01，父级 `FOR SHARE` 锁裁定无需改锁/不新立 ADR）
 
 ## Exit
 

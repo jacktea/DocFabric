@@ -7283,11 +7283,16 @@
       "phase": 8,
       "epic": "P8-E10",
       "title": "高并发多文档草稿编辑优化（百人～千人并发编辑不同文档）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T028"
       ],
+      "owner": "DeepSeek V4.1 Flash (Pi Coding Agent)",
+      "baseline": "codex/high-concurrency-draft-editing@3a96ba719988f89e49954df227a2464262155644",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T029.md",
+      "handoff": "handoffs/P8-E10-closeout-next-session.md",
       "path": "phase-8/P8-T029.md"
     },
     {
@@ -7345,11 +7350,16 @@
       "phase": 8,
       "epic": "P8-E10",
       "title": "P3：无状态多副本、PgBouncer 事务池化与快慢 Worker 角色隔离",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T031"
       ],
+      "owner": "Antigravity (T3 Code)",
+      "baseline": "codex/high-concurrency-draft-editing@3a96ba719988f89e49954df227a2464262155644",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T033.md",
+      "handoff": "handoffs/P8-T034-next-session.md",
       "path": "phase-8/P8-T033.md"
     },
     {
@@ -7357,7 +7367,7 @@
       "phase": 8,
       "epic": "P8-E10",
       "title": "全栈压测门禁：100 / 500 / 1,000 并发编辑真实隔离全栈压测与锁拐点裁定",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T030",
@@ -7365,6 +7375,11 @@
         "P8-T032",
         "P8-T033"
       ],
+      "owner": "DeepSeek V4.1 Flash (Pi Coding Agent)",
+      "baseline": "codex/high-concurrency-draft-editing@3a96ba719988f89e49954df227a2464262155644",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T034.md",
+      "handoff": "handoffs/P8-E10-closeout-next-session.md",
       "path": "phase-8/P8-T034.md"
     }
   ],

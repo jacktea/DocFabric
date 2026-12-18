@@ -28,7 +28,7 @@ Last updated: 2026-12-18
 
 ## Immediate Next Steps
 
-- `P8-T030`（P0）、`P8-T031`（P1，迁移 `0012` / Outbox 微批合并 / 事务外 Meili / AI Chunk 延迟队列）与 `P8-T032`（P2，[ADR-015](./docs/adr/ADR-015-working-copy-save.md) §7 修订 / 迁移 `0013` 摘要列与轻量触发器 / Core 事务外前置与去双写）均已在本地分支 `codex/high-concurrency-draft-editing` 收口（Done / `self_review_passed` 自审，未 push、未合并 `main`）；下一优先编码候选 `P8-T033`（P3：无状态多副本、PgBouncer 事务池化与快慢 Worker 角色隔离，`Planned`）待调度（交接：[P8-T033-next-session.md](./docs/issues/handoffs/P8-T033-next-session.md)），完成后汇入全栈压测门禁 `P8-T034`。
+- `P8-E10`（`P8-T030` P0、`P8-T031` P1、`P8-T032` P2、`P8-T033` P3 与 `P8-T034` 全栈压测门禁）已全部在本地分支 `codex/high-concurrency-draft-editing` 收口（Done / `self_review_passed` 自审，未 push、未合并 `main`）。`P8-T034` 连续两轮 100/500/1,000 并发真实隔离全栈压测 84/84 checks 通过：1,000 并发同 Organization 两轮共 544 个采样 `MultiXact*` 等待恒为 0、最大锁等待者 1、零 `40P01`、Outbox 峰值 1,014 于 53ms 清零、管理端全量检索首轮收敛、Embedding 3:1 合并；**父级 `FOR SHARE` 锁拐点裁定：无需改锁、不新立 ADR**（[证据](./docs/issues/evidence/P8-T034.md) · [机读报告](./docs/issues/evidence/P8-T034-report.json) · 批次收口交接 [P8-E10-closeout-next-session.md](./docs/issues/handoffs/P8-E10-closeout-next-session.md)）。下一已登记候选为 `P3-T083`（Planned / outline，另一本地分支上下文，沿用手册 [P3-T083-next-session.md](./docs/issues/handoffs/P3-T083-next-session.md)，待用户明确调度）。
 - `P3-T082`（site-renderer 镜像体积优化）已在本地分支 `codex/renderer-image-slimming` 收口（Done / 自审，未 push）：arm64 解压 589.8 MB → 257.0 MB；下一候选 `P3-T083`（发布镜像构建门禁与体积记录，Planned）待调度，合并与发布需用户授权。
 - 后续演进路线见 [ROADMAP.md](./docs/plans/ROADMAP.md)；`P9-E01`（Yjs 实时协同）维持 `Deferred`，未经明确授权不启动。
 - 待修正文档：[deploy/README.md](./deploy/README.md) 升级停机窗口把已发布迁移基线写成了 `0005`（实际 `v1.0.6` 止于 `0004`，存量升级会在单事务内应用 `0005` 起全部前向迁移）。
@@ -38,6 +38,6 @@ Last updated: 2026-12-18
 
 - **旧库升级前置（`0056`/`0057` 之前）**：若存量库含退役的 `crossSite` / `version:2` 历史内容，升级前须按 [document-links-excerpts-plan.md](./docs/plans/document-links-excerpts-plan.md) §4 清理并校验归零，再重新生成/激活站点。
 - **存量库升级停机窗口（含迁移 `0007`）**：迁移运行器在单事务内执行全部待应用迁移；升级须按「停止 `server`/`worker` → `migrate` → 启动新版本」执行并预留停机窗口（约每 10 万文档 1 分钟，见 [deploy/README.md](./deploy/README.md)）。
-- **Core ACL 写锁顺序（防 `40P01` 死锁）**：凡写权限派生表或直接 `UPDATE organizations` 的事务，须经 `projectSession.markAclMutation` 从第一把组织行锁起取 `FOR UPDATE`；新增事务须严格遵守「组织行（`lockOrganizationThrough`）→ 项目行 → 资源行」加锁顺序，并补入 `TestConcurrentAclMutationsIntegration` / `TestLockOrderInterleavingIntegration`。
+- **Core ACL 写锁顺序（防 `40P01` 死锁）**：凡写权限派生表或直接 `UPDATE organizations` 的事务，须经 `projectSession.markAclMutation` 从第一把组织行锁起取 `FOR UPDATE`；新增事务须严格遵守「组织行（`lockOrganizationThrough`）→ 项目行 → 资源行」加锁顺序，并补入 `TestConcurrentAclMutationsIntegration` / `TestLockOrderInterleavingIntegration`。`P8-T034` 1,000 并发实测未出现父级 `FOR SHARE` 锁拐点，未经新立 ADR 不得放宽 `organizations` / `projects` 锁协议。
 - **对象写两遍执行约束**：采用「验证事务 → 事务外 I/O → 权威事务」两遍执行的处理函数必须对同一请求幂等决策（实体 ID 用 `plannedID` 预生成、对象键不得依赖遍数）。
 - **遗留只读表与权限双写同步**：17 张 `*_list_snapshots` 表已停用但尚未经前向迁移物理删除；修改权限来源规则时须同步更新 `spaceRoleSourcesSQL` 与 `core_space_role` 并运行 `TestP8T014KeysetIntegration`。
