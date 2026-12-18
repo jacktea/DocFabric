@@ -1,0 +1,2420 @@
+{
+  "script": "scripts/p8-t034-scale-bench.mjs",
+  "generatedAt": "2026-12-18T05:32:55.898Z",
+  "config": {
+    "rounds": 2,
+    "tiers": [
+      100,
+      500,
+      1000
+    ],
+    "saves": 3,
+    "debounceMs": 2800,
+    "chunkQuietMs": 4000,
+    "embeddingLatencyMs": 2,
+    "publishDocs": 20,
+    "seed": 20261218,
+    "aclIntervalMs": 180,
+    "monitorIntervalMs": 100,
+    "pgbMonitorIntervalMs": 250,
+    "readerLoops": 2,
+    "readerIntervalMs": 40,
+    "baselineMs": 2500,
+    "serverReplicas": 2,
+    "projectionReplicas": 2,
+    "heavyReplicas": 2,
+    "output": "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/P8-T034-report.json",
+    "thresholds": {
+      "putP95Ms": 1000,
+      "putP99Ms": 2000,
+      "readerP95Ms": 500,
+      "readerP99Ms": 1000,
+      "outboxDrainTimeoutMs": 60000,
+      "convergenceTimeoutMs": 60000,
+      "chunkDrainTimeoutMs": 120000
+    }
+  },
+  "thresholds": {
+    "putP95Ms": 1000,
+    "putP99Ms": 2000,
+    "readerP95Ms": 500,
+    "readerP99Ms": 1000,
+    "outboxDrainTimeoutMs": 60000,
+    "convergenceTimeoutMs": 60000,
+    "chunkDrainTimeoutMs": 120000
+  },
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "git": {
+    "branch": "codex/high-concurrency-draft-editing",
+    "head": "3a96ba719988f89e49954df227a2464262155644",
+    "dirty": true
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "startedAt": "2026-12-18T05:32:57.912Z",
+      "durationMs": 125073,
+      "environment": {
+        "postgresImage": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+        "pgbouncerImage": "edoburu/pgbouncer@sha256:377dec3c0e4a66a1077ec043e16a26ed5702a6d954011a7983a1457c2e070b1d",
+        "meiliImage": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+        "network": "docfabric-p8-t034-net-1-52048-89ae1b",
+        "containers": {
+          "postgres": "docfabric-p8-t034-pg-1-52048-89ae1b",
+          "pgbouncer": "docfabric-p8-t034-pgb-1-52048-89ae1b",
+          "storage": "docfabric-p8-t034-s3-1-52048-89ae1b",
+          "meilisearch": "docfabric-p8-t034-meili-1-52048-89ae1b"
+        },
+        "topology": {
+          "serverReplicas": 2,
+          "projectionWorkers": 2,
+          "heavyWorkers": 2,
+          "pgbouncerPoolMode": "transaction",
+          "pgbouncerDefaultPoolSize": 40,
+          "pgbouncerMaxPreparedStatements": 0,
+          "embeddingStub": "http://127.0.0.1:60256/v1"
+        }
+      },
+      "dataset": {
+        "documents": 1000,
+        "publishedDocuments": 20,
+        "spaces": 11,
+        "siteId": "site_06h8f8z3zwpz8sz5",
+        "publicationId": "pub_06h8f8z43d5hy7ar",
+        "buildId": "bld_06h8f8z45b1qqah4",
+        "publicSearchToken": "p8t034r1seed0",
+        "editors": 4,
+        "editorActorPool": 4,
+        "aclViewerUserId": "usr_06h8f8xtn802zrxv",
+        "debounceMs": 2800,
+        "savesPerEditor": 3,
+        "chunkQuietWindowMs": 4000,
+        "embeddingDimensions": 384,
+        "setupDurationMs": 18428
+      },
+      "baselineReader": {
+        "requests": 95,
+        "non200": 0,
+        "networkErrors": 0,
+        "mismatches": 0,
+        "stalePublications": 0,
+        "publicationLatency": {
+          "count": 48,
+          "min": 3.17,
+          "p50": 8.51,
+          "p95": 17.43,
+          "p99": 21.34,
+          "max": 21.34,
+          "mean": 9.58
+        },
+        "searchLatency": {
+          "count": 47,
+          "min": 5.81,
+          "p50": 15.36,
+          "p95": 27.41,
+          "p99": 31.97,
+          "max": 31.97,
+          "mean": 15.47
+        },
+        "combinedLatency": {
+          "count": 95,
+          "min": 3.17,
+          "p50": 11.56,
+          "p95": 25.21,
+          "p99": 31.97,
+          "max": 31.97,
+          "mean": 12.49
+        }
+      },
+      "tiers": [
+        {
+          "tier": 100,
+          "durationMs": 10555,
+          "loadWindowMs": 10555,
+          "saves": 300,
+          "editor": {
+            "putStatuses": {
+              "200": 300
+            },
+            "getStatuses": {
+              "200": 300
+            },
+            "unexpected5xx": 0,
+            "errors": [],
+            "errorCount": 0,
+            "non200Puts": 0,
+            "non200Gets": 0,
+            "debounceMs": {
+              "min": 2400,
+              "max": 3213,
+              "mean": 2768.89
+            },
+            "metadataChangeSaves": 59,
+            "metadataHeaderChecks": {
+              "ok": 59,
+              "failed": 0
+            },
+            "maxConcurrentHttpRequests": 101
+          },
+          "putLatency": {
+            "count": 300,
+            "min": 3.94,
+            "p50": 9.76,
+            "p95": 57.96,
+            "p99": 76.02,
+            "max": 104.52,
+            "mean": 18.17
+          },
+          "getLatency": {
+            "count": 300,
+            "min": 3.99,
+            "p50": 8.78,
+            "p95": 96.86,
+            "p99": 97.02,
+            "max": 97.28,
+            "mean": 40.94
+          },
+          "acl": {
+            "getAttempts": 39,
+            "mutations": 39,
+            "errors": 0,
+            "statuses": {
+              "200": 78
+            },
+            "getLatency": {
+              "count": 39,
+              "min": 3.87,
+              "p50": 5.83,
+              "p95": 68.89,
+              "p99": 96.75,
+              "max": 96.75,
+              "mean": 18.81
+            },
+            "putLatency": {
+              "count": 39,
+              "min": 4.79,
+              "p50": 7.06,
+              "p95": 95.2,
+              "p99": 96.87,
+              "max": 96.87,
+              "mean": 18.34
+            }
+          },
+          "outbox": {
+            "drained": true,
+            "drainMs": 51,
+            "deadLetters": 0,
+            "pending": 0,
+            "peakPending": 50,
+            "peakDead": 0
+          },
+          "lockSampling": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 89,
+              "lockWaitSampleCount": 0,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 0,
+              "maxLockWaiters": 0,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 0,
+              "maxActiveSessions": 2,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 50,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 100,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 3
+              },
+              "lockModeCounts": {},
+              "lockSampleDetails": []
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 3,
+              "lockWaitSampleCount": 0,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 0,
+              "maxLockWaiters": 0,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 0,
+              "maxActiveSessions": 0,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 50,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 100,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {},
+              "lockModeCounts": {},
+              "lockSampleDetails": []
+            },
+            "deadlocksBefore": 0,
+            "deadlocksAfter": 0,
+            "deadlocksDelta": 0
+          },
+          "pgbouncer": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 40,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 3,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 1,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 3,
+              "maxSvIdle": 37,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "statsDelta": {
+              "totalXactCount": 2792,
+              "totalQueryCount": 11692,
+              "totalXactTimeUs": 10910668,
+              "totalWaitTimeUs": 55144
+            }
+          },
+          "meilisearch": {
+            "converged": 100,
+            "convergenceMs": 351,
+            "attempts": 1,
+            "queries": 100
+          },
+          "embedding": {
+            "requests": 100,
+            "inputs": 100,
+            "saves": 300,
+            "throttleRatio": 0.3333,
+            "chunkDrainMs": 6317,
+            "queuePeak": 100,
+            "remainingQueueRows": 0,
+            "readerChunkInboxPending": 0,
+            "stubTotalRequests": 100,
+            "stubTotalInputs": 100,
+            "stubErrors": 0
+          },
+          "reader": {
+            "requests": 443,
+            "non200": 0,
+            "networkErrors": 0,
+            "statuses": {
+              "200": 443
+            },
+            "mismatchCount": 0,
+            "stalePublicationCount": 0,
+            "publicationLatency": {
+              "count": 222,
+              "min": 2.03,
+              "p50": 2.73,
+              "p95": 4.37,
+              "p99": 11.35,
+              "max": 58.69,
+              "mean": 3.23
+            },
+            "searchLatency": {
+              "count": 221,
+              "min": 3.82,
+              "p50": 5.42,
+              "p95": 9.43,
+              "p99": 45.52,
+              "max": 67.45,
+              "mean": 6.48
+            },
+            "combinedLatency": {
+              "count": 443,
+              "min": 2.03,
+              "p50": 4.4,
+              "p95": 7.98,
+              "p99": 19.76,
+              "max": 67.45,
+              "mean": 4.85
+            },
+            "baselineP95": 25.21,
+            "p95Limit": 500,
+            "p99Limit": 1000,
+            "isolation": {
+              "publicationHeadUnchanged": true,
+              "publicSearchHit": true,
+              "draftTextAbsent": true
+            }
+          },
+          "checks": [
+            {
+              "name": "editor-zero-errors",
+              "ok": true,
+              "detail": "errors=0 put={\"200\":300} get={\"200\":300}"
+            },
+            {
+              "name": "zero-unexpected-5xx",
+              "ok": true,
+              "detail": "unexpected5xx=0 put={\"200\":300} get={\"200\":300} acl={\"200\":78} reader={\"200\":443}"
+            },
+            {
+              "name": "zero-40p01-deadlocks",
+              "ok": true,
+              "detail": "pg_stat_database.deadlocks delta=0, monitor max=0"
+            },
+            {
+              "name": "lock-no-pileup",
+              "ok": true,
+              "detail": "samples=0/89 maxLockWaiters=0 maxMultiXactWaiters=0 maxTransactionIdWaiters=0 waitEvents={\"IO:WalSync\":3}"
+            },
+            {
+              "name": "put-latency-sla",
+              "ok": true,
+              "detail": "p95=57.96ms (limit 1000), p99=76.02ms (limit 2000)"
+            },
+            {
+              "name": "outbox-drained",
+              "ok": true,
+              "detail": "drained=true drainMs=51 dead=0"
+            },
+            {
+              "name": "search-converged",
+              "ok": true,
+              "detail": "converged=100/100 convergenceMs=351"
+            },
+            {
+              "name": "chunk-queue-drained",
+              "ok": true,
+              "detail": "drained=true chunkDrainMs=6317 remaining=0"
+            },
+            {
+              "name": "embedding-throttled",
+              "ok": true,
+              "detail": "requests=100, saves=300, ratio=0.3333, stubErrors=0"
+            },
+            {
+              "name": "reader-sla",
+              "ok": true,
+              "detail": "non200=0 mismatches=0 stale=0 p95=7.98ms (limit 500), p99=19.76ms (limit 1000)"
+            },
+            {
+              "name": "reader-isolation",
+              "ok": true,
+              "detail": "{\"publicationHeadUnchanged\":true,\"publicSearchHit\":true,\"draftTextAbsent\":true}"
+            },
+            {
+              "name": "acl-writes-ok",
+              "ok": true,
+              "detail": "mutations=39 errors=0 statuses={\"200\":78}"
+            },
+            {
+              "name": "metadata-rotation-headers",
+              "ok": true,
+              "detail": "metadataSaves=59 ok=59 failed=0"
+            },
+            {
+              "name": "pgbouncer-protocol-and-pool",
+              "ok": true,
+              "detail": "maxBackendConns=40 xacts=2792 maxClWaiting=0"
+            }
+          ],
+          "failures": [],
+          "passed": true
+        },
+        {
+          "tier": 500,
+          "durationMs": 10642,
+          "loadWindowMs": 10642,
+          "saves": 1500,
+          "editor": {
+            "putStatuses": {
+              "200": 1500
+            },
+            "getStatuses": {
+              "200": 1500
+            },
+            "unexpected5xx": 0,
+            "errors": [],
+            "errorCount": 0,
+            "non200Puts": 0,
+            "non200Gets": 0,
+            "debounceMs": {
+              "min": 2381,
+              "max": 3217,
+              "mean": 2799.56
+            },
+            "metadataChangeSaves": 292,
+            "metadataHeaderChecks": {
+              "ok": 292,
+              "failed": 0
+            },
+            "maxConcurrentHttpRequests": 501
+          },
+          "putLatency": {
+            "count": 1500,
+            "min": 3.84,
+            "p50": 23.03,
+            "p95": 99.85,
+            "p99": 114.07,
+            "max": 243.81,
+            "mean": 38.48
+          },
+          "getLatency": {
+            "count": 1500,
+            "min": 4.12,
+            "p50": 67.66,
+            "p95": 229.08,
+            "p99": 282,
+            "max": 289.3,
+            "mean": 89.55
+          },
+          "acl": {
+            "getAttempts": 36,
+            "mutations": 36,
+            "errors": 0,
+            "statuses": {
+              "200": 72
+            },
+            "getLatency": {
+              "count": 36,
+              "min": 3.67,
+              "p50": 13.42,
+              "p95": 67.37,
+              "p99": 68.28,
+              "max": 68.28,
+              "mean": 25.08
+            },
+            "putLatency": {
+              "count": 36,
+              "min": 4.7,
+              "p50": 20.62,
+              "p95": 156.45,
+              "p99": 248.2,
+              "max": 248.2,
+              "mean": 44.5
+            }
+          },
+          "outbox": {
+            "drained": true,
+            "drainMs": 49,
+            "deadLetters": 0,
+            "pending": 0,
+            "peakPending": 513,
+            "peakDead": 0
+          },
+          "lockSampling": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 93,
+              "lockWaitSampleCount": 2,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 2,
+              "maxLockWaiters": 1,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 1,
+              "maxActiveSessions": 8,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 513,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 500,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 8,
+                "Lock:transactionid": 2
+              },
+              "lockModeCounts": {
+                "transactionid:ShareLock": 1
+              },
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:33:42.907Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 50
+                },
+                {
+                  "at": "2026-12-18T05:33:43.007Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {},
+                  "outboxPending": 18
+                }
+              ]
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 10,
+              "lockWaitSampleCount": 0,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 0,
+              "maxLockWaiters": 0,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 0,
+              "maxActiveSessions": 1,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 513,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 500,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 2
+              },
+              "lockModeCounts": {},
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:33:42.907Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 50
+                },
+                {
+                  "at": "2026-12-18T05:33:43.007Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {},
+                  "outboxPending": 18
+                }
+              ]
+            },
+            "deadlocksBefore": 0,
+            "deadlocksAfter": 0,
+            "deadlocksDelta": 0
+          },
+          "pgbouncer": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 39,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 15,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 4,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 1,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "statsDelta": {
+              "totalXactCount": 6495,
+              "totalQueryCount": 39710,
+              "totalXactTimeUs": 65380512,
+              "totalWaitTimeUs": 128719
+            }
+          },
+          "meilisearch": {
+            "converged": 500,
+            "convergenceMs": 1152,
+            "attempts": 1,
+            "queries": 500
+          },
+          "embedding": {
+            "requests": 500,
+            "inputs": 500,
+            "saves": 1500,
+            "throttleRatio": 0.3333,
+            "chunkDrainMs": 21121,
+            "queuePeak": 500,
+            "remainingQueueRows": 0,
+            "readerChunkInboxPending": 0,
+            "stubTotalRequests": 600,
+            "stubTotalInputs": 600,
+            "stubErrors": 0
+          },
+          "reader": {
+            "requests": 427,
+            "non200": 0,
+            "networkErrors": 0,
+            "statuses": {
+              "200": 427
+            },
+            "mismatchCount": 0,
+            "stalePublicationCount": 0,
+            "publicationLatency": {
+              "count": 214,
+              "min": 1.99,
+              "p50": 2.73,
+              "p95": 19.15,
+              "p99": 55.63,
+              "max": 215.84,
+              "mean": 5.87
+            },
+            "searchLatency": {
+              "count": 213,
+              "min": 3.83,
+              "p50": 5.64,
+              "p95": 17.84,
+              "p99": 54.42,
+              "max": 210.94,
+              "mean": 8.64
+            },
+            "combinedLatency": {
+              "count": 427,
+              "min": 1.99,
+              "p50": 4.65,
+              "p95": 17.84,
+              "p99": 55.63,
+              "max": 215.84,
+              "mean": 7.25
+            },
+            "baselineP95": 25.21,
+            "p95Limit": 500,
+            "p99Limit": 1000,
+            "isolation": {
+              "publicationHeadUnchanged": true,
+              "publicSearchHit": true,
+              "draftTextAbsent": true
+            }
+          },
+          "checks": [
+            {
+              "name": "editor-zero-errors",
+              "ok": true,
+              "detail": "errors=0 put={\"200\":1500} get={\"200\":1500}"
+            },
+            {
+              "name": "zero-unexpected-5xx",
+              "ok": true,
+              "detail": "unexpected5xx=0 put={\"200\":1500} get={\"200\":1500} acl={\"200\":72} reader={\"200\":427}"
+            },
+            {
+              "name": "zero-40p01-deadlocks",
+              "ok": true,
+              "detail": "pg_stat_database.deadlocks delta=0, monitor max=0"
+            },
+            {
+              "name": "lock-no-pileup",
+              "ok": true,
+              "detail": "samples=2/93 maxLockWaiters=1 maxMultiXactWaiters=0 maxTransactionIdWaiters=1 waitEvents={\"IO:WalSync\":8,\"Lock:transactionid\":2}"
+            },
+            {
+              "name": "put-latency-sla",
+              "ok": true,
+              "detail": "p95=99.85ms (limit 1000), p99=114.07ms (limit 2000)"
+            },
+            {
+              "name": "outbox-drained",
+              "ok": true,
+              "detail": "drained=true drainMs=49 dead=0"
+            },
+            {
+              "name": "search-converged",
+              "ok": true,
+              "detail": "converged=500/500 convergenceMs=1152"
+            },
+            {
+              "name": "chunk-queue-drained",
+              "ok": true,
+              "detail": "drained=true chunkDrainMs=21121 remaining=0"
+            },
+            {
+              "name": "embedding-throttled",
+              "ok": true,
+              "detail": "requests=500, saves=1500, ratio=0.3333, stubErrors=0"
+            },
+            {
+              "name": "reader-sla",
+              "ok": true,
+              "detail": "non200=0 mismatches=0 stale=0 p95=17.84ms (limit 500), p99=55.63ms (limit 1000)"
+            },
+            {
+              "name": "reader-isolation",
+              "ok": true,
+              "detail": "{\"publicationHeadUnchanged\":true,\"publicSearchHit\":true,\"draftTextAbsent\":true}"
+            },
+            {
+              "name": "acl-writes-ok",
+              "ok": true,
+              "detail": "mutations=36 errors=0 statuses={\"200\":72}"
+            },
+            {
+              "name": "metadata-rotation-headers",
+              "ok": true,
+              "detail": "metadataSaves=292 ok=292 failed=0"
+            },
+            {
+              "name": "pgbouncer-protocol-and-pool",
+              "ok": true,
+              "detail": "maxBackendConns=40 xacts=6495 maxClWaiting=0"
+            }
+          ],
+          "failures": [],
+          "passed": true
+        },
+        {
+          "tier": 1000,
+          "durationMs": 11644,
+          "loadWindowMs": 11644,
+          "saves": 3000,
+          "editor": {
+            "putStatuses": {
+              "200": 3000
+            },
+            "getStatuses": {
+              "200": 3000
+            },
+            "unexpected5xx": 0,
+            "errors": [],
+            "errorCount": 0,
+            "non200Puts": 0,
+            "non200Gets": 0,
+            "debounceMs": {
+              "min": 2380,
+              "max": 3219,
+              "mean": 2804.22
+            },
+            "metadataChangeSaves": 584,
+            "metadataHeaderChecks": {
+              "ok": 584,
+              "failed": 0
+            },
+            "maxConcurrentHttpRequests": 1001
+          },
+          "putLatency": {
+            "count": 3000,
+            "min": 3.99,
+            "p50": 80.54,
+            "p95": 451.12,
+            "p99": 458.68,
+            "max": 542.71,
+            "mean": 102.63
+          },
+          "getLatency": {
+            "count": 3000,
+            "min": 4.99,
+            "p50": 150.7,
+            "p95": 494.74,
+            "p99": 568.69,
+            "max": 629.61,
+            "mean": 207.01
+          },
+          "acl": {
+            "getAttempts": 32,
+            "mutations": 32,
+            "errors": 0,
+            "statuses": {
+              "200": 64
+            },
+            "getLatency": {
+              "count": 32,
+              "min": 3.58,
+              "p50": 13.81,
+              "p95": 133.07,
+              "p99": 181.85,
+              "max": 181.85,
+              "mean": 38.84
+            },
+            "putLatency": {
+              "count": 32,
+              "min": 4.24,
+              "p50": 8.82,
+              "p95": 536.44,
+              "p99": 613.2,
+              "max": 613.2,
+              "mean": 86.98
+            }
+          },
+          "outbox": {
+            "drained": true,
+            "drainMs": 53,
+            "deadLetters": 0,
+            "pending": 0,
+            "peakPending": 1014,
+            "peakDead": 0
+          },
+          "lockSampling": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 92,
+              "lockWaitSampleCount": 3,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 3,
+              "maxLockWaiters": 1,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 1,
+              "maxActiveSessions": 40,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 1014,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 1000,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 18,
+                "LWLock:BufferContent": 17,
+                "LWLock:WALWriteLock": 183,
+                "Lock:transactionid": 4,
+                "Timeout:SpinDelay": 1
+              },
+              "lockModeCounts": {
+                "transactionid:ShareLock": 4
+              },
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:34:14.211Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1,
+                    "LWLock:WALWriteLock": 2
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 178
+                },
+                {
+                  "at": "2026-12-18T05:34:14.359Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 166
+                },
+                {
+                  "at": "2026-12-18T05:34:15.450Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1,
+                    "LWLock:WALWriteLock": 7
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 162
+                }
+              ]
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 22,
+              "lockWaitSampleCount": 0,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 0,
+              "maxLockWaiters": 0,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 0,
+              "maxActiveSessions": 1,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 1014,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 1000,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {},
+              "lockModeCounts": {},
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:34:14.211Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1,
+                    "LWLock:WALWriteLock": 2
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 178
+                },
+                {
+                  "at": "2026-12-18T05:34:14.359Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 166
+                },
+                {
+                  "at": "2026-12-18T05:34:15.450Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1,
+                    "LWLock:WALWriteLock": 7
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 162
+                }
+              ]
+            },
+            "deadlocksBefore": 0,
+            "deadlocksAfter": 0,
+            "deadlocksDelta": 0
+          },
+          "pgbouncer": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 44,
+              "maxClActive": 44,
+              "maxClWaiting": 3,
+              "maxSvActive": 40,
+              "maxSvIdle": 40,
+              "maxWaitUs": 153300,
+              "clWaitingSamples": 2
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 11,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 2,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "statsDelta": {
+              "totalXactCount": 10792,
+              "totalQueryCount": 74069,
+              "totalXactTimeUs": 166902368,
+              "totalWaitTimeUs": 1606348
+            }
+          },
+          "meilisearch": {
+            "converged": 1000,
+            "convergenceMs": 2783,
+            "attempts": 1,
+            "queries": 1000
+          },
+          "embedding": {
+            "requests": 1000,
+            "inputs": 1000,
+            "saves": 3000,
+            "throttleRatio": 0.3333,
+            "chunkDrainMs": 43665,
+            "queuePeak": 1000,
+            "remainingQueueRows": 0,
+            "readerChunkInboxPending": 0,
+            "stubTotalRequests": 1600,
+            "stubTotalInputs": 1600,
+            "stubErrors": 0
+          },
+          "reader": {
+            "requests": 379,
+            "non200": 0,
+            "networkErrors": 0,
+            "statuses": {
+              "200": 379
+            },
+            "mismatchCount": 0,
+            "stalePublicationCount": 0,
+            "publicationLatency": {
+              "count": 190,
+              "min": 1.75,
+              "p50": 3.1,
+              "p95": 52.62,
+              "p99": 101.18,
+              "max": 426.87,
+              "mean": 10.98
+            },
+            "searchLatency": {
+              "count": 189,
+              "min": 3.31,
+              "p50": 6.15,
+              "p95": 64.84,
+              "p99": 811.21,
+              "max": 914.56,
+              "mean": 26.05
+            },
+            "combinedLatency": {
+              "count": 379,
+              "min": 1.75,
+              "p50": 4.86,
+              "p95": 59.9,
+              "p99": 426.87,
+              "max": 914.56,
+              "mean": 18.5
+            },
+            "baselineP95": 25.21,
+            "p95Limit": 500,
+            "p99Limit": 1000,
+            "isolation": {
+              "publicationHeadUnchanged": true,
+              "publicSearchHit": true,
+              "draftTextAbsent": true
+            }
+          },
+          "checks": [
+            {
+              "name": "editor-zero-errors",
+              "ok": true,
+              "detail": "errors=0 put={\"200\":3000} get={\"200\":3000}"
+            },
+            {
+              "name": "zero-unexpected-5xx",
+              "ok": true,
+              "detail": "unexpected5xx=0 put={\"200\":3000} get={\"200\":3000} acl={\"200\":64} reader={\"200\":379}"
+            },
+            {
+              "name": "zero-40p01-deadlocks",
+              "ok": true,
+              "detail": "pg_stat_database.deadlocks delta=0, monitor max=0"
+            },
+            {
+              "name": "lock-no-pileup",
+              "ok": true,
+              "detail": "samples=3/92 maxLockWaiters=1 maxMultiXactWaiters=0 maxTransactionIdWaiters=1 waitEvents={\"IO:WalSync\":18,\"LWLock:BufferContent\":17,\"LWLock:WALWriteLock\":183,\"Lock:transactionid\":4,\"Timeout:SpinDelay\":1}"
+            },
+            {
+              "name": "put-latency-sla",
+              "ok": true,
+              "detail": "p95=451.12ms (limit 1000), p99=458.68ms (limit 2000)"
+            },
+            {
+              "name": "outbox-drained",
+              "ok": true,
+              "detail": "drained=true drainMs=53 dead=0"
+            },
+            {
+              "name": "search-converged",
+              "ok": true,
+              "detail": "converged=1000/1000 convergenceMs=2783"
+            },
+            {
+              "name": "chunk-queue-drained",
+              "ok": true,
+              "detail": "drained=true chunkDrainMs=43665 remaining=0"
+            },
+            {
+              "name": "embedding-throttled",
+              "ok": true,
+              "detail": "requests=1000, saves=3000, ratio=0.3333, stubErrors=0"
+            },
+            {
+              "name": "reader-sla",
+              "ok": true,
+              "detail": "non200=0 mismatches=0 stale=0 p95=59.9ms (limit 500), p99=426.87ms (limit 1000)"
+            },
+            {
+              "name": "reader-isolation",
+              "ok": true,
+              "detail": "{\"publicationHeadUnchanged\":true,\"publicSearchHit\":true,\"draftTextAbsent\":true}"
+            },
+            {
+              "name": "acl-writes-ok",
+              "ok": true,
+              "detail": "mutations=32 errors=0 statuses={\"200\":64}"
+            },
+            {
+              "name": "metadata-rotation-headers",
+              "ok": true,
+              "detail": "metadataSaves=584 ok=584 failed=0"
+            },
+            {
+              "name": "pgbouncer-protocol-and-pool",
+              "ok": true,
+              "detail": "maxBackendConns=40 xacts=10792 maxClWaiting=3"
+            }
+          ],
+          "failures": [],
+          "passed": true
+        }
+      ],
+      "assertions": [
+        {
+          "name": "zero-protocol-errors",
+          "ok": true,
+          "detail": "server/worker/pgbouncer logs clean"
+        },
+        {
+          "name": "graceful-sigterm",
+          "ok": true,
+          "detail": "6 processes exited 0"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "round": 2,
+      "startedAt": "2026-12-18T05:35:03.835Z",
+      "durationMs": 120588,
+      "environment": {
+        "postgresImage": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+        "pgbouncerImage": "edoburu/pgbouncer@sha256:377dec3c0e4a66a1077ec043e16a26ed5702a6d954011a7983a1457c2e070b1d",
+        "meiliImage": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+        "network": "docfabric-p8-t034-net-2-52048-8f0e79",
+        "containers": {
+          "postgres": "docfabric-p8-t034-pg-2-52048-8f0e79",
+          "pgbouncer": "docfabric-p8-t034-pgb-2-52048-8f0e79",
+          "storage": "docfabric-p8-t034-s3-2-52048-8f0e79",
+          "meilisearch": "docfabric-p8-t034-meili-2-52048-8f0e79"
+        },
+        "topology": {
+          "serverReplicas": 2,
+          "projectionWorkers": 2,
+          "heavyWorkers": 2,
+          "pgbouncerPoolMode": "transaction",
+          "pgbouncerDefaultPoolSize": 40,
+          "pgbouncerMaxPreparedStatements": 0,
+          "embeddingStub": "http://127.0.0.1:62923/v1"
+        }
+      },
+      "dataset": {
+        "documents": 1000,
+        "publishedDocuments": 20,
+        "spaces": 11,
+        "siteId": "site_06h8f9e2tge6crr9",
+        "publicationId": "pub_06h8f9e2xvbpe8fp",
+        "buildId": "bld_06h8f9e2zf6j74d4",
+        "publicSearchToken": "p8t034r2seed0",
+        "editors": 4,
+        "editorActorPool": 4,
+        "aclViewerUserId": "usr_06h8f9cwdpfj55zv",
+        "debounceMs": 2800,
+        "savesPerEditor": 3,
+        "chunkQuietWindowMs": 4000,
+        "embeddingDimensions": 384,
+        "setupDurationMs": 16953
+      },
+      "baselineReader": {
+        "requests": 91,
+        "non200": 0,
+        "networkErrors": 0,
+        "mismatches": 0,
+        "stalePublications": 0,
+        "publicationLatency": {
+          "count": 46,
+          "min": 2.91,
+          "p50": 12.45,
+          "p95": 20.29,
+          "p99": 23.13,
+          "max": 23.13,
+          "mean": 11.93
+        },
+        "searchLatency": {
+          "count": 45,
+          "min": 5.35,
+          "p50": 16.72,
+          "p95": 28.01,
+          "p99": 30.43,
+          "max": 30.43,
+          "mean": 16.82
+        },
+        "combinedLatency": {
+          "count": 91,
+          "min": 2.91,
+          "p50": 13.26,
+          "p95": 26.46,
+          "p99": 30.43,
+          "max": 30.43,
+          "mean": 14.35
+        }
+      },
+      "tiers": [
+        {
+          "tier": 100,
+          "durationMs": 10482,
+          "loadWindowMs": 10482,
+          "saves": 300,
+          "editor": {
+            "putStatuses": {
+              "200": 300
+            },
+            "getStatuses": {
+              "200": 300
+            },
+            "unexpected5xx": 0,
+            "errors": [],
+            "errorCount": 0,
+            "non200Puts": 0,
+            "non200Gets": 0,
+            "debounceMs": {
+              "min": 2381,
+              "max": 3217,
+              "mean": 2819.03
+            },
+            "metadataChangeSaves": 59,
+            "metadataHeaderChecks": {
+              "ok": 59,
+              "failed": 0
+            },
+            "maxConcurrentHttpRequests": 101
+          },
+          "putLatency": {
+            "count": 300,
+            "min": 4.55,
+            "p50": 9.4,
+            "p95": 85.81,
+            "p99": 87.45,
+            "max": 123.7,
+            "mean": 20.91
+          },
+          "getLatency": {
+            "count": 300,
+            "min": 3.55,
+            "p50": 9.73,
+            "p95": 101.56,
+            "p99": 101.79,
+            "max": 109.58,
+            "mean": 41.61
+          },
+          "acl": {
+            "getAttempts": 38,
+            "mutations": 38,
+            "errors": 0,
+            "statuses": {
+              "200": 76
+            },
+            "getLatency": {
+              "count": 38,
+              "min": 4.28,
+              "p50": 6.27,
+              "p95": 58.76,
+              "p99": 85.67,
+              "max": 85.67,
+              "mean": 21.13
+            },
+            "putLatency": {
+              "count": 38,
+              "min": 5.21,
+              "p50": 6.53,
+              "p95": 62.37,
+              "p99": 68.4,
+              "max": 68.4,
+              "mean": 13.27
+            }
+          },
+          "outbox": {
+            "drained": true,
+            "drainMs": 47,
+            "deadLetters": 0,
+            "pending": 0,
+            "peakPending": 57,
+            "peakDead": 0
+          },
+          "lockSampling": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 90,
+              "lockWaitSampleCount": 0,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 0,
+              "maxLockWaiters": 0,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 0,
+              "maxActiveSessions": 2,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 57,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 100,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 1
+              },
+              "lockModeCounts": {},
+              "lockSampleDetails": []
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 3,
+              "lockWaitSampleCount": 0,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 0,
+              "maxLockWaiters": 0,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 0,
+              "maxActiveSessions": 0,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 57,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 100,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {},
+              "lockModeCounts": {},
+              "lockSampleDetails": []
+            },
+            "deadlocksBefore": 0,
+            "deadlocksAfter": 0,
+            "deadlocksDelta": 0
+          },
+          "pgbouncer": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 39,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 2,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 1,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 0,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "statsDelta": {
+              "totalXactCount": 2790,
+              "totalQueryCount": 11691,
+              "totalXactTimeUs": 10510326,
+              "totalWaitTimeUs": 54898
+            }
+          },
+          "meilisearch": {
+            "converged": 100,
+            "convergenceMs": 314,
+            "attempts": 1,
+            "queries": 100
+          },
+          "embedding": {
+            "requests": 100,
+            "inputs": 100,
+            "saves": 300,
+            "throttleRatio": 0.3333,
+            "chunkDrainMs": 6004,
+            "queuePeak": 100,
+            "remainingQueueRows": 0,
+            "readerChunkInboxPending": 0,
+            "stubTotalRequests": 100,
+            "stubTotalInputs": 100,
+            "stubErrors": 0
+          },
+          "reader": {
+            "requests": 441,
+            "non200": 0,
+            "networkErrors": 0,
+            "statuses": {
+              "200": 441
+            },
+            "mismatchCount": 0,
+            "stalePublicationCount": 0,
+            "publicationLatency": {
+              "count": 221,
+              "min": 1.97,
+              "p50": 2.7,
+              "p95": 4.64,
+              "p99": 6.56,
+              "max": 56.73,
+              "mean": 3.18
+            },
+            "searchLatency": {
+              "count": 220,
+              "min": 3.86,
+              "p50": 5.29,
+              "p95": 9.06,
+              "p99": 13.57,
+              "max": 56.2,
+              "mean": 6.09
+            },
+            "combinedLatency": {
+              "count": 441,
+              "min": 1.97,
+              "p50": 4.37,
+              "p95": 7.71,
+              "p99": 11.68,
+              "max": 56.73,
+              "mean": 4.63
+            },
+            "baselineP95": 26.46,
+            "p95Limit": 500,
+            "p99Limit": 1000,
+            "isolation": {
+              "publicationHeadUnchanged": true,
+              "publicSearchHit": true,
+              "draftTextAbsent": true
+            }
+          },
+          "checks": [
+            {
+              "name": "editor-zero-errors",
+              "ok": true,
+              "detail": "errors=0 put={\"200\":300} get={\"200\":300}"
+            },
+            {
+              "name": "zero-unexpected-5xx",
+              "ok": true,
+              "detail": "unexpected5xx=0 put={\"200\":300} get={\"200\":300} acl={\"200\":76} reader={\"200\":441}"
+            },
+            {
+              "name": "zero-40p01-deadlocks",
+              "ok": true,
+              "detail": "pg_stat_database.deadlocks delta=0, monitor max=0"
+            },
+            {
+              "name": "lock-no-pileup",
+              "ok": true,
+              "detail": "samples=0/90 maxLockWaiters=0 maxMultiXactWaiters=0 maxTransactionIdWaiters=0 waitEvents={\"IO:WalSync\":1}"
+            },
+            {
+              "name": "put-latency-sla",
+              "ok": true,
+              "detail": "p95=85.81ms (limit 1000), p99=87.45ms (limit 2000)"
+            },
+            {
+              "name": "outbox-drained",
+              "ok": true,
+              "detail": "drained=true drainMs=47 dead=0"
+            },
+            {
+              "name": "search-converged",
+              "ok": true,
+              "detail": "converged=100/100 convergenceMs=314"
+            },
+            {
+              "name": "chunk-queue-drained",
+              "ok": true,
+              "detail": "drained=true chunkDrainMs=6004 remaining=0"
+            },
+            {
+              "name": "embedding-throttled",
+              "ok": true,
+              "detail": "requests=100, saves=300, ratio=0.3333, stubErrors=0"
+            },
+            {
+              "name": "reader-sla",
+              "ok": true,
+              "detail": "non200=0 mismatches=0 stale=0 p95=7.71ms (limit 500), p99=11.68ms (limit 1000)"
+            },
+            {
+              "name": "reader-isolation",
+              "ok": true,
+              "detail": "{\"publicationHeadUnchanged\":true,\"publicSearchHit\":true,\"draftTextAbsent\":true}"
+            },
+            {
+              "name": "acl-writes-ok",
+              "ok": true,
+              "detail": "mutations=38 errors=0 statuses={\"200\":76}"
+            },
+            {
+              "name": "metadata-rotation-headers",
+              "ok": true,
+              "detail": "metadataSaves=59 ok=59 failed=0"
+            },
+            {
+              "name": "pgbouncer-protocol-and-pool",
+              "ok": true,
+              "detail": "maxBackendConns=40 xacts=2790 maxClWaiting=0"
+            }
+          ],
+          "failures": [],
+          "passed": true
+        },
+        {
+          "tier": 500,
+          "durationMs": 10498,
+          "loadWindowMs": 10498,
+          "saves": 1500,
+          "editor": {
+            "putStatuses": {
+              "200": 1500
+            },
+            "getStatuses": {
+              "200": 1500
+            },
+            "unexpected5xx": 0,
+            "errors": [],
+            "errorCount": 0,
+            "non200Puts": 0,
+            "non200Gets": 0,
+            "debounceMs": {
+              "min": 2382,
+              "max": 3220,
+              "mean": 2803.43
+            },
+            "metadataChangeSaves": 292,
+            "metadataHeaderChecks": {
+              "ok": 292,
+              "failed": 0
+            },
+            "maxConcurrentHttpRequests": 501
+          },
+          "putLatency": {
+            "count": 1500,
+            "min": 4.05,
+            "p50": 21.15,
+            "p95": 98.5,
+            "p99": 106.28,
+            "max": 119.3,
+            "mean": 36
+          },
+          "getLatency": {
+            "count": 1500,
+            "min": 3.81,
+            "p50": 61.62,
+            "p95": 265.69,
+            "p99": 266.21,
+            "max": 266.58,
+            "mean": 89.49
+          },
+          "acl": {
+            "getAttempts": 37,
+            "mutations": 37,
+            "errors": 0,
+            "statuses": {
+              "200": 74
+            },
+            "getLatency": {
+              "count": 37,
+              "min": 3.37,
+              "p50": 5.13,
+              "p95": 79.31,
+              "p99": 123.93,
+              "max": 123.93,
+              "mean": 20.99
+            },
+            "putLatency": {
+              "count": 37,
+              "min": 4.5,
+              "p50": 7.77,
+              "p95": 98.49,
+              "p99": 149.19,
+              "max": 149.19,
+              "mean": 37.04
+            }
+          },
+          "outbox": {
+            "drained": true,
+            "drainMs": 47,
+            "deadLetters": 0,
+            "pending": 0,
+            "peakPending": 191,
+            "peakDead": 0
+          },
+          "lockSampling": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 88,
+              "lockWaitSampleCount": 1,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 1,
+              "maxLockWaiters": 1,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 1,
+              "maxActiveSessions": 19,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 191,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 500,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 4,
+                "LWLock:LockManager": 1,
+                "LWLock:WALWriteLock": 7,
+                "Lock:transactionid": 1
+              },
+              "lockModeCounts": {
+                "transactionid:ShareLock": 1
+              },
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:35:45.631Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 94
+                }
+              ]
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 9,
+              "lockWaitSampleCount": 0,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 0,
+              "maxLockWaiters": 0,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 0,
+              "maxActiveSessions": 0,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 191,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 500,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 1
+              },
+              "lockModeCounts": {},
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:35:45.631Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 94
+                }
+              ]
+            },
+            "deadlocksBefore": 0,
+            "deadlocksAfter": 0,
+            "deadlocksDelta": 0
+          },
+          "pgbouncer": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 40,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 40,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 5,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 0,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "statsDelta": {
+              "totalXactCount": 6574,
+              "totalQueryCount": 39931,
+              "totalXactTimeUs": 60435558,
+              "totalWaitTimeUs": 202641
+            }
+          },
+          "meilisearch": {
+            "converged": 500,
+            "convergenceMs": 1154,
+            "attempts": 1,
+            "queries": 500
+          },
+          "embedding": {
+            "requests": 500,
+            "inputs": 500,
+            "saves": 1500,
+            "throttleRatio": 0.3333,
+            "chunkDrainMs": 20292,
+            "queuePeak": 500,
+            "remainingQueueRows": 0,
+            "readerChunkInboxPending": 0,
+            "stubTotalRequests": 600,
+            "stubTotalInputs": 600,
+            "stubErrors": 0
+          },
+          "reader": {
+            "requests": 431,
+            "non200": 0,
+            "networkErrors": 0,
+            "statuses": {
+              "200": 431
+            },
+            "mismatchCount": 0,
+            "stalePublicationCount": 0,
+            "publicationLatency": {
+              "count": 216,
+              "min": 1.9,
+              "p50": 2.72,
+              "p95": 11.38,
+              "p99": 60.47,
+              "max": 118.73,
+              "mean": 4.91
+            },
+            "searchLatency": {
+              "count": 215,
+              "min": 3.4,
+              "p50": 5.44,
+              "p95": 25.01,
+              "p99": 62.19,
+              "max": 228.16,
+              "mean": 8.87
+            },
+            "combinedLatency": {
+              "count": 431,
+              "min": 1.9,
+              "p50": 4.57,
+              "p95": 14.68,
+              "p99": 62.19,
+              "max": 228.16,
+              "mean": 6.88
+            },
+            "baselineP95": 26.46,
+            "p95Limit": 500,
+            "p99Limit": 1000,
+            "isolation": {
+              "publicationHeadUnchanged": true,
+              "publicSearchHit": true,
+              "draftTextAbsent": true
+            }
+          },
+          "checks": [
+            {
+              "name": "editor-zero-errors",
+              "ok": true,
+              "detail": "errors=0 put={\"200\":1500} get={\"200\":1500}"
+            },
+            {
+              "name": "zero-unexpected-5xx",
+              "ok": true,
+              "detail": "unexpected5xx=0 put={\"200\":1500} get={\"200\":1500} acl={\"200\":74} reader={\"200\":431}"
+            },
+            {
+              "name": "zero-40p01-deadlocks",
+              "ok": true,
+              "detail": "pg_stat_database.deadlocks delta=0, monitor max=0"
+            },
+            {
+              "name": "lock-no-pileup",
+              "ok": true,
+              "detail": "samples=1/88 maxLockWaiters=1 maxMultiXactWaiters=0 maxTransactionIdWaiters=1 waitEvents={\"IO:WalSync\":4,\"LWLock:LockManager\":1,\"LWLock:WALWriteLock\":7,\"Lock:transactionid\":1}"
+            },
+            {
+              "name": "put-latency-sla",
+              "ok": true,
+              "detail": "p95=98.5ms (limit 1000), p99=106.28ms (limit 2000)"
+            },
+            {
+              "name": "outbox-drained",
+              "ok": true,
+              "detail": "drained=true drainMs=47 dead=0"
+            },
+            {
+              "name": "search-converged",
+              "ok": true,
+              "detail": "converged=500/500 convergenceMs=1154"
+            },
+            {
+              "name": "chunk-queue-drained",
+              "ok": true,
+              "detail": "drained=true chunkDrainMs=20292 remaining=0"
+            },
+            {
+              "name": "embedding-throttled",
+              "ok": true,
+              "detail": "requests=500, saves=1500, ratio=0.3333, stubErrors=0"
+            },
+            {
+              "name": "reader-sla",
+              "ok": true,
+              "detail": "non200=0 mismatches=0 stale=0 p95=14.68ms (limit 500), p99=62.19ms (limit 1000)"
+            },
+            {
+              "name": "reader-isolation",
+              "ok": true,
+              "detail": "{\"publicationHeadUnchanged\":true,\"publicSearchHit\":true,\"draftTextAbsent\":true}"
+            },
+            {
+              "name": "acl-writes-ok",
+              "ok": true,
+              "detail": "mutations=37 errors=0 statuses={\"200\":74}"
+            },
+            {
+              "name": "metadata-rotation-headers",
+              "ok": true,
+              "detail": "metadataSaves=292 ok=292 failed=0"
+            },
+            {
+              "name": "pgbouncer-protocol-and-pool",
+              "ok": true,
+              "detail": "maxBackendConns=40 xacts=6574 maxClWaiting=0"
+            }
+          ],
+          "failures": [],
+          "passed": true
+        },
+        {
+          "tier": 1000,
+          "durationMs": 11206,
+          "loadWindowMs": 11206,
+          "saves": 3000,
+          "editor": {
+            "putStatuses": {
+              "200": 3000
+            },
+            "getStatuses": {
+              "200": 3000
+            },
+            "unexpected5xx": 0,
+            "errors": [],
+            "errorCount": 0,
+            "non200Puts": 0,
+            "non200Gets": 0,
+            "debounceMs": {
+              "min": 2381,
+              "max": 3218,
+              "mean": 2799.68
+            },
+            "metadataChangeSaves": 584,
+            "metadataHeaderChecks": {
+              "ok": 584,
+              "failed": 0
+            },
+            "maxConcurrentHttpRequests": 1001
+          },
+          "putLatency": {
+            "count": 3000,
+            "min": 3.39,
+            "p50": 61.16,
+            "p95": 110.87,
+            "p99": 186.24,
+            "max": 316.85,
+            "mean": 55.73
+          },
+          "getLatency": {
+            "count": 3000,
+            "min": 5.04,
+            "p50": 93.07,
+            "p95": 693.41,
+            "p99": 694.03,
+            "max": 694.33,
+            "mean": 176.62
+          },
+          "acl": {
+            "getAttempts": 35,
+            "mutations": 35,
+            "errors": 0,
+            "statuses": {
+              "200": 70
+            },
+            "getLatency": {
+              "count": 35,
+              "min": 2.81,
+              "p50": 12.32,
+              "p95": 130.11,
+              "p99": 185.8,
+              "max": 185.8,
+              "mean": 31.65
+            },
+            "putLatency": {
+              "count": 35,
+              "min": 4.82,
+              "p50": 59.27,
+              "p95": 262.22,
+              "p99": 573.67,
+              "max": 573.67,
+              "mean": 68.42
+            }
+          },
+          "outbox": {
+            "drained": true,
+            "drainMs": 50,
+            "deadLetters": 0,
+            "pending": 0,
+            "peakPending": 870,
+            "peakDead": 0
+          },
+          "lockSampling": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 92,
+              "lockWaitSampleCount": 2,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 2,
+              "maxLockWaiters": 1,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 1,
+              "maxActiveSessions": 40,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 870,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 1000,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 12,
+                "LWLock:WALWriteLock": 147,
+                "Lock:transactionid": 2,
+                "LWLock:BufferContent": 1,
+                "LWLock:WALInsert": 1
+              },
+              "lockModeCounts": {
+                "transactionid:ShareLock": 2
+              },
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:36:16.900Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 101
+                },
+                {
+                  "at": "2026-12-18T05:36:17.787Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1,
+                    "LWLock:BufferContent": 1,
+                    "LWLock:WALInsert": 1,
+                    "LWLock:WALWriteLock": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 316
+                },
+                {
+                  "at": "2026-12-18T05:36:24.388Z",
+                  "phase": "drain",
+                  "lockWaiters": 2,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 0
+                }
+              ]
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 19,
+              "lockWaitSampleCount": 1,
+              "multiXactWaitSampleCount": 0,
+              "transactionIdWaitSampleCount": 1,
+              "maxLockWaiters": 2,
+              "maxMultiXactWaiters": 0,
+              "maxTransactionIdWaiters": 1,
+              "maxActiveSessions": 3,
+              "maxPgbouncerBackendConns": 40,
+              "maxOutboxPending": 870,
+              "maxOutboxDead": 0,
+              "maxChunkQueue": 1000,
+              "maxReaderChunkInboxPending": 0,
+              "maxDeadlocks": 0,
+              "waitEventCounts": {
+                "IO:WalSync": 1,
+                "Lock:transactionid": 1
+              },
+              "lockModeCounts": {
+                "transactionid:ShareLock": 1
+              },
+              "lockSampleDetails": [
+                {
+                  "at": "2026-12-18T05:36:16.900Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 101
+                },
+                {
+                  "at": "2026-12-18T05:36:17.787Z",
+                  "phase": "load",
+                  "lockWaiters": 1,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "Lock:transactionid": 1,
+                    "LWLock:BufferContent": 1,
+                    "LWLock:WALInsert": 1,
+                    "LWLock:WALWriteLock": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 316
+                },
+                {
+                  "at": "2026-12-18T05:36:24.388Z",
+                  "phase": "drain",
+                  "lockWaiters": 2,
+                  "multiXactWaiters": 0,
+                  "transactionIdWaiters": 1,
+                  "waitEvents": {
+                    "IO:WalSync": 1,
+                    "Lock:transactionid": 1
+                  },
+                  "waitingLockModes": {
+                    "transactionid:ShareLock": 1
+                  },
+                  "outboxPending": 0
+                }
+              ]
+            },
+            "deadlocksBefore": 0,
+            "deadlocksAfter": 0,
+            "deadlocksDelta": 0
+          },
+          "pgbouncer": {
+            "load": {
+              "phase": "load",
+              "sampleCount": 43,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 40,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "drain": {
+              "phase": "drain",
+              "sampleCount": 10,
+              "maxClActive": 44,
+              "maxClWaiting": 0,
+              "maxSvActive": 2,
+              "maxSvIdle": 40,
+              "maxWaitUs": 0,
+              "clWaitingSamples": 0
+            },
+            "statsDelta": {
+              "totalXactCount": 10639,
+              "totalQueryCount": 73550,
+              "totalXactTimeUs": 140502860,
+              "totalWaitTimeUs": 238747
+            }
+          },
+          "meilisearch": {
+            "converged": 1000,
+            "convergenceMs": 2550,
+            "attempts": 1,
+            "queries": 1000
+          },
+          "embedding": {
+            "requests": 1000,
+            "inputs": 1000,
+            "saves": 3000,
+            "throttleRatio": 0.3333,
+            "chunkDrainMs": 42483,
+            "queuePeak": 1000,
+            "remainingQueueRows": 0,
+            "readerChunkInboxPending": 0,
+            "stubTotalRequests": 1600,
+            "stubTotalInputs": 1600,
+            "stubErrors": 0
+          },
+          "reader": {
+            "requests": 396,
+            "non200": 0,
+            "networkErrors": 0,
+            "statuses": {
+              "200": 396
+            },
+            "mismatchCount": 0,
+            "stalePublicationCount": 0,
+            "publicationLatency": {
+              "count": 198,
+              "min": 1.58,
+              "p50": 2.75,
+              "p95": 50.91,
+              "p99": 236.61,
+              "max": 395.93,
+              "mean": 11.21
+            },
+            "searchLatency": {
+              "count": 198,
+              "min": 3.3,
+              "p50": 5.5,
+              "p95": 56.1,
+              "p99": 173.65,
+              "max": 672.49,
+              "mean": 15.91
+            },
+            "combinedLatency": {
+              "count": 396,
+              "min": 1.58,
+              "p50": 4.8,
+              "p95": 55.44,
+              "p99": 173.65,
+              "max": 672.49,
+              "mean": 13.56
+            },
+            "baselineP95": 26.46,
+            "p95Limit": 500,
+            "p99Limit": 1000,
+            "isolation": {
+              "publicationHeadUnchanged": true,
+              "publicSearchHit": true,
+              "draftTextAbsent": true
+            }
+          },
+          "checks": [
+            {
+              "name": "editor-zero-errors",
+              "ok": true,
+              "detail": "errors=0 put={\"200\":3000} get={\"200\":3000}"
+            },
+            {
+              "name": "zero-unexpected-5xx",
+              "ok": true,
+              "detail": "unexpected5xx=0 put={\"200\":3000} get={\"200\":3000} acl={\"200\":70} reader={\"200\":396}"
+            },
+            {
+              "name": "zero-40p01-deadlocks",
+              "ok": true,
+              "detail": "pg_stat_database.deadlocks delta=0, monitor max=0"
+            },
+            {
+              "name": "lock-no-pileup",
+              "ok": true,
+              "detail": "samples=2/92 maxLockWaiters=1 maxMultiXactWaiters=0 maxTransactionIdWaiters=1 waitEvents={\"IO:WalSync\":12,\"LWLock:WALWriteLock\":147,\"Lock:transactionid\":2,\"LWLock:BufferContent\":1,\"LWLock:WALInsert\":1}"
+            },
+            {
+              "name": "put-latency-sla",
+              "ok": true,
+              "detail": "p95=110.87ms (limit 1000), p99=186.24ms (limit 2000)"
+            },
+            {
+              "name": "outbox-drained",
+              "ok": true,
+              "detail": "drained=true drainMs=50 dead=0"
+            },
+            {
+              "name": "search-converged",
+              "ok": true,
+              "detail": "converged=1000/1000 convergenceMs=2550"
+            },
+            {
+              "name": "chunk-queue-drained",
+              "ok": true,
+              "detail": "drained=true chunkDrainMs=42483 remaining=0"
+            },
+            {
+              "name": "embedding-throttled",
+              "ok": true,
+              "detail": "requests=1000, saves=3000, ratio=0.3333, stubErrors=0"
+            },
+            {
+              "name": "reader-sla",
+              "ok": true,
+              "detail": "non200=0 mismatches=0 stale=0 p95=55.44ms (limit 500), p99=173.65ms (limit 1000)"
+            },
+            {
+              "name": "reader-isolation",
+              "ok": true,
+              "detail": "{\"publicationHeadUnchanged\":true,\"publicSearchHit\":true,\"draftTextAbsent\":true}"
+            },
+            {
+              "name": "acl-writes-ok",
+              "ok": true,
+              "detail": "mutations=35 errors=0 statuses={\"200\":70}"
+            },
+            {
+              "name": "metadata-rotation-headers",
+              "ok": true,
+              "detail": "metadataSaves=584 ok=584 failed=0"
+            },
+            {
+              "name": "pgbouncer-protocol-and-pool",
+              "ok": true,
+              "detail": "maxBackendConns=40 xacts=10639 maxClWaiting=0"
+            }
+          ],
+          "failures": [],
+          "passed": true
+        }
+      ],
+      "assertions": [
+        {
+          "name": "zero-protocol-errors",
+          "ok": true,
+          "detail": "server/worker/pgbouncer logs clean"
+        },
+        {
+          "name": "graceful-sigterm",
+          "ok": true,
+          "detail": "6 processes exited 0"
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "summary": {
+    "rounds": 2,
+    "passed": true,
+    "tiersPerRound": [
+      100,
+      500,
+      1000
+    ],
+    "allTierChecks": [
+      {
+        "round": 1,
+        "tier": 100,
+        "passed": true,
+        "putP50": 9.76,
+        "putP95": 57.96,
+        "putP99": 76.02,
+        "lockWaitSamples": 0,
+        "maxLockWaiters": 0,
+        "maxMultiXactWaiters": 0,
+        "maxOutboxPending": 50,
+        "outboxDrainMs": 51,
+        "searchConvergenceMs": 351,
+        "embeddingThrottleRatio": 0.3333,
+        "readerP95": 7.98
+      },
+      {
+        "round": 1,
+        "tier": 500,
+        "passed": true,
+        "putP50": 23.03,
+        "putP95": 99.85,
+        "putP99": 114.07,
+        "lockWaitSamples": 2,
+        "maxLockWaiters": 1,
+        "maxMultiXactWaiters": 0,
+        "maxOutboxPending": 513,
+        "outboxDrainMs": 49,
+        "searchConvergenceMs": 1152,
+        "embeddingThrottleRatio": 0.3333,
+        "readerP95": 17.84
+      },
+      {
+        "round": 1,
+        "tier": 1000,
+        "passed": true,
+        "putP50": 80.54,
+        "putP95": 451.12,
+        "putP99": 458.68,
+        "lockWaitSamples": 3,
+        "maxLockWaiters": 1,
+        "maxMultiXactWaiters": 0,
+        "maxOutboxPending": 1014,
+        "outboxDrainMs": 53,
+        "searchConvergenceMs": 2783,
+        "embeddingThrottleRatio": 0.3333,
+        "readerP95": 59.9
+      },
+      {
+        "round": 2,
+        "tier": 100,
+        "passed": true,
+        "putP50": 9.4,
+        "putP95": 85.81,
+        "putP99": 87.45,
+        "lockWaitSamples": 0,
+        "maxLockWaiters": 0,
+        "maxMultiXactWaiters": 0,
+        "maxOutboxPending": 57,
+        "outboxDrainMs": 47,
+        "searchConvergenceMs": 314,
+        "embeddingThrottleRatio": 0.3333,
+        "readerP95": 7.71
+      },
+      {
+        "round": 2,
+        "tier": 500,
+        "passed": true,
+        "putP50": 21.15,
+        "putP95": 98.5,
+        "putP99": 106.28,
+        "lockWaitSamples": 1,
+        "maxLockWaiters": 1,
+        "maxMultiXactWaiters": 0,
+        "maxOutboxPending": 191,
+        "outboxDrainMs": 47,
+        "searchConvergenceMs": 1154,
+        "embeddingThrottleRatio": 0.3333,
+        "readerP95": 14.68
+      },
+      {
+        "round": 2,
+        "tier": 1000,
+        "passed": true,
+        "putP50": 61.16,
+        "putP95": 110.87,
+        "putP99": 186.24,
+        "lockWaitSamples": 2,
+        "maxLockWaiters": 1,
+        "maxMultiXactWaiters": 0,
+        "maxOutboxPending": 870,
+        "outboxDrainMs": 50,
+        "searchConvergenceMs": 2550,
+        "embeddingThrottleRatio": 0.3333,
+        "readerP95": 55.44
+      }
+    ]
+  }
+}
