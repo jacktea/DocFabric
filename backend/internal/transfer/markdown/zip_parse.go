@@ -26,8 +26,8 @@ const (
 	DefaultMaxZipUncompressedBytes  int64 = 0        // 0 means unlimited unless explicitly capped
 	DefaultMaxZipMarkdownEntryBytes int64 = 20 << 20 // 20 MiB per .md document entry
 	DefaultMaxZipExpansionRatio     int   = 20       // 20:1
-	DefaultMaxZipFiles              int   = 4000
-	DefaultMaxZipDocuments          int   = 500
+	DefaultMaxZipFiles              int   = 40000
+	DefaultMaxZipDocuments          int   = 10000
 	// zipBombRatioThreshold prevents false positives on tiny (<64KB) test archives
 	// whose ZIP headers inflate small uncompressed strings slightly.
 	zipBombRatioThreshold int64 = 64 * 1024

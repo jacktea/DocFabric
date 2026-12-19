@@ -22,7 +22,7 @@ import (
 const selectSiteNavigation = `SELECT nodes,metadata_version FROM site_navigation`
 const (
 	maxNavigationRoute = 512
-	maxNavigationNodes = 200
+	maxNavigationNodes = 10000
 	maxNavigationDepth = 4
 )
 
@@ -350,7 +350,7 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 			// at maxNavigationDepth would fail through its empty walk.
 			return true
 		}
-		if depth > maxNavigationDepth || len(entries)+len(list) > maxNavigationNodes {
+		if depth > maxNavigationDepth || len(entries)+len(list) > s.api.siteNavigationMaxNodes() {
 			return false
 		}
 		for i := range list {
@@ -478,8 +478,9 @@ func (s *projectSession) siteNavigation(id string, write bool) (*projectResponse
 		return nil, err
 	}
 	tag := s.siteNavigationETag(id, row, p.Authorization)
+	maxNodes := s.api.siteNavigationMaxNodes()
 	tree := func() (coreapi.SiteNavigation, error) {
-		out := coreapi.SiteNavigation{SiteId: id, ProjectId: project, Nodes: []coreapi.SiteNavigationNode{}}
+		out := coreapi.SiteNavigation{SiteId: id, ProjectId: project, MaxNodes: &maxNodes, Nodes: []coreapi.SiteNavigationNode{}}
 		if len(row.body) > 2 {
 			if e := json.Unmarshal(row.body, &out.Nodes); e != nil {
 				return out, e
@@ -512,7 +513,7 @@ func (s *projectSession) siteNavigation(id string, write bool) (*projectResponse
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET nodes=excluded.nodes,metadata_version=excluded.metadata_version`, id, data, row.version); err != nil {
 		return nil, err
 	}
-	return &projectResponse{status: 200, body: coreapi.SiteNavigation{SiteId: id, ProjectId: project, Nodes: nodes}, etag: s.siteNavigationETag(id, row, p.Authorization)}, nil
+	return &projectResponse{status: 200, body: coreapi.SiteNavigation{SiteId: id, ProjectId: project, MaxNodes: &maxNodes, Nodes: nodes}, etag: s.siteNavigationETag(id, row, p.Authorization)}, nil
 }
 
 // navContent is the ADR-021 funnel result for one document identity under the
@@ -888,7 +889,7 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		reservedIDs[string(e.node.NodeId)] = true
 	}
 	seenNode := map[string]bool{}
-	remainingBudget := max(0, maxNavigationNodes-len(stored))
+	remainingBudget := max(0, s.api.siteNavigationMaxNodes()-len(stored))
 	lost := []coreapi.NavigationLostSource{}
 	var resolve func(list []coreapi.SiteNavigationNode, depth int) ([]coreapi.ResolvedNavigationNode, bool, error)
 	resolve = func(list []coreapi.SiteNavigationNode, depth int) ([]coreapi.ResolvedNavigationNode, bool, error) {
@@ -1045,8 +1046,9 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		}
 		available = append(available, entry)
 	}
+	maxNodes := s.api.siteNavigationMaxNodes()
 	return &projectResponse{status: 200, body: coreapi.SiteNavigationResolution{
-		SiteId: id, ProjectId: project,
+		SiteId: id, ProjectId: project, MaxNodes: &maxNodes,
 		DefaultLocale: r.site.Draft.DefaultLocale, FallbackLocale: r.site.Draft.FallbackLocale,
 		MissingLocalePolicy: coreapi.SiteNavigationResolutionMissingLocalePolicy(r.site.Draft.MissingLocalePolicy),
 		Nodes:               resolved, Conflicts: conflictList, LostSources: lost,

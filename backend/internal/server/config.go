@@ -141,9 +141,16 @@ type Config struct {
 	TypstPackageCache string
 	ExportTimeout     time.Duration
 	// ExportRetention is the artifact retention window (ADR-061 D2, 24h);
-	// MaxExportDocuments is the whole-scope document cap (default 1000).
+	// MaxExportDocuments is the whole-scope document cap (default 10000).
 	ExportRetention    time.Duration
 	MaxExportDocuments int
+	// SiteNavigationMaxNodes is the effective runtime node limit for site
+	// navigation (DOCFABRIC_SITE_NAVIGATION_MAX_NODES, default 10000).
+	SiteNavigationMaxNodes int
+	// ImportMaxDocuments and ImportMaxFiles bound archive imports
+	// (DOCFABRIC_IMPORT_MAX_DOCUMENTS default 10000; 0 files = auto-derive).
+	ImportMaxDocuments int
+	ImportMaxFiles     int
 	// PublicationMaxBytes optionally bounds publication archive verification
 	// size in bytes (DOCFABRIC_PUBLICATION_MAX_BYTES, 0 = unlimited).
 	PublicationMaxBytes int64
@@ -488,6 +495,9 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	// runtimes agree on retention and the whole-scope document cap.
 	cfg.ExportRetention = serverDefaultExportRetention
 	cfg.MaxExportDocuments = serverDefaultMaxExportDocuments
+	cfg.SiteNavigationMaxNodes = serverDefaultSiteNavigationMaxNodes
+	cfg.ImportMaxDocuments = serverDefaultImportMaxDocuments
+	cfg.ImportMaxFiles = 0
 	cfg.TypstBin = optionalEnvValue(getenv, "DOCFABRIC_TYPST_BIN")
 	cfg.TypstFontDir = optionalEnvValue(getenv, "DOCFABRIC_TYPST_FONT_DIR")
 	cfg.TypstPackageCache = optionalEnvValue(getenv, "DOCFABRIC_TYPST_PACKAGE_CACHE")
@@ -508,10 +518,31 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	}
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_EXPORT_MAX_DOCUMENTS"); ok {
 		limit, err := strconv.Atoi(raw)
-		if err != nil || limit < 1 || limit > 10000 {
-			return cfg, fmt.Errorf("DOCFABRIC_EXPORT_MAX_DOCUMENTS %q must be between 1 and 10000", raw)
+		if err != nil || limit < 1 || limit > 100000 {
+			return cfg, fmt.Errorf("DOCFABRIC_EXPORT_MAX_DOCUMENTS %q must be between 1 and 100000", raw)
 		}
 		cfg.MaxExportDocuments = limit
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_SITE_NAVIGATION_MAX_NODES"); ok {
+		limit, err := strconv.Atoi(raw)
+		if err != nil || limit < 1 || limit > 100000 {
+			return cfg, fmt.Errorf("DOCFABRIC_SITE_NAVIGATION_MAX_NODES %q must be between 1 and 100000", raw)
+		}
+		cfg.SiteNavigationMaxNodes = limit
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_MAX_DOCUMENTS"); ok {
+		limit, err := strconv.Atoi(raw)
+		if err != nil || limit < 1 || limit > 100000 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_MAX_DOCUMENTS %q must be between 1 and 100000", raw)
+		}
+		cfg.ImportMaxDocuments = limit
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_MAX_FILES"); ok {
+		limit, err := strconv.Atoi(raw)
+		if err != nil || limit < 0 || limit > 1000000 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_MAX_FILES %q must be between 0 and 1000000", raw)
+		}
+		cfg.ImportMaxFiles = limit
 	}
 	// P3-T064/ADR-071: outbound notification target policy. Loopback stays off
 	// unless a local deployment explicitly opts in; private ranges stay blocked.
@@ -591,12 +622,14 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 }
 
 const (
-	serverDefaultExportRetention    = 24 * time.Hour
-	serverDefaultMaxExportDocuments = 1000
-	serverDefaultWebhookTimeout     = 10 * time.Second
-	serverDefaultApiTryItTimeout    = 15 * time.Second
-	serverDefaultExportTimeout      = 5 * time.Minute
-	serverDefaultCliDistDir         = "/opt/docfabric/cli"
+	serverDefaultExportRetention        = 24 * time.Hour
+	serverDefaultMaxExportDocuments     = 10000
+	serverDefaultSiteNavigationMaxNodes = 10000
+	serverDefaultImportMaxDocuments     = 10000
+	serverDefaultWebhookTimeout         = 10 * time.Second
+	serverDefaultApiTryItTimeout        = 15 * time.Second
+	serverDefaultExportTimeout          = 5 * time.Minute
+	serverDefaultCliDistDir             = "/opt/docfabric/cli"
 )
 
 // optionalEnvValue returns a trimmed optional value, or "" when unset/blank.

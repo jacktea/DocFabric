@@ -12,7 +12,7 @@ export type NavigationUnusableReason = Schemas["NavigationUnusableReason"];
 
 /** Contract bounds for the stored draft tree (ADR-021 vocabulary extended by
  * P3-T003). Generated children never count. */
-export const MAX_NAVIGATION_NODES = 200;
+export const MAX_NAVIGATION_NODES = 10000;
 export const MAX_NAVIGATION_DEPTH = 4;
 /** Same pattern as the Publication V1 route and the Site base path. */
 export const ROUTE_PATTERN = /^\/([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/;
@@ -281,7 +281,10 @@ function subtreeDepth(node: SiteNavigationNode): number {
  * stored routes, the reserved home route and malformed routes. */
 export type DraftIssue = { nodeId: string; message: string };
 
-export function draftIssues(nodes: SiteNavigationNode[]): DraftIssue[] {
+export function draftIssues(
+  nodes: SiteNavigationNode[],
+  maxNodes = MAX_NAVIGATION_NODES,
+): DraftIssue[] {
   const issues: DraftIssue[] = [];
   const seen = new Map<string, string>();
   const ids = new Set<string>();
@@ -313,10 +316,10 @@ export function draftIssues(nodes: SiteNavigationNode[]): DraftIssue[] {
       issues.push({ nodeId: node.nodeId, message: `路由与「${owner}」重复` });
     else seen.set(node.route, node.label.trim() || node.nodeId);
   }
-  if (countNodes(nodes) > MAX_NAVIGATION_NODES)
+  if (countNodes(nodes) > maxNodes)
     issues.push({
       nodeId: "",
-      message: `导航节点超过 ${MAX_NAVIGATION_NODES} 个上限`,
+      message: `导航节点超过 ${maxNodes} 个上限`,
     });
   if (treeDepth(nodes) > MAX_NAVIGATION_DEPTH)
     issues.push({
@@ -690,6 +693,7 @@ export function importSpaceTreeToNavigation(input: {
   resolved: Iterable<ResolvedNavigationNode>;
   mode: SpaceNavigationImportMode;
   merge: SpaceNavigationMergeMode;
+  maxNodes?: number;
   nextId: () => string;
 }): SpaceNavigationImportResult {
   const baseNodes = input.merge === "replace" ? [] : input.existingNodes;
@@ -741,18 +745,49 @@ export function importSpaceTreeToNavigation(input: {
     seeds = childrenByParent.get(null) ?? [];
   }
 
-  const claimedScratch: SiteNavigationNode[] = [...baseNodes];
+  const routeKey = (path: string) => path.replace(/\/+$/, "").toLowerCase();
+  const usedRoutes = new Set(["/api", "/faq"]);
+  for (const { node } of flattenNodes(baseNodes)) {
+    usedRoutes.add(routeKey(node.route));
+  }
+  for (const node of resolvedList) {
+    usedRoutes.add(routeKey(node.route));
+  }
   const claimUniqueRoute = (label: string, slug?: string): string => {
     const seg =
       slug && /^[A-Za-z0-9_-]+$/.test(slug) ? slug : slugify(label, "page");
-    const route = nextNavigationRoute(seg, claimedScratch, resolvedList);
-    claimedScratch.push(
-      makeGroup(`__route_${claimedScratch.length}`, label, route, []),
-    );
+    let route = `/${seg}`;
+    for (let next = 2; usedRoutes.has(routeKey(route)); next++) {
+      const suffix = `-${next}`;
+      const base = seg
+        .slice(0, MAX_SLUG_LENGTH - suffix.length)
+        .replace(/-+$/, "");
+      route = `/${base}${suffix}`;
+    }
+    usedRoutes.add(routeKey(route));
     return route;
   };
 
-  let budget = Math.max(0, MAX_NAVIGATION_NODES - countNodes(baseNodes));
+  const countTruncatedDocs = (item: SpaceTreeImportNode): number => {
+    const kids = childrenByParent.get(item.nodeId) ?? [];
+    let total = 0;
+    if (item.kind === "document") {
+      const docId = item.documentId ?? item.nodeId;
+      if (!(input.merge === "append" && existingDocIds.has(docId))) {
+        total += 1;
+      }
+    }
+    for (const child of kids) {
+      total += countTruncatedDocs(child);
+    }
+    return total;
+  };
+
+  const effectiveMaxNodes =
+    input.maxNodes && input.maxNodes > 0
+      ? input.maxNodes
+      : MAX_NAVIGATION_NODES;
+  let budget = Math.max(0, effectiveMaxNodes - countNodes(baseNodes));
   let addedCount = 0;
   let skippedDuplicates = 0;
   let flattenedCount = 0;
@@ -909,7 +944,7 @@ export function importSpaceTreeToNavigation(input: {
         continue;
       }
       if (budget <= 0) {
-        truncatedCount++;
+        truncatedCount += countTruncatedDocs(item);
         continue;
       }
       const label = item.displayTitle ?? item.name ?? docId;

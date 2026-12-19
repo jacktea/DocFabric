@@ -134,6 +134,11 @@ type Config struct {
 	// bound Markdown ZIP archive import sizes (0 = unlimited).
 	ImportArchiveMaxBytes             int64
 	ImportArchiveMaxUncompressedBytes int64
+	// ExportMaxDocuments, ImportMaxDocuments, and ImportMaxFiles tune native
+	// package / Markdown ZIP document and entry caps (0 = defaults).
+	ExportMaxDocuments int
+	ImportMaxDocuments int
+	ImportMaxFiles     int
 	// Webhook delivery loop (ADR-071 D4/D5). The loop is independent of the
 	// outbox claim loop: deliveries are created by the database fan-out trigger
 	// and consumed from webhook_deliveries only.
@@ -451,6 +456,27 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_ARCHIVE_MAX_UNCOMPRESSED_BYTES %q must be a non-negative integer", raw)
 		}
 		cfg.ImportArchiveMaxUncompressedBytes = maxBytes
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_EXPORT_MAX_DOCUMENTS"); ok {
+		limit, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || limit < 1 || limit > 100000 {
+			return cfg, fmt.Errorf("DOCFABRIC_EXPORT_MAX_DOCUMENTS %q must be between 1 and 100000", raw)
+		}
+		cfg.ExportMaxDocuments = limit
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_MAX_DOCUMENTS"); ok {
+		limit, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || limit < 1 || limit > 100000 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_MAX_DOCUMENTS %q must be between 1 and 100000", raw)
+		}
+		cfg.ImportMaxDocuments = limit
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_IMPORT_MAX_FILES"); ok {
+		limit, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || limit < 0 || limit > 1000000 {
+			return cfg, fmt.Errorf("DOCFABRIC_IMPORT_MAX_FILES %q must be between 0 and 1000000", raw)
+		}
+		cfg.ImportMaxFiles = limit
 	}
 
 	// Outbound webhook delivery loop (ADR-071 / P3-T066). Every setting has a

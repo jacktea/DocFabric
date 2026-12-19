@@ -650,3 +650,93 @@ test("nextNavigationNodeId and bulk import produce unique IDs without crypto.ran
     }
   }
 });
+
+test("importSpaceTreeToNavigation allows >200 nodes and counts nested truncated docs accurately", () => {
+  const space220 = Array.from({ length: 220 }, (_, i) => ({
+    nodeId: `doc_${i + 1}`,
+    kind: "document" as const,
+    parentNodeId: null,
+    position: i + 1,
+    displayTitle: `文档 ${i + 1}`,
+    slug: `doc-${i + 1}`,
+    documentId: `doc_${i + 1}`,
+  }));
+  let seq = 0;
+  const nextId = () => `n_${++seq}`;
+  const full = importSpaceTreeToNavigation({
+    spaceId: "s_big",
+    spaceNodes: space220,
+    existingNodes: [],
+    resolved: [],
+    mode: "manual",
+    merge: "replace",
+    nextId,
+  });
+  assert.equal(full.addedCount, 220);
+  assert.equal(full.truncatedCount, 0);
+  assert.deepEqual(draftIssues(full.nodes), []);
+
+  // Fill existing nodes to MAX_NAVIGATION_NODES so the next parent+children subtree is truncated.
+  const existing = Array.from({ length: MAX_NAVIGATION_NODES }, (_, i) =>
+    page(`ex_${i}`, `/ex-${i}`, `ex_${i}`),
+  );
+  const overflow = importSpaceTreeToNavigation({
+    spaceId: "s_big",
+    spaceNodes: [
+      {
+        nodeId: "parent",
+        kind: "document",
+        parentNodeId: null,
+        position: 1,
+        displayTitle: "第八部分",
+        slug: "part-8",
+        documentId: "parent",
+      },
+      {
+        nodeId: "ch25",
+        kind: "document",
+        parentNodeId: "parent",
+        position: 1,
+        displayTitle: "第 25 章",
+        slug: "ch-25",
+        documentId: "ch25",
+      },
+      {
+        nodeId: "ch25_1",
+        kind: "document",
+        parentNodeId: "ch25",
+        position: 1,
+        displayTitle: "第 25.1 节",
+        slug: "ch-25-1",
+        documentId: "ch25_1",
+      },
+    ],
+    existingNodes: existing,
+    resolved: [],
+    mode: "manual",
+    merge: "append",
+    nextId,
+  });
+  assert.equal(overflow.addedCount, 0);
+  assert.equal(overflow.truncatedCount, 3);
+
+  // Runtime maxNodes override from server is respected by both import and draftIssues.
+  const customCap = importSpaceTreeToNavigation({
+    spaceId: "s_big",
+    spaceNodes: space220.slice(0, 5),
+    existingNodes: [],
+    resolved: [],
+    mode: "manual",
+    merge: "replace",
+    maxNodes: 2,
+    nextId,
+  });
+  assert.equal(customCap.addedCount, 2);
+  assert.equal(customCap.truncatedCount, 3);
+  assert.ok(
+    draftIssues(
+      [page("a", "/a", "a"), page("b", "/b", "b"), page("c", "/c", "c")],
+      2,
+    ).some((i) => i.message.includes("2 个上限")),
+  );
+});

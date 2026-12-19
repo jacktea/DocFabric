@@ -27,8 +27,8 @@ const (
 	FileExtension = ".dfpkg"
 
 	DefaultMaxExpansionRatio     = 20
-	DefaultMaxFiles              = 8000
-	DefaultMaxDocuments          = 1000
+	DefaultMaxFiles              = 80000
+	DefaultMaxDocuments          = 10000
 	DefaultMaxTreeDepth          = transfer.MaxSpaceTreeDepth
 	DefaultMaxAssetBytes         = int64(8 << 20)
 	DefaultMaxKDocJSONBytes      = int64(20 << 20)

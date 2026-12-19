@@ -119,6 +119,9 @@ func (r *Runtime) Start(parent context.Context) {
 				RetryBackoff:                      r.cfg.RetryBackoff,
 				ImportArchiveMaxBytes:             r.cfg.ImportArchiveMaxBytes,
 				ImportArchiveMaxUncompressedBytes: r.cfg.ImportArchiveMaxUncompressedBytes,
+				ExportMaxDocuments:                r.cfg.ExportMaxDocuments,
+				ImportMaxDocuments:                r.cfg.ImportMaxDocuments,
+				ImportMaxFiles:                    r.cfg.ImportMaxFiles,
 			}
 			transferScheduler = NewTransferScheduler(r.pool, transferCfg)
 		}

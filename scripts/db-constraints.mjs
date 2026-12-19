@@ -371,7 +371,7 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
     /depth is bounded at 4/,
   );
   {
-    const many = Array.from({ length: 201 }, (_, i) =>
+    const many = Array.from({ length: 100001 }, (_, i) =>
       JSON.stringify({
         kind: "page",
         nodeId: `n${i}`,
@@ -389,7 +389,7 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
         `UPDATE site_navigation SET nodes='[${many}]'::jsonb WHERE site_id='site_a'`,
         false,
       ),
-      /bounded at 200 nodes/,
+      /bounded at 100000 nodes/,
     );
   }
   // P3-T004 theme shape guards: closed eight-token object, each value null or

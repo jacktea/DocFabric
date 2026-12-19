@@ -779,6 +779,8 @@ func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, 
 	parseOpts := markdown.ArchiveParseOptions{
 		MaxCompressedBytes:   cfg.ImportArchiveMaxBytes,
 		MaxUncompressedBytes: cfg.ImportArchiveMaxUncompressedBytes,
+		MaxDocuments:         cfg.ImportMaxDocuments,
+		MaxFiles:             cfg.ImportMaxFiles,
 		SkipImageBytes:       true,
 	}
 	var (

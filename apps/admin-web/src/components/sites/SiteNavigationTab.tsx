@@ -166,9 +166,13 @@ export function SiteNavigationTab({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"success" | "warning">(
+    "success",
+  );
   const [nodes, setNodes] = useState<SiteNavigationNode[]>([]);
   const [saved, setSaved] = useState<SiteNavigationNode[]>([]);
   const [etag, setEtag] = useState("");
+  const [maxNodes, setMaxNodes] = useState(MAX_NAVIGATION_NODES);
   const [resolution, setResolution] = useState<SiteNavigationResolution | null>(
     null,
   );
@@ -246,6 +250,9 @@ export function SiteNavigationTab({
       setNodes(tree.value.nodes);
       setSaved(tree.value.nodes);
       setEtag(tree.etag);
+      setMaxNodes(
+        tree.value.maxNodes ?? preview.value.maxNodes ?? MAX_NAVIGATION_NODES,
+      );
       setResolution(preview.value);
       setSpaces(spaceList.map((s) => ({ id: s.spaceId, name: s.name })));
       setTreeNodesBySpace(
@@ -365,6 +372,7 @@ export function SiteNavigationTab({
       resolved: resolved.values(),
       mode: importMode,
       merge: importMerge,
+      maxNodes,
       nextId,
     });
     setNodes(result.nodes);
@@ -381,14 +389,17 @@ export function SiteNavigationTab({
       );
     }
     if (result.truncatedCount > 0) {
-      notes.push(
-        `因达到 ${MAX_NAVIGATION_NODES} 节点上限截断 ${result.truncatedCount} 项`,
-      );
+      notes.push(`因达到 ${maxNodes} 节点上限截断 ${result.truncatedCount} 项`);
     }
+    setMessageTone(
+      result.truncatedCount > 0 || result.flattenedCount > 0
+        ? "warning"
+        : "success",
+    );
     setMessage(`${notes.join("，")}；请核对后点击「保存导航草稿」。`);
   };
   const dirty = !nodesEqual(nodes, saved);
-  const issues = useMemo(() => draftIssues(nodes), [nodes]);
+  const issues = useMemo(() => draftIssues(nodes, maxNodes), [nodes, maxNodes]);
   const conflict =
     (error as (Error & { status?: number }) | null)?.status === 412;
   const status = (error as (Error & { status?: number }) | null)?.status;
@@ -470,6 +481,7 @@ export function SiteNavigationTab({
     (async () => {
       setBusy(true);
       setError(null);
+      setMessageTone("success");
       setMessage("");
       setRedirectSuggestionError("");
       const previousSavedNodes = saved;
@@ -483,7 +495,15 @@ export function SiteNavigationTab({
         setEtag(result.etag);
         setNodes(result.value.nodes);
         setSaved(result.value.nodes);
+        if (result.value.maxNodes ?? preview.value.maxNodes) {
+          setMaxNodes(
+            result.value.maxNodes ??
+              preview.value.maxNodes ??
+              MAX_NAVIGATION_NODES,
+          );
+        }
         setResolution(preview.value);
+        setMessageTone("success");
         setMessage("导航已保存到站点草稿；当前发布版本保持不变。");
         if (writable) {
           const existingRedirects = await effectiveDistributionService
@@ -662,8 +682,12 @@ export function SiteNavigationTab({
     <div className="space-y-3.5">
       {message && (
         <div
-          role="status"
-          className="rounded-xl border border-success-border bg-success-surface px-4 py-2.5 text-[13px] text-success-surface-foreground"
+          role={messageTone === "warning" ? "alert" : "status"}
+          className={
+            messageTone === "warning"
+              ? "rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-[13px] text-warning-surface-foreground"
+              : "rounded-xl border border-success-border bg-success-surface px-4 py-2.5 text-[13px] text-success-surface-foreground"
+          }
         >
           {message}
         </div>
@@ -1642,6 +1666,23 @@ export function SiteNavigationTab({
                 </RadioGroup>
               </div>
             )}
+            {(() => {
+              const selectedSource =
+                importSources.find((item) => item.key === importSourceKey) ??
+                importSources[0];
+              if (!selectedSource || selectedSource.treeCount <= maxNodes) {
+                return null;
+              }
+              return (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-warning-border bg-warning-surface px-3 py-2 text-xs text-warning-surface-foreground"
+                >
+                  当前来源共 {selectedSource.treeCount} 个节点，超过站点导航{" "}
+                  {maxNodes} 节点上限，超出部分将被截断。
+                </div>
+              );
+            })()}
           </DialogBody>
           <DialogFooter>
             <Button

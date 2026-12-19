@@ -81,6 +81,9 @@ type TransferJobConfig struct {
 	Lease                             time.Duration
 	ImportArchiveMaxBytes             int64
 	ImportArchiveMaxUncompressedBytes int64
+	ExportMaxDocuments                int
+	ImportMaxDocuments                int
+	ImportMaxFiles                    int
 	// BeforeNativeImportCommitTx is an optional test fault-injection hook invoked
 	// at the tail of the native package import DB transaction, before Commit.
 	BeforeNativeImportCommitTx func(ctx context.Context, tx pgx.Tx) error
@@ -478,6 +481,10 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		reportExportProgress(0, loadEnd, done, total)
 	}
 	if job.jobType == "export_space_native" {
+		if s.cfg.ExportMaxDocuments > 0 {
+			loader.MaxDocuments = s.cfg.ExportMaxDocuments
+			loader.MaxFiles = max(40000, s.cfg.ExportMaxDocuments*8)
+		}
 		if input.SpaceID == "" {
 			return transferArtifact{}, nil, 0, source.ErrNoSpace
 		}

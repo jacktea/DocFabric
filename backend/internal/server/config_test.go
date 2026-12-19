@@ -392,6 +392,42 @@ func TestLoadConfigImportArchiveLimits(t *testing.T) {
 	}
 }
 
+func TestLoadConfigRuntimeLimits(t *testing.T) {
+	e := validEnv()
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.MaxExportDocuments != 10000 || cfg.ImportMaxDocuments != 10000 || cfg.ImportMaxFiles != 0 || cfg.SiteNavigationMaxNodes != 10000 {
+		t.Fatalf("unexpected default limits: export=%d import=%d files=%d nav=%d",
+			cfg.MaxExportDocuments, cfg.ImportMaxDocuments, cfg.ImportMaxFiles, cfg.SiteNavigationMaxNodes)
+	}
+	e["DOCFABRIC_EXPORT_MAX_DOCUMENTS"] = "25000"
+	e["DOCFABRIC_IMPORT_MAX_DOCUMENTS"] = "30000"
+	e["DOCFABRIC_IMPORT_MAX_FILES"] = "240000"
+	e["DOCFABRIC_SITE_NAVIGATION_MAX_NODES"] = "15000"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil || cfg.MaxExportDocuments != 25000 || cfg.ImportMaxDocuments != 30000 || cfg.ImportMaxFiles != 240000 || cfg.SiteNavigationMaxNodes != 15000 {
+		t.Fatalf("limit overrides failed: cfg=%+v err=%v", cfg, err)
+	}
+	for _, tc := range [][2]string{
+		{"DOCFABRIC_EXPORT_MAX_DOCUMENTS", "0"},
+		{"DOCFABRIC_EXPORT_MAX_DOCUMENTS", "100001"},
+		{"DOCFABRIC_IMPORT_MAX_DOCUMENTS", "0"},
+		{"DOCFABRIC_IMPORT_MAX_DOCUMENTS", "100001"},
+		{"DOCFABRIC_IMPORT_MAX_FILES", "-1"},
+		{"DOCFABRIC_IMPORT_MAX_FILES", "1000001"},
+		{"DOCFABRIC_SITE_NAVIGATION_MAX_NODES", "0"},
+		{"DOCFABRIC_SITE_NAVIGATION_MAX_NODES", "100001"},
+	} {
+		bad := validEnv()
+		bad[tc[0]] = tc[1]
+		if _, err := LoadConfig(bad.getenv); err == nil || !strings.Contains(err.Error(), tc[0]) {
+			t.Fatalf("expected error mentioning %s for %q, got %v", tc[0], tc[1], err)
+		}
+	}
+}
+
 func TestLoadConfigCliDistDir(t *testing.T) {
 	cfg, err := LoadConfig(validEnv().getenv)
 	if err != nil {

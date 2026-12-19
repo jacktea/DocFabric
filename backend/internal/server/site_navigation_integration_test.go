@@ -99,7 +99,10 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		hash := sha256.Sum256([]byte(token))
 		exec("INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')", hex.EncodeToString(hash[:]), user)
 	}
-	server := httptest.NewServer(NewRouter(pool, core.New(pool)))
+	// The runtime node cap is configurable since the navigation limits batch;
+	// pin it to 200 here so the 201-node capacity rejection case below keeps
+	// exercising the 422 admission path against the smaller knob.
+	server := httptest.NewServer(NewRouter(pool, core.New(pool).WithTransfer(core.TransferConfig{SiteNavigationMaxNodes: 200})))
 	defer func() { server.Close() }()
 	request := func(method, path, user string, body any, headers map[string]string) liveProjectResult {
 		t.Helper()

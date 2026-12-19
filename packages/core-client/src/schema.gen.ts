@@ -7641,6 +7641,8 @@ export interface components {
     SiteNavigation: {
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
+      /** @description Effective runtime site navigation node limit configured by DOCFABRIC_SITE_NAVIGATION_MAX_NODES. */
+      maxNodes?: number;
       nodes: components["schemas"]["SiteNavigationNode"][];
     };
     ResolvedNavigationNode: {
@@ -7699,6 +7701,8 @@ export interface components {
       fallbackLocale: components["schemas"]["Locale"] | null;
       /** @enum {string} */
       missingLocalePolicy: "hide" | "fallback";
+      /** @description Effective runtime site navigation node limit configured by DOCFABRIC_SITE_NAVIGATION_MAX_NODES. */
+      maxNodes?: number;
       nodes: components["schemas"]["ResolvedNavigationNode"][];
       conflicts: components["schemas"]["NavigationRouteConflict"][];
       lostSources: components["schemas"]["NavigationLostSource"][];

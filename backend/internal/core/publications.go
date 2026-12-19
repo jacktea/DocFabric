@@ -1015,7 +1015,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	for _, target := range targets {
 		key := normalizeLocale(target)
 		seenNode := map[string]bool{}
-		subtreeBudget := max(0, maxNavigationNodes-countReservedManifestNodes(nodes, pinned[key]))
+		subtreeBudget := max(0, s.api.siteNavigationMaxNodes()-countReservedManifestNodes(nodes, pinned[key]))
 		navDropped := 0
 		var lower func(list []coreapi.SiteNavigationNode, depth int) ([]map[string]any, bool)
 		lower = func(list []coreapi.SiteNavigationNode, depth int) ([]map[string]any, bool) {

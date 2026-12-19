@@ -38,16 +38,21 @@ type nativeStageSummary struct {
 	Preview            coreapi.NativePackageImportPreview `json:"preview"`
 }
 
-func openNativeUploadArchive(upload importMultipart) (*nativepkg.Archive, io.Closer, *projectResponse) {
+func (s *projectSession) openNativeUploadArchive(upload importMultipart) (*nativepkg.Archive, io.Closer, *projectResponse) {
+	cfg := s.api.transferConfig()
+	opts := &nativepkg.ReadOptions{
+		MaxDocuments: cfg.ImportMaxDocuments,
+		MaxFiles:     cfg.ImportMaxFiles,
+	}
 	var (
 		arch   *nativepkg.Archive
 		closer io.Closer
 		err    error
 	)
 	if upload.filePath != "" {
-		arch, closer, err = nativepkg.OpenArchiveFile(upload.filePath, nil)
+		arch, closer, err = nativepkg.OpenArchiveFile(upload.filePath, opts)
 	} else {
-		arch, err = nativepkg.OpenArchiveBytes(upload.file, nil)
+		arch, err = nativepkg.OpenArchiveBytes(upload.file, opts)
 	}
 	if err != nil {
 		return nil, nil, nativePkgErrorProblem(err)
@@ -153,7 +158,7 @@ func (s *projectSession) previewProjectSpaceImport(projectID string, reader *mul
 		}
 		return nil, err
 	}
-	arch, closer, pkgReject := openNativeUploadArchive(upload)
+	arch, closer, pkgReject := s.openNativeUploadArchive(upload)
 	if pkgReject != nil {
 		return pkgReject, nil
 	}
@@ -401,7 +406,7 @@ func (s *projectSession) stageNativeSpaceImport(scope spaceImportScope, key stri
 		}
 		return nil, err
 	}
-	arch, closer, pkgReject := openNativeUploadArchive(upload)
+	arch, closer, pkgReject := s.openNativeUploadArchive(upload)
 	if pkgReject != nil {
 		return pkgReject, nil
 	}
@@ -677,7 +682,11 @@ func (s *projectSession) commitNativeSpacePreview(scope spaceImportScope, key st
 			if hex.EncodeToString(hasher.Sum(nil)) != expectedSHA {
 				return problem("PACKAGE_INTEGRITY_FAILED"), nil
 			}
-			arch, closer, err := nativepkg.OpenArchiveFile(tmpPath, nil)
+			cfg := s.api.transferConfig()
+			arch, closer, err := nativepkg.OpenArchiveFile(tmpPath, &nativepkg.ReadOptions{
+				MaxDocuments: cfg.ImportMaxDocuments,
+				MaxFiles:     cfg.ImportMaxFiles,
+			})
 			if err != nil {
 				return nativePkgErrorProblem(err), nil
 			}
@@ -830,7 +839,7 @@ func mapNativeSyncCommitError(err error, parentNodeID, spaceID string, pool inte
 }
 
 func (s *projectSession) previewNativeDocumentImport(scope documentImportScope, upload importMultipart) (*projectResponse, error) {
-	arch, closer, pkgReject := openNativeUploadArchive(upload)
+	arch, closer, pkgReject := s.openNativeUploadArchive(upload)
 	if pkgReject != nil {
 		return pkgReject, nil
 	}
@@ -1028,7 +1037,7 @@ func (s *projectSession) applyNativeDocumentImport(scope documentImportScope, ex
 	if locReject != nil {
 		return locReject, nil
 	}
-	arch, closer, pkgReject := openNativeUploadArchive(upload)
+	arch, closer, pkgReject := s.openNativeUploadArchive(upload)
 	if pkgReject != nil {
 		return pkgReject, nil
 	}

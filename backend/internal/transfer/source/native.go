@@ -323,6 +323,8 @@ func (l *Loader) WriteNativeDocumentPackage(
 		Kind:                   nativepkg.KindDocument,
 		Scope:                  nativepkg.ScopeDocument,
 		ContentMode:            contentMode,
+		MaxDocuments:           l.MaxDocuments,
+		MaxFiles:               l.MaxFiles,
 		SkippedUnapprovedCount: skippedUnapproved,
 		Source: nativepkg.ManifestSource{
 			OrganizationID: orgPtr,
@@ -474,6 +476,8 @@ func (l *Loader) WriteNativeSpacePackage(
 		Kind:                   nativepkg.KindSpace,
 		Scope:                  scope,
 		ContentMode:            contentMode,
+		MaxDocuments:           l.MaxDocuments,
+		MaxFiles:               l.MaxFiles,
 		SkippedUnapprovedCount: skippedUnapproved,
 		Source: nativepkg.ManifestSource{
 			OrganizationID: &spaceInfo.orgID,

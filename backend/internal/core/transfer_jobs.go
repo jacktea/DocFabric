@@ -28,17 +28,25 @@ import (
 )
 
 const (
-	defaultTransferRetention = 24 * time.Hour
-	defaultMaxScopeDocuments = 1000
-	defaultExportTimeout     = 5 * time.Minute
+	defaultTransferRetention      = 24 * time.Hour
+	defaultMaxScopeDocuments      = 10000
+	defaultMaxImportDocuments     = 10000
+	defaultMinImportFiles         = 40000
+	defaultSiteNavigationMaxNodes = 10000
+	maxSiteNavigationNodesCeiling = 100000
+	defaultExportTimeout          = 5 * time.Minute
 )
 
-// TransferConfig configures the export policy the Core process owns: artifact
-// retention, the whole-scope document cap and the optional Typst binary probe
+// TransferConfig configures the export/import and site navigation limits the
+// Core process owns: artifact retention, whole-scope document caps, archive
+// import bounds, navigation node limit, and the optional Typst binary probe
 // used to refuse a PDF job that could never run (ADR-061 D2).
 type TransferConfig struct {
 	Retention                         time.Duration
 	MaxScopeDocuments                 int
+	ImportMaxDocuments                int
+	ImportMaxFiles                    int
+	SiteNavigationMaxNodes            int
 	TypstBin                          string
 	TypstFontDir                      string
 	TypstPackageCache                 string
@@ -54,10 +62,25 @@ func (c TransferConfig) normalized() TransferConfig {
 	if c.MaxScopeDocuments <= 0 {
 		c.MaxScopeDocuments = defaultMaxScopeDocuments
 	}
+	if c.ImportMaxDocuments <= 0 {
+		c.ImportMaxDocuments = defaultMaxImportDocuments
+	}
+	if c.ImportMaxFiles <= 0 {
+		c.ImportMaxFiles = max(defaultMinImportFiles, c.ImportMaxDocuments*8)
+	}
+	if c.SiteNavigationMaxNodes <= 0 {
+		c.SiteNavigationMaxNodes = defaultSiteNavigationMaxNodes
+	} else if c.SiteNavigationMaxNodes > maxSiteNavigationNodesCeiling {
+		c.SiteNavigationMaxNodes = maxSiteNavigationNodesCeiling
+	}
 	if c.ExportTimeout <= 0 {
 		c.ExportTimeout = defaultExportTimeout
 	}
 	return c
+}
+
+func (a *API) siteNavigationMaxNodes() int {
+	return a.transferConfig().SiteNavigationMaxNodes
 }
 
 // WithTransfer attaches the export configuration before the API serves requests.

@@ -345,15 +345,15 @@ func TestExpandSubtreeDeepFlatteningAtDepth4(t *testing.T) {
 	}
 }
 
-func TestExpandSubtree200NodeBudgetCapAndRoutePriority(t *testing.T) {
-	// Root folder with nested folder whose slug collides with a document slug, plus 230 documents.
+func TestExpandSubtreeNodeBudgetCapAndRoutePriority(t *testing.T) {
+	// Root folder with nested folder whose slug collides with a document slug, plus documents exceeding maxNavigationNodes.
 	nodes := []*subtreeSpaceNode{
 		testFolderNode("f_root", "", 1, "Root", nil),
 		testFolderNode("f_guide", "f_root", 1, "Guide Folder", testStrPtr("guide")),
 	}
 	visible := map[string]*pinnedDocument{}
-	for i := 1; i <= 230; i++ {
-		id := fmt.Sprintf("d_%03d", i)
+	for i := 1; i <= maxNavigationNodes+30; i++ {
+		id := fmt.Sprintf("d_%05d", i)
 		parent := "f_root"
 		pos := i + 1
 		var slug *string
@@ -375,21 +375,21 @@ func TestExpandSubtree200NodeBudgetCapAndRoutePriority(t *testing.T) {
 		t.Fatal("assignSubtreeRoutes failed")
 	}
 	// Document must claim "/big/guide" first; preview folder must disambiguate.
-	if routes["big"]["d_001"] != "/big/guide" {
-		t.Fatalf("document lost clean slug priority: got %q", routes["big"]["d_001"])
+	if routes["big"]["d_00001"] != "/big/guide" {
+		t.Fatalf("document lost clean slug priority: got %q", routes["big"]["d_00001"])
 	}
 
 	budget := maxNavigationNodes
 	items, ok := expandSubtreeForManifest("big", "Big", 1, tree, visible, routes["big"], "/", "en", "", map[string]bool{"big": true}, map[string]bool{"big": true}, &budget, func(_, _, _ string) bool { return true })
 	if !ok {
-		t.Fatal("manifest 200-cap expansion failed")
+		t.Fatal("manifest node-cap expansion failed")
 	}
 	maxD, total, ids, empty := collectManifestStats(items)
 	if total != maxNavigationNodes || len(ids) != maxNavigationNodes || maxD > maxNavigationDepth || len(empty) != 0 {
-		t.Fatalf("200-cap invariant broken: total=%d uniqueIDs=%d maxD=%d empty=%v", total, len(ids), maxD, empty)
+		t.Fatalf("node-cap invariant broken: total=%d uniqueIDs=%d maxD=%d empty=%v", total, len(ids), maxD, empty)
 	}
 
-	// Verify preview also respects budget <= 200 and disambiguates folder route away from "/big/guide".
+	// Verify preview also respects budget <= maxNavigationNodes and disambiguates folder route away from "/big/guide".
 	previewClaimed := cloneRouteClaims(claimed)
 	previewBudget := maxNavigationNodes - 1
 	pSeen := map[string]bool{}
@@ -407,14 +407,15 @@ func TestExpandSubtree200NodeBudgetCapAndRoutePriority(t *testing.T) {
 		},
 	)
 	if !ok {
-		t.Fatal("preview 200-cap failed")
+		t.Fatal("preview node-cap failed")
 	}
 	if folderRoute == "" || folderRoute == "/big/guide" {
 		t.Fatalf("preview folder stole or failed to disambiguate doc slug: %q", folderRoute)
 	}
+	wantPreviewTotal := maxNavigationNodes - 1
 	_, pTotal, pIDs, pRoutes, pEmpty := collectPreviewStats(pNodes)
-	if pTotal != 199 || len(pIDs) != 199 || len(pRoutes) != 199 || len(pEmpty) != 0 {
-		t.Fatalf("preview 200-cap invariant broken: total=%d ids=%d routes=%d empty=%v", pTotal, len(pIDs), len(pRoutes), pEmpty)
+	if pTotal != wantPreviewTotal || len(pIDs) != wantPreviewTotal || len(pRoutes) != wantPreviewTotal || len(pEmpty) != 0 {
+		t.Fatalf("preview node-cap invariant broken: total=%d ids=%d routes=%d empty=%v", pTotal, len(pIDs), len(pRoutes), pEmpty)
 	}
 }
 

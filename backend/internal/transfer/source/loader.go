@@ -56,12 +56,14 @@ type Querier interface {
 
 // Loader resolves exportable content for one operator, Project and Locale.
 type Loader struct {
-	Q           Querier
-	Store       storage.ObjectStore
-	ProjectID   string
-	PrincipalID string
-	Locale      string
-	Mode        transfer.ContentMode
+	Q            Querier
+	Store        storage.ObjectStore
+	ProjectID    string
+	PrincipalID  string
+	Locale       string
+	Mode         transfer.ContentMode
+	MaxDocuments int
+	MaxFiles     int
 	// MetadataOnly resolves Assets and drawings from PostgreSQL metadata and
 	// never reads Store. Built by NewMetadataOnly.
 	MetadataOnly bool

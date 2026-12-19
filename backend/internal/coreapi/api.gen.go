@@ -18809,7 +18809,9 @@ type SiteListItem struct {
 
 // SiteNavigation defines model for SiteNavigation.
 type SiteNavigation struct {
-	Nodes []SiteNavigationNode `json:"nodes"`
+	// MaxNodes Effective runtime site navigation node limit configured by DOCFABRIC_SITE_NAVIGATION_MAX_NODES.
+	MaxNodes *int                 `json:"maxNodes,omitempty"`
+	Nodes    []SiteNavigationNode `json:"nodes"`
 
 	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
@@ -18855,9 +18857,12 @@ type SiteNavigationResolution struct {
 	Conflicts      []NavigationRouteConflict  `json:"conflicts"`
 
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	DefaultLocale       Locale                                      `json:"defaultLocale"`
-	FallbackLocale      nullable.Nullable[Locale]                   `json:"fallbackLocale"`
-	LostSources         []NavigationLostSource                      `json:"lostSources"`
+	DefaultLocale  Locale                    `json:"defaultLocale"`
+	FallbackLocale nullable.Nullable[Locale] `json:"fallbackLocale"`
+	LostSources    []NavigationLostSource    `json:"lostSources"`
+
+	// MaxNodes Effective runtime site navigation node limit configured by DOCFABRIC_SITE_NAVIGATION_MAX_NODES.
+	MaxNodes            *int                                        `json:"maxNodes,omitempty"`
 	MissingLocalePolicy SiteNavigationResolutionMissingLocalePolicy `json:"missingLocalePolicy"`
 	Nodes               []ResolvedNavigationNode                    `json:"nodes"`
 

@@ -564,6 +564,9 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	coreInstance = coreInstance.WithTransfer(core.TransferConfig{
 		Retention:                         cfg.ExportRetention,
 		MaxScopeDocuments:                 cfg.MaxExportDocuments,
+		ImportMaxDocuments:                cfg.ImportMaxDocuments,
+		ImportMaxFiles:                    cfg.ImportMaxFiles,
+		SiteNavigationMaxNodes:            cfg.SiteNavigationMaxNodes,
 		TypstBin:                          cfg.TypstBin,
 		TypstFontDir:                      cfg.TypstFontDir,
 		TypstPackageCache:                 cfg.TypstPackageCache,

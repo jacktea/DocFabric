@@ -144,9 +144,19 @@ func (s *TransferScheduler) runImportJob(ctx context.Context, job transferJobRec
 		return s.finishFailed(ctx, job, ErrorCodeImportSourceChanged,
 			"the staged import archive no longer matches the digest the preview was built from", false)
 	}
+	maxDocs := s.cfg.ImportMaxDocuments
+	if maxDocs <= 0 {
+		maxDocs = 10000
+	}
+	maxFiles := s.cfg.ImportMaxFiles
+	if maxFiles <= 0 {
+		maxFiles = max(40000, maxDocs*8)
+	}
 	parsedArchive, err := markdown.ParseArchiveReader(tmpFile, written, actualSha, markdown.ArchiveParseOptions{
 		MaxCompressedBytes:   s.cfg.ImportArchiveMaxBytes,
 		MaxUncompressedBytes: s.cfg.ImportArchiveMaxUncompressedBytes,
+		MaxDocuments:         maxDocs,
+		MaxFiles:             maxFiles,
 		SkipImageBytes:       true,
 	})
 	if err != nil || parsedArchive.State != coreapi.ImportArchiveStateReady {
@@ -240,7 +250,18 @@ func (s *TransferScheduler) runNativeImportJob(ctx context.Context, job transfer
 	}
 	fileClosed = true
 
-	arch, closer, openErr := nativepkg.OpenArchiveFile(tmpPath, nil)
+	nativeMaxDocs := s.cfg.ImportMaxDocuments
+	if nativeMaxDocs <= 0 {
+		nativeMaxDocs = 10000
+	}
+	nativeMaxFiles := s.cfg.ImportMaxFiles
+	if nativeMaxFiles <= 0 {
+		nativeMaxFiles = max(40000, nativeMaxDocs*8)
+	}
+	arch, closer, openErr := nativepkg.OpenArchiveFile(tmpPath, &nativepkg.ReadOptions{
+		MaxDocuments: nativeMaxDocs,
+		MaxFiles:     nativeMaxFiles,
+	})
 	if openErr != nil {
 		code, message, retryable := classifyImportError(openErr)
 		s.logger.Warn("native package open failed", "job_id", job.id, "code", code, "error", openErr.Error())
