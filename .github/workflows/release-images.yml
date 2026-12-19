@@ -42,15 +42,21 @@ jobs:
     name: Build and push multi-arch images (${{ matrix.name }})
     needs: version
     runs-on: ubuntu-latest
+    # Caps GitHub's 6-hour default now that the ACR upload shares this job:
+    # the builds take ~15 minutes normally, and this bound stops a dead ACR
+    # connection from holding a runner for hours (the old mirror job used the
+    # same 120-minute bound for the same reason).
+    timeout-minutes: 120
     permissions:
       contents: read
       packages: write
     outputs:
-      # Newline-separated tag names exactly as pushed to GHCR, decided once by
-      # metadata-action below. The ACR mirror and the Release notes consume
-      # this instead of re-deriving the rules (a SemVer pre-release pushes only
-      # its exact version tag). The set is identical for every matrix leg, so
-      # it does not matter which leg's value survives the matrix merge.
+      # Newline-separated tag names exactly as pushed to both GHCR and ACR,
+      # decided once by metadata-action below. The Release notes and the
+      # dual-registry digest verification consume this instead of re-deriving
+      # the rules (a SemVer pre-release pushes only its exact version tag).
+      # The set is identical for every matrix leg, so it does not matter which
+      # leg's value survives the matrix merge.
       # metadata-action names this output `tag-names`; another spelling such as
       # `tagNames` does not resolve and silently yields an empty list.
       tag-names: ${{ steps.meta.outputs.tag-names }}
@@ -77,6 +83,27 @@ jobs:
         with:
           persist-credentials: false
 
+      # Required, not optional: deploy/install.sh and compose.prod.yaml pull
+      # from ACR by default, so a missing configuration must fail the release
+      # loudly instead of leaving that default pointing at empty repositories.
+      # Required repository settings (Settings -> Secrets and variables ->
+      # Actions):
+      #   variables: ACR_REGISTRY (the ACR host, e.g.
+      #              crpi-....personal.cr.aliyuncs.com)
+      #              ACR_NAMESPACE (the ACR namespace created in the Aliyun
+      #              console)
+      #   secrets:   ACR_USERNAME / ACR_PASSWORD (ACR registry login
+      #              credentials)
+      - name: Require ACR configuration
+        env:
+          ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
+          ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
+        run: |
+          if [ -z "$ACR_REGISTRY" ] || [ -z "$ACR_NAMESPACE" ]; then
+            echo "::error::Repository variables ACR_REGISTRY / ACR_NAMESPACE are required: the installer pulls from ACR by default."
+            exit 1
+          fi
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
@@ -89,6 +116,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Aliyun ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
 
       - name: Extract image metadata
         id: meta
@@ -106,6 +140,21 @@ jobs:
             type=raw,value=latest,enable=${{ !contains(github.ref, '-') }}
             type=raw,value=${{ github.event.inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
 
+      # Same tag rules as the GHCR metadata step above so both registries
+      # always carry an identical tag set (the ACR mirror used to consume the
+      # GHCR output for exactly this reason).
+      - name: Extract ACR image metadata
+        id: meta-acr
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ vars.ACR_REGISTRY }}/${{ vars.ACR_NAMESPACE }}/${{ matrix.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern=v{{version}}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ !contains(github.ref, '-') }}
+            type=raw,value=latest,enable=${{ !contains(github.ref, '-') }}
+            type=raw,value=${{ github.event.inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
+
       - name: Build and push image
         id: build
         uses: docker/build-push-action@v6
@@ -117,15 +166,53 @@ jobs:
           push: true
           # Attestations (provenance/SBOM) add OCI "unknown/unknown" manifests
           # that Aliyun ACR personal edition rejects on push (403 "unknown
-          # manifest class for application/vnd.oci.empty.v1+json"), which would
-          # break the mirror-aliyun job below. Verified locally with skopeo.
+          # manifest class for application/vnd.oci.empty.v1+json"). Verified
+          # locally with skopeo.
           provenance: false
           sbom: false
-          tags: ${{ steps.meta.outputs.tags }}
+          # One build, both registries: the buildkit-side upload to ACR
+          # replaces the old mirror job's "pull everything back from GHCR"
+          # leg, whose blob reads were repeatedly cut at ~10 MiB boundaries
+          # ("unexpected EOF, reconnecting") and could stall a release for
+          # tens of minutes.
+          tags: |
+            ${{ steps.meta.outputs.tags }}
+            ${{ steps.meta-acr.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           build-args: ${{ matrix.cli_build_arg }}
+
+      # Verify the dual push instead of trusting it: every pushed tag must
+      # resolve to the SAME manifest digest on GHCR and ACR (the index is
+      # byte-identical, so any drift or partial upload shows up here).
+      - name: Verify digests match on both registries
+        env:
+          GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
+          ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
+          IMAGE_NAME: ${{ matrix.name }}
+          TAG_NAMES: ${{ steps.meta.outputs.tag-names }}
+        run: |
+          set -euo pipefail
+          mapfile -t TAGS < <(printf '%s\n' "$TAG_NAMES" | sed '/^$/d')
+          if [ "${#TAGS[@]}" -eq 0 ]; then
+            echo "::error::The build published no image tags."
+            exit 1
+          fi
+          for tag in "${TAGS[@]}"; do
+            GHCR_DIGEST="$(docker buildx imagetools inspect "ghcr.io/$(printf '%s' "$GHCR_IMAGE" | cut -d/ -f2- | tr '[:upper:]' '[:lower:]'):${tag}" | awk '/^Digest:/{print $2}')"
+            ACR_DIGEST="$(docker buildx imagetools inspect "${ACR_REGISTRY}/${ACR_NAMESPACE}/${IMAGE_NAME}:${tag}" | awk '/^Digest:/{print $2}')"
+            if [ -z "$GHCR_DIGEST" ] || [ -z "$ACR_DIGEST" ]; then
+              echo "::error::Missing digest for ${tag} (ghcr=${GHCR_DIGEST} acr=${ACR_DIGEST})"
+              exit 1
+            fi
+            if [ "$GHCR_DIGEST" != "$ACR_DIGEST" ]; then
+              echo "::error::Digest mismatch for ${tag}: ghcr=${GHCR_DIGEST} acr=${ACR_DIGEST}"
+              exit 1
+            fi
+            echo "${tag}: ${GHCR_DIGEST} verified on GHCR and ACR"
+          done
 
       # P3-T083: record the pushed image size for linux/amd64 and linux/arm64
       # in the Job Summary after every image build. The step resolves the
@@ -192,89 +279,6 @@ jobs:
           path: "${{ runner.temp }}/cli-dist"
           retention-days: 14
           if-no-files-found: error
-
-  # Mirror the published GHCR images to Aliyun ACR. Required, not optional:
-  # deploy/install.sh and compose.prod.yaml pull from ACR by default, so a
-  # skipped mirror would leave that default pointing at empty repositories.
-  # Required repository settings (Settings -> Secrets and variables -> Actions):
-  #   variables: ACR_REGISTRY (the ACR host, e.g. crpi-....personal.cr.aliyuncs.com)
-  #              ACR_NAMESPACE (the ACR namespace created in the Aliyun console)
-  #   secrets:   ACR_USERNAME / ACR_PASSWORD (ACR registry login credentials)
-  mirror-aliyun:
-    name: Mirror image to Aliyun ACR (${{ matrix.name }})
-    needs: images
-    runs-on: ubuntu-latest
-    # Caps GitHub's 6-hour default so a dead mirror cannot hold a runner all
-    # day. The value is deliberately far above the usual ~1 minute: GHCR blob
-    # reads do stall mid-copy, but skopeo resumes and the job finishes. Slow
-    # mirrors that SUCCEEDED took 43 min (v1.0.10 server) and 69 min (v1.0.9
-    # worker), as runs of 13-20 min stalls each ended by "unexpected EOF,
-    # reconnecting". A 20-minute cap would have failed both of those releases.
-    timeout-minutes: 120
-    permissions:
-      contents: read
-      packages: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: docfabric-server
-          - name: docfabric-worker
-          - name: docfabric-site-renderer
-    steps:
-      - name: Require ACR configuration
-        env:
-          ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
-          ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
-        run: |
-          if [ -z "$ACR_REGISTRY" ] || [ -z "$ACR_NAMESPACE" ]; then
-            echo "::error::Repository variables ACR_REGISTRY / ACR_NAMESPACE are required: the installer pulls from ACR by default."
-            exit 1
-          fi
-
-      # skopeo reads its own auth store, so log in with skopeo rather than
-      # docker login (a credential helper would make the docker credentials
-      # invisible to skopeo). The GHCR packages are private, hence the source
-      # login with GITHUB_TOKEN is required, not just convenient.
-      - name: Log in to GitHub Container Registry
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          printf '%s' "$GH_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-      - name: Log in to Aliyun ACR
-        env:
-          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
-        run: |
-          printf '%s' "$ACR_PASSWORD" | skopeo login "${{ vars.ACR_REGISTRY }}" -u "${{ secrets.ACR_USERNAME }}" --password-stdin
-
-      # --all copies the whole manifest list so linux/amd64 + linux/arm64 stay
-      # intact on ACR. The tag set is NOT re-derived here: it is the images
-      # job's own metadata-action output, so it cannot drift from what GHCR
-      # actually holds (v1.0.11-beta.1 failed on a hand-written list that
-      # assumed a "v"-prefixed image tag metadata-action never emits for
-      # pre-releases).
-      - name: Mirror multi-arch images with skopeo
-        env:
-          ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
-          ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
-          OWNER: ${{ github.repository_owner }}
-          TAG_NAMES: ${{ needs.images.outputs.tag-names }}
-        run: |
-          set -euo pipefail
-          skopeo --version
-          OWNER_LOWER="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
-          SRC="ghcr.io/${OWNER_LOWER}/${{ matrix.name }}"
-          DST="${ACR_REGISTRY}/${ACR_NAMESPACE}/${{ matrix.name }}"
-          mapfile -t TAGS < <(printf '%s\n' "$TAG_NAMES" | sed '/^$/d')
-          if [ "${#TAGS[@]}" -eq 0 ]; then
-            echo "::error::The images job published no image tags to mirror."
-            exit 1
-          fi
-          for tag in "${TAGS[@]}"; do
-            echo "Mirroring ${SRC}:${tag} -> ${DST}:${tag}"
-            skopeo copy --all --retry-times 3 "docker://${SRC}:${tag}" "docker://${DST}:${tag}"
-          done
 
   release:
     name: Create GitHub Release
@@ -350,7 +354,7 @@ jobs:
           NOTES="$(cat <<EOF
           ${PRERELEASE_NOTE}## Container Images
 
-          ${ACR_SECTION}Multi-arch (\`linux/amd64\`, \`linux/arm64\`) images built by this workflow and mirrored to ACR above; the GitHub Container Registry copies are private and need a \`read:packages\` token:
+          ${ACR_SECTION}Multi-arch (\`linux/amd64\`, \`linux/arm64\`) images built and pushed by this workflow to both registries in one pass; the GitHub Container Registry copies are private and need a \`read:packages\` token:
 
           - \`ghcr.io/${OWNER_LOWER}/docfabric-server:${VERSION}\`${ALSO}
           - \`ghcr.io/${OWNER_LOWER}/docfabric-worker:${VERSION}\`${ALSO}
