@@ -1966,6 +1966,13 @@
       "baseline_sha256": "p3-t080-agent-install-guide",
       "evidence": "docs/issues/evidence/P3-T080.md",
       "p3_t080_note": "Recommended one-command Agent install card (`docfabric agent install`) placed above the manual HTTP / stdio templates in the admin-side MCP guide."
+    },
+    {
+      "path": "apps/admin-web/src/components/transfer/ImportNewSpaceModal.tsx",
+      "issue": "P2-T156",
+      "status": "Done",
+      "baseline_sha256": "afa21074dccaacdd4bfb03523c82d12b331bb5fa01a37315925bfce465ffd11e",
+      "evidence": "docs/issues/evidence/P2-T156.md"
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

@@ -5,6 +5,8 @@ import type {
   ImportImageRef,
   ImportTreeNode,
   ImportWarning,
+  NativePackageImportPreview,
+  NativeSnippetFallbackMode,
   SpaceImportCommitInput,
 } from "../../services/transferService.ts";
 import { isContentSlug } from "../../services/contentSlug.ts";
@@ -141,6 +143,15 @@ export function isArchivePreviewBlocked(
   );
 }
 
+export function isNativePackagePreviewBlocked(
+  preview: Pick<
+    NativePackageImportPreview,
+    "state" | "blockingErrors" | "previewJobId"
+  >,
+): boolean {
+  return isArchivePreviewBlocked(preview);
+}
+
 export function isImportPreviewExpiredError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const status = (err as { status?: number }).status;
@@ -273,6 +284,21 @@ export function buildArchiveCommitPayload(params: {
     parentNodeId: params.parentNodeId,
     assetFolderId: params.assetFolderId,
     importExternalImages: params.importExternalImages,
+  };
+}
+
+export function buildNativeCommitPayload(params: {
+  previewJobId: string;
+  parentNodeId: string | null;
+  assetFolderId: string | null;
+  snippetFallbackMode: NativeSnippetFallbackMode;
+}): SpaceImportCommitInput {
+  return {
+    source: "native_package_preview",
+    previewJobId: params.previewJobId,
+    parentNodeId: params.parentNodeId,
+    assetFolderId: params.assetFolderId,
+    snippetFallbackMode: params.snippetFallbackMode,
   };
 }
 

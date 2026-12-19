@@ -90,7 +90,11 @@ test("validateImportFileSelection enforces space/document formats and 20 MiB / 2
   assert.equal(zipInDoc.ok, false);
   if (!zipInDoc.ok) {
     assert.equal(zipInDoc.code, "IMPORT_UNSUPPORTED_FORMAT");
-    assert.deepEqual(zipInDoc.acceptedFormats, ["markdown", "docx"]);
+    assert.deepEqual(zipInDoc.acceptedFormats, [
+      "markdown",
+      "docx",
+      "native_package",
+    ]);
   }
 
   // Unsupported format in space

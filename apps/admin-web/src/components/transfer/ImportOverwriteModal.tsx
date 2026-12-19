@@ -13,6 +13,7 @@ import {
   Badge,
   Button,
   ConsoleIcon,
+  Checkbox,
   Label,
   Switch,
   toast,
@@ -31,6 +32,7 @@ import {
   type ConflictContext,
   type DocumentImportApplyResult,
   type DocumentImportPreview,
+  type NativeSnippetFallbackMode,
   type TransferService,
 } from "../../services/transferService.ts";
 import { ImportFileDropzone } from "./ImportFileDropzone.tsx";
@@ -96,6 +98,10 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [preview, setPreview] = useState<DocumentImportPreview | null>(null);
   const [previewEtag, setPreviewEtag] = useState<string>("");
+  const [selectedLocales, setSelectedLocales] = useState<string[]>([]);
+  const [previewLocale, setPreviewLocale] = useState<string>(locale);
+  const [snippetFallbackMode, setSnippetFallbackMode] =
+    useState<NativeSnippetFallbackMode>("strict");
 
   const [assetFolders, setAssetFolders] = useState<CoreAssetFolderSummary[]>(
     [],
@@ -105,6 +111,7 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
 
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
+  const [applyErrorCode, setApplyErrorCode] = useState<string | null>(null);
   const [conflictState, setConflictState] = useState<{
     message: string;
     context?: ConflictContext;
@@ -140,22 +147,50 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
 
   useEffect(() => {
     applyKeyRef.current = null;
-  }, [assetFolderId, importExternalImages, preview, previewEtag]);
+  }, [
+    assetFolderId,
+    importExternalImages,
+    preview,
+    previewEtag,
+    selectedLocales,
+    snippetFallbackMode,
+  ]);
 
   const currentBlocks = useMemo(
     () => kdocBlocksOf(currentDraft.body),
     [currentDraft.body],
   );
-  const previewBlocks = useMemo(
-    () => (preview ? kdocBlocksOf(preview.body) : null),
+  const nativeVariants = useMemo(
+    () =>
+      preview?.format === "native_package"
+        ? (preview.nativeVariants ?? [])
+        : [],
     [preview],
   );
+  const activeVariant = useMemo(
+    () =>
+      nativeVariants.find((variant) => variant.locale === previewLocale) ??
+      nativeVariants[0] ??
+      null,
+    [nativeVariants, previewLocale],
+  );
+  const previewBlocks = useMemo(() => {
+    if (!preview) return null;
+    if (preview.format === "native_package" && activeVariant) {
+      return kdocBlocksOf(activeVariant.body);
+    }
+    return kdocBlocksOf(preview.body);
+  }, [preview, activeVariant]);
 
   const handleSelectFile = async (file: File) => {
     setSelectedFile(file);
     setPreviewError(null);
     setApplyError(null);
+    setApplyErrorCode(null);
     setConflictState(null);
+    setSelectedLocales([]);
+    setPreviewLocale(locale);
+    setSnippetFallbackMode("strict");
 
     const check = validateImportFileSelection(
       { name: file.name, size: file.size },
@@ -184,6 +219,23 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
       if (controller.signal.aborted) return;
       setPreview(res.preview);
       setPreviewEtag(res.etag);
+      if (
+        res.preview.format === "native_package" &&
+        res.preview.nativeVariants?.length
+      ) {
+        const current = res.preview.nativeVariants.find(
+          (variant) => variant.locale.toLowerCase() === locale.toLowerCase(),
+        );
+        setSelectedLocales([(current ?? res.preview.nativeVariants[0]).locale]);
+        setPreviewLocale((current ?? res.preview.nativeVariants[0]).locale);
+        setSnippetFallbackMode(
+          res.preview.requiresReviewerForSnippets ? "inline_expand" : "strict",
+        );
+      } else {
+        setSelectedLocales([]);
+        setPreviewLocale(locale);
+        setSnippetFallbackMode("strict");
+      }
       setStep(2);
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -201,10 +253,20 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
     }
   };
 
-  const executeApply = async (ifMatchTag: string) => {
+  const executeApply = async (
+    ifMatchTag: string,
+    fallbackOverride?: NativeSnippetFallbackMode,
+  ) => {
     if (!preview || !selectedFile || applying) return;
+    const isNative = preview.format === "native_package";
+    if (isNative && selectedLocales.length === 0) {
+      setApplyError("请至少勾选一个要覆盖或新增的语种。");
+      setApplyErrorCode(null);
+      return;
+    }
     setApplying(true);
     setApplyError(null);
+    setApplyErrorCode(null);
     const key =
       applyKeyRef.current ?? createTransferIdempotencyKey("docimpapp");
     applyKeyRef.current = key;
@@ -221,6 +283,12 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
           sourceSha256: preview.sourceSha256,
           assetFolderId,
           importExternalImages,
+          ...(isNative
+            ? {
+                selectedLocales,
+                snippetFallbackMode: fallbackOverride ?? snippetFallbackMode,
+              }
+            : {}),
         },
         ifMatchTag,
         key,
@@ -228,11 +296,16 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
       );
       if (controller.signal.aborted) return;
       setConflictState(null);
-      toast.success("已应用导入内容覆盖当前草稿（未创建修订）。");
+      toast.success(
+        isNative
+          ? `已应用原生包内容到所选语种（${res.result.appliedLocales?.join("、") || selectedLocales.join("、")}），未创建修订。`
+          : "已应用导入内容覆盖当前草稿（未创建修订）。",
+      );
       onApplied(res.result, res.etag);
     } catch (err) {
       if (controller.signal.aborted) return;
       const status = (err as { status?: number })?.status;
+      const code = (err as { code?: string })?.code ?? null;
       if (status && status < 500) {
         applyKeyRef.current = null;
       }
@@ -247,6 +320,7 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
         });
         return;
       }
+      setApplyErrorCode(code);
       setApplyError(
         err instanceof Error ? err.message : "应用导入覆盖失败，请稍后重试。",
       );
@@ -309,7 +383,7 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
         serverCard={{
           title: server?.title ?? documentTitle,
           subtitle: server
-            ? `服务器最新 WorkingCopy · ${latestETag || server.workingCopyVersion}`
+            ? `服务器最新已保存草稿 · ${latestETag || server.workingCopyVersion}`
             : "",
           badge: "已持久化",
         }}
@@ -345,13 +419,13 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
       title={
         step === 1
           ? "导入覆盖当前草稿（步骤 1/2：上传与预检）"
-          : "导入覆盖当前草稿（步骤 2/2：KdocDiffView 差异对比）"
+          : "导入覆盖当前草稿（步骤 2/2：差异对比）"
       }
       titleAction={
         <HelpTip
           label="查看覆盖导入说明"
           side="bottom"
-          content={`目标文档「${documentTitle}」· 语言 ${locale}。仅替换草稿正文（WorkingCopy body），不更改标题/受众，不生成修订或发布。`}
+          content={`目标文档「${documentTitle}」· 语言 ${locale}。仅替换草稿正文，不更改标题/受众，不生成修订或发布。`}
         />
       }
       layout="panel"
@@ -380,8 +454,8 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
             )}
 
             <ImportFileDropzone
-              accept=".md,.markdown,.docx"
-              hint="覆盖草稿仅支持单篇 Markdown (.md/.markdown) 或 Word (.docx)，上限 20 MB（不支持 .zip 压缩包）。"
+              accept=".md,.markdown,.docx,.dfpkg"
+              hint="覆盖草稿支持单篇 Markdown (.md/.markdown)、Word (.docx) 或 DocFabric 原生包 (.dfpkg)，单篇上限 20 MB、原生包上限 2 GB（不支持 .zip 压缩包）。"
               selectedFile={selectedFile}
               loading={previewing}
               error={previewError}
@@ -425,8 +499,24 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
                 data-testid="import-overwrite-apply-error"
               >
                 <ConsoleIcon name="error" size={16} />
-                <AlertDescription className="text-xs break-words">
-                  {applyError}
+                <AlertDescription className="space-y-2 text-xs break-words">
+                  <p>{applyError}</p>
+                  {applyErrorCode === "SNIPPET_APPROVAL_FORBIDDEN" && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      disabled={applying}
+                      data-testid="import-overwrite-inline-expand-retry"
+                      onClick={() => {
+                        setSnippetFallbackMode("inline_expand");
+                        applyKeyRef.current = null;
+                        void executeApply(previewEtag, "inline_expand");
+                      }}
+                    >
+                      展开缺失片段为普通正文并重试
+                    </Button>
+                  )}
                 </AlertDescription>
               </Alert>
             )}
@@ -443,7 +533,11 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <Badge variant="secondary">
-                    {preview.format === "docx" ? "Word (.docx)" : "Markdown"}
+                    {preview.format === "docx"
+                      ? "Word (.docx)"
+                      : preview.format === "native_package"
+                        ? "DocFabric 原生包 (.dfpkg)"
+                        : "Markdown"}
                   </Badge>
                   <span className="min-w-0 font-mono text-[11px] text-muted-foreground">
                     {formatTransferByteSize(preview.byteSize)} · ETag{" "}
@@ -504,12 +598,153 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
               </div>
             </div>
 
-            {/* 复用 KdocDiffView（融合 / 并排 / 源码三视图） */}
+            {preview.format === "native_package" && (
+              <section
+                aria-label="原生包语种与内容处理"
+                data-testid="import-overwrite-native-section"
+                className="space-y-3 rounded-xl border border-border bg-card p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <h3 className="text-[13px] font-semibold text-foreground">
+                      选择要覆盖或新增的语种（已选 {selectedLocales.length}/
+                      {nativeVariants.length}）
+                    </h3>
+                    <p className="text-[11px] text-muted-foreground">
+                      默认仅勾选当前正在编辑的语种；可切换语种查看差异预览。
+                    </p>
+                  </div>
+                  {preview.nativeResources && (
+                    <span
+                      className="text-[11px] text-muted-foreground"
+                      data-testid="import-overwrite-native-resources"
+                    >
+                      素材复用 {preview.nativeResources.assetsReused} · 新增{" "}
+                      {preview.nativeResources.assetsCreated} · 画板复用{" "}
+                      {preview.nativeResources.drawingsReused} · 复用内容复用{" "}
+                      {preview.nativeResources.snippetsReused}
+                    </span>
+                  )}
+                </div>
+
+                <ul
+                  className="space-y-1.5"
+                  data-testid="import-overwrite-native-variants"
+                >
+                  {nativeVariants.map((variant) => {
+                    const checked = selectedLocales.includes(variant.locale);
+                    const checkboxId = `import-overwrite-locale-${variant.locale}`;
+                    const activePreview =
+                      activeVariant?.locale === variant.locale;
+                    return (
+                      <li
+                        key={variant.locale}
+                        className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
+                          activePreview
+                            ? "border-primary/60 bg-accent/35"
+                            : "border-border bg-muted/15"
+                        }`}
+                      >
+                        <Checkbox
+                          id={checkboxId}
+                          data-testid={`import-overwrite-locale-checkbox-${variant.locale}`}
+                          checked={checked}
+                          disabled={applying}
+                          onCheckedChange={(next) => {
+                            setSelectedLocales((prev) =>
+                              next
+                                ? [...new Set([...prev, variant.locale])]
+                                : prev.filter((loc) => loc !== variant.locale),
+                            );
+                          }}
+                        />
+                        <Label
+                          htmlFor={checkboxId}
+                          className="min-w-0 flex-1 cursor-pointer truncate text-xs font-medium"
+                        >
+                          {variant.locale} · {variant.title}
+                        </Label>
+                        <Badge variant="outline" className="text-[10px]">
+                          {variant.existsInTarget ? "覆盖现有语种" : "新增语种"}
+                        </Badge>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant={activePreview ? "secondary" : "ghost"}
+                          disabled={applying}
+                          aria-pressed={activePreview}
+                          data-testid={`import-overwrite-preview-locale-${variant.locale}`}
+                          onClick={() => setPreviewLocale(variant.locale)}
+                        >
+                          预览此语种
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {previewLocale !== locale && (
+                  <p
+                    className="text-[11px] text-muted-foreground"
+                    data-testid="import-overwrite-cross-locale-note"
+                  >
+                    当前正在对比预览语种「{previewLocale}
+                    」；左侧为当前编辑语种「
+                    {locale}」草稿，确认后按所选语种批量写入。
+                  </p>
+                )}
+
+                {preview.requiresReviewerForSnippets && (
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border/70 bg-warning-surface/40 px-3 py-2.5"
+                    data-testid="import-overwrite-snippet-fallback"
+                  >
+                    <div className="min-w-0 space-y-0.5 text-xs">
+                      <p className="font-medium text-warning-surface-foreground">
+                        包含当前角色无法批准的复用内容片段
+                      </p>
+                      <p className="text-muted-foreground">
+                        可展开缺失片段为普通正文后继续覆盖，或取消后请审校员/管理员处理。
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label
+                        htmlFor="import-overwrite-inline-expand"
+                        className="cursor-pointer text-xs"
+                      >
+                        展开为普通正文
+                      </Label>
+                      <Switch
+                        id="import-overwrite-inline-expand"
+                        data-testid="import-overwrite-inline-expand-switch"
+                        checked={snippetFallbackMode === "inline_expand"}
+                        disabled={applying}
+                        onCheckedChange={(checked) =>
+                          setSnippetFallbackMode(
+                            checked ? "inline_expand" : "strict",
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* 复用差异对比组件（融合 / 并排 / 源码三视图） */}
             <div data-testid="import-overwrite-diff-container">
               {currentBlocks && previewBlocks ? (
                 <KdocDiffView
-                  left={{ label: "当前草稿", blocks: currentBlocks }}
-                  right={{ label: "导入预览内容", blocks: previewBlocks }}
+                  left={{
+                    label: `当前草稿（${locale}）`,
+                    blocks: currentBlocks,
+                  }}
+                  right={{
+                    label:
+                      preview.format === "native_package"
+                        ? `导入预览内容（${activeVariant?.locale ?? previewLocale}）`
+                        : "导入预览内容",
+                    blocks: previewBlocks,
+                  }}
                   defaultViewMode="unified"
                   previewHost={previewHost}
                   emptyCopy="导入文档的正文与当前草稿完全一致，无需覆盖。"
@@ -536,6 +771,10 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
                 setPreview(null);
                 setPreviewEtag("");
                 setApplyError(null);
+                setApplyErrorCode(null);
+                setSelectedLocales([]);
+                setPreviewLocale(locale);
+                setSnippetFallbackMode("strict");
                 setConflictState(null);
               }}
             >
@@ -562,7 +801,12 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
               <Button
                 type="button"
                 variant="default"
-                disabled={applying || !previewBlocks}
+                disabled={
+                  applying ||
+                  !previewBlocks ||
+                  (preview.format === "native_package" &&
+                    selectedLocales.length === 0)
+                }
                 data-testid="import-overwrite-apply-btn"
                 onClick={() => void executeApply(previewEtag)}
               >
@@ -571,7 +815,13 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
                   size={14}
                   className={applying ? "animate-spin" : undefined}
                 />
-                <span>{applying ? "正在应用覆盖…" : "确认覆盖当前草稿"}</span>
+                <span>
+                  {applying
+                    ? "正在应用覆盖…"
+                    : preview.format === "native_package"
+                      ? "确认应用所选语种"
+                      : "确认覆盖当前草稿"}
+                </span>
               </Button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  Checkbox,
   ConsoleIcon,
   Input,
   Label,
@@ -120,6 +121,13 @@ const FORMAT_OPTIONS: readonly {
       "生成标准 EPUB 3 电子书，含分级目录、章节内链、MathML 公式与嵌入图片",
     icon: "menu_book",
   },
+  {
+    value: "native_package",
+    title: "DocFabric 原生包（.dfpkg）",
+    description:
+      "保留完整文档结构、多语种内容与资源依赖，可在其他知识空间或项目无损还原",
+    icon: "archive",
+  },
 ];
 
 export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
@@ -171,6 +179,9 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
 
   const [format, setFormat] = useState<SpaceExportFormat>("pdf");
   const [locale, setLocale] = useState<string>(localeOptions[0]);
+  const [nativeLocales, setNativeLocales] = useState<string[]>(() => [
+    ...localeOptions,
+  ]);
   const [contentMode, setContentMode] = useState<SpaceContentMode>("approved");
 
   // PDF 书稿选项（整库默认全开，默认按文档分页）
@@ -216,6 +227,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
   }, [
     format,
     locale,
+    nativeLocales,
     contentMode,
     pdfTemplate,
     paperSize,
@@ -244,8 +256,14 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
+    const isNative = format === "native_package";
     const targetLocale = locale.trim();
-    if (!targetLocale) {
+    if (isNative) {
+      if (nativeLocales.length === 0) {
+        setError("请至少选择一个要导出的语种。");
+        return;
+      }
+    } else if (!targetLocale) {
       setError("请选择目标导出语言。");
       return;
     }
@@ -318,20 +336,33 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
       }
       const job = await transferService.createSpaceExportJob(
         spaceId,
-        {
-          format,
-          locale: targetLocale,
-          contentMode,
-          rootNodeId: rootNode ? rootNode.nodeId : null,
-          pdfOptions,
-          ...(format === "epub" ? { epubOptions } : {}),
-        },
+        isNative
+          ? {
+              format: "native_package",
+              locale: null,
+              locales: nativeLocales,
+              contentMode,
+              rootNodeId: rootNode ? rootNode.nodeId : null,
+              pdfOptions: null,
+            }
+          : {
+              format,
+              locale: targetLocale,
+              contentMode,
+              rootNodeId: rootNode ? rootNode.nodeId : null,
+              pdfOptions,
+              ...(format === "epub" ? { epubOptions } : {}),
+            },
         idempotencyKeyRef.current,
         controller.signal,
       );
       if (controller.signal.aborted) return;
       emitTransferJobsChanged({ projectId, job });
-      toast.success("已提交整库导出任务，正在后台生成…");
+      toast.success(
+        isNative
+          ? "已提交 DocFabric 原生包导出任务，正在后台生成…"
+          : "已提交整库导出任务，正在后台生成…",
+      );
       onSubmitted?.(job);
       onClose();
       emitOpenTransferDrawer({ projectId, jobId: job.jobId });
@@ -448,25 +479,94 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
               </RadioGroup>
             </fieldset>
 
-            {/* 单一 Locale 与内容模式 */}
+            {/* Locale 与内容模式 */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="export-space-locale">目标语言（单一）</Label>
-                <SelectControl
-                  id="export-space-locale"
-                  data-testid="export-space-locale"
-                  value={locale}
-                  onChange={setLocale}
-                  disabled={submitting}
-                  options={localeOptions.map((loc) => ({
-                    value: loc,
-                    label: loc,
-                  }))}
-                />
-                <p className="text-xs text-muted-foreground">
-                  仅导出该语言译文，不回退或混排其他语言。
-                </p>
-              </div>
+              {format === "native_package" ? (
+                <fieldset
+                  className="space-y-2"
+                  data-testid="export-space-native-locales"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <legend className="text-[13px] font-medium text-foreground">
+                      导出语种（多选，默认全选）
+                    </legend>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        disabled={submitting}
+                        data-testid="export-space-native-locales-all"
+                        onClick={() => setNativeLocales([...localeOptions])}
+                      >
+                        全选
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        disabled={submitting}
+                        data-testid="export-space-native-locales-clear"
+                        onClick={() => setNativeLocales([])}
+                      >
+                        清空
+                      </Button>
+                    </div>
+                  </div>
+                  <ul className="space-y-1.5">
+                    {localeOptions.map((loc) => {
+                      const id = `export-space-locale-${loc}`;
+                      return (
+                        <li
+                          key={loc}
+                          className="flex items-center gap-2 rounded-lg border border-border bg-muted/20 px-3 py-2"
+                        >
+                          <Checkbox
+                            id={id}
+                            data-testid={`export-space-locale-checkbox-${loc}`}
+                            checked={nativeLocales.includes(loc)}
+                            disabled={submitting}
+                            onCheckedChange={(checked) =>
+                              setNativeLocales((prev) =>
+                                checked
+                                  ? [...new Set([...prev, loc])]
+                                  : prev.filter((item) => item !== loc),
+                              )
+                            }
+                          />
+                          <Label
+                            htmlFor={id}
+                            className="cursor-pointer text-xs font-medium"
+                          >
+                            {loc}
+                          </Label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="text-xs text-muted-foreground">
+                    原生包会保留全部所选语种的文档结构与资源依赖。
+                  </p>
+                </fieldset>
+              ) : (
+                <div className="space-y-1.5">
+                  <Label htmlFor="export-space-locale">目标语言（单一）</Label>
+                  <SelectControl
+                    id="export-space-locale"
+                    data-testid="export-space-locale"
+                    value={locale}
+                    onChange={setLocale}
+                    disabled={submitting}
+                    options={localeOptions.map((loc) => ({
+                      value: loc,
+                      label: loc,
+                    }))}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    仅导出该语言译文，不回退或混排其他语言。
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label htmlFor="export-space-content-mode">内容版本范围</Label>
@@ -490,7 +590,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                 <p className="text-xs text-muted-foreground">
                   {contentMode === "approved"
                     ? "无已批准修订的文档自动跳过并记入告警。"
-                    : "按各文档在目标语言下的最新草稿构建。"}
+                    : "按各文档在所选语种下的最新草稿构建。"}
                 </p>
               </div>
             </div>

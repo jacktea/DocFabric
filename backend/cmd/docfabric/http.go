@@ -98,6 +98,58 @@ func (c *Client) do(ctx context.Context, method, path string, payload io.Reader,
 	return c.doWithClient(ctx, c.HTTP, method, path, payload, contentType, headers)
 }
 
+// DoStreamDownload performs a request and streams a successful response body
+// directly into dst without buffering the whole artifact in memory. Non-2xx
+// answers are parsed into *APIError exactly like JSON requests.
+func (c *Client) DoStreamDownload(ctx context.Context, method, path string, payload io.Reader, contentType string, headers map[string]string, dst io.Writer) (int, http.Header, int64, error) {
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	request, err := http.NewRequestWithContext(ctx, method, c.BaseURL+path, payload)
+	if err != nil {
+		return 0, nil, 0, fmt.Errorf("build request: %w", err)
+	}
+	request.Header.Set("Accept", "application/octet-stream, application/vnd.docfabric.package+zip, application/json, application/problem+json")
+	request.Header.Set("User-Agent", c.UserAgent)
+	if payload != nil && contentType != "" {
+		request.Header.Set("Content-Type", contentType)
+	}
+	if c.Token != "" {
+		request.Header.Set("Authorization", "Bearer "+c.Token)
+	}
+	for name, value := range headers {
+		request.Header.Set(name, value)
+	}
+	var transport http.RoundTripper
+	if c.HTTP != nil {
+		transport = c.HTTP.Transport
+	}
+	streamClient := &http.Client{Transport: transport, Timeout: 0}
+	response, err := streamClient.Do(request)
+	if err != nil {
+		if ctx.Err() != nil {
+			return 0, nil, 0, ctx.Err()
+		}
+		return 0, nil, 0, fmt.Errorf("request failed: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		data, readErr := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
+		if readErr != nil {
+			return response.StatusCode, response.Header, 0, fmt.Errorf("read error response: %w", readErr)
+		}
+		if len(data) > maxResponseBytes {
+			return response.StatusCode, response.Header, 0, fmt.Errorf("error response exceeds %d bytes", maxResponseBytes)
+		}
+		return response.StatusCode, response.Header, 0, parseAPIError(response, data)
+	}
+	written, copyErr := io.Copy(dst, response.Body)
+	if copyErr != nil {
+		return response.StatusCode, response.Header, written, fmt.Errorf("stream response: %w", copyErr)
+	}
+	return response.StatusCode, response.Header, written, nil
+}
+
 func (c *Client) doWithClient(ctx context.Context, httpClient *http.Client, method, path string, payload io.Reader, contentType string, headers map[string]string) (*http.Response, []byte, error) {
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path

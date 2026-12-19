@@ -21,7 +21,7 @@ export const IMPORT_WARNING_LABELS: Record<ImportWarningCode, string> = {
   math_degraded: "复杂数学公式已降级为源码块",
   table_merged_cells_flattened: "复杂合并单元格已按规范展平",
   image_unavailable: "部分图片缺失或格式不受支持（已降级占位）",
-  image_deduplicated: "图片内容命中项目素材库 SHA-256 去重复用",
+  image_deduplicated: "图片内容命中项目素材库并自动去重复用",
   external_image_skipped: "已跳过外链图片转存并保留普通超链接",
   external_image_fetch_failed:
     "外链图片抓取失败或被安全策略拦截（已降级为超链接）",
@@ -93,9 +93,9 @@ export function transferJobTypeLabel(jobType: TransferJobType): string {
     case "import_markdown_zip":
       return "Markdown ZIP 批量导入";
     case "import_space_native":
-      return "原生包导入到当前空间";
+      return "DocFabric 原生包导入到当前空间";
     case "import_new_space_native":
-      return "原生包导入为新知识空间";
+      return "DocFabric 原生包导入为新知识空间";
   }
 }
 
@@ -202,6 +202,24 @@ export function formatTransferFailureReason(
   }
   if (job.errorCode === "IMPORT_TREE_DEPTH_EXCEEDED") {
     return "目标目录加上压缩包内层级超过 10 层最大树深度限制。";
+  }
+  if (job.errorCode === "PACKAGE_INTEGRITY_FAILED") {
+    return "DocFabric 原生包内容完整性校验未通过，请重新导出后再试。";
+  }
+  if (job.errorCode === "INVALID_PACKAGE_STRUCTURE") {
+    return "DocFabric 原生包目录或文件结构不合法，请确认文件来源后重试。";
+  }
+  if (job.errorCode === "UNSUPPORTED_PACKAGE_VERSION") {
+    return "DocFabric 原生包版本高于当前系统支持范围，请先升级系统。";
+  }
+  if (job.errorCode === "INVALID_PACKAGE_KIND") {
+    return "原生包类型与当前导入入口不匹配，请更换对应的导入入口。";
+  }
+  if (job.errorCode === "TRANSFER_LIMIT_EXCEEDED") {
+    return "导入规模超过系统允许的上限，请拆分后分批导入。";
+  }
+  if (job.errorCode === "SNIPPET_APPROVAL_FORBIDDEN") {
+    return "包含当前角色无法批准的复用内容片段，请由审校员或管理员批准，或选择展开为普通正文后重试。";
   }
   if (job.errorCode === "IMPORT_JOB_INTERRUPTED") {
     return "批量导入任务在执行期间中断，请检查后重新导入。";

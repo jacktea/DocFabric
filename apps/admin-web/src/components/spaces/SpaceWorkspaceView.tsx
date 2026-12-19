@@ -1342,7 +1342,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                     aria-label="导入文档"
                     title={
                       importDisabledReason ??
-                      "导入 Markdown / Word / Markdown 压缩包"
+                      "导入 Markdown / Word / 压缩包 / DocFabric 原生包（.dfpkg）"
                     }
                     data-testid="space-import-btn"
                     onClick={() => setImportWizardState({ parentNodeId: null })}
@@ -1463,7 +1463,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                       disabled={Boolean(importDisabledReason)}
                       title={
                         importDisabledReason ??
-                        "导入 Markdown / Word / Markdown 压缩包"
+                        "导入 Markdown / Word / 压缩包 / DocFabric 原生包（.dfpkg）"
                       }
                       data-testid="space-detail-import-btn"
                       onClick={() =>
@@ -1705,7 +1705,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                             disabled={Boolean(importDisabledReason)}
                             title={
                               importDisabledReason ??
-                              "导入 Markdown / Word / Markdown 压缩包"
+                              "导入 Markdown / Word / 压缩包 / DocFabric 原生包（.dfpkg）"
                             }
                             data-testid="space-empty-import-btn"
                             onClick={() =>

@@ -24,6 +24,10 @@ import type {
   MermaidRenderCachePutResponse,
   ImportFormat,
   Schemas,
+  NativePackageImportPreview,
+  ProjectSpaceImportPreviewInput,
+  ProjectSpaceImportCommitInput,
+  NativePackageMissingSnippet,
 } from "../../services/transferService.ts";
 import { TransferError } from "../../services/transferService.ts";
 import { validateImportFileSelection } from "../../services/transferService.ts";
@@ -32,12 +36,37 @@ export class FixtureTransferService implements TransferService {
   readonly demo = true;
   private readonly jobs = new Map<string, TransferJob>();
   private readonly payloads = new Map<string, Blob>();
+  private readonly nativePreviews = new Map<
+    string,
+    NativePackageImportPreview
+  >();
   private seq = 0;
 
   async exportDocumentSync(
     documentId: string,
     input: DocumentExportRequest,
   ): Promise<DocumentSyncExportResult> {
+    if (input.format === "native_package") {
+      const locales =
+        input.locales && input.locales.length > 0
+          ? input.locales
+          : input.locale
+            ? [input.locale]
+            : ["all"];
+      const mediaType = "application/vnd.docfabric.package+zip";
+      const body = new Blob(
+        [
+          `DocFabric Fixture native package (${documentId}, ${locales.join(",")})`,
+        ],
+        { type: mediaType },
+      );
+      return {
+        blob: body,
+        filename: `${documentId}.dfpkg`,
+        mediaType,
+        warningCodes: [],
+      };
+    }
     const ext = input.format === "docx" ? "docx" : "md";
     const mediaType =
       input.format === "docx"
@@ -272,6 +301,84 @@ export class FixtureTransferService implements TransferService {
       );
     }
     const sha = "a".repeat(64);
+    if (check.format === "native_package") {
+      const jobId = `trj-fixture-native-${++this.seq}`;
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      const lowerName = input.fileName.toLowerCase();
+      const kind =
+        lowerName.includes("single") || lowerName.includes("document")
+          ? "document"
+          : "space";
+      const snippetRisk = lowerName.includes("snippet");
+      const missingSnippets: NativePackageMissingSnippet[] = snippetRisk
+        ? [
+            {
+              originalId: "snp_fixture_1",
+              name: "通用注意事项",
+              revision: 1,
+              locales: ["zh-CN", "en-US"],
+            },
+          ]
+        : [];
+      const preview: NativePackageImportPreview = {
+        mode: "native_package",
+        state: "ready",
+        format: "native_package",
+        kind,
+        scope: kind === "document" ? "document" : "full",
+        contentMode: "working_copy",
+        locales: ["zh-CN", "en-US"],
+        spaceSummary:
+          kind === "space"
+            ? {
+                name: "导入的知识空间",
+                requestedSlug: "imported-space",
+                resolvedSlug: "imported-space",
+                defaultAudience: "Customer",
+                defaultLocale: "zh-CN",
+              }
+            : null,
+        documentCount: kind === "space" ? 2 : 1,
+        variantCount: kind === "space" ? 3 : 1,
+        folderCount: kind === "space" ? 1 : 0,
+        resources: {
+          assetsReused: 1,
+          assetsCreated: 1,
+          drawingsReused: 0,
+          drawingsCreated: 0,
+          snippetsReused: snippetRisk ? 0 : 1,
+          snippetsCreated: snippetRisk ? 1 : 0,
+        },
+        missingSnippets,
+        requiresReviewerForSnippets: snippetRisk,
+        slugAdjustments:
+          kind === "space"
+            ? [
+                {
+                  kind: "document",
+                  originalSlug: "quick-start",
+                  resolvedSlug: "quick-start-2",
+                },
+              ]
+            : [],
+        warnings: snippetRisk
+          ? [
+              {
+                code: "slug_disambiguated",
+                message: "部分路径标识与已有内容冲突，已自动追加数字后缀避让。",
+                path: "documents/d_fixture/quick-start.json",
+              },
+            ]
+          : [],
+        blockingErrors: [],
+        sourceSha256: sha,
+        byteSize: input.file.size || 2048,
+        previewJobId: jobId,
+        expiresAt,
+      };
+      this.nativePreviews.set(jobId, preview);
+      return preview;
+    }
     if (check.kind === "archive") {
       const jobId = `trj-fixture-imp-${++this.seq}`;
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
@@ -357,6 +464,71 @@ export class FixtureTransferService implements TransferService {
     spaceId: string,
     input: SpaceImportCommitInput,
   ): Promise<SpaceImportCommitResult> {
+    if (input.source === "native_package_preview") {
+      const preview = this.nativePreviews.get(input.previewJobId);
+      if (preview?.kind === "document") {
+        const docId = `d_fixture_native_${++this.seq}`;
+        const version = `wc_fixture_native_${this.seq}`;
+        return {
+          kind: "single",
+          etag: `"${version}"`,
+          document: {
+            documentId: docId,
+            projectId: "project-airplm",
+            spaceId,
+            locale: preview.locales[0] ?? "zh-CN",
+            title: preview.spaceSummary?.name ?? "导入的原生文档",
+            slug: `imported-native-${this.seq}`,
+            parentNodeId: input.parentNodeId,
+            position: 1,
+            workingCopyVersion: version,
+            warnings: preview.warnings,
+          },
+        };
+      }
+      const now = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      const job: TransferJob = {
+        jobId: input.previewJobId,
+        organizationId: "org-demo",
+        projectId: "project-airplm",
+        spaceId,
+        createdByUserId: "user-admin",
+        direction: "import",
+        jobType: "import_space_native",
+        status: "succeeded",
+        locale: null,
+        progressCurrent: preview?.documentCount ?? 2,
+        progressTotal: preview?.documentCount ?? 2,
+        attempts: 1,
+        maxAttempts: 3,
+        warnings: [],
+        importResult: {
+          foldersCreated: preview?.folderCount ?? 1,
+          documentsCreated: preview?.documentCount ?? 2,
+          assetsUploaded: preview?.resources.assetsCreated ?? 1,
+          assetsReused: preview?.resources.assetsReused ?? 1,
+          linksResolved: 1,
+          linksUnresolved: 0,
+          warnings: preview?.warnings ?? [],
+          variantsCreated: preview?.variantCount ?? 2,
+          drawingsCreated: preview?.resources.drawingsCreated ?? 0,
+          drawingsReused: preview?.resources.drawingsReused ?? 0,
+          snippetsCreated:
+            preview?.resources.snippetsCreated ??
+            (input.snippetFallbackMode === "inline_expand" ? 0 : 1),
+          snippetsReused: preview?.resources.snippetsReused ?? 0,
+        },
+        artifact: null,
+        errorCode: null,
+        errorMessage: null,
+        expiresAt,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.jobs.set(job.jobId, job);
+      return { kind: "archive", job };
+    }
     if (input.source === "single_file") {
       const docId = `d_fixture_imp_${++this.seq}`;
       const version = `wc_fixture_${this.seq}`;
@@ -435,6 +607,96 @@ export class FixtureTransferService implements TransferService {
       );
     }
     const version = "wc_fixture_preview";
+    if (check.format === "native_package") {
+      const lowerName = input.fileName.toLowerCase();
+      const snippetRisk = lowerName.includes("snippet");
+      const suggestedTitle =
+        input.fileName
+          .replace(/\.dfpkg$/i, "")
+          .replace(/[-_]+/g, " ")
+          .trim() || "原生包文档";
+      const altLocale = locale === "en-US" ? "zh-CN" : "en-US";
+      const bodyZh: Schemas["EditorialKDoc"] = {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "paragraph",
+            id: "imp_ovr_native_zh",
+            attrs: {},
+            content: [
+              { type: "text", text: "Fixture 原生包导入覆盖预览段落。" },
+            ],
+          },
+        ],
+      };
+      const bodyAlt: Schemas["EditorialKDoc"] = {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "paragraph",
+            id: "imp_ovr_native_alt",
+            attrs: {},
+            content: [
+              {
+                type: "text",
+                text: "Fixture native package preview paragraph.",
+              },
+            ],
+          },
+        ],
+      };
+      const nativeVariants: Schemas["DocumentNativeImportVariantPreview"][] = [
+        {
+          locale,
+          title: suggestedTitle,
+          audience: "Customer",
+          body: locale === "en-US" ? bodyAlt : bodyZh,
+          existsInTarget: true,
+        },
+        {
+          locale: altLocale,
+          title: `${suggestedTitle} (${altLocale})`,
+          audience: "Internal",
+          body: altLocale === "en-US" ? bodyAlt : bodyZh,
+          existsInTarget: false,
+        },
+      ];
+      const preview: Schemas["DocumentImportPreview"] = {
+        documentId,
+        locale,
+        format: "native_package",
+        suggestedTitle,
+        body: nativeVariants[0].body,
+        images: [],
+        warnings: snippetRisk
+          ? [
+              {
+                code: "snippet_inline_expanded",
+                message: "缺失的复用内容片段已按确认选择展开为普通正文块。",
+                path: "documents/d_fixture/variants/zh-CN.json",
+              },
+            ]
+          : [],
+        sourceSha256: "b".repeat(64),
+        byteSize: input.file.size || 128,
+        workingCopyVersion: version,
+        nativeVariants,
+        nativeResources: {
+          assetsReused: 1,
+          assetsCreated: 1,
+          drawingsReused: 0,
+          drawingsCreated: 0,
+          snippetsReused: snippetRisk ? 0 : 1,
+          snippetsCreated: snippetRisk ? 1 : 0,
+        },
+        requiresReviewerForSnippets: snippetRisk,
+      };
+      return { etag: `"${version}"`, preview };
+    }
     return {
       etag: `"${version}"`,
       preview: {
@@ -467,18 +729,49 @@ export class FixtureTransferService implements TransferService {
   async applyDocumentImport(
     documentId: string,
     locale: string,
-    _input: DocumentImportApplyInput,
+    input: DocumentImportApplyInput,
     ifMatch: string,
   ): Promise<DocumentImportApplyResponse> {
     if (!ifMatch.trim()) {
       throw new TransferError(428, { code: "PRECONDITION_REQUIRED" });
     }
+    const lowerName = input.fileName.toLowerCase();
+    if (
+      lowerName.endsWith(".dfpkg") &&
+      lowerName.includes("snippet") &&
+      input.snippetFallbackMode !== "inline_expand"
+    ) {
+      throw new TransferError(403, {
+        code: "SNIPPET_APPROVAL_FORBIDDEN",
+        missingSnippets: [
+          {
+            originalId: "snp_fixture_1",
+            name: "通用注意事项",
+            revision: 1,
+            locales: ["zh-CN", "en-US"],
+          },
+        ],
+      });
+    }
     const newVersion = `wc_fixture_applied_${++this.seq}`;
+    const nativeApplied = lowerName.endsWith(".dfpkg");
     return {
       etag: `"${newVersion}"`,
       result: {
         revisionCreated: false,
-        warnings: [],
+        warnings:
+          nativeApplied && lowerName.includes("snippet")
+            ? [
+                {
+                  code: "snippet_inline_expanded",
+                  message: "缺失的复用内容片段已展开为普通正文块。",
+                  path: "documents/d_fixture/variants/zh-CN.json",
+                },
+              ]
+            : [],
+        appliedLocales: nativeApplied
+          ? (input.selectedLocales ?? [locale])
+          : null,
         workingCopy: {
           documentId,
           locale,
@@ -493,15 +786,157 @@ export class FixtureTransferService implements TransferService {
             content: [
               {
                 type: "paragraph",
-                id: "imp_ovr_p1",
+                id: nativeApplied ? "imp_ovr_native_zh" : "imp_ovr_p1",
                 attrs: {},
-                content: [{ type: "text", text: "Fixture 导入覆盖后正文。" }],
+                content: [
+                  {
+                    type: "text",
+                    text: nativeApplied
+                      ? "Fixture 原生包导入覆盖后正文。"
+                      : "Fixture 导入覆盖后正文。",
+                  },
+                ],
               },
             ],
           },
         },
       },
     };
+  }
+
+  async previewProjectSpaceImport(
+    _projectId: string,
+    input: ProjectSpaceImportPreviewInput,
+  ): Promise<NativePackageImportPreview> {
+    const check = validateImportFileSelection(
+      { name: input.fileName, size: input.file.size || 128 },
+      "space",
+    );
+    if (!check.ok || check.format !== "native_package") {
+      throw new TransferError(422, {
+        code: check.ok ? "IMPORT_UNSUPPORTED_FORMAT" : check.code,
+        status: 422,
+        acceptedFormats: check.ok ? ["native_package"] : check.acceptedFormats,
+      });
+    }
+    const jobId = `trj-fixture-projprev-${++this.seq}`;
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const lowerName = input.fileName.toLowerCase();
+    const snippetRisk = lowerName.includes("snippet");
+    const missingSnippets: NativePackageMissingSnippet[] = snippetRisk
+      ? [
+          {
+            originalId: "snp_fixture_1",
+            name: "通用注意事项",
+            revision: 1,
+            locales: ["zh-CN", "en-US"],
+          },
+        ]
+      : [];
+    const preview: NativePackageImportPreview = {
+      mode: "native_package",
+      state: "ready",
+      format: "native_package",
+      kind: "space",
+      scope: "full",
+      contentMode: "working_copy",
+      locales: ["zh-CN", "en-US"],
+      spaceSummary: {
+        name: "产品知识库（导入）",
+        requestedSlug: "product-knowledge",
+        resolvedSlug: "product-knowledge",
+        defaultAudience: "Customer",
+        defaultLocale: "zh-CN",
+      },
+      documentCount: 3,
+      variantCount: 4,
+      folderCount: 2,
+      resources: {
+        assetsReused: 2,
+        assetsCreated: 1,
+        drawingsReused: 1,
+        drawingsCreated: 0,
+        snippetsReused: snippetRisk ? 0 : 1,
+        snippetsCreated: snippetRisk ? 1 : 0,
+      },
+      missingSnippets,
+      requiresReviewerForSnippets: false,
+      slugAdjustments: [
+        {
+          kind: "space",
+          originalSlug: "product-knowledge",
+          resolvedSlug: "product-knowledge-2",
+        },
+      ],
+      warnings: [
+        {
+          code: "slug_disambiguated",
+          message: "路径标识与已有内容冲突，已自动追加数字后缀避让。",
+          path: "space",
+        },
+        {
+          code: "unresolved_owner_cleared",
+          message: "目标环境中不存在的负责人信息已自动置空。",
+          path: "documents/d_fixture/owner",
+        },
+      ],
+      blockingErrors: [],
+      sourceSha256: "c".repeat(64),
+      byteSize: input.file.size || 2048,
+      previewJobId: jobId,
+      expiresAt,
+    };
+    this.nativePreviews.set(jobId, preview);
+    return preview;
+  }
+
+  async commitProjectSpaceImport(
+    _projectId: string,
+    input: ProjectSpaceImportCommitInput,
+  ): Promise<TransferJob> {
+    const preview = this.nativePreviews.get(input.previewJobId);
+    const now = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const createdSpaceId = `spc_fixture_new_${++this.seq}`;
+    const job: TransferJob = {
+      jobId: input.previewJobId,
+      organizationId: "org-demo",
+      projectId: "project-airplm",
+      spaceId: null,
+      createdByUserId: "user-admin",
+      direction: "import",
+      jobType: "import_new_space_native",
+      status: "succeeded",
+      locale: null,
+      progressCurrent: preview?.documentCount ?? 3,
+      progressTotal: preview?.documentCount ?? 3,
+      attempts: 1,
+      maxAttempts: 3,
+      warnings: [],
+      importResult: {
+        foldersCreated: preview?.folderCount ?? 2,
+        documentsCreated: preview?.documentCount ?? 3,
+        assetsUploaded: preview?.resources.assetsCreated ?? 1,
+        assetsReused: preview?.resources.assetsReused ?? 2,
+        linksResolved: 2,
+        linksUnresolved: 0,
+        warnings: preview?.warnings ?? [],
+        createdSpaceId,
+        variantsCreated: preview?.variantCount ?? 4,
+        drawingsCreated: preview?.resources.drawingsCreated ?? 0,
+        drawingsReused: preview?.resources.drawingsReused ?? 1,
+        snippetsCreated: preview?.resources.snippetsCreated ?? 0,
+        snippetsReused: preview?.resources.snippetsReused ?? 1,
+      },
+      artifact: null,
+      errorCode: null,
+      errorMessage: null,
+      expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.jobs.set(job.jobId, job);
+    return job;
   }
 
   async findMissingMermaidRenders(): Promise<MermaidRenderMissingResponse> {
@@ -519,7 +954,7 @@ export class FixtureTransferService implements TransferService {
 export type ImportFileValidationResult =
   | {
       ok: true;
-      kind: "single" | "archive";
+      kind: "single" | "archive" | "native";
       format: ImportFormat;
       limitBytes: number;
     }

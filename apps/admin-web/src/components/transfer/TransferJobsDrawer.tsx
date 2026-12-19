@@ -550,7 +550,8 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                 暂无匹配的导入导出任务
               </p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                在知识空间导入文档或压缩包、或发起单篇/整库导出后，任务进度与结果将显示在此处。
+                在知识空间导入文档、压缩包或 DocFabric
+                原生包，或发起单篇/整库导出后，任务进度与结果将显示在此处。
               </p>
             </div>
           ) : (
@@ -720,6 +721,47 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                               ? `（未解析 ${job.importResult.linksUnresolved}）`
                               : ""}
                           </span>
+                          {job.importResult.variantsCreated !== undefined && (
+                            <span>
+                              语种变体{" "}
+                              <strong className="font-semibold">
+                                {job.importResult.variantsCreated ?? 0}
+                              </strong>{" "}
+                              个
+                            </span>
+                          )}
+                          {job.importResult.drawingsCreated !== undefined && (
+                            <span>
+                              画板新建{" "}
+                              <strong className="font-semibold">
+                                {job.importResult.drawingsCreated ?? 0}
+                              </strong>{" "}
+                              / 复用{" "}
+                              <strong className="font-semibold">
+                                {job.importResult.drawingsReused ?? 0}
+                              </strong>
+                            </span>
+                          )}
+                          {job.importResult.snippetsCreated !== undefined && (
+                            <span>
+                              复用内容新建{" "}
+                              <strong className="font-semibold">
+                                {job.importResult.snippetsCreated ?? 0}
+                              </strong>{" "}
+                              / 复用{" "}
+                              <strong className="font-semibold">
+                                {job.importResult.snippetsReused ?? 0}
+                              </strong>
+                            </span>
+                          )}
+                          {job.importResult.createdSpaceId && (
+                            <span className="w-full break-all text-[11px] text-muted-foreground">
+                              已创建新知识空间：
+                              <span className="font-mono text-foreground">
+                                {job.importResult.createdSpaceId}
+                              </span>
+                            </span>
+                          )}
                         </div>
                         {job.importResult.warnings.length > 0 && (
                           <div className="space-y-1 rounded-md border border-warning-border/70 bg-warning-surface/40 px-2.5 py-1.5">

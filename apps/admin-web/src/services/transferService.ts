@@ -53,6 +53,18 @@ export type ImportedDocument = Schemas["ImportedDocument"];
 export type DocumentImportPreview = Schemas["DocumentImportPreview"];
 export type DocumentImportApplyResult = Schemas["DocumentImportApplyResult"];
 export type ImportJobResult = Schemas["ImportJobResult"];
+export type NativePackageImportPreview = Schemas["NativePackageImportPreview"];
+export type NativePackageMissingSnippet =
+  Schemas["NativePackageMissingSnippet"];
+export type NativePackageResourceSummary =
+  Schemas["NativePackageResourceSummary"];
+export type NativePackageSlugAdjustment =
+  Schemas["NativePackageSlugAdjustment"];
+export type DocumentNativeImportVariantPreview =
+  Schemas["DocumentNativeImportVariantPreview"];
+export type NativeSnippetFallbackMode = Schemas["NativeSnippetFallbackMode"];
+export type ProjectSpaceImportCommitRequest =
+  Schemas["ProjectSpaceImportCommitRequest"];
 export type MermaidRenderMissingRequest =
   Schemas["MermaidRenderMissingRequest"];
 export type MermaidRenderMissingResponse =
@@ -91,6 +103,13 @@ export type SpaceImportCommitInput =
       parentNodeId: string | null;
       assetFolderId?: string | null;
       importExternalImages?: boolean;
+    }
+  | {
+      source: "native_package_preview";
+      previewJobId: string;
+      parentNodeId: string | null;
+      assetFolderId?: string | null;
+      snippetFallbackMode?: NativeSnippetFallbackMode | null;
     };
 
 export type SpaceImportCommitResult =
@@ -120,6 +139,21 @@ export interface DocumentImportApplyInput {
   sourceSha256: string;
   assetFolderId?: string | null;
   importExternalImages?: boolean;
+  selectedLocales?: string[] | null;
+  snippetFallbackMode?: NativeSnippetFallbackMode | null;
+}
+
+export interface ProjectSpaceImportPreviewInput {
+  file: File | Blob;
+  fileName: string;
+  contentSha256?: string | null;
+}
+
+export interface ProjectSpaceImportCommitInput {
+  previewJobId: string;
+  name?: string | null;
+  slug?: string | null;
+  snippetFallbackMode?: NativeSnippetFallbackMode | null;
 }
 
 export interface DocumentImportApplyResponse {
@@ -350,7 +384,12 @@ function problemAcceptedFormats(problem: unknown): ImportFormat[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const formats: ImportFormat[] = [];
   for (const item of raw) {
-    if (item === "markdown" || item === "docx" || item === "archive_markdown") {
+    if (
+      item === "markdown" ||
+      item === "docx" ||
+      item === "archive_markdown" ||
+      item === "native_package"
+    ) {
       formats.push(item);
     }
   }
@@ -371,6 +410,21 @@ function problemConflict(problem: unknown): ConflictContext | undefined {
     return undefined;
   }
   return raw as ConflictContext;
+}
+
+function problemMissingSnippets(
+  problem: unknown,
+): NativePackageMissingSnippet[] | undefined {
+  if (
+    !problem ||
+    typeof problem !== "object" ||
+    !("missingSnippets" in problem)
+  ) {
+    return undefined;
+  }
+  const raw = (problem as { missingSnippets?: unknown }).missingSnippets;
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  return raw as NativePackageMissingSnippet[];
 }
 
 function validationHint(problem: unknown): string | undefined {
@@ -434,8 +488,17 @@ function validationHint(problem: unknown): string | undefined {
   if (pointer.includes("assetFolderId")) {
     return "所选目标素材文件夹不存在或不属于当前项目，请重新选择。";
   }
+  if (pointer.includes("selectedLocales")) {
+    return "所选语种不在原生包内或格式无效，请重新勾选要覆盖或新增的语种。";
+  }
+  if (pointer.includes("snippetFallbackMode")) {
+    return "复用内容片段处理方式无效，请重新选择。";
+  }
+  if (pointer.includes("name")) {
+    return "知识空间名称不能为空且长度不能超过 200 个字符。";
+  }
   if (pointer.includes("file")) {
-    return "上传文件内容无效或不符合 KDoc 约束，请检查文件后重试。";
+    return "上传文件内容无效或不符合文档结构约束，请检查文件后重试。";
   }
   return undefined;
 }
@@ -460,9 +523,26 @@ export function formatTransferErrorMessage(
       const accepted = problemAcceptedFormats(problem);
       const formatText = accepted
         ? accepted.map(importFormatLabel).join("、")
-        : "Markdown (.md)、Word (.docx) 或 Markdown 压缩包 (.zip)";
+        : "Markdown (.md)、Word (.docx)、Markdown 压缩包 (.zip) 或 DocFabric 原生包 (.dfpkg)";
       return `不支持的导入文件格式（422），仅支持：${formatText}。`;
     }
+    case "SNIPPET_APPROVAL_FORBIDDEN": {
+      const missing = problemMissingSnippets(problem);
+      const names = missing?.length
+        ? `（涉及：${missing.map((item) => item.name).join("、")}）`
+        : "";
+      return `原生包含有当前角色无权批准的复用内容片段${names}，请由审校员或管理员批准，或改用“展开缺失片段为普通正文”后重试（403）。`;
+    }
+    case "PACKAGE_INTEGRITY_FAILED":
+      return "DocFabric 原生包内容完整性校验未通过（422），文件可能已损坏或被修改，请重新导出后再试。";
+    case "INVALID_PACKAGE_STRUCTURE":
+      return "DocFabric 原生包目录或文件结构不合法（422），请确认文件来自受支持的导出入口。";
+    case "UNSUPPORTED_PACKAGE_VERSION":
+      return "DocFabric 原生包版本高于当前系统支持范围（422），请先升级系统后再导入。";
+    case "INVALID_PACKAGE_KIND":
+      return "原生包类型与当前导入入口不匹配（422）：单篇覆盖仅接受单文档原生包，知识空间原生包请在知识空间导入入口使用。";
+    case "TRANSFER_LIMIT_EXCEEDED":
+      return "导入规模超过系统允许的上限（422），请拆分后分批导入。";
     case "IMPORT_ARCHIVE_UNSAFE":
       return "压缩包未通过安全校验（422，可能存在路径穿越、绝对路径、文件数或解压膨胀比超限）。";
     case "IMPORT_TREE_DEPTH_EXCEEDED": {
@@ -546,6 +626,7 @@ export class TransferError extends Error {
   readonly limitBytes?: number;
   readonly maxDepth?: number;
   readonly depth?: number;
+  readonly missingSnippets?: NativePackageMissingSnippet[];
 
   constructor(status: number, problem: unknown) {
     super(formatTransferErrorMessage(status, problem));
@@ -566,6 +647,7 @@ export class TransferError extends Error {
     this.limitBytes = problemNumber(problem, "limitBytes");
     this.maxDepth = problemNumber(problem, "maxDepth");
     this.depth = problemNumber(problem, "depth");
+    this.missingSnippets = problemMissingSnippets(problem);
   }
 }
 
@@ -628,6 +710,18 @@ export interface TransferService {
     idempotencyKey?: string,
     signal?: AbortSignal,
   ): Promise<DocumentImportApplyResponse>;
+  previewProjectSpaceImport(
+    projectId: string,
+    input: ProjectSpaceImportPreviewInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<NativePackageImportPreview>;
+  commitProjectSpaceImport(
+    projectId: string,
+    input: ProjectSpaceImportCommitInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<TransferJob>;
   findMissingMermaidRenders(
     projectId: string,
     input: MermaidRenderMissingRequest,
@@ -651,6 +745,23 @@ async function readProblemResponse(res: Response): Promise<unknown> {
 function normalizeDocumentExportBody(
   input: DocumentExportRequest,
 ): DocumentExportRequest {
+  if (input.format === "native_package") {
+    const body: Record<string, unknown> = {
+      format: "native_package",
+      source: input.source,
+      revision: input.source === "revision" ? (input.revision ?? null) : null,
+    };
+    if (input.source === "revision") {
+      body.locale = input.locale ?? null;
+      body.locales = null;
+    } else {
+      if (input.locale) body.locale = input.locale;
+      if (input.locales && input.locales.length > 0) {
+        body.locales = input.locales;
+      }
+    }
+    return body as DocumentExportRequest;
+  }
   return {
     format: input.format,
     locale: input.locale,
@@ -673,6 +784,19 @@ function normalizeDocumentPdfBody(
 function normalizeSpaceExportBody(
   input: SpaceExportRequest,
 ): SpaceExportRequest {
+  if (input.format === "native_package") {
+    const body: Record<string, unknown> = {
+      format: "native_package",
+      contentMode: input.contentMode,
+      rootNodeId: input.rootNodeId ?? null,
+      pdfOptions: null,
+    };
+    if (input.locale) body.locale = input.locale;
+    if (input.locales && input.locales.length > 0) {
+      body.locales = input.locales;
+    }
+    return body as SpaceExportRequest;
+  }
   return {
     format: input.format,
     locale: input.locale,
@@ -744,7 +868,7 @@ export class HttpTransferService implements TransferService {
         signal,
         headers: {
           Accept:
-            "text/markdown, application/zip, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/problem+json",
+            "text/markdown, application/zip, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.docfabric.package+zip, application/problem+json",
           "Content-Type": "application/json",
           ...this.getHeaders(),
         },
@@ -765,13 +889,18 @@ export class HttpTransferService implements TransferService {
       blob.type ||
       (payload.format === "docx"
         ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        : "text/markdown");
+        : payload.format === "native_package"
+          ? "application/vnd.docfabric.package+zip"
+          : "text/markdown");
     const defaultExt =
-      mediaType === "application/zip"
-        ? ".zip"
-        : payload.format === "docx"
-          ? ".docx"
-          : ".md";
+      mediaType === "application/vnd.docfabric.package+zip" ||
+      payload.format === "native_package"
+        ? ".dfpkg"
+        : mediaType === "application/zip"
+          ? ".zip"
+          : payload.format === "docx"
+            ? ".docx"
+            : ".md";
     const filename = parseContentDispositionFilename(
       res.headers.get("Content-Disposition"),
       `${documentId}${defaultExt}`,
@@ -996,31 +1125,44 @@ export class HttpTransferService implements TransferService {
     const key = idempotencyKey ?? createTransferIdempotencyKey("spcimpcom");
     const form = new FormData();
     form.append("source", input.source);
-    form.append("locale", input.locale);
-    form.append("audience", input.audience);
-    if (input.parentNodeId) {
-      form.append("parentNodeId", input.parentNodeId);
-    }
-    if (input.assetFolderId) {
-      form.append("assetFolderId", input.assetFolderId);
-    }
-    form.append(
-      "importExternalImages",
-      String(input.importExternalImages ?? true),
-    );
-    if (input.source === "single_file") {
-      form.append("file", input.file, input.fileName);
-      form.append("fileName", input.fileName);
-      form.append("sourceSha256", input.sourceSha256);
-      form.append("title", input.title);
-      if (input.slug && input.slug.trim()) {
-        form.append("slug", input.slug.trim());
+    if (input.source === "native_package_preview") {
+      form.append("previewJobId", input.previewJobId);
+      if (input.parentNodeId) {
+        form.append("parentNodeId", input.parentNodeId);
       }
-      if (input.position !== undefined && input.position !== null) {
-        form.append("position", String(input.position));
+      if (input.assetFolderId) {
+        form.append("assetFolderId", input.assetFolderId);
+      }
+      if (input.snippetFallbackMode) {
+        form.append("snippetFallbackMode", input.snippetFallbackMode);
       }
     } else {
-      form.append("previewJobId", input.previewJobId);
+      form.append("locale", input.locale);
+      form.append("audience", input.audience);
+      if (input.parentNodeId) {
+        form.append("parentNodeId", input.parentNodeId);
+      }
+      if (input.assetFolderId) {
+        form.append("assetFolderId", input.assetFolderId);
+      }
+      form.append(
+        "importExternalImages",
+        String(input.importExternalImages ?? true),
+      );
+      if (input.source === "single_file") {
+        form.append("file", input.file, input.fileName);
+        form.append("fileName", input.fileName);
+        form.append("sourceSha256", input.sourceSha256);
+        form.append("title", input.title);
+        if (input.slug && input.slug.trim()) {
+          form.append("slug", input.slug.trim());
+        }
+        if (input.position !== undefined && input.position !== null) {
+          form.append("position", String(input.position));
+        }
+      } else {
+        form.append("previewJobId", input.previewJobId);
+      }
     }
 
     const res = await this.requestMultipartRaw(
@@ -1103,6 +1245,12 @@ export class HttpTransferService implements TransferService {
       "importExternalImages",
       String(input.importExternalImages ?? true),
     );
+    if (input.selectedLocales && input.selectedLocales.length > 0) {
+      form.append("selectedLocales", JSON.stringify(input.selectedLocales));
+    }
+    if (input.snippetFallbackMode) {
+      form.append("snippetFallbackMode", input.snippetFallbackMode);
+    }
     const res = await this.requestMultipartRaw(
       `/documents/${encodeURIComponent(documentId)}/import/apply?locale=${encodeURIComponent(locale)}`,
       form,
@@ -1119,6 +1267,59 @@ export class HttpTransferService implements TransferService {
         ? rawEtag
         : `"${result.workingCopy.workingCopyVersion}"`;
     return { result, etag };
+  }
+
+  async previewProjectSpaceImport(
+    projectId: string,
+    input: ProjectSpaceImportPreviewInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<NativePackageImportPreview> {
+    const key = idempotencyKey ?? createTransferIdempotencyKey("prjimpprev");
+    const form = new FormData();
+    form.append("file", input.file, input.fileName);
+    form.append("fileName", input.fileName);
+    if (input.contentSha256) {
+      form.append("contentSha256", input.contentSha256);
+    }
+    const res = await this.requestMultipartRaw(
+      `/projects/${encodeURIComponent(projectId)}/spaces/import/preview`,
+      form,
+      { "Idempotency-Key": key },
+      signal,
+    );
+    return (await res.json()) as NativePackageImportPreview;
+  }
+
+  async commitProjectSpaceImport(
+    projectId: string,
+    input: ProjectSpaceImportCommitInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<TransferJob> {
+    const key = idempotencyKey ?? createTransferIdempotencyKey("prjimpcom");
+    const payload: Record<string, unknown> = {
+      previewJobId: input.previewJobId,
+    };
+    const name = input.name?.trim();
+    if (name) payload.name = name;
+    const slug = input.slug?.trim();
+    if (slug) payload.slug = slug;
+    if (input.snippetFallbackMode) {
+      payload.snippetFallbackMode = input.snippetFallbackMode;
+    }
+    return this.requestJson<TransferJob>(
+      `/projects/${encodeURIComponent(projectId)}/spaces/import/commit`,
+      {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": key,
+        },
+        body: JSON.stringify(payload),
+      },
+    );
   }
 
   async findMissingMermaidRenders(
@@ -1236,8 +1437,8 @@ export function validateImportFileSelection(
   const ext = dotIdx >= 0 ? trimmed.slice(dotIdx) : "";
   const acceptedFormats: ImportFormat[] =
     scope === "space"
-      ? ["markdown", "docx", "archive_markdown"]
-      : ["markdown", "docx"];
+      ? ["markdown", "docx", "archive_markdown", "native_package"]
+      : ["markdown", "docx", "native_package"];
 
   let format: ImportFormat | null = null;
   if (ext === ".md" || ext === ".markdown") {
@@ -1246,6 +1447,8 @@ export function validateImportFileSelection(
     format = "docx";
   } else if (ext === ".zip" && scope === "space") {
     format = "archive_markdown";
+  } else if (ext === ".dfpkg") {
+    format = "native_package";
   }
 
   if (!format) {
@@ -1255,8 +1458,8 @@ export function validateImportFileSelection(
       acceptedFormats,
       message:
         scope === "space"
-          ? "不支持的文件格式，请选择 Markdown (.md/.markdown)、Word (.docx) 或 Markdown 压缩包 (.zip)。"
-          : "不支持的文件格式，覆盖当前草稿仅支持单篇 Markdown (.md/.markdown) 或 Word (.docx)，不支持 .zip 压缩包。",
+          ? "不支持的文件格式，请选择 Markdown (.md/.markdown)、Word (.docx)、Markdown 压缩包 (.zip) 或 DocFabric 原生包 (.dfpkg)。"
+          : "不支持的文件格式，覆盖当前草稿仅支持单篇 Markdown (.md/.markdown)、Word (.docx) 或 DocFabric 原生包 (.dfpkg)，不支持 .zip 压缩包。",
     };
   }
 
@@ -1270,7 +1473,7 @@ export function validateImportFileSelection(
   }
 
   const limitBytes =
-    format === "archive_markdown"
+    format === "archive_markdown" || format === "native_package"
       ? IMPORT_ARCHIVE_MAX_BYTES
       : IMPORT_SINGLE_FILE_MAX_BYTES;
   if (file.size > limitBytes) {
@@ -1284,7 +1487,12 @@ export function validateImportFileSelection(
 
   return {
     ok: true,
-    kind: format === "archive_markdown" ? "archive" : "single",
+    kind:
+      format === "archive_markdown"
+        ? "archive"
+        : format === "native_package"
+          ? "native"
+          : "single",
     format,
     limitBytes,
   };

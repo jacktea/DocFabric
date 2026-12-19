@@ -33,6 +33,8 @@ import {
   type CreateSpaceInput,
 } from "../../services/spaceService.ts";
 import { CreateSpaceModal } from "./CreateSpaceModal.tsx";
+import { ImportNewSpaceModal } from "../transfer/ImportNewSpaceModal.tsx";
+import { IMPORT_COMPLETED_EVENT } from "../../services/transferService.ts";
 import {
   BoundAssetPreview,
   type BoundAssetMeta,
@@ -319,6 +321,9 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
   // 新建弹窗
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  // 「导入为新知识空间」弹窗（仅 Project Administrator）
+  const [importNewSpaceOpen, setImportNewSpaceOpen] = useState(false);
+  const importNewSpaceTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   // 刷新加载全量空间：默认网格视图不请求每个空间的完整文档树（仅列表视图按需拉取）。
   const loadData = useCallback(
@@ -367,6 +372,19 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     };
   }, [loadData]);
 
+  useEffect(() => {
+    const onImportCompleted = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ projectId?: string; jobId?: string }>
+      ).detail;
+      if (detail?.projectId && detail.projectId !== currentProject.id) return;
+      void loadData(true);
+    };
+    window.addEventListener(IMPORT_COMPLETED_EVENT, onImportCompleted);
+    return () =>
+      window.removeEventListener(IMPORT_COMPLETED_EVENT, onImportCompleted);
+  }, [currentProject.id, loadData]);
+
   // 仅当用户主动切换到列表视图且尚未尝试过文件夹计数拉取时，后台补齐一次（失败不死循环）。
   useEffect(() => {
     if (
@@ -411,9 +429,15 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     demo,
   ]);
 
+  const isProjectAdministrator =
+    !contractMode || currentProject.role === "administrator";
   const canCreate =
-    currentProject.status === "active" &&
-    (!contractMode || currentProject.role === "administrator");
+    currentProject.status === "active" && isProjectAdministrator;
+  const canImportNewSpace = isProjectAdministrator;
+  const importNewSpaceDisabledReason =
+    currentProject.status === "archived"
+      ? "当前项目已归档，导入新建知识空间已禁用（仅允许导出）。"
+      : null;
 
   useEffect(() => {
     if (autoOpenCreate && canCreate) {
@@ -467,16 +491,39 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
         header={{
           title: "知识空间",
           description: "管理项目内的全部知识空间、单父级目录树与默认内容规则。",
-          actions: canCreate ? (
-            <Button
-              size="sm"
-              type="button"
-              onClick={() => setCreateModalOpen(true)}
-            >
-              <Icon name="add" size={16} />
-              新建知识空间
-            </Button>
-          ) : undefined,
+          actions:
+            canCreate || canImportNewSpace ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {canImportNewSpace && (
+                  <Button
+                    ref={importNewSpaceTriggerRef}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    disabled={Boolean(importNewSpaceDisabledReason)}
+                    title={
+                      importNewSpaceDisabledReason ??
+                      "导入 DocFabric 原生包（.dfpkg）为新知识空间"
+                    }
+                    data-testid="space-import-new-btn"
+                    onClick={() => setImportNewSpaceOpen(true)}
+                  >
+                    <Icon name="file_upload" size={16} />
+                    导入为新知识空间（.dfpkg）
+                  </Button>
+                )}
+                {canCreate && (
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={() => setCreateModalOpen(true)}
+                  >
+                    <Icon name="add" size={16} />
+                    新建知识空间
+                  </Button>
+                )}
+              </div>
+            ) : undefined,
         }}
         contextBanner={
           currentProject.status === "archived"
@@ -907,6 +954,21 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           projectLocale={currentProject.defaultLocale}
           service={service}
           metadataSupported={metadataSupported}
+        />
+      )}
+
+      {/* 导入为新知识空间（仅 Project Administrator） */}
+      {importNewSpaceOpen && canImportNewSpace && (
+        <ImportNewSpaceModal
+          key={currentProject.id}
+          projectId={currentProject.id}
+          projectName={currentProject.name}
+          demo={demo}
+          fallbackFocusElement={importNewSpaceTriggerRef.current}
+          onClose={() => setImportNewSpaceOpen(false)}
+          onCommitted={() => {
+            void loadData(true);
+          }}
         />
       )}
     </>

@@ -78,7 +78,7 @@ export const ImportWarningsPanel: React.FC<ImportWarningsPanelProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {imgSummary.deduplicated > 0 && (
                 <Badge variant="secondary" className="text-[11px]">
-                  SHA-256 去重复用 {imgSummary.deduplicated} 张
+                  自动去重复用 {imgSummary.deduplicated} 张
                 </Badge>
               )}
               {imgSummary.external > 0 && (

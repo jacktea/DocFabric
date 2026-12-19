@@ -469,6 +469,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
             documentId={d.documentId}
             documentTitle={item.title || s.draft.title || d.title}
             locale={d.locale}
+            availableLocales={s.snapshot.document.variants.map((v) => v.locale)}
             source="revision"
             revision={item.revision}
             disabled={s.offline}

@@ -3226,6 +3226,7 @@ function EditorWorkspace({
             documentId={d.documentId}
             documentTitle={s.draft.title || d.title}
             locale={d.locale}
+            availableLocales={s.snapshot.document.variants.map((v) => v.locale)}
             source="working_copy"
             disabled={s.offline}
             demo={s.service.demo}

@@ -60,6 +60,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return app.runAPI(commandArgs)
 	case "doc":
 		return app.runDoc(commandArgs)
+	case "space":
+		return app.runSpace(commandArgs)
 	case "site":
 		return app.runSite(commandArgs)
 	case "asset":
@@ -166,15 +168,19 @@ Usage:
   docfabric [global flags] <command> [command flags]
 
 Commands:
-  api push     import one OpenAPI document as an API definition revision
-  doc sync     import Markdown or ZIP content into Space drafts
-  site build   create a candidate Publication build and wait for it
-  asset upload upload one local image or PDF into a Project Asset library
-  mcp          bridge a remote MCP HTTP endpoint to local stdio
-  agent        install the DocFabric Agent Skill and register the MCP bridge
-               (agent install | doctor | uninstall)
-  version      print the CLI version
-  help         print this help
+  api push      import one OpenAPI document as an API definition revision
+  doc sync      import Markdown or ZIP content into Space drafts
+  doc export    export one Document as a native .dfpkg package
+  doc import    preview and apply a native .dfpkg overwrite to one Document
+  space export  export a Space/subtree as a native .dfpkg package
+  space import  import a native .dfpkg into an existing or new Space
+  site build    create a candidate Publication build and wait for it
+  asset upload  upload one local image or PDF into a Project Asset library
+  mcp           bridge a remote MCP HTTP endpoint to local stdio
+  agent         install the DocFabric Agent Skill and register the MCP bridge
+                (agent install | doctor | uninstall)
+  version       print the CLI version
+  help          print this help
 
 Global flags:
   --config <path>       configuration file (default: XDG config path)
@@ -211,16 +217,37 @@ func (a *App) runAPI(args []string) int {
 
 func (a *App) runDoc(args []string) int {
 	if len(args) == 0 {
-		return a.reportError(usageErrorf("usage: docfabric doc sync <file-or-directory> [flags]"))
+		return a.reportError(usageErrorf("usage: docfabric doc <sync|export|import> [flags]"))
 	}
 	switch args[0] {
 	case "sync":
 		return a.runDocSync(args[1:])
+	case "export":
+		return a.runDocExport(args[1:])
+	case "import":
+		return a.runDocImport(args[1:])
 	case "help", "--help", "-h":
-		fmt.Fprint(a.Stdout, docSyncUsage)
+		fmt.Fprint(a.Stdout, docUsage)
 		return exitOK
 	default:
-		return a.reportError(usageErrorf("unknown doc command %q; only 'sync' is supported", args[0]))
+		return a.reportError(usageErrorf("unknown doc command %q; supported commands are sync, export and import", args[0]))
+	}
+}
+
+func (a *App) runSpace(args []string) int {
+	if len(args) == 0 {
+		return a.reportError(usageErrorf("usage: docfabric space <export|import> [flags]"))
+	}
+	switch args[0] {
+	case "export":
+		return a.runSpaceExport(args[1:])
+	case "import":
+		return a.runSpaceImport(args[1:])
+	case "help", "--help", "-h":
+		fmt.Fprint(a.Stdout, spaceUsage)
+		return exitOK
+	default:
+		return a.reportError(usageErrorf("unknown space command %q; supported commands are export and import", args[0]))
 	}
 }
 

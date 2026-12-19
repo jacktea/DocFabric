@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Alert,
+  AlertDescription,
   Button,
+  Checkbox,
   ConsoleIcon,
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +11,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Input,
+  Label,
   toast,
 } from "@docfabric/ui";
+import { ModalDialog } from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   createTransferIdempotencyKey,
   emitOpenTransferDrawer,
@@ -32,6 +39,7 @@ export interface DocumentExportMenuProps {
   documentId: string;
   documentTitle?: string;
   locale: string;
+  availableLocales?: string[];
   source: DocumentExportSource;
   revision?: number | null;
   disabled?: boolean;
@@ -50,6 +58,7 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
   documentId,
   documentTitle,
   locale,
+  availableLocales = [],
   source,
   revision = null,
   disabled = false,
@@ -70,8 +79,41 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
   const [busyFormat, setBusyFormat] = useState<
     DocumentExportFormat | "pdf" | null
   >(null);
+  const [nativeOpen, setNativeOpen] = useState(false);
+  const [nativeSource, setNativeSource] =
+    useState<DocumentExportSource>("working_copy");
+  const [nativeRevision, setNativeRevision] = useState("");
+  const [nativeSingleLocale, setNativeSingleLocale] = useState(locale);
+  const [nativeLocales, setNativeLocales] = useState<string[]>([]);
+  const [nativeError, setNativeError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const localeOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const loc of [locale, ...availableLocales]) {
+      const trimmed = loc.trim();
+      if (trimmed && !seen.has(trimmed)) {
+        seen.add(trimmed);
+        list.push(trimmed);
+      }
+    }
+    if (list.length === 0) list.push("zh-CN");
+    return list;
+  }, [locale, availableLocales]);
+
+  const openNativeDialog = () => {
+    setNativeSource(source === "revision" ? "revision" : source);
+    setNativeRevision(
+      revision !== null && revision !== undefined ? String(revision) : "",
+    );
+    setNativeSingleLocale(locale);
+    setNativeLocales([...localeOptions]);
+    setNativeError(null);
+    setNativeOpen(true);
+  };
 
   useEffect(() => {
     mountedRef.current = true;
@@ -247,6 +289,70 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
     }
   };
 
+  const handleNativeExport = async () => {
+    if (busyFormat || disabled) return;
+    const finalRevision = Number.parseInt(nativeRevision.trim(), 10);
+    if (nativeSource === "revision") {
+      if (!Number.isFinite(finalRevision) || finalRevision < 1) {
+        setNativeError("请输入有效的历史修订编号（正整数）。");
+        return;
+      }
+    } else if (nativeLocales.length === 0) {
+      setNativeError("请至少选择一个要导出的语种。");
+      return;
+    }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusyFormat("native_package");
+    setNativeError(null);
+    try {
+      const hasKnownLocales = availableLocales.length > 0;
+      const localesPayload =
+        nativeSource === "revision"
+          ? null
+          : nativeLocales.length === localeOptions.length && !hasKnownLocales
+            ? null
+            : nativeLocales;
+      const result = await service.exportDocumentSync(
+        documentId,
+        {
+          format: "native_package",
+          locale: nativeSource === "revision" ? nativeSingleLocale : null,
+          locales: localesPayload,
+          source: nativeSource,
+          revision: nativeSource === "revision" ? finalRevision : null,
+        },
+        controller.signal,
+      );
+      if (!mountedRef.current || controller.signal.aborted) return;
+      triggerBrowserDownload(result.blob, result.filename);
+      if (result.warningCodes.length > 0) {
+        const warningSummary = result.warningCodes
+          .map(exportWarningLabel)
+          .join("；");
+        toast.warning(`已导出 DocFabric 原生包：${result.filename}`, {
+          description: `存在提示项：${warningSummary}`,
+        });
+      } else {
+        toast.success(`已导出 DocFabric 原生包：${result.filename}`);
+      }
+      setNativeOpen(false);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "导出 DocFabric 原生包失败，请稍后重试。";
+      setNativeError(msg);
+      toast.error(msg);
+    } finally {
+      if (mountedRef.current) {
+        setBusyFormat(null);
+      }
+    }
+  };
+
   const scopeHint =
     source === "revision" && revision !== null
       ? `导出修订 #${revision}（${locale}）`
@@ -255,55 +361,250 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
         : `导出当前草稿（${locale}）`;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant={variant}
-          size={size}
-          disabled={disabled || busyFormat !== null}
-          data-testid={testId}
-          aria-label={
-            ariaLabel ??
-            (documentTitle ? `导出 ${documentTitle}` : "导出当前文档")
-          }
-          title={scopeHint}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={triggerRef}
+            type="button"
+            variant={variant}
+            size={size}
+            disabled={disabled || busyFormat !== null}
+            data-testid={testId}
+            aria-label={
+              ariaLabel ??
+              (documentTitle ? `导出 ${documentTitle}` : "导出当前文档")
+            }
+            title={scopeHint}
+          >
+            <ConsoleIcon
+              name={busyFormat ? "sync" : "download"}
+              size={14}
+              className={busyFormat ? "animate-spin" : undefined}
+            />
+            <span>{busyFormat ? "导出中…" : label}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
+            {scopeHint}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            data-testid={`${testId}-markdown`}
+            onSelect={() => void handleSyncExport("markdown")}
+          >
+            <ConsoleIcon name="code" size={14} />
+            <span>Markdown（.md / 含图 .zip）</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            data-testid={`${testId}-docx`}
+            onSelect={() => void handleSyncExport("docx")}
+          >
+            <ConsoleIcon name="article" size={14} />
+            <span>Word 文档（.docx）</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            data-testid={`${testId}-pdf`}
+            onSelect={() => void handlePdfExport()}
+          >
+            <ConsoleIcon name="picture_as_pdf" size={14} />
+            <span>PDF 出版文件（.pdf）</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            data-testid={`${testId}-native`}
+            onSelect={() => openNativeDialog()}
+          >
+            <ConsoleIcon name="archive" size={14} />
+            <span>导出为 DocFabric 原生包（.dfpkg）</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {nativeOpen && (
+        <ModalDialog
+          label="导出为 DocFabric 原生包"
+          title="导出为 DocFabric 原生包（.dfpkg）"
+          description="按所选语种与内容版本导出无损原生包；归档状态下仍可导出。"
+          layout="panel"
+          size="lg"
+          showCloseButton={busyFormat === null}
+          fallbackFocusElement={triggerRef.current}
+          onClose={() => {
+            if (busyFormat === null) setNativeOpen(false);
+          }}
+          flushBody
         >
-          <ConsoleIcon
-            name={busyFormat ? "sync" : "download"}
-            size={14}
-            className={busyFormat ? "animate-spin" : undefined}
-          />
-          <span>{busyFormat ? "导出中…" : label}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
-          {scopeHint}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          data-testid={`${testId}-markdown`}
-          onSelect={() => void handleSyncExport("markdown")}
-        >
-          <ConsoleIcon name="code" size={14} />
-          <span>Markdown（.md / 含图 .zip）</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          data-testid={`${testId}-docx`}
-          onSelect={() => void handleSyncExport("docx")}
-        >
-          <ConsoleIcon name="article" size={14} />
-          <span>Word 文档（.docx）</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          data-testid={`${testId}-pdf`}
-          onSelect={() => void handlePdfExport()}
-        >
-          <ConsoleIcon name="picture_as_pdf" size={14} />
-          <span>PDF 出版文件（.pdf）</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleNativeExport();
+            }}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            data-testid="document-native-export-form"
+          >
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-6 py-5">
+              {nativeError && (
+                <Alert
+                  variant="destructive"
+                  role="alert"
+                  data-testid="document-native-export-error"
+                >
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription className="text-xs break-words">
+                    {nativeError}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="document-native-source">内容版本</Label>
+                <SelectControl
+                  id="document-native-source"
+                  data-testid="document-native-source"
+                  value={nativeSource}
+                  onChange={(v) => {
+                    setNativeSource(v as DocumentExportSource);
+                    setNativeError(null);
+                  }}
+                  disabled={busyFormat !== null}
+                  options={[
+                    { value: "working_copy", label: "当前草稿" },
+                    { value: "approved", label: "最新已核准版本" },
+                    { value: "revision", label: "历史修订版本" },
+                  ]}
+                />
+              </div>
+
+              {nativeSource === "revision" ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="document-native-revision">
+                      历史修订编号
+                    </Label>
+                    <Input
+                      id="document-native-revision"
+                      data-testid="document-native-revision"
+                      type="number"
+                      min={1}
+                      value={nativeRevision}
+                      disabled={busyFormat !== null}
+                      onChange={(e) => setNativeRevision(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="document-native-locale">导出语种</Label>
+                    <SelectControl
+                      id="document-native-locale"
+                      data-testid="document-native-locale"
+                      value={nativeSingleLocale}
+                      onChange={setNativeSingleLocale}
+                      disabled={busyFormat !== null}
+                      options={localeOptions.map((loc) => ({
+                        value: loc,
+                        label: loc,
+                      }))}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <fieldset className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <legend className="text-[13px] font-medium text-foreground">
+                      导出语种（默认全部）
+                    </legend>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        disabled={busyFormat !== null}
+                        onClick={() => setNativeLocales([...localeOptions])}
+                      >
+                        全选
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        disabled={busyFormat !== null}
+                        onClick={() => setNativeLocales([])}
+                      >
+                        清空
+                      </Button>
+                    </div>
+                  </div>
+                  <ul
+                    className="grid gap-2 sm:grid-cols-2"
+                    data-testid="document-native-locales"
+                  >
+                    {localeOptions.map((loc) => {
+                      const id = `document-native-locale-${loc}`;
+                      return (
+                        <li
+                          key={loc}
+                          className="flex items-center gap-2 rounded-lg border border-border bg-muted/20 px-3 py-2"
+                        >
+                          <Checkbox
+                            id={id}
+                            data-testid={`document-native-locale-checkbox-${loc}`}
+                            checked={nativeLocales.includes(loc)}
+                            disabled={busyFormat !== null}
+                            onCheckedChange={(checked) =>
+                              setNativeLocales((prev) =>
+                                checked
+                                  ? [...new Set([...prev, loc])]
+                                  : prev.filter((item) => item !== loc),
+                              )
+                            }
+                          />
+                          <Label
+                            htmlFor={id}
+                            className="cursor-pointer text-xs font-medium"
+                          >
+                            {loc}
+                          </Label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="text-[11px] text-muted-foreground">
+                    未选择任何语种时无法导出；默认导出当前文档的全部语种。
+                  </p>
+                </fieldset>
+              )}
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/20 px-6 py-3.5">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busyFormat !== null}
+                onClick={() => setNativeOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="submit"
+                disabled={busyFormat !== null}
+                data-testid="document-native-export-submit"
+              >
+                <ConsoleIcon
+                  name={busyFormat === "native_package" ? "sync" : "download"}
+                  size={14}
+                  className={
+                    busyFormat === "native_package" ? "animate-spin" : undefined
+                  }
+                />
+                <span>
+                  {busyFormat === "native_package"
+                    ? "正在生成原生包…"
+                    : "导出原生包"}
+                </span>
+              </Button>
+            </div>
+          </form>
+        </ModalDialog>
+      )}
+    </>
   );
 };
