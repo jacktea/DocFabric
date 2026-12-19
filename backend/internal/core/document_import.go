@@ -1680,6 +1680,12 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 	if err != nil {
 		return invalid("/file"), nil
 	}
+	if existingRaw, marshalErr := json.Marshal(current.Body); marshalErr == nil {
+		var existingBody map[string]any
+		if unmarshalErr := json.Unmarshal(existingRaw, &existingBody); unmarshalErr == nil {
+			body = transfer.InheritBlockIDs(existingBody, body)
+		}
+	}
 	if !s.validKDocForWrite(body) {
 		return invalid("/body"), nil
 	}

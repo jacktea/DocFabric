@@ -38,7 +38,10 @@ import {
 import { ImportFileDropzone } from "./ImportFileDropzone.tsx";
 import { ImportWarningsPanel } from "./ImportWarningsPanel.tsx";
 import { formatTransferByteSize } from "./transferLabels.ts";
-import { isDocumentConflictError } from "./importWizardModel.ts";
+import {
+  isDocumentConflictError,
+  resolvePreviewImageAssets,
+} from "./importWizardModel.ts";
 import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const ROOT_ASSET_FOLDER_VALUE = "__asset_root__";
@@ -179,7 +182,9 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
     if (preview.format === "native_package" && activeVariant) {
       return kdocBlocksOf(activeVariant.body);
     }
-    return kdocBlocksOf(preview.body);
+    return kdocBlocksOf(
+      resolvePreviewImageAssets(preview.body, preview.images),
+    );
   }, [preview, activeVariant]);
 
   const handleSelectFile = async (file: File) => {

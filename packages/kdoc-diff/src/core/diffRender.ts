@@ -30,6 +30,7 @@ import {
 import {
   buildKdocDocumentDiff,
   buildStaticBlockDiff,
+  inlineTextDiff,
   type InlineDiffSpan,
   type KdocBlockDiff,
   type KdocBlockDiffStatus,
@@ -45,6 +46,7 @@ import {
   type KdocMermaidDiffDetail,
   type KdocParagraphDiffDetail,
   type KdocResourceDiffDetail,
+  type KdocRichInlineOp,
   type KdocSemanticBadge,
   type KdocTableCellDiff,
   type KdocTableCellInfo,
@@ -467,28 +469,129 @@ function renderInlineMarksText(
   return out;
 }
 
+function renderInlineAtomHtml(
+  atom:
+    | {
+        kind: "hardBreak" | "mention" | "inlineMath";
+        userId?: string;
+        latex?: string;
+      }
+    | {
+        nodeKind: "hardBreak" | "mention" | "inlineMath";
+        userId?: string;
+        latex?: string;
+      },
+): string {
+  const kind = "kind" in atom ? atom.kind : atom.nodeKind;
+  if (kind === "hardBreak") return "<br />";
+  if (kind === "mention") {
+    return `<span class="kdoc-mention" aria-label="提及">@${escapeHtml(atom.userId ?? "")}</span>`;
+  }
+  const latex = atom.latex ?? "";
+  const rendered = renderLatexToHtml(latex, { displayMode: false });
+  const inner =
+    rendered.html ||
+    `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
+  return `<span class="kdoc-math-inline" data-latex="${escapeHtml(latex)}">${inner}</span>`;
+}
+
 function renderInlineRunsHtml(runs: readonly KdocInlineRun[]): string {
   return runs
     .map((run) => {
-      if (run.kind === "hardBreak") return "<br />";
-      if (run.kind === "mention") {
-        return `<span class="kdoc-mention" aria-label="提及">@${escapeHtml(run.userId ?? "")}</span>`;
-      }
-      if (run.kind === "inlineMath") {
-        const latex = run.latex ?? "";
-        const rendered = renderLatexToHtml(latex, { displayMode: false });
-        const inner =
-          rendered.html ||
-          `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
-        return `<span class="kdoc-math-inline" data-latex="${escapeHtml(latex)}">${inner}</span>`;
+      if (run.kind !== "text") {
+        return renderInlineAtomHtml({
+          kind: run.kind,
+          userId: run.userId,
+          latex: run.latex,
+        });
       }
       return renderInlineMarksText(escapeHtml(run.text), run.marks);
     })
     .join("");
 }
 
+function renderRichInlineOpsHtml(
+  ops: readonly KdocRichInlineOp[],
+  side: KdocDiffRenderSide = "unified",
+): string {
+  if (!ops.length) return "";
+  return ops
+    .map((op) => {
+      switch (op.kind) {
+        case "same":
+          if (op.nodeKind !== "text") {
+            return renderInlineAtomHtml({
+              nodeKind: op.nodeKind,
+              userId: op.userId,
+              latex: op.latex,
+            });
+          }
+          return renderInlineMarksText(escapeHtml(op.text), op.marks);
+        case "removed": {
+          if (side === "right") return "";
+          if (op.nodeKind === "hardBreak") {
+            return `<del class="kdoc-diff-del kdoc-diff-br-mark" data-diff-marker="-" title="删除换行">↵</del>${side === "left" ? "<br />" : ""}`;
+          }
+          const inner =
+            op.nodeKind !== "text"
+              ? renderInlineAtomHtml({
+                  nodeKind: op.nodeKind,
+                  userId: op.userId,
+                  latex: op.latex,
+                })
+              : renderInlineMarksText(escapeHtml(op.text), op.marks);
+          return `<del class="kdoc-diff-del" data-diff-marker="-">${inner}</del>`;
+        }
+        case "added": {
+          if (side === "left") return "";
+          if (op.nodeKind === "hardBreak") {
+            return `<ins class="kdoc-diff-ins kdoc-diff-br-mark" data-diff-marker="+" title="新增换行">↵</ins><br />`;
+          }
+          const inner =
+            op.nodeKind !== "text"
+              ? renderInlineAtomHtml({
+                  nodeKind: op.nodeKind,
+                  userId: op.userId,
+                  latex: op.latex,
+                })
+              : renderInlineMarksText(escapeHtml(op.text), op.marks);
+          return `<ins class="kdoc-diff-ins" data-diff-marker="+">${inner}</ins>`;
+        }
+        case "format_changed": {
+          const activeMarks = side === "left" ? op.leftMarks : op.rightMarks;
+          const sideCls =
+            side === "left"
+              ? "kdoc-diff-fmt-changed-left"
+              : "kdoc-diff-fmt-changed-right";
+          const summary = escapeHtml(op.formatSummary);
+          const inner = renderInlineMarksText(escapeHtml(op.text), activeMarks);
+          return `<span class="kdoc-diff-fmt-changed ${sideCls}" data-diff-format-change="${summary}" title="${summary}">${inner}</span>`;
+        }
+      }
+    })
+    .join("");
+}
+
+function renderBadgeLabelHtml(label: string): string {
+  const escaped = escapeHtml(label);
+  return escaped.replace(/&#?[0-9a-zA-Z]+;|#[0-9a-fA-F]{6}\b/g, (match) => {
+    if (!match.startsWith("#") || match.startsWith("&#")) return match;
+    return `<span class="kdoc-diff-color-token"><span class="kdoc-diff-color-swatch" style="background-color: ${match}" aria-hidden="true"></span>${match}</span>`;
+  });
+}
+
 function renderSemanticBadgeHtml(badge: KdocSemanticBadge): string {
-  return `<span class="kdoc-diff-badge kdoc-diff-badge-${escapeHtml(badge.category)}">${escapeHtml(badge.label)}</span>`;
+  return `<span class="kdoc-diff-badge kdoc-diff-badge-${escapeHtml(badge.category)}">${renderBadgeLabelHtml(badge.label)}</span>`;
+}
+
+function renderNestedBadgesBarHtml(
+  block: KdocBlockDiff,
+  side: KdocDiffRenderSide,
+): string {
+  if (block.badges.length === 0) return "";
+  if (side === "left" && block.status === "added") return "";
+  if (side === "right" && block.status === "removed") return "";
+  return `<div class="kdoc-diff-inline-badges kdoc-diff-nested-badges">${block.badges.map(renderSemanticBadgeHtml).join("")}</div>`;
 }
 
 function renderBlockMetaBarHtml(
@@ -573,6 +676,8 @@ function renderParagraphDiffHtml(
     innerHtml = runsHtml
       ? `<ins class="kdoc-diff-ins-block">${runsHtml}</ins>`
       : "";
+  } else if (detail.richOps && detail.richOps.length > 0) {
+    innerHtml = renderRichInlineOpsHtml(detail.richOps, side);
   } else if (detail.textChanged) {
     innerHtml = renderInlineSpansHtml(detail.spans, side);
   } else {
@@ -739,18 +844,29 @@ function renderTableCellDiffInner(
         renderBlockDiffHtml(sub, side, {
           ...options,
           nested: true,
-          includeMetaBar: false,
         }),
       )
       .join("");
     bodyHtml = `<div class="kdoc-diff-cell-blocks">${renderedChildren || "&nbsp;"}</div>`;
   } else {
     bodyHtml =
-      cell.spans && cell.spans.length > 0
-        ? renderInlineSpansHtml(cell.spans, side)
-        : sideInfo
-          ? renderCellPlainOrNested(sideInfo.content, side, options)
-          : "&nbsp;";
+      cell.richOps && cell.richOps.length > 0
+        ? renderRichInlineOpsHtml(cell.richOps, side)
+        : cell.spans && cell.spans.length > 0
+          ? renderInlineSpansHtml(cell.spans, side)
+          : sideInfo
+            ? renderCellPlainOrNested(sideInfo.content, side, options)
+            : "&nbsp;";
+    const singleP = sideInfo?.content[0];
+    if (singleP?.type === "paragraph") {
+      const pAttrs = (singleP.attrs ?? {}) as Record<string, unknown>;
+      const pAlign = typeof pAttrs.align === "string" ? pAttrs.align : "left";
+      const pIndent = typeof pAttrs.indent === "number" ? pAttrs.indent : 0;
+      if (pAlign !== "left" || pIndent > 0) {
+        const pStyle = styleAttr([alignStyle(pAlign), indentStyle(pIndent)]);
+        bodyHtml = `<div class="kdoc-diff-cell-p"${pStyle}>${bodyHtml}</div>`;
+      }
+    }
   }
   const badgesHtml =
     cell.badges.length > 0
@@ -1331,8 +1447,8 @@ function renderTabsDiffHtml(
     .map((tab, idx) => {
       const selected = !expandAll && idx === selectedIndex;
       const labelHtml =
-        side === "unified" && tab.labelSpans && tab.labelSpans.length > 0
-          ? renderInlineSpansHtml(tab.labelSpans, "unified")
+        tab.labelChanged && tab.labelSpans && tab.labelSpans.length > 0
+          ? renderInlineSpansHtml(tab.labelSpans, side)
           : escapeHtml(
               (side === "left"
                 ? (tab.leftLabel ?? tab.rightLabel)
@@ -1706,6 +1822,91 @@ function renderDrawingDiffHtml(
 
 /* --------------------------------------------------------------- resource */
 
+function renderSingleMathHtml(
+  latex: string,
+  align: "left" | "center" | "right",
+): string {
+  const rendered = renderLatexToHtml(latex, { displayMode: true });
+  const inner = !latex.trim()
+    ? `<span class="kdoc-math-empty">空公式</span>`
+    : rendered.html ||
+      `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
+  return `<div class="kdoc-math-block" data-math-align="${align}" data-latex="${escapeHtml(latex)}">${inner}</div>`;
+}
+
+function renderResourcePairHtml(
+  leftRole: string,
+  leftCardHtml: string,
+  rightRole: string,
+  rightCardHtml: string,
+): string {
+  return `<div class="kdoc-diff-resource-pair"><div class="kdoc-diff-resource-pane kdoc-diff-resource-removed"><div class="kdoc-diff-image-role">${escapeHtml(leftRole)}</div>${leftCardHtml}</div><div class="kdoc-diff-resource-pane kdoc-diff-resource-added"><div class="kdoc-diff-image-role">${escapeHtml(rightRole)}</div>${rightCardHtml}</div></div>`;
+}
+
+function renderAttachmentCardHtml(
+  attrs: Record<string, unknown>,
+  options: KdocDiffRenderOptions,
+): string {
+  const assetId = typeof attrs.assetId === "string" ? attrs.assetId : "";
+  const resolved = lookupAsset(options.resolvedAssets?.attachments, assetId);
+  const name = resolved?.name || `附件 (${assetId || "未指定"})`;
+  const metaText = formatAttachmentMeta(
+    resolved?.mediaType,
+    resolved?.byteSize,
+  );
+  const kind = attachmentKindOf(resolved?.mediaType);
+  const href = safeImageSrc(resolved?.href);
+  const titleHtml = href
+    ? `<a class="kdoc-link" href="${escapeHtml(href)}" download>${escapeHtml(name)}</a>`
+    : escapeHtml(name);
+  return `<div class="kdoc-attachment kdoc-diff-resource-card" data-attachment-kind="${escapeHtml(
+    kind,
+  )}"><div class="kdoc-attachment-header"><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-label">附件</span></div><div class="kdoc-attachment-body"><span class="kdoc-attachment-name">${titleHtml}</span>${
+    metaText
+      ? `<span class="kdoc-attachment-meta">${escapeHtml(metaText)}</span>`
+      : ""
+  }</div></div>`;
+}
+
+function renderDocumentRefCardHtml(
+  attrs: Record<string, unknown>,
+  options: KdocDiffRenderOptions,
+): string {
+  const documentId =
+    typeof attrs.documentId === "string" ? attrs.documentId : "";
+  const blockId = typeof attrs.blockId === "string" ? attrs.blockId : "";
+  const resolved = lookupAsset(options.resolvedAssets?.documents, documentId);
+  const title = resolved?.title || documentId || "未指定文档";
+  return `<div class="kdoc-ref-card kdoc-diff-resource-card"><span class="kdoc-ref-badge">相关文档</span><span class="kdoc-ref-title">${escapeHtml(
+    title,
+  )}${blockId ? ` <span class="kdoc-diff-ref-anchor">#${escapeHtml(blockId)}</span>` : ""}</span></div>`;
+}
+
+function renderApiRefCardHtml(attrs: Record<string, unknown>): string {
+  const apiId =
+    typeof attrs.apiDefinitionId === "string" ? attrs.apiDefinitionId : "";
+  const opId = typeof attrs.operationId === "string" ? attrs.operationId : "";
+  return `<div class="kdoc-ref-card kdoc-diff-resource-card"><span class="kdoc-ref-badge">API 引用</span><span class="kdoc-ref-title">${escapeHtml(
+    apiId || "未指定 API",
+  )}${opId ? ` · ${escapeHtml(opId)}` : ""}</span></div>`;
+}
+
+function renderEmbedCardHtml(attrs: Record<string, unknown>): string {
+  const provider = typeof attrs.provider === "string" ? attrs.provider : "";
+  const resourceId =
+    typeof attrs.resourceId === "string" ? attrs.resourceId : "";
+  const providerLabel = EMBED_PROVIDER_LABELS[provider] ?? (provider || "嵌入");
+  return `<div class="kdoc-ref-card kdoc-diff-resource-card"><span class="kdoc-ref-badge">外部嵌入</span><span class="kdoc-ref-title">${escapeHtml(
+    providerLabel,
+  )}${resourceId ? ` · ${escapeHtml(resourceId)}` : ""}</span></div>`;
+}
+
+function normalizeMathBlockAlign(value: unknown): "left" | "center" | "right" {
+  return value === "left" || value === "center" || value === "right"
+    ? value
+    : "center";
+}
+
 function renderResourceDiffHtml(
   block: KdocBlockDiff,
   detail: KdocResourceDiffDetail,
@@ -1719,28 +1920,25 @@ function renderResourceDiffHtml(
 
   switch (detail.kind) {
     case "attachment": {
-      const assetId = typeof attrs.assetId === "string" ? attrs.assetId : "";
-      const resolved = lookupAsset(
-        options.resolvedAssets?.attachments,
-        assetId,
-      );
-      const name = resolved?.name || `附件 (${assetId || "未指定"})`;
-      const metaText = formatAttachmentMeta(
-        resolved?.mediaType,
-        resolved?.byteSize,
-      );
-      const kind = attachmentKindOf(resolved?.mediaType);
-      const href = safeImageSrc(resolved?.href);
-      const titleHtml = href
-        ? `<a class="kdoc-link" href="${escapeHtml(href)}" download>${escapeHtml(name)}</a>`
-        : escapeHtml(name);
-      return `<div class="kdoc-attachment kdoc-diff-resource-card" data-attachment-kind="${escapeHtml(
-        kind,
-      )}"><div class="kdoc-attachment-header"><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-label">附件</span></div><div class="kdoc-attachment-body"><span class="kdoc-attachment-name">${titleHtml}</span>${
-        metaText
-          ? `<span class="kdoc-attachment-meta">${escapeHtml(metaText)}</span>`
-          : ""
-      }</div></div>`;
+      if (side === "unified" && detail.leftAttrs && detail.rightAttrs) {
+        const lAsset =
+          typeof detail.leftAttrs.assetId === "string"
+            ? detail.leftAttrs.assetId
+            : "";
+        const rAsset =
+          typeof detail.rightAttrs.assetId === "string"
+            ? detail.rightAttrs.assetId
+            : "";
+        if (lAsset !== rAsset) {
+          return renderResourcePairHtml(
+            "- 原附件",
+            renderAttachmentCardHtml(detail.leftAttrs, options),
+            "+ 新附件",
+            renderAttachmentCardHtml(detail.rightAttrs, options),
+          );
+        }
+      }
+      return renderAttachmentCardHtml(attrs, options);
     }
 
     case "snippetRef": {
@@ -1812,54 +2010,122 @@ function renderResourceDiffHtml(
     }
 
     case "documentRef": {
-      const documentId =
-        typeof attrs.documentId === "string" ? attrs.documentId : "";
-      const blockId = typeof attrs.blockId === "string" ? attrs.blockId : "";
-      const resolved = lookupAsset(
-        options.resolvedAssets?.documents,
-        documentId,
-      );
-      const title = resolved?.title || documentId || "未指定文档";
-      return `<div class="kdoc-ref-card kdoc-diff-resource-card"><span class="kdoc-ref-badge">相关文档</span><span class="kdoc-ref-title">${escapeHtml(
-        title,
-      )}${blockId ? ` <span class="kdoc-diff-ref-anchor">#${escapeHtml(blockId)}</span>` : ""}</span></div>`;
+      if (side === "unified" && detail.leftAttrs && detail.rightAttrs) {
+        const lDoc =
+          typeof detail.leftAttrs.documentId === "string"
+            ? detail.leftAttrs.documentId
+            : "";
+        const rDoc =
+          typeof detail.rightAttrs.documentId === "string"
+            ? detail.rightAttrs.documentId
+            : "";
+        const lBlk =
+          typeof detail.leftAttrs.blockId === "string"
+            ? detail.leftAttrs.blockId
+            : "";
+        const rBlk =
+          typeof detail.rightAttrs.blockId === "string"
+            ? detail.rightAttrs.blockId
+            : "";
+        if (lDoc !== rDoc || lBlk !== rBlk) {
+          return renderResourcePairHtml(
+            "- 原文档引用",
+            renderDocumentRefCardHtml(detail.leftAttrs, options),
+            "+ 新文档引用",
+            renderDocumentRefCardHtml(detail.rightAttrs, options),
+          );
+        }
+      }
+      return renderDocumentRefCardHtml(attrs, options);
     }
 
     case "apiRef": {
-      const apiId =
-        typeof attrs.apiDefinitionId === "string" ? attrs.apiDefinitionId : "";
-      const opId =
-        typeof attrs.operationId === "string" ? attrs.operationId : "";
-      return `<div class="kdoc-ref-card kdoc-diff-resource-card"><span class="kdoc-ref-badge">API 引用</span><span class="kdoc-ref-title">${escapeHtml(
-        apiId || "未指定 API",
-      )}${opId ? ` · ${escapeHtml(opId)}` : ""}</span></div>`;
+      if (side === "unified" && detail.leftAttrs && detail.rightAttrs) {
+        const lApi =
+          typeof detail.leftAttrs.apiDefinitionId === "string"
+            ? detail.leftAttrs.apiDefinitionId
+            : "";
+        const rApi =
+          typeof detail.rightAttrs.apiDefinitionId === "string"
+            ? detail.rightAttrs.apiDefinitionId
+            : "";
+        const lOp =
+          typeof detail.leftAttrs.operationId === "string"
+            ? detail.leftAttrs.operationId
+            : "";
+        const rOp =
+          typeof detail.rightAttrs.operationId === "string"
+            ? detail.rightAttrs.operationId
+            : "";
+        if (lApi !== rApi || lOp !== rOp) {
+          return renderResourcePairHtml(
+            "- 原 API 引用",
+            renderApiRefCardHtml(detail.leftAttrs),
+            "+ 新 API 引用",
+            renderApiRefCardHtml(detail.rightAttrs),
+          );
+        }
+      }
+      return renderApiRefCardHtml(attrs);
     }
 
     case "embed": {
-      const provider = typeof attrs.provider === "string" ? attrs.provider : "";
-      const resourceId =
-        typeof attrs.resourceId === "string" ? attrs.resourceId : "";
-      const providerLabel =
-        EMBED_PROVIDER_LABELS[provider] ?? (provider || "嵌入");
-      return `<div class="kdoc-ref-card kdoc-diff-resource-card"><span class="kdoc-ref-badge">外部嵌入</span><span class="kdoc-ref-title">${escapeHtml(
-        providerLabel,
-      )}${resourceId ? ` · ${escapeHtml(resourceId)}` : ""}</span></div>`;
+      if (side === "unified" && detail.leftAttrs && detail.rightAttrs) {
+        const lProv =
+          typeof detail.leftAttrs.provider === "string"
+            ? detail.leftAttrs.provider
+            : "";
+        const rProv =
+          typeof detail.rightAttrs.provider === "string"
+            ? detail.rightAttrs.provider
+            : "";
+        const lRes =
+          typeof detail.leftAttrs.resourceId === "string"
+            ? detail.leftAttrs.resourceId
+            : "";
+        const rRes =
+          typeof detail.rightAttrs.resourceId === "string"
+            ? detail.rightAttrs.resourceId
+            : "";
+        if (lProv !== rProv || lRes !== rRes) {
+          return renderResourcePairHtml(
+            "- 原外部嵌入",
+            renderEmbedCardHtml(detail.leftAttrs),
+            "+ 新外部嵌入",
+            renderEmbedCardHtml(detail.rightAttrs),
+          );
+        }
+      }
+      return renderEmbedCardHtml(attrs);
     }
 
     case "mathBlock": {
+      const leftLatex =
+        typeof detail.leftAttrs?.latex === "string"
+          ? detail.leftAttrs.latex
+          : "";
+      const rightLatex =
+        typeof detail.rightAttrs?.latex === "string"
+          ? detail.rightAttrs.latex
+          : "";
+      const leftAlign = normalizeMathBlockAlign(detail.leftAttrs?.align);
+      const rightAlign = normalizeMathBlockAlign(detail.rightAttrs?.align);
+      if (detail.leftAttrs && detail.rightAttrs && leftLatex !== rightLatex) {
+        const spans = inlineTextDiff(leftLatex, rightLatex) ?? [
+          ...(leftLatex ? [{ kind: "removed" as const, text: leftLatex }] : []),
+          ...(rightLatex ? [{ kind: "added" as const, text: rightLatex }] : []),
+        ];
+        if (side === "left") {
+          return `${renderSingleMathHtml(leftLatex, leftAlign)}<div class="kdoc-diff-math-source"><code>${renderInlineSpansHtml(spans, "left")}</code></div>`;
+        }
+        if (side === "right") {
+          return `${renderSingleMathHtml(rightLatex, rightAlign)}<div class="kdoc-diff-math-source"><code>${renderInlineSpansHtml(spans, "right")}</code></div>`;
+        }
+        return `<div class="kdoc-diff-math-pair"><div class="kdoc-diff-math-card kdoc-diff-math-removed"><div class="kdoc-diff-image-role">- 原公式</div>${renderSingleMathHtml(leftLatex, leftAlign)}</div><div class="kdoc-diff-math-card kdoc-diff-math-added"><div class="kdoc-diff-image-role">+ 新公式</div>${renderSingleMathHtml(rightLatex, rightAlign)}</div></div><div class="kdoc-diff-math-source"><code>${renderInlineSpansHtml(spans, "unified")}</code></div>`;
+      }
       const latex = typeof attrs.latex === "string" ? attrs.latex : "";
-      const align =
-        attrs.align === "left" ||
-        attrs.align === "center" ||
-        attrs.align === "right"
-          ? attrs.align
-          : "center";
-      const rendered = renderLatexToHtml(latex, { displayMode: true });
-      const inner = !latex.trim()
-        ? `<span class="kdoc-math-empty">空公式</span>`
-        : rendered.html ||
-          `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
-      return `<div class="kdoc-math-block" data-math-align="${align}" data-latex="${escapeHtml(latex)}">${inner}</div>`;
+      const align = normalizeMathBlockAlign(attrs.align);
+      return renderSingleMathHtml(latex, align);
     }
 
     case "divider":
@@ -1925,9 +2191,11 @@ export function renderBlockDiffHtml(
 ): string {
   const statusMeta = STATUS_META[block.status];
   const metaBar =
-    options.includeMetaBar !== false && !options.nested
-      ? renderBlockMetaBarHtml(block, side)
-      : "";
+    options.includeMetaBar === false
+      ? ""
+      : options.nested
+        ? renderNestedBadgesBarHtml(block, side)
+        : renderBlockMetaBarHtml(block, side);
   const content = renderBlockContentHtml(block, side, options);
   const classes = [
     "kdoc-diff-block",

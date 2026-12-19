@@ -68,6 +68,18 @@ func NewBlockIDAllocator() *BlockIDAllocator {
 	return &BlockIDAllocator{used: make(map[string]bool)}
 }
 
+// NewBlockIDAllocatorWithUsed creates an ID allocator pre-seeded with IDs that
+// must not be re-issued.
+func NewBlockIDAllocatorWithUsed(used map[string]bool) *BlockIDAllocator {
+	copied := make(map[string]bool, len(used))
+	for id, taken := range used {
+		if taken {
+			copied[id] = true
+		}
+	}
+	return &BlockIDAllocator{used: copied}
+}
+
 // NextBlockID returns a unique KDoc block ID.
 func (a *BlockIDAllocator) NextBlockID() string {
 	if a.used == nil {

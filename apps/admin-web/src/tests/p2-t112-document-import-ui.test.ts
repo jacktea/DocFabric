@@ -38,6 +38,7 @@ import {
   isImportSlugValid,
   maxArchiveTreeDepth,
   normalizeImportAudience,
+  resolvePreviewImageAssets,
   summarizeImportImages,
 } from "../components/transfer/importWizardModel.ts";
 import type { SpaceItem, SpaceTreeNodeItem } from "../types.ts";
@@ -874,4 +875,57 @@ test("Admin-Web UI wiring covers Space/Tree/DocumentManagement import entries, I
   assert.equal(createTransferService(true), demoServices().transfer());
   const restorerSrc = readSrc("components/patterns/OverlayFocusRestorer.tsx");
   assert.match(restorerSrc, /getClientRects\(\)\.length > 0/);
+});
+
+test("resolvePreviewImageAssets replaces deduplicated image placeholders without mutating preview body", () => {
+  const original = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "image",
+        id: "b_imp_1",
+        attrs: { assetId: "imp_img_1", altText: "diagram" },
+      },
+      {
+        type: "callout",
+        id: "b_imp_2",
+        attrs: { kind: "info" },
+        content: [
+          {
+            type: "image",
+            id: "b_imp_3",
+            attrs: { assetId: "imp_img_2" },
+          },
+        ],
+      },
+    ],
+  };
+
+  const mapped = resolvePreviewImageAssets(original, [
+    {
+      kind: "embedded",
+      sourceRef: "word/media/image1.png",
+      altText: "diagram",
+      mediaType: "image/png",
+      byteSize: 128,
+      placeholderAssetId: "imp_img_1",
+      resolvedAssetId: "a_existing_1",
+    },
+    {
+      kind: "embedded",
+      sourceRef: "word/media/image2.png",
+      altText: null,
+      mediaType: "image/png",
+      byteSize: 64,
+      placeholderAssetId: "imp_img_2",
+      resolvedAssetId: null,
+    },
+  ]) as typeof original;
+
+  assert.equal(mapped.content[0]?.attrs?.assetId, "a_existing_1");
+  assert.equal(mapped.content[1]?.content?.[0]?.attrs?.assetId, "imp_img_2");
+  // Original preview object must stay untouched.
+  assert.equal(original.content[0]?.attrs?.assetId, "imp_img_1");
 });

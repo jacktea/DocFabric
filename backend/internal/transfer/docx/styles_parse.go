@@ -512,12 +512,15 @@ type StyleDef struct {
 }
 
 type StyleSheet struct {
-	DefaultPara   ParaProps
-	DefaultRun    RunProps
-	Styles        map[string]*StyleDef
-	DefaultParaID string
-	DefaultCharID string
-	DefaultFontHP int
+	DefaultPara              ParaProps
+	DefaultRun               RunProps
+	Styles                   map[string]*StyleDef
+	DefaultParaID            string
+	DefaultCharID            string
+	DefaultFontHP            int
+	DefaultColorHex          string
+	EffectiveDefaultFontHP   int
+	EffectiveDefaultColorHex string
 }
 
 type ResolvedParaStyle struct {
@@ -580,6 +583,9 @@ func ParseStylesXML(data []byte) (*StyleSheet, error) {
 				if ss.DefaultRun.FontSizeHalfPts > 0 {
 					ss.DefaultFontHP = ss.DefaultRun.FontSizeHalfPts
 				}
+				if ss.DefaultRun.ColorHex != "" {
+					ss.DefaultColorHex = ss.DefaultRun.ColorHex
+				}
 			}
 		}
 		if pPrDef := dd.child("pPrDefault"); pPrDef != nil {
@@ -618,6 +624,16 @@ func ParseStylesXML(data []byte) (*StyleSheet, error) {
 			ss.DefaultCharID = id
 		}
 		ss.Styles[id] = def
+	}
+
+	if ss.DefaultParaID != "" {
+		resolvedNormal := ss.ResolveParagraphStyle(ss.DefaultParaID)
+		if resolvedNormal.Run.FontSizeHalfPts > 0 {
+			ss.EffectiveDefaultFontHP = resolvedNormal.Run.FontSizeHalfPts
+		}
+		if resolvedNormal.Run.ColorHex != "" {
+			ss.EffectiveDefaultColorHex = resolvedNormal.Run.ColorHex
+		}
 	}
 
 	return ss, nil

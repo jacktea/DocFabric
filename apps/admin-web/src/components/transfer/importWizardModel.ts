@@ -302,4 +302,51 @@ export function buildNativeCommitPayload(params: {
   };
 }
 
+export function resolvePreviewImageAssets(
+  body: unknown,
+  images: readonly ImportImageRef[] | undefined,
+): unknown {
+  if (!images || images.length === 0) return body;
+  const resolvedMap = new Map<string, string>();
+  for (const ref of images) {
+    if (
+      ref.placeholderAssetId &&
+      typeof ref.resolvedAssetId === "string" &&
+      ref.resolvedAssetId.length > 0
+    ) {
+      resolvedMap.set(ref.placeholderAssetId, ref.resolvedAssetId);
+    }
+  }
+  if (resolvedMap.size === 0) return body;
+
+  const cloneAndReplace = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      return value.map(cloneAndReplace);
+    }
+    if (!value || typeof value !== "object") {
+      return value;
+    }
+    const node = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(node)) {
+      out[k] = k === "content" ? cloneAndReplace(v) : v;
+    }
+    if (
+      node.type === "image" &&
+      node.attrs &&
+      typeof node.attrs === "object" &&
+      !Array.isArray(node.attrs)
+    ) {
+      const attrs = node.attrs as Record<string, unknown>;
+      const assetId = attrs.assetId;
+      if (typeof assetId === "string" && resolvedMap.has(assetId)) {
+        out.attrs = { ...attrs, assetId: resolvedMap.get(assetId) };
+      }
+    }
+    return out;
+  };
+
+  return cloneAndReplace(body);
+}
+
 export type { ImportBlockingError, ImportWarning };

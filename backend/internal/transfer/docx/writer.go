@@ -691,25 +691,44 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 		}
 	}
 
-	// Outer table border attributes.
-	tblBorderVal := borderStyleToOOXML(strAttr(blk.Attrs, "borderStyle", "solid"))
-	tblBorderSz := pxToBorderEighthPoints(intAttr(blk.Attrs, "borderWidth", 1))
-	tblBorderColor := blendHexOnWhite(strAttr(blk.Attrs, "borderColor", "#CBD5E1"), intAttr(blk.Attrs, "borderOpacity", 100))
+	// Outer table border attributes: emit direct borders only when customized;
+	// otherwise let the DocFabricTable style supply default borders and margins.
+	hasCustomTableBorder := false
+	if blk.Attrs != nil {
+		for _, k := range []string{"borderStyle", "borderWidth", "borderColor", "borderOpacity"} {
+			if _, ok := blk.Attrs[k]; ok {
+				hasCustomTableBorder = true
+				break
+			}
+		}
+	}
+	firstRowIsHeader := len(rows) > 0 && rowHasHeaderCell(rows[0])
+	firstRowLook := "0"
+	if firstRowIsHeader {
+		firstRowLook = "1"
+	}
 
 	b.WriteString(`<w:tbl><w:tblPr>`)
+	b.WriteString(`<w:tblStyle w:val="DocFabricTable"/>`)
 	fmt.Fprintf(b, `<w:tblW w:w="%d" w:type="dxa"/>`, tableWidthTwips)
 	if indentTwips > 0 {
 		fmt.Fprintf(b, `<w:tblInd w:w="%d" w:type="dxa"/>`, indentTwips)
 	}
-	fmt.Fprintf(b, `<w:tblBorders><w:top w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:left w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:bottom w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:right w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="E2E8F0"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="E2E8F0"/></w:tblBorders>`,
-		tblBorderVal, tblBorderSz, tblBorderColor,
-		tblBorderVal, tblBorderSz, tblBorderColor,
-		tblBorderVal, tblBorderSz, tblBorderColor,
-		tblBorderVal, tblBorderSz, tblBorderColor)
+	if hasCustomTableBorder {
+		tblBorderVal := borderStyleToOOXML(strAttr(blk.Attrs, "borderStyle", "solid"))
+		tblBorderSz := pxToBorderEighthPoints(intAttr(blk.Attrs, "borderWidth", 1))
+		tblBorderColor := blendHexOnWhite(strAttr(blk.Attrs, "borderColor", "#CBD5E1"), intAttr(blk.Attrs, "borderOpacity", 100))
+		fmt.Fprintf(b, `<w:tblBorders><w:top w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:left w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:bottom w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:right w:val="%s" w:sz="%d" w:space="0" w:color="%s"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="E2E8F0"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="E2E8F0"/></w:tblBorders>`,
+			tblBorderVal, tblBorderSz, tblBorderColor,
+			tblBorderVal, tblBorderSz, tblBorderColor,
+			tblBorderVal, tblBorderSz, tblBorderColor,
+			tblBorderVal, tblBorderSz, tblBorderColor)
+	}
 	if narrowTable {
 		b.WriteString(`<w:tblLayout w:type="fixed"/>`)
 	}
-	b.WriteString(`<w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr>`)
+	fmt.Fprintf(b, `<w:tblLook w:val="04A0" w:firstRow="%s" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>`, firstRowLook)
+	b.WriteString(`</w:tblPr>`)
 
 	b.WriteString(`<w:tblGrid>`)
 	for _, cw := range colWidths {
@@ -758,10 +777,11 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 			}
 
 			// Cell shading (with alpha composite on white) and cell borders.
+			// First-row header cells inherit default #F1F5F9 fill from DocFabricTable.
 			fillHex := ""
 			if bg, ok := slot.cell.Attrs["backgroundColor"].(string); ok && bg != "" {
 				fillHex = blendHexOnWhite(bg, intAttr(slot.cell.Attrs, "backgroundOpacity", 100))
-			} else if slot.cell.Type == "tableHeader" {
+			} else if slot.cell.Type == "tableHeader" && rIdx > 0 {
 				fillHex = "F1F5F9"
 			}
 			if fillHex != "" {

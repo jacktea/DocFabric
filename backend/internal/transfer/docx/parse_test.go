@@ -781,8 +781,7 @@ func TestDocxWPSComplexFieldHyperlinkAndNumericStyles(t *testing.T) {
 		bold bool
 	}{
 		{text: "访问", href: "", bold: false},
-		{text: "百", href: "https://www.baidu.com", bold: false},
-		{text: "度", href: "https://www.baidu.com", bold: false},
+		{text: "百度", href: "https://www.baidu.com", bold: false},
 		{text: "或", href: "", bold: false},
 		{text: "文档", href: "https://docs.example.com", bold: true},
 	}
@@ -885,9 +884,7 @@ func TestDocxFieldHyperlinkInstructionVariantsAndNesting(t *testing.T) {
 		{text: "Unquoted", href: "https://example.org/unquoted"},
 		{text: "AnchorOnly", href: "#sec_2"},
 		{text: "UrlAndAnchor", href: "https://example.org/page#part1"},
-		{text: "Page ", href: "https://outer.example/toc"},
-		{text: "7", href: "https://outer.example/toc"},
-		{text: " Tail", href: "https://outer.example/toc"},
+		{text: "Page 7 Tail", href: "https://outer.example/toc"},
 		{text: "Alice", href: ""},
 	}
 	if len(nodes) != len(want) {
@@ -1052,14 +1049,7 @@ func TestDocxHyperlinkNormalizationAndSecurityWarnings(t *testing.T) {
 		{text: "NormHttp", href: "http://example.org/x"},
 		{text: "NormMailto", href: "mailto:User@Example.COM"},
 		{text: "NormWww", href: "https://www.baidu.com/s?wd=hello%20world"},
-		{text: "BadJSField", href: ""},
-		{text: "BadFile", href: ""},
-		{text: "BadData", href: ""},
-		{text: "BadVbs", href: ""},
-		{text: "BadAnchor", href: ""},
-		{text: "EmptyHyperlink", href: ""},
-		{text: "BadRelJS", href: ""},
-		{text: "MissingRel", href: ""},
+		{text: "BadJSFieldBadFileBadDataBadVbsBadAnchorEmptyHyperlinkBadRelJSMissingRel", href: ""},
 	}
 	if len(nodes) != len(want) {
 		raw, _ := json.Marshal(nodes)

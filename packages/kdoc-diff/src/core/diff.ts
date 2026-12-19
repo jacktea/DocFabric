@@ -42,18 +42,189 @@ const stable = (value: unknown): string =>
       : inner,
   );
 
-const stableWithoutId = (value: unknown): string =>
-  JSON.stringify(value, (key, inner) => {
-    if (key === "id") return undefined;
-    if (inner && typeof inner === "object" && !Array.isArray(inner)) {
-      return Object.fromEntries(
-        Object.entries(inner as Record<string, unknown>)
-          .filter(([k]) => k !== "id")
-          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-      );
+const HEX6_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+const normalizeHex6 = (value: unknown): unknown =>
+  typeof value === "string" && HEX6_PATTERN.test(value)
+    ? value.toUpperCase()
+    : value;
+
+function canonicalizeMark(mark: unknown): Record<string, unknown> | null {
+  if (!mark || typeof mark !== "object" || Array.isArray(mark)) return null;
+  const raw = mark as Record<string, unknown>;
+  if (typeof raw.type !== "string" || !raw.type) return null;
+  const type =
+    raw.type === "strong" ? "bold" : raw.type === "em" ? "italic" : raw.type;
+  const rawAttrs =
+    raw.attrs && typeof raw.attrs === "object" && !Array.isArray(raw.attrs)
+      ? (raw.attrs as Record<string, unknown>)
+      : undefined;
+  const attrs: Record<string, unknown> = {};
+  if (rawAttrs) {
+    for (const [k, v] of Object.entries(rawAttrs)) {
+      if (v === undefined) continue;
+      if (type === "highlight") {
+        if (k === "opacity" && v === 100) continue;
+        attrs[k] = k === "color" ? normalizeHex6(v) : v;
+      } else if (type === "textStyle") {
+        attrs[k] = k === "color" ? normalizeHex6(v) : v;
+      } else {
+        attrs[k] = v;
+      }
     }
-    return inner;
-  });
+  }
+  return Object.keys(attrs).length > 0 ? { type, attrs } : { type };
+}
+
+function canonicalMarksArray(
+  marks: unknown,
+): Array<Record<string, unknown>> | undefined {
+  if (!Array.isArray(marks) || marks.length === 0) return undefined;
+  const keyed = new Map<string, Record<string, unknown>>();
+  for (const m of marks) {
+    const canon = canonicalizeMark(m);
+    if (!canon) continue;
+    const key = `${String(canon.type)}:${stable(canon.attrs ?? {})}`;
+    if (!keyed.has(key)) keyed.set(key, canon);
+  }
+  if (keyed.size === 0) return undefined;
+  return [...keyed.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([, val]) => val);
+}
+
+function canonicalMarkKey(marks: unknown): string {
+  const canon = canonicalMarksArray(marks);
+  if (!canon || canon.length === 0) return "";
+  return canon
+    .map((m) => `${String(m.type)}:${stable(m.attrs ?? {})}`)
+    .join(",");
+}
+
+function canonicalizeAttrsForType(
+  type: string,
+  rawAttrs: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const numberingEnabled = rawAttrs.numbering === true;
+  for (const [k, v] of Object.entries(rawAttrs)) {
+    if (k === "id" || v === undefined) continue;
+    switch (type) {
+      case "paragraph":
+        if (k === "align" && v === "left") continue;
+        if (k === "indent" && v === 0) continue;
+        out[k] = v;
+        break;
+      case "heading":
+        if (k === "align" && v === "left") continue;
+        if (k === "indent" && v === 0) continue;
+        if (k === "numbering" && v === false) continue;
+        if (k === "numberingStart" && !numberingEnabled) continue;
+        out[k] = v;
+        break;
+      case "orderedList":
+        if (k === "start" && v === 1) continue;
+        out[k] = v;
+        break;
+      case "tableCell":
+      case "tableHeader":
+        if ((k === "colspan" || k === "rowspan") && v === 1) continue;
+        if ((k === "backgroundOpacity" || k === "borderOpacity") && v === 100) {
+          continue;
+        }
+        if (k === "backgroundColor" || k === "borderColor") {
+          out[k] = normalizeHex6(v);
+        } else {
+          out[k] = v;
+        }
+        break;
+      case "table":
+        if (k === "borderOpacity" && v === 100) continue;
+        out[k] = k === "borderColor" ? normalizeHex6(v) : v;
+        break;
+      case "image":
+        if (k === "align" && v === "left") continue;
+        out[k] = v;
+        break;
+      case "mathBlock":
+      case "mermaidBlock":
+      case "drawingBlock":
+        if (k === "align" && v === "center") continue;
+        out[k] = v;
+        break;
+      default:
+        out[k] = v;
+        break;
+    }
+  }
+  return out;
+}
+
+function canonicalizeNodeWithoutId(value: unknown): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    let prevTextMarkKey: string | null = null;
+    for (const item of value) {
+      const canon = canonicalizeNodeWithoutId(item);
+      if (
+        canon &&
+        typeof canon === "object" &&
+        !Array.isArray(canon) &&
+        (canon as Record<string, unknown>).type === "text"
+      ) {
+        const rec = canon as Record<string, unknown>;
+        const text = typeof rec.text === "string" ? rec.text : "";
+        if (!text) continue;
+        const markKey = canonicalMarkKey(rec.marks);
+        const prev = out[out.length - 1] as Record<string, unknown> | undefined;
+        if (prev && prev.type === "text" && prevTextMarkKey === markKey) {
+          prev.text = `${String(prev.text ?? "")}${text}`;
+          continue;
+        }
+        out.push({ ...rec });
+        prevTextMarkKey = markKey;
+        continue;
+      }
+      prevTextMarkKey = null;
+      out.push(canon);
+    }
+    return out;
+  }
+  const raw = value as Record<string, unknown>;
+  const rawType = typeof raw.type === "string" ? raw.type : "";
+  const type = rawType === "horizontalRule" ? "divider" : rawType;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === "id" || v === undefined) continue;
+    if (k === "type") {
+      out.type = type;
+    } else if (k === "attrs") {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        const cleaned = canonicalizeAttrsForType(
+          type,
+          v as Record<string, unknown>,
+        );
+        if (Object.keys(cleaned).length > 0) {
+          out.attrs = cleaned;
+        }
+      }
+    } else if (k === "marks" && type === "text") {
+      const cleanedMarks = canonicalMarksArray(v);
+      if (cleanedMarks && cleanedMarks.length > 0) {
+        out.marks = cleanedMarks;
+      }
+    } else if (k === "content") {
+      out.content = canonicalizeNodeWithoutId(v);
+    } else {
+      out[k] = canonicalizeNodeWithoutId(v);
+    }
+  }
+  return out;
+}
+
+const canonicalStableWithoutId = (value: unknown): string =>
+  stable(canonicalizeNodeWithoutId(value));
 
 const blockKey = (node: JSONContent, index: number): string => {
   const id = node.attrs?.id;
@@ -279,6 +450,32 @@ export interface KdocInlineRun {
   latex?: string;
 }
 
+export type KdocRichInlineOp =
+  | {
+      kind: "same";
+      nodeKind: "text" | "hardBreak" | "mention" | "inlineMath";
+      text: string;
+      marks: KdocInlineMarkSummary[];
+      userId?: string;
+      latex?: string;
+    }
+  | {
+      kind: "removed" | "added";
+      nodeKind: "text" | "hardBreak" | "mention" | "inlineMath";
+      text: string;
+      marks: KdocInlineMarkSummary[];
+      userId?: string;
+      latex?: string;
+    }
+  | {
+      kind: "format_changed";
+      nodeKind: "text";
+      text: string;
+      leftMarks: KdocInlineMarkSummary[];
+      rightMarks: KdocInlineMarkSummary[];
+      formatSummary: string;
+    };
+
 export interface KdocParagraphDiffDetail {
   kind: "text";
   leftAlign: string;
@@ -296,6 +493,7 @@ export interface KdocParagraphDiffDetail {
   leftPlainText: string;
   rightPlainText: string;
   spans: InlineDiffSpan[];
+  richOps?: KdocRichInlineOp[];
   textChanged: boolean;
   formatOnlyChanged: boolean;
   leftRuns: KdocInlineRun[];
@@ -323,6 +521,7 @@ export interface KdocTableCellDiff {
   left?: KdocTableCellInfo;
   right?: KdocTableCellInfo;
   spans?: InlineDiffSpan[];
+  richOps?: KdocRichInlineOp[];
   childBlocks?: KdocBlockDiff[];
   badges: KdocSemanticBadge[];
 }
@@ -831,7 +1030,17 @@ function extractInlineRuns(
             m.type === "strong" ? "bold" : m.type === "em" ? "italic" : m.type,
           ...(m.attrs ? { attrs: m.attrs as Record<string, unknown> } : {}),
         }));
-      runs.push({ kind: "text", text: child.text, marks });
+      const markKey = canonicalMarkKey(marks);
+      const prev = runs[runs.length - 1];
+      if (
+        prev &&
+        prev.kind === "text" &&
+        canonicalMarkKey(prev.marks) === markKey
+      ) {
+        prev.text += child.text;
+      } else {
+        runs.push({ kind: "text", text: child.text, marks });
+      }
     }
   }
   return runs;
@@ -1181,6 +1390,156 @@ function alignSequence(
     }
   }
 
+  // Stage 1.5: exact canonical content anchoring (ignoring block IDs, split
+  // adjacent identical-mark text runs, and default-equivalent attrs).
+  // Run exact LCS inside each gap between Stage 1 skeleton anchors so
+  // unchanged blocks anchor Stage 2 without pairing across Stage 1 anchors
+  // (e.g. a deleted divider before an anchor and an added divider after it).
+  if (options.enableSimilarityMatch) {
+    const runExactLcs = (
+      gapLeft: readonly AlignmentInputItem[],
+      gapRight: readonly AlignmentInputItem[],
+    ) => {
+      if (gapLeft.length === 0 || gapRight.length === 0) return;
+      const gLeftSig = gapLeft.map((item) =>
+        canonicalStableWithoutId(item.node),
+      );
+      const gRightSig = gapRight.map((item) =>
+        canonicalStableWithoutId(item.node),
+      );
+      if (gapLeft.length * gapRight.length <= 250000) {
+        const cols = gapRight.length + 1;
+        const dp = new Int32Array((gapLeft.length + 1) * cols);
+        for (let i = gapLeft.length - 1; i >= 0; i -= 1) {
+          const row = i * cols;
+          const nextRow = (i + 1) * cols;
+          for (let j = gapRight.length - 1; j >= 0; j -= 1) {
+            dp[row + j] =
+              gLeftSig[i] === gRightSig[j]
+                ? dp[nextRow + j + 1] + 1
+                : Math.max(dp[nextRow + j], dp[row + j + 1]);
+          }
+        }
+        let i = 0;
+        let j = 0;
+        while (i < gapLeft.length && j < gapRight.length) {
+          if (gLeftSig[i] === gRightSig[j]) {
+            stage1Pairs.push({
+              leftIndex: gapLeft[i].index,
+              rightIndex: gapRight[j].index,
+              matchedBy: "similarity",
+              similarityScore: 1,
+            });
+            usedLeft.add(gapLeft[i].index);
+            usedRight.add(gapRight[j].index);
+            i += 1;
+            j += 1;
+          } else if (dp[(i + 1) * cols + j] >= dp[i * cols + j + 1]) {
+            i += 1;
+          } else {
+            j += 1;
+          }
+        }
+        return;
+      }
+      const rightBuckets = new Map<string, number[]>();
+      for (let j = 0; j < gapRight.length; j += 1) {
+        const list = rightBuckets.get(gRightSig[j]) ?? [];
+        list.push(gapRight[j].index);
+        rightBuckets.set(gRightSig[j], list);
+      }
+      const localUsedR = new Set<number>();
+      const candidates: AlignedPair[] = [];
+      for (let i = 0; i < gapLeft.length; i += 1) {
+        const bucket = rightBuckets.get(gLeftSig[i]);
+        if (!bucket || bucket.length === 0) continue;
+        const rIdx = bucket.find((idx) => !localUsedR.has(idx));
+        if (rIdx === undefined) continue;
+        localUsedR.add(rIdx);
+        candidates.push({
+          leftIndex: gapLeft[i].index,
+          rightIndex: rIdx,
+          matchedBy: "similarity",
+          similarityScore: 1,
+        });
+      }
+      for (const p of lcsIncreasingPairs(candidates)) {
+        stage1Pairs.push(p);
+        usedLeft.add(p.leftIndex);
+        usedRight.add(p.rightIndex);
+      }
+    };
+
+    const preSkeleton = lcsIncreasingPairs(stage1Pairs);
+    const gapAnchors = [
+      ...preSkeleton,
+      {
+        leftIndex: left.length,
+        rightIndex: right.length,
+        matchedBy: "id" as const,
+      },
+    ];
+    let prevL = -1;
+    let prevR = -1;
+    for (const anchor of gapAnchors) {
+      const gapLeft: AlignmentInputItem[] = [];
+      const gapRight: AlignmentInputItem[] = [];
+      for (let li = prevL + 1; li < anchor.leftIndex; li += 1) {
+        if (!usedLeft.has(li)) gapLeft.push(leftItems[li]);
+      }
+      for (let ri = prevR + 1; ri < anchor.rightIndex; ri += 1) {
+        if (!usedRight.has(ri)) gapRight.push(rightItems[ri]);
+      }
+      runExactLcs(gapLeft, gapRight);
+      prevL = anchor.leftIndex;
+      prevR = anchor.rightIndex;
+    }
+
+    const remLeft = leftItems.filter((item) => !usedLeft.has(item.index));
+    const remRight = rightItems.filter((item) => !usedRight.has(item.index));
+    if (remLeft.length > 0 && remRight.length > 0) {
+      const leftSig = remLeft.map((item) =>
+        canonicalStableWithoutId(item.node),
+      );
+      const rightSig = remRight.map((item) =>
+        canonicalStableWithoutId(item.node),
+      );
+
+      // Pair any remaining exact canonical matches (moved unchanged blocks with new IDs).
+      // Skip dividers and empty paragraphs so deleting one in one section and inserting
+      // another elsewhere stays removed + added instead of pairing as moved.
+      const isNonMovableExact = (item: AlignmentInputItem): boolean =>
+        item.type === "divider" ||
+        item.type === "horizontalRule" ||
+        (item.type === "paragraph" &&
+          nodeReadableText(item.node).trim() === "");
+      const movedRightBuckets = new Map<string, number[]>();
+      for (let j = 0; j < remRight.length; j += 1) {
+        const rItem = remRight[j];
+        if (usedRight.has(rItem.index) || isNonMovableExact(rItem)) continue;
+        const list = movedRightBuckets.get(rightSig[j]) ?? [];
+        list.push(rItem.index);
+        movedRightBuckets.set(rightSig[j], list);
+      }
+      for (let i = 0; i < remLeft.length; i += 1) {
+        const lItem = remLeft[i];
+        if (usedLeft.has(lItem.index) || isNonMovableExact(lItem)) continue;
+        const bucket = movedRightBuckets.get(leftSig[i]);
+        if (!bucket || bucket.length === 0) continue;
+        const rIdx = bucket.find((idx) => !usedRight.has(idx));
+        if (rIdx === undefined) continue;
+        stage1Pairs.push({
+          leftIndex: lItem.index,
+          rightIndex: rIdx,
+          matchedBy: "similarity",
+          similarityScore: 1,
+        });
+        usedLeft.add(lItem.index);
+        usedRight.add(rIdx);
+      }
+    }
+  }
+
   // Stage 2: local-window bigram Dice similarity matching for unmatched blocks.
   const stage2Pairs: AlignedPair[] = [];
   if (options.enableSimilarityMatch) {
@@ -1467,12 +1826,35 @@ function markSetSignature(runs: readonly KdocInlineRun[]): string {
   return runs
     .map((run) => {
       if (run.kind !== "text") return `${run.kind}:${run.text}`;
-      const sortedMarks = [...run.marks]
-        .map((m) => `${m.type}:${stable(m.attrs ?? {})}`)
-        .sort();
-      return `${run.text}[${sortedMarks.join(",")}]`;
+      return `${run.text}[${canonicalMarkKey(run.marks)}]`;
     })
     .join("|");
+}
+
+function markCategorySignature(
+  runs: readonly KdocInlineRun[],
+  transformMark: (mark: KdocInlineMarkSummary) => KdocInlineMarkSummary | null,
+): string {
+  const parts: Array<{ kind: string; text: string; key: string }> = [];
+  for (const run of runs) {
+    if (run.kind !== "text") {
+      parts.push({ kind: run.kind, text: run.text, key: "" });
+      continue;
+    }
+    const filtered: KdocInlineMarkSummary[] = [];
+    for (const mark of run.marks) {
+      const mapped = transformMark(mark);
+      if (mapped) filtered.push(mapped);
+    }
+    const key = canonicalMarkKey(filtered);
+    const prev = parts[parts.length - 1];
+    if (prev && prev.kind === "text" && prev.key === key) {
+      prev.text += run.text;
+    } else {
+      parts.push({ kind: "text", text: run.text, key });
+    }
+  }
+  return parts.map((p) => `${p.kind}:${p.text}[${p.key}]`).join("|");
 }
 
 function describeMarkChanges(
@@ -1498,31 +1880,6 @@ function describeMarkChanges(
       category: "format",
       label: `样式：${styleDeltas.join(", ")}`,
     });
-  } else {
-    // Same toggle mark type set, but applied range changed across runs.
-    const sameTextFormatChanged =
-      runsToPlainText(leftRuns) === runsToPlainText(rightRuns);
-    if (
-      sameTextFormatChanged &&
-      leftCov.toggleTypes.size > 0 &&
-      [...leftCov.toggleTypes].every((t) => rightCov.toggleTypes.has(t))
-    ) {
-      const names = [...rightCov.toggleTypes]
-        .map((t) => MARK_LABELS[t])
-        .join("、");
-      if (
-        stable(leftCov.links) === stable(rightCov.links) &&
-        stable(leftCov.docLinks) === stable(rightCov.docLinks) &&
-        stable(leftCov.highlights) === stable(rightCov.highlights) &&
-        stable(leftCov.textColors) === stable(rightCov.textColors) &&
-        stable(leftCov.fontSizes) === stable(rightCov.fontSizes)
-      ) {
-        badges.push({
-          category: "format",
-          label: `样式范围已调整（${names}）`,
-        });
-      }
-    }
   }
 
   if (stable(leftCov.links) !== stable(rightCov.links)) {
@@ -1547,7 +1904,10 @@ function describeMarkChanges(
     });
   }
 
-  if (stable(leftCov.highlights) !== stable(rightCov.highlights)) {
+  if (
+    stable(leftCov.highlights.map((h) => h.toUpperCase())) !==
+    stable(rightCov.highlights.map((h) => h.toUpperCase()))
+  ) {
     const before = leftCov.highlights.join(", ") || "无";
     const after = rightCov.highlights.join(", ") || "无";
     badges.push({
@@ -1558,7 +1918,10 @@ function describeMarkChanges(
     });
   }
 
-  if (stable(leftCov.textColors) !== stable(rightCov.textColors)) {
+  if (
+    stable(leftCov.textColors.map((c) => c.toUpperCase())) !==
+    stable(rightCov.textColors.map((c) => c.toUpperCase()))
+  ) {
     const before = leftCov.textColors.join(", ") || "默认";
     const after = rightCov.textColors.join(", ") || "默认";
     badges.push({
@@ -1580,7 +1943,410 @@ function describeMarkChanges(
     });
   }
 
+  if (
+    badges.length === 0 &&
+    runsToPlainText(leftRuns) === runsToPlainText(rightRuns)
+  ) {
+    const changedNames: string[] = [];
+    for (const [type, label] of Object.entries(MARK_LABELS)) {
+      const fn = (m: KdocInlineMarkSummary) => (m.type === type ? m : null);
+      if (
+        markCategorySignature(leftRuns, fn) !==
+        markCategorySignature(rightRuns, fn)
+      ) {
+        changedNames.push(label);
+      }
+    }
+    const categoryChecks: Array<{
+      label: string;
+      transform: (m: KdocInlineMarkSummary) => KdocInlineMarkSummary | null;
+    }> = [
+      {
+        label: "文字颜色",
+        transform: (m) =>
+          m.type === "textStyle" && typeof m.attrs?.color === "string"
+            ? { type: "textStyle", attrs: { color: m.attrs.color } }
+            : null,
+      },
+      {
+        label: "字号",
+        transform: (m) =>
+          m.type === "textStyle" && typeof m.attrs?.fontSize === "number"
+            ? { type: "textStyle", attrs: { fontSize: m.attrs.fontSize } }
+            : null,
+      },
+      {
+        label: "高亮",
+        transform: (m) => (m.type === "highlight" ? m : null),
+      },
+      {
+        label: "链接",
+        transform: (m) => (m.type === "link" ? m : null),
+      },
+      {
+        label: "文档链接",
+        transform: (m) => (m.type === "documentLink" ? m : null),
+      },
+    ];
+    for (const check of categoryChecks) {
+      if (
+        markCategorySignature(leftRuns, check.transform) !==
+        markCategorySignature(rightRuns, check.transform)
+      ) {
+        changedNames.push(check.label);
+      }
+    }
+    badges.push({
+      category: "format",
+      label:
+        changedNames.length > 0
+          ? `样式范围已调整（${changedNames.join("、")}）`
+          : "样式范围已调整",
+    });
+  }
+
   return badges;
+}
+
+interface RichMarkSpan {
+  start: number;
+  end: number;
+  marks: KdocInlineMarkSummary[];
+  markKey: string;
+}
+
+interface RichTextSegment {
+  text: string;
+  spans: RichMarkSpan[];
+}
+
+type RichDiffToken =
+  | {
+      kind: "text";
+      key: string;
+      text: string;
+      segIdx: number;
+      start: number;
+      end: number;
+    }
+  | {
+      kind: "hardBreak" | "mention" | "inlineMath";
+      key: string;
+      text: string;
+      userId?: string;
+      latex?: string;
+    };
+
+function buildRichTokenStream(runs: readonly KdocInlineRun[]): {
+  tokens: RichDiffToken[];
+  segments: RichTextSegment[];
+} {
+  const tokens: RichDiffToken[] = [];
+  const segments: RichTextSegment[] = [];
+
+  let i = 0;
+  while (i < runs.length) {
+    const run = runs[i]!;
+    if (run.kind !== "text") {
+      if (run.kind === "hardBreak") {
+        tokens.push({
+          kind: "hardBreak",
+          key: "\uE000br",
+          text: "\n",
+        });
+      } else if (run.kind === "mention") {
+        const uid = run.userId ?? "";
+        tokens.push({
+          kind: "mention",
+          key: `\uE001mention:${uid}`,
+          text: run.text,
+          userId: uid,
+        });
+      } else {
+        const latex = run.latex ?? "";
+        tokens.push({
+          kind: "inlineMath",
+          key: `\uE002math:${latex}`,
+          text: run.text,
+          latex,
+        });
+      }
+      i += 1;
+      continue;
+    }
+
+    const spans: RichMarkSpan[] = [];
+    let fullText = "";
+    while (i < runs.length && runs[i]!.kind === "text") {
+      const tr = runs[i]!;
+      if (tr.text.length > 0) {
+        const start = fullText.length;
+        fullText += tr.text;
+        spans.push({
+          start,
+          end: fullText.length,
+          marks: tr.marks,
+          markKey: canonicalMarkKey(tr.marks),
+        });
+      }
+      i += 1;
+    }
+    if (!fullText) continue;
+
+    const segIdx = segments.length;
+    segments.push({ text: fullText, spans });
+    let offset = 0;
+    for (const tok of tokenizeForDiff(fullText)) {
+      const start = offset;
+      const end = offset + tok.length;
+      offset = end;
+      tokens.push({
+        kind: "text",
+        key: `t:${tok}`,
+        text: tok,
+        segIdx,
+        start,
+        end,
+      });
+    }
+  }
+
+  return { tokens, segments };
+}
+
+function sliceRichMarkSpans(
+  spans: readonly RichMarkSpan[],
+  start: number,
+  end: number,
+): Array<{
+  start: number;
+  end: number;
+  marks: KdocInlineMarkSummary[];
+  markKey: string;
+}> {
+  const out: Array<{
+    start: number;
+    end: number;
+    marks: KdocInlineMarkSummary[];
+    markKey: string;
+  }> = [];
+  for (const s of spans) {
+    if (s.end <= start) continue;
+    if (s.start >= end) break;
+    out.push({
+      start: Math.max(s.start, start) - start,
+      end: Math.min(s.end, end) - start,
+      marks: s.marks,
+      markKey: s.markKey,
+    });
+  }
+  return out;
+}
+
+function pushRichOp(out: KdocRichInlineOp[], op: KdocRichInlineOp): void {
+  if (op.nodeKind === "text" && op.text.length === 0) return;
+  const prev = out[out.length - 1];
+  if (
+    prev &&
+    prev.kind === op.kind &&
+    prev.nodeKind === "text" &&
+    op.nodeKind === "text"
+  ) {
+    if (op.kind === "format_changed" && prev.kind === "format_changed") {
+      if (
+        canonicalMarkKey(prev.leftMarks) === canonicalMarkKey(op.leftMarks) &&
+        canonicalMarkKey(prev.rightMarks) === canonicalMarkKey(op.rightMarks)
+      ) {
+        prev.text += op.text;
+        return;
+      }
+    } else if (prev.kind !== "format_changed" && op.kind !== "format_changed") {
+      if (canonicalMarkKey(prev.marks) === canonicalMarkKey(op.marks)) {
+        prev.text += op.text;
+        return;
+      }
+    }
+  }
+  out.push(op);
+}
+
+function computeRichInlineDiff(
+  leftRuns: readonly KdocInlineRun[],
+  rightRuns: readonly KdocInlineRun[],
+): KdocRichInlineOp[] {
+  const leftStream = buildRichTokenStream(leftRuns);
+  const rightStream = buildRichTokenStream(rightRuns);
+  const a = leftStream.tokens;
+  const b = rightStream.tokens;
+
+  const out: KdocRichInlineOp[] = [];
+  const emitSingle = (
+    kind: "removed" | "added",
+    tok: RichDiffToken,
+    segments: readonly RichTextSegment[],
+  ) => {
+    if (tok.kind !== "text") {
+      pushRichOp(out, {
+        kind,
+        nodeKind: tok.kind,
+        text: tok.text,
+        marks: [],
+        ...(tok.userId !== undefined ? { userId: tok.userId } : {}),
+        ...(tok.latex !== undefined ? { latex: tok.latex } : {}),
+      });
+      return;
+    }
+    const seg = segments[tok.segIdx]!;
+    for (const s of sliceRichMarkSpans(seg.spans, tok.start, tok.end)) {
+      pushRichOp(out, {
+        kind,
+        nodeKind: "text",
+        text: seg.text.slice(tok.start + s.start, tok.start + s.end),
+        marks: s.marks,
+      });
+    }
+  };
+
+  const emitMatched = (lTok: RichDiffToken, rTok: RichDiffToken) => {
+    if (rTok.kind !== "text") {
+      pushRichOp(out, {
+        kind: "same",
+        nodeKind: rTok.kind,
+        text: rTok.text,
+        marks: [],
+        ...(rTok.userId !== undefined ? { userId: rTok.userId } : {}),
+        ...(rTok.latex !== undefined ? { latex: rTok.latex } : {}),
+      });
+      return;
+    }
+    if (lTok.kind !== "text") return;
+    const lSeg = leftStream.segments[lTok.segIdx]!;
+    const rSeg = rightStream.segments[rTok.segIdx]!;
+    const lSlices = sliceRichMarkSpans(lSeg.spans, lTok.start, lTok.end);
+    const rSlices = sliceRichMarkSpans(rSeg.spans, rTok.start, rTok.end);
+    const len = lTok.end - lTok.start;
+    let li = 0;
+    let ri = 0;
+    let pos = 0;
+    while (pos < len) {
+      while (li < lSlices.length && lSlices[li]!.end <= pos) li += 1;
+      while (ri < rSlices.length && rSlices[ri]!.end <= pos) ri += 1;
+      const ls = lSlices[li];
+      const rs = rSlices[ri];
+      const nextEnd = Math.min(len, ls ? ls.end : len, rs ? rs.end : len);
+      if (nextEnd <= pos) break;
+      const text = rSeg.text.slice(rTok.start + pos, rTok.start + nextEnd);
+      const lMarks = ls ? ls.marks : [];
+      const rMarks = rs ? rs.marks : [];
+      const lKey = ls ? ls.markKey : "";
+      const rKey = rs ? rs.markKey : "";
+      if (lKey === rKey) {
+        pushRichOp(out, {
+          kind: "same",
+          nodeKind: "text",
+          text,
+          marks: rMarks,
+        });
+      } else {
+        const formatSummary =
+          describeMarkChanges(
+            [{ kind: "text", text: "x", marks: lMarks }],
+            [{ kind: "text", text: "x", marks: rMarks }],
+          )
+            .map((badge) => badge.label)
+            .join("；") || "样式已调整";
+        pushRichOp(out, {
+          kind: "format_changed",
+          nodeKind: "text",
+          text,
+          leftMarks: lMarks,
+          rightMarks: rMarks,
+          formatSummary,
+        });
+      }
+      pos = nextEnd;
+    }
+  };
+
+  let prefix = 0;
+  while (
+    prefix < a.length &&
+    prefix < b.length &&
+    a[prefix]!.key === b[prefix]!.key
+  ) {
+    prefix += 1;
+  }
+  let suffix = 0;
+  while (
+    suffix < a.length - prefix &&
+    suffix < b.length - prefix &&
+    a[a.length - 1 - suffix]!.key === b[b.length - 1 - suffix]!.key
+  ) {
+    suffix += 1;
+  }
+
+  for (let i = 0; i < prefix; i += 1) {
+    emitMatched(a[i]!, b[i]!);
+  }
+
+  const midA = a.slice(prefix, a.length - suffix);
+  const midB = b.slice(prefix, b.length - suffix);
+  if (midA.length * midB.length > 250000) {
+    for (const tok of midA) emitSingle("removed", tok, leftStream.segments);
+    for (const tok of midB) emitSingle("added", tok, rightStream.segments);
+  } else if (midA.length > 0 || midB.length > 0) {
+    const cols = midB.length + 1;
+    const dp = new Int32Array((midA.length + 1) * cols);
+    for (let i = midA.length - 1; i >= 0; i -= 1) {
+      const rowOffset = i * cols;
+      const nextRowOffset = (i + 1) * cols;
+      for (let j = midB.length - 1; j >= 0; j -= 1) {
+        dp[rowOffset + j] =
+          midA[i]!.key === midB[j]!.key
+            ? dp[nextRowOffset + j + 1]! + 1
+            : Math.max(dp[nextRowOffset + j]!, dp[rowOffset + j + 1]!);
+      }
+    }
+    let i = 0;
+    let j = 0;
+    while (i < midA.length && j < midB.length) {
+      if (midA[i]!.key === midB[j]!.key) {
+        emitMatched(midA[i]!, midB[j]!);
+        i += 1;
+        j += 1;
+      } else if (dp[(i + 1) * cols + j]! >= dp[i * cols + j + 1]!) {
+        emitSingle("removed", midA[i]!, leftStream.segments);
+        i += 1;
+      } else {
+        emitSingle("added", midB[j]!, rightStream.segments);
+        j += 1;
+      }
+    }
+    while (i < midA.length) {
+      emitSingle("removed", midA[i]!, leftStream.segments);
+      i += 1;
+    }
+    while (j < midB.length) {
+      emitSingle("added", midB[j]!, rightStream.segments);
+      j += 1;
+    }
+  }
+
+  for (let s = 0; s < suffix; s += 1) {
+    emitMatched(a[a.length - suffix + s]!, b[b.length - suffix + s]!);
+  }
+
+  return out;
+}
+
+function paragraphHasRichInline(node: JSONContent | undefined): boolean {
+  const children = node?.content;
+  if (!children || children.length === 0) return false;
+  for (const child of children) {
+    if (child.type !== "text") return true;
+    if (Array.isArray(child.marks) && child.marks.length > 0) return true;
+  }
+  return false;
 }
 
 /* ------------------------------------------------------------------ table */
@@ -1680,7 +2446,7 @@ function collectCellAttrBadges(
   const rightBg = formatCellBgSummary(
     right as unknown as Record<string, unknown>,
   );
-  if (leftBg !== rightBg) {
+  if ((leftBg ?? null)?.toUpperCase() !== (rightBg ?? null)?.toUpperCase()) {
     badges.push({
       category: "attribute",
       label: `底色：${leftBg ?? "无"} → ${rightBg ?? "无"}`,
@@ -1694,7 +2460,9 @@ function collectCellAttrBadges(
   const rightBorder = formatBorderSummary(
     right as unknown as Record<string, unknown>,
   );
-  if (leftBorder !== rightBorder) {
+  if (
+    (leftBorder ?? null)?.toUpperCase() !== (rightBorder ?? null)?.toUpperCase()
+  ) {
     badges.push({
       category: "attribute",
       label: `单元格边框：${leftBorder ?? "默认"} → ${rightBorder ?? "默认"}`,
@@ -2369,8 +3137,8 @@ function buildTableDiffDetail(
       const textDiffers = leftCell.plainText !== rightCell.plainText;
       const contentSame =
         !textDiffers &&
-        stableWithoutId(leftCell.content) ===
-          stableWithoutId(rightCell.content);
+        canonicalStableWithoutId(leftCell.content) ===
+          canonicalStableWithoutId(rightCell.content);
       if (contentSame && cellBadges.length === 0) {
         return {
           status: "unchanged",
@@ -2391,14 +3159,54 @@ function buildTableDiffDetail(
         leftCell.content[0]?.type === "paragraph" &&
         rightCell.content[0]?.type === "paragraph";
       if (isSingleParagraphCell) {
-        // The renderer falls back to inline spans for a lone paragraph; the
-        // nested block diff would only rebuild the same paragraph detail.
+        const leftP = leftCell.content[0];
+        const rightP = rightCell.content[0];
+        const leftAlign =
+          typeof leftP?.attrs?.align === "string" ? leftP.attrs.align : "left";
+        const rightAlign =
+          typeof rightP?.attrs?.align === "string"
+            ? rightP.attrs.align
+            : "left";
+        const leftIndent =
+          typeof leftP?.attrs?.indent === "number" ? leftP.attrs.indent : 0;
+        const rightIndent =
+          typeof rightP?.attrs?.indent === "number" ? rightP.attrs.indent : 0;
+        if (leftAlign !== rightAlign) {
+          const before = ALIGN_LABELS[leftAlign] ?? leftAlign;
+          const after = ALIGN_LABELS[rightAlign] ?? rightAlign;
+          cellBadges.push({
+            category: "layout",
+            label: `对齐：${before} → ${after}`,
+            before,
+            after,
+          });
+        }
+        if (leftIndent !== rightIndent) {
+          const before = leftIndent > 0 ? `${leftIndent} 档` : "无缩进";
+          const after = rightIndent > 0 ? `${rightIndent} 档` : "无缩进";
+          cellBadges.push({
+            category: "layout",
+            label: `缩进：${before} → ${after}`,
+            before,
+            after,
+          });
+        }
+        let richOps: KdocRichInlineOp[] | undefined;
+        if (paragraphHasRichInline(leftP) || paragraphHasRichInline(rightP)) {
+          const leftRuns = extractInlineRuns(leftP?.content);
+          const rightRuns = extractInlineRuns(rightP?.content);
+          cellBadges.push(...describeMarkChanges(leftRuns, rightRuns));
+          richOps = computeRichInlineDiff(leftRuns, rightRuns);
+        }
+        // The renderer falls back to inline spans for a lone plain-text
+        // paragraph; the nested block diff would only rebuild the same detail.
         return {
           status: "modified",
           columnStatus: col.status,
           left: leftCell,
           right: rightCell,
           spans: safeInlineTextDiff(leftCell.plainText, rightCell.plainText),
+          ...(richOps ? { richOps } : {}),
           badges: cellBadges,
         };
       }
@@ -3133,8 +3941,13 @@ function buildParagraphDiffDetail(
     Boolean(leftNode && rightNode) &&
     !textChanged &&
     (badges.length > 0 ||
-      stableWithoutId(leftNode?.content ?? []) !==
-        stableWithoutId(rightNode?.content ?? []));
+      canonicalStableWithoutId(leftNode?.content ?? []) !==
+        canonicalStableWithoutId(rightNode?.content ?? []));
+
+  const richOps =
+    Boolean(leftNode && rightNode) && (textChanged || formatOnlyChanged)
+      ? computeRichInlineDiff(leftRuns, rightRuns)
+      : undefined;
 
   const detail: KdocParagraphDiffDetail = {
     kind: "text",
@@ -3159,6 +3972,7 @@ function buildParagraphDiffDetail(
     leftPlainText,
     rightPlainText,
     spans,
+    ...(richOps ? { richOps } : {}),
     textChanged,
     formatOnlyChanged,
     leftRuns,
@@ -3267,10 +4081,9 @@ function buildListDiffDetail(
       status = "added";
     } else {
       const contentModified =
-        slot.matchedBy === "similarity" ||
         checkedChanged ||
         children.some((c) => c.status !== "unchanged") ||
-        stableWithoutId(lItem) !== stableWithoutId(rItem);
+        canonicalStableWithoutId(lItem) !== canonicalStableWithoutId(rItem);
       if (slot.moved) {
         status = contentModified ? "moved_and_modified" : "moved";
       } else {
@@ -3385,10 +4198,9 @@ function buildTabsDiffDetail(
     else if (slot.kind === "added") status = "added";
     else {
       const contentModified =
-        slot.matchedBy === "similarity" ||
         labelChanged ||
         children.some((c) => c.status !== "unchanged") ||
-        stableWithoutId(lTab) !== stableWithoutId(rTab);
+        canonicalStableWithoutId(lTab) !== canonicalStableWithoutId(rTab);
       if (slot.moved) {
         status = contentModified ? "moved_and_modified" : "moved";
       } else {
@@ -3516,10 +4328,9 @@ function buildColumnsDiffDetail(
     else if (slot.kind === "added") status = "added";
     else {
       const contentModified =
-        slot.matchedBy === "similarity" ||
         widthChanged ||
         children.some((c) => c.status !== "unchanged") ||
-        stableWithoutId(lCol) !== stableWithoutId(rCol);
+        canonicalStableWithoutId(lCol) !== canonicalStableWithoutId(rCol);
       if (slot.moved) {
         status = contentModified ? "moved_and_modified" : "moved";
       } else {
@@ -4239,23 +5050,23 @@ function diffBlockList(
       status = "added";
     } else {
       const contentModified =
-        slot.matchedBy === "similarity" ||
         badges.length > 0 ||
         isDetailChanged(detail) ||
-        stableWithoutId(leftNode) !== stableWithoutId(rightNode);
+        canonicalStableWithoutId(leftNode) !==
+          canonicalStableWithoutId(rightNode);
       if (slot.moved) {
         status = contentModified ? "moved_and_modified" : "moved";
       } else {
         status = contentModified ? "modified" : "unchanged";
       }
+      if (slot.matchedBy === "similarity" && contentModified) {
+        badges.unshift({
+          category: "structure",
+          label: "重写配对",
+        });
+      }
     }
 
-    if (slot.matchedBy === "similarity") {
-      badges.unshift({
-        category: "structure",
-        label: "重写配对",
-      });
-    }
     if (status === "moved" || status === "moved_and_modified") {
       badges.push({
         category: "layout",

@@ -900,11 +900,11 @@ test("image, attachment, snippetRef, documentRef, apiRef, embed, and divider pro
       type: "apiRef",
       attrs: { id: "api1", apiDefinitionId: "api-v1", operationId: "getUser" },
     },
+    { type: "divider", attrs: { id: "div1" } },
     {
       type: "embed",
       attrs: { id: "emb1", provider: "youtube", resourceId: "dQw4w9WgXcQ" },
     },
-    { type: "divider", attrs: { id: "div1" } },
   ];
 
   const right: JSONContent[] = [
@@ -977,13 +977,11 @@ test("image, attachment, snippetRef, documentRef, apiRef, embed, and divider pro
   assert.ok(
     diff.blocks[5].badges.some((b) => b.label === "操作：getUser → listUsers"),
   );
+  assert.equal(diff.blocks[6].type, "divider");
+  assert.equal(diff.blocks[6].status, "removed");
   assert.ok(
-    diff.blocks[6].badges.some((b) => b.label === "嵌入来源：YouTube → Vimeo"),
+    diff.blocks[7].badges.some((b) => b.label === "嵌入来源：YouTube → Vimeo"),
   );
-
-  // divider div1 removed, div2 added
-  assert.equal(diff.blocks[7].type, "divider");
-  assert.equal(diff.blocks[7].status, "removed");
   assert.equal(diff.blocks[8].type, "divider");
   assert.equal(diff.blocks[8].status, "added");
 });

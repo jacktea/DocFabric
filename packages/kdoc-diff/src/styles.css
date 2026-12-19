@@ -1256,6 +1256,103 @@
   margin-bottom: 0.35rem;
 }
 
+/* Rich inline format-change highlight (never overrides text color) */
+.kdoc-diff-fmt-changed {
+  background: color-mix(in srgb, var(--diff-mod-bg) 55%, transparent);
+  border-bottom: 1.5px dashed var(--diff-mod-fg);
+  border-radius: 3px;
+  padding: 0 0.08rem;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.kdoc-diff-fmt-changed-left {
+  border-bottom-color: var(--diff-del-border);
+}
+
+.kdoc-diff-fmt-changed-right {
+  border-bottom-color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-br-mark {
+  font-family: var(--kdoc-mono);
+  font-size: 0.75em;
+  vertical-align: middle;
+  margin: 0 0.1rem;
+}
+
+.kdoc-diff-color-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  vertical-align: baseline;
+}
+
+.kdoc-diff-color-swatch {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--kdoc-diff-text) 28%, transparent);
+  flex-shrink: 0;
+}
+
+.kdoc-diff-nested-badges {
+  margin-bottom: 0.2rem;
+}
+
+.kdoc-diff-cell-p {
+  min-width: 0;
+}
+
+/* Math block & resource card pairs */
+.kdoc-diff-math-pair,
+.kdoc-diff-resource-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.kdoc-diff-math-card,
+.kdoc-diff-resource-pane {
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 8px;
+}
+
+.kdoc-diff-math-card > .kdoc-math-block,
+.kdoc-diff-resource-pane > .kdoc-attachment,
+.kdoc-diff-resource-pane > .kdoc-ref-card {
+  margin: 0;
+}
+
+.kdoc-diff-math-removed,
+.kdoc-diff-resource-removed {
+  border-color: var(--diff-del-border);
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-math-added,
+.kdoc-diff-resource-added {
+  border-color: var(--diff-add-border);
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-math-source {
+  margin-top: 0.45rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 6px;
+  background: var(--kdoc-diff-subtle);
+  font-family: var(--kdoc-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 768px) {
   .kdoc-diff-split-header,
   .kdoc-diff-split-row {
