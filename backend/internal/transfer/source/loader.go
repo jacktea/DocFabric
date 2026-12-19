@@ -69,6 +69,9 @@ type Loader struct {
 	// opens the asset stream (still verifying existence and committed byte_size
 	// via StatMeta up front).
 	LazyAssets bool
+	// OnProgress optionally reports document-loading progress (loaded, total)
+	// during SpaceBundle and WriteNativeSpacePackage.
+	OnProgress func(current, total int)
 	// apiMu guards the per-Loader API document/operation cache, so one export
 	// parses each stored OpenAPI YAML once instead of once per apiRef block.
 	apiMu   sync.Mutex
@@ -516,8 +519,19 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 	// Children are indexed by their parent identity; the Space-root level uses
 	// the empty key, so a subtree root without a parent is never lost.
 	inScope := make(map[string][]spaceNode, len(selected))
+	totalDocs := 0
 	for _, node := range selected {
 		inScope[parentKey(node.parent)] = append(inScope[parentKey(node.parent)], node)
+		if node.kind == string(transfer.NodeKindDocument) && node.documentID != nil {
+			totalDocs++
+		}
+	}
+	loadedDocs := 0
+	reportDocProgress := func() {
+		loadedDocs++
+		if l.OnProgress != nil && totalDocs > 0 {
+			l.OnProgress(loadedDocs, totalDocs)
+		}
 	}
 	var build func(parent *string) ([]*transfer.TreeNodeInput, error)
 	build = func(parent *string) ([]*transfer.TreeNodeInput, error) {
@@ -561,6 +575,7 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 			meta, err := l.Document(ctx, *node.documentID)
 			if err != nil {
 				if errors.Is(err, ErrNotReadable) {
+					reportDocProgress()
 					// Unreadable documents are dropped without warnings or counts,
 					// while readable descendants lift to the nearest visible parent.
 					children, childErr := build(&node.id)
@@ -600,6 +615,7 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 			default:
 				return nil, snapErr
 			}
+			reportDocProgress()
 			children, err := build(&node.id)
 			if err != nil {
 				return nil, err

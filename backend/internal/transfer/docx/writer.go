@@ -28,6 +28,8 @@ type Options struct {
 	// PrependTitleIfMissing inserts a Heading1 document title when the body
 	// does not start with an H1 heading.
 	PrependTitleIfMissing bool
+	// OnProgress reports completed/total document rendering progress when set.
+	OnProgress func(current, total int)
 }
 
 var deterministicModTime = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)

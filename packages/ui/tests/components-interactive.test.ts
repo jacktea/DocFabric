@@ -562,6 +562,11 @@ test("Dialog, AlertDialog, Sheet, Popover, Select, DropdownMenu, Tabs, Tooltip, 
               ),
             ),
             React.createElement(Progress, { value: 150, "aria-label": "进度" }),
+            React.createElement(Progress, {
+              indeterminate: true,
+              "aria-label": "准备中进度",
+              "data-testid": "progress-indeterminate",
+            }),
             React.createElement(Skeleton, { className: "h-4 w-20" }),
             React.createElement(Separator, null),
             React.createElement(ConsoleIcon, { name: "article", size: 16 }),
@@ -822,6 +827,17 @@ test("Dialog, AlertDialog, Sheet, Popover, Select, DropdownMenu, Tabs, Tooltip, 
       '[data-slot="progress-indicator"]',
     ) as HTMLElement;
     assert.equal(indicator.style.transform, "translateX(-0%)");
+
+    const indeterminateRoot = dom.document.querySelector(
+      '[data-testid="progress-indeterminate"]',
+    ) as HTMLElement;
+    assert.equal(indeterminateRoot.getAttribute("data-indeterminate"), "true");
+    assert.equal(indeterminateRoot.getAttribute("aria-valuenow"), null);
+    assert.ok(
+      indeterminateRoot
+        .querySelector('[data-slot="progress-indicator"]')
+        ?.className.includes("animate-progress-indeterminate"),
+    );
 
     // Decorative ConsoleIcon hidden from screen readers
     const svgIcon = dom.document.querySelector("svg[aria-hidden='true']");

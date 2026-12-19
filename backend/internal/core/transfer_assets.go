@@ -106,6 +106,7 @@ type importImagePipeline struct {
 	preparedFailed    map[string]bool
 	imageLoader       func(placeholderAssetID string) ([]byte, error)
 	preparedLocalMeta map[string]preparedLocalImageMeta
+	onPrepareProgress func(done, total int)
 }
 
 type preparedLocalImageMeta struct {
@@ -541,6 +542,14 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 			}
 		})
 	}
+	totalSteps := len(refs) + len(drawings)
+	doneSteps := 0
+	reportPrepare := func() {
+		doneSteps++
+		if p.onPrepareProgress != nil && totalSteps > 0 {
+			p.onPrepareProgress(doneSteps, totalSteps)
+		}
+	}
 	for _, ref := range refs {
 		if ctx.Err() != nil {
 			return
@@ -551,10 +560,12 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 		switch ref.Kind {
 		case coreapi.ImportImageKindExternal:
 			if !fetchExternal {
+				reportPrepare()
 				continue
 			}
 			parsed, _, urlErr := validateExternalImageURL(ref.SourceRef, p.allowLoopback, false)
 			if urlErr != nil {
+				reportPrepare()
 				continue
 			}
 			targetURL := parsed.String()
@@ -565,6 +576,7 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 				p.preparedExternal[targetURL] = cached
 			}
 			if cached.err != nil {
+				reportPrepare()
 				continue
 			}
 			data, mediaType = cached.image.Data, cached.image.MediaType
@@ -572,11 +584,13 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 			loaded, loadErr := p.loadLocalImage(placeholder, bytes)
 			if loadErr != nil || len(loaded) == 0 {
 				p.preparedLocalMeta[placeholder] = preparedLocalImageMeta{missing: true}
+				reportPrepare()
 				continue
 			}
 			detected, ok := validateImportImageBytes(loaded, ref.SourceRef)
 			if !ok {
 				p.preparedLocalMeta[placeholder] = preparedLocalImageMeta{invalid: true}
+				reportPrepare()
 				continue
 			}
 			data = loaded
@@ -592,14 +606,17 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 			}
 		}
 		if p.preparedAssets[sha] != "" {
+			reportPrepare()
 			continue
 		}
 		if db != nil {
 			if _, hit, err := findImportAsset(ctx, db, project, sha); err == nil && hit {
+				reportPrepare()
 				continue
 			}
 		}
 		if p.store == nil {
+			reportPrepare()
 			continue
 		}
 		id := newEntityID("a")
@@ -607,10 +624,12 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 		key := importAssetObjectKey(p.store, project, id, 1, sha)
 		if err := p.store.Put(ctx, key, data, mediaType); err != nil {
 			p.preparedFailed[key] = true
+			reportPrepare()
 			continue
 		}
 		p.preuploaded[key] = true
 		registerWorkerCleanup(key)
+		reportPrepare()
 	}
 	for _, drw := range drawings {
 		if ctx.Err() != nil {
@@ -618,15 +637,19 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 		}
 		placeholder := drw.PlaceholderDrawingID
 		if placeholder == "" || p.preparedDrawings[placeholder] != "" || p.store == nil {
+			reportPrepare()
 			continue
 		}
 		if len(drw.SchemaBytes) == 0 || len(drw.SchemaBytes) > maxDrawingSchemaBytes {
+			reportPrepare()
 			continue
 		}
 		if _, schemaErr := transfer.ValidateDrawingSchema(string(drw.SchemaBytes)); schemaErr != nil {
+			reportPrepare()
 			continue
 		}
 		if len(drw.SvgBytes) == 0 || len(drw.SvgBytes) > maxDrawingSvgBytes || transfer.ValidateDrawingSVG(drw.SvgBytes) != nil {
+			reportPrepare()
 			continue
 		}
 		schemaSha := transfer.SHA256Hex(drw.SchemaBytes)
@@ -638,16 +661,19 @@ func (p *importImagePipeline) prepareWorkerObjects(ctx context.Context, db *pgxp
 		svgKey := p.store.Key(relSvg)
 		if err := p.store.Put(ctx, schemaKey, drw.SchemaBytes, "application/json"); err != nil {
 			p.preparedFailed[schemaKey] = true
+			reportPrepare()
 			continue
 		}
 		p.preuploaded[schemaKey] = true
 		registerWorkerCleanup(schemaKey)
 		if err := p.store.Put(ctx, svgKey, drw.SvgBytes, "image/svg+xml"); err != nil {
 			p.preparedFailed[svgKey] = true
+			reportPrepare()
 			continue
 		}
 		p.preuploaded[svgKey] = true
 		registerWorkerCleanup(svgKey)
+		reportPrepare()
 	}
 }
 

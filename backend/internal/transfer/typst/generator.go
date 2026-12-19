@@ -59,6 +59,8 @@ type Options struct {
 	// so any deterministic compilation failure fails immediately (internal testing/CI only;
 	// never exposed on OpenAPI PdfOptions).
 	StrictMode bool
+	// OnProgress reports completed/total document generation progress when set.
+	OnProgress func(current, total int)
 }
 
 // SourceFile represents one local file written into the Typst sandbox root.
@@ -228,12 +230,16 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 	// Normalize over-deep or illegally nested containers in memory only (never
 	// mutating bundle/database bodies), then pre-index direct block IDs so
 	// documentLink targets align 1:1 with emitted <blk-...> anchors.
-	for _, doc := range bundle.OrderedDocs {
+	totalDocs := len(bundle.OrderedDocs)
+	for idx, doc := range bundle.OrderedDocs {
 		prepared := normalizeResolvedBlocksForExport(doc.ResolvedBlocks)
 		g.preparedBlocks[doc.DocumentID] = prepared
 		set := make(map[string]bool)
 		collectDirectBlockIDs(prepared, set)
 		g.directBlock[doc.DocumentID] = set
+		if opts.OnProgress != nil {
+			opts.OnProgress(idx+1, totalDocs)
+		}
 	}
 
 	// Stage sandbox files: template.typ + validated media/diagrams + optional cover assets.

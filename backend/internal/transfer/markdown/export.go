@@ -26,6 +26,8 @@ type Options struct {
 	// IncludeDrawingMetadata emits a reversible <!-- docfabric:drawing ... -->
 	// comment above exported drawingBlock links (enabled automatically in Space ZIP).
 	IncludeDrawingMetadata bool
+	// OnProgress reports completed/total document rendering progress when set.
+	OnProgress func(current, total int)
 }
 
 var calloutAlertKinds = map[string]struct {

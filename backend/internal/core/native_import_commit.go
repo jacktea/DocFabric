@@ -66,10 +66,11 @@ type NativeImportCommitInput struct {
 	Archive             *nativepkg.Archive
 	PreviewWarnings     []coreapi.ImportWarning
 
-	VerifyFence    func(ctx context.Context, tx pgx.Tx) error
-	OnProgress     func(ctx context.Context, documentsCreated int) error
-	BeforeCommitTx func(ctx context.Context, tx pgx.Tx) error
-	OnCommitTx     func(ctx context.Context, tx pgx.Tx, res NativeImportCommitResult) error
+	VerifyFence       func(ctx context.Context, tx pgx.Tx) error
+	OnPrepareProgress func(done, total int)
+	OnProgress        func(ctx context.Context, documentsCreated int) error
+	BeforeCommitTx    func(ctx context.Context, tx pgx.Tx) error
+	OnCommitTx        func(ctx context.Context, tx pgx.Tx, res NativeImportCommitResult) error
 }
 
 // NativeImportCommitResult records atomic import metrics and warnings.
@@ -139,6 +140,7 @@ func prepareNativeBlobsOutOfTx(
 	drawings []nativepkg.DrawingEntry,
 	checkCover bool,
 	idAllocator func(key, prefix string) string,
+	onProgress func(done, total int),
 ) (*preparedNativeBlobs, error) {
 	out := &preparedNativeBlobs{}
 	if len(assets) == 0 && len(drawings) == 0 {
@@ -189,9 +191,18 @@ func prepareNativeBlobsOutOfTx(
 		})
 	}
 
+	totalPrepare := len(assets) + len(drawings)
+	donePrepare := 0
+	reportPrepare := func() {
+		donePrepare++
+		if onProgress != nil && totalPrepare > 0 {
+			onProgress(donePrepare, totalPrepare)
+		}
+	}
 	seenNewAssetSHA := make(map[string]bool)
 	for _, a := range assets {
 		if _, hit := assetDedup.ExistingBySHA[a.SHA256]; hit || seenNewAssetSHA[a.SHA256] {
+			reportPrepare()
 			continue
 		}
 		seenNewAssetSHA[a.SHA256] = true
@@ -222,17 +233,20 @@ func prepareNativeBlobsOutOfTx(
 			ObjectKey:  key,
 			FolderName: a.FolderName,
 		})
+		reportPrepare()
 	}
 
 	seenDrawing := make(map[nativepkg.DrawingRef]bool)
 	for _, d := range drawings {
 		ref := nativepkg.DrawingRef{DrawingID: d.OriginalID, Version: d.Version}
 		if _, hit := drawingDedup.DrawingMap[ref]; hit || seenDrawing[ref] {
+			reportPrepare()
 			continue
 		}
 		seenDrawing[ref] = true
 		vd, ok := validatedDrawings[ref]
 		if !ok {
+			reportPrepare()
 			continue
 		}
 		if store == nil {
@@ -283,6 +297,7 @@ func prepareNativeBlobsOutOfTx(
 			SVGKey:    svgKey,
 			PNGKey:    pngKey,
 		})
+		reportPrepare()
 	}
 	return out, nil
 }
@@ -732,7 +747,7 @@ func CommitNativePackageImport(
 	idAlloc := func(_, prefix string) string {
 		return newEntityID(prefix)
 	}
-	blobs, err := prepareNativeBlobsOutOfTx(ctx, pool, store, in.ProjectID, in.Archive, in.Archive.Assets, in.Archive.Drawings, in.Mode == NativeImportModeNewSpace, idAlloc)
+	blobs, err := prepareNativeBlobsOutOfTx(ctx, pool, store, in.ProjectID, in.Archive, in.Archive.Assets, in.Archive.Drawings, in.Mode == NativeImportModeNewSpace, idAlloc, in.OnPrepareProgress)
 	if err != nil {
 		return res, err
 	}
@@ -1173,7 +1188,7 @@ func CommitNativePackageImport(
 			return "", "", "", "", "", err
 		}
 		res.DocumentsCreated++
-		if in.OnProgress != nil && (res.DocumentsCreated == 1 || res.DocumentsCreated%5 == 0) {
+		if in.OnProgress != nil {
 			if err := in.OnProgress(ctx, res.DocumentsCreated); err != nil {
 				return "", "", "", "", "", err
 			}

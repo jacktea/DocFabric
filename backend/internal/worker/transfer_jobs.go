@@ -461,6 +461,22 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 	if err := loader.ValidateOperator(ctx); err != nil {
 		return transferArtifact{}, nil, 0, err
 	}
+	tracker := newTransferProgressTracker(job.progressTotal, func(pCtx context.Context, current int) (bool, error) {
+		return s.updateTransferProgress(pCtx, job.id, job.attempts, current)
+	})
+	maxLive := tracker.maxLive
+	loadEnd := maxLive / 2
+	if job.jobType == "export_space_native" {
+		loadEnd = maxLive
+	}
+	reportExportProgress := func(start, end, done, total int) {
+		if err := tracker.report(ctx, mapTransferProgressRange(start, end, done, total)); err != nil && !errors.Is(err, errTransferFenced) {
+			s.logger.Debug("export progress update failed", "job_id", job.id, "error", err.Error())
+		}
+	}
+	loader.OnProgress = func(done, total int) {
+		reportExportProgress(0, loadEnd, done, total)
+	}
 	if job.jobType == "export_space_native" {
 		if input.SpaceID == "" {
 			return transferArtifact{}, nil, 0, source.ErrNoSpace
@@ -519,12 +535,25 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		return transferArtifact{}, nil, 0, err
 	}
 	progressTotal := bundle.DocumentCount
+	renderStart := loadEnd
+	renderEnd := maxLive
+	if progressTotal > tracker.total {
+		tracker.setTotal(progressTotal)
+		renderEnd = tracker.maxLive
+	}
+	onRenderProgress := func(done, total int) {
+		reportExportProgress(renderStart, renderEnd, done, total)
+	}
 	switch job.jobType {
 	case "export_document_pdf", "export_space_pdf":
 		if s.cfg.Compiler == nil {
 			return transferArtifact{}, nil, progressTotal, typst.ErrRendererUnavailable
 		}
-		options := typst.Options{SingleDocument: job.jobType == "export_document_pdf", PdfOptions: input.PdfOptions}
+		options := typst.Options{
+			SingleDocument: job.jobType == "export_document_pdf",
+			PdfOptions:     input.PdfOptions,
+			OnProgress:     onRenderProgress,
+		}
 		result, err := typst.ExportPDF(ctx, bundle, options, loader, s.cfg.Compiler)
 		if err != nil {
 			if errors.Is(err, typst.ErrRenderFailed) {
@@ -552,7 +581,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, result.Warnings, progressTotal, nil
 	case "export_space_markdown_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
-			return markdown.ExportSpaceZipToWriter(ctx, dst, bundle, markdown.Options{})
+			return markdown.ExportSpaceZipToWriter(ctx, dst, bundle, markdown.Options{OnProgress: onRenderProgress})
 		})
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
@@ -560,14 +589,14 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		return artifact, bundle.Warnings, progressTotal, nil
 	case "export_space_docx_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
-			return docx.ExportSpaceZipToWriter(ctx, dst, bundle, docx.Options{})
+			return docx.ExportSpaceZipToWriter(ctx, dst, bundle, docx.Options{OnProgress: onRenderProgress})
 		})
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
 		return artifact, bundle.Warnings, progressTotal, nil
 	case "export_space_epub":
-		result, err := epub.ExportSpaceWithResolver(ctx, bundle, epub.Options{EpubOptions: input.EpubOptions}, loader)
+		result, err := epub.ExportSpaceWithResolver(ctx, bundle, epub.Options{EpubOptions: input.EpubOptions, OnProgress: onRenderProgress}, loader)
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
@@ -653,6 +682,125 @@ func (s *TransferScheduler) upload(ctx context.Context, job transferJobRecord, a
 		return "", 0, "", err
 	}
 	return key, int64(len(artifact.data)), shaHex, nil
+}
+
+const transferProgressMinInterval = 200 * time.Millisecond
+
+// mapTransferProgressRange maps done/total linearly into [start, end].
+func mapTransferProgressRange(start, end, done, total int) int {
+	if end <= start || total <= 0 || done <= 0 {
+		return start
+	}
+	if done >= total {
+		return end
+	}
+	return start + (done*(end-start))/total
+}
+
+// transferProgressTracker throttles monotonic progress_current updates for one
+// claimed job attempt. Values stay strictly below progress_total until the
+// terminal success update commits atomically.
+type transferProgressTracker struct {
+	mu       sync.Mutex
+	total    int
+	maxLive  int
+	lastSent int
+	lastAt   time.Time
+	minGap   time.Duration
+	now      func() time.Time
+	send     func(ctx context.Context, current int) (bool, error)
+}
+
+func newTransferProgressTracker(total int, send func(ctx context.Context, current int) (bool, error)) *transferProgressTracker {
+	maxLive := total - 1
+	if maxLive < 0 {
+		maxLive = 0
+	}
+	return &transferProgressTracker{
+		total:   total,
+		maxLive: maxLive,
+		minGap:  transferProgressMinInterval,
+		now:     time.Now,
+		send:    send,
+	}
+}
+
+func (t *transferProgressTracker) setTotal(total int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if total <= t.total {
+		return
+	}
+	t.total = total
+	t.maxLive = total - 1
+}
+
+func (t *transferProgressTracker) report(ctx context.Context, value int) error {
+	if t == nil || t.send == nil {
+		return nil
+	}
+	now := t.now()
+	t.mu.Lock()
+	maxLive := t.maxLive
+	if maxLive <= 0 {
+		t.mu.Unlock()
+		return nil
+	}
+	if value > maxLive {
+		value = maxLive
+	}
+	if value <= 0 || value <= t.lastSent {
+		t.mu.Unlock()
+		return nil
+	}
+	first := t.lastSent == 0
+	if !first && t.minGap > 0 && now.Sub(t.lastAt) < t.minGap {
+		t.mu.Unlock()
+		return nil
+	}
+	prev := t.lastSent
+	prevAt := t.lastAt
+	t.lastSent = value
+	t.lastAt = now
+	t.mu.Unlock()
+
+	applied, err := t.send(ctx, value)
+	if err != nil {
+		return err
+	}
+	if !applied {
+		t.mu.Lock()
+		if t.lastSent == value {
+			t.lastSent = prev
+			t.lastAt = prevAt
+		}
+		t.mu.Unlock()
+	}
+	return nil
+}
+
+// updateTransferProgress commits a live, monotonic, attempt-fenced progress
+// counter through the pool so active jobs stay observable in the task drawer.
+func (s *TransferScheduler) updateTransferProgress(ctx context.Context, jobID string, attempts, current int) (bool, error) {
+	if s.pool == nil {
+		return false, nil
+	}
+	progCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	tag, err := s.pool.Exec(progCtx, `UPDATE document_transfer_jobs
+ SET progress_current=LEAST(progress_total,GREATEST(progress_current,$3)),updated_at=clock_timestamp()
+ WHERE id=$1 AND status='running' AND attempts=$2`, jobID, attempts, current)
+	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+			s.logger.Debug("skipping transfer progress update under pool contention", "job_id", jobID, "current", current)
+			return false, nil
+		}
+		return false, err
+	}
+	if tag.RowsAffected() == 0 {
+		return false, errTransferFenced
+	}
+	return true, nil
 }
 
 // finishSucceeded records the artifact metadata, progress and warnings.

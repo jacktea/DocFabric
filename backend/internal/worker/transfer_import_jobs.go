@@ -24,7 +24,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -253,6 +252,17 @@ func (s *TransferScheduler) runNativeImportJob(ctx context.Context, job transfer
 		}
 	}()
 
+	nativeDocTotal := job.progressTotal
+	if nativeDocTotal < len(arch.Documents) {
+		nativeDocTotal = len(arch.Documents)
+	}
+	nativeTracker := newTransferProgressTracker(nativeDocTotal, func(pCtx context.Context, current int) (bool, error) {
+		return s.progressImport(pCtx, job.id, job.attempts, current)
+	})
+	nativePrepareMax := 0
+	if len(arch.Assets)+len(arch.Drawings) > 0 {
+		nativePrepareMax = (nativeTracker.maxLive * 2) / 5
+	}
 	commitRes, err := core.CommitNativePackageImport(ctx, s.pool, s.cfg.Store, core.NativeImportCommitInput{
 		Mode:                mode,
 		OrganizationID:      input.OrganizationID,
@@ -280,9 +290,13 @@ func (s *TransferScheduler) runNativeImportJob(ctx context.Context, job transfer
 			}
 			return nil
 		},
+		OnPrepareProgress: func(done, total int) {
+			if pErr := nativeTracker.report(ctx, mapTransferProgressRange(0, nativePrepareMax, done, total)); pErr != nil && !errors.Is(pErr, errTransferFenced) {
+				s.logger.Debug("native import prepare progress update failed", "job_id", job.id, "error", pErr.Error())
+			}
+		},
 		OnProgress: func(pCtx context.Context, documentsCreated int) error {
-			_, pErr := s.progressImport(pCtx, job.id, job.attempts, documentsCreated)
-			return pErr
+			return nativeTracker.report(pCtx, mapTransferProgressRange(nativePrepareMax, nativeTracker.maxLive, documentsCreated, len(arch.Documents)))
 		},
 		BeforeCommitTx: s.cfg.BeforeNativeImportCommitTx,
 		OnCommitTx: func(cCtx context.Context, tx pgx.Tx, res core.NativeImportCommitResult) error {
@@ -407,6 +421,17 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 		})
 	}
 
+	importDocTotal := job.progressTotal
+	if importDocTotal < len(orderedDocs) {
+		importDocTotal = len(orderedDocs)
+	}
+	importTracker := newTransferProgressTracker(importDocTotal, func(pCtx context.Context, current int) (bool, error) {
+		return s.progressImport(pCtx, job.id, job.attempts, current)
+	})
+	importPrepareMax := 0
+	if len(archive.Images)+len(drawingSpecs) > 0 {
+		importPrepareMax = (importTracker.maxLive * 2) / 5
+	}
 	commitRes, err := core.CommitSpaceImportTree(ctx, s.pool, s.cfg.Store, core.SpaceImportCommitInput{
 		ProjectID:            project,
 		SpaceID:              input.SpaceID,
@@ -439,9 +464,13 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 			}
 			return nil
 		},
+		OnPrepareProgress: func(done, total int) {
+			if pErr := importTracker.report(ctx, mapTransferProgressRange(0, importPrepareMax, done, total)); pErr != nil && !errors.Is(pErr, errTransferFenced) {
+				s.logger.Debug("import prepare progress update failed", "job_id", job.id, "error", pErr.Error())
+			}
+		},
 		OnProgress: func(ctx context.Context, documentsCreated int) error {
-			_, err := s.progressImport(ctx, job.id, job.attempts, documentsCreated)
-			return err
+			return importTracker.report(ctx, mapTransferProgressRange(importPrepareMax, importTracker.maxLive, documentsCreated, len(orderedDocs)))
 		},
 		OnCommitTx: func(ctx context.Context, tx pgx.Tx, res core.SpaceImportCommitResult) error {
 			out := importJobOutput{
@@ -493,22 +522,7 @@ func convertImportTree(nodes []*markdown.ParsedArchiveNode) []core.ImportTreeNod
 // attempts predicate fences a worker that lost its lease: a reclaimed job
 // cancels the open transaction instead of racing the new owner.
 func (s *TransferScheduler) progressImport(ctx context.Context, jobID string, attempts, created int) (bool, error) {
-	progCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
-	defer cancel()
-	tag, err := s.pool.Exec(progCtx, `UPDATE document_transfer_jobs
- SET progress_current=LEAST(progress_total,GREATEST(progress_current,$3)),updated_at=clock_timestamp()
- WHERE id=$1 AND status='running' AND attempts=$2`, jobID, attempts, created)
-	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
-			s.logger.Debug("skipping import progress update under pool contention", "job_id", jobID, "created", created)
-			return false, nil
-		}
-		return false, err
-	}
-	if tag.RowsAffected() == 0 {
-		return false, errTransferFenced
-	}
-	return true, nil
+	return s.updateTransferProgress(ctx, jobID, attempts, created)
 }
 
 // finishImportSucceededTx records the final statistics and completed progress

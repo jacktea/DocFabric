@@ -30,6 +30,8 @@ type Options struct {
 	EpubOptions     *coreapi.EpubOptions
 	CoverLogoAsset  *transfer.ExportAsset
 	CoverImageAsset *transfer.ExportAsset
+	// OnProgress reports completed/total document rendering progress when set.
+	OnProgress func(current, total int)
 }
 
 // ExportSpaceWithResolver resolves optional cover logo/image assets (including
@@ -296,6 +298,8 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 
 	// 4. Render every section and document XHTML page in reading order and build
 	//    the hierarchical TOC tree.
+	totalDocs := len(bundle.OrderedDocs)
+	renderedDocs := 0
 	var spineItems []manifestItem
 	var renderTree func(nodes []*transfer.ExportNode, depth int) []*tocNode
 	renderTree = func(nodes []*transfer.ExportNode, depth int) []*tocNode {
@@ -349,6 +353,10 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 				Properties: props,
 				Data:       out.XHTML,
 			})
+			renderedDocs++
+			if opts.OnProgress != nil {
+				opts.OnProgress(renderedDocs, totalDocs)
+			}
 
 			node := &tocNode{
 				Title: title,

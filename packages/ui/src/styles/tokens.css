@@ -125,6 +125,20 @@
   --info-border: #1e40af;
 }
 
+@keyframes docfabric-progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.animate-progress-indeterminate {
+  width: 35%;
+  animation: docfabric-progress-indeterminate 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -136,6 +150,10 @@
   }
 
   .animate-pulse {
+    animation: none !important;
+  }
+
+  .animate-progress-indeterminate {
     animation: none !important;
   }
 }

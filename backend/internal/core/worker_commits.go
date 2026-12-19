@@ -52,6 +52,7 @@ type SpaceImportCommitInput struct {
 	OrderedDocs          []ImportDocInput
 	ImageLoader          func(placeholderAssetID string) ([]byte, error)
 	VerifyFence          func(ctx context.Context, tx pgx.Tx) error
+	OnPrepareProgress    func(done, total int)
 	OnProgress           func(ctx context.Context, documentsCreated int) error
 	OnCommitTx           func(ctx context.Context, tx pgx.Tx, res SpaceImportCommitResult) error
 }
@@ -76,6 +77,7 @@ func CommitSpaceImportTree(ctx context.Context, pool *pgxpool.Pool, store Object
 	if in.ImageLoader != nil {
 		pipeline.setImageLoader(in.ImageLoader)
 	}
+	pipeline.onPrepareProgress = in.OnPrepareProgress
 	pipeline.prepareWorkerObjects(ctx, pool, in.ProjectID, in.ImageRefs, in.ImageBytes, in.ImportExternalImages, in.Drawings)
 	committed := false
 	defer func() {
@@ -271,7 +273,7 @@ func (b *importCommitTreeBuilder) buildNodes(nodes []ImportTreeNodeInput, parent
 				return position, err
 			}
 			out.DocumentsCreated++
-			if b.progress != nil && (out.DocumentsCreated == 1 || out.DocumentsCreated%5 == 0) {
+			if b.progress != nil {
 				if err := b.progress(b.ctx, out.DocumentsCreated); err != nil {
 					return position, err
 				}

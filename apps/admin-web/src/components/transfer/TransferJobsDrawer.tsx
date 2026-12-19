@@ -276,8 +276,8 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
     const controller = new AbortController();
     const stop = startAdaptivePoll({
       signal: controller.signal,
-      initialDelayMs: 2000,
-      maxDelayMs: 5000,
+      initialDelayMs: 1000,
+      maxDelayMs: 3000,
       immediate: false,
       poll: async () => {
         await loadJobs(true, {
@@ -614,16 +614,28 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                       </StatusBadge>
                     </div>
 
-                    {active && (
+                    {job.status === "pending_confirm" && (
+                      <p className="text-[11px] text-muted-foreground">
+                        等待确认导入配置后开始处理
+                      </p>
+                    )}
+
+                    {active && job.status !== "pending_confirm" && (
                       <div className="space-y-1.5">
                         <Progress
                           value={pct}
+                          indeterminate={job.status === "queued" || pct === 0}
                           aria-label={`任务 ${job.jobId} 进度`}
                         />
                         <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                           <span>
-                            处理进度：{job.progressCurrent} /{" "}
-                            {job.progressTotal}（{pct}%）
+                            {job.status === "queued"
+                              ? "排队中，等待后台处理…"
+                              : pct === 0
+                                ? job.direction === "import"
+                                  ? "正在解析包并准备资源…"
+                                  : "正在生成导出文件…"
+                                : `处理进度：${job.progressCurrent} / ${job.progressTotal}（${pct}%）`}
                           </span>
                           {job.attempts > 1 && (
                             <span>

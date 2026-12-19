@@ -108,11 +108,15 @@ func ExportSpaceZipToWriter(ctx context.Context, dst io.Writer, bundle *transfer
 
 	zw := zip.NewWriter(dst)
 
-	for _, doc := range bundle.OrderedDocs {
+	totalDocs := len(bundle.OrderedDocs)
+	for idx, doc := range bundle.OrderedDocs {
 		md := RenderDocument(bundle, doc, spaceOpts)
 		if err := writeZipFile(zw, doc.FilePath(".md"), []byte(md)); err != nil {
 			_ = zw.Close()
 			return "", "", err
+		}
+		if opts.OnProgress != nil {
+			opts.OnProgress(idx+1, totalDocs)
 		}
 	}
 	for _, assetID := range bundle.AssetOrder {

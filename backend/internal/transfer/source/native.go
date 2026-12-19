@@ -389,10 +389,17 @@ func (l *Loader) WriteNativeSpacePackage(
 	// Pre-resolve readable document IDs and their content in deterministic order.
 	readableDocs := make(map[string]nativepkg.DocumentBundle)
 	skippedUnapproved := 0
-	for _, docID := range rawDocIDs {
+	totalDocs := len(rawDocIDs)
+	for idx, docID := range rawDocIDs {
+		reportProgress := func() {
+			if l.OnProgress != nil && totalDocs > 0 {
+				l.OnProgress(idx+1, totalDocs)
+			}
+		}
 		meta, docErr := l.Document(ctx, docID)
 		if docErr != nil {
 			if errors.Is(docErr, ErrNotReadable) {
+				reportProgress()
 				// Zero-leak: silent skip, zero warnings, zero counts.
 				continue
 			}
@@ -401,6 +408,7 @@ func (l *Loader) WriteNativeSpacePackage(
 		docMeta, metaErr := l.loadNativeDocumentMetadata(ctx, meta.DocumentID)
 		if metaErr != nil {
 			if errors.Is(metaErr, ErrNotReadable) {
+				reportProgress()
 				continue
 			}
 			return nil, metaErr
@@ -428,12 +436,14 @@ func (l *Loader) WriteNativeSpacePackage(
 			}
 		}
 		if len(variants) == 0 {
+			reportProgress()
 			continue
 		}
 		readableDocs[docID] = nativepkg.DocumentBundle{
 			Document: docMeta,
 			Variants: variants,
 		}
+		reportProgress()
 	}
 
 	pkgNodes, docIDs := projectNativeSpaceTree(selected, readableDocs)
