@@ -46,6 +46,7 @@ test("migration plan discovers exact files and uses version/checksum transaction
       "0012_admin_chunk_projection_queue.sql",
       "0013_working_copy_digest_and_light_triggers.sql",
       "0014_native_package_transfer_jobs.sql",
+      "0015_space_single_docx_export_job.sql",
     ],
   );
   assert.deepEqual(

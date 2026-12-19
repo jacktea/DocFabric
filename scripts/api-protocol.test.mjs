@@ -105,7 +105,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // 0.103.0 (ADR-075) adds 6 executeApiDefinitionTryIt exchanges (200 + 400/401/403/404/422).
   // 0.104.0 (P3-T077/ADR-076) adds 8 listCliDownloads/downloadCliBuild exchanges.
   // 0.105.0 (P2-T152/ADR-078) adds 22 native-package / Project space import exchanges and 1 sequence.
-  assert.equal(report.cases, 2196);
+  // 0.105.0 additive space deletion adds 16 delete-preflight / delete exchanges.
+  assert.equal(report.cases, 2212);
   assert.equal(report.sequences, 55);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

@@ -380,7 +380,9 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P3-T052 adds the five Core-audited MCP write operations (draft/submit).
   // P3-T064 adds the five notification subscription audit operations.
   // P3-T072 adds the five Core-audited MCP container/asset write operations.
-  assert.equal(report.coreOperations, 103);
+  // Space deletion adds the Core-audited deleteSpace operation to the event
+  // vocabulary; getSpaceDeletePreflight is a read path and stays uncounted.
+  assert.equal(report.coreOperations, 104);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -474,7 +476,9 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   // and the admin search projection allowlists.
   // P3-T064 adds the five notification subscription audit operations.
   // P3-T072 adds the five Core-audited MCP container/asset write operations.
-  assert.equal(first.coreOperations, 103);
+  // Space deletion adds the Core-audited deleteSpace operation to the event
+  // vocabulary; getSpaceDeletePreflight is a read path and stays uncounted.
+  assert.equal(first.coreOperations, 104);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,
