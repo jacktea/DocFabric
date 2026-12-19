@@ -337,22 +337,23 @@ func TestRoundTripSingleMarkdownAndSpaceZip(t *testing.T) {
 		t.Fatalf("expected 1 resolved link, got %+v", reimported.LinkStats)
 	}
 
-	// Verify symmetric folding: Guide is folded document with child Setup; Tutorials is folder with Lesson 1.
-	var guideNode, tutorialsNode *markdown.ParsedArchiveNode
-	for _, n := range reimported.Tree {
-		if n.Path == "Guide" {
-			guideNode = n
-		} else if n.Path == "Tutorials" {
-			tutorialsNode = n
-		}
+	// Verify symmetric folding and preserved Position order: Guide (pos=1) before Tutorials (pos=2),
+	// and Guide/Setup.md keeps filename title "Setup" instead of its "## Prerequisites" heading.
+	if len(reimported.Tree) != 2 || reimported.Tree[0].Path != "Guide" || reimported.Tree[1].Path != "Tutorials" {
+		t.Fatalf("expected Tree order [Guide, Tutorials], got %+v", reimported.Tree)
 	}
-	if guideNode == nil || guideNode.Kind != coreapi.SpaceNodeKindDocument || !guideNode.DirectoryFolded || len(guideNode.Children) != 1 {
+	guideNode := reimported.Tree[0]
+	tutorialsNode := reimported.Tree[1]
+	if guideNode.Kind != coreapi.SpaceNodeKindDocument || !guideNode.DirectoryFolded || len(guideNode.Children) != 1 {
 		t.Fatalf("Guide node not folded symmetrically: %+v", guideNode)
 	}
-	if guideNode.Children[0].Path != "Guide/Setup.md" || guideNode.Children[0].Depth != 2 {
+	if guideNode.Title != "Guide Overview" {
+		t.Fatalf("expected Guide title 'Guide Overview', got %q", guideNode.Title)
+	}
+	if guideNode.Children[0].Path != "Guide/Setup.md" || guideNode.Children[0].Depth != 2 || guideNode.Children[0].Title != "Setup" {
 		t.Fatalf("unexpected Guide child: %+v", guideNode.Children[0])
 	}
-	if tutorialsNode == nil || tutorialsNode.Kind != coreapi.SpaceNodeKindFolder || tutorialsNode.DirectoryFolded || len(tutorialsNode.Children) != 1 {
+	if tutorialsNode.Kind != coreapi.SpaceNodeKindFolder || tutorialsNode.DirectoryFolded || len(tutorialsNode.Children) != 1 {
 		t.Fatalf("Tutorials folder mismatch: %+v", tutorialsNode)
 	}
 
@@ -899,4 +900,337 @@ func TestParseArchiveReaderSkipImageBytesAndLazyRead(t *testing.T) {
 	if blocked.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(blocked.BlockingErrors, coreapi.ImportBlockingCodeImportPayloadTooLarge) {
 		t.Fatalf("expected IMPORT_PAYLOAD_TOO_LARGE, got %+v", blocked.BlockingErrors)
 	}
+}
+
+type orderedZipEntry struct {
+	name    string
+	content []byte
+}
+
+func buildOrderedTestZip(t *testing.T, entries []orderedZipEntry) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, entry := range entries {
+		w, err := zw.Create(entry.name)
+		if err != nil {
+			t.Fatalf("zip Create(%q): %v", entry.name, err)
+		}
+		if len(entry.content) > 0 {
+			if _, err := w.Write(entry.content); err != nil {
+				t.Fatalf("zip Write(%q): %v", entry.name, err)
+			}
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatalf("zip Close: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func TestParseTitleExtractionRules(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name         string
+		fileName     string
+		md           string
+		wantExplicit string
+		wantSuggest  string
+	}{
+		{
+			name:         "frontmatter_wins_over_h1_and_filename",
+			fileName:     "fallback.md",
+			md:           "---\ntitle: FM Title\n---\n\n# Body H1\n",
+			wantExplicit: "FM Title",
+			wantSuggest:  "FM Title",
+		},
+		{
+			name:         "single_leading_top_level_h1",
+			fileName:     "fallback.md",
+			md:           "Intro paragraph before title.\n\n# Guide Title\n\n## Section\n",
+			wantExplicit: "Guide Title",
+			wantSuggest:  "Guide Title",
+		},
+		{
+			name:         "h2_and_h3_do_not_hijack_filename",
+			fileName:     "第 1 章 面向对象范式.md",
+			md:           "## 概述\n\n### 子节\n",
+			wantExplicit: "",
+			wantSuggest:  "第 1 章 面向对象范式",
+		},
+		{
+			name:         "multiple_top_level_h1_fall_back_to_filename",
+			fileName:     "chapter-multi.md",
+			md:           "# Section A\n\nText.\n\n# Section B\n\nMore text.\n",
+			wantExplicit: "",
+			wantSuggest:  "chapter-multi",
+		},
+		{
+			name:         "h1_after_h2_falls_back_to_filename",
+			fileName:     "after-h2.md",
+			md:           "## 概述\n\n# Late Heading\n",
+			wantExplicit: "",
+			wantSuggest:  "after-h2",
+		},
+		{
+			name:         "h1_inside_blockquote_does_not_count",
+			fileName:     "quoted.md",
+			md:           "> # Quoted Heading\n\nBody.\n",
+			wantExplicit: "",
+			wantSuggest:  "quoted",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := markdown.Parse([]byte(tc.md), markdown.ParseOptions{FileName: tc.fileName})
+			if err != nil {
+				t.Fatalf("Parse err: %v", err)
+			}
+			if res.ExplicitTitle != tc.wantExplicit {
+				t.Fatalf("ExplicitTitle = %q, want %q", res.ExplicitTitle, tc.wantExplicit)
+			}
+			if res.SuggestedTitle != tc.wantSuggest {
+				t.Fatalf("SuggestedTitle = %q, want %q", res.SuggestedTitle, tc.wantSuggest)
+			}
+		})
+	}
+}
+
+func TestParseArchivePreservesZipOrderAndFolderTitles(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde}
+
+	t.Run("preserves_book_order_mixed_siblings_and_h2_filenames", func(t *testing.T) {
+		zipBytes := buildOrderedTestZip(t, []orderedZipEntry{
+			{name: "设计模式解析：面向对象设计的新视角.md", content: []byte("![cover](./assets/cover.png)\n\n## 目录\n")},
+			{name: "内容简介.md", content: []byte("一段简介。\n")},
+			{name: "前言/前言.md", content: []byte("## 已经拥有第一版，还要买第二版吗？\n\n正文。\n")},
+			{name: "前言/关于本书所用体例的说明.md", content: []byte("## 如果你是 C# 开发者\n")},
+			{name: "插页.md", content: []byte("## 表格说明\n")},
+			{name: "第一部分 面向对象软件开发导论/第一部分 面向对象软件开发导论.md", content: []byte("## 概述\n")},
+			{name: "第一部分 面向对象软件开发导论/第 1 章 面向对象范式/第 1 章 面向对象范式.md", content: []byte("## 概述\n")},
+			{name: "第一部分 面向对象软件开发导论/第 1 章 面向对象范式/面向对象范式之前：功能分解.md", content: []byte("## 功能分解\n")},
+			{name: "第一部分 面向对象软件开发导论/第 1 章 面向对象范式/小结.md", content: []byte("## 本章\n")},
+			{name: "第一部分 面向对象软件开发导论/第 1 章 面向对象范式/复习题.md", content: []byte("## 观察题\n")},
+			{name: "第三部分 设计模式/第三部分 设计模式.md", content: []byte("## 概述\n")},
+			{name: "第三部分 设计模式/第 5 章 设计模式简介/第 5 章 设计模式简介.md", content: []byte("## 概述\n")},
+			{name: "第三部分 设计模式/第 10 章 Bridge 模式/第 10 章 Bridge 模式.md", content: []byte("## 概述\n")},
+			{name: "第二部分 传统面向对象设计的局限/第二部分 传统面向对象设计的局限.md", content: []byte("## 概述\n")},
+			{name: "第二部分 传统面向对象设计的局限/第 3 章/理解术语.md", content: []byte("# 理解术语（显式标题）\n\n## 小节\n")},
+			{name: "assets/cover.png", content: pngBytes},
+		})
+
+		arch, err := markdown.ParseArchive(zipBytes, markdown.ArchiveParseOptions{})
+		if err != nil {
+			t.Fatalf("ParseArchive err: %v", err)
+		}
+		if arch.State != coreapi.ImportArchiveStateReady {
+			t.Fatalf("expected ready, got %s (%+v)", arch.State, arch.BlockingErrors)
+		}
+
+		wantTopTitles := []string{
+			"设计模式解析：面向对象设计的新视角",
+			"内容简介",
+			"前言",
+			"插页",
+			"第一部分 面向对象软件开发导论",
+			"第三部分 设计模式",
+			"第二部分 传统面向对象设计的局限",
+		}
+		if len(arch.Tree) != len(wantTopTitles) {
+			t.Fatalf("top tree len = %d, want %d", len(arch.Tree), len(wantTopTitles))
+		}
+		for i, want := range wantTopTitles {
+			if arch.Tree[i].Title != want {
+				t.Fatalf("Tree[%d].Title = %q, want %q", i, arch.Tree[i].Title, want)
+			}
+		}
+
+		// Verify mixed sibling placement: 插页 is leaf doc between folded dirs 前言 and 第一部分.
+		if arch.Tree[2].Kind != coreapi.SpaceNodeKindDocument || !arch.Tree[2].DirectoryFolded ||
+			arch.Tree[3].Kind != coreapi.SpaceNodeKindDocument || arch.Tree[3].DirectoryFolded {
+			t.Fatalf("unexpected mixed sibling kinds: Tree[2]=%+v Tree[3]=%+v", arch.Tree[2], arch.Tree[3])
+		}
+
+		// Verify 第一部分 -> 第 1 章 -> [面向对象范式之前：功能分解, 小结, 复习题]
+		part1 := arch.Tree[4]
+		if len(part1.Children) != 1 || part1.Children[0].Title != "第 1 章 面向对象范式" {
+			t.Fatalf("unexpected part1 children: %+v", part1.Children)
+		}
+		ch1Children := part1.Children[0].Children
+		wantCh1 := []string{"面向对象范式之前：功能分解", "小结", "复习题"}
+		if len(ch1Children) != len(wantCh1) {
+			t.Fatalf("ch1 children len = %d, want %d", len(ch1Children), len(wantCh1))
+		}
+		for i, want := range wantCh1 {
+			if ch1Children[i].Title != want {
+				t.Fatalf("ch1[%d].Title = %q, want %q", i, ch1Children[i].Title, want)
+			}
+		}
+
+		// Verify 第 5 章 precedes 第 10 章.
+		part3 := arch.Tree[5]
+		if len(part3.Children) != 2 ||
+			part3.Children[0].Title != "第 5 章 设计模式简介" ||
+			part3.Children[1].Title != "第 10 章 Bridge 模式" {
+			t.Fatalf("unexpected part3 chapter order: %+v", part3.Children)
+		}
+
+		// Verify single top-level H1 inside non-folded leaf doc still sets Title.
+		part2 := arch.Tree[6]
+		if len(part2.Children) != 1 || part2.Children[0].Kind != coreapi.SpaceNodeKindFolder ||
+			len(part2.Children[0].Children) != 1 || part2.Children[0].Children[0].Title != "理解术语（显式标题）" {
+			t.Fatalf("unexpected part2 structure: %+v", part2.Children)
+		}
+
+		// Verify OrderedDocs preserves the exact tree traversal order.
+		var treeOrderPaths []string
+		var walkTree func(nodes []*markdown.ParsedArchiveNode)
+		walkTree = func(nodes []*markdown.ParsedArchiveNode) {
+			for _, n := range nodes {
+				if n.Kind == coreapi.SpaceNodeKindDocument {
+					treeOrderPaths = append(treeOrderPaths, n.EntryPath)
+				}
+				walkTree(n.Children)
+			}
+		}
+		walkTree(arch.Tree)
+		if len(arch.OrderedDocs) != len(treeOrderPaths) {
+			t.Fatalf("OrderedDocs len=%d != tree doc count=%d", len(arch.OrderedDocs), len(treeOrderPaths))
+		}
+		for i, doc := range arch.OrderedDocs {
+			if doc.EntryPath != treeOrderPaths[i] {
+				t.Fatalf("OrderedDocs[%d].EntryPath=%q != tree order %q", i, doc.EntryPath, treeOrderPaths[i])
+			}
+		}
+	})
+
+	t.Run("folded_index_and_readme_fall_back_to_dir_name_when_no_explicit_title", func(t *testing.T) {
+		zipBytes := buildOrderedTestZip(t, []orderedZipEntry{
+			{name: "docs/README.md", content: []byte("## 说明\n\n内容。\n")},
+			{name: "docs/child.md", content: []byte("## 子页\n")},
+			{name: "guide/index.md", content: []byte("## Overview\n\nBody.\n")},
+			{name: "api/index.md", content: []byte("# API Reference\n\nBody.\n")},
+		})
+
+		arch, err := markdown.ParseArchive(zipBytes, markdown.ArchiveParseOptions{})
+		if err != nil {
+			t.Fatalf("ParseArchive err: %v", err)
+		}
+		if len(arch.Tree) != 3 {
+			t.Fatalf("expected 3 top nodes, got %d", len(arch.Tree))
+		}
+		if arch.Tree[0].Title != "docs" || arch.Tree[0].Children[0].Title != "child" {
+			t.Fatalf("unexpected docs node/child titles: %+v", arch.Tree[0])
+		}
+		if arch.Tree[1].Title != "guide" {
+			t.Fatalf("expected guide/index.md fallback title 'guide', got %q", arch.Tree[1].Title)
+		}
+		if arch.Tree[2].Title != "API Reference" {
+			t.Fatalf("expected explicit H1 title 'API Reference', got %q", arch.Tree[2].Title)
+		}
+	})
+
+	t.Run("explicit_directory_headers_do_not_override_md_order", func(t *testing.T) {
+		zipBytes := buildOrderedTestZip(t, []orderedZipEntry{
+			{name: "b/", content: nil},
+			{name: "a/", content: nil},
+			{name: "empty-dir/", content: nil},
+			{name: "a/1.md", content: []byte("## A1\n")},
+			{name: "b/1.md", content: []byte("## B1\n")},
+		})
+
+		arch, err := markdown.ParseArchive(zipBytes, markdown.ArchiveParseOptions{})
+		if err != nil {
+			t.Fatalf("ParseArchive err: %v", err)
+		}
+		if len(arch.Tree) != 2 || arch.Tree[0].Path != "a" || arch.Tree[1].Path != "b" {
+			t.Fatalf("expected directory order [a, b] following md entries, got %+v", arch.Tree)
+		}
+		if !hasImportWarning(arch.Warnings, coreapi.ImportWarningEmptyFolderSkipped) {
+			t.Fatalf("expected empty_folder_skipped warning for empty-dir, got %+v", arch.Warnings)
+		}
+	})
+
+	t.Run("export_space_zip_round_trip_preserves_non_alpha_order_and_h2_titles", func(t *testing.T) {
+		h2Doc := func(id, title, heading string) *transfer.DocumentContent {
+			return &transfer.DocumentContent{
+				DocumentID: id,
+				Locale:     "zh-CN",
+				Title:      title,
+				Body: map[string]any{
+					"schema": "kdoc", "version": float64(1), "type": "document",
+					"content": []any{
+						map[string]any{
+							"type":    "heading",
+							"id":      "h-" + id,
+							"attrs":   map[string]any{"level": float64(2)},
+							"content": []any{map[string]any{"type": "text", "text": heading}},
+						},
+					},
+				},
+			}
+		}
+
+		bundle, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+			SpaceID:     "sp-order",
+			SpaceName:   "Order Book",
+			Locale:      "zh-CN",
+			ContentMode: transfer.ContentModeLatestDraft,
+			Roots: []*transfer.TreeNodeInput{
+				{
+					ID: "fld-zeta", Kind: transfer.NodeKindFolder, Title: "Zeta", Position: 1,
+					Children: []*transfer.TreeNodeInput{
+						{ID: "doc-z", Kind: transfer.NodeKindDocument, Title: "Z-Last", Position: 1, Readable: true, HasLocale: true, Content: h2Doc("doc-z", "Z-Last", "Section")},
+						{ID: "doc-a", Kind: transfer.NodeKindDocument, Title: "A-First", Position: 2, Readable: true, HasLocale: true, Content: h2Doc("doc-a", "A-First", "Section")},
+					},
+				},
+				{ID: "doc-intro", Kind: transfer.NodeKindDocument, Title: "Intro", Position: 2, Readable: true, HasLocale: true, Content: h2Doc("doc-intro", "Intro", "Welcome")},
+				{
+					ID: "doc-beta", Kind: transfer.NodeKindDocument, Title: "Beta", Position: 3, Readable: true, HasLocale: true, Content: h2Doc("doc-beta", "Beta", "Beta Overview"),
+					Children: []*transfer.TreeNodeInput{
+						{ID: "doc-s10", Kind: transfer.NodeKindDocument, Title: "Sub-10", Position: 1, Readable: true, HasLocale: true, Content: h2Doc("doc-s10", "Sub-10", "Ten")},
+						{ID: "doc-s2", Kind: transfer.NodeKindDocument, Title: "Sub-2", Position: 2, Readable: true, HasLocale: true, Content: h2Doc("doc-s2", "Sub-2", "Two")},
+					},
+				},
+				{ID: "doc-alpha", Kind: transfer.NodeKindDocument, Title: "Alpha", Position: 4, Readable: true, HasLocale: true, Content: h2Doc("doc-alpha", "Alpha", "Alpha Intro")},
+			},
+		}, transfer.FuncResolver{})
+		if err != nil {
+			t.Fatalf("BuildSpaceBundle: %v", err)
+		}
+		exported, err := markdown.ExportSpaceZip(bundle, markdown.Options{})
+		if err != nil {
+			t.Fatalf("ExportSpaceZip: %v", err)
+		}
+
+		reimported, err := markdown.ParseArchive(exported.Data, markdown.ArchiveParseOptions{})
+		if err != nil {
+			t.Fatalf("ParseArchive(roundtrip): %v", err)
+		}
+		if reimported.State != coreapi.ImportArchiveStateReady {
+			t.Fatalf("expected ready, got %s (%+v)", reimported.State, reimported.BlockingErrors)
+		}
+
+		wantTop := []string{"Zeta", "Intro", "Beta", "Alpha"}
+		if len(reimported.Tree) != len(wantTop) {
+			t.Fatalf("top len = %d, want %d", len(reimported.Tree), len(wantTop))
+		}
+		for i, want := range wantTop {
+			if reimported.Tree[i].Title != want {
+				t.Fatalf("Tree[%d].Title = %q, want %q", i, reimported.Tree[i].Title, want)
+			}
+		}
+		zeta := reimported.Tree[0]
+		if len(zeta.Children) != 2 || zeta.Children[0].Title != "Z-Last" || zeta.Children[1].Title != "A-First" {
+			t.Fatalf("unexpected Zeta children order/titles: %+v", zeta.Children)
+		}
+		beta := reimported.Tree[2]
+		if len(beta.Children) != 2 || beta.Children[0].Title != "Sub-10" || beta.Children[1].Title != "Sub-2" {
+			t.Fatalf("unexpected Beta children order/titles: %+v", beta.Children)
+		}
+	})
 }

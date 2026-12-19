@@ -55,8 +55,8 @@ type ImportedDrawing struct {
 
 // ParseOptions configures single-document or archive-member Markdown parsing.
 type ParseOptions struct {
-	// FileName is used as a fallback for suggestedTitle if frontmatter and headings
-	// have no title.
+	// FileName is used as a fallback for suggestedTitle when frontmatter title
+	// and a single leading top-level H1 heading are absent.
 	FileName string
 	// EntryPath is recorded on ImportWarning.path (e.g. "Guide/Guide.md").
 	EntryPath string
@@ -78,7 +78,11 @@ type ParseOptions struct {
 // ParsedDocument holds the parsed KDoc V1 body and import metadata for one
 // Markdown document.
 type ParsedDocument struct {
-	SuggestedTitle     string
+	SuggestedTitle string
+	// ExplicitTitle holds the document title when explicitly supplied by YAML
+	// frontmatter (`title:`) or a single leading top-level H1 heading, and is
+	// empty when SuggestedTitle fell back to opts.FileName / default.
+	ExplicitTitle      string
 	Body               map[string]any
 	Images             []coreapi.ImportImageRef
 	ImageBytes         map[string][]byte // placeholderAssetId -> raw image bytes (when available)
@@ -173,10 +177,15 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 		}
 	}
 
-	title := fmTitle
-	if title == "" {
-		title = builder.firstHeadingTitle
+	explicitTitle := strings.TrimSpace(fmTitle)
+	if explicitTitle == "" && builder.topLevelH1Count == 1 && builder.leadingTopLevelH1 != "" {
+		explicitTitle = builder.leadingTopLevelH1
 	}
+	if explicitTitle != "" {
+		res.ExplicitTitle = transfer.ClampTitle(explicitTitle, "")
+	}
+
+	title := res.ExplicitTitle
 	if title == "" && opts.FileName != "" {
 		title = transfer.TitleFromFilename(opts.FileName)
 	}
@@ -651,17 +660,19 @@ func parseDocFabricDrawingComment(raw string) (drawingCommentMeta, bool) {
 }
 
 type kdocBuilder struct {
-	source             []byte
-	opts               ParseOptions
-	doc                *ParsedDocument
-	ids                *transfer.BlockIDAllocator
-	seenImgByKey       map[string]int
-	seenDrawingByKey   map[string]bool
-	headingSlugSeen    map[string]int
-	firstHeadingTitle  string
-	pendingDrawingMeta *drawingCommentMeta
-	pendingHeadingMeta *headingCommentMeta
-	inTableCell        bool
+	source              []byte
+	opts                ParseOptions
+	doc                 *ParsedDocument
+	ids                 *transfer.BlockIDAllocator
+	seenImgByKey        map[string]int
+	seenDrawingByKey    map[string]bool
+	headingSlugSeen     map[string]int
+	seenTopLevelHeading bool
+	topLevelH1Count     int
+	leadingTopLevelH1   string
+	pendingDrawingMeta  *drawingCommentMeta
+	pendingHeadingMeta  *headingCommentMeta
+	inTableCell         bool
 }
 
 type inlineMark struct {
@@ -717,8 +728,17 @@ func (b *kdocBuilder) convertBlock(node ast.Node) []any {
 		}
 		id := b.ids.NextBlockID()
 		plain := plainTextFromKDocInlines(inlines)
-		if b.firstHeadingTitle == "" && strings.TrimSpace(plain) != "" {
-			b.firstHeadingTitle = strings.TrimSpace(plain)
+		if n.Parent() != nil && n.Parent().Kind() == ast.KindDocument {
+			trimmed := strings.TrimSpace(plain)
+			if level == 1 {
+				b.topLevelH1Count++
+				if !b.seenTopLevelHeading && trimmed != "" {
+					b.leadingTopLevelH1 = trimmed
+				}
+			}
+			if trimmed != "" {
+				b.seenTopLevelHeading = true
+			}
 		}
 		b.registerHeadingAnchor(id, plain)
 		out := []any{

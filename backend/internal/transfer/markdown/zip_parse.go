@@ -286,12 +286,14 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 	}
 
 	mdEntries := make(map[string]rawMDEntry)
+	mdOrder := make([]string, 0)
 	imageEntries := make(map[string]zipImageEntry)
 	imageLower := make(map[string]string)
 	drawingSchemaEntries := make(map[string][]byte)
 	drawingSchemaLower := make(map[string]string)
 	drawingSvgCache := make(map[string][]byte)
 	explicitDirs := make(map[string]bool)
+	explicitDirOrder := make([]string, 0)
 
 	var totalUncompressed int64
 	nonSystemFiles := 0
@@ -347,8 +349,9 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 			continue
 		}
 		if isDir {
-			if cleanPath != "" {
+			if cleanPath != "" && !explicitDirs[cleanPath] {
 				explicitDirs[cleanPath] = true
+				explicitDirOrder = append(explicitDirOrder, cleanPath)
 			}
 			continue
 		}
@@ -375,7 +378,8 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 		ext := strings.ToLower(path.Ext(cleanPath))
 		switch ext {
 		case ".md", ".markdown":
-			if len(mdEntries) >= opts.MaxDocuments {
+			_, exists := mdEntries[cleanPath]
+			if !exists && len(mdEntries) >= opts.MaxDocuments {
 				archive.addBlocking(
 					coreapi.ImportBlockingCodeImportArchiveUnsafe,
 					fmt.Sprintf("archive document count exceeds limit %d", opts.MaxDocuments),
@@ -397,6 +401,9 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				continue
 			}
 			totalUncompressed += int64(len(data))
+			if !exists {
+				mdOrder = append(mdOrder, cleanPath)
+			}
 			mdEntries[cleanPath] = rawMDEntry{path: cleanPath, data: data}
 
 		default:
@@ -497,11 +504,12 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 		return archive, nil
 	}
 
-	// Build directory hierarchy from Markdown entries and explicit directories.
+	// Build directory hierarchy from Markdown entries (preserving ZIP order) and explicit directories.
 	rootDir := &zipDirNode{
-		name:    "",
-		path:    "",
-		subdirs: make(map[string]*zipDirNode),
+		name:      "",
+		path:      "",
+		subdirs:   make(map[string]*zipDirNode),
+		childSeen: make(map[zipDirChild]bool),
 	}
 	ensureDir := func(dirPath string) *zipDirNode {
 		if dirPath == "" || dirPath == "." {
@@ -519,27 +527,29 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 					nextPath = cur.path + "/" + seg
 				}
 				next = &zipDirNode{
-					name:    seg,
-					path:    nextPath,
-					subdirs: make(map[string]*zipDirNode),
+					name:      seg,
+					path:      nextPath,
+					subdirs:   make(map[string]*zipDirNode),
+					childSeen: make(map[zipDirChild]bool),
 				}
 				cur.subdirs[seg] = next
+				cur.addChild(zipDirChild{isDir: true, name: seg})
 			}
 			cur = next
 		}
 		return cur
 	}
 
-	for entryPath, entry := range mdEntries {
+	for _, entryPath := range mdOrder {
 		dir := path.Dir(entryPath)
 		if dir == "." {
 			dir = ""
 		}
 		d := ensureDir(dir)
 		d.mdFiles = append(d.mdFiles, entryPath)
-		_ = entry
+		d.addChild(zipDirChild{isDir: false, name: entryPath})
 	}
-	for dirPath := range explicitDirs {
+	for _, dirPath := range explicitDirOrder {
 		ensureDir(dirPath)
 	}
 	markAssetsAncestors := func(entryPath string) {
@@ -564,13 +574,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 
 	// Phase 1: parse all Markdown documents so we have titles + heading anchors.
 	parsedByEntry := make(map[string]*ParsedDocument, len(mdEntries))
-	mdPaths := make([]string, 0, len(mdEntries))
-	for p := range mdEntries {
-		mdPaths = append(mdPaths, p)
-	}
-	sort.Strings(mdPaths)
-
-	for _, entryPath := range mdPaths {
+	for _, entryPath := range mdOrder {
 		entry := mdEntries[entryPath]
 		entryDir := path.Dir(entryPath)
 		if entryDir == "." {
@@ -688,67 +692,63 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 	buildChildren = func(dir *zipDirNode, parentDepth int, parentDocID string) []*ParsedArchiveNode {
 		var nodes []*ParsedArchiveNode
 
-		// 1. Direct Markdown files (excluding folded index file if dir already folded it).
-		sort.Strings(dir.mdFiles)
-		for _, mdPath := range dir.mdFiles {
-			if mdPath == dir.foldedEntryPath {
+		for _, child := range dir.childrenOrder {
+			if !child.isDir {
+				mdPath := child.name
+				if mdPath == dir.foldedEntryPath {
+					continue
+				}
+				depth := parentDepth + 1
+				nodePath := mdPath
+				if !transfer.IsValidTreeNodePath(nodePath) {
+					archive.addBlocking(coreapi.ImportBlockingCodeImportArchiveUnsafe, fmt.Sprintf("unsafe tree node path %q", nodePath), mdPath)
+					continue
+				}
+				if depth > opts.MaxTreeDepth {
+					archive.addBlocking(
+						coreapi.ImportBlockingCodeImportTreeDepthExceeded,
+						fmt.Sprintf("node %q reaches depth %d, exceeding Space max depth %d", nodePath, depth, opts.MaxTreeDepth),
+						mdPath,
+					)
+					continue
+				}
+				docSeq++
+				pdoc := parsedByEntry[mdPath]
+				placeholderID := transfer.DeterministicDocPlaceholderID(mdPath, docSeq)
+				archDoc := &ParsedArchiveDocument{
+					PlaceholderDocID: placeholderID,
+					ParentDocID:      parentDocID,
+					EntryPath:        mdPath,
+					NodePath:         nodePath,
+					Title:            pdoc.SuggestedTitle,
+					Depth:            depth,
+					DirectoryFolded:  false,
+					Parsed:           pdoc,
+				}
+				archive.Documents[placeholderID] = archDoc
+				archive.OrderedDocs = append(archive.OrderedDocs, archDoc)
+				archive.DocumentCount++
+				docByEntryPath[mdPath] = archDoc
+				docByLowerPath[strings.ToLower(mdPath)] = archDoc
+
+				nodes = append(nodes, &ParsedArchiveNode{
+					Path:             nodePath,
+					Kind:             coreapi.SpaceNodeKindDocument,
+					Title:            pdoc.SuggestedTitle,
+					Depth:            depth,
+					DirectoryFolded:  false,
+					EntryPath:        mdPath,
+					PlaceholderDocID: placeholderID,
+					DocumentCount:    1,
+					ByteSize:         pdoc.ByteSize,
+				})
 				continue
 			}
-			depth := parentDepth + 1
-			nodePath := mdPath
-			if !transfer.IsValidTreeNodePath(nodePath) {
-				archive.addBlocking(coreapi.ImportBlockingCodeImportArchiveUnsafe, fmt.Sprintf("unsafe tree node path %q", nodePath), mdPath)
+
+			sub := dir.subdirs[child.name]
+			if sub == nil {
 				continue
 			}
-			if depth > opts.MaxTreeDepth {
-				archive.addBlocking(
-					coreapi.ImportBlockingCodeImportTreeDepthExceeded,
-					fmt.Sprintf("node %q reaches depth %d, exceeding Space max depth %d", nodePath, depth, opts.MaxTreeDepth),
-					mdPath,
-				)
-				continue
-			}
-			docSeq++
-			pdoc := parsedByEntry[mdPath]
-			placeholderID := transfer.DeterministicDocPlaceholderID(mdPath, docSeq)
-			archDoc := &ParsedArchiveDocument{
-				PlaceholderDocID: placeholderID,
-				ParentDocID:      parentDocID,
-				EntryPath:        mdPath,
-				NodePath:         nodePath,
-				Title:            pdoc.SuggestedTitle,
-				Depth:            depth,
-				DirectoryFolded:  false,
-				Parsed:           pdoc,
-			}
-			archive.Documents[placeholderID] = archDoc
-			archive.OrderedDocs = append(archive.OrderedDocs, archDoc)
-			archive.DocumentCount++
-			docByEntryPath[mdPath] = archDoc
-			docByLowerPath[strings.ToLower(mdPath)] = archDoc
-
-			nodes = append(nodes, &ParsedArchiveNode{
-				Path:             nodePath,
-				Kind:             coreapi.SpaceNodeKindDocument,
-				Title:            pdoc.SuggestedTitle,
-				Depth:            depth,
-				DirectoryFolded:  false,
-				EntryPath:        mdPath,
-				PlaceholderDocID: placeholderID,
-				DocumentCount:    1,
-				ByteSize:         pdoc.ByteSize,
-			})
-		}
-
-		// 2. Subdirectories (sorted deterministically by name).
-		subNames := make([]string, 0, len(dir.subdirs))
-		for name := range dir.subdirs {
-			subNames = append(subNames, name)
-		}
-		sort.Strings(subNames)
-
-		for _, subName := range subNames {
-			sub := dir.subdirs[subName]
 			if !hasAnyMarkdown(sub) {
 				// Skip image-only asset directories quietly; emit empty_folder_skipped for empty dirs.
 				if !(strings.EqualFold(sub.name, "assets") && sub.hasImages) {
@@ -776,13 +776,17 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				sub.foldedEntryPath = foldedEntry
 				docSeq++
 				pdoc := parsedByEntry[foldedEntry]
+				nodeTitle := pdoc.SuggestedTitle
+				if pdoc.ExplicitTitle == "" && isGenericIndexFile(path.Base(foldedEntry)) {
+					nodeTitle = transfer.ClampTitle(sub.name, pdoc.SuggestedTitle)
+				}
 				placeholderID := transfer.DeterministicDocPlaceholderID(foldedEntry, docSeq)
 				archDoc := &ParsedArchiveDocument{
 					PlaceholderDocID: placeholderID,
 					ParentDocID:      parentDocID,
 					EntryPath:        foldedEntry,
 					NodePath:         sub.path,
-					Title:            pdoc.SuggestedTitle,
+					Title:            nodeTitle,
 					Depth:            depth,
 					DirectoryFolded:  true,
 					Parsed:           pdoc,
@@ -805,7 +809,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				nodes = append(nodes, &ParsedArchiveNode{
 					Path:             sub.path,
 					Kind:             coreapi.SpaceNodeKindDocument,
-					Title:            pdoc.SuggestedTitle,
+					Title:            nodeTitle,
 					Depth:            depth,
 					DirectoryFolded:  true,
 					EntryPath:        foldedEntry,
@@ -971,13 +975,31 @@ func (a *ParsedArchive) addBlocking(code coreapi.ImportBlockingCode, message, en
 	a.BlockingErrors = append(a.BlockingErrors, transfer.NewImportBlockingError(code, message, entryPath))
 }
 
+type zipDirChild struct {
+	isDir bool
+	name  string // subdirectory segment name when isDir, full entry path when !isDir
+}
+
 type zipDirNode struct {
 	name            string
 	path            string
 	mdFiles         []string
 	subdirs         map[string]*zipDirNode
+	childrenOrder   []zipDirChild
+	childSeen       map[zipDirChild]bool
 	foldedEntryPath string
 	hasImages       bool
+}
+
+func (d *zipDirNode) addChild(child zipDirChild) {
+	if d.childSeen == nil {
+		d.childSeen = make(map[zipDirChild]bool)
+	}
+	if d.childSeen[child] {
+		return
+	}
+	d.childSeen[child] = true
+	d.childrenOrder = append(d.childrenOrder, child)
 }
 
 func findDir(root *zipDirNode, dirPath string) *zipDirNode {
@@ -1007,6 +1029,13 @@ func hasAnyMarkdown(d *zipDirNode) bool {
 		}
 	}
 	return false
+}
+
+func isGenericIndexFile(base string) bool {
+	return strings.EqualFold(base, "index.md") ||
+		strings.EqualFold(base, "index.markdown") ||
+		strings.EqualFold(base, "readme.md") ||
+		strings.EqualFold(base, "readme.markdown")
 }
 
 func selectFoldedEntry(d *zipDirNode) string {
