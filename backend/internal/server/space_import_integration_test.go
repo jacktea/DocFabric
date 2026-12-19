@@ -672,6 +672,10 @@ func TestSpaceImportIntegration(t *testing.T) {
 		}, nil, "", nil); r.status != 410 {
 		t.Fatalf("unknown preview = %d %s", r.status, r.body)
 	}
+
+	t.Run("native_package_import", func(t *testing.T) {
+		runNativePackageImportIntegration(t, pool, store)
+	})
 }
 
 // importArchiveBytes builds a small one-document Markdown archive with optional

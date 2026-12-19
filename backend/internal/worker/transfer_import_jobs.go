@@ -31,6 +31,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 )
 
 // Import job error codes (shape: 1..64 uppercase chars).
@@ -69,6 +70,31 @@ type importJobOutput struct {
 	LinksResolved    int                     `json:"linksResolved"`
 	LinksUnresolved  int                     `json:"linksUnresolved"`
 	Warnings         []coreapi.ImportWarning `json:"warnings"`
+	CreatedSpaceID   string                  `json:"createdSpaceId,omitempty"`
+	VariantsCreated  *int                    `json:"variantsCreated,omitempty"`
+	DrawingsCreated  *int                    `json:"drawingsCreated,omitempty"`
+	DrawingsReused   *int                    `json:"drawingsReused,omitempty"`
+	SnippetsCreated  *int                    `json:"snippetsCreated,omitempty"`
+	SnippetsReused   *int                    `json:"snippetsReused,omitempty"`
+}
+
+// nativeImportJobInput is the Core-produced commit payload for
+// import_space_native and import_new_space_native jobs.
+type nativeImportJobInput struct {
+	Mode                string                  `json:"mode"`
+	OrganizationID      string                  `json:"organizationId"`
+	ProjectID           string                  `json:"projectId"`
+	SpaceID             string                  `json:"spaceId"`
+	ParentNodeID        string                  `json:"parentNodeId"`
+	AssetFolderID       string                  `json:"assetFolderId"`
+	FileName            string                  `json:"fileName"`
+	SourceSha256        string                  `json:"sourceSha256"`
+	StorageKey          string                  `json:"storageKey"`
+	ProgressTotal       int                     `json:"progressTotal"`
+	SpaceNameOverride   *string                 `json:"spaceNameOverride"`
+	SpaceSlugOverride   *string                 `json:"spaceSlugOverride"`
+	SnippetFallbackMode string                  `json:"snippetFallbackMode"`
+	PreviewWarnings     []coreapi.ImportWarning `json:"previewWarnings"`
 }
 
 // runImportJob executes one claimed import_markdown_zip job and records its
@@ -145,6 +171,165 @@ func (s *TransferScheduler) runImportJob(ctx context.Context, job transferJobRec
 			"job_id", job.id, "error", err.Error())
 		recordObjectTombstone(ctx, s.pool, "transfer", job.id, input.StorageKey, err)
 	}
+	return nil
+}
+
+// runNativeImportJob executes one claimed import_space_native or
+// import_new_space_native job using core.CommitNativePackageImport so all Core
+// table writes stay routed through the core package (ADR-074 / ADR-078).
+func (s *TransferScheduler) runNativeImportJob(ctx context.Context, job transferJobRecord) error {
+	var input nativeImportJobInput
+	if len(job.input) == 0 || json.Unmarshal(job.input, &input) != nil || input.StorageKey == "" ||
+		!idShape(input.OrganizationID) || !idShape(input.ProjectID) {
+		return s.finishFailed(ctx, job, ErrorCodeImportPayloadInvalid,
+			"native import job payload is not a valid commit", false)
+	}
+	mode := core.NativeImportMode(input.Mode)
+	if job.jobType == "import_new_space_native" {
+		mode = core.NativeImportModeNewSpace
+	} else if job.jobType == "import_space_native" {
+		mode = core.NativeImportModeExistingSpace
+	}
+	if mode == core.NativeImportModeExistingSpace && !idShape(input.SpaceID) {
+		return s.finishFailed(ctx, job, ErrorCodeImportPayloadInvalid,
+			"existing space native import requires a valid spaceId", false)
+	}
+	if input.ProjectID != job.project {
+		return s.finishFailed(ctx, job, ErrorCodeImportScopeUnavailable,
+			"native import project does not match job scope", false)
+	}
+	if s.cfg.Store == nil {
+		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing, "object storage is not configured", true)
+	}
+
+	tmpFile, err := os.CreateTemp("", "docfabric-worker-native-import-*.dfpkg")
+	if err != nil {
+		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+			"the worker could not create a temporary staging file for native import", true)
+	}
+	tmpPath := tmpFile.Name()
+	fileClosed := false
+	cleanupTmp := func() {
+		if !fileClosed {
+			_ = tmpFile.Close()
+			fileClosed = true
+		}
+		_ = os.Remove(tmpPath)
+	}
+	defer cleanupTmp()
+
+	hasher := sha256.New()
+	rc, getErr := s.cfg.Store.GetStream(ctx, input.StorageKey, 0)
+	if getErr != nil {
+		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+			"the staged native package could not be read from object storage", true)
+	}
+	_, copyErr := io.Copy(io.MultiWriter(tmpFile, hasher), rc)
+	closeErr := rc.Close()
+	if copyErr != nil || closeErr != nil {
+		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+			"the staged native package could not be streamed from object storage", true)
+	}
+	actualSha := hex.EncodeToString(hasher.Sum(nil))
+	if input.SourceSha256 != "" && actualSha != input.SourceSha256 {
+		return s.finishFailed(ctx, job, ErrorCodeImportSourceChanged,
+			"the staged native package no longer matches the digest the preview was built from", false)
+	}
+	if closeTmpErr := tmpFile.Close(); closeTmpErr != nil {
+		return s.finishFailed(ctx, job, ErrorCodeImportStorageMissing,
+			"failed finalizing temporary native package file", true)
+	}
+	fileClosed = true
+
+	arch, closer, openErr := nativepkg.OpenArchiveFile(tmpPath, nil)
+	if openErr != nil {
+		code, message, retryable := classifyImportError(openErr)
+		s.logger.Warn("native package open failed", "job_id", job.id, "code", code, "error", openErr.Error())
+		return s.finishFailed(ctx, job, code, message, retryable)
+	}
+	defer func() {
+		if closer != nil {
+			_ = closer.Close()
+		}
+	}()
+
+	commitRes, err := core.CommitNativePackageImport(ctx, s.pool, s.cfg.Store, core.NativeImportCommitInput{
+		Mode:                mode,
+		OrganizationID:      input.OrganizationID,
+		ProjectID:           input.ProjectID,
+		SpaceID:             input.SpaceID,
+		ActorID:             derefOrEmpty(job.createdBy),
+		ParentNodeID:        input.ParentNodeID,
+		AssetFolderID:       input.AssetFolderID,
+		SpaceNameOverride:   input.SpaceNameOverride,
+		SpaceSlugOverride:   input.SpaceSlugOverride,
+		SnippetFallbackMode: input.SnippetFallbackMode,
+		Archive:             arch,
+		PreviewWarnings:     input.PreviewWarnings,
+		VerifyFence: func(vCtx context.Context, tx pgx.Tx) error {
+			var currentStatus string
+			var currentAttempts int
+			if qErr := tx.QueryRow(vCtx, `SELECT status, attempts FROM document_transfer_jobs WHERE id=$1`, job.id).Scan(&currentStatus, &currentAttempts); qErr != nil {
+				if errors.Is(qErr, pgx.ErrNoRows) {
+					return errTransferFenced
+				}
+				return qErr
+			}
+			if currentStatus != "running" || currentAttempts != job.attempts {
+				return errTransferFenced
+			}
+			return nil
+		},
+		OnProgress: func(pCtx context.Context, documentsCreated int) error {
+			_, pErr := s.progressImport(pCtx, job.id, job.attempts, documentsCreated)
+			return pErr
+		},
+		BeforeCommitTx: s.cfg.BeforeNativeImportCommitTx,
+		OnCommitTx: func(cCtx context.Context, tx pgx.Tx, res core.NativeImportCommitResult) error {
+			variants := res.VariantsCreated
+			drwCreated := res.DrawingsCreated
+			drwReused := res.DrawingsReused
+			snpCreated := res.SnippetsCreated
+			snpReused := res.SnippetsReused
+			out := importJobOutput{
+				FoldersCreated:   res.FoldersCreated,
+				DocumentsCreated: res.DocumentsCreated,
+				AssetsUploaded:   res.AssetsUploaded,
+				AssetsReused:     res.AssetsReused,
+				LinksResolved:    res.LinksResolved,
+				LinksUnresolved:  res.LinksUnresolved,
+				Warnings:         res.Warnings,
+				CreatedSpaceID:   res.CreatedSpaceID,
+				VariantsCreated:  &variants,
+				DrawingsCreated:  &drwCreated,
+				DrawingsReused:   &drwReused,
+				SnippetsCreated:  &snpCreated,
+				SnippetsReused:   &snpReused,
+			}
+			return finishImportSucceededTx(cCtx, tx, job, out)
+		},
+	})
+	cleanupTmp()
+	if err != nil {
+		if errors.Is(err, errTransferFenced) {
+			return err
+		}
+		code, message, retryable := classifyImportError(err)
+		s.logger.Warn("native import failed", "job_id", job.id, "code", code, "error", err.Error())
+		return s.finishFailed(ctx, job, code, message, retryable)
+	}
+	if err := s.cfg.Store.Delete(ctx, input.StorageKey); err != nil {
+		s.logger.Warn("consumed native import staging object could not be deleted; tombstone recorded for retry",
+			"job_id", job.id, "error", err.Error())
+		recordObjectTombstone(ctx, s.pool, "transfer", job.id, input.StorageKey, err)
+	}
+	s.logger.Info("native import job succeeded",
+		"job_id", job.id, "created_space_id", commitRes.CreatedSpaceID,
+		"documents", commitRes.DocumentsCreated, "variants", commitRes.VariantsCreated,
+		"folders", commitRes.FoldersCreated, "assets_uploaded", commitRes.AssetsUploaded,
+		"assets_reused", commitRes.AssetsReused, "drawings_created", commitRes.DrawingsCreated,
+		"drawings_reused", commitRes.DrawingsReused, "snippets_created", commitRes.SnippetsCreated,
+		"snippets_reused", commitRes.SnippetsReused, "warnings", len(commitRes.Warnings))
 	return nil
 }
 
@@ -342,9 +527,10 @@ func finishImportSucceededTx(ctx context.Context, tx pgx.Tx, job transferJobReco
 	}
 	tag, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='succeeded',result_payload=$2::jsonb,progress_current=$3,progress_total=$3,
+     space_id=COALESCE(space_id,NULLIF($5,'')),
      error_code=NULL,error_message=NULL,updated_at=clock_timestamp()
  WHERE id=$1 AND status='running' AND attempts=$4`,
-		job.id, string(raw), total, job.attempts)
+		job.id, string(raw), total, job.attempts, output.CreatedSpaceID)
 	if err != nil {
 		return err
 	}
@@ -357,15 +543,40 @@ func finishImportSucceededTx(ctx context.Context, tx pgx.Tx, job transferJobReco
 // classifyImportError maps an import failure to the closed error_code, message
 // and retry policy. Content-level refusals are never retried.
 func classifyImportError(err error) (string, string, bool) {
+	var pkgErr *nativepkg.PackageError
+	if errors.As(err, &pkgErr) {
+		switch pkgErr.Code {
+		case nativepkg.ErrCodeIntegrityFailed:
+			return "PACKAGE_INTEGRITY_FAILED", pkgErr.Error(), false
+		case nativepkg.ErrCodeInvalidStructure:
+			return "INVALID_PACKAGE_STRUCTURE", pkgErr.Error(), false
+		case nativepkg.ErrCodeUnsupportedVersion:
+			return "UNSUPPORTED_PACKAGE_VERSION", pkgErr.Error(), false
+		case nativepkg.ErrCodeTransferLimit:
+			return "TRANSFER_LIMIT_EXCEEDED", pkgErr.Error(), false
+		case nativepkg.ErrCodeAssetTooLarge, nativepkg.ErrCodeValidationFailed:
+			return ErrorCodeImportTreeInvalid, pkgErr.Error(), false
+		}
+	}
+	var snipErr *core.SnippetApprovalError
+	if errors.As(err, &snipErr) || errors.Is(err, core.ErrImportSnippetApprovalForbidden) {
+		return "SNIPPET_APPROVAL_FORBIDDEN", "missing snippets require Reviewer or Administrator approval or explicit inline_expand fallback", false
+	}
 	switch {
 	case errors.Is(err, core.ErrImportArchived):
-		return "ARCHIVED", "the import target Space was archived after the preview", false
+		return "ARCHIVED", "the import target was archived after the preview", false
+	case errors.Is(err, core.ErrImportForbidden):
+		return "FORBIDDEN", "caller lacks permission to execute this import", false
+	case errors.Is(err, core.ErrImportInvalidPackageKind):
+		return "INVALID_PACKAGE_KIND", err.Error(), false
+	case errors.Is(err, core.ErrImportTreeDepthExceeded):
+		return "IMPORT_TREE_DEPTH_EXCEEDED", err.Error(), false
 	case errors.Is(err, core.ErrImportScopeGone), errors.Is(err, core.ErrImportParentInvalid):
 		return ErrorCodeImportScopeUnavailable, err.Error(), false
 	case errors.Is(err, core.ErrImportBodyInvalid):
 		return ErrorCodeImportTreeInvalid, "an imported body failed KDoc integrity validation", false
 	case errors.Is(err, core.ErrImportImageStorage):
-		return ErrorCodeImportStorageMissing, "object storage rejected an image upload", true
+		return ErrorCodeImportStorageMissing, "object storage rejected an object upload", true
 	case errors.Is(err, context.DeadlineExceeded):
 		return ErrorCodeImportTreeInvalid, "import exceeded its deadline", true
 	default:

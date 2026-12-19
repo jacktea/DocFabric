@@ -81,6 +81,9 @@ type TransferJobConfig struct {
 	Lease                             time.Duration
 	ImportArchiveMaxBytes             int64
 	ImportArchiveMaxUncompressedBytes int64
+	// BeforeNativeImportCommitTx is an optional test fault-injection hook invoked
+	// at the tail of the native package import DB transaction, before Commit.
+	BeforeNativeImportCommitTx func(ctx context.Context, tx pgx.Tx) error
 }
 
 // TransferScheduler claims and executes export jobs directly from PostgreSQL.
@@ -356,11 +359,15 @@ func (s *TransferScheduler) execute(ctx context.Context, job transferJobRecord) 
 
 func (s *TransferScheduler) executeWithLease(ctx context.Context, job transferJobRecord) error {
 	if job.direction == "import" {
-		if job.jobType != "import_markdown_zip" {
+		switch job.jobType {
+		case "import_markdown_zip":
+			return s.runImportJob(ctx, job)
+		case "import_space_native", "import_new_space_native":
+			return s.runNativeImportJob(ctx, job)
+		default:
 			return s.finishFailed(ctx, job, ErrorCodeImportPayloadInvalid,
 				"unsupported import job type", false)
 		}
-		return s.runImportJob(ctx, job)
 	}
 	var input transferJobInput
 	if err := json.Unmarshal(job.input, &input); err != nil {

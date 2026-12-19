@@ -29,6 +29,7 @@ type projectWire struct {
 	// authoritative pass judges exactly the same bytes.
 	importUploads         map[string]importMultipart
 	importArchivePreviews map[string]*markdown.ParsedArchive
+	importNativeFiles     []string
 	importImages          map[string]fetchedImportImage
 }
 
@@ -43,6 +44,12 @@ func (w *projectWire) cleanup() {
 			w.importUploads[k] = upload
 		}
 	}
+	for _, path := range w.importNativeFiles {
+		if path != "" {
+			_ = os.Remove(path)
+		}
+	}
+	w.importNativeFiles = nil
 	w.importArchivePreviews = nil
 }
 
@@ -533,6 +540,14 @@ func (p *projectResponse) VisitPreviewDocumentImportResponse(w http.ResponseWrit
 }
 
 func (p *projectResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitPreviewProjectSpaceImportResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCommitProjectSpaceImportResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 

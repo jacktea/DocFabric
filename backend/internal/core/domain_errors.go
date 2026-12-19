@@ -190,6 +190,12 @@ var domainProblemCatalog = map[string]problemDef{
 	"SITE_REDIRECT_CONFLICT":       {409, "Site redirect source path already exists", "site-redirect-conflict"},
 	"SITE_REDIRECT_CYCLE":          {422, "Site redirect forms a cycle", "site-redirect-cycle"},
 	"SITE_REDIRECT_LIMIT_EXCEEDED": {422, "Site redirect rule limit exceeded", "site-redirect-limit-exceeded"},
+	// P2-T155 native lossless package (.dfpkg) import problems (ADR-078).
+	"PACKAGE_INTEGRITY_FAILED":    {422, "Package integrity check failed", "package-integrity-failed"},
+	"INVALID_PACKAGE_STRUCTURE":   {422, "Invalid native package structure", "invalid-package-structure"},
+	"UNSUPPORTED_PACKAGE_VERSION": {422, "Unsupported native package version", "unsupported-package-version"},
+	"INVALID_PACKAGE_KIND":        {422, "Invalid native package kind for target", "invalid-package-kind"},
+	"TRANSFER_LIMIT_EXCEEDED":     {422, "Transfer limit exceeded", "transfer-limit-exceeded"},
 }
 
 func domainProblem(code string) *DomainError {

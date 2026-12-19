@@ -51,23 +51,28 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 	"github.com/oapi-codegen/nullable"
 )
 
-// The four Core import operation names select the query-parameter allowlist and
+// The Core import operation names select the query-parameter allowlist and
 // the per-operation dispatch. The Core change-audit operation written inside the
-// transaction keeps the frozen core.change.v1 vocabulary (`document-create` /
-// `draft-save`), so the existing Worker projections react to an imported draft
-// exactly like any other draft write.
+// transaction keeps the frozen core.change.v1 vocabulary (`space-create` /
+// `document-create` / `draft-save`), so the existing Worker projections react
+// to an imported draft exactly like any other draft write.
 const (
-	ImportSpacePreviewOp    = "space-import-preview"
-	ImportSpaceCommitOp     = "space-import-commit"
-	ImportDocumentPreviewOp = "document-import-preview"
-	ImportDocumentApplyOp   = "document-import-apply"
+	ImportSpacePreviewOp        = "space-import-preview"
+	ImportSpaceCommitOp         = "space-import-commit"
+	ImportDocumentPreviewOp     = "document-import-preview"
+	ImportDocumentApplyOp       = "document-import-apply"
+	ImportProjectSpacePreviewOp = "project-space-import-preview"
+	ImportProjectSpaceCommitOp  = "project-space-import-commit"
 
-	importMaxMultipartParts = 24
-	importMaxFieldBytes     = 4096
-	importPreviewRequest    = "archive_preview"
+	importMaxMultipartParts                = 24
+	importMaxFieldBytes                    = 4096
+	importPreviewRequest                   = "archive_preview"
+	importNativeSpacePreviewRequest        = "native_space_preview"
+	importNativeProjectSpacePreviewRequest = "native_project_space_preview"
 )
 
 var sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -101,29 +106,89 @@ func (a *API) ApplyDocumentImport(ctx context.Context, r coreapi.ApplyDocumentIm
 }
 
 // PreviewProjectSpaceImport implements StrictServerInterface for Project-level
-// new-Space native package preflight. TODO(P2-T155): wire projectOperation handler.
+// new-Space native package preflight.
 func (a *API) PreviewProjectSpaceImport(ctx context.Context, r coreapi.PreviewProjectSpaceImportRequestObject) (coreapi.PreviewProjectSpaceImportResponseObject, error) {
-	return nil, errors.New("core: PreviewProjectSpaceImport not implemented (scheduled for P2-T155)")
+	return a.projectOperation(ctx, ImportProjectSpacePreviewOp, string(r.ProjectId), r)
 }
 
 // CommitProjectSpaceImport implements StrictServerInterface for Project-level
-// new-Space native package atomic commit. TODO(P2-T155): wire projectOperation handler.
+// new-Space native package atomic commit.
 func (a *API) CommitProjectSpaceImport(ctx context.Context, r coreapi.CommitProjectSpaceImportRequestObject) (coreapi.CommitProjectSpaceImportResponseObject, error) {
-	return nil, errors.New("core: CommitProjectSpaceImport not implemented (scheduled for P2-T155)")
+	return a.projectOperation(ctx, ImportProjectSpaceCommitOp, string(r.ProjectId), r)
 }
 
 // The import problems carry required fields the generic problem() table cannot
-// express (acceptedFormats, scope/limitBytes).
+// express (acceptedFormats, scope/limitBytes, missingSnippets, depth).
 
 func importUnsupportedFormatProblem() *projectResponse {
+	return importUnsupportedFormatFor("markdown", "docx", "archive_markdown", "native_package")
+}
+
+func importUnsupportedFormatFor(accepted ...string) *projectResponse {
 	return &projectResponse{status: http.StatusUnprocessableEntity, body: map[string]any{
 		"type":            "urn:docfabric:problem:import-unsupported-format",
 		"title":           "Unsupported import format",
 		"status":          http.StatusUnprocessableEntity,
 		"code":            "IMPORT_UNSUPPORTED_FORMAT",
 		"traceId":         newTraceID(),
-		"acceptedFormats": []string{"markdown", "docx", "archive_markdown"},
+		"acceptedFormats": accepted,
 	}}
+}
+
+func importTreeDepthExceededProblem(depth int) *projectResponse {
+	return &projectResponse{status: http.StatusUnprocessableEntity, body: map[string]any{
+		"type":     "urn:docfabric:problem:import-tree-depth-exceeded",
+		"title":    "Archive tree is too deep",
+		"status":   http.StatusUnprocessableEntity,
+		"code":     "IMPORT_TREE_DEPTH_EXCEEDED",
+		"traceId":  newTraceID(),
+		"maxDepth": 10,
+		"depth":    depth,
+	}}
+}
+
+func snippetApprovalForbiddenProblem(missing []coreapi.NativePackageMissingSnippet) *projectResponse {
+	if len(missing) == 0 {
+		return problem("FORBIDDEN")
+	}
+	return &projectResponse{status: http.StatusForbidden, body: map[string]any{
+		"type":            "urn:docfabric:problem:snippet-approval-forbidden",
+		"title":           "Snippet approval requires Reviewer or Administrator role",
+		"status":          http.StatusForbidden,
+		"code":            "SNIPPET_APPROVAL_FORBIDDEN",
+		"traceId":         newTraceID(),
+		"missingSnippets": missing,
+	}}
+}
+
+func nativePkgErrorProblem(err error) *projectResponse {
+	var pkgErr *nativepkg.PackageError
+	if errors.As(err, &pkgErr) {
+		switch pkgErr.Code {
+		case nativepkg.ErrCodeIntegrityFailed:
+			return problem("PACKAGE_INTEGRITY_FAILED")
+		case nativepkg.ErrCodeInvalidStructure:
+			return problem("INVALID_PACKAGE_STRUCTURE")
+		case nativepkg.ErrCodeUnsupportedVersion:
+			return problem("UNSUPPORTED_PACKAGE_VERSION")
+		case nativepkg.ErrCodeTransferLimit:
+			return problem("TRANSFER_LIMIT_EXCEEDED")
+		case nativepkg.ErrCodeAssetTooLarge, nativepkg.ErrCodeValidationFailed:
+			return invalid("/file")
+		}
+	}
+	switch {
+	case errors.Is(err, nativepkg.ErrIntegrityFailed):
+		return problem("PACKAGE_INTEGRITY_FAILED")
+	case errors.Is(err, nativepkg.ErrInvalidStructure):
+		return problem("INVALID_PACKAGE_STRUCTURE")
+	case errors.Is(err, nativepkg.ErrUnsupportedVersion):
+		return problem("UNSUPPORTED_PACKAGE_VERSION")
+	case errors.Is(err, nativepkg.ErrLimitExceeded):
+		return problem("TRANSFER_LIMIT_EXCEEDED")
+	default:
+		return invalid("/file")
+	}
 }
 
 func importPayloadTooLargeProblem(scope string, limit int64) *projectResponse {
@@ -169,12 +234,13 @@ func (s *projectSession) setAuditOperation(operation string) error {
 // importMultipart is one parsed upload: either an in-memory buffer for small
 // single-file requests or a streamed temporary file on disk for large archives.
 type importMultipart struct {
-	file     []byte
-	filePath string
-	fileSize int64
-	sha256   string
-	fileName string
-	fields   map[string]string
+	file        []byte
+	filePath    string
+	fileSize    int64
+	sha256      string
+	fileName    string
+	fields      map[string]string
+	multiFields map[string][]string
 }
 
 func (m importMultipart) value(name string) string { return m.fields[name] }
@@ -337,11 +403,21 @@ func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed m
 			cleanupUpload()
 			return out, invalid("/" + name), nil
 		}
+		text := strings.TrimSpace(string(value))
+		if name == "selectedLocales" {
+			if out.multiFields == nil {
+				out.multiFields = map[string][]string{}
+			}
+			out.multiFields[name] = append(out.multiFields[name], text)
+			if _, exists := out.fields[name]; !exists {
+				out.fields[name] = text
+			}
+			continue
+		}
 		if _, duplicate := out.fields[name]; duplicate {
 			cleanupUpload()
 			return out, invalid("/" + name), nil
 		}
-		text := strings.TrimSpace(string(value))
 		out.fields[name] = text
 		if name == "fileName" && text != "" {
 			out.fileName = text
@@ -392,6 +468,11 @@ func importFormatOfFile(fileName, filePath string, fileSize int64) string {
 			return ""
 		}
 		return "archive_markdown"
+	case ".dfpkg":
+		if !isZip {
+			return ""
+		}
+		return "native_package"
 	default:
 		return ""
 	}
@@ -440,6 +521,11 @@ func importFormatOf(fileName string, data []byte) string {
 			return ""
 		}
 		return "archive_markdown"
+	case ".dfpkg":
+		if !isZip {
+			return ""
+		}
+		return "native_package"
 	default:
 		return ""
 	}
@@ -625,8 +711,11 @@ func (s *projectSession) previewSpaceImport(spaceID string, reader *multipart.Re
 			return invalid("/contentSha256"), nil
 		}
 	}
-	if format != "archive_markdown" && upload.size() > ImportSingleFileLimit {
+	if format != "archive_markdown" && format != "native_package" && upload.size() > ImportSingleFileLimit {
 		return importPayloadTooLargeProblem("single_file", ImportSingleFileLimit), nil
+	}
+	if format == "native_package" {
+		return s.stageNativeSpaceImport(scope, key, upload)
 	}
 	if format != "archive_markdown" {
 		rawBytes, readErr := upload.readSmallBytes()
@@ -857,7 +946,7 @@ func (s *projectSession) commitSpaceImport(spaceID string, reader *multipart.Rea
 		"source": true, "locale": true, "audience": true, "parentNodeId": true,
 		"position": true, "assetFolderId": true, "importExternalImages": true,
 		"previewJobId": true, "file": true, "fileName": true, "sourceSha256": true,
-		"title": true, "slug": true,
+		"title": true, "slug": true, "snippetFallbackMode": true,
 	}, cfg.ImportArchiveMaxBytes, "archive_upload")
 	if reject != nil || err != nil {
 		return reject, err
@@ -867,6 +956,8 @@ func (s *projectSession) commitSpaceImport(spaceID string, reader *multipart.Rea
 		return s.commitSingleFile(scope, key, upload)
 	case "archive_preview":
 		return s.commitArchivePreview(scope, key, upload)
+	case "native_package_preview":
+		return s.commitNativeSpacePreview(scope, key, upload)
 	default:
 		return invalid("/source"), nil
 	}
@@ -1418,21 +1509,32 @@ func (s *projectSession) previewDocumentImport(documentID, locale string, reader
 	if _, reject, err := s.idempotencyKey(); reject != nil || err != nil {
 		return reject, err
 	}
+	cfg := s.api.transferConfig()
 	upload, reject, err := s.readImportMultipart(reader, map[string]bool{
 		"file": true, "fileName": true,
-	}, ImportSingleFileLimit, "single_file")
+	}, cfg.ImportArchiveMaxBytes, "archive_upload")
 	if reject != nil || err != nil {
 		return reject, err
 	}
 	if upload.fileName == "" {
 		return invalid("/fileName"), nil
 	}
-	format := importFormatOf(upload.fileName, upload.file)
+	format := importFormatOfUpload(upload.fileName, upload)
 	if format == "" || format == "archive_markdown" {
 		// An archive is never a single-document overwrite.
-		return importUnsupportedFormatProblem(), nil
+		return importUnsupportedFormatFor("markdown", "docx", "native_package"), nil
 	}
-	parsed, err := parseSingleImport(format, upload.fileName, upload.file)
+	if format == "native_package" {
+		return s.previewNativeDocumentImport(scope, upload)
+	}
+	if upload.size() > ImportSingleFileLimit {
+		return importPayloadTooLargeProblem("single_file", ImportSingleFileLimit), nil
+	}
+	rawBytes, readErr := upload.readSmallBytes()
+	if readErr != nil {
+		return nil, readErr
+	}
+	parsed, err := parseSingleImport(format, upload.fileName, rawBytes)
 	if err != nil {
 		return invalid("/file"), nil
 	}
@@ -1493,26 +1595,38 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 	if _, reject, err := s.idempotencyKey(); reject != nil || err != nil {
 		return reject, err
 	}
+	cfg := s.api.transferConfig()
 	upload, reject, err := s.readImportMultipart(reader, map[string]bool{
 		"file": true, "fileName": true, "sourceSha256": true,
 		"assetFolderId": true, "importExternalImages": true,
-	}, ImportSingleFileLimit, "single_file")
+		"selectedLocales": true, "snippetFallbackMode": true,
+	}, cfg.ImportArchiveMaxBytes, "archive_upload")
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if upload.file == nil || upload.value("fileName") == "" {
+	if !upload.hasFile() || upload.value("fileName") == "" {
 		return invalid("/file"), nil
 	}
 	if upload.value("sourceSha256") == "" {
 		return invalid("/sourceSha256"), nil
 	}
-	format := importFormatOf(upload.value("fileName"), upload.file)
+	format := importFormatOfUpload(upload.value("fileName"), upload)
 	if format == "" || format == "archive_markdown" {
-		return importUnsupportedFormatProblem(), nil
+		return importUnsupportedFormatFor("markdown", "docx", "native_package"), nil
 	}
-	sourceSha := transfer.SHA256Hex(upload.file)
+	sourceSha := upload.digest()
 	if upload.value("sourceSha256") != sourceSha {
 		return invalid("/sourceSha256"), nil
+	}
+	if format == "native_package" {
+		return s.applyNativeDocumentImport(scope, ifMatch[0], upload)
+	}
+	if upload.size() > ImportSingleFileLimit {
+		return importPayloadTooLargeProblem("single_file", ImportSingleFileLimit), nil
+	}
+	rawBytes, readErr := upload.readSmallBytes()
+	if readErr != nil {
+		return nil, readErr
 	}
 	importExternalImages, reject := parseImportBool(upload, "importExternalImages", true)
 	if reject != nil {
@@ -1522,7 +1636,7 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 	if assetFolderID != "" && !idPattern.MatchString(assetFolderID) {
 		return invalid("/assetFolderId"), nil
 	}
-	parsed, err := parseSingleImport(format, upload.value("fileName"), upload.file)
+	parsed, err := parseSingleImport(format, upload.value("fileName"), rawBytes)
 	if err != nil {
 		return invalid("/file"), nil
 	}
@@ -1657,6 +1771,14 @@ func (a *API) ImportHTTP(w http.ResponseWriter, r *http.Request, operation, id s
 			Body: reader,
 		})
 		result, _ = responses.(*projectResponse)
+	case ImportProjectSpacePreviewOp:
+		var responses coreapi.PreviewProjectSpaceImportResponseObject
+		responses, err = a.PreviewProjectSpaceImport(ctx, coreapi.PreviewProjectSpaceImportRequestObject{
+			ProjectId: coreapi.ProjectId(id),
+			Params:    coreapi.PreviewProjectSpaceImportParams{IdempotencyKey: idempotency},
+			Body:      reader,
+		})
+		result, _ = responses.(*projectResponse)
 	default:
 		_ = problem("NOT_FOUND").write(w)
 		return
@@ -1711,6 +1833,14 @@ func (s *projectSession) importOperation(operation, id string, query map[string]
 			return problem("INTERNAL_ERROR"), nil
 		}
 		return s.applyDocumentImport(id, locale, s.wire.request.Header.Values("If-Match"), r.Body)
+	case ImportProjectSpacePreviewOp:
+		r, ok := request.(coreapi.PreviewProjectSpaceImportRequestObject)
+		if !ok {
+			return problem("INTERNAL_ERROR"), nil
+		}
+		return s.previewProjectSpaceImport(id, r.Body)
+	case ImportProjectSpaceCommitOp:
+		return s.commitProjectSpaceImport(id)
 	default:
 		return problem("NOT_FOUND"), nil
 	}

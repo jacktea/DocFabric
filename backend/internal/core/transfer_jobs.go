@@ -628,19 +628,34 @@ func importJobView(row transferJobRow, principal string) coreapi.TransferJob {
 		LinksResolved    int                     `json:"linksResolved"`
 		LinksUnresolved  int                     `json:"linksUnresolved"`
 		Warnings         []coreapi.ImportWarning `json:"warnings"`
+		CreatedSpaceID   string                  `json:"createdSpaceId"`
+		VariantsCreated  *int                    `json:"variantsCreated"`
+		DrawingsCreated  *int                    `json:"drawingsCreated"`
+		DrawingsReused   *int                    `json:"drawingsReused"`
+		SnippetsCreated  *int                    `json:"snippetsCreated"`
+		SnippetsReused   *int                    `json:"snippetsReused"`
 	}
 	if json.Unmarshal(row.resultPayload, &result) != nil {
 		return job
 	}
-	job.ImportResult = nullable.NewNullableWithValue(coreapi.ImportJobResult{
+	resView := coreapi.ImportJobResult{
 		FoldersCreated:   result.FoldersCreated,
 		DocumentsCreated: result.DocumentsCreated,
 		AssetsUploaded:   result.AssetsUploaded,
 		AssetsReused:     result.AssetsReused,
 		LinksResolved:    result.LinksResolved,
 		LinksUnresolved:  result.LinksUnresolved,
+		VariantsCreated:  result.VariantsCreated,
+		DrawingsCreated:  result.DrawingsCreated,
+		DrawingsReused:   result.DrawingsReused,
+		SnippetsCreated:  result.SnippetsCreated,
+		SnippetsReused:   result.SnippetsReused,
 		Warnings:         ImportWarningsOrEmpty(result.Warnings),
-	})
+	}
+	if result.CreatedSpaceID != "" {
+		resView.CreatedSpaceId = nullable.NewNullableWithValue(coreapi.Id(result.CreatedSpaceID))
+	}
+	job.ImportResult = nullable.NewNullableWithValue(resView)
 	return job
 }
 

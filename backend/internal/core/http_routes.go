@@ -183,6 +183,11 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			a.ImportHTTP(w, r, ImportDocumentApplyOp, r.PathValue("documentId"))
 			return nil
 		}},
+		{http.MethodPost, "/api/v1/projects/{projectId}/spaces/import/preview", bodyRaw, 0, false, func(_ context.Context, w http.ResponseWriter, r *http.Request, _ *projectWire) error {
+			a.ImportHTTP(w, r, ImportProjectSpacePreviewOp, r.PathValue("projectId"))
+			return nil
+		}},
+		{http.MethodPost, "/api/v1/projects/{projectId}/spaces/import/commit", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, ImportProjectSpaceCommitOp, "projectId", nil)},
 		{http.MethodGet, "/api/v1/internal/runtime/resolve", bodyRaw, 0, false, func(_ context.Context, w http.ResponseWriter, r *http.Request, _ *projectWire) error {
 			a.runtimeResolveHTTP(w, r)
 			return nil

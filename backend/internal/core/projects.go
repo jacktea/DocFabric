@@ -523,7 +523,7 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		response, err = s.findMissingMermaidRenders(id)
 	case opMermaidCachePut:
 		response, err = s.putMermaidRenderCache(id)
-	case ImportSpacePreviewOp, ImportSpaceCommitOp, ImportDocumentPreviewOp, ImportDocumentApplyOp:
+	case ImportSpacePreviewOp, ImportSpaceCommitOp, ImportDocumentPreviewOp, ImportDocumentApplyOp, ImportProjectSpacePreviewOp, ImportProjectSpaceCommitOp:
 		response, err = s.importOperation(operation, id, query, request)
 	case "site-runtime-list":
 		response, err = s.listOrganizationSiteRuntimes(id)
