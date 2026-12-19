@@ -902,8 +902,10 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Contract(api/openapi.yaml): %v", err)
 	}
-	if len(contract.Operations) != 295 {
-		t.Fatalf("operations=%d, want 295", len(contract.Operations))
+	// 299 operations as of OpenAPI 0.105.0 additive space deletion
+	// (getSpaceDeletePreflight + deleteSpace on top of the P2-T152 baseline).
+	if len(contract.Operations) != 299 {
+		t.Fatalf("operations=%d, want 299", len(contract.Operations))
 	}
 	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
 		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)
@@ -1109,15 +1111,16 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 			break
 		}
 	}
-	if export200 == nil || export200.MediaTypes == nil || len(*export200.MediaTypes) != 3 {
+	if export200 == nil || export200.MediaTypes == nil || len(*export200.MediaTypes) != 4 {
 		t.Fatalf("exportDocument 200 mediaTypes=%#v", export200)
 	}
 	wantExportMedia := []string{
+		"application/vnd.docfabric.package+zip",
 		"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 		"application/zip",
 		"text/markdown",
 	}
-	gotExportMedia := []string{(*export200.MediaTypes)[0].ContentType, (*export200.MediaTypes)[1].ContentType, (*export200.MediaTypes)[2].ContentType}
+	gotExportMedia := []string{(*export200.MediaTypes)[0].ContentType, (*export200.MediaTypes)[1].ContentType, (*export200.MediaTypes)[2].ContentType, (*export200.MediaTypes)[3].ContentType}
 	if !reflect.DeepEqual(gotExportMedia, wantExportMedia) {
 		t.Fatalf("exportDocument 200 mediaTypes=%v, want %v", gotExportMedia, wantExportMedia)
 	}
@@ -1132,7 +1135,7 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if artifactOp == nil {
 		t.Fatal("missing getTransferJobArtifact operation")
 	}
-	if len(artifactOp.Responses) == 0 || artifactOp.Responses[0].Status != "200" || artifactOp.Responses[0].MediaTypes == nil || len(*artifactOp.Responses[0].MediaTypes) != 3 {
+	if len(artifactOp.Responses) == 0 || artifactOp.Responses[0].Status != "200" || artifactOp.Responses[0].MediaTypes == nil || len(*artifactOp.Responses[0].MediaTypes) != 4 {
 		t.Fatalf("getTransferJobArtifact 200 mediaTypes=%#v", artifactOp.Responses)
 	}
 
