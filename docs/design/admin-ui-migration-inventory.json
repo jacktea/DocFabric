@@ -1058,6 +1058,13 @@
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
+      "path": "apps/admin-web/src/components/spaces/DeleteSpaceModal.tsx",
+      "issue": "space-deletion",
+      "status": "Done",
+      "baseline_sha256": "934da3b26b3e8c3a46f52bf527db3a03bfab8ee3f21b060694fde766ec7ff10a",
+      "evidence": "apps/admin-web/src/tests/space-management.test.ts"
+    },
+    {
       "path": "apps/admin-web/src/components/spaces/CreateSpaceModal.tsx",
       "issue": "P2-T060",
       "status": "Done",

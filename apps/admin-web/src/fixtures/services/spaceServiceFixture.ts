@@ -21,6 +21,9 @@ import type {
   SpaceOwnerCandidate,
   CreateSpaceInput,
   UpdateSpaceInput,
+  SpaceDeletePreflight,
+  DeleteSpaceInput,
+  DeleteSpaceResult,
   SpacePermissionsData,
 } from "../../services/spaceService.ts";
 import {
@@ -380,6 +383,106 @@ export class DefaultSpaceService implements SpaceService {
     space.metadataVersion = `v-${spaceId}-archived-${Date.now()}`;
     space.etag = this.nextEtag(`${spaceId}-archived`);
     return JSON.parse(JSON.stringify(space));
+  }
+
+  async getSpaceDeletePreflight(
+    spaceId: string,
+  ): Promise<SpaceDeletePreflight> {
+    const space = this.spaces.find((s) => s.id === spaceId);
+    if (!space) {
+      throw makeProblemError(404, "NOT_FOUND", "404: 知识空间不存在");
+    }
+    const activeDocs = this.documents.filter(
+      (d) => d.spaceId === spaceId,
+    ).length;
+    const folders = (this.foldersBySpace.get(spaceId) ?? []).filter(
+      (n) => n.kind === "folder",
+    ).length;
+    const bindings = (space.sites ?? []).map((site) => ({
+      siteId: site.id,
+      siteName: site.name,
+      bindingKind: "site_source_space" as const,
+      nodeId: null,
+      route: null,
+      documentId: null,
+      canUnbind: true,
+    }));
+    return {
+      spaceId: space.id,
+      documentCount: activeDocs,
+      trashedDocumentCount: 0,
+      folderCount: folders,
+      referencingDocumentCount: 0,
+      activeSiteBindings: bindings,
+      canForceUnbindSites: true,
+    };
+  }
+
+  async deleteSpace(
+    spaceId: string,
+    input: DeleteSpaceInput,
+    ifMatch: string,
+  ): Promise<DeleteSpaceResult> {
+    const idx = this.spaces.findIndex((s) => s.id === spaceId);
+    if (idx < 0) {
+      throw makeProblemError(404, "NOT_FOUND", "404: 知识空间不存在");
+    }
+    const space = this.spaces[idx];
+    if (!ifMatch) {
+      throw makeProblemError(
+        428,
+        "PRECONDITION_REQUIRED",
+        "428: 缺少 If-Match",
+      );
+    }
+    if (space.etag && ifMatch !== space.etag) {
+      throw makeProblemError(
+        412,
+        "RESOURCE_CONFLICT",
+        "412: 空间已被其他人修改",
+      );
+    }
+    if (input.confirm !== true) {
+      throw makeProblemError(422, "VALIDATION_FAILED", "422: 必须确认删除");
+    }
+    const bindings = (space.sites ?? []).map((site) => ({
+      siteId: site.id,
+      siteName: site.name,
+      bindingKind: "site_source_space" as const,
+      nodeId: null,
+      route: null,
+      documentId: null,
+      canUnbind: true,
+    }));
+    if (bindings.length > 0 && !input.force) {
+      const err = makeProblemError(
+        409,
+        "NODE_IN_USE",
+        "409: 知识空间仍被活跃站点引用",
+      ) as Error & { bindings?: typeof bindings };
+      err.bindings = bindings;
+      throw err;
+    }
+    const deletedDocs = this.documents.filter((d) => d.spaceId === spaceId);
+    const deletedFolders = (this.foldersBySpace.get(spaceId) ?? []).filter(
+      (n) => n.kind === "folder",
+    ).length;
+    this.spaces.splice(idx, 1);
+    this.foldersBySpace.delete(spaceId);
+    this.grants.delete(spaceId);
+    for (const doc of deletedDocs) {
+      this.docEtags.delete(doc.id);
+    }
+    this.documents = this.documents.filter((d) => d.spaceId !== spaceId);
+    return {
+      spaceId,
+      deletedDocumentCount: deletedDocs.length,
+      deletedFolderCount: deletedFolders,
+      unboundSiteIds: input.force ? bindings.map((b) => b.siteId) : [],
+      cancelledTransferJobCount: 0,
+      cancelledAiJobCount: 0,
+      deletedAt: new Date().toISOString(),
+    };
   }
 
   async getSpaceTree(spaceId: string, locale?: string): Promise<SpaceTreeData> {

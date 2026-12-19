@@ -621,6 +621,85 @@ func TestTransferJobEpubProducesValidPackageAndTrimsRestricted(t *testing.T) {
 	}
 }
 
+// TestTransferJobSingleDocxProducesValidPackageAndTrimsRestricted verifies
+// that export_space_docx produces one valid OOXML .docx with word/settings.xml
+// and TOC while silently excluding restricted Documents.
+func TestTransferJobSingleDocxProducesValidPackageAndTrimsRestricted(t *testing.T) {
+	pool := requireDatabase(t)
+	f := seedTransferFixture(t, pool, "trjdx")
+	store := newTestTransferStore(nil)
+	jobID := "trjdx-job"
+	insertTransferJob(t, pool, f, jobID, "export_space_docx", map[string]any{
+		"format": "docx", "locale": "en", "contentMode": "latest_draft",
+		"spaceId": f.space, "rootNodeId": nil, "pdfOptions": nil,
+	}, time.Now().Add(time.Hour))
+
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: store, Logger: NewLogger("error")})
+	claimed, err := scheduler.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("claim failed: claimed=%v err=%v", claimed, err)
+	}
+	status, code, key, media, filename, digest, size, result := transferJobStatus(t, pool, jobID)
+	if status != "succeeded" {
+		t.Fatalf("status=%s code=%s", status, code)
+	}
+	const wantMedia = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+	if media != wantMedia || !strings.HasSuffix(filename, ".docx") || size <= 0 {
+		t.Fatalf("artifact metadata media=%s filename=%s size=%d", media, filename, size)
+	}
+	body, ok := store.mem.Snapshot(key)
+	if !ok {
+		t.Fatalf("missing uploaded docx artifact %q", key)
+	}
+	sum := sha256.Sum256(body)
+	if hex.EncodeToString(sum[:]) != digest {
+		t.Fatalf("artifact digest does not match stored bytes")
+	}
+	reader, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		t.Fatalf("artifact is not a docx zip: %v", err)
+	}
+	entrySet := make(map[string]bool, len(reader.File))
+	for _, entry := range reader.File {
+		entrySet[entry.Name] = true
+		if entry.Name == "word/document.xml" {
+			rc, err := entry.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			docBytes, err := io.ReadAll(rc)
+			_ = rc.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			docXML := string(docBytes)
+			if !strings.Contains(docXML, "Visible Guide") {
+				t.Fatalf("expected visible document content in word/document.xml")
+			}
+			if strings.Contains(docXML, "Hidden Guide") {
+				t.Fatalf("restricted document leaked into word/document.xml")
+			}
+			if !strings.Contains(docXML, `TOC \o "1-3" \h \z \u`) {
+				t.Fatalf("missing Word TOC field in word/document.xml")
+			}
+		}
+	}
+	for _, req := range []string{"[Content_Types].xml", "word/document.xml", "word/styles.xml", "word/numbering.xml", "word/settings.xml"} {
+		if !entrySet[req] {
+			t.Fatalf("missing required docx entry %s", req)
+		}
+	}
+	var payload struct {
+		DocumentCount int `json:"documentCount"`
+	}
+	if err := json.Unmarshal(result, &payload); err != nil {
+		t.Fatalf("decode result payload: %v", err)
+	}
+	if payload.DocumentCount != 1 {
+		t.Fatalf("documentCount = %d, want 1", payload.DocumentCount)
+	}
+}
+
 // TestTransferJobFencedCommitAfterTakeover proves the fencing token on the
 // commit path: after a second instance reclaims the expired lease (attempts
 // advances), the old instance's success commit changes exactly zero rows and

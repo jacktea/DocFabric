@@ -23,6 +23,7 @@ const (
 	relTypeDocument  = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
 	relTypeStyles    = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles"
 	relTypeNumbering = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering"
+	relTypeSettings  = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings"
 	relTypeImage     = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
 	relTypeHyperlink = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
 
@@ -41,6 +42,10 @@ var defaultMediaContentTypes = map[string]string{
 }
 
 func buildContentTypesXML(mediaExts map[string]bool) []byte {
+	return buildContentTypesXMLWithSettings(mediaExts, false)
+}
+
+func buildContentTypesXMLWithSettings(mediaExts map[string]bool, includeSettings bool) []byte {
 	var b strings.Builder
 	b.WriteString(xml.Header)
 	b.WriteString(`<Types xmlns="` + nsContentTypes + `">`)
@@ -61,7 +66,21 @@ func buildContentTypesXML(mediaExts map[string]bool) []byte {
 	b.WriteString(`<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>`)
 	b.WriteString(`<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>`)
 	b.WriteString(`<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>`)
+	if includeSettings {
+		b.WriteString(`<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>`)
+	}
 	b.WriteString(`</Types>`)
+	return []byte(b.String())
+}
+
+func buildSettingsXML(updateFields bool) []byte {
+	var b strings.Builder
+	b.WriteString(xml.Header)
+	b.WriteString(`<w:settings xmlns:w="` + nsWordprocessingML + `">`)
+	if updateFields {
+		b.WriteString(`<w:updateFields w:val="true"/>`)
+	}
+	b.WriteString(`</w:settings>`)
 	return []byte(b.String())
 }
 
@@ -82,11 +101,18 @@ type docRelationship struct {
 }
 
 func buildDocumentRelsXML(rels []docRelationship) []byte {
+	return buildDocumentRelsXMLWithSettings(rels, false)
+}
+
+func buildDocumentRelsXMLWithSettings(rels []docRelationship, includeSettings bool) []byte {
 	var b strings.Builder
 	b.WriteString(xml.Header)
 	b.WriteString(`<Relationships xmlns="` + nsPackageRels + `">`)
 	b.WriteString(`<Relationship Id="rIdStyles" Type="` + relTypeStyles + `" Target="styles.xml"/>`)
 	b.WriteString(`<Relationship Id="rIdNumbering" Type="` + relTypeNumbering + `" Target="numbering.xml"/>`)
+	if includeSettings {
+		b.WriteString(`<Relationship Id="rIdSettings" Type="` + relTypeSettings + `" Target="settings.xml"/>`)
+	}
 	for _, r := range rels {
 		if r.TargetMode != "" {
 			fmt.Fprintf(&b, `<Relationship Id="%s" Type="%s" Target="%s" TargetMode="%s"/>`,
@@ -141,6 +167,10 @@ func buildStylesXML() []byte {
 	// Hyperlink character style
 	b.WriteString(`<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:basedOn w:val="DefaultParagraphFont"/><w:rPr><w:color w:val="2563EB"/><w:u w:val="single"/></w:rPr></w:style>`)
 	b.WriteString(`<w:style w:type="character" w:styleId="DefaultParagraphFont" w:default="1"><w:name w:val="Default Paragraph Font"/></w:style>`)
+	// Cover and TOC styles used by single-document Space exports
+	b.WriteString(`<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="240" w:after="160"/></w:pPr><w:rPr><w:b/><w:color w:val="0F172A"/><w:sz w:val="52"/><w:szCs w:val="52"/></w:rPr></w:style>`)
+	b.WriteString(`<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr><w:rPr><w:color w:val="475569"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>`)
+	b.WriteString(`<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="160"/></w:pPr><w:rPr><w:b/><w:color w:val="0F172A"/><w:sz w:val="34"/><w:szCs w:val="34"/></w:rPr></w:style>`)
 	b.WriteString(`</w:styles>`)
 	return []byte(b.String())
 }

@@ -307,7 +307,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Counts|P8T014Keyset|P8T014Final|P8T015|P8T025.*|P8T032.*|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|ApiDefinitionTryIt|CliDownloads|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AdminMCPAuthoringAndAssets|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|DocumentExportCrossOrgIsolation|SpaceImport|DocumentImport|DocumentAnnotations|Drawings|WebhooksEmission|Webhooks)Integration|ConcurrentAclMutationsIntegration|ConcurrentOrganizationMemberCreateDoesNotDeadlock|LockOrderInterleavingIntegration|AuthLockOrderInterleavingIntegration|RevisionListIncludeBodyIntegration|LockObservabilityIntegration",
+      "Test(Projects|Counts|P8T014Keyset|P8T014Final|P8T015|P8T025.*|P8T032.*|Permissions|Spaces|SpaceDeletion|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|ApiDefinitionTryIt|CliDownloads|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AdminMCPAuthoringAndAssets|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|DocumentExportCrossOrgIsolation|SpaceImport|DocumentImport|DocumentAnnotations|Drawings|WebhooksEmission|Webhooks)Integration|ConcurrentAclMutationsIntegration|ConcurrentOrganizationMemberCreateDoesNotDeadlock|LockOrderInterleavingIntegration|AuthLockOrderInterleavingIntegration|RevisionListIncludeBodyIntegration|LockObservabilityIntegration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -658,7 +658,7 @@ try {
  WHERE e.event_type='core.change.v1'
    AND e.payload->'target'->>'kind'='document_revision'
    AND (
-     (e.payload->>'change' = 'deleted' AND e.payload->>'operation' NOT IN ('document-purge','document-variant-purge'))
+     (e.payload->>'change' = 'deleted' AND e.payload->>'operation' NOT IN ('document-purge','document-variant-purge','space-delete'))
      OR (
        e.payload->>'change' <> 'deleted'
        AND (r.document_id IS NULL OR r.source_working_copy_version<>e.payload->'versions'->>'sourceWorkingCopyVersion')
@@ -671,7 +671,7 @@ try {
            AND d.payload->>'change'='deleted'
            AND d.payload->'target'->>'locale'=e.payload->'target'->>'locale'
            AND (d.payload->'versions'->>'revision')::bigint=(e.payload->'versions'->>'revision')::bigint
-           AND d.payload->>'operation' IN ('document-purge','document-variant-purge')
+           AND d.payload->>'operation' IN ('document-purge','document-variant-purge','space-delete')
        )
      )
    )`,

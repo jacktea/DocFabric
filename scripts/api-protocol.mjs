@@ -623,6 +623,7 @@ export function checkResponseSemantics(operation, status, input) {
         "deleteDocument",
         "restoreDocument",
         "purgeDocument",
+        "deleteSpace",
         "deleteDocumentVariant",
         "restoreDocumentVariant",
         "purgeDocumentVariant",
@@ -1266,7 +1267,13 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
     )
       errors.push("Project response identity mismatch");
     if (
-      ["getSpace", "updateSpace", "archiveSpace"].includes(operationId) &&
+      [
+        "getSpace",
+        "updateSpace",
+        "archiveSpace",
+        "getSpaceDeletePreflight",
+        "deleteSpace",
+      ].includes(operationId) &&
       body.spaceId !== request.path?.spaceId
     )
       errors.push("Space response identity mismatch");

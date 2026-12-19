@@ -409,6 +409,12 @@ func (p *projectResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) err
 func (p *projectResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

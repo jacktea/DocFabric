@@ -794,6 +794,20 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			a.UpdateSpace,
 			coreapi.UpdateSpaceResponseObject.VisitUpdateSpaceResponse,
 		)},
+		{http.MethodDelete, "/api/v1/spaces/{spaceId}", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.DeleteSpaceRequestObject {
+				return coreapi.DeleteSpaceRequestObject{SpaceId: r.PathValue("spaceId")}
+			},
+			a.DeleteSpace,
+			coreapi.DeleteSpaceResponseObject.VisitDeleteSpaceResponse,
+		)},
+		{http.MethodGet, "/api/v1/spaces/{spaceId}/delete-preflight", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetSpaceDeletePreflightRequestObject {
+				return coreapi.GetSpaceDeletePreflightRequestObject{SpaceId: r.PathValue("spaceId")}
+			},
+			a.GetSpaceDeletePreflight,
+			coreapi.GetSpaceDeletePreflightResponseObject.VisitGetSpaceDeletePreflightResponse,
+		)},
 		{http.MethodPost, "/api/v1/spaces/{spaceId}/archive", bodyEmpty, 0, false, strictRouteHandler(
 			func(r *http.Request) coreapi.ArchiveSpaceRequestObject {
 				return coreapi.ArchiveSpaceRequestObject{SpaceId: r.PathValue("spaceId")}

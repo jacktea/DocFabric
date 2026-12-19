@@ -168,29 +168,35 @@ export class FixtureTransferService implements TransferService {
     const jobType: TransferJobType =
       input.format === "pdf"
         ? "export_space_pdf"
-        : input.format === "docx_zip"
-          ? "export_space_docx_zip"
-          : input.format === "epub"
-            ? "export_space_epub"
-            : input.format === "native_package"
-              ? "export_space_native"
-              : "export_space_markdown_zip";
+        : input.format === "docx"
+          ? "export_space_docx"
+          : input.format === "docx_zip"
+            ? "export_space_docx_zip"
+            : input.format === "epub"
+              ? "export_space_epub"
+              : input.format === "native_package"
+                ? "export_space_native"
+                : "export_space_markdown_zip";
     const ext =
       input.format === "pdf"
         ? "pdf"
-        : input.format === "epub"
-          ? "epub"
-          : input.format === "native_package"
-            ? "dfpkg"
-            : "zip";
+        : input.format === "docx"
+          ? "docx"
+          : input.format === "epub"
+            ? "epub"
+            : input.format === "native_package"
+              ? "dfpkg"
+              : "zip";
     const mediaType =
       input.format === "pdf"
         ? "application/pdf"
-        : input.format === "epub"
-          ? "application/epub+zip"
-          : input.format === "native_package"
-            ? "application/vnd.docfabric.package+zip"
-            : "application/zip";
+        : input.format === "docx"
+          ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          : input.format === "epub"
+            ? "application/epub+zip"
+            : input.format === "native_package"
+              ? "application/vnd.docfabric.package+zip"
+              : "application/zip";
     const displayLocale = input.locale ?? input.locales?.[0] ?? "all";
     return this.enqueueFixtureJob(
       "project-airplm",

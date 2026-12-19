@@ -4366,6 +4366,80 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/ArchiveRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      tags: [Spaces]
+      operationId: deleteSpace
+      summary: Permanently delete a Knowledge Space and all of its data
+      description: >-
+        Requires effective Project administration permission, strong If-Match
+        against the current Space representation, and explicit `confirm: true`.
+        Allowed for both active and archived Spaces; rejects an archived parent
+        Project with `409 ARCHIVED`. Permanently removes all documents (active
+        and trashed), drafts, revision history, editorial decisions,
+        annotations, folders, grants, idempotency requests, and Space transfer
+        jobs (staging artifact cleanup tombstones for Worker reclamation),
+        cancels active AI jobs for Space documents, and releases the Space slug.
+        Active Sites referencing this Space or its documents block deletion with
+        `409 NODE_IN_USE` unless `force: true` is supplied, which atomically
+        unbinds them from draft Site configurations without modifying historical
+        Publications or already-activated live Sites.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeleteSpaceRequest" }
+      responses:
+        "200":
+          description: Space and all associated data permanently deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteSpaceResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived parent Project or active Site binding conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NodeInUseProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /spaces/{spaceId}/delete-preflight:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    get:
+      tags: [Spaces]
+      operationId: getSpaceDeletePreflight
+      summary: Inspect Space contents, soft references, and active Site bindings before permanent deletion
+      description: >-
+        Requires effective Project administration permission. Reports active and
+        trashed Document counts, folder count, readable cross-Space referencing
+        Documents, and active Site bindings that would block non-forced
+        deletion.
+      responses:
+        "200":
+          description: Space deletion impact summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceDeletePreflight" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/archive:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -10515,8 +10589,9 @@ paths:
       operationId: createSpaceExportJob
       summary: Enqueue asynchronous whole-Space or subtree export
       description: >-
-        Queues one `export_space_pdf`, `export_space_docx_zip`,
-        `export_space_markdown_zip` or `export_space_epub` job (`202`) covering
+        Queues one `export_space_pdf`, `export_space_docx`,
+        `export_space_docx_zip`, `export_space_markdown_zip` or
+        `export_space_epub` job (`202`) covering
         the whole Space or the subtree rooted at `rootNodeId`. Requires Editor or
         higher permission on the Space; a `Viewer`/`Reviewer` bulk download is
         `403` (ADR-061 D6).
@@ -10531,9 +10606,9 @@ paths:
         `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code
         when trimming empties a scope that looked non-empty at admission. Never
         builds an empty book or archive. `pdfOptions` is only meaningful for
-        `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub`;
-        `epubOptions` is only meaningful for `format=epub` and must be null or
-        omitted for other formats.
+        `format=pdf` and must be null for `docx`, `docx_zip`, `markdown_zip` and
+        `epub`; `epubOptions` is only meaningful for `format=epub` and must be
+        null or omitted for other formats.
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -13309,6 +13384,7 @@ components:
         [
           export_document_pdf,
           export_space_pdf,
+          export_space_docx,
           export_space_docx_zip,
           export_space_markdown_zip,
           export_space_epub,
@@ -13621,8 +13697,8 @@ components:
               revision: { type: "null" }
     SpaceExportFormat:
       type: string
-      enum: [pdf, docx_zip, markdown_zip, epub, native_package]
-      description: Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
+      enum: [pdf, docx, docx_zip, markdown_zip, epub, native_package]
+      description: Asynchronous Space or subtree export format (`pdf`, `docx`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
     SpaceContentMode:
       type: string
       enum: [approved, latest_draft]
@@ -13636,12 +13712,12 @@ components:
       required: [format, contentMode, rootNodeId, pdfOptions]
       description: >-
         Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is
-        meaningful only for `format=pdf` and must be null for `docx_zip`,
-        `markdown_zip`, `epub`, and `native_package`. `epubOptions` is
-        meaningful only for `format=epub` and must be null or omitted for other
-        formats. For `native_package`, `locales` may filter exported locales or
-        be omitted/null for all non-deleted locales; all other formats require a
-        single `locale`.
+        meaningful only for `format=pdf` and must be null for `docx`,
+        `docx_zip`, `markdown_zip`, `epub`, and `native_package`. `epubOptions`
+        is meaningful only for `format=epub` and must be null or omitted for
+        other formats. For `native_package`, `locales` may filter exported
+        locales or be omitted/null for all non-deleted locales; all other
+        formats require a single `locale`.
       properties:
         format: { $ref: "#/components/schemas/SpaceExportFormat" }
         locale:
@@ -13689,7 +13765,7 @@ components:
         - if:
             properties:
               format:
-                enum: [pdf, docx_zip, markdown_zip, epub]
+                enum: [pdf, docx, docx_zip, markdown_zip, epub]
             required: [format]
           then:
             required: [locale]
@@ -24379,6 +24455,7 @@ components:
       description: Kind of active Site reference blocking deletion unless force-unbound.
       enum:
         [
+          site_source_space,
           site_source_subtree,
           site_navigation_subtree,
           site_navigation_page,
@@ -24481,6 +24558,65 @@ components:
         unboundSiteIds:
           type: array
           items: { $ref: "#/components/schemas/Id" }
+        deletedAt: { type: string, format: date-time }
+    SpaceDeletePreflight:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          spaceId,
+          documentCount,
+          trashedDocumentCount,
+          folderCount,
+          referencingDocumentCount,
+          activeSiteBindings,
+          canForceUnbindSites,
+        ]
+      properties:
+        spaceId: { $ref: "#/components/schemas/Id" }
+        documentCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        trashedDocumentCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        folderCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        referencingDocumentCount:
+          { type: integer, minimum: 0, maximum: 2147483647 }
+        activeSiteBindings:
+          type: array
+          items: { $ref: "#/components/schemas/SiteDeletionBinding" }
+        canForceUnbindSites: { type: boolean }
+    DeleteSpaceRequest:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm:
+          type: boolean
+          const: true
+        force:
+          type: boolean
+          default: false
+    DeleteSpaceResult:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          spaceId,
+          deletedDocumentCount,
+          deletedFolderCount,
+          unboundSiteIds,
+          cancelledTransferJobCount,
+          cancelledAiJobCount,
+          deletedAt,
+        ]
+      properties:
+        spaceId: { $ref: "#/components/schemas/Id" }
+        deletedDocumentCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        deletedFolderCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        unboundSiteIds:
+          type: array
+          items: { $ref: "#/components/schemas/Id" }
+        cancelledTransferJobCount:
+          { type: integer, minimum: 0, maximum: 2147483647 }
+        cancelledAiJobCount: { type: integer, minimum: 0, maximum: 2147483647 }
         deletedAt: { type: string, format: date-time }
     RestoreDocumentRequest:
       type: object

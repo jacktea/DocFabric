@@ -246,6 +246,8 @@ export const routes = {
   getSpace: ["/spaces/{spaceId}", "get"],
   updateSpace: ["/spaces/{spaceId}", "patch"],
   archiveSpace: ["/spaces/{spaceId}/archive", "post"],
+  getSpaceDeletePreflight: ["/spaces/{spaceId}/delete-preflight", "get"],
+  deleteSpace: ["/spaces/{spaceId}", "delete"],
   getSpaceTree: ["/spaces/{spaceId}/tree", "get"],
   listSpaceTrash: ["/spaces/{spaceId}/trash", "get"],
   emptySpaceTrash: ["/spaces/{spaceId}/trash/empty", "post"],

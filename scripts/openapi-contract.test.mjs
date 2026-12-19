@@ -76,8 +76,9 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.103.0 (ADR-075) adds executeApiDefinitionTryIt and ApiTryIt* schemas (admin-only Try-It proxy).
   // 0.104.0 (P3-T077/ADR-076) adds listCliDownloads and downloadCliBuild (bundled CLI builds).
   // 0.105.0 (P2-T152/ADR-078) adds previewProjectSpaceImport and commitProjectSpaceImport plus native_package extensions.
-  assert.equal(report.operations, 297);
-  assert.equal(report.cases, 977);
+  // 0.105.0 additive follow-up adds space delete-preflight/delete and space single-file DOCX export.
+  assert.equal(report.operations, 299);
+  assert.equal(report.cases, 982);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
@@ -611,6 +612,7 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
   assert.deepEqual(api.components.schemas.TransferJobType.enum, [
     "export_document_pdf",
     "export_space_pdf",
+    "export_space_docx",
     "export_space_docx_zip",
     "export_space_markdown_zip",
     "export_space_epub",
@@ -630,11 +632,26 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
   ]);
   assert.deepEqual(api.components.schemas.SpaceExportFormat.enum, [
     "pdf",
+    "docx",
     "docx_zip",
     "markdown_zip",
     "epub",
     "native_package",
   ]);
+  assert.ok(api.paths["/spaces/{spaceId}/delete-preflight"].get);
+  assert.ok(api.paths["/spaces/{spaceId}"].delete);
+  for (const name of [
+    "SpaceDeletePreflight",
+    "DeleteSpaceRequest",
+    "DeleteSpaceResult",
+  ]) {
+    assert.ok(api.components.schemas[name], `missing schema ${name}`);
+  }
+  assert.ok(
+    api.components.schemas.SiteDeletionBindingKind.enum.includes(
+      "site_source_space",
+    ),
+  );
   const exportOperation = api.paths["/documents/{documentId}/export"].post;
   assert.deepEqual(
     Object.keys(exportOperation.responses["200"].content).sort(),

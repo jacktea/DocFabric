@@ -2586,6 +2586,21 @@ func (e DefaultRuntimeRequiredProblemType) Valid() bool {
 	}
 }
 
+// Defines values for DeleteSpaceRequestConfirm.
+const (
+	DeleteSpaceRequestConfirmTrue DeleteSpaceRequestConfirm = true
+)
+
+// Valid indicates whether the value is a known member of the DeleteSpaceRequestConfirm enum.
+func (e DeleteSpaceRequestConfirm) Valid() bool {
+	switch e {
+	case DeleteSpaceRequestConfirmTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentAnnotationAnchorContextSource.
 const (
 	DocumentAnnotationAnchorContextSourceRevision    DocumentAnnotationAnchorContextSource = "revision"
@@ -7904,6 +7919,7 @@ const (
 	SiteNavigationPage      SiteDeletionBindingKind = "site_navigation_page"
 	SiteNavigationSubtree   SiteDeletionBindingKind = "site_navigation_subtree"
 	SiteSourceApiDefinition SiteDeletionBindingKind = "site_source_api_definition"
+	SiteSourceSpace         SiteDeletionBindingKind = "site_source_space"
 	SiteSourceSubtree       SiteDeletionBindingKind = "site_source_subtree"
 )
 
@@ -7915,6 +7931,8 @@ func (e SiteDeletionBindingKind) Valid() bool {
 	case SiteNavigationSubtree:
 		return true
 	case SiteSourceApiDefinition:
+		return true
+	case SiteSourceSpace:
 		return true
 	case SiteSourceSubtree:
 		return true
@@ -8705,6 +8723,7 @@ func (e SpaceContentMode) Valid() bool {
 
 // Defines values for SpaceExportFormat.
 const (
+	SpaceExportFormatDocx          SpaceExportFormat = "docx"
 	SpaceExportFormatDocxZip       SpaceExportFormat = "docx_zip"
 	SpaceExportFormatEpub          SpaceExportFormat = "epub"
 	SpaceExportFormatMarkdownZip   SpaceExportFormat = "markdown_zip"
@@ -8715,6 +8734,8 @@ const (
 // Valid indicates whether the value is a known member of the SpaceExportFormat enum.
 func (e SpaceExportFormat) Valid() bool {
 	switch e {
+	case SpaceExportFormatDocx:
+		return true
 	case SpaceExportFormatDocxZip:
 		return true
 	case SpaceExportFormatEpub:
@@ -9279,6 +9300,7 @@ func (e TransferJobStatus) Valid() bool {
 // Defines values for TransferJobType.
 const (
 	ExportDocumentPdf      TransferJobType = "export_document_pdf"
+	ExportSpaceDocx        TransferJobType = "export_space_docx"
 	ExportSpaceDocxZip     TransferJobType = "export_space_docx_zip"
 	ExportSpaceEpub        TransferJobType = "export_space_epub"
 	ExportSpaceMarkdownZip TransferJobType = "export_space_markdown_zip"
@@ -9293,6 +9315,8 @@ const (
 func (e TransferJobType) Valid() bool {
 	switch e {
 	case ExportDocumentPdf:
+		return true
+	case ExportSpaceDocx:
 		return true
 	case ExportSpaceDocxZip:
 		return true
@@ -13010,6 +13034,30 @@ type DeleteFaqResult struct {
 	//
 	// Examples: prj_01J9EXAMPLE
 	FaqId Id `json:"faqId"`
+}
+
+// DeleteSpaceRequest defines model for DeleteSpaceRequest.
+type DeleteSpaceRequest struct {
+	Confirm DeleteSpaceRequestConfirm `json:"confirm"`
+	Force   *bool                     `json:"force,omitempty"`
+}
+
+// DeleteSpaceRequestConfirm defines model for DeleteSpaceRequest.Confirm.
+type DeleteSpaceRequestConfirm bool
+
+// DeleteSpaceResult defines model for DeleteSpaceResult.
+type DeleteSpaceResult struct {
+	CancelledAiJobCount       int       `json:"cancelledAiJobCount"`
+	CancelledTransferJobCount int       `json:"cancelledTransferJobCount"`
+	DeletedAt                 time.Time `json:"deletedAt"`
+	DeletedDocumentCount      int       `json:"deletedDocumentCount"`
+	DeletedFolderCount        int       `json:"deletedFolderCount"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId        Id   `json:"spaceId"`
+	UnboundSiteIds []Id `json:"unboundSiteIds"`
 }
 
 // DeletedDocumentVariantSummary defines model for DeletedDocumentVariantSummary.
@@ -19679,19 +19727,34 @@ type SpaceContentMode string
 // SpaceDefaultLocale Initial language for new Documents; null follows the current Project default
 type SpaceDefaultLocale = Locale
 
+// SpaceDeletePreflight defines model for SpaceDeletePreflight.
+type SpaceDeletePreflight struct {
+	ActiveSiteBindings       []SiteDeletionBinding `json:"activeSiteBindings"`
+	CanForceUnbindSites      bool                  `json:"canForceUnbindSites"`
+	DocumentCount            int                   `json:"documentCount"`
+	FolderCount              int                   `json:"folderCount"`
+	ReferencingDocumentCount int                   `json:"referencingDocumentCount"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId              Id  `json:"spaceId"`
+	TrashedDocumentCount int `json:"trashedDocumentCount"`
+}
+
 // SpaceDescription Plain text, rendered as text; whitespace-only input is stored as an empty string
 type SpaceDescription = string
 
-// SpaceExportFormat Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
+// SpaceExportFormat Asynchronous Space or subtree export format (`pdf`, `docx`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
 type SpaceExportFormat string
 
-// SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip`, `epub`, and `native_package`. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. For `native_package`, `locales` may filter exported locales or be omitted/null for all non-deleted locales; all other formats require a single `locale`.
+// SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx`, `docx_zip`, `markdown_zip`, `epub`, and `native_package`. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. For `native_package`, `locales` may filter exported locales or be omitted/null for all non-deleted locales; all other formats require a single `locale`.
 type SpaceExportRequest struct {
 	// ContentMode Whole-scope collection mode. `approved` collects only approved Revisions and warns instead of falling back to drafts; `latest_draft` collects the current draft (corresponding to `.dfpkg` manifest `contentMode=working_copy`).
 	ContentMode SpaceContentMode               `json:"contentMode"`
 	EpubOptions nullable.Nullable[EpubOptions] `json:"epubOptions,omitempty"`
 
-	// Format Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
+	// Format Asynchronous Space or subtree export format (`pdf`, `docx`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
 	Format     SpaceExportFormat             `json:"format"`
 	Locale     nullable.Nullable[Locale]     `json:"locale,omitempty"`
 	Locales    nullable.Nullable[[]Locale]   `json:"locales,omitempty"`
@@ -23116,6 +23179,17 @@ type ApproveSnippetRevisionParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// DeleteSpaceParams defines parameters for DeleteSpace.
+type DeleteSpaceParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// DeleteSpace409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteSpace.
+type DeleteSpace409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // GetSpaceParams defines parameters for GetSpace.
 type GetSpaceParams struct {
 	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
@@ -23594,6 +23668,9 @@ type CreateSnippetRevisionJSONRequestBody = CreateRevision
 
 // ApproveSnippetRevisionJSONRequestBody defines body for ApproveSnippetRevision for application/json ContentType.
 type ApproveSnippetRevisionJSONRequestBody = ApproveSnippetRevision
+
+// DeleteSpaceJSONRequestBody defines body for DeleteSpace for application/json ContentType.
+type DeleteSpaceJSONRequestBody = DeleteSpaceRequest
 
 // UpdateSpaceJSONRequestBody defines body for UpdateSpace for application/json ContentType.
 type UpdateSpaceJSONRequestBody = UpdateSpace
@@ -32410,6 +32487,68 @@ func (t *ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody) UnmarshalJ
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the DeleteSpace409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t DeleteSpace409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DeleteSpace409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *DeleteSpace409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DeleteSpace409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *DeleteSpace409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNodeInUseProblem returns the union data inside the DeleteSpace409ApplicationProblemPlusJSONResponseBody as a NodeInUseProblem
+func (t DeleteSpace409ApplicationProblemPlusJSONResponseBody) AsNodeInUseProblem() (NodeInUseProblem, error) {
+	var body NodeInUseProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNodeInUseProblem overwrites any union data inside the DeleteSpace409ApplicationProblemPlusJSONResponseBody as the provided NodeInUseProblem
+func (t *DeleteSpace409ApplicationProblemPlusJSONResponseBody) FromNodeInUseProblem(v NodeInUseProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNodeInUseProblem performs a merge with any union data inside the DeleteSpace409ApplicationProblemPlusJSONResponseBody, using the provided NodeInUseProblem
+func (t *DeleteSpace409ApplicationProblemPlusJSONResponseBody) MergeNodeInUseProblem(v NodeInUseProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DeleteSpace409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DeleteSpace409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the ArchiveSpace409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t ArchiveSpace409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -33328,6 +33467,9 @@ type ServerInterface interface {
 	// ApproveSnippetRevision approveSnippetRevision
 	// (POST /snippets/{snippetId}/revisions/{revision}/approve)
 	ApproveSnippetRevision(w http.ResponseWriter, r *http.Request, snippetId SnippetId, revision SnippetRevisionPath, params ApproveSnippetRevisionParams)
+	// DeleteSpace Permanently delete a Knowledge Space and all of its data
+	// (DELETE /spaces/{spaceId})
+	DeleteSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params DeleteSpaceParams)
 	// GetSpace Read one visible Space
 	// (GET /spaces/{spaceId})
 	GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceParams)
@@ -33337,6 +33479,9 @@ type ServerInterface interface {
 	// ArchiveSpace Archive the Space explicitly
 	// (POST /spaces/{spaceId}/archive)
 	ArchiveSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ArchiveSpaceParams)
+	// GetSpaceDeletePreflight Inspect Space contents, soft references, and active Site bindings before permanent deletion
+	// (GET /spaces/{spaceId}/delete-preflight)
+	GetSpaceDeletePreflight(w http.ResponseWriter, r *http.Request, spaceId SpaceId)
 	// ListSpaceDocuments List authorized Documents owned by one Space
 	// (GET /spaces/{spaceId}/documents)
 	ListSpaceDocuments(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ListSpaceDocumentsParams)
@@ -48236,6 +48381,60 @@ func (siw *ServerInterfaceWrapper) ApproveSnippetRevision(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteSpace operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSpace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteSpaceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSpace(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSpace operation middleware
 func (siw *ServerInterfaceWrapper) GetSpace(w http.ResponseWriter, r *http.Request) {
 
@@ -48385,6 +48584,32 @@ func (siw *ServerInterfaceWrapper) ArchiveSpace(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ArchiveSpace(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSpaceDeletePreflight operation middleware
+func (siw *ServerInterfaceWrapper) GetSpaceDeletePreflight(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSpaceDeletePreflight(w, r, spaceId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -49701,9 +49926,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/snippets/{snippetId}/revisions", wrapper.ListSnippetRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/snippets/{snippetId}/revisions", wrapper.CreateSnippetRevision)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/snippets/{snippetId}/revisions/{revision}/approve", wrapper.ApproveSnippetRevision)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.DeleteSpace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.GetSpace)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.UpdateSpace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/archive", wrapper.ArchiveSpace)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/delete-preflight", wrapper.GetSpaceDeletePreflight)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.ListSpaceDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.CreateDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/export-jobs", wrapper.CreateSpaceExportJob)
@@ -87760,6 +87987,180 @@ func (response ApproveSnippetRevision428ApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type DeleteSpaceRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  DeleteSpaceParams
+	Body    *DeleteSpaceJSONRequestBody
+}
+
+type DeleteSpaceResponseObject interface {
+	VisitDeleteSpaceResponse(w http.ResponseWriter) error
+}
+
+type DeleteSpace200ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteSpace200JSONResponse struct {
+	Body    DeleteSpaceResult
+	Headers DeleteSpace200ResponseHeaders
+}
+
+func (response DeleteSpace200JSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace400ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace401ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace403ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace404ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteSpace409ApplicationProblemPlusJSONResponse struct {
+	Body    DeleteSpace409ApplicationProblemPlusJSONResponseBody
+	Headers DeleteSpace409ResponseHeaders
+}
+
+func (response DeleteSpace409ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace412ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace422ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace428ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSpaceRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 	Params  GetSpaceParams
@@ -88188,6 +88589,122 @@ type ArchiveSpace422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ArchiveSpace422ApplicationProblemPlusJSONResponse) VisitArchiveSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceDeletePreflightRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+}
+
+type GetSpaceDeletePreflightResponseObject interface {
+	VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error
+}
+
+type GetSpaceDeletePreflight200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSpaceDeletePreflight200JSONResponse struct {
+	Body    SpaceDeletePreflight
+	Headers GetSpaceDeletePreflight200ResponseHeaders
+}
+
+func (response GetSpaceDeletePreflight200JSONResponse) VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceDeletePreflight400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceDeletePreflight400ApplicationProblemPlusJSONResponse) VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceDeletePreflight401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceDeletePreflight401ApplicationProblemPlusJSONResponse) VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceDeletePreflight403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceDeletePreflight403ApplicationProblemPlusJSONResponse) VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceDeletePreflight404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceDeletePreflight404ApplicationProblemPlusJSONResponse) VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceDeletePreflight422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceDeletePreflight422ApplicationProblemPlusJSONResponse) VisitGetSpaceDeletePreflightResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -91590,6 +92107,9 @@ type StrictServerInterface interface {
 	// ApproveSnippetRevision approveSnippetRevision
 	// (POST /snippets/{snippetId}/revisions/{revision}/approve)
 	ApproveSnippetRevision(ctx context.Context, request ApproveSnippetRevisionRequestObject) (ApproveSnippetRevisionResponseObject, error)
+	// DeleteSpace Permanently delete a Knowledge Space and all of its data
+	// (DELETE /spaces/{spaceId})
+	DeleteSpace(ctx context.Context, request DeleteSpaceRequestObject) (DeleteSpaceResponseObject, error)
 	// GetSpace Read one visible Space
 	// (GET /spaces/{spaceId})
 	GetSpace(ctx context.Context, request GetSpaceRequestObject) (GetSpaceResponseObject, error)
@@ -91599,6 +92119,9 @@ type StrictServerInterface interface {
 	// ArchiveSpace Archive the Space explicitly
 	// (POST /spaces/{spaceId}/archive)
 	ArchiveSpace(ctx context.Context, request ArchiveSpaceRequestObject) (ArchiveSpaceResponseObject, error)
+	// GetSpaceDeletePreflight Inspect Space contents, soft references, and active Site bindings before permanent deletion
+	// (GET /spaces/{spaceId}/delete-preflight)
+	GetSpaceDeletePreflight(ctx context.Context, request GetSpaceDeletePreflightRequestObject) (GetSpaceDeletePreflightResponseObject, error)
 	// ListSpaceDocuments List authorized Documents owned by one Space
 	// (GET /spaces/{spaceId}/documents)
 	ListSpaceDocuments(ctx context.Context, request ListSpaceDocumentsRequestObject) (ListSpaceDocumentsResponseObject, error)
@@ -99984,6 +100507,40 @@ func (sh *strictHandler) ApproveSnippetRevision(w http.ResponseWriter, r *http.R
 	}
 }
 
+// DeleteSpace operation middleware
+func (sh *strictHandler) DeleteSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params DeleteSpaceParams) {
+	var request DeleteSpaceRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	var body DeleteSpaceJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteSpace(ctx, request.(DeleteSpaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSpace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSpaceResponseObject); ok {
+		if err := validResponse.VisitDeleteSpaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSpace operation middleware
 func (sh *strictHandler) GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceParams) {
 	var request GetSpaceRequestObject
@@ -100065,6 +100622,32 @@ func (sh *strictHandler) ArchiveSpace(w http.ResponseWriter, r *http.Request, sp
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ArchiveSpaceResponseObject); ok {
 		if err := validResponse.VisitArchiveSpaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSpaceDeletePreflight operation middleware
+func (sh *strictHandler) GetSpaceDeletePreflight(w http.ResponseWriter, r *http.Request, spaceId SpaceId) {
+	var request GetSpaceDeletePreflightRequestObject
+
+	request.SpaceId = spaceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSpaceDeletePreflight(ctx, request.(GetSpaceDeletePreflightRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSpaceDeletePreflight")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSpaceDeletePreflightResponseObject); ok {
+		if err := validResponse.VisitGetSpaceDeletePreflightResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

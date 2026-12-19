@@ -1004,6 +1004,20 @@ func TestDocumentExportIntegration(t *testing.T) {
 	}
 	capture("createSpaceExportJob", 202, epubJob)
 
+	// Single-document Word export admission check (matches epub placement after job-count assertions).
+	if r := request("POST", "/spaces/xs/export-jobs", "xe",
+		`{"format":"docx","locale":"en","contentMode":"approved","rootNodeId":null,"pdfOptions":{"includeCover":true}}`,
+		map[string]string{"Idempotency-Key": "export-space-single-docx-invalid-0001"}); r.status != 422 || problemCode(r) != "VALIDATION_FAILED" {
+		t.Fatalf("single docx with pdfOptions = %d %s", r.status, r.body)
+	}
+	docxJob := request("POST", "/spaces/xs/export-jobs", "xe",
+		`{"format":"docx","locale":"en","contentMode":"latest_draft","rootNodeId":null,"pdfOptions":null}`,
+		map[string]string{"Idempotency-Key": "export-space-single-docx-0001"})
+	if docxJob.status != 202 || jobField(docxJob, "jobType") != "export_space_docx" {
+		t.Fatalf("single docx space export = %d %s", docxJob.status, docxJob.body)
+	}
+	capture("createSpaceExportJob", 202, docxJob)
+
 	t.Run("native_package_export", func(t *testing.T) {
 		runNativePackageExportIntegration(t, pool, store, server.URL, client)
 	})

@@ -366,3 +366,96 @@ test("Space Management: Space coverImageAssetId CRUD and Grid Mode UI wiring", a
   assert.match(settingsSrc, /<SpaceCoverField\b/);
   assert.match(createSrc, /<SpaceCoverField\b/);
 });
+
+test("Space Management: Space deletion preflight, conflict guard, force unbind, archived deletion, and UI wiring", async () => {
+  const service = new DefaultSpaceService();
+
+  // 1. Space bound to active sites blocks non-forced deletion with 409 NODE_IN_USE
+  const created = await service.createSpace("project-airplm", {
+    name: "可删除测试空间",
+    slug: "deletable-space",
+    description: "test",
+    defaultAudience: "Internal",
+  });
+  const preflight = await service.getSpaceDeletePreflight(created.id);
+  assert.equal(preflight.spaceId, created.id);
+  assert.equal(preflight.canForceUnbindSites, true);
+
+  // Stale ETag rejected with 412
+  await assert.rejects(
+    () =>
+      service.deleteSpace(
+        created.id,
+        { confirm: true, force: false },
+        '"stale"',
+      ),
+    /412/,
+  );
+
+  // Missing confirm rejected with 422
+  await assert.rejects(
+    () =>
+      service.deleteSpace(
+        created.id,
+        { confirm: false as unknown as true, force: false },
+        created.etag ?? "",
+      ),
+    /422/,
+  );
+
+  // Archived space can still be deleted
+  const archived = await service.archiveSpace(created.id);
+  const deleted = await service.deleteSpace(
+    archived.id,
+    { confirm: true, force: false },
+    archived.etag ?? "",
+  );
+  assert.equal(deleted.spaceId, archived.id);
+  assert.equal(await service.getSpace(archived.id), null);
+
+  // Fixture space with active site bindings rejects without force and succeeds with force
+  const list = await service.listSpaces("project-airplm");
+  const boundSpace = list.spaces.find((s) => (s.sites?.length ?? 0) > 0);
+  if (boundSpace) {
+    const boundPreflight = await service.getSpaceDeletePreflight(boundSpace.id);
+    assert.ok(boundPreflight.activeSiteBindings.length > 0);
+    assert.equal(
+      boundPreflight.activeSiteBindings[0].bindingKind,
+      "site_source_space",
+    );
+    await assert.rejects(
+      () =>
+        service.deleteSpace(
+          boundSpace.id,
+          { confirm: true, force: false },
+          boundSpace.etag ?? "",
+        ),
+      /409/,
+    );
+    const forced = await service.deleteSpace(
+      boundSpace.id,
+      { confirm: true, force: true },
+      boundSpace.etag ?? "",
+    );
+    assert.ok(forced.unboundSiteIds.length > 0);
+    assert.equal(await service.getSpace(boundSpace.id), null);
+  }
+
+  // Component wiring checks
+  const listSrc = readComponent("spaces/SpaceListView.tsx");
+  const settingsSrc = readComponent("spaces/SpaceSettingsTab.tsx");
+  const workspaceSrc = readComponent("spaces/SpaceWorkspaceView.tsx");
+  const deleteModalSrc = readComponent("spaces/DeleteSpaceModal.tsx");
+
+  assert.match(deleteModalSrc, /getSpaceDeletePreflight/);
+  assert.match(deleteModalSrc, /deleteSpace/);
+  assert.match(deleteModalSrc, /delete-space-confirm-input/);
+  assert.match(deleteModalSrc, /delete-space-force-unbind/);
+  assert.match(deleteModalSrc, /site_source_space/);
+  assert.match(settingsSrc, /<DeleteSpaceModal\b/);
+  assert.match(settingsSrc, /open-delete-space-btn/);
+  assert.match(workspaceSrc, /onSpaceDeleted=/);
+  assert.match(listSrc, /<DeleteSpaceModal\b/);
+  assert.match(listSrc, /grid-delete-space-/);
+  assert.match(listSrc, /list-delete-space-/);
+});

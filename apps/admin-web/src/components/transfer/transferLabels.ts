@@ -82,6 +82,8 @@ export function transferJobTypeLabel(jobType: TransferJobType): string {
       return "单篇 PDF 导出";
     case "export_space_pdf":
       return "整库 PDF 手册导出";
+    case "export_space_docx":
+      return "整库单篇 Word 导出";
     case "export_space_docx_zip":
       return "整库 Word 压缩包导出";
     case "export_space_markdown_zip":

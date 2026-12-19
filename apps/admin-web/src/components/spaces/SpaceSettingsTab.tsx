@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { SpaceItem } from "../../types.ts";
 import type {
+  DeleteSpaceResult,
   SpaceService,
   UpdateSpaceInput,
 } from "../../services/spaceService.ts";
@@ -25,6 +26,7 @@ import {
 import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
 import { FormActions, Section } from "../patterns/index.ts";
 import { ArchiveSpaceModal } from "./ArchiveSpaceModal.tsx";
+import { DeleteSpaceModal } from "./DeleteSpaceModal.tsx";
 
 interface SpaceSettingsTabProps {
   space: SpaceItem;
@@ -34,6 +36,7 @@ interface SpaceSettingsTabProps {
   isProjectAdministrator: boolean;
   onApplySpace: (space: SpaceItem) => void;
   onArchiveSpace: () => Promise<void>;
+  onSpaceDeleted?: (result: DeleteSpaceResult) => void;
   onLeaveCheck: (check: (() => boolean) | null) => void;
 }
 
@@ -45,6 +48,7 @@ export function SpaceSettingsTab({
   isProjectAdministrator,
   onApplySpace,
   onArchiveSpace,
+  onSpaceDeleted,
   onLeaveCheck,
 }: SpaceSettingsTabProps) {
   const [basis, setBasis] = useState(space);
@@ -56,6 +60,7 @@ export function SpaceSettingsTab({
   const [readingLatest, setReadingLatest] = useState(false);
   const [readError, setReadError] = useState("");
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [candidateRefresh, setCandidateRefresh] = useState(0);
   const savingRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -509,6 +514,34 @@ export function SpaceSettingsTab({
               </Button>
             </Section>
           )}
+          {isProjectAdministrator && !projectArchived && !revoked && (
+            <Section
+              id="space-delete-heading"
+              title="删除此空间"
+              headingLevel="h3"
+              className="border-destructive-border"
+            >
+              <p className="text-muted-foreground text-xs">
+                永久删除此空间及其全部文档、回收站、修订历史、批注、目录与权限，操作不可恢复。已激活的线上站点不受影响。
+              </p>
+              <Button
+                variant="destructive"
+                size="sm"
+                type="button"
+                className="mt-3"
+                data-testid="open-delete-space-btn"
+                disabled={saving}
+                onClick={() => {
+                  if (!dirty || window.confirm("放弃尚未保存的空间设置？")) {
+                    setValue(original);
+                    setDeleteOpen(true);
+                  }
+                }}
+              >
+                永久删除此空间…
+              </Button>
+            </Section>
+          )}
         </aside>
       </div>
       <ArchiveSpaceModal
@@ -516,6 +549,13 @@ export function SpaceSettingsTab({
         onClose={() => setArchiveOpen(false)}
         space={space}
         onConfirmArchive={onArchiveSpace}
+      />
+      <DeleteSpaceModal
+        isOpen={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        space={basis}
+        service={service}
+        onDeleted={(result) => onSpaceDeleted?.(result)}
       />
     </div>
   );

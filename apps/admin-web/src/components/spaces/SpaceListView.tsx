@@ -33,6 +33,7 @@ import {
   type CreateSpaceInput,
 } from "../../services/spaceService.ts";
 import { CreateSpaceModal } from "./CreateSpaceModal.tsx";
+import { DeleteSpaceModal } from "./DeleteSpaceModal.tsx";
 import { ImportNewSpaceModal } from "../transfer/ImportNewSpaceModal.tsx";
 import { IMPORT_COMPLETED_EVENT } from "../../services/transferService.ts";
 import {
@@ -105,11 +106,21 @@ interface SpaceGridCardProps {
   index: number;
   assetService?: AssetService;
   demoMode: boolean;
+  canDelete?: boolean;
   onSelectSpace: SpaceListViewProps["onSelectSpace"];
+  onRequestDelete?: (space: SpaceItem) => void;
 }
 
 const SpaceGridCard: React.FC<SpaceGridCardProps> = React.memo(
-  ({ space, index, assetService, demoMode, onSelectSpace }) => {
+  ({
+    space,
+    index,
+    assetService,
+    demoMode,
+    canDelete = false,
+    onSelectSpace,
+    onRequestDelete,
+  }) => {
     const [hasCoverImage, setHasCoverImage] = useState(false);
 
     useEffect(() => {
@@ -198,8 +209,8 @@ const SpaceGridCard: React.FC<SpaceGridCardProps> = React.memo(
           </span>
         )}
 
-        {/* 右上角悬停快捷设置按钮 */}
-        <div className="absolute top-1.5 right-1.5 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+        {/* 右上角悬停快捷设置/删除按钮 */}
+        <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
           <Button
             variant="ghost"
             size="icon-xs"
@@ -214,6 +225,23 @@ const SpaceGridCard: React.FC<SpaceGridCardProps> = React.memo(
           >
             <Icon name="settings" size={13} />
           </Button>
+          {canDelete && onRequestDelete && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              type="button"
+              aria-label={`删除空间：${space.name}`}
+              title="删除空间"
+              data-testid={`grid-delete-space-${space.id}`}
+              className="h-6 w-6 rounded-md bg-card/85 text-destructive-surface-foreground backdrop-blur-xs shadow-xs hover:bg-destructive-surface"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRequestDelete(space);
+              }}
+            >
+              <Icon name="delete" size={13} />
+            </Button>
+          )}
         </div>
 
         {/* 书封文字区：标题、可选简介与底部轻量元信息 */}
@@ -321,6 +349,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
   // 新建弹窗
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  // 删除空间弹窗
+  const [deleteTargetSpace, setDeleteTargetSpace] = useState<SpaceItem | null>(
+    null,
+  );
   // 「导入为新知识空间」弹窗（仅 Project Administrator）
   const [importNewSpaceOpen, setImportNewSpaceOpen] = useState(false);
   const importNewSpaceTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -433,6 +465,8 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     !contractMode || currentProject.role === "administrator";
   const canCreate =
     currentProject.status === "active" && isProjectAdministrator;
+  const canDelete =
+    isProjectAdministrator && currentProject.status !== "archived";
   const canImportNewSpace = isProjectAdministrator;
   const importNewSpaceDisabledReason =
     currentProject.status === "archived"
@@ -747,7 +781,9 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                   index={index}
                   assetService={assetService}
                   demoMode={demoMode}
+                  canDelete={canDelete}
                   onSelectSpace={onSelectSpace}
+                  onRequestDelete={setDeleteTargetSpace}
                 />
               ))}
             </div>
@@ -932,6 +968,21 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                 onClick: () => onSelectSpace(s.id, "settings"),
                               },
                             ]}
+                            overflowActions={
+                              canDelete
+                                ? [
+                                    {
+                                      id: "delete",
+                                      label: "删除空间",
+                                      icon: "delete",
+                                      variant: "destructive",
+                                      dataTestId: `list-delete-space-${s.id}`,
+                                      onSelect: () => setDeleteTargetSpace(s),
+                                    },
+                                  ]
+                                : undefined
+                            }
+                            overflowAriaLabel={`更多操作：${s.name}`}
                           />
                         </TableCell>
                       </TableRow>
@@ -968,6 +1019,20 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           onClose={() => setImportNewSpaceOpen(false)}
           onCommitted={() => {
             void loadData(true);
+          }}
+        />
+      )}
+      {/* 删除空间弹窗 */}
+      {deleteTargetSpace && (
+        <DeleteSpaceModal
+          isOpen
+          space={deleteTargetSpace}
+          service={service}
+          onClose={() => setDeleteTargetSpace(null)}
+          onDeleted={() => {
+            setDeleteTargetSpace(null);
+            void loadData(true);
+            window.dispatchEvent(new CustomEvent("docfabric:spaces-changed"));
           }}
         />
       )}

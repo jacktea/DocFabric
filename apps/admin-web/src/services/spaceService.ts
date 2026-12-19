@@ -73,6 +73,10 @@ export interface SpacePermissionsData {
 
 export type CreateSpaceInput = components["schemas"]["CreateSpace"];
 export type UpdateSpaceInput = components["schemas"]["UpdateSpace"];
+export type SpaceDeletePreflight =
+  components["schemas"]["SpaceDeletePreflight"];
+export type DeleteSpaceInput = components["schemas"]["DeleteSpaceRequest"];
+export type DeleteSpaceResult = components["schemas"]["DeleteSpaceResult"];
 export type SpaceOwnerCandidate = components["schemas"]["SpaceOwnerCandidate"];
 export type SpaceOwnerCandidateQuery =
   operations["listSpaceOwnerCandidates"]["parameters"]["query"];
@@ -110,6 +114,15 @@ export interface SpaceService {
     ifMatch?: string,
   ): Promise<SpaceItem>;
   archiveSpace(spaceId: string, idempotencyKey?: string): Promise<SpaceItem>;
+  getSpaceDeletePreflight(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceDeletePreflight>;
+  deleteSpace(
+    spaceId: string,
+    input: DeleteSpaceInput,
+    ifMatch: string,
+  ): Promise<DeleteSpaceResult>;
   getSpaceTree(
     spaceId: string,
     locale?: string,
@@ -631,6 +644,33 @@ export class HttpSpaceService implements SpaceService {
       },
     );
     return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
+  }
+
+  async getSpaceDeletePreflight(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceDeletePreflight> {
+    const { data } = await this.request<SpaceDeletePreflight>(
+      `/spaces/${encodeURIComponent(spaceId)}/delete-preflight`,
+      { signal, cache: "no-store" },
+    );
+    return data;
+  }
+
+  async deleteSpace(
+    spaceId: string,
+    input: DeleteSpaceInput,
+    ifMatch: string,
+  ): Promise<DeleteSpaceResult> {
+    const { data } = await this.request<DeleteSpaceResult>(
+      `/spaces/${encodeURIComponent(spaceId)}`,
+      {
+        method: "DELETE",
+        headers: { "If-Match": ifMatch },
+        body: JSON.stringify(input),
+      },
+    );
+    return data;
   }
 
   async getSpaceTree(

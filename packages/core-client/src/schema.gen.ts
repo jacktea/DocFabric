@@ -1491,7 +1491,11 @@ export interface paths {
     get: operations["getSpace"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Permanently delete a Knowledge Space and all of its data
+     * @description Requires effective Project administration permission, strong If-Match against the current Space representation, and explicit `confirm: true`. Allowed for both active and archived Spaces; rejects an archived parent Project with `409 ARCHIVED`. Permanently removes all documents (active and trashed), drafts, revision history, editorial decisions, annotations, folders, grants, idempotency requests, and Space transfer jobs (staging artifact cleanup tombstones for Worker reclamation), cancels active AI jobs for Space documents, and releases the Space slug. Active Sites referencing this Space or its documents block deletion with `409 NODE_IN_USE` unless `force: true` is supplied, which atomically unbinds them from draft Site configurations without modifying historical Publications or already-activated live Sites.
+     */
+    delete: operations["deleteSpace"];
     options?: never;
     head?: never;
     /**
@@ -1499,6 +1503,28 @@ export interface paths {
      * @description Requires effective Project administration permission; Project administrators govern Space lifecycle and settings, Space direct grants never confer them. Owner Project/identity are immutable. Archived Project or Space rejects the write; existing Revisions, Publications and Site data are never rewritten. If-Match is required for this representation; no silent overwrite is allowed.
      */
     patch: operations["updateSpace"];
+    trace?: never;
+  };
+  "/spaces/{spaceId}/delete-preflight": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Inspect Space contents, soft references, and active Site bindings before permanent deletion
+     * @description Requires effective Project administration permission. Reports active and trashed Document counts, folder count, readable cross-Space referencing Documents, and active Site bindings that would block non-forced deletion.
+     */
+    get: operations["getSpaceDeletePreflight"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/projects/{projectId}/archive": {
@@ -3996,7 +4022,7 @@ export interface paths {
     put?: never;
     /**
      * Enqueue asynchronous whole-Space or subtree export
-     * @description Queues one `export_space_pdf`, `export_space_docx_zip`, `export_space_markdown_zip` or `export_space_epub` job (`202`) covering the whole Space or the subtree rooted at `rootNodeId`. Requires Editor or higher permission on the Space; a `Viewer`/`Reviewer` bulk download is `403` (ADR-061 D6). The produced tree is trimmed by the caller's live Document permissions: documents the caller cannot read are silently excluded and never appear in the artifact, in the counted totals or in `warnings[].documentIds` (ADR-061 D3). `contentMode=approved` collects only Documents with an approved Revision in the requested single Locale and reports `missing_locale` / `no_approved_revision` instead of silently mixing in drafts; `latest_draft` collects the current draft. Folders left without a visible Document are pruned. A scope with no exportable Document is `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code when trimming empties a scope that looked non-empty at admission. Never builds an empty book or archive. `pdfOptions` is only meaningful for `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub`; `epubOptions` is only meaningful for `format=epub` and must be null or omitted for other formats.
+     * @description Queues one `export_space_pdf`, `export_space_docx`, `export_space_docx_zip`, `export_space_markdown_zip` or `export_space_epub` job (`202`) covering the whole Space or the subtree rooted at `rootNodeId`. Requires Editor or higher permission on the Space; a `Viewer`/`Reviewer` bulk download is `403` (ADR-061 D6). The produced tree is trimmed by the caller's live Document permissions: documents the caller cannot read are silently excluded and never appear in the artifact, in the counted totals or in `warnings[].documentIds` (ADR-061 D3). `contentMode=approved` collects only Documents with an approved Revision in the requested single Locale and reports `missing_locale` / `no_approved_revision` instead of silently mixing in drafts; `latest_draft` collects the current draft. Folders left without a visible Document are pruned. A scope with no exportable Document is `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code when trimming empties a scope that looked non-empty at admission. Never builds an empty book or archive. `pdfOptions` is only meaningful for `format=pdf` and must be null for `docx`, `docx_zip`, `markdown_zip` and `epub`; `epubOptions` is only meaningful for `format=epub` and must be null or omitted for other formats.
      */
     post: operations["createSpaceExportJob"];
     delete?: never;
@@ -4999,6 +5025,7 @@ export interface components {
     TransferJobType:
       | "export_document_pdf"
       | "export_space_pdf"
+      | "export_space_docx"
       | "export_space_docx_zip"
       | "export_space_markdown_zip"
       | "export_space_epub"
@@ -5112,17 +5139,17 @@ export interface components {
       pdfOptions: components["schemas"]["PdfOptions"] | null;
     } & unknown;
     /**
-     * @description Asynchronous Space or subtree export format (`pdf`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
+     * @description Asynchronous Space or subtree export format (`pdf`, `docx`, `docx_zip`, `markdown_zip`, `epub`, or `native_package`).
      * @enum {string}
      */
     SpaceExportFormat:
-      "pdf" | "docx_zip" | "markdown_zip" | "epub" | "native_package";
+      "pdf" | "docx" | "docx_zip" | "markdown_zip" | "epub" | "native_package";
     /**
      * @description Whole-scope collection mode. `approved` collects only approved Revisions and warns instead of falling back to drafts; `latest_draft` collects the current draft (corresponding to `.dfpkg` manifest `contentMode=working_copy`).
      * @enum {string}
      */
     SpaceContentMode: "approved" | "latest_draft";
-    /** @description Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip`, `epub`, and `native_package`. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. For `native_package`, `locales` may filter exported locales or be omitted/null for all non-deleted locales; all other formats require a single `locale`. */
+    /** @description Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx`, `docx_zip`, `markdown_zip`, `epub`, and `native_package`. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. For `native_package`, `locales` may filter exported locales or be omitted/null for all non-deleted locales; all other formats require a single `locale`. */
     SpaceExportRequest: {
       format: components["schemas"]["SpaceExportFormat"];
       locale?: components["schemas"]["Locale"] | null;
@@ -9800,6 +9827,7 @@ export interface components {
      * @enum {string}
      */
     SiteDeletionBindingKind:
+      | "site_source_space"
       | "site_source_subtree"
       | "site_navigation_subtree"
       | "site_navigation_page"
@@ -9853,6 +9881,31 @@ export interface components {
       trashedCount: number;
       promotedChildCount: number;
       unboundSiteIds: components["schemas"]["Id"][];
+      /** Format: date-time */
+      deletedAt: string;
+    };
+    SpaceDeletePreflight: {
+      spaceId: components["schemas"]["Id"];
+      documentCount: number;
+      trashedDocumentCount: number;
+      folderCount: number;
+      referencingDocumentCount: number;
+      activeSiteBindings: components["schemas"]["SiteDeletionBinding"][];
+      canForceUnbindSites: boolean;
+    };
+    DeleteSpaceRequest: {
+      /** @constant */
+      confirm: true;
+      /** @default false */
+      force: boolean;
+    };
+    DeleteSpaceResult: {
+      spaceId: components["schemas"]["Id"];
+      deletedDocumentCount: number;
+      deletedFolderCount: number;
+      unboundSiteIds: components["schemas"]["Id"][];
+      cancelledTransferJobCount: number;
+      cancelledAiJobCount: number;
       /** Format: date-time */
       deletedAt: string;
     };
@@ -15957,6 +16010,55 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  deleteSpace: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeleteSpaceRequest"];
+      };
+    };
+    responses: {
+      /** @description Space and all associated data permanently deleted */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeleteSpaceResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived parent Project or active Site binding conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NodeInUseProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
   updateSpace: {
     parameters: {
       query?: never;
@@ -15994,6 +16096,34 @@ export interface operations {
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getSpaceDeletePreflight: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Space deletion impact summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpaceDeletePreflight"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
   archiveProject: {

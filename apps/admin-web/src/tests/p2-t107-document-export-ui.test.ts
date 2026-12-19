@@ -508,6 +508,7 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
 
   // ExportSpaceModal: PDF book options, 3 templates, cover logo + cover image, cover footer & per-document page break
   assert.match(exportSpaceSrc, /value:\s*"pdf"/);
+  assert.match(exportSpaceSrc, /value:\s*"docx"/);
   assert.match(exportSpaceSrc, /value:\s*"docx_zip"/);
   assert.match(exportSpaceSrc, /value:\s*"markdown_zip"/);
   assert.match(exportSpaceSrc, /value:\s*"epub"/);
@@ -649,7 +650,17 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
   assert.match(docMenuSrc, /ensureMermaidCacheForScope/);
   assert.match(
     exportSpaceSrc,
-    /format === "pdf" \|\|\s*format === "docx_zip" \|\|\s*format === "epub"/,
+    /format === "pdf" \|\|\s*format === "docx" \|\|\s*format === "docx_zip" \|\|\s*format === "epub"/,
+  );
+  const transferLabelsSrc = readSrc("components/transfer/transferLabels.ts");
+  assert.match(transferLabelsSrc, /case "export_space_docx":/);
+  const transferFixtureSrc = readSrc(
+    "fixtures/services/transferServiceFixture.ts",
+  );
+  assert.match(transferFixtureSrc, /"export_space_docx"/);
+  assert.match(
+    transferFixtureSrc,
+    /application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/,
   );
   assert.match(exportSpaceSrc, /ensureMermaidCacheForScope/);
   assert.match(docEditorSrc, /syncMermaidCacheForKdocBody/);

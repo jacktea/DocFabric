@@ -103,6 +103,13 @@ const FORMAT_OPTIONS: readonly {
     icon: "picture_as_pdf",
   },
   {
+    value: "docx",
+    title: "单篇 Word 文档 (.docx)",
+    description:
+      "将所选范围的全部文档按目录层级合并为单个 .docx 文档（含封面、目录、跨文档跳转、图片与 OMML 公式）",
+    icon: "description",
+  },
+  {
     value: "docx_zip",
     title: "Word 文档压缩包 (.zip)",
     description: "按空间目录树对称生成多篇 .docx（含原生命名与 OMML 公式）",
@@ -321,7 +328,12 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
       format === "epub" ? coverFields : null;
 
     try {
-      if (format === "pdf" || format === "docx_zip" || format === "epub") {
+      if (
+        format === "pdf" ||
+        format === "docx" ||
+        format === "docx_zip" ||
+        format === "epub"
+      ) {
         await ensureMermaidCacheForScope(
           transferService,
           projectId,
@@ -400,7 +412,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
         }
         initialFocusRef={initialFocusRef}
         layout="panel"
-        size="xl"
+        size="2xl"
         showCloseButton={!submitting}
         onClose={() => {
           if (!submitting) onClose();
@@ -480,17 +492,22 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
             </fieldset>
 
             {/* Locale 与内容模式 */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
               {format === "native_package" ? (
-                <fieldset
-                  className="space-y-2"
+                <div
+                  role="group"
+                  aria-labelledby="export-space-native-locales-label"
+                  className="space-y-1.5"
                   data-testid="export-space-native-locales"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <legend className="text-[13px] font-medium text-foreground">
-                      导出语种（多选，默认全选）
-                    </legend>
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex h-6 items-center justify-between gap-2">
+                    <span
+                      id="export-space-native-locales-label"
+                      className="whitespace-nowrap text-[13px] font-medium text-foreground"
+                    >
+                      导出语种（多选）
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1">
                       <Button
                         type="button"
                         size="xs"
@@ -519,7 +536,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       return (
                         <li
                           key={loc}
-                          className="flex items-center gap-2 rounded-lg border border-border bg-muted/20 px-3 py-2"
+                          className="flex h-9 items-center gap-2 rounded-lg border border-input bg-surface px-3 shadow-xs"
                         >
                           <Checkbox
                             id={id}
@@ -536,7 +553,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                           />
                           <Label
                             htmlFor={id}
-                            className="cursor-pointer text-xs font-medium"
+                            className="flex-1 cursor-pointer text-[13px] font-normal"
                           >
                             {loc}
                           </Label>
@@ -544,13 +561,17 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       );
                     })}
                   </ul>
-                  <p className="text-xs text-muted-foreground">
-                    原生包会保留全部所选语种的文档结构与资源依赖。
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    默认全选；原生包会保留全部所选语种的文档结构与资源依赖。
                   </p>
-                </fieldset>
+                </div>
               ) : (
                 <div className="space-y-1.5">
-                  <Label htmlFor="export-space-locale">目标语言（单一）</Label>
+                  <div className="flex h-6 items-center">
+                    <Label htmlFor="export-space-locale">
+                      目标语言（单一）
+                    </Label>
+                  </div>
                   <SelectControl
                     id="export-space-locale"
                     data-testid="export-space-locale"
@@ -562,14 +583,18 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       label: loc,
                     }))}
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     仅导出该语言译文，不回退或混排其他语言。
                   </p>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="export-space-content-mode">内容版本范围</Label>
+                <div className="flex h-6 items-center">
+                  <Label htmlFor="export-space-content-mode">
+                    内容版本范围
+                  </Label>
+                </div>
                 <SelectControl
                   id="export-space-content-mode"
                   data-testid="export-space-content-mode"
@@ -587,7 +612,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                     },
                   ]}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   {contentMode === "approved"
                     ? "无已批准修订的文档自动跳过并记入告警。"
                     : "按各文档在所选语种下的最新草稿构建。"}
@@ -957,7 +982,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
                       data-testid="export-cover-inherit-panel"
                     >
-                      <div className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted/40">
+                      <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted/40 p-1">
                         {spaceCoverImageAssetId ? (
                           <BoundAssetPreview
                             assetId={spaceCoverImageAssetId}
@@ -965,7 +990,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                             demo={demo}
                             variant="thumbnail"
                             alt="知识空间封面预览"
-                            imageClassName="h-full w-full object-cover"
+                            imageClassName="h-full w-full object-contain"
                             iconSize={18}
                             onResolved={(meta, missing) =>
                               setSpaceCoverMeta({ meta, missing })
@@ -1010,6 +1035,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="shrink-0"
                         disabled={submitting}
                         data-testid="export-space-pick-cover-image-btn"
                         onClick={() => {
@@ -1027,7 +1053,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
                       data-testid="export-cover-custom-panel"
                     >
-                      <div className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted/40">
+                      <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted/40 p-1">
                         {coverImageAssetId ? (
                           <BoundAssetPreview
                             assetId={coverImageAssetId}
@@ -1035,7 +1061,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                             demo={demo}
                             variant="thumbnail"
                             alt="自定义封面主图"
-                            imageClassName="h-full w-full object-cover"
+                            imageClassName="h-full w-full object-contain"
                             iconSize={18}
                             fallback={
                               <ConsoleIcon
@@ -1065,6 +1091,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="shrink-0"
                         disabled={submitting}
                         data-testid="export-space-pick-cover-image-btn"
                         onClick={() => setAssetPickerTarget("image")}
@@ -1100,53 +1127,66 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                   )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid items-start gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>封面 Logo（可选 · 小尺寸品牌徽标）</Label>
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                    <Label className="h-5">
+                      封面 Logo（可选 · 小尺寸品牌徽标）
+                    </Label>
+                    <div className="flex h-9 items-center gap-2 rounded-lg border border-input bg-surface pl-3 pr-1.5 shadow-xs">
                       <ConsoleIcon
                         name="grade"
-                        size={16}
-                        className="text-muted-foreground"
+                        size={15}
+                        className="shrink-0 text-muted-foreground"
                       />
                       <span
-                        className="min-w-0 flex-1 truncate text-[13px] text-foreground"
+                        className={`min-w-0 flex-1 truncate text-[13px] ${
+                          coverLogoAssetId
+                            ? "text-foreground"
+                            : "text-muted-foreground"
+                        }`}
+                        title={
+                          coverLogoAssetId
+                            ? `${coverLogoName ?? "已选 Logo"} (${coverLogoAssetId})`
+                            : "未设置封面 Logo"
+                        }
                         data-testid="export-pdf-logo-summary"
                       >
                         {coverLogoAssetId
-                          ? `${coverLogoName ?? "已选 Logo"} (${coverLogoAssetId})`
+                          ? (coverLogoName ?? coverLogoAssetId)
                           : "未设置封面 Logo"}
                       </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={submitting}
-                        data-testid="export-space-pick-logo-btn"
-                        onClick={() => setAssetPickerTarget("logo")}
-                      >
-                        选择 Logo
-                      </Button>
-                      {coverLogoAssetId && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        {coverLogoAssetId && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            disabled={submitting}
+                            data-testid="export-space-clear-logo-btn"
+                            onClick={() => {
+                              setCoverLogoAssetId(null);
+                              setCoverLogoName(null);
+                            }}
+                          >
+                            清除
+                          </Button>
+                        )}
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="sm"
+                          variant="outline"
+                          size="xs"
                           disabled={submitting}
-                          data-testid="export-space-clear-logo-btn"
-                          onClick={() => {
-                            setCoverLogoAssetId(null);
-                            setCoverLogoName(null);
-                          }}
+                          data-testid="export-space-pick-logo-btn"
+                          onClick={() => setAssetPickerTarget("logo")}
                         >
-                          清除
+                          {coverLogoAssetId ? "更换" : "选择 Logo"}
                         </Button>
-                      )}
+                      </div>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="export-pdf-cover-footer">
+                    <Label htmlFor="export-pdf-cover-footer" className="h-5">
                       封面底部文案（可选）
                     </Label>
                     <Input

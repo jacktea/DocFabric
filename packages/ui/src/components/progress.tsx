@@ -2,8 +2,9 @@ import * as React from "react";
 import { Progress as ProgressPrimitive } from "radix-ui";
 import { cn } from "../lib/utils.ts";
 
-interface ProgressProps
-  extends React.ComponentProps<typeof ProgressPrimitive.Root> {
+interface ProgressProps extends React.ComponentProps<
+  typeof ProgressPrimitive.Root
+> {
   indeterminate?: boolean;
 }
 

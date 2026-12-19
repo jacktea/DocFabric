@@ -415,7 +415,7 @@ export function SpaceCoverField({
         className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/25 p-3"
         data-testid="space-cover-field"
       >
-        <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface">
+        <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface p-1">
           {assetId ? (
             <BoundAssetPreview
               assetId={assetId}
@@ -423,7 +423,7 @@ export function SpaceCoverField({
               demo={demo}
               variant="thumbnail"
               alt="空间封面预览"
-              imageClassName="h-full w-full object-cover"
+              imageClassName="h-full w-full object-contain"
               iconSize={20}
               onResolved={(meta, missing) => setResolved({ meta, missing })}
               fallback={
@@ -454,7 +454,7 @@ export function SpaceCoverField({
             用于在网格视图展示知识空间封面，并可被 EPUB / PDF 导出封面默认继承。
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           <Button
             id={id}
             type="button"

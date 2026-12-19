@@ -3009,6 +3009,69 @@ func (s *Server) UpdateSpace(ctx context.Context, request coreapi.UpdateSpaceReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
 }
+func (s *Server) DeleteSpace(ctx context.Context, request coreapi.DeleteSpaceRequestObject) (coreapi.DeleteSpaceResponseObject, error) {
+	e, err := prepare(ctx, "deleteSpace", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DeleteSpace200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteSpace400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteSpace401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteSpace403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteSpace404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteSpace409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteSpace412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteSpace422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteSpace428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) GetSpaceDeletePreflight(ctx context.Context, request coreapi.GetSpaceDeletePreflightRequestObject) (coreapi.GetSpaceDeletePreflightResponseObject, error) {
+	e, err := prepare(ctx, "getSpaceDeletePreflight", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSpaceDeletePreflight200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSpaceDeletePreflight400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSpaceDeletePreflight401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSpaceDeletePreflight403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSpaceDeletePreflight404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSpaceDeletePreflight422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ArchiveProject(ctx context.Context, request coreapi.ArchiveProjectRequestObject) (coreapi.ArchiveProjectResponseObject, error) {
 	e, err := prepare(ctx, "archiveProject", request)
 	if err != nil {

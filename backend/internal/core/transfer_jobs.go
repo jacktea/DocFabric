@@ -112,7 +112,7 @@ func parseSpaceExport(body map[string]json.RawMessage) (exportRequest, *projectR
 		return request, invalid("/format")
 	}
 	switch format {
-	case "pdf", "docx_zip", "markdown_zip", "epub", "native_package":
+	case "pdf", "docx", "docx_zip", "markdown_zip", "epub", "native_package":
 		request.format = format
 	default:
 		return request, invalid("/format")
@@ -334,6 +334,7 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 	}
 	jobType := map[string]string{
 		"pdf":            "export_space_pdf",
+		"docx":           "export_space_docx",
 		"docx_zip":       "export_space_docx_zip",
 		"markdown_zip":   "export_space_markdown_zip",
 		"epub":           "export_space_epub",

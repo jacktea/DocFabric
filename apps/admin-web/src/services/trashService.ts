@@ -169,6 +169,8 @@ export function trashHttpError(
 
 export function describeSiteBindingKind(kind: SiteDeletionBindingKind): string {
   switch (kind) {
+    case "site_source_space":
+      return "内容来源 space";
     case "site_source_subtree":
       return "内容来源 subtree";
     case "site_navigation_subtree":

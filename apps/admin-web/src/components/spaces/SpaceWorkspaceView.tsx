@@ -1775,6 +1775,12 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                   );
                 }}
                 onArchiveSpace={handleArchiveSpace}
+                onSpaceDeleted={() => {
+                  window.dispatchEvent(
+                    new CustomEvent("docfabric:spaces-changed"),
+                  );
+                  onBackToList();
+                }}
                 onLeaveCheck={registerSettingsLeaveCheck}
               />
             )}

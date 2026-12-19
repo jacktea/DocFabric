@@ -145,6 +145,11 @@ type docWriter struct {
 	nextNumID      int
 	nextBookID     int
 	nextImgSeq     int
+
+	multiDoc       bool
+	headingOffset  int
+	docBookmarks   map[string]string
+	blockBookmarks map[string]map[string]string
 }
 
 type writeCtx struct {
@@ -260,7 +265,11 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 	switch blk.Type {
 	case "heading":
 		numLabel := w.headingTracker.NextForBlock(blk)
-		level := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
+		level := intAttr(blk.Attrs, "level", 2)
+		if w.multiDoc {
+			level += w.headingOffset
+		}
+		level = clamp(level, 1, 6)
 		align, _ := blk.Attrs["align"].(string)
 		indentAttr := intAttr(blk.Attrs, "indent", 0)
 		b.WriteString(`<w:p><w:pPr>`)
@@ -278,7 +287,7 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 		}
 		w.writeAlignAndIndent(b, align, indentTwips+indentAttr*360)
 		b.WriteString(`</w:pPr>`)
-		bmName := bookmarkName(blk.ID)
+		bmName := w.resolveBlockBookmark(w.doc.DocumentID, blk.ID)
 		bmID := 0
 		if bmName != "" {
 			bmID = w.allocBookmarkID()
@@ -1577,14 +1586,24 @@ func (w *docWriter) writeTextRun(b *strings.Builder, text string, marks []transf
 			href, _ := m.Attrs["href"].(string)
 			if strings.HasPrefix(href, "#") {
 				isLink = true
-				anchor = bookmarkName(strings.TrimPrefix(href, "#"))
+				anchor = w.resolveBlockBookmark(w.doc.DocumentID, strings.TrimPrefix(href, "#"))
 			} else if isSafeExternalHref(href) {
 				isLink = true
 				extHref = href
 			}
 		case "documentLink":
 			target, ok := w.doc.LookupLinkTarget(m.Attrs)
-			if ok && target.InScope && target.TargetNode != nil && target.TargetNode.DocumentID == w.doc.DocumentID {
+			if !ok || !target.InScope || target.TargetNode == nil {
+				continue
+			}
+			if w.multiDoc {
+				isLink = true
+				if target.BlockID != "" {
+					anchor = w.resolveBlockBookmark(target.TargetNode.DocumentID, target.BlockID)
+				} else {
+					anchor = w.resolveDocBookmark(target.TargetNode.DocumentID)
+				}
+			} else if target.TargetNode.DocumentID == w.doc.DocumentID {
 				isLink = true
 				if target.BlockID != "" {
 					anchor = bookmarkName(target.BlockID)
@@ -1675,6 +1694,29 @@ func (w *docWriter) registerExternalLink(href string) string {
 		TargetMode: "External",
 	})
 	return rID
+}
+
+func (w *docWriter) resolveDocBookmark(docID string) string {
+	if w.multiDoc && w.docBookmarks != nil {
+		if bm, ok := w.docBookmarks[docID]; ok && bm != "" {
+			return bm
+		}
+	}
+	return bookmarkName("doc-title")
+}
+
+func (w *docWriter) resolveBlockBookmark(docID, blockID string) string {
+	if blockID == "" {
+		return ""
+	}
+	if w.multiDoc && w.blockBookmarks != nil {
+		if byBlock, ok := w.blockBookmarks[docID]; ok {
+			if bm, ok := byBlock[blockID]; ok && bm != "" {
+				return bm
+			}
+		}
+	}
+	return bookmarkName(blockID)
 }
 
 func bookmarkName(id string) string {

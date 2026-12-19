@@ -2239,6 +2239,89 @@
       "expect": "valid"
     },
     {
+      "id": "getSpaceDeletePreflight-request",
+      "operationId": "getSpaceDeletePreflight",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceDeletePreflight-response",
+      "operationId": "getSpaceDeletePreflight",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "documentCount": 4,
+          "trashedDocumentCount": 1,
+          "folderCount": 2,
+          "referencingDocumentCount": 1,
+          "activeSiteBindings": [
+            {
+              "siteId": "site-1",
+              "siteName": "Public Docs",
+              "bindingKind": "site_source_space",
+              "nodeId": null,
+              "route": null,
+              "documentId": null,
+              "canUnbind": true
+            }
+          ],
+          "canForceUnbindSites": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpace-request",
+      "operationId": "deleteSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "if-match": "\"metadata-2\""
+        },
+        "body": {
+          "confirm": true,
+          "force": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpace-response",
+      "operationId": "deleteSpace",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "deletedDocumentCount": 5,
+          "deletedFolderCount": 2,
+          "unboundSiteIds": [],
+          "cancelledTransferJobCount": 1,
+          "cancelledAiJobCount": 0,
+          "deletedAt": "2026-04-02T12:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "updateSpace-extra-field",
       "operationId": "updateSpace",
       "direction": "request",
@@ -20305,6 +20388,27 @@
           "locale": "en",
           "contentMode": "latest_draft",
           "rootNodeId": "folder-1",
+          "pdfOptions": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-request-docx",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-docx-fixture-01"
+        },
+        "body": {
+          "format": "docx",
+          "locale": "zh-CN",
+          "contentMode": "approved",
+          "rootNodeId": null,
           "pdfOptions": null
         }
       },

@@ -453,7 +453,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		mode = transfer.ContentModeLatestDraft
 	}
 	loader := source.New(s.pool, s.cfg.Store, job.project, derefOrEmpty(job.createdBy), input.Locale, mode)
-	if job.jobType == "export_space_markdown_zip" || job.jobType == "export_space_docx_zip" {
+	if job.jobType == "export_space_markdown_zip" || job.jobType == "export_space_docx" || job.jobType == "export_space_docx_zip" {
 		loader.LazyAssets = true
 	}
 	// Re-check the initiator's live Project admission: a member removed after
@@ -587,6 +587,14 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 			return transferArtifact{}, nil, progressTotal, err
 		}
 		return artifact, bundle.Warnings, progressTotal, nil
+	case "export_space_docx":
+		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
+			return docx.ExportSpaceSingleDocumentToWriter(ctx, dst, bundle, docx.Options{OnProgress: onRenderProgress})
+		})
+		if err != nil {
+			return transferArtifact{}, nil, progressTotal, err
+		}
+		return artifact, bundle.Warnings, progressTotal, nil
 	case "export_space_docx_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return docx.ExportSpaceZipToWriter(ctx, dst, bundle, docx.Options{OnProgress: onRenderProgress})
@@ -630,7 +638,7 @@ func (c *exportByteCounter) Write(p []byte) (int, error) {
 }
 
 func writeExportToTempFile(writeFn func(io.Writer) (string, string, error)) (transferArtifact, error) {
-	tmpFile, err := os.CreateTemp("", "docfabric-export-*.zip")
+	tmpFile, err := os.CreateTemp("", "docfabric-export-*")
 	if err != nil {
 		return transferArtifact{}, err
 	}

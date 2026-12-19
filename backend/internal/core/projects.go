@@ -367,6 +367,10 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		response, err = s.space(id, operation == "space-update")
 	case "space-archive":
 		response, err = s.archiveSpace(id)
+	case "space-delete-preflight":
+		response, err = s.getSpaceDeletePreflight(id)
+	case "space-delete":
+		response, err = s.deleteSpace(id)
 	case "project-archive":
 		response, err = s.archiveProject(id)
 	case "space-tree-get":
