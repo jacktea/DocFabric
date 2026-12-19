@@ -343,11 +343,11 @@ PDF（Typst）导出链路鲁棒性增强与故障隔离降级体系（2026-12-1
 
 ## P2-E33
 
-DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级无损迁移（2026-12-18 经 `/grill-me` 对齐 16 项边界并立项规划，不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`；`P2-T152`～`P2-T156` 已 `Done` / `self_review_passed` 自审，`P2-T157` 保持 `Planned` 待用户调度授权）。架构决策、功能规格与实施计划见 [ADR-078](../../adr/ADR-078-native-lossless-package-format.md) · [Spec](../../design/native-lossless-package-spec.md) · [实施计划](../../plans/native-lossless-package-plan.md)。确立统一 `.dfpkg` 流式 ZIP 容器与平台契约 `packages/package-schema/`（OpenAPI `0.105.0` / 迁移 `0014_native_package_transfer_jobs.sql`），覆盖单文档同步导出与多语言 `If-Match` 覆盖、Space/子树异步导出、Project 级新建 Space 导入（仅 Project `Administrator`）与已有 Space 导入（All-or-Nothing 事务提交）、`assets`/`drawings`/`snippets` 自包含随包打包与去重、严格守卫 `Editor` 禁批 Snippet（可选显式内联展开），以及 Admin Web 五大入口与 `docfabric` CLI 原生子命令。
+DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级无损迁移（2026-12-18 经 `/grill-me` 对齐 16 项边界并立项规划，不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`；`P2-T152`～`P2-T157` 已全部 `Done` / `self_review_passed` 自审，`P2-E33` 批次于 2026-12-19 收口）。架构决策、功能规格与实施计划见 [ADR-078](../../adr/ADR-078-native-lossless-package-format.md) · [Spec](../../design/native-lossless-package-spec.md) · [实施计划](../../plans/native-lossless-package-plan.md)。确立统一 `.dfpkg` 流式 ZIP 容器与平台契约 `packages/package-schema/`（OpenAPI `0.105.0` / 迁移 `0014_native_package_transfer_jobs.sql`），覆盖单文档同步导出与多语言 `If-Match` 覆盖、Space/子树异步导出、Project 级新建 Space 导入（仅 Project `Administrator`）与已有 Space 导入（All-or-Nothing 事务提交）、`assets`/`drawings`/`snippets` 自包含随包打包与去重、严格守卫 `Editor` 禁批 Snippet（可选显式内联展开），以及 Admin Web 五大入口与 `docfabric` CLI 原生子命令。
 
 - [P2-T152 — 原生包契约底座：`packages/package-schema`、OpenAPI `0.105.0` 与迁移 `0014`](P2-T152.md)（`Done` / `self_review_passed` 自审）
 - [P2-T153 — 纯 Go `.dfpkg` 流式编解码引擎与引用重映射内核](P2-T153.md)（`Done` / `self_review_passed` 自审）
 - [P2-T154 — Core 与 Worker 原生包导出链路（单文档同步直出 + Space/子树异步导出）](P2-T154.md)（`Done` / `self_review_passed` 自审）
 - [P2-T155 — Core 与 Worker 原生包导入链路（预检、单文档覆盖、已有 Space 与新建 Space 原子导入）](P2-T155.md)（`Done` / `self_review_passed` 自审）
 - [P2-T156 — Admin-Web 五大交互入口接入与 `docfabric` CLI 原生导入导出子命令](P2-T156.md)（`Done` / `self_review_passed` 自审）
-- [P2-T157 — 原生无损格式（`.dfpkg`）全闭环真实隔离栈联合验收与 `0013→0014` 升级演练](P2-T157.md)
+- [P2-T157 — 原生无损格式（`.dfpkg`）全闭环真实隔离栈联合验收与 `0013→0014` 升级演练](P2-T157.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T157.md) · [收口交接](../handoffs/P2-E33-closeout-next-session.md)）

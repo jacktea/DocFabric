@@ -1,0 +1,926 @@
+{
+  "task": "P2-T157",
+  "epic": "P2-E33",
+  "generatedAt": "2026-12-19T01:38:32.745Z",
+  "baseline": "e94fbcd6932aca37a76806217ef3c77ec281ce47",
+  "environment": {
+    "startedAt": "2026-12-19T01:37:49.266Z",
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "port": 33006
+    },
+    "rustfs": {
+      "container": "docfabric-p2t157-40355-storage",
+      "bucket": "docfabric-p2t157",
+      "prefix": "p2t157/"
+    },
+    "meilisearch": {
+      "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+      "port": 33008
+    }
+  },
+  "runs": [
+    {
+      "startedAtMs": 1797644203097,
+      "label": "round-1",
+      "startedAt": "2026-12-19T01:36:43.097Z",
+      "finishedAt": "2026-12-19T01:37:48.139Z",
+      "result": "pass",
+      "baseline": "e94fbcd6932aca37a76806217ef3c77ec281ce47",
+      "environment": {
+        "startedAt": "2026-12-19T01:36:43.362Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 33003
+        },
+        "rustfs": {
+          "container": "docfabric-p2t157-36546-storage",
+          "bucket": "docfabric-p2t157",
+          "prefix": "p2t157/"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 33005
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 11
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "go-cli",
+            "exitCode": 0,
+            "seconds": 0
+          }
+        ]
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t157_empty",
+          "migrations": 14,
+          "tables": 149,
+          "triggers": 42,
+          "idempotentReplay": true,
+          "checksumsMatchFiles": true
+        },
+        "upgrade": {
+          "database": "p2t157_upgrade",
+          "from": 13,
+          "to": 14,
+          "tablesBefore": 149,
+          "tablesAfter": 149,
+          "triggers": 42,
+          "historicalJobs": 6,
+          "historicalJobsDigest": "3260b16e2f5aff8dd546ce0230319697c79f64c81ce8c26d3b98ca8de2beda96",
+          "allPreexistingTablesByteIdentical": true,
+          "newJobTypesAccepted": true,
+          "invalidCombinationsRejected": true,
+          "idempotentReplay": true
+        }
+      },
+      "upgrade": {},
+      "scenes": [
+        {
+          "id": 1,
+          "title": "Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+          "mainFlow": {
+            "downloaded": 2160,
+            "overwriteZhBody": true,
+            "overwrittenEnUntouched": true,
+            "spaceExportJob": "succeeded",
+            "importWizardPreview": true,
+            "importedSpaceId": "s_06h8qwky91dnacwe"
+          },
+          "status": "pass"
+        }
+      ],
+      "roundtrip": {
+        "packageBytes": 14471,
+        "packageSha256": "b5de3e96eb79a30ff4716ed1202ca617b03f313e02e60a9406691187e79f710e",
+        "sourceSpaceId": "spc-p2t157-a",
+        "importedSpaceId": "s_06h8qwgwkta0mkwz",
+        "importedSpaceSlug": "full-space-2",
+        "importedDocumentId": "d_06h8qwgwgayv7egx",
+        "documentsCreated": 4,
+        "variantsCreated": 5,
+        "foldersCreated": 3,
+        "assetsUploaded": 6,
+        "drawingsCreated": 2,
+        "snippetsCreated": 2,
+        "linksResolved": 4,
+        "blockIdsPreserved": 79,
+        "all23Blocks": true,
+        "blockKinds": [
+          "apiRef",
+          "attachment",
+          "blockquote",
+          "bulletList",
+          "callout",
+          "codeBlock",
+          "columns",
+          "details",
+          "divider",
+          "documentRef",
+          "drawingBlock",
+          "embed",
+          "heading",
+          "image",
+          "mathBlock",
+          "mermaidBlock",
+          "orderedList",
+          "paragraph",
+          "snippetRef",
+          "steps",
+          "table",
+          "tabs",
+          "taskList"
+        ],
+        "inlines": 4,
+        "inlineKinds": [
+          "hardBreak",
+          "inlineMath",
+          "mention",
+          "text"
+        ],
+        "marks": 9,
+        "markKinds": [
+          "bold",
+          "code",
+          "documentLink",
+          "highlight",
+          "italic",
+          "link",
+          "strike",
+          "textStyle",
+          "underline"
+        ],
+        "folderLabels": true,
+        "exactDrawingVersion": 2,
+        "exactSnippetRevision": 2,
+        "governanceMetadata": true,
+        "coverImageRemapped": true,
+        "draftOnlyOnImport": true,
+        "reSavedAndApproved": true
+      },
+      "matrix": {
+        "viewerSpaceExport": 403,
+        "viewerProjectImport": 403,
+        "viewerSpaceImport": 403,
+        "viewerSecretDocExport": 404,
+        "editorProjectImport": 403,
+        "editorProjectCommit": 403,
+        "editorLeakDocuments": 3,
+        "editorLeakAssets": 5,
+        "editorStrictSnippet": 403,
+        "editorInlineExpand": 201,
+        "danglingWarnings": [
+          "dangling_document_link_flattened",
+          "unresolved_api_ref",
+          "unresolved_document_ref",
+          "unresolved_mention",
+          "unresolved_owner_cleared"
+        ],
+        "failureRollback": {
+          "jobStatus": "failed",
+          "errorCode": "IMPORT_TREE_INVALID",
+          "dbCountsUnchanged": true,
+          "orphanObjectsCleaned": true
+        }
+      },
+      "cli": {
+        "spaceExportExit": 0,
+        "spaceExportBytes": 14471,
+        "spaceImportExit": 0,
+        "createdSpaceId": "s_06h8qwjfs8th88dx",
+        "docExportExit": 0,
+        "docImportExit": 0,
+        "tamperedExit": 3
+      },
+      "ui": {
+        "modals": {
+          "documentNativeExport": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "importOverwrite": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "exportSpace": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "transferDrawer": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "importWizard": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "importNewSpace": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          }
+        },
+        "combinations": 4
+      },
+      "uiMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-1440-pine.png",
+            "ui-import-overwrite-1440-pine.png",
+            "ui-space-native-export-1440-pine.png",
+            "ui-transfer-jobs-drawer-1440-pine.png",
+            "ui-space-import-wizard-1440-pine.png",
+            "ui-import-new-space-1440-pine.png"
+          ],
+          "pageErrors": 0
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-1440x900-dark.png",
+            "ui-import-new-space-1440x900-dark.png"
+          ],
+          "pageErrors": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-390x844-light.png",
+            "ui-import-new-space-390x844-light.png"
+          ],
+          "pageErrors": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-390x844-dark.png",
+            "ui-import-new-space-390x844-dark.png"
+          ],
+          "pageErrors": 0
+        }
+      ],
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 17.2 空库 0001..0014 / 149 表 / 42 触发 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "存量 0013→0014 升级：149 表逐表行集摘要一致，6 条历史 transfer_jobs 零丢失，新约束正反例通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪，种子资产/画板对象已流式写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，built admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（原生导出/导入任务轮询 150ms）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin / Editor / Reviewer / Viewer 真实会话登录就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "源空间原生包结构/统计/清单 SHA-256/全 23 块/精确版本/多语种/Folder labels/封面图核验通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Project B 级原生包预检（4 文档/5 变体/3 目录/6 素材/2 画板/2 片段 + slug -2 避让）与 Worker 原子落库成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "导入后 6 项资产全部新建且字节/SHA-256/默认替代文本/素材目录与源完全一致，封面图正确重映射",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "精确版本 drawingBlock 导出仅含 v2，导入新建 v1 并完成 Schema/SVG/PNG 字节与引用重映射",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "精确已批准 snippetRef 重映射：管理员自动新建并批准 Snippet revision 1，多语种正文与传递资源无损",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "全 23 类 KDoc 块 + 4 Inline + 9 Mark + 嵌套容器 + 复杂表格 + 互链重映射：导入正文逐字段与源等价、Block ID 全保留",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "导入后目录树/位置/文件夹 slug/Folder 多语言 labels 与源 100% 一致",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "导入文档再次保存 200、冻结修订、提交审核并批准通过（编辑状态 approved，零 422；未自动生成历史修订前为 draft）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "子树导出重根 + 已有 Space 导入：Asset/Drawing/Snippet 全部复用零新增，folder/doc slug -2 避让与重映射正文等价",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "contentMode=approved 过滤未批准变体（skipped=2 + 告警）并保留 Folder labels 空目录骨架；导入仍只落 draft 零 Revision",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "单文档多语种原生包按 selectedLocales 精准覆盖（en 不影响 zh-CN，反之亦然），If-Match 428/412 与 Space 包 422 INVALID_PACKAGE_KIND 拦截通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "包外断链 documentLink 降级纯文本 + documentRef/apiRef/mention 原样保留 + owner 置空，五类告警全部命中",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "权限矩阵：Viewer/Editor 导入导出 403/404 与隐藏文档零泄露；Editor 缺失 Snippet strict 403 + inline_expand 展开唯一 Block ID 成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档 Space/Project 仍可整空间与单文档原生导出；归档空间/项目/文档导入与覆盖全部 409 ARCHIVED",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "SHA-256 字节篡改包被 422 PACKAGE_INTEGRITY_FAILED 拦截，formatVersion=2 被 422 UNSUPPORTED_PACKAGE_VERSION 拦截且零写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Worker 导入事务末尾约束失败：目标 Project 全部计数零变化、无孤儿 Space/Document/Asset，新上传 RustFS 对象键全部清理",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "docfabric CLI 空间导出/新建空间导入 --wait、单文档导出/按语种导入及篡改包退出码 3 实操全部通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin Web 原生包五大入口真实浏览器主流程 + 1440/390 × pine/midnight 四组合 axe 0 critical/serious + 0 横向溢出 + Escape 焦点恢复通过",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/assets\\/.*$/",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/",
+          "404 /\\/faqs\\/.+\\/draft(\\?|$)/",
+          "404 /\\/favicon\\.ico$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52478/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52478/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52478/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52478/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          }
+        ]
+      }
+    },
+    {
+      "startedAtMs": 1797644269000,
+      "label": "round-2",
+      "startedAt": "2026-12-19T01:37:49.000Z",
+      "finishedAt": "2026-12-19T01:38:32.745Z",
+      "result": "pass",
+      "baseline": "e94fbcd6932aca37a76806217ef3c77ec281ce47",
+      "environment": {
+        "startedAt": "2026-12-19T01:37:49.266Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 33006
+        },
+        "rustfs": {
+          "container": "docfabric-p2t157-40355-storage",
+          "bucket": "docfabric-p2t157",
+          "prefix": "p2t157/"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 33008
+        }
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t157_empty",
+          "migrations": 14,
+          "tables": 149,
+          "triggers": 42,
+          "idempotentReplay": true,
+          "checksumsMatchFiles": true
+        },
+        "upgrade": {
+          "database": "p2t157_upgrade",
+          "from": 13,
+          "to": 14,
+          "tablesBefore": 149,
+          "tablesAfter": 149,
+          "triggers": 42,
+          "historicalJobs": 6,
+          "historicalJobsDigest": "00b69bc5e08ae79a8d420014e1b9a4180aa953617be51baac14fa0db1bb1aa5a",
+          "allPreexistingTablesByteIdentical": true,
+          "newJobTypesAccepted": true,
+          "invalidCombinationsRejected": true,
+          "idempotentReplay": true
+        }
+      },
+      "upgrade": {},
+      "scenes": [
+        {
+          "id": 1,
+          "title": "Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+          "mainFlow": {
+            "downloaded": 2157,
+            "overwriteZhBody": true,
+            "overwrittenEnUntouched": true,
+            "spaceExportJob": "succeeded",
+            "importWizardPreview": true,
+            "importedSpaceId": "s_06h8qwsar1tz44af"
+          },
+          "status": "pass"
+        }
+      ],
+      "roundtrip": {
+        "packageBytes": 14462,
+        "packageSha256": "ebe63902a2919c1514604bc185f115532219ac8d7ed6b2cb0c8ff6c9f09de401",
+        "sourceSpaceId": "spc-p2t157-a",
+        "importedSpaceId": "s_06h8qwpgf5kd87tn",
+        "importedSpaceSlug": "full-space-2",
+        "importedDocumentId": "d_06h8qwpgbne6stgs",
+        "documentsCreated": 4,
+        "variantsCreated": 5,
+        "foldersCreated": 3,
+        "assetsUploaded": 6,
+        "drawingsCreated": 2,
+        "snippetsCreated": 2,
+        "linksResolved": 4,
+        "blockIdsPreserved": 79,
+        "all23Blocks": true,
+        "blockKinds": [
+          "apiRef",
+          "attachment",
+          "blockquote",
+          "bulletList",
+          "callout",
+          "codeBlock",
+          "columns",
+          "details",
+          "divider",
+          "documentRef",
+          "drawingBlock",
+          "embed",
+          "heading",
+          "image",
+          "mathBlock",
+          "mermaidBlock",
+          "orderedList",
+          "paragraph",
+          "snippetRef",
+          "steps",
+          "table",
+          "tabs",
+          "taskList"
+        ],
+        "inlines": 4,
+        "inlineKinds": [
+          "hardBreak",
+          "inlineMath",
+          "mention",
+          "text"
+        ],
+        "marks": 9,
+        "markKinds": [
+          "bold",
+          "code",
+          "documentLink",
+          "highlight",
+          "italic",
+          "link",
+          "strike",
+          "textStyle",
+          "underline"
+        ],
+        "folderLabels": true,
+        "exactDrawingVersion": 2,
+        "exactSnippetRevision": 2,
+        "governanceMetadata": true,
+        "coverImageRemapped": true,
+        "draftOnlyOnImport": true,
+        "reSavedAndApproved": true
+      },
+      "matrix": {
+        "viewerSpaceExport": 403,
+        "viewerProjectImport": 403,
+        "viewerSpaceImport": 403,
+        "viewerSecretDocExport": 404,
+        "editorProjectImport": 403,
+        "editorProjectCommit": 403,
+        "editorLeakDocuments": 3,
+        "editorLeakAssets": 5,
+        "editorStrictSnippet": 403,
+        "editorInlineExpand": 201,
+        "danglingWarnings": [
+          "dangling_document_link_flattened",
+          "unresolved_api_ref",
+          "unresolved_document_ref",
+          "unresolved_mention",
+          "unresolved_owner_cleared"
+        ],
+        "failureRollback": {
+          "jobStatus": "failed",
+          "errorCode": "IMPORT_TREE_INVALID",
+          "dbCountsUnchanged": true,
+          "orphanObjectsCleaned": true
+        }
+      },
+      "cli": {
+        "spaceExportExit": 0,
+        "spaceExportBytes": 14461,
+        "spaceImportExit": 0,
+        "createdSpaceId": "s_06h8qwqxr7066fbk",
+        "docExportExit": 0,
+        "docImportExit": 0,
+        "tamperedExit": 3
+      },
+      "ui": {
+        "modals": {
+          "documentNativeExport": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "importOverwrite": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "exportSpace": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "transferDrawer": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "importWizard": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "importNewSpace": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          }
+        },
+        "combinations": 4
+      },
+      "uiMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-1440-pine.png",
+            "ui-import-overwrite-1440-pine.png",
+            "ui-space-native-export-1440-pine.png",
+            "ui-transfer-jobs-drawer-1440-pine.png",
+            "ui-space-import-wizard-1440-pine.png",
+            "ui-import-new-space-1440-pine.png"
+          ],
+          "pageErrors": 0
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-1440x900-dark.png",
+            "ui-import-new-space-1440x900-dark.png"
+          ],
+          "pageErrors": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-390x844-light.png",
+            "ui-import-new-space-390x844-light.png"
+          ],
+          "pageErrors": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0,
+          "screenshots": [
+            "ui-document-native-export-390x844-dark.png",
+            "ui-import-new-space-390x844-dark.png"
+          ],
+          "pageErrors": 0
+        }
+      ],
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 17.2 空库 0001..0014 / 149 表 / 42 触发 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "存量 0013→0014 升级：149 表逐表行集摘要一致，6 条历史 transfer_jobs 零丢失，新约束正反例通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪，种子资产/画板对象已流式写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，built admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（原生导出/导入任务轮询 150ms）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin / Editor / Reviewer / Viewer 真实会话登录就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "源空间原生包结构/统计/清单 SHA-256/全 23 块/精确版本/多语种/Folder labels/封面图核验通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Project B 级原生包预检（4 文档/5 变体/3 目录/6 素材/2 画板/2 片段 + slug -2 避让）与 Worker 原子落库成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "导入后 6 项资产全部新建且字节/SHA-256/默认替代文本/素材目录与源完全一致，封面图正确重映射",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "精确版本 drawingBlock 导出仅含 v2，导入新建 v1 并完成 Schema/SVG/PNG 字节与引用重映射",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "精确已批准 snippetRef 重映射：管理员自动新建并批准 Snippet revision 1，多语种正文与传递资源无损",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "全 23 类 KDoc 块 + 4 Inline + 9 Mark + 嵌套容器 + 复杂表格 + 互链重映射：导入正文逐字段与源等价、Block ID 全保留",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "导入后目录树/位置/文件夹 slug/Folder 多语言 labels 与源 100% 一致",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "导入文档再次保存 200、冻结修订、提交审核并批准通过（编辑状态 approved，零 422；未自动生成历史修订前为 draft）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "子树导出重根 + 已有 Space 导入：Asset/Drawing/Snippet 全部复用零新增，folder/doc slug -2 避让与重映射正文等价",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "contentMode=approved 过滤未批准变体（skipped=2 + 告警）并保留 Folder labels 空目录骨架；导入仍只落 draft 零 Revision",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "单文档多语种原生包按 selectedLocales 精准覆盖（en 不影响 zh-CN，反之亦然），If-Match 428/412 与 Space 包 422 INVALID_PACKAGE_KIND 拦截通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "包外断链 documentLink 降级纯文本 + documentRef/apiRef/mention 原样保留 + owner 置空，五类告警全部命中",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "权限矩阵：Viewer/Editor 导入导出 403/404 与隐藏文档零泄露；Editor 缺失 Snippet strict 403 + inline_expand 展开唯一 Block ID 成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档 Space/Project 仍可整空间与单文档原生导出；归档空间/项目/文档导入与覆盖全部 409 ARCHIVED",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "SHA-256 字节篡改包被 422 PACKAGE_INTEGRITY_FAILED 拦截，formatVersion=2 被 422 UNSUPPORTED_PACKAGE_VERSION 拦截且零写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Worker 导入事务末尾约束失败：目标 Project 全部计数零变化、无孤儿 Space/Document/Asset，新上传 RustFS 对象键全部清理",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "docfabric CLI 空间导出/新建空间导入 --wait、单文档导出/按语种导入及篡改包退出码 3 实操全部通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin Web 原生包五大入口真实浏览器主流程 + 1440/390 × pine/midnight 四组合 axe 0 critical/serious + 0 横向溢出 + Escape 焦点恢复通过",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/assets\\/.*$/",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/",
+          "404 /\\/faqs\\/.+\\/draft(\\?|$)/",
+          "404 /\\/favicon\\.ico$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52717/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52717/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52717/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Admin Web 原生包导出/导入覆盖/整库导出任务/导入新空间 + 1440/390 × pine/midnight + axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:52717/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 50,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

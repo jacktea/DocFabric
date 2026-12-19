@@ -1356,7 +1356,12 @@ function ArchivePreviewSection({ preview }: { preview: ArchiveImportPreview }) {
             未在压缩包中检测到可导入的 Markdown 文档或目录节点。
           </div>
         ) : (
-          <div className="max-h-64 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-muted/15 p-2">
+          <div
+            className="max-h-64 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-muted/15 p-2"
+            tabIndex={0}
+            role="group"
+            aria-label="待导入目录树预览滚动区"
+          >
             <ul
               role="tree"
               aria-label="待导入目录树预览"

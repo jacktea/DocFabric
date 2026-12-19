@@ -89,7 +89,11 @@ export const ImportWarningsPanel: React.FC<ImportWarningsPanelProps> = ({
             </div>
           </div>
           {!compact && images.length > 0 && (
-            <ul className="max-h-32 space-y-1 overflow-y-auto border-t border-border/70 pt-2 text-[11px] text-muted-foreground">
+            <ul
+              className="max-h-32 space-y-1 overflow-y-auto border-t border-border/70 pt-2 text-[11px] text-muted-foreground"
+              tabIndex={0}
+              aria-label="导入图片引用列表"
+            >
               {images.map((img, idx) => (
                 <li
                   key={`${img.placeholderAssetId}-${idx}`}
@@ -126,7 +130,11 @@ export const ImportWarningsPanel: React.FC<ImportWarningsPanelProps> = ({
             <p className="font-semibold">
               结构化降级与处理告警（{warnings.length} 项）：
             </p>
-            <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
+            <ul
+              className="max-h-44 space-y-1.5 overflow-y-auto pr-1"
+              tabIndex={0}
+              aria-label="结构化降级与处理告警列表"
+            >
               {warnings.map((w, idx) => (
                 <li
                   key={`${w.code}-${idx}`}

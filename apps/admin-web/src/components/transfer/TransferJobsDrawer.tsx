@@ -908,7 +908,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                             size="xs"
                             disabled={deletingId === job.jobId}
                             data-testid={`transfer-job-delete-${job.jobId}`}
-                            aria-label={`删除任务记录 ${transferJobTypeLabel(job.jobType)}`}
+                            aria-label={`删除记录：${transferJobTypeLabel(job.jobType)}`}
                             onClick={() => setDeleteTarget(job)}
                           >
                             <ConsoleIcon name="delete" size={13} />
