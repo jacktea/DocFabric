@@ -229,6 +229,11 @@
           "reason": "文档模板不进入管理或读者检索内容；从模板建文由 document 事件承载。"
         },
         {
+          "kind": "document_template_category",
+          "role": "irrelevant",
+          "reason": "文档模板分类仅服务于模板库归类，不进入管理或读者检索内容。"
+        },
+        {
           "kind": "project_editorial_settings",
           "role": "irrelevant",
           "reason": "Project 编校策略与驳回模板不进入管理或读者检索内容；审校动作由 editorial_decision/document_variant 事件承载。"
@@ -626,6 +631,11 @@
           "kind": "document_template",
           "role": "irrelevant",
           "reason": "文档模板不是读者发布内容；模板建文产生的 document 草稿不自动发布。"
+        },
+        {
+          "kind": "document_template_category",
+          "role": "irrelevant",
+          "reason": "文档模板分类不是读者发布内容。"
         },
         {
           "kind": "project_editorial_settings",

@@ -79,6 +79,8 @@ const guards = [
   "drawings_project_immutable",
   "drawing_revisions_monotonic_insert",
   "drawing_revisions_immutable",
+  "document_template_categories_identity_guard",
+  "document_template_categories_reset_templates",
   "document_templates_identity_guard",
   "document_variants_clear_assigned_at",
 ];
@@ -1658,7 +1660,7 @@ try {
     String(migrations.length),
   );
   // Upgrade path: apply 0001..0017 first (132 tables), seed a document/variant,
-  // then upgrade 0017->0018 (134 tables) and replay idempotently.
+  // then upgrade 0017->0018 (135 tables) and replay idempotently.
   console.log(
     `Upgrade 0001..0017 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 17)))}`,
   );
@@ -1691,9 +1693,10 @@ try {
            || '|' || (SELECT count(*) FROM documents WHERE id='upg18_doc')
            || '|' || (SELECT count(*) FROM document_variants WHERE document_id='upg18_doc' AND assigned_reviewer_user_id IS NULL AND assigned_at IS NULL)
            || '|' || (SELECT count(*) FROM document_templates WHERE false)
+           || '|' || (SELECT count(*) FROM document_template_categories WHERE false)
            || '|' || (SELECT count(*) FROM project_editorial_settings WHERE false);`,
     ),
-    "134|44|1|1|0|0",
+    "135|45|1|1|0|0|0",
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
@@ -1750,7 +1753,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b134\b/, // 0012 baseline 149; 0013..0016 add 0; 0017 drops 17 to 132; 0018 adds 2 to 134.
+      /\b135\b/, // 0012 baseline 149; 0013..0016 add 0; 0017 drops 17 to 132; 0018 adds 3 to 135.
     );
     assert.equal(
       query(
@@ -1789,13 +1792,13 @@ try {
     // Project and Space Team grant triggers (both reuse the existing source
     // kinds and never re-index content); 0052 adds site_entrypoint on
     // site_entrypoints; 0060 drops project_versions (removing 1 z_core_change);
-    // 0018 adds document_template and project_editorial_settings (+2).
+    // 0018 adds document_template, document_template_category and project_editorial_settings (+3).
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "44",
+      "45",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.
@@ -4145,6 +4148,73 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       "0|0",
     );
     query(db, `DELETE FROM document_templates WHERE id='tpl_ed18_ref';`);
+    // document_template_categories: case-insensitive unique name, cross-project FK,
+    // category CHECK alignment, immutable identity and delete resets templates to 'custom'.
+    query(
+      db,
+      `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+         VALUES ('ed18_proj2','ed18_org','Ed Project 2','en-US','ed18_pm2');
+       INSERT INTO document_template_categories(id,organization_id,project_id,name,sort_order,metadata_version)
+         VALUES ('tcat_ed18_1','ed18_org','ed18_proj','设计评审',1,'tcm_1'),
+                ('tcat_ed18_other','ed18_org','ed18_proj2','设计评审',1,'tcm_2');
+       INSERT INTO document_templates(id,organization_id,project_id,space_id,name,category,custom_category_id,locale,body,metadata_version)
+         VALUES ('tpl_ed18_cat','ed18_org','ed18_proj',NULL,'Design Review Template','tcat_ed18_1','tcat_ed18_1','en-US',
+                 '{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[]}]}'::jsonb,'tpl_cm1');`,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_template_categories(id,organization_id,project_id,name,sort_order,metadata_version)
+         VALUES ('tcat_ed18_dup','ed18_org','ed18_proj','设计评审',2,'tcm_dup');`,
+        false,
+      ),
+      /document_template_categories_project_name_uidx/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_template_categories SET id='tcat_ed18_bad' WHERE id='tcat_ed18_1';`,
+        false,
+      ),
+      /Document template category identity, organization and project are immutable|document_template_categories_identity_immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_templates(id,organization_id,project_id,space_id,name,category,custom_category_id,locale,body,metadata_version)
+         VALUES ('tpl_ed18_cat_cross','ed18_org','ed18_proj',NULL,'Cross Cat','tcat_ed18_other','tcat_ed18_other','en-US',
+                 '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb,'tpl_cm2');`,
+        false,
+      ),
+      /document_templates_project_category_fkey/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_templates(id,organization_id,project_id,space_id,name,category,custom_category_id,locale,body,metadata_version)
+         VALUES ('tpl_ed18_cat_bad','ed18_org','ed18_proj',NULL,'Invalid Cat','nonexistent_cat',NULL,'en-US',
+                 '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb,'tpl_cm3');`,
+        false,
+      ),
+      /document_templates_category_check/,
+    );
+    query(
+      db,
+      `DELETE FROM document_template_categories WHERE id='tcat_ed18_1';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT category || '|' || COALESCE(custom_category_id,'NULL') FROM document_templates WHERE id='tpl_ed18_cat';`,
+      ),
+      "custom|NULL",
+    );
+    query(db, `DELETE FROM document_templates WHERE id='tpl_ed18_cat';`);
+    query(
+      db,
+      `DELETE FROM document_template_categories WHERE id='tcat_ed18_other';`,
+    );
+    query(db, `DELETE FROM projects WHERE id='ed18_proj2';`);
     // project_editorial_settings: zero-backfill defaults, policy enum and <=20.
     query(
       db,

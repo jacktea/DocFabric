@@ -902,10 +902,13 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Contract(api/openapi.yaml): %v", err)
 	}
-	// 299 operations as of OpenAPI 0.105.0 additive space deletion
-	// (getSpaceDeletePreflight + deleteSpace on top of the P2-T152 baseline).
-	if len(contract.Operations) != 299 {
-		t.Fatalf("operations=%d, want 299", len(contract.Operations))
+	// 318 operations as of OpenAPI 0.106.0: project document template
+	// categories (list/get/create/update/delete) on top of the 313-operation
+	// editorial productivity baseline (9 template operations,
+	// bulkOperateDocuments, 2 editorial-settings operations,
+	// listEditorialReviewerCandidates and assignEditorialReviewer).
+	if len(contract.Operations) != 318 {
+		t.Fatalf("operations=%d, want 318", len(contract.Operations))
 	}
 	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
 		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)

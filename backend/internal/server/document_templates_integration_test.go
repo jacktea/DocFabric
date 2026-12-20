@@ -7,11 +7,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -404,7 +407,108 @@ func TestDocumentTemplatesIntegration(t *testing.T) {
 	want(do("GET", "/projects/tplp/document-templates?includeBuiltins=true&limit=2&cursor="+cursor+"x", "tplv", "", nil), 400, "INVALID_CURSOR")
 	want(do("GET", "/projects/tplp/document-templates?includeBuiltins=true&limit=3&cursor="+cursor, "tplv", "", nil), 400, "INVALID_CURSOR")
 
-	// 3) Update with strong If-Match, conflict and archive rules.
+	// 3) Conditional GET 304 (ADR-074) for both custom and built-in templates.
+	builtinDetail := do("GET", "/projects/tplp/document-templates/builtin_prd", "tplv", "", nil)
+	want(builtinDetail, 200, "")
+	builtinETag := builtinDetail.headers.Get("ETag")
+	builtin304 := do("GET", "/projects/tplp/document-templates/builtin_prd", "tplv", "", map[string]string{"If-None-Match": builtinETag})
+	if builtin304.status != 304 || len(builtin304.raw) != 0 || builtin304.headers.Get("ETag") != builtinETag {
+		t.Fatalf("builtin conditional GET wrong: %d etag=%q body=%q", builtin304.status, builtin304.headers.Get("ETag"), builtin304.raw)
+	}
+	customDetail := do("GET", "/projects/tplp/document-templates/"+templateID, "tplv", "", nil)
+	want(customDetail, 200, "")
+	customETag := customDetail.headers.Get("ETag")
+	custom304 := do("GET", "/projects/tplp/document-templates/"+templateID, "tplv", "", map[string]string{"If-None-Match": customETag})
+	if custom304.status != 304 || len(custom304.raw) != 0 || custom304.headers.Get("ETag") != customETag {
+		t.Fatalf("custom conditional GET wrong: %d etag=%q body=%q", custom304.status, custom304.headers.Get("ETag"), custom304.raw)
+	}
+	want(do("GET", "/projects/tplp/document-templates/"+templateID, "tplv", "", map[string]string{"If-None-Match": "W/" + customETag}), 200, "")
+	want(do("GET", "/projects/tplp/document-templates/"+templateID, "tplv", "", map[string]string{"If-None-Match": `"other"`}), 200, "")
+	restrictedAdmin := do("GET", "/projects/tplp/document-templates/"+restrictedID, "tpla", "", nil)
+	want(restrictedAdmin, 200, "")
+	want(do("GET", "/projects/tplp/document-templates/"+restrictedID, "tplv", "", map[string]string{"If-None-Match": restrictedAdmin.headers.Get("ETag")}), 404, "NOT_FOUND")
+
+	// Multi-page Keyset pagination with distinct updated_at timestamps (DESC order).
+	// Use a dedicated temporary oldest template so templateID's original ETag stays intact.
+	pg1 := do("POST", "/projects/tplp/document-templates", "tple", createBody("Page Order A", nil), nil)
+	want(pg1, 201, "")
+	pg2 := do("POST", "/projects/tplp/document-templates", "tple", createBody("Page Order B", nil), nil)
+	want(pg2, 201, "")
+	pg3 := do("POST", "/projects/tplp/document-templates", "tple", createBody("Page Order C", nil), nil)
+	want(pg3, 201, "")
+	pg4 := do("POST", "/projects/tplp/document-templates", "tple", createBody("Page Order D", nil), nil)
+	want(pg4, 201, "")
+	pg1ID := pg1.body["templateId"].(string)
+	pg2ID := pg2.body["templateId"].(string)
+	pg3ID := pg3.body["templateId"].(string)
+	pg4ID := pg4.body["templateId"].(string)
+	exec(`UPDATE document_templates SET updated_at='2099-01-01T00:00:03Z' WHERE id=$1`, pg1ID)
+	exec(`UPDATE document_templates SET updated_at='2099-01-01T00:00:02Z' WHERE id=$1`, pg2ID)
+	exec(`UPDATE document_templates SET updated_at='2099-01-01T00:00:01Z' WHERE id=$1`, pg3ID)
+	exec(`UPDATE document_templates SET updated_at='2020-01-01T00:00:00Z' WHERE id=$1`, pg4ID)
+	collectAllPages := func(includeBuiltins bool, limit int) ([]string, int) {
+		t.Helper()
+		seen := map[string]bool{}
+		var out []string
+		cursor := ""
+		total := -1
+		for pages := 0; pages < 20; pages++ {
+			path := fmt.Sprintf("/projects/tplp/document-templates?includeBuiltins=%t&limit=%d", includeBuiltins, limit)
+			if cursor != "" {
+				path += "&cursor=" + url.QueryEscape(cursor)
+			}
+			resp := do("GET", path, "tplv", "", nil)
+			want(resp, 200, "")
+			if total == -1 && resp.body["total"] != nil {
+				total = int(resp.body["total"].(float64))
+			}
+			for _, raw := range resp.body["items"].([]any) {
+				id := raw.(map[string]any)["templateId"].(string)
+				if seen[id] {
+					t.Fatalf("duplicate templateId %s across pages (includeBuiltins=%t limit=%d)", id, includeBuiltins, limit)
+				}
+				seen[id] = true
+				out = append(out, id)
+			}
+			next, _ := resp.body["nextCursor"].(string)
+			if next == "" {
+				return out, total
+			}
+			cursor = next
+		}
+		t.Fatalf("pagination did not terminate (includeBuiltins=%t limit=%d)", includeBuiltins, limit)
+		return nil, total
+	}
+	for _, includeBuiltins := range []bool{false, true} {
+		for _, limit := range []int{1, 2} {
+			gotIDs, total := collectAllPages(includeBuiltins, limit)
+			if len(gotIDs) != total {
+				t.Fatalf("paginated count=%d != total=%d (includeBuiltins=%t limit=%d): %v", len(gotIDs), total, includeBuiltins, limit, gotIDs)
+			}
+			wantCount := 5 // pg1, pg2, pg3, pg4, templateID
+			if includeBuiltins {
+				wantCount += 4
+			}
+			if len(gotIDs) != wantCount {
+				t.Fatalf("got %d templates, want %d (includeBuiltins=%t limit=%d): %v", len(gotIDs), wantCount, includeBuiltins, limit, gotIDs)
+			}
+			if gotIDs[0] != pg1ID || gotIDs[1] != pg2ID || gotIDs[2] != pg3ID {
+				t.Fatalf("DESC timestamp ordering broken (includeBuiltins=%t limit=%d): %v", includeBuiltins, limit, gotIDs)
+			}
+			if gotIDs[len(gotIDs)-1] != pg4ID {
+				t.Fatalf("oldest custom template not last (includeBuiltins=%t limit=%d): %v", includeBuiltins, limit, gotIDs)
+			}
+			if !slices.Contains(gotIDs, templateID) {
+				t.Fatalf("original custom template %s missing from pagination (includeBuiltins=%t limit=%d): %v", templateID, includeBuiltins, limit, gotIDs)
+			}
+		}
+	}
+	// Clean up temporary pagination templates so later assertions stay isolated.
+	for _, extraID := range []string{pg1ID, pg2ID, pg3ID, pg4ID} {
+		exec(`DELETE FROM document_templates WHERE id=$1`, extraID)
+	}
+
+	// 4) Update with strong If-Match, conflict and archive rules.
 	replaceBody := map[string]any{
 		"name": "Release Checklist v2", "description": "Updated", "category": "release_notes",
 		"locale": "en-US", "defaultAudience": "Internal", "titlePattern": "Release — {title}", "body": templateBody,
@@ -632,6 +736,79 @@ func TestDocumentTemplatesIntegration(t *testing.T) {
 	}
 	if got := scalar(`SELECT count(*)::text FROM asset_content_references WHERE project_id='tplp' AND source_kind='document_templates' AND source_id LIKE '%` + templateID + `%'`); got != "1" {
 		t.Fatalf("asset reference tracking count = %s", got)
+	}
+
+	// 11) Project-level custom document template categories CRUD, conflict,
+	// conditional GET, built-in read-only, delete reset and .dfpkg round-trip.
+	catList := do("GET", "/projects/tplp/document-template-categories", "tplv", "", nil)
+	want(catList, 200, "")
+	catItems := catList.body["items"].([]any)
+	firstCat := catItems[0].(map[string]any)
+	if len(catItems) < 5 || firstCat["categoryId"] != "prd" || firstCat["source"] != "builtin" {
+		t.Fatalf("unexpected initial category list: %s", catList.raw)
+	}
+	// Viewer cannot create category.
+	want(do("POST", "/projects/tplp/document-template-categories", "tplv", `{"name":"Viewer Cat"}`, nil), 403, "FORBIDDEN")
+	// Archived project cannot create category.
+	want(do("POST", "/projects/tplarch/document-template-categories", "tpla", `{"name":"Arch Cat"}`, nil), 409, "ARCHIVED")
+	// Reserved built-in name conflict.
+	want(do("POST", "/projects/tplp/document-template-categories", "tple", `{"name":"prd"}`, nil), 409, "TEMPLATE_CATEGORY_NAME_CONFLICT")
+	want(do("POST", "/projects/tplp/document-template-categories", "tple", `{"name":"故障复盘"}`, nil), 409, "TEMPLATE_CATEGORY_NAME_CONFLICT")
+	// Built-in category is read-only.
+	want(do("PUT", "/projects/tplp/document-template-categories/prd", "tple", `{"name":"PRD2"}`, map[string]string{"If-Match": `"stale"`}), 409, "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY")
+	want(do("DELETE", "/projects/tplp/document-template-categories/prd", "tple", "", map[string]string{"If-Match": `"stale"`}), 409, "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY")
+	// Create custom category and check duplicate conflict.
+	createdCat := do("POST", "/projects/tplp/document-template-categories", "tple", `{"name":"设计评审","sortOrder":20}`, nil)
+	want(createdCat, 201, "")
+	catID := createdCat.body["categoryId"].(string)
+	catETag := createdCat.headers.Get("ETag")
+	if !strings.HasPrefix(catID, "tcat_") || createdCat.body["source"] != "project" || catETag == "" {
+		t.Fatalf("unexpected created category: %s etag=%q", createdCat.raw, catETag)
+	}
+	want(do("POST", "/projects/tplp/document-template-categories", "tple", `{"name":"设计评审"}`, nil), 409, "TEMPLATE_CATEGORY_NAME_CONFLICT")
+	// Conditional GET 304.
+	catGet304 := do("GET", "/projects/tplp/document-template-categories/"+catID, "tplv", "", map[string]string{"If-None-Match": catETag})
+	if catGet304.status != 304 {
+		t.Fatalf("expected 304 for matching category ETag, got %d", catGet304.status)
+	}
+	// Update requires strong If-Match.
+	want(do("PUT", "/projects/tplp/document-template-categories/"+catID, "tple", `{"name":"架构评审"}`, nil), 428, "PRECONDITION_REQUIRED")
+	want(do("PUT", "/projects/tplp/document-template-categories/"+catID, "tple", `{"name":"架构评审"}`, map[string]string{"If-Match": `"badetag"`}), 412, "RESOURCE_CONFLICT")
+	updatedCat := do("PUT", "/projects/tplp/document-template-categories/"+catID, "tple", `{"name":"架构评审","sortOrder":25}`, map[string]string{"If-Match": catETag})
+	want(updatedCat, 200, "")
+	catETag2 := updatedCat.headers.Get("ETag")
+	// Create template with custom category, reject unknown category.
+	badCatBody := strings.Replace(createBody("Bad Cat Tpl", nil), `"category":"custom"`, `"category":"tcat_missing"`, 1)
+	want(do("POST", "/projects/tplp/document-templates", "tple", badCatBody, nil), 422, "VALIDATION_FAILED")
+	customCatTplBody := strings.Replace(createBody("Custom Cat Tpl", nil), `"category":"custom"`, `"category":"`+catID+`"`, 1)
+	createdCatTpl := do("POST", "/projects/tplp/document-templates", "tple", customCatTplBody, nil)
+	want(createdCatTpl, 201, "")
+	catTplID := createdCatTpl.body["templateId"].(string)
+	if createdCatTpl.body["category"] != catID || createdCatTpl.body["categoryName"] != "架构评审" {
+		t.Fatalf("unexpected custom category template DTO: %s", createdCatTpl.raw)
+	}
+	// Filter list by custom category.
+	filteredByCat := do("GET", "/projects/tplp/document-templates?category="+catID+"&includeBuiltins=false", "tplv", "", nil)
+	want(filteredByCat, 200, "")
+	if !strings.Contains(string(filteredByCat.raw), catTplID) || !strings.Contains(string(filteredByCat.raw), "架构评审") {
+		t.Fatalf("expected template filtered by custom category: %s", filteredByCat.raw)
+	}
+	// Export & import preserves custom category matched by name.
+	exportedCustomCat := do("GET", "/projects/tplp/document-templates/"+catTplID+"/export", "tplv", "", nil)
+	want(exportedCustomCat, 200, "")
+	importedCustomCat := upload("/projects/tplp/document-templates/import", "tple", "custom-cat.dfpkg", exportedCustomCat.raw, map[string]string{
+		"name": "Imported Custom Cat Tpl",
+	})
+	want(importedCustomCat, 201, "")
+	if importedCustomCat.body["category"] != catID {
+		t.Fatalf("expected imported template to match custom category %s by name, got %s", catID, importedCustomCat.raw)
+	}
+	// Delete custom category resets templates back to 'custom' (ETag must remain stable despite template additions).
+	want(do("DELETE", "/projects/tplp/document-template-categories/"+catID, "tple", "", map[string]string{"If-Match": catETag2}), 204, "")
+	afterDelTpl := do("GET", "/projects/tplp/document-templates/"+catTplID, "tplv", "", nil)
+	want(afterDelTpl, 200, "")
+	if afterDelTpl.body["category"] != "custom" || afterDelTpl.body["categoryName"] != "自定义" {
+		t.Fatalf("expected template reset to custom after category delete, got %s", afterDelTpl.raw)
 	}
 }
 

@@ -510,6 +510,31 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 	case opDrawingRevisionSchema:
 		r := request.(coreapi.GetDrawingRevisionSchemaRequestObject)
 		response, err = s.getDrawingRevisionSchema(r.ProjectId, r.DrawingId, r.Version)
+	case opDocumentTemplateCategoryList:
+		response, err = s.listDocumentTemplateCategories(id)
+	case opDocumentTemplateCategoryCreate:
+		response, err = s.createDocumentTemplateCategory(id)
+	case opDocumentTemplateCategoryGet:
+		r, ok := request.(coreapi.GetDocumentTemplateCategoryRequestObject)
+		if !ok {
+			err = errors.New("get document template category requires its request identities")
+		} else {
+			response, err = s.getDocumentTemplateCategory(id, string(r.CategoryId))
+		}
+	case opDocumentTemplateCategoryUpdate:
+		r, ok := request.(coreapi.UpdateDocumentTemplateCategoryRequestObject)
+		if !ok {
+			err = errors.New("update document template category requires its request identities")
+		} else {
+			response, err = s.updateDocumentTemplateCategory(id, string(r.CategoryId))
+		}
+	case opDocumentTemplateCategoryDelete:
+		r, ok := request.(coreapi.DeleteDocumentTemplateCategoryRequestObject)
+		if !ok {
+			err = errors.New("delete document template category requires its request identities")
+		} else {
+			response, err = s.deleteDocumentTemplateCategory(id, string(r.CategoryId))
+		}
 	case opDocumentTemplateList:
 		response, err = s.listDocumentTemplates(id, query)
 	case opDocumentTemplateCreate:

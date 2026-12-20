@@ -94,7 +94,7 @@ func TestParseTemplateCreateAndReplaceBodies(t *testing.T) {
 	invalidCases := []map[string]json.RawMessage{
 		{"name": json.RawMessage(`"   "`), "locale": json.RawMessage(`"en"`), "body": rawBody},
 		{"name": json.RawMessage(`"x"`), "locale": json.RawMessage(`"bad_locale"`), "body": rawBody},
-		{"name": json.RawMessage(`"x"`), "locale": json.RawMessage(`"en"`), "body": rawBody, "category": json.RawMessage(`"unknown"`)},
+		{"name": json.RawMessage(`"x"`), "locale": json.RawMessage(`"en"`), "body": rawBody, "category": json.RawMessage(`"bad category!"`)},
 		{"name": json.RawMessage(`"x"`), "locale": json.RawMessage(`"en"`), "body": rawBody, "extra": json.RawMessage(`true`)},
 		{"name": json.RawMessage(`"x"`), "locale": json.RawMessage(`"en"`), "body": json.RawMessage(`{"schema":"kdoc","version":2,"type":"document","content":[]}`)},
 	}
@@ -276,5 +276,27 @@ func TestTemplateDocumentBodyRoundTripRemapValid(t *testing.T) {
 	}
 	if verdict, issues := documentValidator.Validate(remapped); verdict != "valid" {
 		t.Fatalf("remapped body invalid: %+v\n%v", issues, remapped)
+	}
+}
+
+func TestTemplateCategoryHelpers(t *testing.T) {
+	specs := builtinTemplateCategorySpecs()
+	if len(specs) != 5 {
+		t.Fatalf("builtin category count = %d, want 5", len(specs))
+	}
+	if !isBuiltinTemplateCategoryID("prd") || !isBuiltinTemplateCategoryID("custom") || isBuiltinTemplateCategoryID("tcat_123") {
+		t.Fatal("unexpected isBuiltinTemplateCategoryID result")
+	}
+	if !isReservedBuiltinCategoryName("PRD") || !isReservedBuiltinCategoryName("故障复盘") || isReservedBuiltinCategoryName("设计评审") {
+		t.Fatal("unexpected isReservedBuiltinCategoryName result")
+	}
+	if !validTemplateCategory("tcat_012345") || validTemplateCategory("bad cat!") || validTemplateCategory("") {
+		t.Fatal("unexpected validTemplateCategory format check")
+	}
+	if name, reject := normalizeTemplateCategoryName("  设计评审  "); reject != nil || name != "设计评审" {
+		t.Fatalf("normalizeTemplateCategoryName = %q, %+v", name, reject)
+	}
+	if _, reject := normalizeTemplateCategoryName("   "); reject == nil || reject.status != http.StatusUnprocessableEntity {
+		t.Fatalf("blank category name accepted: %+v", reject)
 	}
 }

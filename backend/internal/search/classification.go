@@ -77,6 +77,7 @@ var AdminClassification = []KindRule{
 	{Kind: "document_grant", Role: RolePermission, Operations: []string{"permissions-update"}},
 	{Kind: "project", Role: RoleIrrelevant},
 	{Kind: "document_template", Role: RoleIrrelevant},
+	{Kind: "document_template_category", Role: RoleIrrelevant},
 	{Kind: "project_editorial_settings", Role: RoleIrrelevant},
 	{Kind: "asset", Role: RoleIrrelevant},
 	{Kind: "asset_version", Role: RoleIrrelevant},

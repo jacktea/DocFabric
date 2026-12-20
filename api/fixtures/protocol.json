@@ -78577,6 +78577,30 @@
       "expect": "valid"
     },
     {
+      "id": "getDocumentTemplate-304",
+      "operationId": "getDocumentTemplate",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "templateId": "tpl_1"
+        },
+        "headers": {
+          "if-none-match": "\"etag-tpl-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "etag": "\"etag-tpl-1\"",
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "getDocumentTemplate-400",
       "operationId": "getDocumentTemplate",
       "request": {
@@ -81279,6 +81303,1004 @@
         "body": {
           "reviewerUserId": "user-2"
         }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplateCategories-400",
+      "operationId": "listDocumentTemplateCategories",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplateCategories-401",
+      "operationId": "listDocumentTemplateCategories",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplateCategories-403",
+      "operationId": "listDocumentTemplateCategories",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplateCategories-404",
+      "operationId": "listDocumentTemplateCategories",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplateCategories-422",
+      "operationId": "listDocumentTemplateCategories",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/action",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-400",
+      "operationId": "createDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Design Review"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-401",
+      "operationId": "createDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Design Review"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-403",
+      "operationId": "createDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Design Review"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-404",
+      "operationId": "createDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Design Review"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-409",
+      "operationId": "createDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Design Review"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:template-category-name-conflict",
+            "title": "Template category name already exists",
+            "status": 409,
+            "code": "TEMPLATE_CATEGORY_NAME_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-422",
+      "operationId": "createDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Design Review"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/action",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-304",
+      "operationId": "getDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-none-match": "\"tcat-etag-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "etag": "\"tcat-etag-1\"",
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-400",
+      "operationId": "getDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-401",
+      "operationId": "getDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-403",
+      "operationId": "getDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-404",
+      "operationId": "getDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-422",
+      "operationId": "getDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/action",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-400",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        },
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-401",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        },
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-403",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        },
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-404",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        },
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-409",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tcat-etag-1\""
+        },
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:template-category-name-conflict",
+            "title": "Template category name already exists",
+            "status": 409,
+            "code": "TEMPLATE_CATEGORY_NAME_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-412",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        },
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-422",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        },
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/action",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-428",
+      "operationId": "updateDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {},
+        "body": {
+          "name": "Architecture Review"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-400",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-401",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-403",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-404",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-409",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tcat-etag-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:template-category-name-conflict",
+            "title": "Template category name already exists",
+            "status": 409,
+            "code": "TEMPLATE_CATEGORY_NAME_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-412",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-422",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/action",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-428",
+      "operationId": "deleteDocumentTemplateCategory",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {}
       },
       "response": {
         "status": 428,

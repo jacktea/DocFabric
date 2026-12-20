@@ -9098,6 +9098,165 @@ func (s *Server) DownloadCliBuild(ctx context.Context, request coreapi.DownloadC
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListDocumentTemplateCategories(ctx context.Context, request coreapi.ListDocumentTemplateCategoriesRequestObject) (coreapi.ListDocumentTemplateCategoriesResponseObject, error) {
+	e, err := prepare(ctx, "listDocumentTemplateCategories", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListDocumentTemplateCategories200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListDocumentTemplateCategories400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListDocumentTemplateCategories401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListDocumentTemplateCategories403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListDocumentTemplateCategories404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListDocumentTemplateCategories422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateDocumentTemplateCategory(ctx context.Context, request coreapi.CreateDocumentTemplateCategoryRequestObject) (coreapi.CreateDocumentTemplateCategoryResponseObject, error) {
+	e, err := prepare(ctx, "createDocumentTemplateCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateDocumentTemplateCategory201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateDocumentTemplateCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateDocumentTemplateCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateDocumentTemplateCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateDocumentTemplateCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateDocumentTemplateCategory409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateDocumentTemplateCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetDocumentTemplateCategory(ctx context.Context, request coreapi.GetDocumentTemplateCategoryRequestObject) (coreapi.GetDocumentTemplateCategoryResponseObject, error) {
+	e, err := prepare(ctx, "getDocumentTemplateCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDocumentTemplateCategory200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDocumentTemplateCategory304Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDocumentTemplateCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDocumentTemplateCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDocumentTemplateCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDocumentTemplateCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetDocumentTemplateCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateDocumentTemplateCategory(ctx context.Context, request coreapi.UpdateDocumentTemplateCategoryRequestObject) (coreapi.UpdateDocumentTemplateCategoryResponseObject, error) {
+	e, err := prepare(ctx, "updateDocumentTemplateCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateDocumentTemplateCategory200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateDocumentTemplateCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateDocumentTemplateCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateDocumentTemplateCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateDocumentTemplateCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateDocumentTemplateCategory409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateDocumentTemplateCategory412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateDocumentTemplateCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateDocumentTemplateCategory428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) DeleteDocumentTemplateCategory(ctx context.Context, request coreapi.DeleteDocumentTemplateCategoryRequestObject) (coreapi.DeleteDocumentTemplateCategoryResponseObject, error) {
+	e, err := prepare(ctx, "deleteDocumentTemplateCategory", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteDocumentTemplateCategory204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteDocumentTemplateCategory400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteDocumentTemplateCategory401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteDocumentTemplateCategory403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteDocumentTemplateCategory404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteDocumentTemplateCategory409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteDocumentTemplateCategory412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteDocumentTemplateCategory422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteDocumentTemplateCategory428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
 func (s *Server) ListDocumentTemplates(ctx context.Context, request coreapi.ListDocumentTemplatesRequestObject) (coreapi.ListDocumentTemplatesResponseObject, error) {
 	e, err := prepare(ctx, "listDocumentTemplates", request)
 	if err != nil {
@@ -9196,6 +9355,9 @@ func (s *Server) GetDocumentTemplate(ctx context.Context, request coreapi.GetDoc
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetDocumentTemplate200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDocumentTemplate304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetDocumentTemplate400ApplicationProblemPlusJSONResponse

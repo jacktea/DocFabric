@@ -78,12 +78,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.105.0 (P2-T152/ADR-078) adds previewProjectSpaceImport and commitProjectSpaceImport plus native_package extensions.
   // 0.105.0 additive follow-up adds space delete-preflight/delete and space single-file DOCX export.
   // 0.106.0 (P2-T158) adds 14 editorial productivity operations, 28 valid and 2 invalid cases.
-  assert.equal(report.operations, 313);
-  assert.equal(report.cases, 1012);
+  // 0.106.0 follow-up adds 5 document template category operations, 10 valid and 1 invalid case.
+  assert.equal(report.operations, 318);
+  assert.equal(report.cases, 1023);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    272,
+    273,
   );
 });
 
@@ -1299,7 +1300,7 @@ test("0.100.0 declares conditional GETs exactly where the server answers them", 
   const bytes = new Map(
     server.bytes.map((/** @type {any} */ e) => [e.operationId, e.operation]),
   );
-  assert.equal(document.size, 35);
+  assert.equal(document.size, 37);
   assert.equal(bytes.size, 6);
   const revalidatedBytes = [
     "getAssetVersionPreview",

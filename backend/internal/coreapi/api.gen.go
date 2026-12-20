@@ -2250,6 +2250,66 @@ func (e BuildNotReadyProblemType) Valid() bool {
 	}
 }
 
+// Defines values for BuiltinTemplateCategoryReadOnlyProblemCode.
+const (
+	BUILTINTEMPLATECATEGORYREADONLY BuiltinTemplateCategoryReadOnlyProblemCode = "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY"
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateCategoryReadOnlyProblemCode enum.
+func (e BuiltinTemplateCategoryReadOnlyProblemCode) Valid() bool {
+	switch e {
+	case BUILTINTEMPLATECATEGORYREADONLY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuiltinTemplateCategoryReadOnlyProblemStatus.
+const (
+	BuiltinTemplateCategoryReadOnlyProblemStatusN409 BuiltinTemplateCategoryReadOnlyProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateCategoryReadOnlyProblemStatus enum.
+func (e BuiltinTemplateCategoryReadOnlyProblemStatus) Valid() bool {
+	switch e {
+	case BuiltinTemplateCategoryReadOnlyProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuiltinTemplateCategoryReadOnlyProblemTitle.
+const (
+	BuiltinTemplateCategoryIsReadOnly BuiltinTemplateCategoryReadOnlyProblemTitle = "Builtin template category is read-only"
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateCategoryReadOnlyProblemTitle enum.
+func (e BuiltinTemplateCategoryReadOnlyProblemTitle) Valid() bool {
+	switch e {
+	case BuiltinTemplateCategoryIsReadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuiltinTemplateCategoryReadOnlyProblemType.
+const (
+	UrnDocfabricProblemBuiltinTemplateCategoryReadOnly BuiltinTemplateCategoryReadOnlyProblemType = "urn:docfabric:problem:builtin-template-category-read-only"
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateCategoryReadOnlyProblemType enum.
+func (e BuiltinTemplateCategoryReadOnlyProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemBuiltinTemplateCategoryReadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BuiltinTemplateReadOnlyProblemCode.
 const (
 	BUILTINTEMPLATEREADONLY BuiltinTemplateReadOnlyProblemCode = "BUILTIN_TEMPLATE_READ_ONLY"
@@ -2997,27 +3057,18 @@ func (e DocumentPreconditionType) Valid() bool {
 	}
 }
 
-// Defines values for DocumentTemplateCategory.
+// Defines values for DocumentTemplateCategorySource.
 const (
-	DocumentTemplateCategoryCustom       DocumentTemplateCategory = "custom"
-	DocumentTemplateCategoryPostmortem   DocumentTemplateCategory = "postmortem"
-	DocumentTemplateCategoryPrd          DocumentTemplateCategory = "prd"
-	DocumentTemplateCategoryReleaseNotes DocumentTemplateCategory = "release_notes"
-	DocumentTemplateCategorySop          DocumentTemplateCategory = "sop"
+	DocumentTemplateCategorySourceBuiltin DocumentTemplateCategorySource = "builtin"
+	DocumentTemplateCategorySourceProject DocumentTemplateCategorySource = "project"
 )
 
-// Valid indicates whether the value is a known member of the DocumentTemplateCategory enum.
-func (e DocumentTemplateCategory) Valid() bool {
+// Valid indicates whether the value is a known member of the DocumentTemplateCategorySource enum.
+func (e DocumentTemplateCategorySource) Valid() bool {
 	switch e {
-	case DocumentTemplateCategoryCustom:
+	case DocumentTemplateCategorySourceBuiltin:
 		return true
-	case DocumentTemplateCategoryPostmortem:
-		return true
-	case DocumentTemplateCategoryPrd:
-		return true
-	case DocumentTemplateCategoryReleaseNotes:
-		return true
-	case DocumentTemplateCategorySop:
+	case DocumentTemplateCategorySourceProject:
 		return true
 	default:
 		return false
@@ -9093,6 +9144,66 @@ func (e SubjectAlreadyLinkedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for TemplateCategoryNameConflictProblemCode.
+const (
+	TEMPLATECATEGORYNAMECONFLICT TemplateCategoryNameConflictProblemCode = "TEMPLATE_CATEGORY_NAME_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the TemplateCategoryNameConflictProblemCode enum.
+func (e TemplateCategoryNameConflictProblemCode) Valid() bool {
+	switch e {
+	case TEMPLATECATEGORYNAMECONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateCategoryNameConflictProblemStatus.
+const (
+	TemplateCategoryNameConflictProblemStatusN409 TemplateCategoryNameConflictProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the TemplateCategoryNameConflictProblemStatus enum.
+func (e TemplateCategoryNameConflictProblemStatus) Valid() bool {
+	switch e {
+	case TemplateCategoryNameConflictProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateCategoryNameConflictProblemTitle.
+const (
+	TemplateCategoryNameAlreadyExists TemplateCategoryNameConflictProblemTitle = "Template category name already exists"
+)
+
+// Valid indicates whether the value is a known member of the TemplateCategoryNameConflictProblemTitle enum.
+func (e TemplateCategoryNameConflictProblemTitle) Valid() bool {
+	switch e {
+	case TemplateCategoryNameAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateCategoryNameConflictProblemType.
+const (
+	UrnDocfabricProblemTemplateCategoryNameConflict TemplateCategoryNameConflictProblemType = "urn:docfabric:problem:template-category-name-conflict"
+)
+
+// Valid indicates whether the value is a known member of the TemplateCategoryNameConflictProblemType enum.
+func (e TemplateCategoryNameConflictProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTemplateCategoryNameConflict:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TemplateNameConflictProblemCode.
 const (
 	TEMPLATENAMECONFLICT TemplateNameConflictProblemCode = "TEMPLATE_NAME_CONFLICT"
@@ -12662,6 +12773,31 @@ type BuildNotReadyProblemTitle string
 // BuildNotReadyProblemType defines model for BuildNotReadyProblem.Type.
 type BuildNotReadyProblemType string
 
+// BuiltinTemplateCategoryReadOnlyProblem defines model for BuiltinTemplateCategoryReadOnlyProblem.
+type BuiltinTemplateCategoryReadOnlyProblem struct {
+	Code   BuiltinTemplateCategoryReadOnlyProblemCode   `json:"code"`
+	Status BuiltinTemplateCategoryReadOnlyProblemStatus `json:"status"`
+	Title  BuiltinTemplateCategoryReadOnlyProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                         `json:"traceId"`
+	Type    BuiltinTemplateCategoryReadOnlyProblemType `json:"type"`
+}
+
+// BuiltinTemplateCategoryReadOnlyProblemCode defines model for BuiltinTemplateCategoryReadOnlyProblem.Code.
+type BuiltinTemplateCategoryReadOnlyProblemCode string
+
+// BuiltinTemplateCategoryReadOnlyProblemStatus defines model for BuiltinTemplateCategoryReadOnlyProblem.Status.
+type BuiltinTemplateCategoryReadOnlyProblemStatus int
+
+// BuiltinTemplateCategoryReadOnlyProblemTitle defines model for BuiltinTemplateCategoryReadOnlyProblem.Title.
+type BuiltinTemplateCategoryReadOnlyProblemTitle string
+
+// BuiltinTemplateCategoryReadOnlyProblemType defines model for BuiltinTemplateCategoryReadOnlyProblem.Type.
+type BuiltinTemplateCategoryReadOnlyProblemType string
+
 // BuiltinTemplateReadOnlyProblem defines model for BuiltinTemplateReadOnlyProblem.
 type BuiltinTemplateReadOnlyProblem struct {
 	Code   BuiltinTemplateReadOnlyProblemCode   `json:"code"`
@@ -13108,7 +13244,7 @@ type CreateDocumentTemplate struct {
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
-	// Category Closed template category vocabulary.
+	// Category Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*).
 	Category *DocumentTemplateCategory `json:"category,omitempty"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -13122,6 +13258,12 @@ type CreateDocumentTemplate struct {
 	// SpaceId Omit or null for a Project-shared template; otherwise the target Space in the path Project.
 	SpaceId      nullable.Nullable[NullableId] `json:"spaceId,omitempty"`
 	TitlePattern *string                       `json:"titlePattern,omitempty"`
+}
+
+// CreateDocumentTemplateCategory defines model for CreateDocumentTemplateCategory.
+type CreateDocumentTemplateCategory struct {
+	Name      string `json:"name"`
+	SortOrder *int   `json:"sortOrder,omitempty"`
 }
 
 // CreateDocumentVariant Add a new Locale variant to an existing Document, either cloned from an existing locale or created as a blank draft.
@@ -14054,9 +14196,12 @@ type DocumentTemplate struct {
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
-	// Category Closed template category vocabulary.
-	Category  DocumentTemplateCategory `json:"category"`
-	CreatedAt time.Time                `json:"createdAt"`
+	// Category Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*).
+	Category DocumentTemplateCategory `json:"category"`
+
+	// CategoryName Display label of the built-in or Project custom category.
+	CategoryName *string   `json:"categoryName,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
 
 	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
 	CreatedByUserId nullable.Nullable[NullableId] `json:"createdByUserId"`
@@ -14093,8 +14238,37 @@ type DocumentTemplate struct {
 	Warnings *[]DocumentTemplateWarning `json:"warnings,omitempty"`
 }
 
-// DocumentTemplateCategory Closed template category vocabulary.
-type DocumentTemplateCategory string
+// DocumentTemplateCategory Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*).
+type DocumentTemplateCategory = string
+
+// DocumentTemplateCategoryItem defines model for DocumentTemplateCategoryItem.
+type DocumentTemplateCategoryItem struct {
+	// CategoryId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	CategoryId Id        `json:"categoryId"`
+	CreatedAt  time.Time `json:"createdAt"`
+	Name       string    `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id  `json:"projectId"`
+	SortOrder int `json:"sortOrder"`
+
+	// Source Origin of a template category; built-in entries are read-only.
+	Source        DocumentTemplateCategorySource `json:"source"`
+	TemplateCount int                            `json:"templateCount"`
+	UpdatedAt     time.Time                      `json:"updatedAt"`
+}
+
+// DocumentTemplateCategoryList defines model for DocumentTemplateCategoryList.
+type DocumentTemplateCategoryList struct {
+	Items []DocumentTemplateCategoryItem `json:"items"`
+}
+
+// DocumentTemplateCategorySource Origin of a template category; built-in entries are read-only.
+type DocumentTemplateCategorySource string
 
 // DocumentTemplateList defines model for DocumentTemplateList.
 type DocumentTemplateList struct {
@@ -14111,9 +14285,12 @@ type DocumentTemplateSource string
 
 // DocumentTemplateSummary defines model for DocumentTemplateSummary.
 type DocumentTemplateSummary struct {
-	// Category Closed template category vocabulary.
-	Category  DocumentTemplateCategory `json:"category"`
-	CreatedAt time.Time                `json:"createdAt"`
+	// Category Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*).
+	Category DocumentTemplateCategory `json:"category"`
+
+	// CategoryName Display label of the built-in or Project custom category.
+	CategoryName *string   `json:"categoryName,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
 
 	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
 	CreatedByUserId nullable.Nullable[NullableId] `json:"createdByUserId"`
@@ -15536,7 +15713,7 @@ type ImportCommitProblem struct {
 
 // ImportDocumentTemplatePackage Multipart .dfpkg V1 upload for template import. Explicit metadata fields override manifest.templateMeta; multi-locale packages require locale.
 type ImportDocumentTemplatePackage struct {
-	// Category Closed template category vocabulary.
+	// Category Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*).
 	Category *DocumentTemplateCategory `json:"category,omitempty"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -18552,7 +18729,7 @@ type ReplaceDocumentTemplate struct {
 	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
-	// Category Closed template category vocabulary.
+	// Category Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*).
 	Category DocumentTemplateCategory `json:"category"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -18893,7 +19070,7 @@ type RuntimeSiteDistribution struct {
 
 // SaveDocumentAsTemplate defines model for SaveDocumentAsTemplate.
 type SaveDocumentAsTemplate struct {
-	// Category Closed template category vocabulary.
+	// Category Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*).
 	Category *DocumentTemplateCategory `json:"category,omitempty"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -20827,6 +21004,36 @@ type TeamSummary struct {
 	TeamId Id `json:"teamId"`
 }
 
+// TemplateCategoryNameConflictProblem defines model for TemplateCategoryNameConflictProblem.
+type TemplateCategoryNameConflictProblem struct {
+	Code   TemplateCategoryNameConflictProblemCode   `json:"code"`
+	Status TemplateCategoryNameConflictProblemStatus `json:"status"`
+	Title  TemplateCategoryNameConflictProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                      `json:"traceId"`
+	Type    TemplateCategoryNameConflictProblemType `json:"type"`
+}
+
+// TemplateCategoryNameConflictProblemCode defines model for TemplateCategoryNameConflictProblem.Code.
+type TemplateCategoryNameConflictProblemCode string
+
+// TemplateCategoryNameConflictProblemStatus defines model for TemplateCategoryNameConflictProblem.Status.
+type TemplateCategoryNameConflictProblemStatus int
+
+// TemplateCategoryNameConflictProblemTitle defines model for TemplateCategoryNameConflictProblem.Title.
+type TemplateCategoryNameConflictProblemTitle string
+
+// TemplateCategoryNameConflictProblemType defines model for TemplateCategoryNameConflictProblem.Type.
+type TemplateCategoryNameConflictProblemType string
+
+// TemplateCategoryOperationProblem defines model for TemplateCategoryOperationProblem.
+type TemplateCategoryOperationProblem struct {
+	union json.RawMessage
+}
+
 // TemplateNameConflictProblem defines model for TemplateNameConflictProblem.
 type TemplateNameConflictProblem struct {
 	Code   TemplateNameConflictProblemCode   `json:"code"`
@@ -21461,6 +21668,12 @@ type UpdateAsset struct {
 type UpdateDocumentAnnotationCommentRequest struct {
 	Body             string `json:"body"`
 	MentionedUserIds *[]Id  `json:"mentionedUserIds,omitempty"`
+}
+
+// UpdateDocumentTemplateCategory defines model for UpdateDocumentTemplateCategory.
+type UpdateDocumentTemplateCategory struct {
+	Name      string `json:"name"`
+	SortOrder *int   `json:"sortOrder,omitempty"`
 }
 
 // UpdateFaqCategory defines model for UpdateFaqCategory.
@@ -23270,6 +23483,24 @@ type QueryAssetsParams struct {
 // QueryAssetsParamsScope defines parameters for QueryAssets.
 type QueryAssetsParamsScope string
 
+// DeleteDocumentTemplateCategoryParams defines parameters for DeleteDocumentTemplateCategory.
+type DeleteDocumentTemplateCategoryParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetDocumentTemplateCategoryParams defines parameters for GetDocumentTemplateCategory.
+type GetDocumentTemplateCategoryParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// UpdateDocumentTemplateCategoryParams defines parameters for UpdateDocumentTemplateCategory.
+type UpdateDocumentTemplateCategoryParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ListDocumentTemplatesParams defines parameters for ListDocumentTemplates.
 type ListDocumentTemplatesParams struct {
 	SpaceId         *Id                       `form:"spaceId,omitempty" json:"spaceId,omitempty"`
@@ -23287,6 +23518,12 @@ type ListDocumentTemplatesParams struct {
 type DeleteDocumentTemplateParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetDocumentTemplateParams defines parameters for GetDocumentTemplate.
+type GetDocumentTemplateParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdateDocumentTemplateParams defines parameters for UpdateDocumentTemplate.
@@ -24412,6 +24649,12 @@ type ImportAssetFromUrlJSONRequestBody = ImportAssetFromUrl
 
 // MoveAssetsJSONRequestBody defines body for MoveAssets for application/json ContentType.
 type MoveAssetsJSONRequestBody = MoveAssets
+
+// CreateDocumentTemplateCategoryJSONRequestBody defines body for CreateDocumentTemplateCategory for application/json ContentType.
+type CreateDocumentTemplateCategoryJSONRequestBody = CreateDocumentTemplateCategory
+
+// UpdateDocumentTemplateCategoryJSONRequestBody defines body for UpdateDocumentTemplateCategory for application/json ContentType.
+type UpdateDocumentTemplateCategoryJSONRequestBody = UpdateDocumentTemplateCategory
 
 // CreateDocumentTemplateJSONRequestBody defines body for CreateDocumentTemplate for application/json ContentType.
 type CreateDocumentTemplateJSONRequestBody = CreateDocumentTemplate
@@ -29990,6 +30233,94 @@ func (t *SpaceImportPreview) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the TemplateCategoryOperationProblem as a ArchivedProblem
+func (t TemplateCategoryOperationProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the TemplateCategoryOperationProblem as the provided ArchivedProblem
+func (t *TemplateCategoryOperationProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the TemplateCategoryOperationProblem, using the provided ArchivedProblem
+func (t *TemplateCategoryOperationProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuiltinTemplateCategoryReadOnlyProblem returns the union data inside the TemplateCategoryOperationProblem as a BuiltinTemplateCategoryReadOnlyProblem
+func (t TemplateCategoryOperationProblem) AsBuiltinTemplateCategoryReadOnlyProblem() (BuiltinTemplateCategoryReadOnlyProblem, error) {
+	var body BuiltinTemplateCategoryReadOnlyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuiltinTemplateCategoryReadOnlyProblem overwrites any union data inside the TemplateCategoryOperationProblem as the provided BuiltinTemplateCategoryReadOnlyProblem
+func (t *TemplateCategoryOperationProblem) FromBuiltinTemplateCategoryReadOnlyProblem(v BuiltinTemplateCategoryReadOnlyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuiltinTemplateCategoryReadOnlyProblem performs a merge with any union data inside the TemplateCategoryOperationProblem, using the provided BuiltinTemplateCategoryReadOnlyProblem
+func (t *TemplateCategoryOperationProblem) MergeBuiltinTemplateCategoryReadOnlyProblem(v BuiltinTemplateCategoryReadOnlyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTemplateCategoryNameConflictProblem returns the union data inside the TemplateCategoryOperationProblem as a TemplateCategoryNameConflictProblem
+func (t TemplateCategoryOperationProblem) AsTemplateCategoryNameConflictProblem() (TemplateCategoryNameConflictProblem, error) {
+	var body TemplateCategoryNameConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTemplateCategoryNameConflictProblem overwrites any union data inside the TemplateCategoryOperationProblem as the provided TemplateCategoryNameConflictProblem
+func (t *TemplateCategoryOperationProblem) FromTemplateCategoryNameConflictProblem(v TemplateCategoryNameConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTemplateCategoryNameConflictProblem performs a merge with any union data inside the TemplateCategoryOperationProblem, using the provided TemplateCategoryNameConflictProblem
+func (t *TemplateCategoryOperationProblem) MergeTemplateCategoryNameConflictProblem(v TemplateCategoryNameConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t TemplateCategoryOperationProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *TemplateCategoryOperationProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the TemplateOperationProblem as a ArchivedProblem
 func (t TemplateOperationProblem) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -34277,6 +34608,21 @@ type ServerInterface interface {
 	// GetProjectCounts Read permission-filtered aggregate counts for a Project
 	// (GET /projects/{projectId}/counts)
 	GetProjectCounts(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ListDocumentTemplateCategories List built-in and Project-level document template categories
+	// (GET /projects/{projectId}/document-template-categories)
+	ListDocumentTemplateCategories(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// CreateDocumentTemplateCategory Create a custom Project-level document template category
+	// (POST /projects/{projectId}/document-template-categories)
+	CreateDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// DeleteDocumentTemplateCategory Delete a custom Project-level document template category
+	// (DELETE /projects/{projectId}/document-template-categories/{categoryId})
+	DeleteDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId, categoryId Id, params DeleteDocumentTemplateCategoryParams)
+	// GetDocumentTemplateCategory Read one built-in or Project-level document template category
+	// (GET /projects/{projectId}/document-template-categories/{categoryId})
+	GetDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId, categoryId Id, params GetDocumentTemplateCategoryParams)
+	// UpdateDocumentTemplateCategory Update a custom Project-level document template category
+	// (PUT /projects/{projectId}/document-template-categories/{categoryId})
+	UpdateDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId, categoryId Id, params UpdateDocumentTemplateCategoryParams)
 	// ListDocumentTemplates List Project and Space document templates with optional built-ins
 	// (GET /projects/{projectId}/document-templates)
 	ListDocumentTemplates(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListDocumentTemplatesParams)
@@ -34291,7 +34637,7 @@ type ServerInterface interface {
 	DeleteDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params DeleteDocumentTemplateParams)
 	// GetDocumentTemplate Read one Project, Space or built-in document template
 	// (GET /projects/{projectId}/document-templates/{templateId})
-	GetDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id)
+	GetDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params GetDocumentTemplateParams)
 	// UpdateDocumentTemplate Replace a custom document template under strong If-Match
 	// (PUT /projects/{projectId}/document-templates/{templateId})
 	UpdateDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params UpdateDocumentTemplateParams)
@@ -43366,6 +43712,243 @@ func (siw *ServerInterfaceWrapper) GetProjectCounts(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ListDocumentTemplateCategories operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentTemplateCategories(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentTemplateCategories(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocumentTemplateCategory operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocumentTemplateCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocumentTemplateCategory(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDocumentTemplateCategory operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocumentTemplateCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", r.PathValue("categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDocumentTemplateCategoryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocumentTemplateCategory(w, r, projectId, categoryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentTemplateCategory operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentTemplateCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", r.PathValue("categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentTemplateCategoryParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentTemplateCategory(w, r, projectId, categoryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDocumentTemplateCategory operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDocumentTemplateCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "categoryId" -------------
+	var categoryId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "categoryId", r.PathValue("categoryId"), &categoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateDocumentTemplateCategoryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDocumentTemplateCategory(w, r, projectId, categoryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListDocumentTemplates operation middleware
 func (siw *ServerInterfaceWrapper) ListDocumentTemplates(w http.ResponseWriter, r *http.Request) {
 
@@ -43625,8 +44208,32 @@ func (siw *ServerInterfaceWrapper) GetDocumentTemplate(w http.ResponseWriter, r 
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentTemplateParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetDocumentTemplate(w, r, projectId, templateId)
+		siw.Handler.GetDocumentTemplate(w, r, projectId, templateId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -51763,6 +52370,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/counts", wrapper.GetProjectCounts)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/document-template-categories", wrapper.ListDocumentTemplateCategories)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/document-template-categories", wrapper.CreateDocumentTemplateCategory)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{projectId}/document-template-categories/{categoryId}", wrapper.DeleteDocumentTemplateCategory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/document-template-categories/{categoryId}", wrapper.GetDocumentTemplateCategory)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/document-template-categories/{categoryId}", wrapper.UpdateDocumentTemplateCategory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/document-templates", wrapper.ListDocumentTemplates)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/document-templates", wrapper.CreateDocumentTemplate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/document-templates/import", wrapper.ImportDocumentTemplatePackage)
@@ -75359,6 +75971,735 @@ func (response GetProjectCounts422ApplicationProblemPlusJSONResponse) VisitGetPr
 	return err
 }
 
+type ListDocumentTemplateCategoriesRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type ListDocumentTemplateCategoriesResponseObject interface {
+	VisitListDocumentTemplateCategoriesResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentTemplateCategories200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListDocumentTemplateCategories200JSONResponse struct {
+	Body    DocumentTemplateCategoryList
+	Headers ListDocumentTemplateCategories200ResponseHeaders
+}
+
+func (response ListDocumentTemplateCategories200JSONResponse) VisitListDocumentTemplateCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplateCategories400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplateCategories400ApplicationProblemPlusJSONResponse) VisitListDocumentTemplateCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplateCategories401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplateCategories401ApplicationProblemPlusJSONResponse) VisitListDocumentTemplateCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplateCategories403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplateCategories403ApplicationProblemPlusJSONResponse) VisitListDocumentTemplateCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplateCategories404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplateCategories404ApplicationProblemPlusJSONResponse) VisitListDocumentTemplateCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplateCategories422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplateCategories422ApplicationProblemPlusJSONResponse) VisitListDocumentTemplateCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateCategoryRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *CreateDocumentTemplateCategoryJSONRequestBody
+}
+
+type CreateDocumentTemplateCategoryResponseObject interface {
+	VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error
+}
+
+type CreateDocumentTemplateCategory201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateDocumentTemplateCategory201JSONResponse struct {
+	Body    DocumentTemplateCategoryItem
+	Headers CreateDocumentTemplateCategory201ResponseHeaders
+}
+
+func (response CreateDocumentTemplateCategory201JSONResponse) VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateCategory400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplateCategory400ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateCategory401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplateCategory401ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateCategory403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplateCategory403ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateCategory404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplateCategory404ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateCategory409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateDocumentTemplateCategory409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateCategoryOperationProblem
+	Headers CreateDocumentTemplateCategory409ResponseHeaders
+}
+
+func (response CreateDocumentTemplateCategory409ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateCategory422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplateCategory422ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategoryRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	CategoryId Id        `json:"categoryId"`
+	Params     DeleteDocumentTemplateCategoryParams
+}
+
+type DeleteDocumentTemplateCategoryResponseObject interface {
+	VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocumentTemplateCategory204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocumentTemplateCategory204Response struct {
+	Headers DeleteDocumentTemplateCategory204ResponseHeaders
+}
+
+func (response DeleteDocumentTemplateCategory204Response) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDocumentTemplateCategory400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplateCategory400ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategory401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplateCategory401ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategory403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplateCategory403ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategory404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplateCategory404ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategory409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocumentTemplateCategory409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateCategoryOperationProblem
+	Headers DeleteDocumentTemplateCategory409ResponseHeaders
+}
+
+func (response DeleteDocumentTemplateCategory409ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategory412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplateCategory412ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategory422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplateCategory422ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateCategory428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplateCategory428ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplateCategoryRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	CategoryId Id        `json:"categoryId"`
+	Params     GetDocumentTemplateCategoryParams
+}
+
+type GetDocumentTemplateCategoryResponseObject interface {
+	VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentTemplateCategory200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetDocumentTemplateCategory200JSONResponse struct {
+	Body    DocumentTemplateCategoryItem
+	Headers GetDocumentTemplateCategory200ResponseHeaders
+}
+
+func (response GetDocumentTemplateCategory200JSONResponse) VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplateCategory304Response = NotModifiedResponse
+
+func (response GetDocumentTemplateCategory304Response) VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetDocumentTemplateCategory400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplateCategory400ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplateCategory401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplateCategory401ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplateCategory403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplateCategory403ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplateCategory404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplateCategory404ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplateCategory422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplateCategory422ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategoryRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	CategoryId Id        `json:"categoryId"`
+	Params     UpdateDocumentTemplateCategoryParams
+	Body       *UpdateDocumentTemplateCategoryJSONRequestBody
+}
+
+type UpdateDocumentTemplateCategoryResponseObject interface {
+	VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error
+}
+
+type UpdateDocumentTemplateCategory200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateDocumentTemplateCategory200JSONResponse struct {
+	Body    DocumentTemplateCategoryItem
+	Headers UpdateDocumentTemplateCategory200ResponseHeaders
+}
+
+func (response UpdateDocumentTemplateCategory200JSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplateCategory400ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplateCategory401ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplateCategory403ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplateCategory404ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory409ResponseHeaders struct {
+	CacheControl string
+}
+
+type UpdateDocumentTemplateCategory409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateCategoryOperationProblem
+	Headers UpdateDocumentTemplateCategory409ResponseHeaders
+}
+
+func (response UpdateDocumentTemplateCategory409ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplateCategory412ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplateCategory422ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateCategory428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplateCategory428ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateCategoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListDocumentTemplatesRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListDocumentTemplatesParams
@@ -75944,6 +77285,7 @@ func (response DeleteDocumentTemplate428ApplicationProblemPlusJSONResponse) Visi
 type GetDocumentTemplateRequestObject struct {
 	ProjectId  ProjectId `json:"projectId"`
 	TemplateId Id        `json:"templateId"`
+	Params     GetDocumentTemplateParams
 }
 
 type GetDocumentTemplateResponseObject interface {
@@ -75972,6 +77314,15 @@ func (response GetDocumentTemplate200JSONResponse) VisitGetDocumentTemplateRespo
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetDocumentTemplate304Response = NotModifiedResponse
+
+func (response GetDocumentTemplate304Response) VisitGetDocumentTemplateResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetDocumentTemplate400ApplicationProblemPlusJSONResponse struct {
@@ -95724,6 +97075,21 @@ type StrictServerInterface interface {
 	// GetProjectCounts Read permission-filtered aggregate counts for a Project
 	// (GET /projects/{projectId}/counts)
 	GetProjectCounts(ctx context.Context, request GetProjectCountsRequestObject) (GetProjectCountsResponseObject, error)
+	// ListDocumentTemplateCategories List built-in and Project-level document template categories
+	// (GET /projects/{projectId}/document-template-categories)
+	ListDocumentTemplateCategories(ctx context.Context, request ListDocumentTemplateCategoriesRequestObject) (ListDocumentTemplateCategoriesResponseObject, error)
+	// CreateDocumentTemplateCategory Create a custom Project-level document template category
+	// (POST /projects/{projectId}/document-template-categories)
+	CreateDocumentTemplateCategory(ctx context.Context, request CreateDocumentTemplateCategoryRequestObject) (CreateDocumentTemplateCategoryResponseObject, error)
+	// DeleteDocumentTemplateCategory Delete a custom Project-level document template category
+	// (DELETE /projects/{projectId}/document-template-categories/{categoryId})
+	DeleteDocumentTemplateCategory(ctx context.Context, request DeleteDocumentTemplateCategoryRequestObject) (DeleteDocumentTemplateCategoryResponseObject, error)
+	// GetDocumentTemplateCategory Read one built-in or Project-level document template category
+	// (GET /projects/{projectId}/document-template-categories/{categoryId})
+	GetDocumentTemplateCategory(ctx context.Context, request GetDocumentTemplateCategoryRequestObject) (GetDocumentTemplateCategoryResponseObject, error)
+	// UpdateDocumentTemplateCategory Update a custom Project-level document template category
+	// (PUT /projects/{projectId}/document-template-categories/{categoryId})
+	UpdateDocumentTemplateCategory(ctx context.Context, request UpdateDocumentTemplateCategoryRequestObject) (UpdateDocumentTemplateCategoryResponseObject, error)
 	// ListDocumentTemplates List Project and Space document templates with optional built-ins
 	// (GET /projects/{projectId}/document-templates)
 	ListDocumentTemplates(ctx context.Context, request ListDocumentTemplatesRequestObject) (ListDocumentTemplatesResponseObject, error)
@@ -101275,6 +102641,156 @@ func (sh *strictHandler) GetProjectCounts(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ListDocumentTemplateCategories operation middleware
+func (sh *strictHandler) ListDocumentTemplateCategories(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListDocumentTemplateCategoriesRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDocumentTemplateCategories(ctx, request.(ListDocumentTemplateCategoriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentTemplateCategories")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentTemplateCategoriesResponseObject); ok {
+		if err := validResponse.VisitListDocumentTemplateCategoriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocumentTemplateCategory operation middleware
+func (sh *strictHandler) CreateDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request CreateDocumentTemplateCategoryRequestObject
+
+	request.ProjectId = projectId
+
+	var body CreateDocumentTemplateCategoryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDocumentTemplateCategory(ctx, request.(CreateDocumentTemplateCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocumentTemplateCategory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentTemplateCategoryResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentTemplateCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDocumentTemplateCategory operation middleware
+func (sh *strictHandler) DeleteDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId, categoryId Id, params DeleteDocumentTemplateCategoryParams) {
+	var request DeleteDocumentTemplateCategoryRequestObject
+
+	request.ProjectId = projectId
+	request.CategoryId = categoryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteDocumentTemplateCategory(ctx, request.(DeleteDocumentTemplateCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocumentTemplateCategory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentTemplateCategoryResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentTemplateCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentTemplateCategory operation middleware
+func (sh *strictHandler) GetDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId, categoryId Id, params GetDocumentTemplateCategoryParams) {
+	var request GetDocumentTemplateCategoryRequestObject
+
+	request.ProjectId = projectId
+	request.CategoryId = categoryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentTemplateCategory(ctx, request.(GetDocumentTemplateCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentTemplateCategory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentTemplateCategoryResponseObject); ok {
+		if err := validResponse.VisitGetDocumentTemplateCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDocumentTemplateCategory operation middleware
+func (sh *strictHandler) UpdateDocumentTemplateCategory(w http.ResponseWriter, r *http.Request, projectId ProjectId, categoryId Id, params UpdateDocumentTemplateCategoryParams) {
+	var request UpdateDocumentTemplateCategoryRequestObject
+
+	request.ProjectId = projectId
+	request.CategoryId = categoryId
+	request.Params = params
+
+	var body UpdateDocumentTemplateCategoryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateDocumentTemplateCategory(ctx, request.(UpdateDocumentTemplateCategoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDocumentTemplateCategory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDocumentTemplateCategoryResponseObject); ok {
+		if err := validResponse.VisitUpdateDocumentTemplateCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListDocumentTemplates operation middleware
 func (sh *strictHandler) ListDocumentTemplates(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListDocumentTemplatesParams) {
 	var request ListDocumentTemplatesRequestObject
@@ -101397,11 +102913,12 @@ func (sh *strictHandler) DeleteDocumentTemplate(w http.ResponseWriter, r *http.R
 }
 
 // GetDocumentTemplate operation middleware
-func (sh *strictHandler) GetDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id) {
+func (sh *strictHandler) GetDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params GetDocumentTemplateParams) {
 	var request GetDocumentTemplateRequestObject
 
 	request.ProjectId = projectId
 	request.TemplateId = templateId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetDocumentTemplate(ctx, request.(GetDocumentTemplateRequestObject))

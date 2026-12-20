@@ -39,8 +39,6 @@ const (
 	opDocumentTemplateImport         = "document-template-import"
 
 	templateCreatedEventOp = "document-template-create"
-	templateUpdatedEventOp = "document-template-update"
-	templateDeletedEventOp = "document-template-delete"
 )
 
 func (a *API) ListDocumentTemplates(ctx context.Context, r coreapi.ListDocumentTemplatesRequestObject) (coreapi.ListDocumentTemplatesResponseObject, error) {
@@ -128,11 +126,56 @@ func builtinTemplateReadOnlyProblem() *projectResponse {
 }
 
 func validTemplateCategory(value string) bool {
-	switch value {
-	case "prd", "sop", "postmortem", "release_notes", "custom":
-		return true
+	return idPattern.MatchString(value)
+}
+
+func (s *projectSession) resolveTemplateCategoryForProject(projectID, rawCategory string) (string, *string, string, *projectResponse, error) {
+	cat := strings.TrimSpace(rawCategory)
+	if cat == "" {
+		return "custom", nil, builtinTemplateCategoryLabel("custom"), nil, nil
 	}
-	return false
+	if !validTemplateCategory(cat) {
+		return "", nil, "", invalid("/category"), nil
+	}
+	if isBuiltinTemplateCategoryID(cat) {
+		return cat, nil, builtinTemplateCategoryLabel(cat), nil, nil
+	}
+	var id, name string
+	err := s.tx.QueryRow(s.ctx, `SELECT id,name FROM document_template_categories WHERE project_id=$1 AND id=$2`, projectID, cat).Scan(&id, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil, "", invalid("/category"), nil
+	}
+	if err != nil {
+		return "", nil, "", nil, err
+	}
+	return id, &id, name, nil, nil
+}
+
+func (s *projectSession) resolveImportedTemplateCategory(projectID string, opts templateImportOptions, manifestMeta *nativepkg.TemplateMeta) (string, *string, string, *projectResponse, error) {
+	if opts.category != nil {
+		return s.resolveTemplateCategoryForProject(projectID, *opts.category)
+	}
+	if manifestMeta == nil {
+		return "custom", nil, builtinTemplateCategoryLabel("custom"), nil, nil
+	}
+	candidate := strings.TrimSpace(manifestMeta.Category)
+	if candidate == "" {
+		return "custom", nil, builtinTemplateCategoryLabel("custom"), nil, nil
+	}
+	if isBuiltinTemplateCategoryID(candidate) {
+		return candidate, nil, builtinTemplateCategoryLabel(candidate), nil, nil
+	}
+	var id, name string
+	err := s.tx.QueryRow(s.ctx, `SELECT id,name FROM document_template_categories
+ WHERE project_id=$1 AND (id=$2 OR lower(name)=lower($2))
+ ORDER BY (id=$2) DESC, id COLLATE "C" ASC LIMIT 1`, projectID, candidate).Scan(&id, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "custom", nil, builtinTemplateCategoryLabel("custom"), nil, nil
+	}
+	if err != nil {
+		return "", nil, "", nil, err
+	}
+	return id, &id, name, nil, nil
 }
 
 func normalizeTemplateName(raw string) (string, *projectResponse) {
@@ -189,32 +232,37 @@ func parseTemplateBody(raw json.RawMessage, pointer string) (map[string]any, *pr
 }
 
 type documentTemplateRow struct {
-	id              string
-	organizationID  string
-	projectID       string
-	spaceID         *string
-	name            string
-	description     string
-	category        string
-	locale          string
-	defaultAudience string
-	titlePattern    string
-	body            []byte
-	version         string
-	createdBy       *string
-	createdAt       time.Time
-	updatedAt       time.Time
-	scopeRole       string
+	id               string
+	organizationID   string
+	projectID        string
+	spaceID          *string
+	name             string
+	description      string
+	category         string
+	customCategoryID *string
+	categoryName     string
+	locale           string
+	defaultAudience  string
+	titlePattern     string
+	body             []byte
+	version          string
+	createdBy        *string
+	createdAt        time.Time
+	updatedAt        time.Time
+	scopeRole        string
 }
 
-const selectDocumentTemplate = `SELECT t.id,t.organization_id,t.project_id,t.space_id,t.name,t.description,t.category,t.locale::text,
+const selectDocumentTemplate = `SELECT t.id,t.organization_id,t.project_id,t.space_id,t.name,t.description,t.category,t.custom_category_id,
+ COALESCE(c.name,''),t.locale::text,
  t.default_audience::text,t.title_pattern,t.body,t.metadata_version,t.created_by_user_id,t.created_at,t.updated_at,
  CASE WHEN t.space_id IS NULL THEN '' ELSE COALESCE(core_space_role(t.space_id,$2),'') END
- FROM document_templates t`
+ FROM document_templates t
+ LEFT JOIN document_template_categories c ON c.project_id=t.project_id AND c.id=t.custom_category_id`
 
 func scanDocumentTemplate(row pgx.Row) (documentTemplateRow, error) {
 	var r documentTemplateRow
 	err := row.Scan(&r.id, &r.organizationID, &r.projectID, &r.spaceID, &r.name, &r.description, &r.category,
+		&r.customCategoryID, &r.categoryName,
 		&r.locale, &r.defaultAudience, &r.titlePattern, &r.body, &r.version, &r.createdBy, &r.createdAt, &r.updatedAt, &r.scopeRole)
 	return r, err
 }
@@ -250,9 +298,13 @@ func (s *projectSession) loadReadableTemplateRow(projectID, templateID string) (
 }
 
 func documentTemplateETag(dto coreapi.DocumentTemplate, version string) string {
-	// Canonicalize nested union bytes (KDocBlock RawMessage) so the strong tag
-	// is stable across PostgreSQL jsonb key normalization and write/read paths.
-	canonical, err := canonicalJSONBytes(dto)
+	// Canonicalize nested union bytes (KDocBlock RawMessage) and strip joined
+	// display label / import warnings so renaming a category never breaks an
+	// open template editor's If-Match precondition.
+	basis := dto
+	basis.CategoryName = nil
+	basis.Warnings = nil
+	canonical, err := canonicalJSONBytes(basis)
 	if err != nil {
 		return `"` + digest(version+"!unencodable") + `"`
 	}
@@ -290,6 +342,10 @@ func templateDTOFromRow(row documentTemplateRow) (coreapi.DocumentTemplate, erro
 	} else {
 		createdBy = nullable.NewNullNullable[coreapi.NullableId]()
 	}
+	categoryLabel := row.categoryName
+	if categoryLabel == "" {
+		categoryLabel = builtinTemplateCategoryLabel(row.category)
+	}
 	return coreapi.DocumentTemplate{
 		TemplateId:      coreapi.Id(row.id),
 		ProjectId:       coreapi.Id(row.projectID),
@@ -297,6 +353,7 @@ func templateDTOFromRow(row documentTemplateRow) (coreapi.DocumentTemplate, erro
 		Name:            row.name,
 		Description:     row.description,
 		Category:        coreapi.DocumentTemplateCategory(row.category),
+		CategoryName:    &categoryLabel,
 		Locale:          coreapi.Locale(row.locale),
 		DefaultAudience: coreapi.Audience(row.defaultAudience),
 		TitlePattern:    row.titlePattern,
@@ -319,6 +376,10 @@ func templateSummaryFromRow(row documentTemplateRow) coreapi.DocumentTemplateSum
 	if row.spaceID != nil {
 		source = coreapi.DocumentTemplateSourceSpace
 	}
+	categoryLabel := row.categoryName
+	if categoryLabel == "" {
+		categoryLabel = builtinTemplateCategoryLabel(row.category)
+	}
 	return coreapi.DocumentTemplateSummary{
 		TemplateId:      coreapi.Id(row.id),
 		ProjectId:       coreapi.Id(row.projectID),
@@ -326,6 +387,7 @@ func templateSummaryFromRow(row documentTemplateRow) coreapi.DocumentTemplateSum
 		Name:            row.name,
 		Description:     row.description,
 		Category:        coreapi.DocumentTemplateCategory(row.category),
+		CategoryName:    &categoryLabel,
 		Locale:          coreapi.Locale(row.locale),
 		DefaultAudience: coreapi.Audience(row.defaultAudience),
 		TitlePattern:    row.titlePattern,
@@ -341,6 +403,7 @@ func builtinTemplateDTO(projectID string, spec builtinTemplateSpec) (coreapi.Doc
 	if err != nil {
 		return coreapi.DocumentTemplate{}, err
 	}
+	categoryLabel := builtinTemplateCategoryLabel(spec.Category)
 	return coreapi.DocumentTemplate{
 		TemplateId:      coreapi.Id(spec.ID),
 		ProjectId:       coreapi.Id(projectID),
@@ -348,6 +411,7 @@ func builtinTemplateDTO(projectID string, spec builtinTemplateSpec) (coreapi.Doc
 		Name:            spec.Name,
 		Description:     spec.Description,
 		Category:        coreapi.DocumentTemplateCategory(spec.Category),
+		CategoryName:    &categoryLabel,
 		Locale:          coreapi.Locale(spec.Locale),
 		DefaultAudience: coreapi.Audience(spec.Audience),
 		TitlePattern:    spec.TitlePattern,
@@ -360,6 +424,7 @@ func builtinTemplateDTO(projectID string, spec builtinTemplateSpec) (coreapi.Doc
 }
 
 func builtinTemplateSummary(projectID string, spec builtinTemplateSpec) coreapi.DocumentTemplateSummary {
+	categoryLabel := builtinTemplateCategoryLabel(spec.Category)
 	return coreapi.DocumentTemplateSummary{
 		TemplateId:      coreapi.Id(spec.ID),
 		ProjectId:       coreapi.Id(projectID),
@@ -367,6 +432,7 @@ func builtinTemplateSummary(projectID string, spec builtinTemplateSpec) coreapi.
 		Name:            spec.Name,
 		Description:     spec.Description,
 		Category:        coreapi.DocumentTemplateCategory(spec.Category),
+		CategoryName:    &categoryLabel,
 		Locale:          coreapi.Locale(spec.Locale),
 		DefaultAudience: coreapi.Audience(spec.Audience),
 		TitlePattern:    spec.TitlePattern,
@@ -397,6 +463,87 @@ type templateWriteInput struct {
 	body            map[string]any
 }
 
+type templateCommonFields struct {
+	name            string
+	description     string
+	category        string
+	locale          string
+	defaultAudience string
+	hasAudience     bool
+	titlePattern    string
+}
+
+func parseTemplateCommonFields(body map[string]json.RawMessage, requireAll bool) (templateCommonFields, *projectResponse) {
+	var out templateCommonFields
+	if requireAll {
+		for _, key := range []string{"name", "description", "category", "locale", "defaultAudience", "titlePattern"} {
+			if _, ok := body[key]; !ok {
+				return out, invalid("/" + key)
+			}
+		}
+	}
+	rawName, ok := body["name"]
+	if !ok {
+		return out, invalid("/name")
+	}
+	var name string
+	if json.Unmarshal(rawName, &name) != nil {
+		return out, invalid("/name")
+	}
+	var reject *projectResponse
+	if out.name, reject = normalizeTemplateName(name); reject != nil {
+		return out, reject
+	}
+	rawLocale, ok := body["locale"]
+	if !ok || string(rawLocale) == "null" {
+		return out, invalid("/locale")
+	}
+	var locale string
+	if json.Unmarshal(rawLocale, &locale) != nil {
+		return out, invalid("/locale")
+	}
+	if out.locale, reject = validateTemplateLocale(locale, "/locale"); reject != nil {
+		return out, reject
+	}
+	out.category = "custom"
+	if raw, has := body["category"]; has && (requireAll || string(raw) != "null") {
+		var category string
+		if json.Unmarshal(raw, &category) != nil || !validTemplateCategory(category) {
+			return out, invalid("/category")
+		}
+		out.category = category
+	}
+	if raw, has := body["defaultAudience"]; has && (requireAll || string(raw) != "null") {
+		var audience string
+		if json.Unmarshal(raw, &audience) != nil {
+			return out, invalid("/defaultAudience")
+		}
+		if out.defaultAudience, reject = validateTemplateAudience(audience, "/defaultAudience"); reject != nil {
+			return out, reject
+		}
+		out.hasAudience = true
+	}
+	if raw, has := body["description"]; has && (requireAll || string(raw) != "null") {
+		var description string
+		if json.Unmarshal(raw, &description) != nil {
+			return out, invalid("/description")
+		}
+		if out.description, reject = validateTemplateText(description, 500, "/description"); reject != nil {
+			return out, reject
+		}
+	}
+	if raw, has := body["titlePattern"]; has && (requireAll || string(raw) != "null") {
+		var pattern string
+		if json.Unmarshal(raw, &pattern) != nil {
+			return out, invalid("/titlePattern")
+		}
+		if out.titlePattern, reject = validateTemplateText(pattern, 200, "/titlePattern"); reject != nil {
+			return out, reject
+		}
+	}
+	return out, nil
+}
+
 func parseCreateTemplateBody(body map[string]json.RawMessage) (templateWriteInput, *projectResponse) {
 	var in templateWriteInput
 	allowed := map[string]bool{
@@ -408,27 +555,8 @@ func parseCreateTemplateBody(body map[string]json.RawMessage) (templateWriteInpu
 			return in, invalid("/" + key)
 		}
 	}
-	rawName, ok := body["name"]
-	if !ok {
-		return in, invalid("/name")
-	}
-	var name string
-	if json.Unmarshal(rawName, &name) != nil {
-		return in, invalid("/name")
-	}
-	var reject *projectResponse
-	if in.name, reject = normalizeTemplateName(name); reject != nil {
-		return in, reject
-	}
-	rawLocale, ok := body["locale"]
-	if !ok || string(rawLocale) == "null" {
-		return in, invalid("/locale")
-	}
-	var locale string
-	if json.Unmarshal(rawLocale, &locale) != nil {
-		return in, invalid("/locale")
-	}
-	if in.locale, reject = validateTemplateLocale(locale, "/locale"); reject != nil {
+	common, reject := parseTemplateCommonFields(body, false)
+	if reject != nil {
 		return in, reject
 	}
 	rawBody, ok := body["body"]
@@ -438,42 +566,15 @@ func parseCreateTemplateBody(body map[string]json.RawMessage) (templateWriteInpu
 	if in.body, reject = parseTemplateBody(rawBody, "/body"); reject != nil {
 		return in, reject
 	}
-	in.category = "custom"
-	if raw, has := body["category"]; has && string(raw) != "null" {
-		var category string
-		if json.Unmarshal(raw, &category) != nil || !validTemplateCategory(category) {
-			return in, invalid("/category")
-		}
-		in.category = category
-	}
+	in.name = common.name
+	in.description = common.description
+	in.category = common.category
+	in.locale = common.locale
 	in.defaultAudience = "Internal"
-	if raw, has := body["defaultAudience"]; has && string(raw) != "null" {
-		var audience string
-		if json.Unmarshal(raw, &audience) != nil {
-			return in, invalid("/defaultAudience")
-		}
-		if in.defaultAudience, reject = validateTemplateAudience(audience, "/defaultAudience"); reject != nil {
-			return in, reject
-		}
+	if common.hasAudience {
+		in.defaultAudience = common.defaultAudience
 	}
-	if raw, has := body["description"]; has && string(raw) != "null" {
-		var description string
-		if json.Unmarshal(raw, &description) != nil {
-			return in, invalid("/description")
-		}
-		if in.description, reject = validateTemplateText(description, 500, "/description"); reject != nil {
-			return in, reject
-		}
-	}
-	if raw, has := body["titlePattern"]; has && string(raw) != "null" {
-		var pattern string
-		if json.Unmarshal(raw, &pattern) != nil {
-			return in, invalid("/titlePattern")
-		}
-		if in.titlePattern, reject = validateTemplateText(pattern, 200, "/titlePattern"); reject != nil {
-			return in, reject
-		}
-	}
+	in.titlePattern = common.titlePattern
 	if raw, has := body["spaceId"]; has && string(raw) != "null" {
 		var spaceID string
 		if json.Unmarshal(raw, &spaceID) != nil || !idPattern.MatchString(spaceID) {
@@ -495,50 +596,23 @@ func parseReplaceTemplateBody(body map[string]json.RawMessage) (templateWriteInp
 			return in, invalid("/" + key)
 		}
 	}
-	for _, key := range []string{"name", "description", "category", "locale", "defaultAudience", "titlePattern", "body"} {
-		if _, ok := body[key]; !ok {
-			return in, invalid("/" + key)
-		}
-	}
-	var name, locale, category, audience, description, pattern string
-	if json.Unmarshal(body["name"], &name) != nil {
-		return in, invalid("/name")
-	}
-	var reject *projectResponse
-	if in.name, reject = normalizeTemplateName(name); reject != nil {
+	common, reject := parseTemplateCommonFields(body, true)
+	if reject != nil {
 		return in, reject
 	}
-	if json.Unmarshal(body["locale"], &locale) != nil {
-		return in, invalid("/locale")
+	rawBody, ok := body["body"]
+	if !ok {
+		return in, invalid("/body")
 	}
-	if in.locale, reject = validateTemplateLocale(locale, "/locale"); reject != nil {
+	if in.body, reject = parseTemplateBody(rawBody, "/body"); reject != nil {
 		return in, reject
 	}
-	if json.Unmarshal(body["category"], &category) != nil || !validTemplateCategory(category) {
-		return in, invalid("/category")
-	}
-	in.category = category
-	if json.Unmarshal(body["defaultAudience"], &audience) != nil {
-		return in, invalid("/defaultAudience")
-	}
-	if in.defaultAudience, reject = validateTemplateAudience(audience, "/defaultAudience"); reject != nil {
-		return in, reject
-	}
-	if json.Unmarshal(body["description"], &description) != nil {
-		return in, invalid("/description")
-	}
-	if in.description, reject = validateTemplateText(description, 500, "/description"); reject != nil {
-		return in, reject
-	}
-	if json.Unmarshal(body["titlePattern"], &pattern) != nil {
-		return in, invalid("/titlePattern")
-	}
-	if in.titlePattern, reject = validateTemplateText(pattern, 200, "/titlePattern"); reject != nil {
-		return in, reject
-	}
-	if in.body, reject = parseTemplateBody(body["body"], "/body"); reject != nil {
-		return in, reject
-	}
+	in.name = common.name
+	in.description = common.description
+	in.category = common.category
+	in.locale = common.locale
+	in.defaultAudience = common.defaultAudience
+	in.titlePattern = common.titlePattern
 	return in, nil
 }
 
@@ -566,6 +640,10 @@ func (s *projectSession) authorizeTemplateWriteScope(p coreapi.Project, projectI
 }
 
 func (s *projectSession) insertDocumentTemplate(p coreapi.Project, spaceID *string, in templateWriteInput, body map[string]any, auditOp string) (*projectResponse, error) {
+	resolvedCategory, customCategoryID, categoryName, reject, err := s.resolveTemplateCategoryForProject(p.ProjectId, in.category)
+	if reject != nil || err != nil {
+		return reject, err
+	}
 	bodyRaw, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
@@ -579,10 +657,10 @@ func (s *projectSession) insertDocumentTemplate(p coreapi.Project, spaceID *stri
 	version := randomSecretToken()
 	var createdAt, updatedAt time.Time
 	err = s.tx.QueryRow(s.ctx, `INSERT INTO document_templates(
- id,organization_id,project_id,space_id,name,description,category,locale,default_audience,title_pattern,body,metadata_version,created_by_user_id)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13)
+ id,organization_id,project_id,space_id,name,description,category,custom_category_id,locale,default_audience,title_pattern,body,metadata_version,created_by_user_id)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13,$14)
  RETURNING created_at,updated_at`,
-		id, p.OrganizationId, p.ProjectId, spaceID, in.name, in.description, in.category, in.locale,
+		id, p.OrganizationId, p.ProjectId, spaceID, in.name, in.description, resolvedCategory, customCategoryID, in.locale,
 		in.defaultAudience, in.titlePattern, string(bodyRaw), version, s.principal).Scan(&createdAt, &updatedAt)
 	if err != nil {
 		if conflict := templateNameConflictFromError(err); conflict != nil {
@@ -592,7 +670,7 @@ func (s *projectSession) insertDocumentTemplate(p coreapi.Project, spaceID *stri
 	}
 	row := documentTemplateRow{
 		id: id, organizationID: p.OrganizationId, projectID: p.ProjectId, spaceID: spaceID,
-		name: in.name, description: in.description, category: in.category, locale: in.locale,
+		name: in.name, description: in.description, category: resolvedCategory, customCategoryID: customCategoryID, categoryName: categoryName, locale: in.locale,
 		defaultAudience: in.defaultAudience, titlePattern: in.titlePattern, body: bodyRaw,
 		version: version, createdBy: &s.principal, createdAt: createdAt, updatedAt: updatedAt,
 	}
@@ -702,6 +780,10 @@ func (s *projectSession) updateDocumentTemplate(projectID, templateID string) (*
 	if reject != nil {
 		return reject, nil
 	}
+	resolvedCategory, customCategoryID, categoryName, reject, err := s.resolveTemplateCategoryForProject(projectID, in.category)
+	if reject != nil || err != nil {
+		return reject, err
+	}
 	bodyRaw, err := json.Marshal(in.body)
 	if err != nil {
 		return nil, err
@@ -709,16 +791,16 @@ func (s *projectSession) updateDocumentTemplate(projectID, templateID string) (*
 	version := randomSecretToken()
 	var updatedAt time.Time
 	err = s.tx.QueryRow(s.ctx, `UPDATE document_templates
- SET name=$2,description=$3,category=$4,locale=$5,default_audience=$6,title_pattern=$7,body=$8::jsonb,metadata_version=$9,updated_at=clock_timestamp()
+ SET name=$2,description=$3,category=$4,custom_category_id=$5,locale=$6,default_audience=$7,title_pattern=$8,body=$9::jsonb,metadata_version=$10,updated_at=clock_timestamp()
  WHERE id=$1 RETURNING updated_at`,
-		row.id, in.name, in.description, in.category, in.locale, in.defaultAudience, in.titlePattern, string(bodyRaw), version).Scan(&updatedAt)
+		row.id, in.name, in.description, resolvedCategory, customCategoryID, in.locale, in.defaultAudience, in.titlePattern, string(bodyRaw), version).Scan(&updatedAt)
 	if err != nil {
 		if conflict := templateNameConflictFromError(err); conflict != nil {
 			return conflict, nil
 		}
 		return nil, err
 	}
-	row.name, row.description, row.category, row.locale = in.name, in.description, in.category, in.locale
+	row.name, row.description, row.category, row.customCategoryID, row.categoryName, row.locale = in.name, in.description, resolvedCategory, customCategoryID, categoryName, in.locale
 	row.defaultAudience, row.titlePattern, row.body, row.version, row.updatedAt = in.defaultAudience, in.titlePattern, bodyRaw, version, updatedAt
 	dto, err := templateDTOFromRow(row)
 	if err != nil {
@@ -837,52 +919,55 @@ func (s *projectSession) listDocumentTemplates(projectID string, query url.Value
 		afterID = keys[1]
 	}
 
-	items := make([]coreapi.DocumentTemplateSummary, 0)
-	// One set-based read lists every visible custom template in the Project;
-	// space-scoped templates of unreadable Spaces never leave PostgreSQL.
-	rows, err := s.tx.Query(s.ctx, spaceRolesCTE("$1", "$2")+`SELECT t.id,t.organization_id,t.project_id,t.space_id,t.name,t.description,t.category,t.locale::text,
- t.default_audience::text,t.title_pattern,t.metadata_version,t.created_by_user_id,t.created_at,t.updated_at
- FROM document_templates t
- WHERE t.project_id=$1
+	// Push visibility and every filter down to PostgreSQL (ADR-073): never
+	// materialize the full project template table into Go memory.
+	baseCTE := spaceRolesCTE("$1", "$2")
+	whereSQL := ` WHERE t.project_id=$1
    AND (t.space_id IS NULL OR EXISTS (
      SELECT 1 FROM space_roles sr WHERE sr.space_id=t.space_id AND COALESCE(sr.role,'')<>''
    ))
- ORDER BY t.updated_at DESC, t.id COLLATE "C" ASC`, projectID, s.principal)
+   AND ($3='' OR t.space_id=$3)
+   AND ($4<>'space' OR t.space_id IS NOT NULL)
+   AND ($4<>'project' OR t.space_id IS NULL)
+   AND ($5='' OR t.category=$5)
+   AND ($6='' OR strpos(lower(t.name),lower($6))>0 OR strpos(lower(t.description),lower($6))>0)`
+	baseArgs := []any{projectID, s.principal, spaceIDParam, scope, category, keyword}
+	var customTotal int
+	if err = s.tx.QueryRow(s.ctx, baseCTE+`SELECT COUNT(*)::int FROM document_templates t`+whereSQL, baseArgs...).Scan(&customTotal); err != nil {
+		return nil, err
+	}
+
+	pageArgs := append([]any(nil), baseArgs...)
+	cursorClause := ""
+	if !afterTime.IsZero() {
+		cursorClause = ` AND (t.updated_at < $7 OR (t.updated_at = $7 AND t.id COLLATE "C" > $8 COLLATE "C"))`
+		pageArgs = append(pageArgs, afterTime.UTC(), afterID)
+	}
+	limitParam := strconv.Itoa(len(pageArgs) + 1)
+	pageArgs = append(pageArgs, limit+1)
+	rows, err := s.tx.Query(s.ctx, baseCTE+`SELECT t.id,t.organization_id,t.project_id,t.space_id,t.name,t.description,t.category,t.custom_category_id,COALESCE(c.name,''),t.locale::text,
+ t.default_audience::text,t.title_pattern,t.metadata_version,t.created_by_user_id,t.created_at,t.updated_at
+ FROM document_templates t
+ LEFT JOIN document_template_categories c ON c.project_id=t.project_id AND c.id=t.custom_category_id`+whereSQL+cursorClause+`
+ ORDER BY t.updated_at DESC, t.id COLLATE "C" ASC
+ LIMIT $`+limitParam, pageArgs...)
 	if err != nil {
 		return nil, err
 	}
-	type listEntry struct {
+	type mergedEntry struct {
 		summary coreapi.DocumentTemplateSummary
 		updated time.Time
 	}
-	custom := make([]listEntry, 0)
+	merged := make([]mergedEntry, 0, limit+5)
 	for rows.Next() {
 		var row documentTemplateRow
 		if err = rows.Scan(&row.id, &row.organizationID, &row.projectID, &row.spaceID, &row.name, &row.description,
-			&row.category, &row.locale, &row.defaultAudience, &row.titlePattern, &row.version, &row.createdBy,
+			&row.category, &row.customCategoryID, &row.categoryName, &row.locale, &row.defaultAudience, &row.titlePattern, &row.version, &row.createdBy,
 			&row.createdAt, &row.updatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		if spaceIDParam != "" && (row.spaceID == nil || *row.spaceID != spaceIDParam) {
-			continue
-		}
-		if scope == "space" && row.spaceID == nil {
-			continue
-		}
-		if scope == "project" && row.spaceID != nil {
-			continue
-		}
-		if category != "" && row.category != category {
-			continue
-		}
-		if keyword != "" {
-			needle := strings.ToLower(keyword)
-			if !strings.Contains(strings.ToLower(row.name), needle) && !strings.Contains(strings.ToLower(row.description), needle) {
-				continue
-			}
-		}
-		custom = append(custom, listEntry{summary: templateSummaryFromRow(row), updated: row.updatedAt.UTC()})
+		merged = append(merged, mergedEntry{summary: templateSummaryFromRow(row), updated: row.updatedAt.UTC()})
 	}
 	if err = rows.Err(); err != nil {
 		rows.Close()
@@ -890,26 +975,30 @@ func (s *projectSession) listDocumentTemplates(projectID string, query url.Value
 	}
 	rows.Close()
 
-	type mergedEntry struct {
-		summary coreapi.DocumentTemplateSummary
-		updated time.Time
-	}
-	merged := make([]mergedEntry, 0, len(custom)+4)
-	for _, entry := range custom {
-		merged = append(merged, mergedEntry{summary: entry.summary, updated: entry.updated})
-	}
+	matchedBuiltins := make([]mergedEntry, 0, 4)
 	if includeBuiltins && scope != "space" {
+		needle := strings.ToLower(keyword)
 		for _, spec := range builtinTemplateSpecs() {
 			if category != "" && spec.Category != category {
 				continue
 			}
-			if keyword != "" {
-				needle := strings.ToLower(keyword)
-				if !strings.Contains(strings.ToLower(spec.Name), needle) && !strings.Contains(strings.ToLower(spec.Description), needle) {
-					continue
-				}
+			if needle != "" &&
+				!strings.Contains(strings.ToLower(spec.Name), needle) &&
+				!strings.Contains(strings.ToLower(spec.Description), needle) {
+				continue
 			}
-			merged = append(merged, mergedEntry{summary: builtinTemplateSummary(projectID, spec), updated: builtinTemplateTimestamp})
+			matchedBuiltins = append(matchedBuiltins, mergedEntry{
+				summary: builtinTemplateSummary(projectID, spec),
+				updated: builtinTemplateTimestamp,
+			})
+		}
+	}
+	total := customTotal + len(matchedBuiltins)
+	for _, entry := range matchedBuiltins {
+		if afterTime.IsZero() ||
+			entry.updated.Before(afterTime) ||
+			(entry.updated.Equal(afterTime) && string(entry.summary.TemplateId) > afterID) {
+			merged = append(merged, entry)
 		}
 	}
 	slices.SortFunc(merged, func(a, b mergedEntry) int {
@@ -921,20 +1010,11 @@ func (s *projectSession) listDocumentTemplates(projectID string, query url.Value
 		}
 		return strings.Compare(string(a.summary.TemplateId), string(b.summary.TemplateId))
 	})
-	total := len(merged)
-	if !afterTime.IsZero() {
-		filtered := merged[:0]
-		for _, entry := range merged {
-			if entry.updated.After(afterTime) || (entry.updated.Equal(afterTime) && string(entry.summary.TemplateId) > afterID) {
-				filtered = append(filtered, entry)
-			}
-		}
-		merged = filtered
-	}
 	page := merged
 	if len(page) > limit {
 		page = page[:limit]
 	}
+	items := make([]coreapi.DocumentTemplateSummary, 0, len(page))
 	for _, entry := range page {
 		items = append(items, entry.summary)
 	}
@@ -1360,65 +1440,18 @@ func parseSaveDocumentAsTemplateBody(body map[string]json.RawMessage) (saveDocum
 			return in, invalid("/" + key)
 		}
 	}
-	rawName, ok := body["name"]
-	if !ok {
-		return in, invalid("/name")
-	}
-	var name string
-	if json.Unmarshal(rawName, &name) != nil {
-		return in, invalid("/name")
-	}
-	var reject *projectResponse
-	if in.name, reject = normalizeTemplateName(name); reject != nil {
+	common, reject := parseTemplateCommonFields(body, false)
+	if reject != nil {
 		return in, reject
 	}
-	rawLocale, ok := body["locale"]
-	if !ok || string(rawLocale) == "null" {
-		return in, invalid("/locale")
-	}
-	var locale string
-	if json.Unmarshal(rawLocale, &locale) != nil {
-		return in, invalid("/locale")
-	}
-	if in.locale, reject = validateTemplateLocale(locale, "/locale"); reject != nil {
-		return in, reject
-	}
-	in.category = "custom"
-	if raw, has := body["category"]; has && string(raw) != "null" {
-		var category string
-		if json.Unmarshal(raw, &category) != nil || !validTemplateCategory(category) {
-			return in, invalid("/category")
-		}
-		in.category = category
-	}
-	if raw, has := body["description"]; has && string(raw) != "null" {
-		var description string
-		if json.Unmarshal(raw, &description) != nil {
-			return in, invalid("/description")
-		}
-		if in.description, reject = validateTemplateText(description, 500, "/description"); reject != nil {
-			return in, reject
-		}
-	}
-	if raw, has := body["titlePattern"]; has && string(raw) != "null" {
-		var pattern string
-		if json.Unmarshal(raw, &pattern) != nil {
-			return in, invalid("/titlePattern")
-		}
-		if in.titlePattern, reject = validateTemplateText(pattern, 200, "/titlePattern"); reject != nil {
-			return in, reject
-		}
-	}
-	if raw, has := body["defaultAudience"]; has && string(raw) != "null" {
-		var audience string
-		if json.Unmarshal(raw, &audience) != nil {
-			return in, invalid("/defaultAudience")
-		}
-		validated, reject := validateTemplateAudience(audience, "/defaultAudience")
-		if reject != nil {
-			return in, reject
-		}
-		in.defaultAudience = &validated
+	in.name = common.name
+	in.description = common.description
+	in.category = common.category
+	in.locale = common.locale
+	in.titlePattern = common.titlePattern
+	if common.hasAudience {
+		audience := common.defaultAudience
+		in.defaultAudience = &audience
 	}
 	if raw, has := body["spaceId"]; has && string(raw) != "null" {
 		var spaceID string
@@ -1541,7 +1574,11 @@ func (s *projectSession) exportDocumentTemplatePackage(projectID, templateID str
 		if err != nil {
 			return nil, err
 		}
-		meta.Name, meta.Description, meta.Category, meta.Locale = row.name, row.description, row.category, row.locale
+		exportCategory := row.category
+		if row.customCategoryID != nil && row.categoryName != "" {
+			exportCategory = row.categoryName
+		}
+		meta.Name, meta.Description, meta.Category, meta.Locale = row.name, row.description, exportCategory, row.locale
 		meta.DefaultAudience, meta.TitlePattern, meta.Body = row.defaultAudience, row.titlePattern, body
 	}
 	orgID := p.OrganizationId
@@ -1815,7 +1852,11 @@ func (s *projectSession) importDocumentTemplatePackage(projectID string, reader 
 		return invalid("/locale"), nil
 	}
 	templateLocale := normalizeLocale(selected.Locale)
-	name, description, category, titlePattern, fallbackWarning := resolveImportedTemplateMeta(opts, arch.Manifest.TemplateMeta, selected)
+	name, description, _, titlePattern, fallbackWarning := resolveImportedTemplateMeta(opts, arch.Manifest.TemplateMeta, selected)
+	category, _, _, catReject, catErr := s.resolveImportedTemplateCategory(projectID, opts, arch.Manifest.TemplateMeta)
+	if catReject != nil || catErr != nil {
+		return catReject, catErr
+	}
 	audience := "Internal"
 	if v := strings.TrimSpace(selected.Audience); audienceAllowed(v) {
 		audience = v

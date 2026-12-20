@@ -650,6 +650,26 @@ export const routes = {
   downloadCliBuild: ["/cli/downloads/{fileName}", "get"],
   // P2-T158 (0.106.0) v1.2-C editorial productivity templates, bulk actions,
   // editorial settings and reviewer assignment.
+  listDocumentTemplateCategories: [
+    "/projects/{projectId}/document-template-categories",
+    "get",
+  ],
+  createDocumentTemplateCategory: [
+    "/projects/{projectId}/document-template-categories",
+    "post",
+  ],
+  getDocumentTemplateCategory: [
+    "/projects/{projectId}/document-template-categories/{categoryId}",
+    "get",
+  ],
+  updateDocumentTemplateCategory: [
+    "/projects/{projectId}/document-template-categories/{categoryId}",
+    "put",
+  ],
+  deleteDocumentTemplateCategory: [
+    "/projects/{projectId}/document-template-categories/{categoryId}",
+    "delete",
+  ],
   listDocumentTemplates: ["/projects/{projectId}/document-templates", "get"],
   createDocumentTemplate: ["/projects/{projectId}/document-templates", "post"],
   getDocumentTemplate: [

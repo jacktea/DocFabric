@@ -147,6 +147,9 @@
         "document-template-create",
         "document-template-update",
         "document-template-delete",
+        "document-template-category-create",
+        "document-template-category-update",
+        "document-template-category-delete",
         "project-editorial-settings-update",
         "document-assign-reviewer",
         "document-bulk-assign-owner",
@@ -212,6 +215,7 @@
             "api_definition_revision",
             "webhook_subscription",
             "document_template",
+            "document_template_category",
             "project_editorial_settings"
           ]
         },
@@ -761,6 +765,30 @@
           "target": {
             "required": ["locale"],
             "maxProperties": 3
+          },
+          "versions": {
+            "required": ["metadataVersion"],
+            "maxProperties": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "document_template_category"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "maxProperties": 2
           },
           "versions": {
             "required": ["metadataVersion"],

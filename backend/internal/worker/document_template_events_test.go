@@ -36,3 +36,32 @@ func TestDocumentTemplateEventsAckedAsNoop(t *testing.T) {
 		t.Fatalf("admin chunk delay enqueue handler did not ack document_template: %v", err)
 	}
 }
+
+func TestDocumentTemplateCategoryEventsAckedAsNoop(t *testing.T) {
+	payload := []byte(`{"id":"evt-tcat-1","eventType":"core.change.v1","schemaVersion":1,"projectId":"p1","actorId":"u1","mutationId":"abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF","operation":"document-template-category-create","occurredAt":"2026-12-20T12:00:00.123456Z","change":"created","target":{"kind":"document_template_category","id":"tcat_1"},"versions":{"metadataVersion":"v1"}}`)
+	event := Event{
+		ID: "evt-tcat-1", ProjectID: "p1", Type: CoreChangeEventType, AggregateID: "tcat_1", Payload: payload,
+	}
+	if IsPublicationBuildCommand(event) {
+		t.Fatal("document_template_category event must not be a publication build command")
+	}
+	ctx := context.Background()
+	if errs := AdminSearchBatchProjectionHandler(nil, nil, nil)(ctx, []Event{event}); len(errs) != 0 {
+		t.Fatalf("admin search projection did not ack document_template_category: %v", errs)
+	}
+	if err := ReaderSearchProjectionHandler(nil, nil, nil)(ctx, event); err != nil {
+		t.Fatalf("reader search projection did not ack document_template_category: %v", err)
+	}
+	if err := AdminChunkProjectionHandler(nil, nil, ChunkProjectionConfig{})(ctx, event); err != nil {
+		t.Fatalf("admin chunk projection did not ack document_template_category: %v", err)
+	}
+	if err := ReaderChunkProjectionHandler(nil, nil, ChunkProjectionConfig{})(ctx, event); err != nil {
+		t.Fatalf("reader chunk projection did not ack document_template_category: %v", err)
+	}
+	if err := ReaderChunkDeferredEnqueuer(nil, nil)(ctx, event); err != nil {
+		t.Fatalf("reader chunk deferred enqueuer did not ack document_template_category: %v", err)
+	}
+	if err := AdminChunkDelayEnqueueHandler(nil, ChunkProjectionConfig{})(ctx, event); err != nil {
+		t.Fatalf("admin chunk delay enqueue handler did not ack document_template_category: %v", err)
+	}
+}

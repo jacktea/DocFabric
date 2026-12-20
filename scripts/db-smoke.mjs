@@ -95,12 +95,12 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "134");
+  assert.equal(tableCount, "135");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
     ),
-    "44",
+    "45",
   );
   const expectedTables = [
     "admin_chunk_projection_queue",
@@ -174,6 +174,7 @@ try {
     "documents",
     "document_variants",
     "document_working_copies",
+    "document_template_categories",
     "document_templates",
     "project_editorial_settings",
     "document_revisions",
@@ -573,7 +574,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004..0017 -> 0018 editorial productivity (134 tables / 44 z_core_change) -> synthetic next version.
+  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004..0017 -> 0018 editorial productivity (135 tables / 45 z_core_change) -> synthetic next version.
   if (!ownsContainer) {
     docker([
       "exec",
@@ -664,13 +665,13 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "134",
+    "135",
   );
   assert.equal(
     forwardQuery(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
     ),
-    "44",
+    "45",
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM outbox_events;"),

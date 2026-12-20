@@ -52,6 +52,8 @@ var conditionalGET = map[string]bool{
 	// The Organization and the Project subscription read share one operation.
 	opNotificationSubscriptionGet: true,
 	opNotificationSmtpSettingsGet: true,
+	opDocumentTemplateGet:         true,
+	opDocumentTemplateCategoryGet: true,
 }
 
 // immutableCacheControl lets the caller's own cache keep content-addressed

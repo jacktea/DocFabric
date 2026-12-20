@@ -801,6 +801,39 @@ func TestEditorialProductivityIntegration(t *testing.T) {
 		if scalar(`SELECT metadata_version||'|'||manifest::text FROM publications WHERE id='e34pub'`) != publicationBefore {
 			t.Fatal("bulk operations touched active publication")
 		}
+		// Soft-deleted archived variant must not block set_audience(applyAllVariants=true).
+		exec(`INSERT INTO documents(id,project_id,space_id,metadata_version,slug) VALUES('e34doc_softarch','e34p','e34s','d1','doc-softarch');
+ INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES('e34doc_softarch','e34s','document',NULL,12,'e34doc_softarch','n1');
+ INSERT INTO document_variants(document_id,locale,editorial_state) VALUES('e34doc_softarch','en','draft'),('e34doc_softarch','zh-CN','archived');`)
+		exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+  ('e34doc_softarch','en','wcsa1','Soft Arch EN','Internal',$1::jsonb),
+  ('e34doc_softarch','zh-CN','wcsa2','Soft Arch ZH','Internal',$1::jsonb)`, kdoc)
+		exec(`UPDATE document_variants SET deleted_at=clock_timestamp(), deleted_by='e34editor' WHERE document_id='e34doc_softarch' AND locale='zh-CN'`)
+		softArchAud := bulk(map[string]any{
+			"action": "set_audience", "documentIds": []any{"e34doc_softarch"}, "audience": "Private", "applyAllVariants": true,
+		}, "e34-bulk-softarch-01")
+		want(softArchAud, 200, "")
+		if softArchAud.body["succeeded"].(float64) != 1 ||
+			scalar(`SELECT audience::text FROM document_working_copies WHERE document_id='e34doc_softarch' AND locale='en'`) != "Private" {
+			t.Fatalf("soft-deleted archived variant blocked applyAllVariants: %s", softArchAud.raw)
+		}
+		// Project Viewer with Space Reviewer override succeeds on Space doc and fails 403 on other doc.
+		spaceOverrideBulk := request("POST", "/projects/e34p/documents/bulk", "e34spacerev", map[string]any{
+			"action": "set_governance_dates", "documentIds": []any{"e34doc_restricted", "e34doc_a"}, "reviewDate": "2027-06-01",
+		}, map[string]string{"Idempotency-Key": "e34-bulk-spaceovr-01"})
+		want(spaceOverrideBulk, 200, "")
+		if spaceOverrideBulk.body["succeeded"].(float64) != 1 || spaceOverrideBulk.body["failed"].(float64) != 1 {
+			t.Fatalf("space override bulk result wrong: %s", spaceOverrideBulk.raw)
+		}
+		overrideByID := map[string]map[string]any{}
+		for _, raw := range spaceOverrideBulk.body["items"].([]any) {
+			item := raw.(map[string]any)
+			overrideByID[item["documentId"].(string)] = item
+		}
+		if overrideByID["e34doc_restricted"]["ok"] != true || overrideByID["e34doc_a"]["code"] != "FORBIDDEN" ||
+			overrideByID["e34doc_a"]["status"].(float64) != 403 {
+			t.Fatalf("space override bulk item statuses wrong: %s", spaceOverrideBulk.raw)
+		}
 	})
 
 	t.Run("member_removal_clears_active_pointer", func(t *testing.T) {

@@ -60,6 +60,7 @@ var allowedQueryByOp = func() map[string]map[string]bool {
 		"project-document-list":        {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "assignedReviewerUserId", "hasOpenAnnotations", "sort", "order", "spaceId"},
 		opEditorialReviewerCandidates:  {"q", "limit", "cursor"},
 		opAssignEditorialReviewer:      {"locale"},
+		opDocumentTemplateCategoryList: {},
 		opDocumentTemplateList:         {"spaceId", "category", "scope", "q", "includeBuiltins", "cursor", "limit"},
 		"space-document-list":          {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order"},
 		"document-get":                 {"projectId"},
@@ -925,6 +926,41 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			},
 			a.ListProjectGovernance,
 			coreapi.ListProjectGovernanceResponseObject.VisitListProjectGovernanceResponse,
+		)},
+		{http.MethodGet, "/api/v1/projects/{projectId}/document-template-categories", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ListDocumentTemplateCategoriesRequestObject {
+				return coreapi.ListDocumentTemplateCategoriesRequestObject{ProjectId: r.PathValue("projectId")}
+			},
+			a.ListDocumentTemplateCategories,
+			coreapi.ListDocumentTemplateCategoriesResponseObject.VisitListDocumentTemplateCategoriesResponse,
+		)},
+		{http.MethodPost, "/api/v1/projects/{projectId}/document-template-categories", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.CreateDocumentTemplateCategoryRequestObject {
+				return coreapi.CreateDocumentTemplateCategoryRequestObject{ProjectId: r.PathValue("projectId")}
+			},
+			a.CreateDocumentTemplateCategory,
+			coreapi.CreateDocumentTemplateCategoryResponseObject.VisitCreateDocumentTemplateCategoryResponse,
+		)},
+		{http.MethodGet, "/api/v1/projects/{projectId}/document-template-categories/{categoryId}", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetDocumentTemplateCategoryRequestObject {
+				return coreapi.GetDocumentTemplateCategoryRequestObject{ProjectId: r.PathValue("projectId"), CategoryId: r.PathValue("categoryId")}
+			},
+			a.GetDocumentTemplateCategory,
+			coreapi.GetDocumentTemplateCategoryResponseObject.VisitGetDocumentTemplateCategoryResponse,
+		)},
+		{http.MethodPut, "/api/v1/projects/{projectId}/document-template-categories/{categoryId}", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.UpdateDocumentTemplateCategoryRequestObject {
+				return coreapi.UpdateDocumentTemplateCategoryRequestObject{ProjectId: r.PathValue("projectId"), CategoryId: r.PathValue("categoryId")}
+			},
+			a.UpdateDocumentTemplateCategory,
+			coreapi.UpdateDocumentTemplateCategoryResponseObject.VisitUpdateDocumentTemplateCategoryResponse,
+		)},
+		{http.MethodDelete, "/api/v1/projects/{projectId}/document-template-categories/{categoryId}", bodyEmpty, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.DeleteDocumentTemplateCategoryRequestObject {
+				return coreapi.DeleteDocumentTemplateCategoryRequestObject{ProjectId: r.PathValue("projectId"), CategoryId: r.PathValue("categoryId")}
+			},
+			a.DeleteDocumentTemplateCategory,
+			coreapi.DeleteDocumentTemplateCategoryResponseObject.VisitDeleteDocumentTemplateCategoryResponse,
 		)},
 		{http.MethodPost, "/api/v1/projects/{projectId}/document-templates/import", bodyRaw, 0, false, func(_ context.Context, w http.ResponseWriter, r *http.Request, _ *projectWire) error {
 			a.importDocumentTemplateHTTP(w, r)

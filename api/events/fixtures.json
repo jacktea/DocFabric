@@ -248,6 +248,32 @@
     "operation": "document-template-create",
     "occurredAt": "2026-12-20T12:00:00.123456Z"
   },
+  "documentTemplateCategoryEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac4",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "editor",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "document-template-category-create",
+    "occurredAt": "2026-12-20T12:00:00.123456Z",
+    "change": "created",
+    "target": {
+      "kind": "document_template_category",
+      "id": "tcat_0123456789abcdef"
+    },
+    "versions": {
+      "metadataVersion": "tcat_ver_1"
+    }
+  },
+  "documentTemplateCategoryAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac4",
+    "projectId": "project",
+    "actorId": "editor",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "document-template-category-create",
+    "occurredAt": "2026-12-20T12:00:00.123456Z"
+  },
   "projectEditorialSettingsEvent": {
     "id": "12345678-abcd-4abc-8abc-123456789ac3",
     "eventType": "core.change.v1",

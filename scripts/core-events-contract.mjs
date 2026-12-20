@@ -96,6 +96,14 @@ export function validateCoreEventFixtures() {
     JSON.stringify(validate.audit.errors),
   );
   assert(
+    validate.event?.(fixture.documentTemplateCategoryEvent),
+    JSON.stringify(validate.event?.errors),
+  );
+  assert(
+    validate.audit(fixture.documentTemplateCategoryAudit),
+    JSON.stringify(validate.audit.errors),
+  );
+  assert(
     validate.event?.(fixture.projectEditorialSettingsEvent),
     JSON.stringify(validate.event?.errors),
   );

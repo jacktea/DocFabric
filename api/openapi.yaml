@@ -12595,6 +12595,184 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{projectId}/document-template-categories:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Documents]
+      operationId: listDocumentTemplateCategories
+      summary: List built-in and Project-level document template categories
+      description: >-
+        Requires live Project read permission. Returns the five read-only
+        built-in category entries followed by custom Project-owned categories
+        ordered by sortOrder and categoryId. templateCount only counts built-in
+        and custom templates readable by the caller.
+      responses:
+        "200":
+          description: Built-in and Project template categories
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/DocumentTemplateCategoryList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Documents]
+      operationId: createDocumentTemplateCategory
+      summary: Create a custom Project-level document template category
+      description: >-
+        Requires Project Editor or higher permission and an unarchived Project.
+        Server allocates a `tcat_` identifier. Case-insensitive collisions with
+        existing custom categories or reserved built-in category identifiers or
+        labels return 409 TEMPLATE_CATEGORY_NAME_CONFLICT; archived Project
+        returns 409 ARCHIVED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/CreateDocumentTemplateCategory" }
+      responses:
+        "201":
+          description: Created custom template category with strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/DocumentTemplateCategoryItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or template category name conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                {
+                  $ref: "#/components/schemas/TemplateCategoryOperationProblem",
+                }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/document-template-categories/{categoryId}:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - name: categoryId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Documents]
+      operationId: getDocumentTemplateCategory
+      summary: Read one built-in or Project-level document template category
+      description: >-
+        Requires live Project read permission. Returns category metadata,
+        caller-visible templateCount and a strong ETag suitable for
+        If-None-Match (304) and If-Match on update/delete.
+      parameters:
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
+      responses:
+        "200":
+          description: Template category detail with strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/DocumentTemplateCategoryItem" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [Documents]
+      operationId: updateDocumentTemplateCategory
+      summary: Update a custom Project-level document template category
+      description: >-
+        Requires Project Editor or higher permission, an unarchived Project and
+        strong If-Match. Built-in category identifiers always return 409
+        BUILTIN_TEMPLATE_CATEGORY_READ_ONLY; duplicate names return 409
+        TEMPLATE_CATEGORY_NAME_CONFLICT.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/UpdateDocumentTemplateCategory" }
+      responses:
+        "200":
+          description: Updated custom template category with rotated strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/DocumentTemplateCategoryItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived, built-in read-only or category name conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                {
+                  $ref: "#/components/schemas/TemplateCategoryOperationProblem",
+                }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      tags: [Documents]
+      operationId: deleteDocumentTemplateCategory
+      summary: Delete a custom Project-level document template category
+      description: >-
+        Requires Project Editor or higher permission, an unarchived Project and
+        strong If-Match. Built-in category identifiers always return 409
+        BUILTIN_TEMPLATE_CATEGORY_READ_ONLY. Deleting a custom category resets
+        referencing templates back to the built-in `custom` category in the same
+        transaction without deleting any template.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "204":
+          description: Custom template category deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived or built-in category cannot be deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                {
+                  $ref: "#/components/schemas/TemplateCategoryOperationProblem",
+                }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   /projects/{projectId}/document-templates:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -12748,6 +12926,8 @@ paths:
         share the same masked 404. Returns the full KDoc V1 body and a strong
         ETag used for If-Match on update/delete. Built-in `builtin_*` identifiers
         are read-only seeds.
+      parameters:
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
       responses:
         "200":
           description: Template detail and strong ETag
@@ -12757,6 +12937,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DocumentTemplate" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -12964,9 +13145,10 @@ paths:
       operationId: bulkOperateDocuments
       summary: Run up to 50 per-document editorial or governance actions in isolated short transactions
       description: >-
-        Requires live Project write permission and an unarchived Project;
-        authorization, archive and per-document state are rechecked inside each
-        independent short transaction ordered by documentId COLLATE "C".
+        Requires live Project membership and an unarchived Project; per-document
+        authorization (including Space/Document role overrides), archive and
+        per-document state are rechecked inside each independent short
+        transaction ordered by documentId COLLATE "C".
         Accepts 1..50 unique documentIds and only the closed actions
         assign_owner, set_governance_dates, set_audience, move_to_node,
         submit_review and move_to_trash. Batch approve and batch publish are
@@ -27939,16 +28121,112 @@ components:
           items: { $ref: "#/components/schemas/CliDownload" }
     DocumentTemplateCategory:
       type: string
-      enum: [prd, sop, postmortem, release_notes, custom]
+      minLength: 1
+      maxLength: 128
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+      description: >-
+        Built-in template category key (prd, sop, postmortem, release_notes,
+        custom) or Project custom category identifier (tcat_*).
+    DocumentTemplateCategorySource:
+      type: string
+      enum: [builtin, project]
       x-enum-varnames:
         [
-          DocumentTemplateCategoryPrd,
-          DocumentTemplateCategorySop,
-          DocumentTemplateCategoryPostmortem,
-          DocumentTemplateCategoryReleaseNotes,
-          DocumentTemplateCategoryCustom,
+          DocumentTemplateCategorySourceBuiltin,
+          DocumentTemplateCategorySourceProject,
         ]
-      description: Closed template category vocabulary.
+      description: Origin of a template category; built-in entries are read-only.
+    DocumentTemplateCategoryItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          categoryId,
+          projectId,
+          name,
+          source,
+          sortOrder,
+          templateCount,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        categoryId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        source: { $ref: "#/components/schemas/DocumentTemplateCategorySource" }
+        sortOrder: { type: integer, minimum: 0, maximum: 2147483647 }
+        templateCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DocumentTemplateCategoryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DocumentTemplateCategoryItem" }
+    CreateDocumentTemplateCategory:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: '\S'
+        sortOrder: { type: integer, minimum: 0, maximum: 2147483647 }
+    UpdateDocumentTemplateCategory:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: '\S'
+        sortOrder: { type: integer, minimum: 0, maximum: 2147483647 }
+    TemplateCategoryNameConflictProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:template-category-name-conflict",
+          }
+        title: { type: string, const: "Template category name already exists" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: TEMPLATE_CATEGORY_NAME_CONFLICT }
+        traceId: { $ref: "#/components/schemas/Id" }
+    BuiltinTemplateCategoryReadOnlyProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:builtin-template-category-read-only",
+          }
+        title: { type: string, const: "Builtin template category is read-only" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: BUILTIN_TEMPLATE_CATEGORY_READ_ONLY }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TemplateCategoryOperationProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - {
+            $ref: "#/components/schemas/BuiltinTemplateCategoryReadOnlyProblem",
+          }
+        - { $ref: "#/components/schemas/TemplateCategoryNameConflictProblem" }
     DocumentTemplateScope:
       type: string
       enum: [all, project, space]
@@ -28020,6 +28298,11 @@ components:
           description: Trimmed template name; case-insensitively unique within its scope.
         description: { type: string, maxLength: 500 }
         category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        categoryName:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Display label of the built-in or Project custom category.
         locale: { $ref: "#/components/schemas/Locale" }
         defaultAudience: { $ref: "#/components/schemas/Audience" }
         titlePattern: { type: string, maxLength: 200 }
@@ -28058,6 +28341,11 @@ components:
           description: Trimmed template name; case-insensitively unique within its scope.
         description: { type: string, maxLength: 500 }
         category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        categoryName:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Display label of the built-in or Project custom category.
         locale: { $ref: "#/components/schemas/Locale" }
         defaultAudience: { $ref: "#/components/schemas/Audience" }
         titlePattern: { type: string, maxLength: 200 }

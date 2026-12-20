@@ -286,9 +286,6 @@ func (s *projectSession) loadBulkProject(projectID string) (coreapi.Project, *pr
 	if p.Lifecycle == "archived" {
 		return p, problem("ARCHIVED"), nil
 	}
-	if !slices.Contains(actionsFor(string(p.Authorization.Role)), coreapi.PermissionAction("edit")) {
-		return p, problem("FORBIDDEN"), nil
-	}
 	return p, nil, nil
 }
 
@@ -402,7 +399,7 @@ func (s *projectSession) bulkSetAudience(projectID string, req bulkDocumentReque
 	}
 	if req.applyAllVariants {
 		var archived bool
-		if err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM document_variants WHERE document_id=$1 AND editorial_state='archived')`, doc.id).Scan(&archived); err != nil {
+		if err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM document_variants WHERE document_id=$1 AND deleted_at IS NULL AND editorial_state='archived')`, doc.id).Scan(&archived); err != nil {
 			return nil, "", err
 		}
 		if archived {
@@ -497,9 +494,6 @@ func (s *projectSession) bulkMoveToNode(projectID string, req bulkDocumentReques
 	if p.ProjectId != projectID {
 		return problem("NOT_FOUND"), "", nil
 	}
-	if !slices.Contains(actionsFor(string(p.Authorization.Role)), coreapi.PermissionAction("edit")) {
-		return problem("FORBIDDEN"), "", nil
-	}
 	if p.Lifecycle == "archived" || doc.projectArchived || doc.spaceArchived {
 		return problem("ARCHIVED"), "", nil
 	}
@@ -563,9 +557,6 @@ func (s *projectSession) bulkMoveToTrash(projectID string, docID string) (*proje
 	}
 	if p.ProjectId != projectID {
 		return problem("NOT_FOUND"), "", nil
-	}
-	if !slices.Contains(actionsFor(string(p.Authorization.Role)), coreapi.PermissionAction("edit")) {
-		return problem("FORBIDDEN"), "", nil
 	}
 	if p.Lifecycle == "archived" || sp.lifecycle == "archived" {
 		return problem("ARCHIVED"), "", nil
@@ -772,7 +763,7 @@ func (a *API) bulkOperateDocuments(ctx context.Context, projectID string) (*proj
 	if _, reject := validateAllowedQuery(opBulkOperateDocuments, wire.request); reject != nil {
 		return reject, nil
 	}
-	// Outer short transaction: authenticate, verify live Project write access and
+	// Outer short transaction: authenticate, verify live Project membership and
 	// archive state before any per-document work. It holds no locks across items.
 	outerTx, err := a.db.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
@@ -788,12 +779,8 @@ func (a *API) bulkOperateDocuments(ctx context.Context, projectID string) (*proj
 	}
 	outer.auth, outer.principal = auth, auth.UserID
 	p, _, reject, err := outer.loadProject(projectID, false)
-	if reject == nil && err == nil {
-		if p.Lifecycle == "archived" {
-			reject = problem("ARCHIVED")
-		} else if !slices.Contains(actionsFor(string(p.Authorization.Role)), coreapi.PermissionAction("edit")) {
-			reject = problem("FORBIDDEN")
-		}
+	if reject == nil && err == nil && p.Lifecycle == "archived" {
+		reject = problem("ARCHIVED")
 	}
 	_ = outerTx.Rollback(ctx)
 	if reject != nil || err != nil {

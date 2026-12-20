@@ -106,8 +106,10 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // 0.104.0 (P3-T077/ADR-076) adds 8 listCliDownloads/downloadCliBuild exchanges.
   // 0.105.0 (P2-T152/ADR-078) adds 22 native-package / Project space import exchanges and 1 sequence.
   // 0.105.0 additive space deletion adds 16 delete-preflight / delete exchanges.
-  // 0.106.0 (P2-T158) adds 87 editorial productivity error exchanges across 14 operations.
-  assert.equal(report.cases, 2299);
+  // 0.106.0 (P2-T158) adds 87 editorial productivity error exchanges across 14 operations,
+  // plus getDocumentTemplate-304 for conditional GET.
+  // 0.106.0 follow-up adds 33 template category protocol exchanges across 5 operations.
+  assert.equal(report.cases, 2333);
   assert.equal(report.sequences, 55);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

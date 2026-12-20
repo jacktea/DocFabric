@@ -27166,6 +27166,214 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listDocumentTemplateCategories-request",
+      "operationId": "listDocumentTemplateCategories",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplateCategories-response",
+      "operationId": "listDocumentTemplateCategories",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "categoryId": "prd",
+              "projectId": "project-1",
+              "name": "PRD",
+              "source": "builtin",
+              "sortOrder": 0,
+              "templateCount": 1,
+              "createdAt": "2026-12-20T00:00:00Z",
+              "updatedAt": "2026-12-20T00:00:00Z"
+            },
+            {
+              "categoryId": "tcat_0123456789abcdef",
+              "projectId": "project-1",
+              "name": "Design Review",
+              "source": "project",
+              "sortOrder": 10,
+              "templateCount": 2,
+              "createdAt": "2026-12-20T00:00:00Z",
+              "updatedAt": "2026-12-20T00:00:00Z"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-request",
+      "operationId": "createDocumentTemplateCategory",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Design Review",
+          "sortOrder": 10
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-response",
+      "operationId": "createDocumentTemplateCategory",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tcat-etag-1\""
+        },
+        "body": {
+          "categoryId": "tcat_0123456789abcdef",
+          "projectId": "project-1",
+          "name": "Design Review",
+          "source": "project",
+          "sortOrder": 10,
+          "templateCount": 2,
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplateCategory-blank-invalid",
+      "operationId": "createDocumentTemplateCategory",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "   "
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-request",
+      "operationId": "getDocumentTemplateCategory",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplateCategory-response",
+      "operationId": "getDocumentTemplateCategory",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tcat-etag-1\""
+        },
+        "body": {
+          "categoryId": "tcat_0123456789abcdef",
+          "projectId": "project-1",
+          "name": "Design Review",
+          "source": "project",
+          "sortOrder": 10,
+          "templateCount": 2,
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-request",
+      "operationId": "updateDocumentTemplateCategory",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tcat-etag-1\""
+        },
+        "body": {
+          "name": "Architecture Review",
+          "sortOrder": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplateCategory-response",
+      "operationId": "updateDocumentTemplateCategory",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tcat-etag-2\""
+        },
+        "body": {
+          "categoryId": "tcat_0123456789abcdef",
+          "projectId": "project-1",
+          "name": "Architecture Review",
+          "source": "project",
+          "sortOrder": 20,
+          "templateCount": 2,
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-request",
+      "operationId": "deleteDocumentTemplateCategory",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "categoryId": "tcat_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"tcat-etag-2\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplateCategory-response",
+      "operationId": "deleteDocumentTemplateCategory",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
     }
   ]
 }

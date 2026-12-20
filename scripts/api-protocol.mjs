@@ -652,6 +652,8 @@ export function checkResponseSemantics(operation, status, input) {
         "updateOrganizationWebhookSubscription",
         "updateProjectWebhookSubscription",
         // P2-T158 template, editorial settings and reviewer assignment writes.
+        "updateDocumentTemplateCategory",
+        "deleteDocumentTemplateCategory",
         "updateDocumentTemplate",
         "deleteDocumentTemplate",
         "updateProjectEditorialSettings",

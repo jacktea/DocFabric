@@ -55,6 +55,7 @@ var ReaderClassification = []KindRule{
 	{Kind: "space", Role: RoleIrrelevant},
 	{Kind: "project", Role: RoleIrrelevant},
 	{Kind: "document_template", Role: RoleIrrelevant},
+	{Kind: "document_template_category", Role: RoleIrrelevant},
 	{Kind: "project_editorial_settings", Role: RoleIrrelevant},
 	{Kind: "asset", Role: RoleIrrelevant},
 	{Kind: "asset_version", Role: RoleIrrelevant},

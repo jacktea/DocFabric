@@ -5056,6 +5056,63 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/document-template-categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List built-in and Project-level document template categories
+     * @description Requires live Project read permission. Returns the five read-only built-in category entries followed by custom Project-owned categories ordered by sortOrder and categoryId. templateCount only counts built-in and custom templates readable by the caller.
+     */
+    get: operations["listDocumentTemplateCategories"];
+    put?: never;
+    /**
+     * Create a custom Project-level document template category
+     * @description Requires Project Editor or higher permission and an unarchived Project. Server allocates a `tcat_` identifier. Case-insensitive collisions with existing custom categories or reserved built-in category identifiers or labels return 409 TEMPLATE_CATEGORY_NAME_CONFLICT; archived Project returns 409 ARCHIVED.
+     */
+    post: operations["createDocumentTemplateCategory"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/document-template-categories/{categoryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        categoryId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one built-in or Project-level document template category
+     * @description Requires live Project read permission. Returns category metadata, caller-visible templateCount and a strong ETag suitable for If-None-Match (304) and If-Match on update/delete.
+     */
+    get: operations["getDocumentTemplateCategory"];
+    /**
+     * Update a custom Project-level document template category
+     * @description Requires Project Editor or higher permission, an unarchived Project and strong If-Match. Built-in category identifiers always return 409 BUILTIN_TEMPLATE_CATEGORY_READ_ONLY; duplicate names return 409 TEMPLATE_CATEGORY_NAME_CONFLICT.
+     */
+    put: operations["updateDocumentTemplateCategory"];
+    post?: never;
+    /**
+     * Delete a custom Project-level document template category
+     * @description Requires Project Editor or higher permission, an unarchived Project and strong If-Match. Built-in category identifiers always return 409 BUILTIN_TEMPLATE_CATEGORY_READ_ONLY. Deleting a custom category resets referencing templates back to the built-in `custom` category in the same transaction without deleting any template.
+     */
+    delete: operations["deleteDocumentTemplateCategory"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/document-templates": {
     parameters: {
       query?: never;
@@ -5216,7 +5273,7 @@ export interface paths {
     put?: never;
     /**
      * Run up to 50 per-document editorial or governance actions in isolated short transactions
-     * @description Requires live Project write permission and an unarchived Project; authorization, archive and per-document state are rechecked inside each independent short transaction ordered by documentId COLLATE "C". Accepts 1..50 unique documentIds and only the closed actions assign_owner, set_governance_dates, set_audience, move_to_node, submit_review and move_to_trash. Batch approve and batch publish are forbidden by schema and always rejected 422. Partial success returns 200 with per-item ok/status/code/detail and failed items are never silently swallowed; invalid action, missing Idempotency-Key for submit_review, >50 ids or malformed body is 400/422. `submit_review` requires Idempotency-Key and derives a fixed-length per-document child key hashed with sha256(requestKey + "\x00" + documentId), persisted as revision_action_requests operation `bulk-submit-review`, so replay of a partial failure does not duplicate revisions or misreport successful items as EDITORIAL_CONFLICT. `move_to_trash` never force-unbinds active Sites (per-item 409 NODE_IN_USE). No action approves or publishes.
+     * @description Requires live Project membership and an unarchived Project; per-document authorization (including Space/Document role overrides), archive and per-document state are rechecked inside each independent short transaction ordered by documentId COLLATE "C". Accepts 1..50 unique documentIds and only the closed actions assign_owner, set_governance_dates, set_audience, move_to_node, submit_review and move_to_trash. Batch approve and batch publish are forbidden by schema and always rejected 422. Partial success returns 200 with per-item ok/status/code/detail and failed items are never silently swallowed; invalid action, missing Idempotency-Key for submit_review, >50 ids or malformed body is 400/422. `submit_review` requires Idempotency-Key and derives a fixed-length per-document child key hashed with sha256(requestKey + "\x00" + documentId), persisted as revision_action_requests operation `bulk-submit-review`, so replay of a partial failure does not duplicate revisions or misreport successful items as EDITORIAL_CONFLICT. `move_to_trash` never force-unbinds active Sites (per-item 409 NODE_IN_USE). No action approves or publishes.
      */
     post: operations["bulkOperateDocuments"];
     delete?: never;
@@ -11448,12 +11505,62 @@ export interface components {
       version: string | null;
       files: components["schemas"]["CliDownload"][];
     };
+    /** @description Built-in template category key (prd, sop, postmortem, release_notes, custom) or Project custom category identifier (tcat_*). */
+    DocumentTemplateCategory: string;
     /**
-     * @description Closed template category vocabulary.
+     * @description Origin of a template category; built-in entries are read-only.
      * @enum {string}
      */
-    DocumentTemplateCategory:
-      "prd" | "sop" | "postmortem" | "release_notes" | "custom";
+    DocumentTemplateCategorySource: "builtin" | "project";
+    DocumentTemplateCategoryItem: {
+      categoryId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      name: string;
+      source: components["schemas"]["DocumentTemplateCategorySource"];
+      sortOrder: number;
+      templateCount: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    DocumentTemplateCategoryList: {
+      items: components["schemas"]["DocumentTemplateCategoryItem"][];
+    };
+    CreateDocumentTemplateCategory: {
+      name: string;
+      sortOrder?: number;
+    };
+    UpdateDocumentTemplateCategory: {
+      name: string;
+      sortOrder?: number;
+    };
+    TemplateCategoryNameConflictProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:template-category-name-conflict";
+      /** @constant */
+      title: "Template category name already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "TEMPLATE_CATEGORY_NAME_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    BuiltinTemplateCategoryReadOnlyProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:builtin-template-category-read-only";
+      /** @constant */
+      title: "Builtin template category is read-only";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY";
+      traceId: components["schemas"]["Id"];
+    };
+    TemplateCategoryOperationProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["BuiltinTemplateCategoryReadOnlyProblem"]
+      | components["schemas"]["TemplateCategoryNameConflictProblem"];
     /**
      * @description List scope filter for project-level, space-scoped and built-in templates.
      * @enum {string}
@@ -11481,6 +11588,8 @@ export interface components {
       name: string;
       description: string;
       category: components["schemas"]["DocumentTemplateCategory"];
+      /** @description Display label of the built-in or Project custom category. */
+      categoryName?: string;
       locale: components["schemas"]["Locale"];
       defaultAudience: components["schemas"]["Audience"];
       titlePattern: string;
@@ -11499,6 +11608,8 @@ export interface components {
       name: string;
       description: string;
       category: components["schemas"]["DocumentTemplateCategory"];
+      /** @description Display label of the built-in or Project custom category. */
+      categoryName?: string;
       locale: components["schemas"]["Locale"];
       defaultAudience: components["schemas"]["Audience"];
       titlePattern: string;
@@ -24057,6 +24168,202 @@ export interface operations {
       404: components["responses"]["NotFound"];
     };
   };
+  listDocumentTemplateCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Built-in and Project template categories */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplateCategoryList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createDocumentTemplateCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDocumentTemplateCategory"];
+      };
+    };
+    responses: {
+      /** @description Created custom template category with strong ETag */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplateCategoryItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or template category name conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateCategoryOperationProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getDocumentTemplateCategory: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        categoryId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Template category detail with strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplateCategoryItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateDocumentTemplateCategory: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        categoryId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateDocumentTemplateCategory"];
+      };
+    };
+    responses: {
+      /** @description Updated custom template category with rotated strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplateCategoryItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived, built-in read-only or category name conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateCategoryOperationProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  deleteDocumentTemplateCategory: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        categoryId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Custom template category deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived or built-in category cannot be deleted */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateCategoryOperationProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
   listDocumentTemplates: {
     parameters: {
       query?: {
@@ -24184,7 +24491,10 @@ export interface operations {
   getDocumentTemplate: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["parameters"]["ProjectId"];
         templateId: components["schemas"]["Id"];
@@ -24204,6 +24514,7 @@ export interface operations {
           "application/json": components["schemas"]["DocumentTemplate"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];

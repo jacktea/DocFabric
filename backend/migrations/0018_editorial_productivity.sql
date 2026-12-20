@@ -3,7 +3,67 @@
 -- extends document_variants (assigned reviewer pointer), document_editorial_decisions
 -- (reviewer_user_id) and revision_action_requests (assign-reviewer / bulk-submit-review).
 -- Preserves 0001_core.sql through 0017_drop_legacy_list_snapshots.sql byte-for-byte.
--- Adds 2 public tables (132 -> 134) and 2 z_core_change triggers (42 -> 44).
+-- Adds 3 public tables (132 -> 135) and 3 z_core_change triggers (42 -> 45).
+
+CREATE TABLE public.document_template_categories (
+    id public.core_id NOT NULL,
+    organization_id public.core_id NOT NULL,
+    project_id public.core_id NOT NULL,
+    name text NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    metadata_version public.core_token NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT document_template_categories_pkey PRIMARY KEY (id),
+    CONSTRAINT document_template_categories_name_check CHECK (((name = btrim(name)) AND (char_length(name) >= 1) AND (char_length(name) <= 60))),
+    CONSTRAINT document_template_categories_sort_order_check CHECK (sort_order >= 0),
+    CONSTRAINT document_template_categories_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE,
+    CONSTRAINT document_template_categories_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE,
+    CONSTRAINT document_template_categories_project_org_fkey FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE,
+    CONSTRAINT document_template_categories_project_id_key UNIQUE (project_id, id)
+);
+
+CREATE UNIQUE INDEX document_template_categories_project_name_uidx
+    ON public.document_template_categories USING btree (project_id, lower(name));
+
+CREATE INDEX document_template_categories_project_order_idx
+    ON public.document_template_categories USING btree (project_id, sort_order, id);
+
+CREATE FUNCTION public.core_document_template_category_identity_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$ BEGIN
+  IF ROW(NEW.id, NEW.organization_id, NEW.project_id)
+     IS DISTINCT FROM ROW(OLD.id, OLD.organization_id, OLD.project_id) THEN
+    RAISE EXCEPTION 'Document template category identity, organization and project are immutable'
+      USING ERRCODE = '23514', CONSTRAINT = 'document_template_categories_identity_immutable';
+  END IF;
+  RETURN NEW;
+END; $$;
+
+CREATE TRIGGER document_template_categories_identity_guard
+    BEFORE UPDATE ON public.document_template_categories
+    FOR EACH ROW EXECUTE FUNCTION public.core_document_template_category_identity_guard();
+
+CREATE FUNCTION public.core_reset_template_category_on_delete() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$ BEGIN
+  UPDATE public.document_templates
+     SET category = 'custom'::text,
+         custom_category_id = NULL,
+         metadata_version = md5(random()::text || clock_timestamp()::text || metadata_version),
+         updated_at = clock_timestamp()
+   WHERE project_id = OLD.project_id
+     AND custom_category_id = OLD.id;
+  RETURN OLD;
+END; $$;
+
+CREATE TRIGGER document_template_categories_reset_templates
+    BEFORE DELETE ON public.document_template_categories
+    FOR EACH ROW EXECUTE FUNCTION public.core_reset_template_category_on_delete();
+
+CREATE TRIGGER z_core_change
+    AFTER INSERT OR DELETE OR UPDATE ON public.document_template_categories
+    FOR EACH ROW EXECUTE FUNCTION public.core_capture_change('document_template_category');
 
 CREATE TABLE public.document_templates (
     id public.core_id NOT NULL,
@@ -13,6 +73,7 @@ CREATE TABLE public.document_templates (
     name text NOT NULL,
     description text DEFAULT ''::text NOT NULL,
     category text DEFAULT 'custom'::text NOT NULL,
+    custom_category_id public.core_id,
     locale public.core_locale NOT NULL,
     default_audience public.core_audience DEFAULT 'Internal'::public.core_audience NOT NULL,
     title_pattern text DEFAULT ''::text NOT NULL,
@@ -24,7 +85,7 @@ CREATE TABLE public.document_templates (
     CONSTRAINT document_templates_pkey PRIMARY KEY (id),
     CONSTRAINT document_templates_name_check CHECK (((name = btrim(name)) AND (char_length(name) >= 1) AND (char_length(name) <= 120))),
     CONSTRAINT document_templates_description_check CHECK (char_length(description) <= 500),
-    CONSTRAINT document_templates_category_check CHECK ((category = ANY (ARRAY['prd'::text, 'sop'::text, 'postmortem'::text, 'release_notes'::text, 'custom'::text]))),
+    CONSTRAINT document_templates_category_check CHECK ((((custom_category_id IS NULL) AND (category = ANY (ARRAY['prd'::text, 'sop'::text, 'postmortem'::text, 'release_notes'::text, 'custom'::text]))) OR ((custom_category_id IS NOT NULL) AND (category = (custom_category_id)::text)))),
     CONSTRAINT document_templates_title_pattern_check CHECK (char_length(title_pattern) <= 200),
     CONSTRAINT document_templates_body_check CHECK (jsonb_typeof(body) = 'object'::text),
     CONSTRAINT document_templates_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE,
@@ -32,8 +93,13 @@ CREATE TABLE public.document_templates (
     CONSTRAINT document_templates_space_id_fkey FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE,
     CONSTRAINT document_templates_created_by_user_id_fkey FOREIGN KEY (created_by_user_id) REFERENCES public.users(id) ON DELETE SET NULL,
     CONSTRAINT document_templates_project_org_fkey FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE,
-    CONSTRAINT document_templates_project_space_fkey FOREIGN KEY (project_id, space_id) REFERENCES public.spaces(project_id, id) ON DELETE CASCADE
+    CONSTRAINT document_templates_project_space_fkey FOREIGN KEY (project_id, space_id) REFERENCES public.spaces(project_id, id) ON DELETE CASCADE,
+    CONSTRAINT document_templates_project_category_fkey FOREIGN KEY (project_id, custom_category_id) REFERENCES public.document_template_categories(project_id, id)
 );
+
+CREATE INDEX document_templates_project_custom_category_idx
+    ON public.document_templates USING btree (project_id, custom_category_id)
+    WHERE (custom_category_id IS NOT NULL);
 
 CREATE UNIQUE INDEX document_templates_project_name_uidx
     ON public.document_templates USING btree (project_id, lower(name))
