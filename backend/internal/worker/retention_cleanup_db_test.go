@@ -466,7 +466,6 @@ func TestHistoryCleanupDrainsExpiredOperationalTables(t *testing.T) {
 			{`DELETE FROM asset_cleanup_requests WHERE project_id=$1`, []any{project}},
 			{`DELETE FROM asset_cleanup_jobs WHERE project_id=$1`, []any{project}},
 			{`DELETE FROM project_create_requests WHERE project_id=$1`, []any{project}},
-			{`DELETE FROM faq_list_snapshots WHERE handle LIKE $1`, []any{prefix + "-%"}},
 			{`DELETE FROM auth_sessions WHERE organization_id=$1`, []any{org}},
 			{`DELETE FROM auth_login_selections WHERE user_id=$1`, []any{user}},
 			{`DELETE FROM oidc_login_states WHERE organization_id=$1`, []any{org}},
@@ -555,13 +554,6 @@ VALUES ($1||'-fresh',$2,'core.change.v1',$2,'{}'::jsonb,clock_timestamp(),clock_
 	exec(`INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,occurred_at,attempts)
 VALUES ($1||'-dead',$2,'outbox.probe',$2,'{}'::jsonb,clock_timestamp() - interval '41 days',5)`, prefix, project)
 
-	// Legacy inactive snapshot rows.
-	exec(`INSERT INTO faq_list_snapshots(handle,principal_id,scope,page_limit,permission_generation,items,page_offset,expires_at,kind)
-SELECT $1||'-snap-'||g,$2,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '1 hour','faq'
-FROM generate_series(1,6000) g`, prefix, user)
-	exec(`INSERT INTO faq_list_snapshots(handle,principal_id,scope,page_limit,permission_generation,items,page_offset,expires_at,kind)
-VALUES ($1||'-snap-fresh',$2,'scope',10,1,'[]'::jsonb,0,clock_timestamp() + interval '1 hour','faq')`, prefix, user)
-
 	report, err := CleanupHistory(ctx, pool, time.Now().UTC(), 30)
 	if err != nil {
 		t.Fatalf("history cleanup: %v", err)
@@ -571,8 +563,7 @@ VALUES ($1||'-snap-fresh',$2,'scope',10,1,'[]'::jsonb,0,clock_timestamp() + inte
 	}
 	if report.AssetCleanupRequests < 2 || report.AuthSessions < 3000 ||
 		report.AuthLoginSelections < 2000 || report.OIDCLoginStates < 2000 ||
-		report.AuthLoginThrottles < 2000 || report.OutboxEvents < 12000 ||
-		report.LegacyFaqSnapshots < 6000 {
+		report.AuthLoginThrottles < 2000 || report.OutboxEvents < 12000 {
 		t.Fatalf("cleanup report did not drain every group: %+v", report)
 	}
 	if report.Batches < 2 {
@@ -596,8 +587,8 @@ VALUES ($1||'-snap-fresh',$2,'scope',10,1,'[]'::jsonb,0,clock_timestamp() + inte
 	if got := scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id=$1`, project); got != "2" {
 		t.Fatalf("unprocessed dead letter or recent processed row removed: %s", got)
 	}
-	if got := scalar(`SELECT count(*)::text FROM faq_list_snapshots WHERE handle LIKE $1`, prefix+"-%"); got != "1" {
-		t.Fatalf("fresh snapshot not retained: %s", got)
+	if got := scalar(`SELECT (to_regclass('public.faq_list_snapshots') IS NULL)::text`); got != "true" {
+		t.Fatalf("expected faq_list_snapshots to be dropped by migration 0017, got %s", got)
 	}
 
 	// The trigger relaxation is opt-in: a plain DELETE of a processed core
@@ -724,8 +715,8 @@ func scalarString(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) str
 
 // TestHistoryCleanupMaxConns1AndAllSnapshotTables verifies CleanupHistory does
 // not self-deadlock on a MaxConns=1 pool (closes discovery cursors before
-// running batched deletes) and drains legacy *_snapshots tables beyond
-// faq_list_snapshots as well as revoked auth_sessions.
+// running batched deletes) and drains expired idempotency rows and revoked
+// auth_sessions after migration 0017 dropped the legacy *_snapshots tables.
 func TestHistoryCleanupMaxConns1AndAllSnapshotTables(t *testing.T) {
 	basePool := requireDatabase(t)
 	ctx := context.Background()
@@ -743,9 +734,6 @@ func TestHistoryCleanupMaxConns1AndAllSnapshotTables(t *testing.T) {
 	cleanup := func() {
 		_, _ = basePool.Exec(ctx, `DELETE FROM project_create_requests WHERE project_id=$1`, project)
 		_, _ = basePool.Exec(ctx, `DELETE FROM auth_sessions WHERE organization_id=$1`, org)
-		_, _ = basePool.Exec(ctx, `DELETE FROM document_list_snapshots WHERE handle LIKE $1`, prefix+"-%")
-		_, _ = basePool.Exec(ctx, `DELETE FROM space_list_snapshots WHERE handle LIKE $1`, prefix+"-%")
-		_, _ = basePool.Exec(ctx, `DELETE FROM faq_list_snapshots WHERE handle LIKE $1`, prefix+"-%")
 		_, _ = basePool.Exec(ctx, `DELETE FROM organization_memberships WHERE organization_id=$1`, org)
 		_, _ = basePool.Exec(ctx, `DELETE FROM projects WHERE id=$1`, project)
 		_, _ = basePool.Exec(ctx, `DELETE FROM organizations WHERE id=$1`, org)
@@ -770,12 +758,6 @@ VALUES ($1,'old-1','fp',$2,'{}'::jsonb,'etag',clock_timestamp() - interval '40 d
 	exec(`INSERT INTO auth_sessions(id,organization_id,user_id,token_hash,created_at,expires_at,revoked_at,auth_method)
 VALUES ($1||'-rev',$2,$3,repeat('a',64),clock_timestamp() - interval '3 days',clock_timestamp() + interval '1 day',clock_timestamp() - interval '2 days','password')`,
 		prefix, org, user)
-	exec(`INSERT INTO document_list_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at)
-VALUES ($1||'-doc',$2,$3,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '1 hour')`, prefix, user, project)
-	exec(`INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
-VALUES ($1||'-sp',$2,$3,10,1,'[]'::jsonb,0,clock_timestamp() - interval '1 hour')`, prefix, user, project)
-	exec(`INSERT INTO faq_list_snapshots(handle,principal_id,scope,page_limit,permission_generation,items,page_offset,expires_at,kind)
-VALUES ($1||'-faq',$2,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '1 hour','faq')`, prefix, user)
 
 	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -783,14 +765,11 @@ VALUES ($1||'-faq',$2,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '1
 	if err != nil {
 		t.Fatalf("CleanupHistory on MaxConns=1 failed: %v", err)
 	}
-	if report.RequestsDeleted < 1 || report.AuthSessions < 1 || report.LegacySnapshotsDeleted < 3 || report.LegacyFaqSnapshots < 1 {
+	if report.RequestsDeleted < 1 || report.AuthSessions < 1 || report.LegacySnapshotsDeleted != 0 || report.LegacyFaqSnapshots != 0 {
 		t.Fatalf("unexpected cleanup report: %+v", report)
 	}
-	if got := scalarString(t, basePool, `SELECT count(*)::text FROM document_list_snapshots WHERE handle LIKE $1`, prefix+"-%"); got != "0" {
-		t.Fatalf("document_list_snapshots remaining = %s, want 0", got)
-	}
-	if got := scalarString(t, basePool, `SELECT count(*)::text FROM space_list_snapshots WHERE handle LIKE $1`, prefix+"-%"); got != "0" {
-		t.Fatalf("space_list_snapshots remaining = %s, want 0", got)
+	if got := scalarString(t, basePool, `SELECT count(*)::text FROM information_schema.tables WHERE table_schema='public' AND table_name ~ '^[a-z0-9_]+_snapshots$'`); got != "0" {
+		t.Fatalf("expected 0 legacy *_snapshots tables after migration 0017, got %s", got)
 	}
 }
 
@@ -891,7 +870,6 @@ func TestP8T028AnalyticsLinearityAndHistoryCap(t *testing.T) {
 		_, _ = pool.Exec(ctx, `DELETE FROM analytics_event_days`)
 		_, _ = pool.Exec(ctx, `DELETE FROM project_create_requests WHERE principal_id=$1`, user)
 		_, _ = pool.Exec(ctx, `DELETE FROM auth_sessions WHERE organization_id=$1`, org)
-		_, _ = pool.Exec(ctx, `DELETE FROM document_list_snapshots WHERE principal_id=$1`, user)
 		_, _ = pool.Exec(ctx, `DELETE FROM publication_activations WHERE site_id=$1`, site)
 		_, _ = pool.Exec(ctx, `DELETE FROM publications WHERE id=$1`, pub)
 		_, _ = pool.Exec(ctx, `DELETE FROM sites WHERE id=$1`, site)
@@ -970,9 +948,6 @@ VALUES ($1,$2,'fp',$3,'{}'::jsonb,'etag',clock_timestamp() - interval '40 days')
 			exec(`INSERT INTO auth_sessions(id,organization_id,user_id,token_hash,created_at,expires_at,auth_method)
 VALUES ($1,$2,$3,$4,clock_timestamp() - interval '40 days',clock_timestamp() - interval '35 days','password')`,
 				fmt.Sprintf("%s-exp-%d-%d", prefix, wave, i), org, user, fmt.Sprintf("%064x", 1000*wave+i+1))
-			exec(`INSERT INTO document_list_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at)
-VALUES ($1,$2,$3,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '2 hours')`,
-				fmt.Sprintf("%s-snap-%d-%d", prefix, wave, i), user, proj)
 		}
 	}
 	insertExpiredWave(1)
@@ -988,9 +963,6 @@ VALUES ($1,$2,$3,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '2 hour
 	}
 	if rem := scalarString(t, pool, `SELECT count(*)::text FROM project_create_requests WHERE principal_id=$1`, user); rem != "0" {
 		t.Fatalf("project_create_requests remaining = %s, want 0", rem)
-	}
-	if rem := scalarString(t, pool, `SELECT count(*)::text FROM document_list_snapshots WHERE principal_id=$1`, user); rem != "0" {
-		t.Fatalf("document_list_snapshots remaining = %s, want 0", rem)
 	}
 	t.Logf("PASS P8-T028 ANALYTICS_LINEARITY: d5=%s(max=%s,n=%d) d20=%s(max=%s,n=%d) d60=%s(max=%s,n=%d) HISTORY_CAP_LIVE_ONLY=10",
 		d5.Round(time.Millisecond), max5.Round(time.Millisecond), n5,

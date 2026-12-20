@@ -186,55 +186,230 @@ func buildNavigationSubtree(rootID string, nodes []*subtreeSpaceNode) *navigatio
 	}
 }
 
-// loadNavigationSubtree reads the ordered space_nodes hierarchy under rootNodeID
-// for preview and Publication snapshot generation. Archived Spaces resolve to nil.
-func (s *projectSession) loadNavigationSubtree(spaceID, rootNodeID string) (*navigationSubtree, error) {
-	rows, err := s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
-  SELECT n.id, n.kind, n.parent_node_id, n.position, n.name, n.labels, n.slug AS folder_slug, n.document_id,
+type navSubtreeKey struct {
+	spaceID    string
+	rootNodeID string
+}
+
+// loadSpaceLifecycles fetches lifecycle values for a deduplicated batch of
+// Spaces belonging to projectID in a single query.
+func (s *projectSession) loadSpaceLifecycles(projectID string, spaceIDs []string) (map[string]string, error) {
+	out := make(map[string]string, len(spaceIDs))
+	unique := make([]string, 0, len(spaceIDs))
+	seen := make(map[string]bool, len(spaceIDs))
+	for _, id := range spaceIDs {
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		unique = append(unique, id)
+	}
+	if len(unique) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT id, lifecycle FROM spaces WHERE project_id=$1 AND id = ANY($2)`, projectID, unique)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, lifecycle string
+		if err := rows.Scan(&id, &lifecycle); err != nil {
+			return nil, err
+		}
+		out[id] = lifecycle
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// loadSpaceDocumentIDs fetches non-deleted Document IDs for a batch of Spaces
+// in a single query, preserving deterministic C-collation ordering per Space.
+func (s *projectSession) loadSpaceDocumentIDs(spaceIDs []string) (map[string][]string, error) {
+	out := make(map[string][]string, len(spaceIDs))
+	unique := make([]string, 0, len(spaceIDs))
+	seen := make(map[string]bool, len(spaceIDs))
+	for _, id := range spaceIDs {
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		unique = append(unique, id)
+	}
+	if len(unique) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT space_id, id FROM documents WHERE space_id = ANY($1) AND deleted_at IS NULL ORDER BY space_id, id COLLATE "C"`, unique)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var spaceID, docID string
+		if err := rows.Scan(&spaceID, &docID); err != nil {
+			return nil, err
+		}
+		out[spaceID] = append(out[spaceID], docID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// loadSubtreeDocumentIDs resolves distinct non-deleted Document IDs under each
+// (spaceID, rootNodeID) pair in a single recursive query.
+func (s *projectSession) loadSubtreeDocumentIDs(keys []navSubtreeKey) (map[navSubtreeKey][]string, error) {
+	out := make(map[navSubtreeKey][]string, len(keys))
+	unique := make([]navSubtreeKey, 0, len(keys))
+	seen := make(map[navSubtreeKey]bool, len(keys))
+	spaces := make([]string, 0, len(keys))
+	roots := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if k.spaceID == "" || k.rootNodeID == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		unique = append(unique, k)
+		spaces = append(spaces, k.spaceID)
+		roots = append(roots, k.rootNodeID)
+	}
+	if len(unique) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(s.ctx, `WITH RECURSIVE seeds AS (
+  SELECT space_id, root_node_id
+    FROM unnest($1::text[], $2::text[]) AS t(space_id, root_node_id)
+), sub AS (
+  SELECT sd.space_id AS seed_space_id, sd.root_node_id AS seed_root_node_id, n.id, n.document_id
+    FROM seeds sd
+    JOIN space_nodes n ON n.space_id = sd.space_id AND n.id = sd.root_node_id
+  UNION ALL
+  SELECT sub.seed_space_id, sub.seed_root_node_id, c.id, c.document_id
+    FROM space_nodes c
+    JOIN sub ON c.space_id = sub.seed_space_id AND c.parent_node_id = sub.id
+)
+SELECT seed_space_id, seed_root_node_id, document_id
+  FROM (
+    SELECT DISTINCT sub.seed_space_id, sub.seed_root_node_id, sub.document_id
+      FROM sub
+      JOIN documents d ON d.id = sub.document_id
+     WHERE sub.document_id IS NOT NULL AND d.deleted_at IS NULL
+  ) docs
+ ORDER BY seed_space_id, seed_root_node_id, document_id COLLATE "C"`, spaces, roots)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var spaceID, rootNodeID, docID string
+		if err := rows.Scan(&spaceID, &rootNodeID, &docID); err != nil {
+			return nil, err
+		}
+		k := navSubtreeKey{spaceID: spaceID, rootNodeID: rootNodeID}
+		out[k] = append(out[k], docID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// loadNavigationSubtrees reads the ordered space_nodes hierarchies for a batch
+// of (spaceID, rootNodeID) keys in one recursive query. Archived Spaces resolve
+// to nil (omitted from the returned map).
+func (s *projectSession) loadNavigationSubtrees(keys []navSubtreeKey) (map[navSubtreeKey]*navigationSubtree, error) {
+	out := make(map[navSubtreeKey]*navigationSubtree, len(keys))
+	unique := make([]navSubtreeKey, 0, len(keys))
+	seen := make(map[navSubtreeKey]bool, len(keys))
+	spaces := make([]string, 0, len(keys))
+	roots := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if k.spaceID == "" || k.rootNodeID == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		unique = append(unique, k)
+		spaces = append(spaces, k.spaceID)
+		roots = append(roots, k.rootNodeID)
+	}
+	if len(unique) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(s.ctx, `WITH RECURSIVE seeds AS (
+  SELECT space_id, root_node_id
+    FROM unnest($1::text[], $2::text[]) AS t(space_id, root_node_id)
+), sub AS (
+  SELECT sd.space_id AS seed_space_id, sd.root_node_id AS seed_root_node_id,
+         n.id, n.kind, n.parent_node_id, n.position, n.name, n.labels, n.slug AS folder_slug, n.document_id,
          COALESCE(NULLIF(sp.default_locale,''), pr.default_locale) AS space_default_locale, 1 AS depth
-    FROM space_nodes n
+    FROM seeds sd
+    JOIN space_nodes n ON n.id = sd.root_node_id AND n.space_id = sd.space_id
     JOIN spaces sp ON sp.id = n.space_id
     JOIN projects pr ON pr.id = sp.project_id
-   WHERE n.id = $2 AND n.space_id = $1 AND sp.lifecycle <> 'archived'
+   WHERE sp.lifecycle <> 'archived'
   UNION ALL
-  SELECT c.id, c.kind, c.parent_node_id, c.position, c.name, c.labels, c.slug AS folder_slug, c.document_id,
+  SELECT sub.seed_space_id, sub.seed_root_node_id,
+         c.id, c.kind, c.parent_node_id, c.position, c.name, c.labels, c.slug AS folder_slug, c.document_id,
          sub.space_default_locale, sub.depth + 1
     FROM space_nodes c
-    JOIN sub ON c.space_id = $1 AND c.parent_node_id = sub.id
+    JOIN sub ON c.space_id = sub.seed_space_id AND c.parent_node_id = sub.id
    WHERE sub.depth < 32
 )
-SELECT sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name, sub.labels,
+SELECT sub.seed_space_id, sub.seed_root_node_id,
+       sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name, sub.labels,
        CASE WHEN sub.kind = 'document' THEN d.slug ELSE sub.folder_slug END AS slug,
        sub.document_id, sub.space_default_locale
   FROM sub
   LEFT JOIN documents d ON d.id = sub.document_id
  WHERE sub.kind <> 'document' OR d.deleted_at IS NULL
- ORDER BY sub.depth ASC, sub.position ASC, sub.id COLLATE "C" ASC`, spaceID, rootNodeID)
+ ORDER BY sub.seed_space_id, sub.seed_root_node_id, sub.depth ASC, sub.position ASC, sub.id COLLATE "C" ASC`, spaces, roots)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var nodes []*subtreeSpaceNode
-	var spaceDefaultLocale string
+	grouped := make(map[navSubtreeKey][]*subtreeSpaceNode, len(unique))
+	locales := make(map[navSubtreeKey]string, len(unique))
 	for rows.Next() {
+		var seedSpaceID, seedRootNodeID, spaceDefaultLocale string
 		var n subtreeSpaceNode
 		var rawLabels []byte
-		if err := rows.Scan(&n.ID, &n.Kind, &n.ParentNodeID, &n.Position, &n.Name, &rawLabels, &n.Slug, &n.DocumentID, &spaceDefaultLocale); err != nil {
+		if err := rows.Scan(&seedSpaceID, &seedRootNodeID, &n.ID, &n.Kind, &n.ParentNodeID, &n.Position, &n.Name, &rawLabels, &n.Slug, &n.DocumentID, &spaceDefaultLocale); err != nil {
 			return nil, err
 		}
 		if n.Labels, err = decodeFolderLabels(rawLabels); err != nil {
 			return nil, err
 		}
-		nodes = append(nodes, &n)
+		k := navSubtreeKey{spaceID: seedSpaceID, rootNodeID: seedRootNodeID}
+		grouped[k] = append(grouped[k], &n)
+		if spaceDefaultLocale != "" && locales[k] == "" {
+			locales[k] = spaceDefaultLocale
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	tree := buildNavigationSubtree(rootNodeID, nodes)
-	if tree != nil && spaceDefaultLocale != "" {
-		tree.SpaceDefaultLocale = normalizeLocale(spaceDefaultLocale)
+	for _, k := range unique {
+		tree := buildNavigationSubtree(k.rootNodeID, grouped[k])
+		if tree != nil && locales[k] != "" {
+			tree.SpaceDefaultLocale = normalizeLocale(locales[k])
+		}
+		out[k] = tree
 	}
-	return tree, nil
+	return out, nil
+}
+
+// loadNavigationSubtree reads the ordered space_nodes hierarchy under rootNodeID
+// for preview and Publication snapshot generation. Archived Spaces resolve to nil.
+func (s *projectSession) loadNavigationSubtree(spaceID, rootNodeID string) (*navigationSubtree, error) {
+	k := navSubtreeKey{spaceID: spaceID, rootNodeID: rootNodeID}
+	trees, err := s.loadNavigationSubtrees([]navSubtreeKey{k})
+	if err != nil {
+		return nil, err
+	}
+	return trees[k], nil
 }
 
 // Reserve authored paths before allocating derived document paths. Documents
@@ -631,6 +806,51 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	pageDocs := map[string]bool{}
 	archived := map[string]bool{}
 	archivedList := []string{}
+	allSpaceIDs := make([]string, 0, len(sourceEntries)+len(stored))
+	for _, src := range sourceEntries {
+		if (src.Kind != "space" && src.Kind != "subtree") || src.SpaceId.IsNull() {
+			continue
+		}
+		space, _ := src.SpaceId.Get()
+		allSpaceIDs = append(allSpaceIDs, space)
+	}
+	for _, e := range stored {
+		if e.node.Kind != "subtree" {
+			continue
+		}
+		spaceId, _ := navScope(e.node.SpaceId)
+		allSpaceIDs = append(allSpaceIDs, spaceId)
+	}
+	lifecycles, err := s.loadSpaceLifecycles(project, allSpaceIDs)
+	if err != nil {
+		return nil, err
+	}
+	paletteSpaceIDs := []string{}
+	paletteSubtrees := []navSubtreeKey{}
+	for _, src := range sourceEntries {
+		if (src.Kind != "space" && src.Kind != "subtree") || src.SpaceId.IsNull() {
+			continue
+		}
+		space, _ := src.SpaceId.Get()
+		lifecycle, exists := lifecycles[space]
+		if !exists || lifecycle == "archived" {
+			continue
+		}
+		if src.Kind == "space" {
+			paletteSpaceIDs = append(paletteSpaceIDs, space)
+		} else {
+			rootNode, _ := src.RootNodeId.Get()
+			paletteSubtrees = append(paletteSubtrees, navSubtreeKey{spaceID: space, rootNodeID: string(rootNode)})
+		}
+	}
+	spaceDocs, err := s.loadSpaceDocumentIDs(paletteSpaceIDs)
+	if err != nil {
+		return nil, err
+	}
+	subtreeDocs, err := s.loadSubtreeDocumentIDs(paletteSubtrees)
+	if err != nil {
+		return nil, err
+	}
 	for _, src := range sourceEntries {
 		if (src.Kind != "space" && src.Kind != "subtree") || src.SpaceId.IsNull() {
 			// FAQ categories and API definitions do not enter the document
@@ -639,18 +859,16 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		}
 		space, _ := src.SpaceId.Get()
 		key := string(src.Kind) + ":" + space + ":"
+		var rootNode string
 		if !src.RootNodeId.IsNull() {
 			value, _ := src.RootNodeId.Get()
-			key += string(value)
+			rootNode = string(value)
+			key += rootNode
 		}
-		var lifecycle string
-		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", space, project).Scan(&lifecycle)
-		if errors.Is(err, pgx.ErrNoRows) {
+		lifecycle, exists := lifecycles[space]
+		if !exists {
 			palette[key] = []string{}
 			continue
-		}
-		if err != nil {
-			return nil, err
 		}
 		if lifecycle == "archived" {
 			palette[key] = []string{}
@@ -660,41 +878,22 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 			}
 			continue
 		}
-		var rows pgx.Rows
+		var ids []string
 		if src.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, `SELECT id FROM documents WHERE space_id=$1 AND deleted_at IS NULL ORDER BY id COLLATE "C"`, space)
+			ids = spaceDocs[space]
 		} else {
-			rootNode, _ := src.RootNodeId.Get()
-			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
-  SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
-  UNION ALL
-  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
-) SELECT document_id FROM (
-  SELECT DISTINCT sub.document_id
-  FROM sub
-  JOIN documents d ON d.id=sub.document_id
-  WHERE sub.document_id IS NOT NULL AND d.deleted_at IS NULL
-) docs ORDER BY document_id COLLATE "C"`, rootNode, space)
+			ids = subtreeDocs[navSubtreeKey{spaceID: space, rootNodeID: rootNode}]
 		}
-		if err != nil {
-			return nil, err
+		if ids == nil {
+			ids = []string{}
 		}
-		ids := []string{}
-		for rows.Next() {
-			var document string
-			if e := rows.Scan(&document); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			ids = append(ids, document)
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
 		palette[key] = ids
 	}
+	subtreeKeysToLoad := []navSubtreeKey{}
+	pendingSubtrees := []struct {
+		nodeID string
+		key    navSubtreeKey
+	}{}
 	for _, e := range stored {
 		if e.node.Kind != "subtree" {
 			if e.node.Kind == "page" {
@@ -705,12 +904,8 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 			continue
 		}
 		spaceId, _ := navScope(e.node.SpaceId)
-		var lifecycle string
-		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", spaceId, project).Scan(&lifecycle)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return nil, err
-		}
-		if errors.Is(err, pgx.ErrNoRows) {
+		lifecycle, exists := lifecycles[spaceId]
+		if !exists {
 			continue
 		}
 		if lifecycle == "archived" {
@@ -730,12 +925,20 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		if !isCovered {
 			continue
 		}
-		tree, err := s.loadNavigationSubtree(spaceId, string(rootNode))
-		if err != nil {
-			return nil, err
-		}
-		if tree != nil {
-			generated[nodeID] = tree
+		key := navSubtreeKey{spaceID: spaceId, rootNodeID: string(rootNode)}
+		subtreeKeysToLoad = append(subtreeKeysToLoad, key)
+		pendingSubtrees = append(pendingSubtrees, struct {
+			nodeID string
+			key    navSubtreeKey
+		}{nodeID: nodeID, key: key})
+	}
+	loadedSubtrees, err := s.loadNavigationSubtrees(subtreeKeysToLoad)
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range pendingSubtrees {
+		if tree := loadedSubtrees[item.key]; tree != nil {
+			generated[item.nodeID] = tree
 		}
 	}
 	subtreeRoutes, claimedRoutes, ok := assignSubtreeRoutes(stored, generated)

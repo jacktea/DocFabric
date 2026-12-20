@@ -106,18 +106,52 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	}
 	identities := map[string]bool{}
 	archived := map[string]bool{}
+	allSpaceIDs := make([]string, 0, len(entries))
 	for _, e := range entries {
 		if e.Kind == "faq_category" || e.Kind == "api_definition" {
 			continue
 		}
 		space, _ := e.SpaceId.Get()
-		var lifecycle string
-		err = s.tx.QueryRow(s.ctx, "SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2", space, project).Scan(&lifecycle)
-		if errors.Is(err, pgx.ErrNoRows) {
+		allSpaceIDs = append(allSpaceIDs, space)
+	}
+	lifecycles, err := s.loadSpaceLifecycles(project, allSpaceIDs)
+	if err != nil {
+		return nil, err
+	}
+	spaceSourceIDs := []string{}
+	subtreeKeys := []navSubtreeKey{}
+	for _, e := range entries {
+		if e.Kind == "faq_category" || e.Kind == "api_definition" {
 			continue
 		}
-		if err != nil {
-			return nil, err
+		space, _ := e.SpaceId.Get()
+		lifecycle, exists := lifecycles[space]
+		if !exists || lifecycle == "archived" {
+			continue
+		}
+		if e.Kind == "space" {
+			spaceSourceIDs = append(spaceSourceIDs, space)
+		} else {
+			rootNode, _ := e.RootNodeId.Get()
+			subtreeKeys = append(subtreeKeys, navSubtreeKey{spaceID: space, rootNodeID: rootNode})
+		}
+	}
+	spaceDocs, err := s.loadSpaceDocumentIDs(spaceSourceIDs)
+	if err != nil {
+		return nil, err
+	}
+	subtreeDocs, err := s.loadSubtreeDocumentIDs(subtreeKeys)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range entries {
+		if e.Kind == "faq_category" || e.Kind == "api_definition" {
+			continue
+		}
+		space, _ := e.SpaceId.Get()
+		lifecycle, exists := lifecycles[space]
+		if !exists {
+			continue
 		}
 		if e.Kind == "space" && space != "" {
 			// Explicit source membership for the excerpt permission boundary;
@@ -131,40 +165,20 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			}
 			continue
 		}
-		var rows pgx.Rows
+		var docIDs []string
 		if e.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1 AND deleted_at IS NULL", space)
+			docIDs = spaceDocs[space]
 		} else {
 			rootNode, _ := e.RootNodeId.Get()
-			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
-  SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
-  UNION ALL
-  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
-) SELECT DISTINCT sub.document_id
-FROM sub
-JOIN documents d ON d.id=sub.document_id
-WHERE sub.document_id IS NOT NULL AND d.deleted_at IS NULL`, rootNode, space)
+			docIDs = subtreeDocs[navSubtreeKey{spaceID: space, rootNodeID: rootNode}]
 		}
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var document string
-			if e := rows.Scan(&document); e != nil {
-				rows.Close()
-				return nil, e
-			}
+		for _, document := range docIDs {
 			f.summary.RawReferences++
 			identities[document] = true
 			if e.Kind == "subtree" {
 				f.sourceDocuments[document] = true
 			}
 		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
 	}
 	f.summary.DedupedCandidates = len(identities)
 	f.summary.ArchivedSpaces = len(f.archivedOrder)
@@ -968,17 +982,30 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	}
 	stored := navigationEntries(nodes)
 	subtrees := map[string]*navigationSubtree{}
+	navKeys := []navSubtreeKey{}
+	navPending := []struct {
+		nodeID string
+		key    navSubtreeKey
+	}{}
 	for _, entry := range stored {
 		if entry.node.Kind != "subtree" {
 			continue
 		}
 		space, _ := navScope(entry.node.SpaceId)
 		rootNode, _ := navScope(entry.node.RootNodeId)
-		tree, err := s.loadNavigationSubtree(space, rootNode)
-		if err != nil {
-			return nil, err
-		}
-		subtrees[string(entry.node.NodeId)] = tree
+		key := navSubtreeKey{spaceID: space, rootNodeID: rootNode}
+		navKeys = append(navKeys, key)
+		navPending = append(navPending, struct {
+			nodeID string
+			key    navSubtreeKey
+		}{nodeID: string(entry.node.NodeId), key: key})
+	}
+	loadedSubtrees, err := s.loadNavigationSubtrees(navKeys)
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range navPending {
+		subtrees[item.nodeID] = loadedSubtrees[item.key]
 	}
 	subtreeRoutes, claimedRoutes, ok := assignSubtreeRoutes(stored, subtrees)
 	if !ok {

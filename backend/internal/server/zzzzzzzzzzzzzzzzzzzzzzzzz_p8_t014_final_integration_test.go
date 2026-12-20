@@ -25,17 +25,12 @@ func TestP8T014FinalIntegration(t *testing.T) {
 		t.Fatalf("expected the 17 retired snapshot tables, got %d", len(retiredSnapshotTables))
 	}
 	for _, table := range retiredSnapshotTables {
-		query := "SELECT count(*)::text FROM " + table
-		if table == "space_list_snapshots" {
-			// The migration fixture handle seeded by scripts/core-integration.mjs.
-			query += " WHERE handle <> 'legacy-space-cursor'"
+		var dropped bool
+		if err := pool.QueryRow(ctx, "SELECT to_regclass('public."+table+"') IS NULL").Scan(&dropped); err != nil {
+			t.Fatalf("check %s: %v", table, err)
 		}
-		var rows string
-		if err := pool.QueryRow(ctx, query).Scan(&rows); err != nil {
-			t.Fatalf("count %s: %v", table, err)
-		}
-		if rows != "0" {
-			t.Fatalf("snapshot table %s holds %s rows after the whole suite, expected 0", table, rows)
+		if !dropped {
+			t.Fatalf("retired snapshot table %s still exists after migration 0017", table)
 		}
 	}
 }

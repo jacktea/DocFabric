@@ -257,9 +257,9 @@ func TestSpacesIntegration(t *testing.T) {
 		if len(liveNext.body["items"].([]any)) != 2 || liveNext.body["items"].([]any)[0].(map[string]any)["spaceId"] != "spd" || liveNext.body["items"].([]any)[1].(map[string]any)["spaceId"] != "spnew" {
 			t.Fatal("keyset continuation did not reflect live order", liveNext.body)
 		}
-		var spaceSnapRows int
-		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM space_list_snapshots WHERE handle <> 'legacy-space-cursor'").Scan(&spaceSnapRows); e != nil || spaceSnapRows != 0 {
-			t.Fatalf("expected 0 space_list_snapshots rows, got %d (%v)", spaceSnapRows, e)
+		var spaceSnapExists bool
+		if e := pool.QueryRow(context.Background(), "SELECT to_regclass('public.space_list_snapshots') IS NOT NULL").Scan(&spaceSnapExists); e != nil || spaceSnapExists {
+			t.Fatalf("expected space_list_snapshots to be dropped by migration 0017, exists=%v (%v)", spaceSnapExists, e)
 		}
 		want(request("GET", "/projects/spj/spaces?limit=1&cursor="+cursor, "sv", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects/spj/spaces?limit=2&cursor="+cursor, "se", "", nil), 400, "INVALID_CURSOR")

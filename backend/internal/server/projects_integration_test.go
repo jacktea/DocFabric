@@ -350,9 +350,9 @@ func TestProjectsIntegration(t *testing.T) {
 		if !seen["a1"] || !seen["a2"] || seen["a3"] || seen["b1"] {
 			t.Fatal("wrong keyset scope")
 		}
-		var snapRows int
-		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM project_list_snapshots").Scan(&snapRows); e != nil || snapRows != 0 {
-			t.Fatalf("expected 0 project_list_snapshots rows, got %d (%v)", snapRows, e)
+		var snapExists bool
+		if e := pool.QueryRow(context.Background(), "SELECT to_regclass('public.project_list_snapshots') IS NOT NULL").Scan(&snapExists); e != nil || snapExists {
+			t.Fatalf("expected project_list_snapshots to be dropped by migration 0017, exists=%v (%v)", snapExists, e)
 		}
 		want(request("GET", "/projects?organizationId=oa&limit=2&cursor="+cursor, "alice", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects?organizationId=oa&limit=1&cursor="+cursor, "viewer", "", nil), 400, "INVALID_CURSOR")

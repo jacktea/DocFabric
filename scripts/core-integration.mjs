@@ -158,25 +158,6 @@ try {
       '{"spaceId":"legacy-permission-space","projectId":"legacy-permission-project","name":"Legacy before rename","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-permission-space","role":"administrator"}}',
       '"legacy-space-etag"',
       NULL);
-    INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
-      SELECT 'legacy-space-cursor','historical','legacy-permission-project',1,o.permission_generation,
-      jsonb_build_array(
-        jsonb_build_object(
-          'spaceId','legacy-permission-space','projectId','legacy-permission-project','name','Legacy snapshot','lifecycle','active',
-          'slug',s1.slug,'description','','defaultAudience','Customer','defaultLocale',NULL,'ownerTeamId',NULL,'ownerUserId',NULL,'coverImageAssetId',NULL,
-          'authorization',jsonb_build_object('principalId','historical','organizationId','historical','projectId','legacy-permission-project','spaceId','legacy-permission-space','role','administrator')
-        ),
-        jsonb_build_object(
-          'spaceId','legacy-settings-space','projectId','legacy-permission-project','name','Old list title','lifecycle','active',
-          'slug',s2.slug,'description','','defaultAudience','Customer','defaultLocale',NULL,'ownerTeamId',NULL,'ownerUserId',NULL,'coverImageAssetId',NULL,
-          'authorization',jsonb_build_object('principalId','historical','organizationId','historical','projectId','legacy-permission-project','spaceId','legacy-settings-space','role','administrator')
-        )
-      ),
-      1,clock_timestamp()+interval '15 minutes'
-      FROM organizations o
-      JOIN spaces s1 ON s1.id='legacy-permission-space'
-      JOIN spaces s2 ON s2.id='legacy-settings-space'
-      WHERE o.id='historical';
     INSERT INTO auth_sessions(id,organization_id,user_id,auth_method,token_hash,expires_at)
       VALUES('legacy-organization-session','historical','historical','password','${legacySessionHash}',clock_timestamp()+interval '1 day');`);
   assert.equal(

@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 export const DEFAULT_PLATFORMS = ["linux/amd64", "linux/arm64"];
 
 const USAGE =
-  "usage: release-image-sizes.mjs --image <registry/repository> --digest <sha256:...> [--summary <file>]";
+  "usage: release-image-sizes.mjs --image <registry/repository> --digest <sha256:...> [--summary <file>] [--max-uncompressed-mb <positive-number>]";
 
 /**
  * @typedef {(command: string, args: string[]) => string} CommandRunner
@@ -246,10 +246,39 @@ export function collectImageSizes({
 }
 
 /**
+ * Evaluate optional uncompressed-size budgets per platform. Returns human
+ * warning lines without failing the caller; an unset/empty budget yields [].
  * @param {ImageSizeReport} report
+ * @param {number | undefined} maxUncompressedMb
+ * @returns {string[]}
+ */
+export function evaluateSizeBudgetWarnings(report, maxUncompressedMb) {
+  if (maxUncompressedMb === undefined) return [];
+  if (!Number.isFinite(maxUncompressedMb) || maxUncompressedMb <= 0) {
+    throw new RangeError(
+      `invalid --max-uncompressed-mb budget: ${String(maxUncompressedMb)}`,
+    );
+  }
+  const budgetBytes = maxUncompressedMb * 1_000_000;
+  /** @type {string[]} */
+  const warnings = [];
+  for (const row of report.platforms) {
+    if (row.uncompressedBytes > budgetBytes) {
+      warnings.push(
+        `${report.image} (${row.platform}) uncompressed size ${formatMegabytes(row.uncompressedBytes)} MB exceeds optional budget ${maxUncompressedMb} MB`,
+      );
+    }
+  }
+  return warnings;
+}
+
+/**
+ * @param {ImageSizeReport} report
+ * @param {{ warnings?: readonly string[] }} [options]
  * @returns {string}
  */
-export function renderSummaryMarkdown(report) {
+export function renderSummaryMarkdown(report, options = {}) {
+  const warnings = options.warnings ?? [];
   const lines = [
     `### Release image sizes — \`${report.image}\``,
     "",
@@ -265,15 +294,18 @@ export function renderSummaryMarkdown(report) {
     "Sizes use decimal MB (bytes / 1,000,000). Uncompressed matches the P3-T082 renderer baseline metric; compressed is `config.size + Σ layers[].size` from the platform OCI manifest.",
     "",
   ];
+  if (warnings.length > 0) {
+    lines.push(...warnings.map((warning) => `> **Warning:** ${warning}`), "");
+  }
   return lines.join("\n");
 }
 
 /**
  * @param {string[]} argv
- * @returns {{ help?: boolean, image?: string, digest?: string, summary?: string }}
+ * @returns {{ help?: boolean, image?: string, digest?: string, summary?: string, maxUncompressedMb?: number }}
  */
 export function parseArgs(argv) {
-  /** @type {{ help?: boolean, image?: string, digest?: string, summary?: string }} */
+  /** @type {{ help?: boolean, image?: string, digest?: string, summary?: string, maxUncompressedMb?: number }} */
   const options = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -286,7 +318,16 @@ export function parseArgs(argv) {
     if (arg === "--image") options.image = value();
     else if (arg === "--digest") options.digest = value();
     else if (arg === "--summary") options.summary = value();
-    else if (arg === "--help" || arg === "-h") options.help = true;
+    else if (arg === "--max-uncompressed-mb") {
+      const raw = value();
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        throw new Error(
+          `invalid --max-uncompressed-mb value: ${JSON.stringify(raw)} (expected a positive number)`,
+        );
+      }
+      options.maxUncompressedMb = parsed;
+    } else if (arg === "--help" || arg === "-h") options.help = true;
     else throw new Error(`unknown argument: ${arg}`);
   }
   if (options.help) return options;
@@ -309,9 +350,16 @@ if (isMain) {
         image: options.image ?? "",
         digest: options.digest ?? "",
       });
-      const markdown = renderSummaryMarkdown(report);
+      const warnings = evaluateSizeBudgetWarnings(
+        report,
+        options.maxUncompressedMb,
+      );
+      const markdown = renderSummaryMarkdown(report, { warnings });
       const summaryPath = options.summary ?? process.env.GITHUB_STEP_SUMMARY;
       if (summaryPath) appendFileSync(summaryPath, markdown, "utf8");
+      for (const warning of warnings) {
+        console.log(`::warning::${warning}`);
+      }
       process.stdout.write(markdown);
     }
   } catch (error) {

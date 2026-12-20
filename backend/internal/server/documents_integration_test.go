@@ -538,8 +538,8 @@ func TestDocumentsIntegration(t *testing.T) {
 		if !foundUpdated || len(got) < len(expected) {
 			t.Fatalf("keyset traversal did not reflect live state cleanly: foundUpdated=%v got=%d expected>=%d", foundUpdated, len(got), len(expected))
 		}
-		if count("SELECT count(*) FROM document_list_snapshots") != 0 {
-			t.Fatal("document_list_snapshots must remain empty")
+		if count("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='document_list_snapshots'") != 0 {
+			t.Fatal("document_list_snapshots must be dropped by migration 0017")
 		}
 		shortSrv := httptest.NewServer(NewRouter(pool, core.New(pool).SetCursorTTL(10*time.Millisecond)))
 		defer shortSrv.Close()

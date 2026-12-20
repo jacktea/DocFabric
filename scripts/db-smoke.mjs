@@ -95,7 +95,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "149");
+  assert.equal(tableCount, "132");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
@@ -135,7 +135,6 @@ try {
     "site_entrypoints",
     "publication_rollbacks",
     "publication_rollback_requests",
-    "publication_history_list_snapshots",
     "site_activation_heads",
     "publication_activations",
     "publication_activation_requests",
@@ -159,17 +158,14 @@ try {
     "analytics_daily_feedback",
     "analytics_daily_searches",
     "publication_build_requests",
-    "publication_build_list_snapshots",
     "publications",
     "publication_faq_payloads",
     "publication_api_payloads",
     "publication_reference_diagnostics",
     "publication_create_requests",
-    "publication_list_snapshots",
     "sites",
     "project_site_pins",
     "site_create_requests",
-    "site_list_snapshots",
     "organizations",
     "users",
     "projects",
@@ -207,19 +203,13 @@ try {
     "auth_login_selections",
     "auth_login_throttles",
     "project_create_requests",
-    "project_list_snapshots",
     "space_create_requests",
-    "space_list_snapshots",
-    "space_owner_candidate_snapshots",
     "space_folder_create_requests",
     "document_duplicate_requests",
     "document_variant_create_requests",
     "document_create_requests",
-    "document_list_snapshots",
-    "project_governance_snapshots",
     "document_editorial_decisions",
     "revision_action_requests",
-    "revision_list_snapshots",
     "asset_create_requests",
     "asset_version_create_requests",
     "asset_cleanup_jobs",
@@ -231,27 +221,20 @@ try {
     "asset_preview_jobs",
     "asset_preview_attempts",
     "asset_preview_backfill",
-    "asset_list_snapshots",
-    "asset_version_list_snapshots",
     "snippet_working_copies",
     "snippet_requests",
-    "snippet_list_snapshots",
     "faqs",
     "faq_variants",
     "faq_working_copies",
     "faq_revisions",
     "faq_editorial_decisions",
     "faq_revision_action_requests",
-    "faq_revision_list_snapshots",
     "faq_requests",
-    "faq_list_snapshots",
     "faq_categories",
     "faq_category_assignments",
     "api_definitions",
     "api_definition_revisions",
     "api_definition_requests",
-    "api_definition_list_snapshots",
-    "api_definition_revision_list_snapshots",
   ];
   assert.deepEqual(
     query(
@@ -679,7 +662,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "149",
+    "132",
   );
   assert.equal(
     forwardQuery(

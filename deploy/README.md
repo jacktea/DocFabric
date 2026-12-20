@@ -148,9 +148,9 @@ docker compose -f compose.prod.yaml -f compose.scale.yaml up -d --wait
 - **快慢 Worker 隔离**：`worker-projection`（`DOCFABRIC_WORKER_ROLES=projection`，无需 S3 凭证）专责管理/读者搜索投影与 `admin_chunk_projection_queue` 延迟入队；`worker-heavy`（`DOCFABRIC_WORKER_ROLES=heavy`，直连 `postgres:5432` `session` 模式）专责 Publication 构建、Typst PDF/ZIP 导出、AI 作业/向量重试、Webhook 与周期清理。
 - **连接预算、事件表时间分区与只读副本运维规范**：详见 [高并发多副本部署与数据库治理基线](../docs/development/high-concurrency-deployment.md)。
 
-### 升级停机窗口（`0005` → `0010`）
+### 升级停机窗口（`0004` → `0017`）
 
-- 迁移运行器把**全部待应用迁移放在同一个事务**（`docfabric-server migrate` / `scripts/db-migrate.mjs`），迁移文件内禁止事务控制；`CREATE INDEX CONCURRENTLY` 与分批回填因此都不适用于既有迁移。从已发布的 `0005` 基线升级到当前 `0010`（其中 `0007` 为表结构扩展与索引构建，`0010` 仅新增轻量幂等索引与 `object_cleanup_tombstones` 清理墓碑表）时，`documents` 与 `document_working_copies` 从 `0007` 各自的 `ALTER TABLE` 起被排他锁住直到提交，其余建索引的表在 `CREATE INDEX` 期间阻塞写。
+- 迁移运行器把**全部待应用迁移放在同一个事务**（`docfabric-server migrate` / `scripts/db-migrate.mjs`），迁移文件内禁止事务控制；`CREATE INDEX CONCURRENTLY` 与分批回填因此都不适用于既有迁移。从已发布的 `v1.0.6`（`0004`）基线升级到当前 `0017`（其中 `0007` 为表结构扩展与索引构建，`0010` 新增轻量幂等索引与 `object_cleanup_tombstones` 清理墓碑表，`0012`～`0016` 新增向量延迟队列、摘要列与轻触发器、原生包/DOCX 导出作业及导航上限调整，`0017` 物理删除已停用的 17 张 `*_list_snapshots` 表）时，`documents` 与 `document_working_copies` 从 `0007` 各自的 `ALTER TABLE` 起被排他锁住直到提交，其余建索引的表在 `CREATE INDEX` 期间阻塞写。
 - 实测（2026-12-13，PG 17.2，正文平均 6.5KB）：约 960 万行 / 5.26GB / 10 万文档的库单事务升级 **51.1 秒**（其中 `0007` 48.2 秒，WAL 约 480MB）；约 192 万行 / 2 万文档的库 **6.0 秒**（WAL 约 96MB）。保守按「每 10 万文档约 1 分钟」估算停机窗口，并预留迁移前的长事务等待时间。
 - 升级期间旧实例若仍在服务，文档读/草稿写会在其 `lock_timeout`（默认 10 秒）后被取消（`55P03`），其它表读 P99 约 20ms。因此**升级必须显式停机**，不要让 `migrate` 与旧 `server`/`worker` 并行：
 
@@ -175,7 +175,7 @@ docker compose up -d --wait                # 启动新版本 server / worker / r
      pnpm console:embed
      ```
      该命令会构建 `@docfabric/admin-web`（base `/admin/`）、同步资产到 `backend/internal/console/dist/` 并执行 `go build ./...` 校验嵌入编译。
-2. **确认迁移序与停机窗口**：仅允许前向增量迁移（不得修改 `0001`～`0010` 已发布校验和）；包含 `0007` 的存量升级需遵循上方「停止旧实例 → `migrate` → 启动新版本」顺序并预留 WAL 空间与停机窗口。
+2. **确认迁移序与停机窗口**：仅允许前向增量迁移（不得修改 `0001`～`0017` 已发布校验和）；包含 `0007` 的存量升级需遵循上方「停止旧实例 → `migrate` → 启动新版本」顺序并预留 WAL 空间与停机窗口。
 3. **验证代理与密钥配置**：确认已配置非泛化私网的 `DOCFABRIC_TRUSTED_PROXIES`、`DOCFABRIC_OIDC_SECRET_KEY`（32 字节 hex）与 `DOCFABRIC_RENDERER_SECRET`，且不暴露直连渲染器端口（见下节）。
 4. **本地验证发布镜像可构建（构建期自检，P3-T083）**：发布前至少本地构建一次 `docfabric-site-renderer` 镜像，确认 Dockerfile `runtime-deps` 阶段在 `pnpm deploy --prod` 之后的裁剪与自检通过；`scripts/renderer-runtime-deps.mjs prune --external sharp` 裁掉不可达依赖，`smoke` 会实际启动裁剪后的 `dist/server/entry.mjs` 并断言 `/_healthz` 与未知站点 fail-closed `404`，任一步失败都会让镜像构建失败（Release 流水线构建同一 Dockerfile，主分支 CI 不常驻构建镜像，因此这一步是发布前必做门禁）：
    ```sh
@@ -191,8 +191,8 @@ docker compose up -d --wait                # 启动新版本 server / worker / r
    docker image inspect docfabric/site-renderer:release-check-amd64 \
      --format '{{.Config.User}} {{.Size}}'
    ```
-   - 期望 `User` 为 `node`（非 root）；体积按 `docker image inspect .Size`（解压后，十进制 MB = bytes / 1,000,000）与 [P3-T082 证据](../docs/issues/evidence/P3-T082.md) 基线核对：site-renderer **arm64 257.0 MB（约 256,969,320 B）/ amd64 237.4 MB（约 237,371,997 B）**。体积明显上涨或构建日志缺少 `renderer-runtime-deps: smoke ok` 时先排查层变化，再继续发布。
-   - Release 流水线（`.github/workflows/release-images.yml`）构建并推送三个镜像（server / worker / site-renderer）后，会把每个镜像 `linux/amd64` / `linux/arm64` 的解压体积与压缩 manifest 体积写入该次运行的 Job Summary，发布后可直接与本次本地核对值对照（该记录不阻断发布；体积预算阈值告警未启用）。
+   - 期望 `User` 为 `node`（非 root）；体积按 `docker image inspect .Size`（解压后，十进制 MB = bytes / 1,000,000）与 [P3-T082 证据](../docs/issues/evidence/P3-T082.md) / [P3-T084 证据](../docs/issues/evidence/P3-T084.md) 基线核对：site-renderer Astro 7 基线 **arm64 258.0 MB（258,028,994 B）/ amd64 238.4 MB（238,433,885 B）**（较 P3-T082 Astro 5 基线 257.0 MB / 237.4 MB 均仅 +1.06 MB）。体积明显上涨或构建日志缺少 `renderer-runtime-deps: smoke ok` 时先排查层变化，再继续发布。
+   - Release 流水线（`.github/workflows/release-images.yml`）构建并推送三个镜像（server / worker / site-renderer）后，会把每个镜像 `linux/amd64` / `linux/arm64` 的解压体积与压缩 manifest 体积写入该次运行的 Job Summary，发布后可直接与本次本地核对值对照。可选的 `RENDERER_IMAGE_MAX_MB` repo variable（默认未设置）启用后会在 `docfabric-site-renderer` 解压体积超阈值时发出 non-blocking `::warning::` 与 Summary 提示（不阻断发布）。
 5. **全仓根门禁**：确认 `pnpm toolchain:check && pnpm validate-contracts && pnpm codegen:check && pnpm db:smoke && pnpm db:constraints && pnpm worker:smoke && pnpm lint && pnpm test && pnpm build && pnpm core:integration` 全部通过（退出码 `0`）。
 
 ### renderer 转发 IP 的信任前提

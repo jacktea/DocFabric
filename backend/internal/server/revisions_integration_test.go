@@ -280,9 +280,9 @@ func TestRevisionsIntegration(t *testing.T) {
 		if total != 8 {
 			t.Fatalf("live keyset did not reach new revision 8 cleanly: %d", total)
 		}
-		var revSnapRows int
-		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM revision_list_snapshots").Scan(&revSnapRows); e != nil || revSnapRows != 0 {
-			t.Fatalf("expected 0 revision_list_snapshots rows, got %d (%v)", revSnapRows, e)
+		var revSnapExists bool
+		if e := pool.QueryRow(context.Background(), "SELECT to_regclass('public.revision_list_snapshots') IS NOT NULL").Scan(&revSnapExists); e != nil || revSnapExists {
+			t.Fatalf("expected revision_list_snapshots to be dropped by migration 0017, exists=%v (%v)", revSnapExists, e)
 		}
 		exact := request(0, "GET", base+"/revisions?locale=en&revision=1", "rv", "", nil)
 		want(exact, 200, "")

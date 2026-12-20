@@ -1724,7 +1724,30 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b149\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147; 0010 cleanup tombstones adds 1 to 148; 0012 admin_chunk_projection_queue adds 1 to 149; 0013 adds 0.
+      /\b132\b/, // 0012 baseline 149 tables; 0013..0016 add 0; 0017_drop_legacy_list_snapshots drops 17 to 132.
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT to_regclass('public.api_definition_list_snapshots') IS NULL
+            AND to_regclass('public.api_definition_revision_list_snapshots') IS NULL
+            AND to_regclass('public.asset_list_snapshots') IS NULL
+            AND to_regclass('public.asset_version_list_snapshots') IS NULL
+            AND to_regclass('public.document_list_snapshots') IS NULL
+            AND to_regclass('public.faq_list_snapshots') IS NULL
+            AND to_regclass('public.faq_revision_list_snapshots') IS NULL
+            AND to_regclass('public.project_governance_snapshots') IS NULL
+            AND to_regclass('public.project_list_snapshots') IS NULL
+            AND to_regclass('public.publication_build_list_snapshots') IS NULL
+            AND to_regclass('public.publication_history_list_snapshots') IS NULL
+            AND to_regclass('public.publication_list_snapshots') IS NULL
+            AND to_regclass('public.revision_list_snapshots') IS NULL
+            AND to_regclass('public.site_list_snapshots') IS NULL
+            AND to_regclass('public.snippet_list_snapshots') IS NULL
+            AND to_regclass('public.space_list_snapshots') IS NULL
+            AND to_regclass('public.space_owner_candidate_snapshots') IS NULL;`,
+      ),
+      "t",
     );
     assert.equal(
       query(

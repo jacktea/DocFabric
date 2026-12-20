@@ -565,7 +565,6 @@ func (s *projectSession) deleteSpace(spaceID string) (*projectResponse, error) {
 			return nil, err
 		}
 		docQueries := []string{
-			`DELETE FROM revision_list_snapshots WHERE document_id = ANY($1)`,
 			`DELETE FROM revision_action_requests WHERE document_id = ANY($1)`,
 			`DELETE FROM document_variant_create_requests WHERE document_id = ANY($1)`,
 			`DELETE FROM document_editorial_decisions WHERE document_id = ANY($1)`,

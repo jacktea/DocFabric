@@ -600,15 +600,10 @@ INSERT INTO document_role_grants(document_id,user_id,role) VALUES
 		}
 	})
 
-	t.Run("all_17_snapshot_tables_have_zero_rows", func(t *testing.T) {
+	t.Run("all_17_snapshot_tables_are_dropped", func(t *testing.T) {
 		for _, tbl := range retiredSnapshotTables {
-			querySQL := "SELECT count(*) FROM " + tbl
-			if tbl == "space_list_snapshots" {
-				// One pre-seeded migration fixture row ('legacy-space-cursor') lives in space_list_snapshots.
-				querySQL += " WHERE handle <> 'legacy-space-cursor'"
-			}
-			if got := scalar(querySQL); got != "0" {
-				t.Fatalf("snapshot table %s has %s rows, expected 0", tbl, got)
+			if got := scalar("SELECT (to_regclass('public." + tbl + "') IS NULL)::text"); got != "true" {
+				t.Fatalf("retired snapshot table %s still exists after migration 0017 (is_null=%s)", tbl, got)
 			}
 		}
 	})

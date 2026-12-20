@@ -230,14 +230,20 @@ jobs:
         env:
           IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          RENDERER_MAX_UNCOMPRESSED_MB: ${{ vars.RENDERER_IMAGE_MAX_MB }}
         run: |
           set -euo pipefail
           OWNER_LOWER="$(printf '%s' "${IMAGE_REPO#ghcr.io/}" | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')"
           IMAGE_NAME="${IMAGE_REPO##*/}"
+          EXTRA_ARGS=()
+          if [ "$IMAGE_NAME" = "docfabric-site-renderer" ] && [ -n "$RENDERER_MAX_UNCOMPRESSED_MB" ]; then
+            EXTRA_ARGS=(--max-uncompressed-mb "$RENDERER_MAX_UNCOMPRESSED_MB")
+          fi
           node scripts/release-image-sizes.mjs \
             --image "ghcr.io/${OWNER_LOWER}/${IMAGE_NAME}" \
             --digest "${IMAGE_DIGEST}" \
-            --summary "${GITHUB_STEP_SUMMARY}"
+            --summary "${GITHUB_STEP_SUMMARY}" \
+            "${EXTRA_ARGS[@]}"
 
   # P3-T076: the same docfabric CLI builds that the server image bundles are
   # attached to the GitHub Release, so both stay on one platform matrix

@@ -376,9 +376,9 @@ func TestSitesIntegration(t *testing.T) {
 		if !foundUpdated {
 			t.Fatal("keyset lost its existing Site")
 		}
-		var siteSnapRows int
-		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM site_list_snapshots").Scan(&siteSnapRows); e != nil || siteSnapRows != 0 {
-			t.Fatalf("expected 0 site_list_snapshots rows, got %d (%v)", siteSnapRows, e)
+		var siteSnapExists bool
+		if e := pool.QueryRow(context.Background(), "SELECT to_regclass('public.site_list_snapshots') IS NOT NULL").Scan(&siteSnapExists); e != nil || siteSnapExists {
+			t.Fatalf("expected site_list_snapshots to be dropped by migration 0017, exists=%v (%v)", siteSnapExists, e)
 		}
 		want(request("GET", "/projects/stp/sites?limit=2&cursor="+cursor, "stad", nil, nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects/stp2/sites?limit=1&cursor="+cursor, "stad", nil, nil), 400, "INVALID_CURSOR")

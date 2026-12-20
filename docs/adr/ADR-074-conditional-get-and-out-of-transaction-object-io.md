@@ -90,3 +90,4 @@
 - `P8-T016` / `P8-T017`：`admin-web` 接入条件读（携带 `If-None-Match`、处理 `304`）与服务端分页筛选。
 - `P8-T022` / `P8-T023`（Wave 4）：Worker 进程内的对象 I/O 与队列模型；管理侧 MCP 写工具上传移出事务可随同处理。
 - 导航解析按条目数发语句的消除，以及并发同键清理窗口的收窄，尚未立项。
+- **2026-12-20 阶段 0 收口更新**：`resolvePinnedFunnel`、`loadNavigationSubtrees` 与导航预览的 `spaces.lifecycle` / 文档集合均已改为批量查询；经核实，`mcp_admin.go` 已接入 `errObjectsStaged` 两遍事务，`worker/{publication_builds,asset_previews,transfer_jobs,transfer_import_jobs}.go` 对象 I/O 均在 DB 事务外执行。并发同键清理窗口保持现状观察。

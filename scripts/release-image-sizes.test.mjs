@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   collectImageSizes,
+  evaluateSizeBudgetWarnings,
   formatBytes,
   formatMegabytes,
   formatSize,
@@ -287,4 +288,58 @@ test("release workflow records sizes for all three images after build and push",
   assert.match(workflow, /steps\.build\.outputs\.digest/);
   assert.match(workflow, /scripts\/release-image-sizes\.mjs/);
   assert.match(workflow, /GITHUB_STEP_SUMMARY/);
+  assert.match(workflow, /RENDERER_IMAGE_MAX_MB/);
+  assert.match(workflow, /--max-uncompressed-mb/);
+});
+
+test("evaluateSizeBudgetWarnings stays silent when unset or within budget and warns without failing", () => {
+  const report = {
+    image: "ghcr.io/acme/docfabric-site-renderer",
+    digest: indexDigest,
+    platforms: [
+      {
+        platform: "linux/amd64",
+        digest: amd64Digest,
+        compressedBytes: 1_000,
+        uncompressedBytes: 240_000_000,
+      },
+      {
+        platform: "linux/arm64",
+        digest: arm64Digest,
+        compressedBytes: 1_000,
+        uncompressedBytes: 280_000_000,
+      },
+    ],
+  };
+  assert.deepEqual(evaluateSizeBudgetWarnings(report, undefined), []);
+  assert.deepEqual(evaluateSizeBudgetWarnings(report, 300), []);
+  const warnings = evaluateSizeBudgetWarnings(report, 260);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /linux\/arm64.*280\.0 MB.*260 MB/);
+  const summary = renderSummaryMarkdown(report, { warnings });
+  assert.match(summary, /> \*\*Warning:\*\* .*linux\/arm64/);
+  assert.throws(() => evaluateSizeBudgetWarnings(report, 0), RangeError);
+  assert.throws(
+    () =>
+      parseArgs([
+        "--image",
+        "img",
+        "--digest",
+        indexDigest,
+        "--max-uncompressed-mb",
+        "-5",
+      ]),
+    /invalid --max-uncompressed-mb/,
+  );
+  assert.equal(
+    parseArgs([
+      "--image",
+      "img",
+      "--digest",
+      indexDigest,
+      "--max-uncompressed-mb",
+      "275.5",
+    ]).maxUncompressedMb,
+    275.5,
+  );
 });
