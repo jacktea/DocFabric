@@ -577,6 +577,7 @@ const PALETTE_HTML = `
     <button type="button" data-quick-search-close>Esc</button>
     <div id="quick-search-results" data-quick-search-results></div>
     <p role="status" data-quick-search-status></p>
+    <span class="quick-search-mode-pill" data-quick-search-mode hidden></span>
     <a id="full" href="/s/tree/search" data-quick-search-full>完整检索页 →</a>
   </div>
 </dialog>
@@ -879,6 +880,31 @@ test("the managed palette asks the mount-prefixed same-origin gateway and keeps 
   assert.equal(links[0]?.getAttribute("data-quick-index"), "0");
   key(harness, "Enter");
   assert.deepEqual(harness.navigations, ["/s/tree/en/guide"]);
+});
+
+test("the mode pill stays hidden until a search reports its mode, then uses the shell Locale", async () => {
+  const harness = await mountPalette(GATEWAY_CONFIG, () => ({
+    status: 200,
+    body: {
+      total: 0,
+      offset: 0,
+      limit: 24,
+      items: [],
+      searchMode: "hybrid",
+    },
+  }));
+  const pill = harness.document.querySelector<HTMLElement>(
+    "[data-quick-search-mode]",
+  )!;
+  open(harness);
+  assert.equal(pill.hasAttribute("hidden"), true, "no mode before a search");
+  assert.equal(pill.textContent, "", "the empty pill carries no text");
+  assert.equal(pill.hasAttribute("data-search-mode"), false);
+  type(harness, "guide");
+  await harness.sleep();
+  assert.equal(pill.hasAttribute("hidden"), false);
+  assert.equal(pill.textContent, "混合语义检索");
+  assert.equal(pill.getAttribute("data-search-mode"), "hybrid");
 });
 
 test("a denied gateway answer (401/403) becomes a notice, never a row", async () => {

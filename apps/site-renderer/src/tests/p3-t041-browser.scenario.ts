@@ -547,6 +547,18 @@ async function main(): Promise<void> {
             toggle: "Expand or fold the subpages of Retired page",
           },
         ]);
+        const navLabelStyle = await page
+          .locator(".nav-tree .nav-label")
+          .first()
+          .evaluate((element) => {
+            const style = getComputedStyle(element);
+            return [style.whiteSpace, style.overflow, style.textOverflow];
+          });
+        assert.deepEqual(
+          navLabelStyle,
+          ["nowrap", "hidden", "ellipsis"],
+          "tree labels stay on one line and truncate",
+        );
         const toggleSize = await page
           .locator(
             '#reader-nav [data-nav-node="guide"] > .nav-parent-row > .nav-branch-toggle',
@@ -838,6 +850,28 @@ async function main(): Promise<void> {
           await page.locator("#toc-drawer [data-toc-id]").count(),
           7,
         );
+        const tocLabelStyle = await page
+          .locator(".toc-aside .toc-item a")
+          .first()
+          .evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              whiteSpace: style.whiteSpace,
+              overflow: style.overflow,
+              textOverflow: style.textOverflow,
+              title: element.getAttribute("title"),
+            };
+          });
+        assert.deepEqual(
+          tocLabelStyle,
+          {
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            title: "Overview",
+          },
+          "TOC labels stay on one line, truncate and keep the full title",
+        );
         assert.deepEqual(await active(), []);
         for (const id of ["g-requirements", "g-verify", "g-troubleshoot"]) {
           await page.evaluate(
@@ -862,15 +896,26 @@ async function main(): Promise<void> {
             "location",
           );
         }
-        const bar = await page
-          .locator(".toc-item.is-active")
-          .first()
-          .evaluate((element) => getComputedStyle(element).borderLeftColor);
-        assert.notEqual(
-          bar,
-          "rgba(0, 0, 0, 0)",
-          "the indicator bar is painted",
+        assert.equal(
+          await page
+            .locator(".toc-aside .toc-list")
+            .evaluate((element) => getComputedStyle(element).borderLeftWidth),
+          "0px",
+          "the TOC has no guide line",
         );
+        assert.equal(
+          await page
+            .locator(".toc-aside .toc-item.is-active")
+            .first()
+            .evaluate((element) => getComputedStyle(element).borderLeftWidth),
+          "0px",
+          "the active TOC row has no rail",
+        );
+        const activeWeight = await page
+          .locator(".toc-item.is-active > a")
+          .first()
+          .evaluate((element) => getComputedStyle(element).fontWeight);
+        assert.equal(activeWeight, "600", "the active TOC row is weighted");
         await shot(page, "desktop-light-scrollspy");
         await scrollReader(page, "end");
         await sleep(350);
@@ -886,7 +931,7 @@ async function main(): Promise<void> {
           [],
           "back above the first heading nothing is current",
         );
-        return `indicator ${bar}`;
+        return `active weight ${activeWeight}`;
       },
     );
 
@@ -1104,6 +1149,13 @@ async function main(): Promise<void> {
         );
         await openPalette(page);
         assert.equal(await focused(page, "#quick-search-input"), true);
+        assert.equal(
+          await page
+            .locator("[data-quick-search-mode]")
+            .evaluate((node) => getComputedStyle(node).display),
+          "none",
+          "the empty mode pill is not rendered before a search",
+        );
         const suggestions = await paletteRows(page);
         assert.deepEqual(
           suggestions,

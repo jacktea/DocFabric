@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-20T00:41:46.258Z",
+  "date": "2026-12-20T01:42:09.641Z",
   "results": [
     {
       "id": "D01",
@@ -33,7 +33,7 @@
       "id": "D06",
       "description": "the parent document link itself still opens the page",
       "status": "PASS",
-      "detail": "http://tree.example.test:51637/s/tree/en/guide"
+      "detail": "http://tree.example.test:55708/s/tree/en/guide"
     },
     {
       "id": "D07",
@@ -50,7 +50,7 @@
       "id": "D09",
       "description": "scrollspy: the TOC follows the headings in the aside and in the drawer copy",
       "status": "PASS",
-      "detail": "indicator rgb(37, 99, 235)"
+      "detail": "active weight 600"
     },
     {
       "id": "D10",
@@ -78,7 +78,7 @@
       "id": "D14",
       "description": "palette: Enter opens the chosen row inside the entrypoint",
       "status": "PASS",
-      "detail": "http://tree.example.test:51637/s/tree/en/faq/reset-password"
+      "detail": "http://tree.example.test:55708/s/tree/en/faq/reset-password"
     },
     {
       "id": "D15",

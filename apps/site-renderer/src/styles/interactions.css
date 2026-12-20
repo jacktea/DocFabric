@@ -684,6 +684,12 @@ html:not([data-os="mac"]) .search-kbd-mac {
   white-space: nowrap;
 }
 
+/* An empty/hidden mode pill must not leak: `display: inline-flex` would
+   otherwise override the UA `[hidden]` rule. */
+.quick-search-mode-pill[hidden] {
+  display: none;
+}
+
 .quick-search-mode-pill[data-search-mode="hybrid"] {
   border-color: var(--reader-brand);
   background: var(--reader-brand);

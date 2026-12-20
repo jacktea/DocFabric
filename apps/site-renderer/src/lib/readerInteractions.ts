@@ -1775,11 +1775,15 @@ export function mountQuickSearch(
     if (!mode) {
       modePill.hidden = true;
       modePill.textContent = "";
+      delete modePill.dataset.searchMode;
       return;
     }
     modePill.hidden = false;
+    modePill.dataset.searchMode = mode;
     modePill.textContent =
-      mode === "hybrid" ? "混合语义检索" : "关键词回退检索";
+      mode === "hybrid"
+        ? t.quickSearch.searchModeHybrid
+        : t.quickSearch.searchModeKeyword;
   };
 
   const modal: Modal = { dialog, locked: false, opener: null };

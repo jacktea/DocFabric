@@ -51,6 +51,7 @@ const t = readerMessages(locale);
             href={`#${heading.id}`}
             data-toc-id={heading.id}
             data-level={heading.level}
+            title={heading.text}
           >
             {heading.number && <span class="toc-number">{heading.number}</span>}
             {heading.text}
