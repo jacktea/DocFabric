@@ -202,6 +202,8 @@ export type EditorOverlaysProps = {
   disabled: boolean;
   reviewIntent: boolean;
   writableSpaces?: SpaceItem[];
+  projectRole?: string;
+  projectArchived?: boolean;
   modal: EditorModalKind | null;
   setModal: Dispatch<SetStateAction<EditorModalKind | null>>;
   annotations: EditorOverlayAnnotationsController;
@@ -227,6 +229,8 @@ export function EditorOverlays(props: EditorOverlaysProps) {
     disabled,
     reviewIntent,
     writableSpaces,
+    projectRole,
+    projectArchived = false,
     modal,
     setModal,
     annotations,
@@ -695,12 +699,14 @@ export function EditorOverlays(props: EditorOverlaysProps) {
         )}
       {modal === "save_template" && (
         <SaveDocumentAsTemplateModal
-          projectId={projectId}
+          projectId={s.snapshot.document.projectId}
           documentId={d.documentId}
           documentTitle={s.draft.title || d.title}
           locales={s.snapshot.document.variants.map((v) => v.locale)}
           defaultLocale={d.locale}
           spaces={writableSpaces ?? []}
+          projectRole={projectRole}
+          projectArchived={projectArchived || s.snapshot.frozen}
           fallbackFocusElement={moreMenuTriggerRef.current}
           onClose={() => setModal(null)}
           onSaved={(template) => {

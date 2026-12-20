@@ -901,7 +901,7 @@ export class EditorSession {
       if (
         error instanceof EditorError &&
         error.status === 422 &&
-        error.message.includes("审阅资格")
+        error.pointer === "/reviewerUserId"
       ) {
         throw error;
       }

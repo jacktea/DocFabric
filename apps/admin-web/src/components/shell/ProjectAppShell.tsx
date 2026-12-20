@@ -802,12 +802,12 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                 variant="outline"
                 size="sm"
                 data-testid="topbar-command-palette-btn"
-                aria-label="打开命令面板"
                 title="打开命令面板（⌘K / Ctrl+K；编辑区聚焦时 ⌘⇧K / Ctrl+Shift+K）"
                 onClick={() => setCommandPaletteOpen(true)}
                 className="gap-1.5"
               >
                 <ConsoleIcon name="search" size={14} />
+                <span className="sr-only">打开</span>
                 <span className="hidden lg:inline">命令面板</span>
                 <span className="hidden font-mono text-[10px] leading-4 text-muted-foreground xl:inline">
                   ⌘K / Ctrl+K
@@ -925,28 +925,32 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                 : activeRoute === "documents"
                   ? parsedRoute?.deepLinkDocumentId
                     ? "文档工作区"
-                    : "全部文档"
-                  : activeRoute === "faq"
-                    ? "FAQ"
-                    : activeRoute === "api"
-                      ? "API 定义"
-                      : activeRoute === "spaces"
-                        ? activeSpaceName || "知识空间"
-                        : activeRoute === "assets"
-                          ? "素材库"
-                          : activeRoute === "snippets"
-                            ? "复用内容"
-                            : activeRoute === "members"
-                              ? "成员与权限"
-                              : activeRoute === "notifications"
-                                ? "通知"
-                                : activeRoute === "search"
-                                  ? "搜索"
-                                  : activeRoute === "analytics"
-                                    ? "访问分析"
-                                    : activeRoute === "settings"
-                                      ? "项目设置"
-                                      : activeRoute
+                    : "知识空间"
+                  : activeRoute === "templates"
+                    ? parsedRoute?.templateId
+                      ? "模板编辑"
+                      : "模板库"
+                    : activeRoute === "faq"
+                      ? "FAQ"
+                      : activeRoute === "api"
+                        ? "API 定义"
+                        : activeRoute === "spaces"
+                          ? activeSpaceName || "知识空间"
+                          : activeRoute === "assets"
+                            ? "素材库"
+                            : activeRoute === "snippets"
+                              ? "复用内容"
+                              : activeRoute === "members"
+                                ? "成员与权限"
+                                : activeRoute === "notifications"
+                                  ? "通知"
+                                  : activeRoute === "search"
+                                    ? "搜索"
+                                    : activeRoute === "analytics"
+                                      ? "访问分析"
+                                      : activeRoute === "settings"
+                                        ? "项目设置"
+                                        : activeRoute
           }
           onNavigateToHub={onNavigateToHub}
         />
@@ -1089,7 +1093,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             if (onOpenDocumentFromPalette) {
               onOpenDocumentFromPalette(documentId, locale, spaceId);
             } else {
-              openRoute("documents");
+              openRoute("spaces");
             }
           }}
           onCreateFromTemplate={() => {
@@ -1097,7 +1101,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             if (onCreateFromTemplateFromPalette) {
               onCreateFromTemplateFromPalette();
             } else {
-              openRoute("documents");
+              openRoute("templates");
             }
           }}
           onToggleAnnotationInbox={() => {

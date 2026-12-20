@@ -1,23 +1,27 @@
-import type {
-  CreateDocumentTemplateInput,
-  DocumentTemplate,
-  DocumentTemplateCategory,
-  DocumentTemplateSource,
-  DocumentTemplateSummary,
-  DocumentTemplateWarning,
+import {
+  templateWarningLabel,
+  type CreateDocumentTemplateInput,
+  type DocumentTemplate,
+  type DocumentTemplateCategory,
+  type DocumentTemplateCategoryItem,
+  type DocumentTemplateListQuery,
+  type DocumentTemplateService,
+  type DocumentTemplateSource,
+  type DocumentTemplateSummary,
+  type DocumentTemplateWarning,
 } from "../../services/documentTemplateService.ts";
 import type { SpaceItem } from "../../types.ts";
 
-export const TEMPLATE_CATEGORY_LABELS: Record<
-  DocumentTemplateCategory,
-  string
-> = {
+export const BUILTIN_TEMPLATE_CATEGORY_LABELS: Record<string, string> = {
   prd: "PRD",
   sop: "SOP",
   postmortem: "故障复盘",
   release_notes: "Release Notes",
   custom: "自定义",
 };
+
+export const TEMPLATE_CATEGORY_LABELS: Record<string, string> =
+  BUILTIN_TEMPLATE_CATEGORY_LABELS;
 
 export const TEMPLATE_SOURCE_LABELS: Record<DocumentTemplateSource, string> = {
   builtin: "内置模板",
@@ -28,14 +32,50 @@ export const TEMPLATE_SOURCE_LABELS: Record<DocumentTemplateSource, string> = {
 export const TEMPLATE_CATEGORY_OPTIONS: Array<{
   value: DocumentTemplateCategory;
   label: string;
-}> = (Object.keys(TEMPLATE_CATEGORY_LABELS) as DocumentTemplateCategory[]).map(
-  (value) => ({ value, label: TEMPLATE_CATEGORY_LABELS[value] }),
-);
+}> = Object.keys(BUILTIN_TEMPLATE_CATEGORY_LABELS).map((value) => ({
+  value,
+  label: BUILTIN_TEMPLATE_CATEGORY_LABELS[value]!,
+}));
+
+export function buildTemplateCategoryOptions(
+  categories: readonly DocumentTemplateCategoryItem[],
+): Array<{ value: string; label: string }> {
+  if (categories.length === 0) return TEMPLATE_CATEGORY_OPTIONS;
+  return categories.map((item) => ({
+    value: item.categoryId,
+    label: item.name,
+  }));
+}
+
+export function resolveTemplateCategoryLabel(
+  templateOrCategoryId:
+    string | Pick<DocumentTemplateSummary, "category" | "categoryName">,
+  categories?: readonly DocumentTemplateCategoryItem[],
+): string {
+  if (typeof templateOrCategoryId !== "string") {
+    if (templateOrCategoryId.categoryName) {
+      return templateOrCategoryId.categoryName;
+    }
+    return resolveTemplateCategoryLabel(
+      templateOrCategoryId.category,
+      categories,
+    );
+  }
+  const matched = categories?.find(
+    (item) => item.categoryId === templateOrCategoryId,
+  );
+  if (matched) return matched.name;
+  return (
+    BUILTIN_TEMPLATE_CATEGORY_LABELS[templateOrCategoryId] ??
+    templateOrCategoryId
+  );
+}
 
 export function templateCategoryLabel(
   category: DocumentTemplateCategory,
+  categories?: readonly DocumentTemplateCategoryItem[],
 ): string {
-  return TEMPLATE_CATEGORY_LABELS[category] ?? category;
+  return resolveTemplateCategoryLabel(category, categories);
 }
 
 export function templateSourceLabel(source: DocumentTemplateSource): string {
@@ -59,19 +99,21 @@ export interface TemplateWriteContext {
   demo: boolean;
 }
 
+const TEMPLATE_WRITE_ROLES = new Set(["administrator", "reviewer", "editor"]);
+
 export function spaceCanWriteTemplate(
   space: SpaceItem,
   ctx: Pick<TemplateWriteContext, "demo">,
 ): boolean {
   if (space.lifecycle !== "active") return false;
   if (ctx.demo) return true;
-  return space.role === "administrator" || space.role === "editor";
+  return Boolean(space.role && TEMPLATE_WRITE_ROLES.has(space.role));
 }
 
 export function projectCanWriteTemplate(ctx: TemplateWriteContext): boolean {
   if (ctx.projectArchived) return false;
   if (ctx.demo) return true;
-  return ctx.projectRole === "administrator" || ctx.projectRole === "editor";
+  return Boolean(ctx.projectRole && TEMPLATE_WRITE_ROLES.has(ctx.projectRole));
 }
 
 export function templateReadOnlyReason(
@@ -180,34 +222,36 @@ export function titlePatternPreview(
   return `${trimmed}${title ? ` ${title}` : ""}`.trim();
 }
 
-export function applicableTemplateLocales(
-  documents: readonly { locales: readonly string[] }[],
-  defaultLocale?: string | null,
-): string[] {
+export async function listAllDocumentTemplates(
+  service: Pick<DocumentTemplateService, "listTemplates">,
+  projectId: string,
+  query: Omit<DocumentTemplateListQuery, "cursor" | "limit"> = {},
+  signal?: AbortSignal,
+): Promise<DocumentTemplateSummary[]> {
+  const items: DocumentTemplateSummary[] = [];
+  let cursor: string | undefined;
   const seen = new Set<string>();
-  if (defaultLocale) seen.add(defaultLocale);
-  for (const doc of documents) {
-    for (const locale of doc.locales) seen.add(locale);
+  for (let pages = 0; pages < 50; pages += 1) {
+    const page = await service.listTemplates(
+      projectId,
+      { ...query, cursor, limit: 100 },
+      signal,
+    );
+    items.push(...page.items);
+    const next = page.nextCursor;
+    if (!next || next === cursor || seen.has(next)) break;
+    seen.add(next);
+    cursor = next;
   }
-  if (seen.size === 0) seen.add("zh-CN");
-  return [...seen];
+  return items;
 }
 
 export function templateWarningsSummary(
   warnings: readonly DocumentTemplateWarning[] | undefined,
 ): string[] {
-  return (warnings ?? []).map((warning) => {
-    switch (warning.code) {
-      case "document_link_unavailable":
-        return "部分跨文档引用不可用或无权访问，已降级为纯文本。";
-      case "missing_snippet_inlined":
-        return "缺失的复用内容片段已展开为普通正文块。";
-      case "template_meta_fallback":
-        return "包内模板元数据不完整，已按标题回退补全。";
-      default:
-        return warning.message;
-    }
-  });
+  return (warnings ?? []).map(
+    (warning) => templateWarningLabel(warning) || warning.message,
+  );
 }
 
 export type TemplateSourceFilter = "all" | "builtin" | "project" | "space";

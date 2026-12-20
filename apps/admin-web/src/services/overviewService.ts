@@ -92,6 +92,9 @@ export interface PendingReviewItem {
   title: string;
   reviewRevision: number;
   approvedRevision: number | null;
+  assignedReviewerUserId?: string | null;
+  assignedReviewerDisplayName?: string | null;
+  unresolvedAnnotationCount?: number;
 }
 
 /**
@@ -117,6 +120,17 @@ export function collectPendingReviews(
         title: variant.title,
         reviewRevision: variant.reviewRevision,
         approvedRevision: variant.approvedRevision,
+        ...(variant.assignedReviewerUserId !== undefined
+          ? { assignedReviewerUserId: variant.assignedReviewerUserId }
+          : {}),
+        ...(variant.assignedReviewerDisplayName !== undefined
+          ? {
+              assignedReviewerDisplayName: variant.assignedReviewerDisplayName,
+            }
+          : {}),
+        ...(variant.unresolvedAnnotationCount !== undefined
+          ? { unresolvedAnnotationCount: variant.unresolvedAnnotationCount }
+          : {}),
       });
     }
   }
@@ -164,6 +178,8 @@ export interface OverviewAggregate {
   counts: OverviewCounts;
   /** 当前账号授权可见的待审修订总数（来源：ProjectCounts.pendingReviewDocuments）。 */
   pendingReviewTotal: number;
+  /** 当前账号被指派待审的文档数（来源：ProjectCounts.assignedToMeDocuments）。 */
+  assignedToMeTotal?: number;
   /** 受限前 N 条待审列表，供"我的待审"渲染。 */
   pendingReviews: PendingReviewItem[];
   sites: SiteSlotState[];
@@ -199,6 +215,7 @@ export function buildOverviewAggregate(input: {
   /** `/counts` 口径覆盖（HTTP 模式使用，fixture 仍可从数组推导）。 */
   counts?: OverviewCounts;
   pendingReviewTotal?: number;
+  assignedToMeTotal?: number;
   pendingReviewLimit?: number;
 }): OverviewAggregate {
   const pendingReviews = collectPendingReviews(input.documents).slice(
@@ -218,6 +235,9 @@ export function buildOverviewAggregate(input: {
       ),
     pendingReviewTotal:
       input.pendingReviewTotal ?? collectPendingReviews(input.documents).length,
+    ...(input.assignedToMeTotal !== undefined
+      ? { assignedToMeTotal: input.assignedToMeTotal }
+      : {}),
     pendingReviews,
     sites:
       input.sites && input.pins
@@ -330,6 +350,9 @@ export class HttpOverviewService implements OverviewService {
       pins,
       counts: projectCountsToOverviewCounts(counts),
       pendingReviewTotal: counts.pendingReviewDocuments,
+      ...(counts.assignedToMeDocuments !== undefined
+        ? { assignedToMeTotal: counts.assignedToMeDocuments }
+        : {}),
       pendingReviewLimit: OVERVIEW_PENDING_REVIEW_LIMIT,
     });
     return { value: aggregate, etag: "" };

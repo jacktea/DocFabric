@@ -4,18 +4,20 @@ import { formatSnapshotPrefix } from "../sites/sitePublications.ts";
 import { OpenLiveSiteButton } from "../sites/OpenLiveSiteButton.tsx";
 import { siteEntryAddress } from "../../services/siteService.ts";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
-import { PageHeader, PageShell, Section } from "../patterns/index.ts";
+import { PageHeader, PageShell, Section, ViewTabs } from "../patterns/index.ts";
+import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 import { roleLabel } from "../../services/permissionService.ts";
-import type {
-  OverviewAggregate,
-  OverviewService,
-  PendingReviewItem,
-  SiteSlotState,
+import {
+  OVERVIEW_PENDING_REVIEW_LIMIT,
+  type OverviewAggregate,
+  type OverviewService,
+  type PendingReviewItem,
+  type SiteSlotState,
 } from "../../services/overviewService.ts";
 import { OnboardingPanel } from "../onboarding/OnboardingPanel.tsx";
 import type { OnboardingStepId } from "../../services/onboardingService.ts";
@@ -185,10 +187,21 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   const [aggregate, setAggregate] = useState<OverviewAggregate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
+  const [reviewFilter, setReviewFilter] = useState<"all" | "assigned_to_me">(
+    "all",
+  );
+  const [assignedReviewsState, setAssignedReviewsState] = useState<{
+    status: "idle" | "loading" | "ready" | "error";
+    items: PendingReviewItem[];
+    error: ViewError | null;
+  }>({ status: "idle", items: [], error: null });
   // 乱序响应守卫：重试或服务切换并发时，迟到的旧响应不得覆盖新状态。
   const loadSeq = React.useRef(0);
   // P8-T016: 切项目/卸载立即中止旧聚合，StrictMode 下不残留翻页。
   const loadControllerRef = React.useRef<AbortController | null>(null);
+  const assignedReviewsControllerRef = React.useRef<AbortController | null>(
+    null,
+  );
   const onboardingControllerRef = React.useRef<AbortController | null>(null);
   const aggregateReady = aggregate !== null;
   const [onboardingDetailsLoaded, setOnboardingDetailsLoaded] = useState(false);
@@ -332,6 +345,85 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
   useEffect(() => () => onboardingControllerRef.current?.abort(), []);
 
+  useEffect(() => {
+    setReviewFilter("all");
+    setAssignedReviewsState({ status: "idle", items: [], error: null });
+  }, [currentProject.id, demoMode]);
+
+  const loadAssignedReviews = useCallback(() => {
+    assignedReviewsControllerRef.current?.abort();
+    const controller = new AbortController();
+    assignedReviewsControllerRef.current = controller;
+    setAssignedReviewsState({ status: "loading", items: [], error: null });
+    void consoleServices.document
+      .listDocumentsPage(
+        currentProject.id,
+        {
+          view: "assigned_to_me",
+          limit: OVERVIEW_PENDING_REVIEW_LIMIT,
+        },
+        controller.signal,
+      )
+      .then((page) => {
+        if (controller.signal.aborted) return;
+        const items: PendingReviewItem[] = [];
+        for (const doc of page.documents) {
+          for (const variant of doc.variants) {
+            if (variant.editorialState !== "in_review") continue;
+            if (
+              variant.reviewRevision === null ||
+              variant.reviewRevision === undefined
+            ) {
+              continue;
+            }
+            if (
+              !demoMode &&
+              aggregate?.project.authorization.principalId &&
+              variant.assignedReviewerUserId !==
+                aggregate.project.authorization.principalId
+            ) {
+              continue;
+            }
+            items.push({
+              documentId: doc.id,
+              spaceId: doc.spaceId,
+              locale: variant.locale,
+              title: variant.title,
+              reviewRevision: variant.reviewRevision,
+              approvedRevision: variant.approvedRevision ?? null,
+              assignedReviewerUserId: variant.assignedReviewerUserId,
+              assignedReviewerDisplayName: variant.assignedReviewerDisplayName,
+              unresolvedAnnotationCount: variant.unresolvedAnnotationCount,
+            });
+          }
+        }
+        setAssignedReviewsState({
+          status: "ready",
+          items: items.slice(0, OVERVIEW_PENDING_REVIEW_LIMIT),
+          error: null,
+        });
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setAssignedReviewsState({
+          status: "error",
+          items: [],
+          error: viewErrorFrom(err),
+        });
+      });
+  }, [
+    consoleServices.document,
+    currentProject.id,
+    demoMode,
+    aggregate?.project.authorization.principalId,
+  ]);
+
+  useEffect(() => {
+    if (reviewFilter !== "assigned_to_me") return;
+    loadAssignedReviews();
+    return () => assignedReviewsControllerRef.current?.abort();
+  }, [reviewFilter, loadAssignedReviews]);
+
   // 跳过只改本地偏好并按同一线索重推导（纯函数，不重新读取）。
   const steps = useMemo(
     () =>
@@ -451,12 +543,33 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     );
   }
 
-  const { project, counts, pendingReviews, pendingReviewTotal } = aggregate;
-  const pendingListTruncated = pendingReviewTotal > pendingReviews.length;
-  const openReview = (item: PendingReviewItem) =>
-    navigate(
-      `documents?documentId=${encodeURIComponent(item.documentId)}&locale=${encodeURIComponent(item.locale)}&mode=review&revision=${item.reviewRevision}${overview.demo ? "&demo=editor" : ""}`,
-    );
+  const {
+    project,
+    counts,
+    pendingReviews,
+    pendingReviewTotal,
+    assignedToMeTotal,
+  } = aggregate;
+  const activeReviewItems =
+    reviewFilter === "assigned_to_me"
+      ? assignedReviewsState.items
+      : pendingReviews;
+  const activeReviewTotal =
+    reviewFilter === "assigned_to_me"
+      ? (assignedToMeTotal ?? assignedReviewsState.items.length)
+      : pendingReviewTotal;
+  const pendingListTruncated = activeReviewTotal > activeReviewItems.length;
+  const openReview = (item: PendingReviewItem) => {
+    window.location.hash = buildSpaceDocHash({
+      projectId: currentProject.id,
+      spaceId: item.spaceId,
+      documentId: item.documentId,
+      locale: item.locale,
+      review: true,
+      revision: item.reviewRevision,
+      demo: overview.demo ? "editor" : false,
+    });
+  };
 
   return (
     <PageShell>
@@ -626,6 +739,18 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
             <span className="text-muted-foreground">暂无待审修订</span>
           )}
         </span>
+        {(assignedToMeTotal ?? 0) > 0 && (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Icon name="fact_check" size={15} className="text-primary" />
+            指派给我
+            <strong
+              className="text-foreground"
+              data-testid="overview-assigned-to-me-count"
+            >
+              {assignedToMeTotal}
+            </strong>
+          </span>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -684,26 +809,75 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           </span>
         }
         actions={
-          <span className="text-muted-foreground text-xs">
-            按当前账号授权可见 · {pendingReviewTotal} 项
-            {pendingListTruncated
-              ? `（展示前 ${pendingReviews.length} 条）`
-              : ""}
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <ViewTabs<"all" | "assigned_to_me">
+              ariaLabel="待审范围切换"
+              data-testid="overview-review-tabs"
+              activeView={reviewFilter}
+              onChange={(next) => setReviewFilter(next)}
+              items={[
+                {
+                  id: "all",
+                  label: "全部待审",
+                  count: pendingReviewTotal,
+                  testId: "overview-reviews-all",
+                },
+                {
+                  id: "assigned_to_me",
+                  label: "指派给我",
+                  count: assignedToMeTotal ?? null,
+                  testId: "overview-reviews-assigned-to-me",
+                },
+              ]}
+            />
+            <span className="text-muted-foreground text-xs">
+              按当前账号授权可见 · {activeReviewTotal} 项
+              {pendingListTruncated
+                ? `（展示前 ${activeReviewItems.length} 条）`
+                : ""}
+            </span>
+          </div>
         }
       >
-        {pendingReviews.length === 0 ? (
+        {reviewFilter === "assigned_to_me" &&
+        assignedReviewsState.status === "loading" ? (
+          <AsyncState
+            state="loading"
+            variant="compact"
+            loadingLabel="正在读取指派给我的待审文档…"
+          />
+        ) : reviewFilter === "assigned_to_me" &&
+          assignedReviewsState.status === "error" ? (
+          <AsyncState
+            state="error"
+            variant="compact"
+            error={assignedReviewsState.error}
+            primaryAction={{
+              label: "重试加载",
+              onClick: loadAssignedReviews,
+            }}
+          />
+        ) : activeReviewItems.length === 0 ? (
           <AsyncState
             state="empty"
             icon="check_circle"
-            title="暂无待审修订"
-            description="当前可见范围内没有开放审核的文档修订；提审后的精确修订会出现在这里。"
+            title={
+              reviewFilter === "assigned_to_me"
+                ? "暂无指派给我的待审修订"
+                : "暂无待审修订"
+            }
+            description={
+              reviewFilter === "assigned_to_me"
+                ? "当前没有明确指派给您的审核中文档修订；可切换至「全部待审」查看其他待审内容。"
+                : "当前可见范围内没有开放审核的文档修订；提审后的精确修订会出现在这里。"
+            }
           />
         ) : (
           <ul className="divide-y divide-border">
-            {pendingReviews.map((item) => (
+            {activeReviewItems.map((item) => (
               <li
                 key={`${item.documentId}/${item.locale}`}
+                data-testid={`overview-review-item-${item.documentId}`}
                 className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"
               >
                 <div className="min-w-0 flex-1">
@@ -720,6 +894,18 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
                     <span>修订 #{item.reviewRevision} 待审</span>
                     {item.approvedRevision !== null && (
                       <span>· 已批准基准 #{item.approvedRevision}</span>
+                    )}
+                    {(item.assignedReviewerDisplayName ||
+                      item.assignedReviewerUserId) && (
+                      <span>
+                        · 审阅人：
+                        {item.assignedReviewerDisplayName ?? "已移除成员"}
+                      </span>
+                    )}
+                    {(item.unresolvedAnnotationCount ?? 0) > 0 && (
+                      <span className="text-warning-surface-foreground">
+                        · 未解决批注 {item.unresolvedAnnotationCount} 条
+                      </span>
                     )}
                   </p>
                 </div>

@@ -13,13 +13,19 @@ export interface DocumentToolbarProps {
   locales?: readonly string[];
   /** 动态负责人目录（来自已加载文档/空间的 ownerName/ownerTeam，不使用假名单）。 */
   owners?: readonly string[];
+  /** 可选的结构化负责人选项（如项目成员目录 userId -> 显示名）。提供时优先启用。 */
+  ownerOptions?: readonly { value: string; label: string }[];
+  /** 空间内文档管理页隐藏冗余的「知识空间」筛选。 */
+  hideSpaceFilter?: boolean;
+  /** 可选的目录子树筛选选项（仅限单空间上下文）。 */
+  subtreeOptions?: readonly { value: string; label: string }[];
   /** 是否展示审阅人与未解决批注联合筛选（P2-T162 文档台账启用）。 */
   reviewFilters?: boolean;
 }
 
 /**
- * Builds strongly-typed `FilterToolbarProps` for `DocumentManagementView`
- * so `ListPage.filterToolbar` and `DocumentToolbar` share one canonical definition.
+ * Builds strongly-typed `FilterToolbarProps` for document management lists
+ * so `ListPage.filterToolbar`, `SpaceDocumentsTab`, and `DocumentToolbar` share one canonical definition.
  */
 export function buildDocumentFilterToolbarProps({
   spaces,
@@ -29,9 +35,18 @@ export function buildDocumentFilterToolbarProps({
   ownerDirectory = true,
   locales = [],
   owners = [],
+  ownerOptions: structuredOwnerOptions,
+  hideSpaceFilter = false,
+  subtreeOptions,
   reviewFilters = false,
 }: DocumentToolbarProps): FilterToolbarProps {
-  const ownerOptions = ownerDirectory ? owners : [];
+  const hasStructuredOwners = structuredOwnerOptions !== undefined;
+  const ownerEnabled = hasStructuredOwners || ownerDirectory;
+  const resolvedOwnerOptions = hasStructuredOwners
+    ? structuredOwnerOptions
+    : ownerDirectory
+      ? owners.map((name) => ({ value: name, label: name }))
+      : [];
 
   return {
     searchValue: filters.search ?? "",
@@ -41,7 +56,7 @@ export function buildDocumentFilterToolbarProps({
     hasActiveFilters: Boolean(
       filters.search ||
       [
-        filters.spaceId,
+        hideSpaceFilter ? undefined : filters.spaceId,
         filters.subtreeRootNodeId,
         filters.editorialState,
         filters.audience,
@@ -57,21 +72,40 @@ export function buildDocumentFilterToolbarProps({
     resetLabel: "重置筛选",
     onReset: onResetFilters,
     filters: [
-      {
-        label: "知识空间",
-        id: "filter-space",
-        value: filters.spaceId ?? "all",
-        onChange: (val) => {
-          onFilterChange({
-            spaceId: val,
-            subtreeRootNodeId: undefined,
-          });
-        },
-        options: [
-          { value: "all", label: "全部空间" },
-          ...spaces.map((s) => ({ value: s.id, label: s.name })),
-        ],
-      },
+      ...(hideSpaceFilter
+        ? []
+        : [
+            {
+              label: "知识空间",
+              id: "filter-space",
+              value: filters.spaceId ?? "all",
+              onChange: (val: string) => {
+                onFilterChange({
+                  spaceId: val,
+                  subtreeRootNodeId: undefined,
+                });
+              },
+              options: [
+                { value: "all", label: "全部空间" },
+                ...spaces.map((s) => ({ value: s.id, label: s.name })),
+              ],
+            },
+          ]),
+      ...(subtreeOptions
+        ? [
+            {
+              id: "document-filter-subtree",
+              label: "目录范围",
+              value: filters.subtreeRootNodeId ?? "all",
+              onChange: (val: string) => {
+                onFilterChange({
+                  subtreeRootNodeId: val === "all" ? undefined : val,
+                });
+              },
+              options: [{ value: "all", label: "全部目录" }, ...subtreeOptions],
+            },
+          ]
+        : []),
       {
         id: "document-filter-2",
         label: "编校状态",
@@ -116,14 +150,14 @@ export function buildDocumentFilterToolbarProps({
         id: "document-filter-6",
         label: "负责人",
         value: filters.owner ?? "all",
-        disabled: !ownerDirectory,
+        disabled: !ownerEnabled,
         onChange: (val) => onFilterChange({ owner: val }),
         options: [
           {
             value: "all",
-            label: ownerDirectory ? "全部负责人" : "负责人未开放",
+            label: ownerEnabled ? "全部负责人" : "负责人未开放",
           },
-          ...ownerOptions.map((name) => ({ value: name, label: name })),
+          ...resolvedOwnerOptions,
         ],
       },
       ...(reviewFilters

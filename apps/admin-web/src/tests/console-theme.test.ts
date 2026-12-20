@@ -137,7 +137,7 @@ test("consoleThemes: applyConsoleTheme writes attributes and CSS custom properti
 
 test("project management views share unified console layout contract and have no indigo leaks", () => {
   const projectMenuFiles = [
-    "../components/documents/DocumentManagementView.tsx",
+    "../components/templates/TemplateLibraryView.tsx",
     "../components/faqs/FaqManagementView.tsx",
     "../components/api/ApiDefinitionManagementView.tsx",
     "../components/snippets/SnippetManagementView.tsx",
@@ -183,7 +183,8 @@ test("project management views share unified console layout contract and have no
 
 test("normal console views do not render persistent relogin buttons", () => {
   const checkedViews = [
-    "../components/documents/DocumentManagementView.tsx",
+    "../components/templates/TemplateLibraryView.tsx",
+    "../components/spaces/SpaceDocumentsTab.tsx",
     "../components/sites/SiteManagementView.tsx",
     "../components/spaces/SpacePermissionsTab.tsx",
   ];

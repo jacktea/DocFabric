@@ -5,6 +5,11 @@ import {
   Badge,
   Button,
   ConsoleIcon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   toast,
 } from "@docfabric/ui";
 import {
@@ -20,19 +25,23 @@ import {
   downloadTemplatePackage,
   type DocumentTemplate,
   type DocumentTemplateCategory,
+  type DocumentTemplateCategoryItem,
   type DocumentTemplateService,
   type DocumentTemplateSummary,
 } from "../../services/documentTemplateService.ts";
 import type { DocumentService } from "../../services/documentService.ts";
 import type { DocumentItem, Project, SpaceItem } from "../../types.ts";
 import { CreateDocumentFromTemplateModal } from "./CreateDocumentFromTemplateModal.tsx";
-import { TemplateEditModal } from "./TemplateEditModal.tsx";
+import { CreateTemplateModal } from "./CreateTemplateModal.tsx";
+import { TemplateCategoryManagerModal } from "./TemplateCategoryManagerModal.tsx";
 import { TemplateImportModal } from "./TemplateImportModal.tsx";
 import { TemplatePreviewModal } from "./TemplatePreviewModal.tsx";
 import {
-  TEMPLATE_CATEGORY_OPTIONS,
+  buildTemplateCategoryOptions,
   filterTemplatesByViewSource,
-  templateCategoryLabel,
+  listAllDocumentTemplates,
+  projectCanWriteTemplate,
+  resolveTemplateCategoryLabel,
   templateCreateReadOnlyReason,
   templateListQueryForView,
   templateReadOnlyReason,
@@ -47,11 +56,13 @@ import {
 
 export interface TemplateLibraryViewProps {
   currentProject: Project;
-  spaces: readonly SpaceItem[];
+  spaces?: readonly SpaceItem[];
   service?: DocumentTemplateService;
   documentService?: DocumentService;
   demo?: boolean;
-  onBack: () => void;
+  initialCreateDocOpen?: boolean;
+  onBack?: () => void;
+  onOpenTemplate?: (templateId: string) => void;
   onOpenDocument?: (document: DocumentItem) => void;
 }
 
@@ -61,12 +72,17 @@ export function TemplateLibraryView({
   service: injectedService,
   documentService: injectedDocumentService,
   demo = false,
+  initialCreateDocOpen = false,
   onBack,
+  onOpenTemplate,
   onOpenDocument,
 }: TemplateLibraryViewProps) {
   const services = useConsoleServices(demo);
   const service = injectedService ?? services.documentTemplate;
   const documentService = injectedDocumentService ?? services.document;
+  const spaceService = services.space;
+  const [loadedSpaces, setLoadedSpaces] = useState<SpaceItem[]>([]);
+  const [spacesLoadError, setSpacesLoadError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [appliedQ, setAppliedQ] = useState("");
   const [scope, setScope] = useState<TemplateSourceFilter>("all");
@@ -74,18 +90,22 @@ export function TemplateLibraryView({
     "all",
   );
   const [spaceId, setSpaceId] = useState("all");
+  const [categories, setCategories] = useState<DocumentTemplateCategoryItem[]>(
+    [],
+  );
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [templates, setTemplates] = useState<DocumentTemplateSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [createDocTemplateId, setCreateDocTemplateId] = useState<string | null>(
-    null,
-  );
-  const [editState, setEditState] = useState<{
-    mode: "create" | "edit";
-    template?: DocumentTemplate;
-    etag?: string;
+  const [createDocDialog, setCreateDocDialog] = useState<{
+    open: boolean;
+    templateId?: string;
+  } | null>(null);
+  const autoOpenedCreateDocRef = useRef(false);
+  const [createModalState, setCreateModalState] = useState<{
+    sourceTemplate?: DocumentTemplate;
   } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [deleteState, setDeleteState] = useState<{
@@ -100,9 +120,90 @@ export function TemplateLibraryView({
     name: string;
     warnings: string[];
   } | null>(null);
+  const categoryButtonRef = useRef<HTMLButtonElement | null>(null);
   const createTemplateButtonRef = useRef<HTMLButtonElement | null>(null);
   const importButtonRef = useRef<HTMLButtonElement | null>(null);
   const listAbortRef = useRef<AbortController | null>(null);
+
+  const loadCategories = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const items = await service.listCategories(currentProject.id, signal);
+        if (!signal?.aborted) setCategories(items);
+      } catch {
+        if (!signal?.aborted) setCategories([]);
+      }
+    },
+    [service, currentProject.id],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadCategories(controller.signal);
+    return () => controller.abort();
+  }, [loadCategories, refreshKey]);
+
+  const categoryOptions = useMemo(
+    () => buildTemplateCategoryOptions(categories),
+    [categories],
+  );
+
+  const openTemplatePage = useCallback(
+    (templateId: string) => {
+      if (onOpenTemplate) {
+        onOpenTemplate(templateId);
+      } else if (typeof window !== "undefined") {
+        window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/templates/${encodeURIComponent(templateId)}${demo ? "?demo=fixture" : ""}`;
+      }
+    },
+    [onOpenTemplate, currentProject.id, demo],
+  );
+
+  const hasInjectedSpaces = Boolean(spaces && spaces.length > 0);
+  useEffect(() => {
+    if (hasInjectedSpaces) {
+      setSpacesLoadError(null);
+      return;
+    }
+    const controller = new AbortController();
+    void spaceService
+      .listSpaces(
+        currentProject.id,
+        undefined,
+        { includeCounts: false },
+        controller.signal,
+      )
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        setLoadedSpaces(res.spaces);
+        setSpacesLoadError(null);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setLoadedSpaces([]);
+        setSpacesLoadError(
+          err instanceof Error
+            ? `无法读取知识空间列表：${err.message}`
+            : "无法读取知识空间列表，部分空间模板操作可能不可用。",
+        );
+      });
+    return () => controller.abort();
+  }, [hasInjectedSpaces, spaceService, currentProject.id]);
+
+  const effectiveSpaces = useMemo<readonly SpaceItem[]>(
+    () => (hasInjectedSpaces ? spaces! : loadedSpaces),
+    [hasInjectedSpaces, spaces, loadedSpaces],
+  );
+
+  useEffect(() => {
+    if (initialCreateDocOpen && !autoOpenedCreateDocRef.current) {
+      autoOpenedCreateDocRef.current = true;
+      setCreateDocDialog({ open: true });
+    }
+    if (!initialCreateDocOpen) {
+      autoOpenedCreateDocRef.current = false;
+    }
+  }, [initialCreateDocOpen]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setAppliedQ(q), 300);
@@ -113,12 +214,13 @@ export function TemplateLibraryView({
     () => ({
       projectArchived: currentProject.status === "archived",
       projectRole: currentProject.role,
-      spaces,
+      spaces: effectiveSpaces,
       demo,
     }),
-    [currentProject.status, currentProject.role, spaces, demo],
+    [currentProject.status, currentProject.role, effectiveSpaces, demo],
   );
   const readOnlyReason = templateCreateReadOnlyReason(writeContext);
+  const canManageCategories = projectCanWriteTemplate(writeContext);
   const writableSpaces = useMemo(
     () => writableTemplateSpaces(writeContext),
     [writeContext],
@@ -137,21 +239,12 @@ export function TemplateLibraryView({
         category,
         spaceId,
       });
-      const items: DocumentTemplateSummary[] = [];
-      let cursor: string | undefined;
-      const seen = new Set<string>();
-      for (let pages = 0; pages < 50; pages += 1) {
-        const page = await service.listTemplates(
-          currentProject.id,
-          { ...query, cursor, limit: 100 },
-          controller.signal,
-        );
-        items.push(...page.items);
-        const next = page.nextCursor;
-        if (!next || next === cursor || seen.has(next)) break;
-        seen.add(next);
-        cursor = next;
-      }
+      const items = await listAllDocumentTemplates(
+        service,
+        currentProject.id,
+        query,
+        controller.signal,
+      );
       if (controller.signal.aborted) return;
       setTemplates(filterTemplatesByViewSource(items, scope));
     } catch (err) {
@@ -194,26 +287,6 @@ export function TemplateLibraryView({
     category !== "all" ||
     spaceId !== "all";
 
-  const openEdit = async (summary: DocumentTemplateSummary) => {
-    if (actionBusyId) return;
-    setActionBusyId(summary.templateId);
-    try {
-      const tagged = await service.getTemplate(
-        currentProject.id,
-        summary.templateId,
-      );
-      setEditState({
-        mode: "edit",
-        template: tagged.value,
-        etag: tagged.etag,
-      });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "无法读取模板详情。");
-    } finally {
-      setActionBusyId(null);
-    }
-  };
-
   const openClone = async (summary: DocumentTemplateSummary) => {
     if (actionBusyId) return;
     setActionBusyId(summary.templateId);
@@ -222,7 +295,7 @@ export function TemplateLibraryView({
         currentProject.id,
         summary.templateId,
       );
-      setEditState({ mode: "create", template: tagged.value });
+      setCreateModalState({ sourceTemplate: tagged.value });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "无法读取模板详情。");
     } finally {
@@ -290,16 +363,18 @@ export function TemplateLibraryView({
 
   const headerActions = (
     <>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        data-testid="templates-back-btn"
-        onClick={onBack}
-      >
-        <ConsoleIcon name="arrow_back" size={14} />
-        返回全部文档
-      </Button>
+      {onBack && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          data-testid="templates-back-btn"
+          onClick={onBack}
+        >
+          <ConsoleIcon name="arrow_back" size={14} />
+          返回
+        </Button>
+      )}
       {readOnlyReason && (
         <span
           data-testid="templates-write-disabled-reason"
@@ -309,6 +384,17 @@ export function TemplateLibraryView({
         </span>
       )}
       <Button
+        ref={categoryButtonRef}
+        type="button"
+        size="sm"
+        variant="outline"
+        data-testid="templates-categories-btn"
+        onClick={() => setCategoryManagerOpen(true)}
+      >
+        <ConsoleIcon name="category" size={14} />
+        分类管理
+      </Button>
+      <Button
         ref={createTemplateButtonRef}
         type="button"
         size="sm"
@@ -316,7 +402,7 @@ export function TemplateLibraryView({
         disabled={Boolean(readOnlyReason)}
         title={readOnlyReason ?? "新建项目或空间模板"}
         data-testid="templates-create-btn"
-        onClick={() => setEditState({ mode: "create" })}
+        onClick={() => setCreateModalState({})}
       >
         <ConsoleIcon name="add" size={14} />
         新建模板
@@ -341,7 +427,7 @@ export function TemplateLibraryView({
     <>
       <ListPage
         header={{
-          title: "文档模板",
+          title: "模板库",
           description: `管理 ${currentProject.name} 的内置、项目共享与知识空间专属文档模板；模板建文只生成草稿，不会自动提审、批准或发布。`,
           actions: headerActions,
         }}
@@ -353,7 +439,14 @@ export function TemplateLibraryView({
                 title: readOnlyReason,
                 "data-testid": "templates-readonly-banner",
               }
-            : undefined
+            : spacesLoadError
+              ? {
+                  tone: "warning",
+                  icon: "warning",
+                  title: spacesLoadError,
+                  "data-testid": "templates-spaces-error-banner",
+                }
+              : undefined
         }
         banners={
           importNotice && importNotice.warnings.length > 0 ? (
@@ -399,7 +492,7 @@ export function TemplateLibraryView({
                 setCategory(value as DocumentTemplateCategory | "all"),
               options: [
                 { value: "all", label: "全部分类" },
-                ...TEMPLATE_CATEGORY_OPTIONS,
+                ...categoryOptions,
               ],
             },
             {
@@ -409,7 +502,7 @@ export function TemplateLibraryView({
               onChange: setSpaceId,
               options: [
                 { value: "all", label: "全部空间" },
-                ...spaces.map((space) => ({
+                ...effectiveSpaces.map((space) => ({
                   value: space.id,
                   label: space.name,
                 })),
@@ -465,7 +558,7 @@ export function TemplateLibraryView({
                     ? undefined
                     : {
                         label: "新建模板",
-                        onClick: () => setEditState({ mode: "create" }),
+                        onClick: () => setCreateModalState({}),
                       }
               }
             />
@@ -477,8 +570,7 @@ export function TemplateLibraryView({
                   writeContext,
                 );
                 const canUseTemplate = templateCanCreateInScope(writeContext);
-                const editDisabled =
-                  Boolean(rowReadOnlyReason) || Boolean(actionBusyId);
+                const canEditRow = !rowReadOnlyReason;
                 const deleteDisabled =
                   Boolean(rowReadOnlyReason) ||
                   template.source === "builtin" ||
@@ -500,21 +592,27 @@ export function TemplateLibraryView({
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="h-auto p-0 text-left text-sm font-semibold text-foreground [overflow-wrap:anywhere]"
+                          data-testid={`template-open-${template.templateId}`}
+                          onClick={() => openTemplatePage(template.templateId)}
+                        >
                           {template.name}
-                        </h2>
+                        </Button>
                         <StatusBadge tone={sourceTone}>
                           {templateSourceLabel(template.source)}
                         </StatusBadge>
                         <Badge variant="outline">
-                          {templateCategoryLabel(template.category)}
+                          {resolveTemplateCategoryLabel(template, categories)}
                         </Badge>
                         <Badge variant="outline">{template.locale}</Badge>
                         <Badge variant="outline">
                           {template.defaultAudience}
                         </Badge>
                         <span className="text-xs text-muted-foreground">
-                          {templateScopeLabel(template, spaces)}
+                          {templateScopeLabel(template, effectiveSpaces)}
                         </span>
                         {template.source === "builtin" && (
                           <Badge variant="secondary">只读</Badge>
@@ -524,34 +622,24 @@ export function TemplateLibraryView({
                         {template.description || "暂无模板说明"}
                       </p>
                       {template.titlePattern && (
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           标题模式：{template.titlePattern}
                         </p>
                       )}
                       {rowReadOnlyReason && (
                         <p
-                          className="text-[11px] text-muted-foreground"
+                          className="text-xs text-muted-foreground"
                           data-testid={`template-readonly-reason-${template.templateId}`}
                         >
                           {rowReadOnlyReason}
                         </p>
                       )}
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:max-w-[55%] sm:justify-end">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:justify-end">
                       <Button
                         type="button"
                         size="xs"
                         variant="outline"
-                        data-testid={`template-preview-${template.templateId}`}
-                        onClick={() => setPreviewId(template.templateId)}
-                      >
-                        <ConsoleIcon name="visibility" size={14} />
-                        预览
-                      </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="default"
                         disabled={createDocDisabled}
                         title={
                           createDocDisabled
@@ -560,71 +648,90 @@ export function TemplateLibraryView({
                         }
                         data-testid={`template-create-doc-${template.templateId}`}
                         onClick={() =>
-                          setCreateDocTemplateId(template.templateId)
+                          setCreateDocDialog({
+                            open: true,
+                            templateId: template.templateId,
+                          })
                         }
                       >
-                        <ConsoleIcon name="add" size={14} />
+                        <ConsoleIcon name="add" size={12} />
                         新建文档
                       </Button>
                       <Button
                         type="button"
                         size="xs"
                         variant="outline"
-                        disabled={cloneDisabled}
-                        title={
-                          cloneDisabled
-                            ? "当前没有可写入的模板作用域"
-                            : "克隆为自定义模板"
-                        }
-                        data-testid={`template-clone-${template.templateId}`}
-                        onClick={() => void openClone(template)}
-                      >
-                        <ConsoleIcon name="content_copy" size={14} />
-                        克隆
-                      </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        disabled={editDisabled}
-                        title={rowReadOnlyReason ?? "编辑模板"}
                         data-testid={`template-edit-${template.templateId}`}
-                        onClick={() => void openEdit(template)}
+                        onClick={() => openTemplatePage(template.templateId)}
                       >
-                        <ConsoleIcon name="edit" size={14} />
-                        编辑
+                        <ConsoleIcon
+                          name={canEditRow ? "edit" : "visibility"}
+                          size={12}
+                        />
+                        {canEditRow ? "编辑" : "查看"}
                       </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        disabled={exportBusyId === template.templateId}
-                        title="导出 .dfpkg 原生包"
-                        data-testid={`template-export-${template.templateId}`}
-                        onClick={() => void handleExport(template)}
-                      >
-                        <ConsoleIcon name="download" size={14} />
-                        {exportBusyId === template.templateId
-                          ? "导出中…"
-                          : "导出 .dfpkg"}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="destructive"
-                        disabled={deleteDisabled}
-                        title={
-                          rowReadOnlyReason ??
-                          (template.source === "builtin"
-                            ? "内置模板为只读，可克隆后删除自定义副本"
-                            : "删除自定义模板")
-                        }
-                        data-testid={`template-delete-${template.templateId}`}
-                        onClick={() => void openDelete(template)}
-                      >
-                        <ConsoleIcon name="delete" size={14} />
-                        删除
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            aria-label="更多模板操作"
+                            data-testid={`template-more-${template.templateId}`}
+                          >
+                            <ConsoleIcon name="more_horiz" size={12} />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            data-testid={`template-preview-${template.templateId}`}
+                            onSelect={() => setPreviewId(template.templateId)}
+                          >
+                            <ConsoleIcon name="visibility" size={14} />
+                            快速预览
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={cloneDisabled}
+                            title={
+                              cloneDisabled
+                                ? "当前没有可写入的模板作用域"
+                                : "克隆为自定义模板"
+                            }
+                            data-testid={`template-clone-${template.templateId}`}
+                            onSelect={() => void openClone(template)}
+                          >
+                            <ConsoleIcon name="content_copy" size={14} />
+                            克隆
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={exportBusyId === template.templateId}
+                            title="导出 .dfpkg 原生包"
+                            data-testid={`template-export-${template.templateId}`}
+                            onSelect={() => void handleExport(template)}
+                          >
+                            <ConsoleIcon name="download" size={14} />
+                            {exportBusyId === template.templateId
+                              ? "导出中…"
+                              : "导出 .dfpkg"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={deleteDisabled}
+                            title={
+                              rowReadOnlyReason ??
+                              (template.source === "builtin"
+                                ? "内置模板为只读，可克隆后删除自定义副本"
+                                : "删除自定义模板")
+                            }
+                            data-testid={`template-delete-${template.templateId}`}
+                            onSelect={() => void openDelete(template)}
+                          >
+                            <ConsoleIcon name="delete" size={14} />
+                            删除
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </li>
                 );
@@ -638,42 +745,76 @@ export function TemplateLibraryView({
         <TemplatePreviewModal
           projectId={currentProject.id}
           templateId={previewId}
-          spaces={spaces}
+          spaces={effectiveSpaces}
+          categories={categories}
           service={service}
+          onOpenEditor={(tplId) => openTemplatePage(tplId)}
           onClose={() => setPreviewId(null)}
         />
       )}
-      {createDocTemplateId && (
+      {createDocDialog?.open && (
         <CreateDocumentFromTemplateModal
           projectId={currentProject.id}
           spaces={writableSpaces}
-          defaultTemplateId={createDocTemplateId}
+          defaultTemplateId={createDocDialog.templateId}
           service={service}
           documentService={documentService}
-          onClose={() => setCreateDocTemplateId(null)}
+          onClose={() => {
+            setCreateDocDialog(null);
+            if (typeof window !== "undefined") {
+              const raw = window.location.hash;
+              const [pathPart, queryPart] = raw.split("?");
+              if (queryPart) {
+                const params = new URLSearchParams(queryPart);
+                if (params.has("createDoc")) {
+                  params.delete("createDoc");
+                  const nextQs = params.toString();
+                  window.history.replaceState(
+                    window.history.state,
+                    "",
+                    `${pathPart}${nextQs ? `?${nextQs}` : ""}`,
+                  );
+                }
+              }
+            }
+          }}
           onSuccess={(created) => {
             toast.success(`已从模板创建草稿文档「${created.title}」`);
             if (onOpenDocument) onOpenDocument(created);
           }}
         />
       )}
-      {editState && (
-        <TemplateEditModal
+      {createModalState && (
+        <CreateTemplateModal
           projectId={currentProject.id}
-          mode={editState.mode}
-          template={editState.template}
-          etag={editState.etag}
-          spaces={spaces}
+          defaultLocale={currentProject.defaultLocale}
+          sourceTemplate={createModalState.sourceTemplate}
+          categories={categories}
           writeContext={writeContext}
           service={service}
-          onClose={() => setEditState(null)}
-          onSaved={({ template, created }) => {
-            setEditState(null);
-            toast.success(
-              created
-                ? `已创建模板「${template.name}」`
-                : `已保存模板「${template.name}」`,
-            );
+          fallbackFocusElement={createTemplateButtonRef.current}
+          onClose={() => setCreateModalState(null)}
+          onCreated={({ template }) => {
+            setCreateModalState(null);
+            toast.success(`已创建模板「${template.name}」，正在打开编辑器`);
+            openTemplatePage(template.templateId);
+          }}
+          onOpenCategoryManager={() => setCategoryManagerOpen(true)}
+        />
+      )}
+      {categoryManagerOpen && (
+        <TemplateCategoryManagerModal
+          projectId={currentProject.id}
+          canManage={canManageCategories}
+          readOnlyReason={
+            currentProject.status === "archived"
+              ? "项目已归档，模板分类只读。"
+              : "当前账号没有项目编辑权限，模板分类只读。"
+          }
+          service={service}
+          fallbackFocusElement={categoryButtonRef.current}
+          onClose={() => setCategoryManagerOpen(false)}
+          onChanged={() => {
             refresh();
           }}
         />
@@ -681,9 +822,11 @@ export function TemplateLibraryView({
       {importOpen && (
         <TemplateImportModal
           projectId={currentProject.id}
-          spaces={spaces}
+          spaces={effectiveSpaces}
+          categories={categories}
           writeContext={writeContext}
           service={service}
+          fallbackFocusElement={importButtonRef.current}
           onClose={() => setImportOpen(false)}
           onImported={({ template }) => {
             setImportOpen(false);

@@ -325,6 +325,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
   openAnnotationsSignal = 0,
 }) => {
   const layoutPrefs = useLayoutPreferencesOptional();
+  const useReturnModal = entityKind === "document";
   const [fallbackZen, setFallbackZen] = useState(false);
   const zenMode = layoutPrefs ? layoutPrefs.zenMode : fallbackZen;
   const setZenMode = layoutPrefs ? layoutPrefs.setZenMode : setFallbackZen;
@@ -997,6 +998,10 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                     size="sm"
                     data-testid="review-return-open-btn"
                     onClick={() => {
+                      if (!useReturnModal) {
+                        void decisionPanel.onReturn?.();
+                        return;
+                      }
                       setReturnDraft(decisionPanel.comment ?? "");
                       setReturnError("");
                       setReturnOpen(true);
@@ -1866,7 +1871,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
         </ModalDialog>
       )}
 
-      {returnOpen && decisionPanel.onReturn && (
+      {useReturnModal && returnOpen && decisionPanel.onReturn && (
         <ModalDialog
           label="退回修改"
           title="退回修改并填写退回理由"
@@ -1897,8 +1902,8 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                   }
                   setReturnError("");
                   try {
-                    await decisionPanel.onReturn?.(returnDraft);
                     decisionPanel.onCommentChange?.(returnDraft);
+                    await decisionPanel.onReturn?.(returnDraft);
                     setReturnOpen(false);
                   } catch (err) {
                     setReturnError(

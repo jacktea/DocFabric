@@ -8,6 +8,10 @@ import React, {
   useRef,
 } from "react";
 import type { Organization, Project } from "./types.ts";
+import {
+  NAVIGATION_REQUEST_EVENT,
+  navigateHashWithGuard,
+} from "./utils/navigationGuard.ts";
 import { ORG_NAV_ITEMS } from "./constants/navigation.ts";
 import { type ProjectService } from "./services/projectService.ts";
 import { useConsoleServices } from "./services/consoleServices.ts";
@@ -19,7 +23,6 @@ import {
 } from "./components/layout/OrgSidebar.tsx";
 import { useLayoutPreferences } from "./components/layout/layoutPreferences.tsx";
 import {
-  buildAllDocumentsHash,
   buildProjectSectionHash,
   buildSpaceDocHash,
   buildSpacesListHash,
@@ -441,6 +444,12 @@ export const AppRoot: React.FC = () => {
       return;
     }
     if (organizationSettingsLeave.current?.() === false) return;
+    const request = new CustomEvent(NAVIGATION_REQUEST_EVENT, {
+      detail: { hash: href },
+      cancelable: true,
+    });
+    window.dispatchEvent(request);
+    if (request.defaultPrevented) return;
     // The settings guard already accepted this in-app transition.
     allowedOrganizationHref.current = href;
     window.location.hash = href;
@@ -449,19 +458,19 @@ export const AppRoot: React.FC = () => {
   const handleNavigateToHub = () => navigateOrganization("projects");
 
   const handleSelectProject = (project: Project) => {
-    window.location.hash = `/projects/${encodeURIComponent(project.id)}/${activeProjectRoute}${demo ? "?demo=fixture" : ""}`;
+    navigateHashWithGuard(
+      `/projects/${encodeURIComponent(project.id)}/${activeProjectRoute}${demo ? "?demo=fixture" : ""}`,
+    );
   };
 
   const handleSelectProjectRoute = (routeId: string) => {
-    if (routeId === "documents") {
-      window.location.hash = buildAllDocumentsHash(currentProject.id, demo);
-      return;
-    }
     if (routeId === "spaces") {
-      window.location.hash = buildSpacesListHash(currentProject.id, { demo });
+      navigateHashWithGuard(buildSpacesListHash(currentProject.id, { demo }));
       return;
     }
-    window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/${routeId}${demo ? "?demo=fixture" : ""}`;
+    navigateHashWithGuard(
+      `/projects/${encodeURIComponent(currentProject.id)}/${routeId}${demo ? "?demo=fixture" : ""}`,
+    );
   };
 
   const handleSelectOrg = async (org: Organization) => {
@@ -679,29 +688,27 @@ export const AppRoot: React.FC = () => {
           onNavigateToHub={handleNavigateToHub}
           onOpenCreateProject={() => setShellCreateModalOpen(true)}
           onOpenDocumentFromPalette={(documentId, locale, spaceId) => {
-            window.location.hash = buildSpaceDocHash({
-              projectId: currentProject.id,
-              spaceId,
-              documentId,
-              locale,
-              demo: demo ? "fixture" : false,
-            });
+            navigateHashWithGuard(
+              buildSpaceDocHash({
+                projectId: currentProject.id,
+                spaceId,
+                documentId,
+                locale,
+                demo: demo ? "fixture" : false,
+              }),
+            );
           }}
           onSelectSpaceFromPalette={(spaceId) => {
-            window.location.hash = buildSpaceWorkspaceHash(
-              currentProject.id,
-              spaceId,
-              { demo },
+            navigateHashWithGuard(
+              buildSpaceWorkspaceHash(currentProject.id, spaceId, { demo }),
             );
           }}
           onCreateFromTemplateFromPalette={() => {
-            window.location.hash = buildProjectSectionHash(
-              currentProject.id,
-              "documents",
-              {
+            navigateHashWithGuard(
+              buildProjectSectionHash(currentProject.id, "templates", {
                 demo,
-                query: { create: "open", createMode: "template" },
-              },
+                query: { createDoc: "open" },
+              }),
             );
           }}
         />

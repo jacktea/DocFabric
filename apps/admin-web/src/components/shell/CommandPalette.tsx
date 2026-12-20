@@ -118,6 +118,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     status: "idle",
     hits: [],
   });
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
@@ -419,7 +420,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     };
   }, [open, query, project.id, searchService, searchRetry]);
 
-  // Global shortcut listener + palette-scoped keyboard navigation.
+  // Lock document scroll while the command palette dialog is mounted open.
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  // Global shortcut listener + palette-scoped keyboard navigation and focus trap.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -429,6 +440,33 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           event.preventDefault();
           event.stopPropagation();
           closePalette();
+          return;
+        }
+        if (event.key === "Tab") {
+          const root = dialogRef.current;
+          if (root) {
+            const focusable = Array.from(
+              root.querySelectorAll<HTMLElement>(
+                'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+              ),
+            ).filter((el) => el.getClientRects().length > 0);
+            if (focusable.length === 0) {
+              event.preventDefault();
+              return;
+            }
+            const first = focusable[0]!;
+            const last = focusable[focusable.length - 1]!;
+            const current = document.activeElement;
+            if (event.shiftKey) {
+              if (current === first || !root.contains(current)) {
+                event.preventDefault();
+                last.focus();
+              }
+            } else if (current === last || !root.contains(current)) {
+              event.preventDefault();
+              first.focus();
+            }
+          }
           return;
         }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -482,6 +520,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="命令面板"
@@ -513,7 +552,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             }}
             className="h-8 border-0 bg-transparent px-0 shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
-          <span className="hidden shrink-0 items-center gap-1 text-[11px] text-muted-foreground sm:flex">
+          <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:flex">
             <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono">
               {shortcutLabels.primary}
             </span>
@@ -538,7 +577,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 aria-label={group.label}
                 className="mb-2 last:mb-0"
               >
-                <div className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
                   {group.label}
                 </div>
                 <div className="space-y-0.5">
@@ -592,7 +631,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <span>↑↓ 选择 · Enter 执行 · Esc 关闭</span>
           <span>编辑区聚焦时使用 {shortcutLabels.editor}</span>
         </div>

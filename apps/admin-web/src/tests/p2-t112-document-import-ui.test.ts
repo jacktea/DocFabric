@@ -820,7 +820,7 @@ test("importWizardModel handles tree flattening, blocking guards, role/archive p
 test("Admin-Web UI wiring covers Space/Tree/DocumentManagement import entries, ImportSpaceWizardModal, ImportOverwriteModal with KdocDiffView + ContentConflictDialog, and TransferJobsDrawer importResult", () => {
   const spaceViewSrc = readSrc("components/spaces/SpaceWorkspaceView.tsx");
   const treePanelSrc = readSrc("components/spaces/SpaceTreePanel.tsx");
-  const docMgmtSrc = readSrc("components/documents/DocumentManagementView.tsx");
+  const spaceDocsSrc = readSrc("components/spaces/SpaceDocumentsTab.tsx");
   const docEditorSrc = readSrc("components/editor/DocumentEditor.tsx");
   const wizardSrc = readSrc("components/transfer/ImportSpaceWizardModal.tsx");
   const overwriteSrc = readSrc("components/transfer/ImportOverwriteModal.tsx");
@@ -832,10 +832,9 @@ test("Admin-Web UI wiring covers Space/Tree/DocumentManagement import entries, I
   assert.match(spaceViewSrc, /<ImportSpaceWizardModal\b/);
   assert.match(treePanelSrc, /导入到此节点下/);
   assert.match(treePanelSrc, /tree-import-node-/);
-  assert.match(docMgmtSrc, /doc-import-dropdown-btn/);
-  assert.match(docMgmtSrc, /doc-create-import-item/);
-  assert.match(docMgmtSrc, /<ImportSpaceWizardModal\b/);
-  assert.doesNotMatch(docMgmtSrc, /文档导入暂未开放/);
+  assert.match(spaceViewSrc, /<ImportSpaceWizardModal\b/);
+  assert.match(spaceDocsSrc, /IMPORT_COMPLETED_EVENT/);
+  assert.doesNotMatch(spaceDocsSrc, /文档导入暂未开放/);
 
   // DocumentEditor overwrite entry: Editor+ & !frozen & !previewMode
   assert.match(

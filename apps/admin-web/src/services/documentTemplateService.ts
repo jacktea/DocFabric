@@ -10,6 +10,14 @@ import {
 type Schemas = components["schemas"];
 
 export type DocumentTemplateCategory = Schemas["DocumentTemplateCategory"];
+export type DocumentTemplateCategorySource =
+  Schemas["DocumentTemplateCategorySource"];
+export type DocumentTemplateCategoryItem =
+  Schemas["DocumentTemplateCategoryItem"];
+export type CreateDocumentTemplateCategoryInput =
+  Schemas["CreateDocumentTemplateCategory"];
+export type UpdateDocumentTemplateCategoryInput =
+  Schemas["UpdateDocumentTemplateCategory"];
 export type DocumentTemplateScope = Schemas["DocumentTemplateScope"];
 export type DocumentTemplateSource = Schemas["DocumentTemplateSource"];
 export type DocumentTemplateSummary = Schemas["DocumentTemplateSummary"];
@@ -52,6 +60,30 @@ export interface ExportDocumentTemplateResult {
 
 export interface DocumentTemplateService {
   readonly demo: boolean;
+  listCategories(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentTemplateCategoryItem[]>;
+  getCategory(
+    projectId: string,
+    categoryId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>>;
+  createCategory(
+    projectId: string,
+    input: CreateDocumentTemplateCategoryInput,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>>;
+  updateCategory(
+    projectId: string,
+    categoryId: string,
+    input: UpdateDocumentTemplateCategoryInput,
+    etag: string,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>>;
+  deleteCategory(
+    projectId: string,
+    categoryId: string,
+    etag: string,
+  ): Promise<void>;
   listTemplates(
     projectId: string,
     query?: DocumentTemplateListQuery,
@@ -160,6 +192,10 @@ export function describeTemplateProblem(
       : undefined;
   const pointer = problemPointer(problem);
   switch (code) {
+    case "TEMPLATE_CATEGORY_NAME_CONFLICT":
+      return "该项目已存在同名模板分类（或与内置分类重名），请更换名称。";
+    case "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY":
+      return "内置模板分类为只读，无法修改或删除。";
     case "TEMPLATE_NAME_CONFLICT":
       return "同一作用域内已存在同名模板（不区分大小写），请更换模板名称。";
     case "BUILTIN_TEMPLATE_READ_ONLY":
@@ -288,6 +324,70 @@ export class HttpDocumentTemplateService implements DocumentTemplateService {
       errorFactory: templateHttpError,
     });
     return { data, headers };
+  }
+
+  async listCategories(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentTemplateCategoryItem[]> {
+    const { data } = await this.request<
+      Schemas["DocumentTemplateCategoryList"]
+    >(
+      `/projects/${encodeURIComponent(projectId)}/document-template-categories`,
+      { signal },
+    );
+    return data.items;
+  }
+
+  async getCategory(
+    projectId: string,
+    categoryId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>> {
+    const { data, headers } = await this.request<DocumentTemplateCategoryItem>(
+      `/projects/${encodeURIComponent(projectId)}/document-template-categories/${encodeURIComponent(categoryId)}`,
+      { signal },
+    );
+    return { value: data, etag: headers.get("ETag") ?? "" };
+  }
+
+  async createCategory(
+    projectId: string,
+    input: CreateDocumentTemplateCategoryInput,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>> {
+    const { data, headers } = await this.request<DocumentTemplateCategoryItem>(
+      `/projects/${encodeURIComponent(projectId)}/document-template-categories`,
+      { method: "POST", body: JSON.stringify(input) },
+    );
+    return { value: data, etag: headers.get("ETag") ?? "" };
+  }
+
+  async updateCategory(
+    projectId: string,
+    categoryId: string,
+    input: UpdateDocumentTemplateCategoryInput,
+    etag: string,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>> {
+    const { data, headers } = await this.request<DocumentTemplateCategoryItem>(
+      `/projects/${encodeURIComponent(projectId)}/document-template-categories/${encodeURIComponent(categoryId)}`,
+      {
+        method: "PUT",
+        headers: { "If-Match": etag },
+        body: JSON.stringify(input),
+      },
+    );
+    return { value: data, etag: headers.get("ETag") ?? "" };
+  }
+
+  async deleteCategory(
+    projectId: string,
+    categoryId: string,
+    etag: string,
+  ): Promise<void> {
+    await this.request<void>(
+      `/projects/${encodeURIComponent(projectId)}/document-template-categories/${encodeURIComponent(categoryId)}`,
+      { method: "DELETE", headers: { "If-Match": etag } },
+    );
   }
 
   async listTemplates(

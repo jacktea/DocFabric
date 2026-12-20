@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer, type ViteDevServer } from "vite";
-import type * as DocumentMgmtModule from "../components/documents/DocumentManagementView.tsx";
+import type * as TemplateLibraryModule from "../components/templates/TemplateLibraryView.tsx";
+import type * as SpaceDocumentsTabModule from "../components/spaces/SpaceDocumentsTab.tsx";
 import type * as DocumentToolbarModule from "../components/documents/DocumentToolbar.tsx";
 import type * as FaqMgmtModule from "../components/faqs/FaqManagementView.tsx";
 import type * as FaqAiBannerModule from "../components/ai/FaqAiJobsBanner.tsx";
@@ -49,7 +50,8 @@ const DEMO_PROJECT: Project = {
 };
 
 let viteServer: ViteDevServer | null = null;
-let docMgmtMod: typeof DocumentMgmtModule;
+let templateLibraryMod: typeof TemplateLibraryModule;
+let spaceDocumentsTabMod: typeof SpaceDocumentsTabModule;
 let docToolbarMod: typeof DocumentToolbarModule;
 let faqMgmtMod: typeof FaqMgmtModule;
 let faqAiBannerMod: typeof FaqAiBannerModule;
@@ -64,9 +66,12 @@ before(async () => {
   await (
     await viteServer.ssrLoadModule("/src/services/demoServices.ts")
   ).loadDemoServices();
-  docMgmtMod = (await viteServer.ssrLoadModule(
-    "/src/components/documents/DocumentManagementView.tsx",
-  )) as typeof DocumentMgmtModule;
+  templateLibraryMod = (await viteServer.ssrLoadModule(
+    "/src/components/templates/TemplateLibraryView.tsx",
+  )) as typeof TemplateLibraryModule;
+  spaceDocumentsTabMod = (await viteServer.ssrLoadModule(
+    "/src/components/spaces/SpaceDocumentsTab.tsx",
+  )) as typeof SpaceDocumentsTabModule;
   docToolbarMod = (await viteServer.ssrLoadModule(
     "/src/components/documents/DocumentToolbar.tsx",
   )) as typeof DocumentToolbarModule;
@@ -84,7 +89,8 @@ after(async () => {
 
 test("P2-T139 hygiene guard: three pilot views removed from LEGACY_LIST_PAGE_SLOT_ALLOWLIST with zero legacy slots", () => {
   const pilots = [
-    "apps/admin-web/src/components/documents/DocumentManagementView.tsx",
+    "apps/admin-web/src/components/templates/TemplateLibraryView.tsx",
+    "apps/admin-web/src/components/spaces/SpaceDocumentsTab.tsx",
     "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
     "apps/admin-web/src/components/sites/SiteManagementView.tsx",
   ] as const;
@@ -139,52 +145,97 @@ test("P2-T139 hygiene guard: three pilot views removed from LEGACY_LIST_PAGE_SLO
   assert.doesNotMatch(pageHeaderSrc, /@deprecated[\s\S]*?toolbar\?:/);
 });
 
-test("P2-T139 DocumentManagementView: renders strongly-typed summaryBar, viewTabs, filterToolbar, and 32px header actions", () => {
-  const src = readRepoFile(
-    "apps/admin-web/src/components/documents/DocumentManagementView.tsx",
-  );
-  assert.doesNotMatch(src, /DocumentSummaryStrip|DocumentSavedViews/);
-  assert.match(src, /summaryBar=\{/);
-  assert.match(src, /viewTabs=\{/);
-  assert.match(src, /filterToolbar=\{/);
-  assert.match(src, /contextBanner=\{/);
-  assert.match(src, /文档状态反映编校阶段；发布状态由发布站点独立管理/);
-  assert.match(src, /disabledLabel:\s*unavailableViews\.includes\("recent"\)/);
-
-  const markup = renderToStaticMarkup(
-    React.createElement(docMgmtMod.DocumentManagementView, {
+test("P2-T139 TemplateLibraryView + SpaceDocumentsTab: render strongly-typed summaryBar, viewTabs, filterToolbar, and contextBanner", () => {
+  const templateMarkup = renderToStaticMarkup(
+    React.createElement(templateLibraryMod.TemplateLibraryView, {
       currentProject: DEMO_PROJECT,
       demo: true,
     }),
   );
-  assert.match(markup, /<h1[^>]*>全部文档<\/h1>/);
-  assert.match(markup, /data-summary-bar=""/);
-  assert.match(markup, /data-view-tabs=""/);
-  assert.match(markup, /data-filter-toolbar=""/);
-  assert.match(markup, /文档状态反映编校阶段；发布状态由发布站点独立管理/);
-  assert.match(markup, /data-testid="doc-import-dropdown-btn"/);
-  assert.match(markup, /新建文档/);
+  assert.match(templateMarkup, /<h1[^>]*>模板库<\/h1>/);
+  assert.match(templateMarkup, /data-filter-toolbar=""/);
 
-  const archivedMarkup = renderToStaticMarkup(
-    React.createElement(docMgmtMod.DocumentManagementView, {
+  const archivedTemplateMarkup = renderToStaticMarkup(
+    React.createElement(templateLibraryMod.TemplateLibraryView, {
       currentProject: { ...DEMO_PROJECT, status: "archived" },
       demo: true,
     }),
   );
-  assert.match(archivedMarkup, /data-context-banner=""/);
-  assert.match(archivedMarkup, /项目已归档，只读。/);
+  assert.match(archivedTemplateMarkup, /data-context-banner=""/);
+
+  const spaceDocsSrc = readRepoFile(
+    "apps/admin-web/src/components/spaces/SpaceDocumentsTab.tsx",
+  );
+  assert.match(spaceDocsSrc, /<SummaryBar/);
+  assert.match(spaceDocsSrc, /<ViewTabs/);
+  assert.match(spaceDocsSrc, /<FilterToolbar/);
+  assert.match(spaceDocsSrc, /<ContextBanner/);
+  assert.match(
+    spaceDocsSrc,
+    /文档状态反映编校阶段；发布状态由发布站点独立管理/,
+  );
+
+  const demoSpace = {
+    id: "sp-1",
+    projectId: "project-airplm",
+    name: "用户指南",
+    lifecycle: "active" as const,
+    description: "",
+    docCount: 1,
+  };
+  const spaceStats = {
+    totalDocs: 1,
+    draftDocs: 1,
+    inReviewDocs: 0,
+    approvedDocs: 0,
+    folderCount: 0,
+    maxDepth: 1,
+    rootNodesCount: 1,
+    rootDocsCount: 1,
+    approvedRate: 0,
+  };
+  const spaceDocsMarkup = renderToStaticMarkup(
+    React.createElement(spaceDocumentsTabMod.SpaceDocumentsTab, {
+      currentProject: DEMO_PROJECT,
+      space: demoSpace,
+      treeNodes: [],
+      stats: spaceStats,
+      availableLocales: ["zh-CN"],
+      effectiveLocale: "zh-CN",
+      canAuthor: true,
+      demo: true,
+      onOpenDocument: () => {},
+      onCreateDocument: () => {},
+      onSpaceMutated: () => {},
+    }),
+  );
+  assert.match(spaceDocsMarkup, /data-summary-bar=""/);
+  assert.match(spaceDocsMarkup, /data-view-tabs=""/);
+  assert.match(spaceDocsMarkup, /data-filter-toolbar=""/);
+  assert.match(
+    spaceDocsMarkup,
+    /文档状态反映编校阶段；发布状态由发布站点独立管理/,
+  );
+
+  const archivedSpaceMarkup = renderToStaticMarkup(
+    React.createElement(spaceDocumentsTabMod.SpaceDocumentsTab, {
+      currentProject: { ...DEMO_PROJECT, status: "archived" },
+      space: demoSpace,
+      treeNodes: [],
+      stats: spaceStats,
+      availableLocales: ["zh-CN"],
+      effectiveLocale: "zh-CN",
+      canAuthor: false,
+      demo: true,
+      onOpenDocument: () => {},
+      onSpaceMutated: () => {},
+    }),
+  );
+  assert.match(archivedSpaceMarkup, /data-context-banner=""/);
+  assert.match(archivedSpaceMarkup, /项目已归档/);
 
   const toolbarProps = docToolbarMod.buildDocumentFilterToolbarProps({
-    spaces: [
-      {
-        id: "sp-1",
-        projectId: "project-airplm",
-        name: "用户指南",
-        lifecycle: "active",
-        description: "",
-        docCount: 1,
-      },
-    ],
+    spaces: [demoSpace],
     filters: { spaceId: "all" },
     onFilterChange: () => {},
     onResetFilters: () => {},

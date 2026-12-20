@@ -314,6 +314,7 @@ export interface DetailTabItem<T extends string = string> {
   label: string;
   icon?: string;
   count?: number;
+  testId?: string;
 }
 
 export interface DetailTabsProps<T extends string = string> {
@@ -343,6 +344,7 @@ export function DetailTabs<T extends string>({
           <button
             key={tab.id}
             type="button"
+            data-testid={tab.testId}
             aria-current={active ? "page" : undefined}
             onClick={() => onChange(tab.id)}
             className={cn(

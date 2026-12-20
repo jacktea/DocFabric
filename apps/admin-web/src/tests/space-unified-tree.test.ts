@@ -703,9 +703,26 @@ test("projectRoutes: canonical space/tree hashes and legacy document deep-link p
   assert.equal(retiredLegacy.scope, "project");
   assert.equal(retiredLegacy.projectKey, "airplm");
   assert.equal(retiredLegacy.route, "overview");
+
+  // Space documents management tab & project-level templates route
+  const spaceDocs = parseProjectHash(
+    "#/projects/proj-1/spaces/sp-1/documents?subtree=fld-1",
+  );
+  assert.equal(spaceDocs.scope, "project");
+  assert.equal(spaceDocs.route, "spaces");
+  assert.equal(spaceDocs.spaceId, "sp-1");
+  assert.equal(spaceDocs.spaceTab, "documents");
+  assert.equal(spaceDocs.query.get("subtree"), "fld-1");
+
+  const templatesRoute = parseProjectHash(
+    "#/projects/proj-1/templates?createDoc=open",
+  );
+  assert.equal(templatesRoute.scope, "project");
+  assert.equal(templatesRoute.route, "templates");
+  assert.equal(templatesRoute.query.get("createDoc"), "open");
 });
 
-test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, workspace top-left tree toggle, Dirty Guard three options, Properties zero Collection, and subtree selectors", () => {
+test("UI invariants: sidebar single 知识空间 menu + 模板库 (retired 全部文档), workspace top-left tree toggle, Dirty Guard three options, Properties zero Collection, and subtree selectors", () => {
   const sidebarSrc = fs.readFileSync(
     path.join(srcRoot, "components/layout/ProjectSidebar.tsx"),
     "utf8",
@@ -719,7 +736,8 @@ test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, w
     "utf8",
   );
   assert.match(mockDataSrc, /label:\s*"知识空间"/);
-  assert.match(mockDataSrc, /label:\s*"全部文档"/);
+  assert.match(mockDataSrc, /label:\s*"模板库"/);
+  assert.doesNotMatch(mockDataSrc, /label:\s*"全部文档"/);
 
   const spaceListSrc = fs.readFileSync(
     path.join(srcRoot, "components/spaces/SpaceListView.tsx"),

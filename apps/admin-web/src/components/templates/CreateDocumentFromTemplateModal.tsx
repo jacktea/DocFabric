@@ -7,7 +7,7 @@ import {
   ConsoleIcon,
   Input,
 } from "@docfabric/ui";
-import { FormField, ModalDialog } from "../patterns/index.ts";
+import { FormField, HelpTip, ModalDialog } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import {
@@ -34,6 +34,7 @@ import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
   TEMPLATE_CATEGORY_LABELS,
   TEMPLATE_SOURCE_LABELS,
+  listAllDocumentTemplates,
   templateScopeLabel,
   titlePatternPreview,
 } from "./templateModels.ts";
@@ -80,6 +81,11 @@ export function CreateDocumentFromTemplateModal({
   const [chosenSpace, setChosenSpace] = useState(
     defaultSpaceId ?? spaces[0]?.id ?? "",
   );
+  useEffect(() => {
+    if (!chosenSpace && spaces.length > 0) {
+      setChosenSpace(defaultSpaceId ?? spaces[0]!.id);
+    }
+  }, [chosenSpace, defaultSpaceId, spaces]);
   const spaceId = lockSpace
     ? (defaultSpaceId ?? spaces[0]?.id ?? "")
     : chosenSpace;
@@ -106,26 +112,12 @@ export function CreateDocumentFromTemplateModal({
     setTemplatesState({ loading: true, items: [] });
     void (async () => {
       try {
-        const items: DocumentTemplateSummary[] = [];
-        let cursor: string | undefined;
-        const seen = new Set<string>();
-        for (let pages = 0; pages < 50; pages += 1) {
-          const page = await templateService.listTemplates(
-            projectId,
-            {
-              includeBuiltins: true,
-              scope: "all",
-              limit: 100,
-              cursor,
-            },
-            controller.signal,
-          );
-          items.push(...page.items);
-          const next = page.nextCursor;
-          if (!next || next === cursor || seen.has(next)) break;
-          seen.add(next);
-          cursor = next;
-        }
+        const items = await listAllDocumentTemplates(
+          templateService,
+          projectId,
+          { includeBuiltins: true, scope: "all" },
+          controller.signal,
+        );
         if (controller.signal.aborted) return;
         setTemplatesState({ loading: false, items });
         setTemplateId((current) => {
@@ -267,7 +259,12 @@ export function CreateDocumentFromTemplateModal({
     <ModalDialog
       label="从模板新建文档"
       title="从模板新建文档"
-      description="选择内置、项目或空间模板创建草稿文档；新文档会生成全新的块标识，不会自动提审、批准或发布。"
+      titleAction={
+        <HelpTip
+          side="bottom"
+          content="选择内置、项目或空间模板创建草稿文档；新文档会生成全新的块标识，不会自动提审、批准或发布。"
+        />
+      }
       layout="panel"
       size="lg"
       showCloseButton={!busy}
@@ -275,13 +272,35 @@ export function CreateDocumentFromTemplateModal({
       onClose={() => {
         if (!submitting.current) onClose();
       }}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={onClose}
+          >
+            取消
+          </Button>
+          <Button
+            type="submit"
+            form="create-from-template-form"
+            loading={busy}
+            disabled={!selectedTemplate || !spaceId}
+            data-testid="create-from-template-submit"
+          >
+            创建草稿文档
+          </Button>
+        </>
+      }
     >
       <form
+        id="create-from-template-form"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto"
+        className="space-y-4"
         data-testid="create-from-template-form"
       >
         {onBackToBlank && (
@@ -510,24 +529,6 @@ export function CreateDocumentFromTemplateModal({
             </div>
           </>
         )}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={onClose}
-          >
-            取消
-          </Button>
-          <Button
-            type="submit"
-            loading={busy}
-            disabled={!selectedTemplate || !spaceId}
-            data-testid="create-from-template-submit"
-          >
-            创建草稿文档
-          </Button>
-        </div>
       </form>
     </ModalDialog>
   );

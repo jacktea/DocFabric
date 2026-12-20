@@ -240,6 +240,7 @@ function problemUnresolvedCount(problem: unknown): number | null {
 export class EditorError extends Error {
   status: number;
   code?: string;
+  readonly pointer?: string;
   problem: unknown;
   constructor(status: number, problem: unknown) {
     const code =
@@ -282,6 +283,7 @@ export class EditorError extends Error {
     );
     this.status = status;
     this.code = code;
+    this.pointer = pointer || undefined;
     this.problem = problem;
   }
 }

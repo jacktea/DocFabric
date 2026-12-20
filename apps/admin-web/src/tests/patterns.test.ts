@@ -227,7 +227,7 @@ test("TableRowActions helpers: enforce 2+1 inline budget, icon placement directi
 
 test("TableRowActions adoption: unified table action columns use TableRowActions without legacy style overrides", () => {
   const tableFiles = [
-    "components/documents/DocumentTable.tsx",
+    "components/spaces/SpaceDocumentTreeTable.tsx",
     "components/spaces/SpaceFolderView.tsx",
     "components/spaces/SpaceListView.tsx",
     "components/spaces/SpacePermissionsTab.tsx",

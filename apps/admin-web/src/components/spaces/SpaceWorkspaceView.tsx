@@ -77,10 +77,17 @@ import { SpaceSettingsTab } from "./SpaceSettingsTab.tsx";
 import { SpaceTrashTab } from "./SpaceTrashTab.tsx";
 import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
+import { invalidateHttpCache } from "../../services/http.ts";
+import type { ProjectAiSettings } from "../../services/aiService.ts";
 
 const DocumentEditor = React.lazy(() =>
   import("../editor/DocumentEditor.tsx").then((module) => ({
     default: module.DocumentEditor,
+  })),
+);
+const SpaceDocumentsTab = React.lazy(() =>
+  import("./SpaceDocumentsTab.tsx").then((module) => ({
+    default: module.SpaceDocumentsTab,
   })),
 );
 import { ExportSpaceModal } from "../transfer/ExportSpaceModal.tsx";
@@ -118,13 +125,18 @@ export interface SpaceWorkspaceViewProps {
   reviewIntent?: boolean;
   routeQuery?: URLSearchParams;
   writableSpaces?: SpaceItem[];
+  projectAiSettings?: ProjectAiSettings | null;
+  initialSubtreeRootNodeId?: string;
   demo?: boolean;
   spaceService?: SpaceService;
   documentService?: DocumentService;
   trashService?: TrashService;
   registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
   onBackToList: () => void;
-  onSelectTab: (tab: SpaceWorkspaceTab, options?: { locale?: string }) => void;
+  onSelectTab: (
+    tab: SpaceWorkspaceTab,
+    options?: { locale?: string; subtree?: string | null },
+  ) => void;
   onSelectDocument: (
     documentId: string,
     options?: {
@@ -213,6 +225,8 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   reviewIntent = false,
   routeQuery,
   writableSpaces,
+  projectAiSettings,
+  initialSubtreeRootNodeId,
   demo = false,
   spaceService: injectedSpaceService,
   documentService: injectedDocumentService,
@@ -915,6 +929,8 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
               suspendAutoSave={pendingTransition !== null}
               spaceService={spaceService}
               writableSpaces={writableSpaces}
+              projectRole={currentProject.role}
+              projectArchived={currentProject.status === "archived"}
               dirtyBridgeRef={dirtyBridgeRef}
               onSelectLocale={(nextLoc, locate) =>
                 requestWithDirtyGuard(`切换到语言 ${nextLoc}`, () =>
@@ -1183,6 +1199,10 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           onSelectTab("trash", { locale: effectiveSpaceLocale }),
         );
       }}
+      onOpenDocumentManager={() => {
+        setMobileTreeOpen(false);
+        handleTabChangeWithGuard("documents");
+      }}
       onDuplicateDocument={(node) => {
         setMobileTreeOpen(false);
         if (node.documentId) setDuplicateDocTarget(node);
@@ -1266,15 +1286,39 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       label: "文档工作区",
       icon: "account_tree",
       count: treeNodes.length,
+      testId: "space-tab-workspace",
     },
-    { id: "overview" as const, label: "概览", icon: "space_dashboard" },
-    { id: "permissions" as const, label: "权限", icon: "shield" },
-    { id: "settings" as const, label: "设置", icon: "settings" },
+    {
+      id: "documents" as const,
+      label: "文档管理",
+      icon: "fact_check",
+      count: stats.totalDocs,
+      testId: "space-tab-documents",
+    },
+    {
+      id: "overview" as const,
+      label: "概览",
+      icon: "space_dashboard",
+      testId: "space-tab-overview",
+    },
+    {
+      id: "permissions" as const,
+      label: "权限",
+      icon: "shield",
+      testId: "space-tab-permissions",
+    },
+    {
+      id: "settings" as const,
+      label: "设置",
+      icon: "settings",
+      testId: "space-tab-settings",
+    },
     {
       id: "trash" as const,
       label: "回收站",
       icon: "delete",
       count: trashCount,
+      testId: "space-tab-trash",
     },
   ];
 
@@ -1569,6 +1613,8 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                   spaceService={spaceService}
                   trashService={trashService}
                   writableSpaces={writableSpaces}
+                  projectRole={currentProject.role}
+                  projectArchived={currentProject.status === "archived"}
                   dirtyBridgeRef={dirtyBridgeRef}
                   leftToolbarSlot={treeToggleControl}
                   onSelectLocale={(nextLocale, locate) =>
@@ -1650,6 +1696,16 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                   );
                   setDeleteFolderTarget({ node: folder, hasChildren });
                 }}
+                onOpenFolderBulkManage={(folderId) => {
+                  requestWithDirtyGuard("进入目录批量管理", () => {
+                    if (settingsLeaveCheck.current?.() !== false) {
+                      onSelectTab("documents", {
+                        locale: effectiveSpaceLocale,
+                        subtree: folderId,
+                      });
+                    }
+                  });
+                }}
               />
             ) : (
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -1727,6 +1783,46 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       ) : (
         <main className="flex-1 overflow-y-auto bg-muted/20 p-4 lg:p-6">
           <div className="console-container pb-6">
+            {activeTab === "documents" && (
+              <React.Suspense
+                fallback={
+                  <AsyncState
+                    state="loading"
+                    variant="compact"
+                    loadingLabel="正在加载空间文档管理…"
+                  />
+                }
+              >
+                <SpaceDocumentsTab
+                  currentProject={currentProject}
+                  space={space}
+                  treeNodes={treeNodes}
+                  stats={stats}
+                  availableLocales={availableLocales}
+                  effectiveLocale={effectiveSpaceLocale}
+                  canAuthor={canAuthor}
+                  initialSubtreeRootNodeId={initialSubtreeRootNodeId}
+                  projectAiSettings={projectAiSettings}
+                  documentService={documentService}
+                  demo={demo}
+                  onOpenDocument={(docId, opts) => {
+                    onSelectDocument(docId, {
+                      locale: opts?.locale ?? effectiveSpaceLocale,
+                      reviewMode: opts?.reviewMode,
+                      revision: opts?.revision,
+                    });
+                  }}
+                  onOpenFolder={(folderId) => onSelectFolder(folderId)}
+                  onCreateDocument={
+                    canAuthor ? () => setCreateDocParentId(null) : undefined
+                  }
+                  onSpaceMutated={() => {
+                    invalidateHttpCache({ projectId: currentProject.id });
+                    void refreshTreeOnly();
+                  }}
+                />
+              </React.Suspense>
+            )}
             {activeTab === "overview" && (
               <SpaceOverviewTab
                 space={space}

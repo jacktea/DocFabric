@@ -64,6 +64,9 @@ export class FixtureOverviewService implements OverviewService {
         editorialState: "in_review",
         approvedRevision: 23,
         reviewRevision: 24,
+        assignedReviewerUserId: "user-admin",
+        assignedReviewerDisplayName: "李文华",
+        unresolvedAnnotationCount: 2,
       }),
       fixtureDocument({
         documentId: "doc-overview-2",
@@ -149,6 +152,7 @@ export class FixtureOverviewService implements OverviewService {
       snippets,
       faqCount,
       apiDefinitionCount,
+      assignedToMeTotal: 1,
     });
     return { value: structuredClone(aggregate), etag: '"overview-fixture"' };
   }
@@ -178,6 +182,9 @@ function fixtureDocument(input: {
   editorialState: CoreDocument["variants"][number]["editorialState"];
   approvedRevision: number | null;
   reviewRevision: number | null;
+  assignedReviewerUserId?: string | null;
+  assignedReviewerDisplayName?: string | null;
+  unresolvedAnnotationCount?: number;
 }): CoreDocument {
   return {
     documentId: input.documentId,
@@ -193,6 +200,15 @@ function fixtureDocument(input: {
         editorialState: input.editorialState,
         approvedRevision: input.approvedRevision,
         reviewRevision: input.reviewRevision,
+        ...(input.assignedReviewerUserId !== undefined
+          ? { assignedReviewerUserId: input.assignedReviewerUserId }
+          : {}),
+        ...(input.assignedReviewerDisplayName !== undefined
+          ? { assignedReviewerDisplayName: input.assignedReviewerDisplayName }
+          : {}),
+        ...(input.unresolvedAnnotationCount !== undefined
+          ? { unresolvedAnnotationCount: input.unresolvedAnnotationCount }
+          : {}),
       },
     ],
     authorization: FixtureOverviewService.authorization,

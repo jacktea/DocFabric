@@ -32,7 +32,7 @@ test("Design Freeze & State Acceptance Matrix Invariants", () => {
     }
   }
 
-  // 3. Exactly 13 Project Nav items across 5 canonical sections (product versions retired in ADR-057; P3-T068 adds 通知)
+  // 3. Exactly 13 Project Nav items across 5 canonical sections (product versions retired in ADR-057; P3-T068 adds 通知; 模板库 replaces retired 全部文档)
   assert.equal(
     PROJECT_NAV_ITEMS.length,
     13,

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Card, CardContent, ConsoleIcon } from "@docfabric/ui";
 import type { Project, SpaceItem } from "../../types.ts";
 import type { ProjectAiSettings } from "../../services/aiService.ts";
@@ -6,9 +6,14 @@ import { PROJECT_NAV_ITEMS } from "../../constants/navigation.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { PageShell } from "../patterns/PageHeader.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
-const DocumentManagementView = React.lazy(() =>
-  import("../documents/DocumentManagementView.tsx").then((m) => ({
-    default: m.DocumentManagementView,
+const TemplateLibraryView = React.lazy(() =>
+  import("../templates/TemplateLibraryView.tsx").then((m) => ({
+    default: m.TemplateLibraryView,
+  })),
+);
+const TemplateEditorView = React.lazy(() =>
+  import("../templates/TemplateEditorView.tsx").then((m) => ({
+    default: m.TemplateEditorView,
   })),
 );
 const SpaceListView = React.lazy(() =>
@@ -32,12 +37,13 @@ const AssetManagementView = React.lazy(() =>
   })),
 );
 import {
-  buildAllDocumentsHash,
   buildProjectSectionHash,
   buildSpaceDocHash,
   buildSpaceFolderHash,
   buildSpaceWorkspaceHash,
   buildSpacesListHash,
+  buildTemplatesHash,
+  buildTemplateEditorHash,
   type ParsedProjectRoute,
   type SpaceWorkspaceTab,
 } from "../../utils/projectRoutes.ts";
@@ -136,6 +142,17 @@ function slotLoadingFallback(label: string) {
   return <AsyncState state="loading" variant="compact" loadingLabel={label} />;
 }
 
+const RetiredDocumentsRedirect: React.FC<{
+  targetHash: string;
+  onRedirected: (hash: string) => void;
+}> = ({ targetHash, onRedirected }) => {
+  useEffect(() => {
+    window.history.replaceState(window.history.state, "", `#${targetHash}`);
+    onRedirected(`#${targetHash}`);
+  }, [targetHash, onRedirected]);
+  return slotLoadingFallback("正在跳转到目标工作区…");
+};
+
 export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   currentProject,
   organizationName,
@@ -224,7 +241,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     [currentProject.id, pageDemo],
   );
   const handleDeepLinkBack = useCallback(() => {
-    window.location.hash = buildAllDocumentsHash(currentProject.id, pageDemo);
+    window.location.hash = buildSpacesListHash(currentProject.id, {
+      demo: pageDemo,
+    });
   }, [currentProject.id, pageDemo]);
 
   // P2-T014 Project Overview 真实聚合（对应原型 48767a8c08654052b7a7f1d3e6bee3e4 本地语义修正版）。
@@ -288,10 +307,81 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     );
   }
 
+  if (activeRoute === "templates") {
+    const activeTemplateId =
+      parsedRoute?.templateId ?? editorParams.get("templateId");
+    const openDocument = (doc: {
+      id: string;
+      spaceId: string;
+      locales: string[];
+      variants: Array<{ locale: string }>;
+    }) => {
+      const displayedLocale =
+        doc.variants.find(
+          (variant) => variant.locale === currentProject.defaultLocale,
+        )?.locale ??
+        doc.locales[0] ??
+        currentProject.defaultLocale ??
+        "zh-CN";
+      window.location.hash = buildSpaceDocHash({
+        projectId: currentProject.id,
+        spaceId: doc.spaceId,
+        documentId: doc.id,
+        locale: displayedLocale,
+        demo: pageDemo ? "editor" : false,
+      });
+    };
+    if (activeTemplateId) {
+      return (
+        <React.Suspense fallback={slotLoadingFallback("正在加载模板编辑器…")}>
+          <TemplateEditorView
+            key={`${currentProject.id}/${activeTemplateId}/${pageDemo}`}
+            currentProject={currentProject}
+            templateId={activeTemplateId}
+            spaces={writableSpaces}
+            demo={pageDemo}
+            registerLeave={registerSpaceSettingsLeave}
+            onBack={() => {
+              window.location.hash = buildTemplatesHash(currentProject.id, {
+                demo: pageDemo,
+              });
+            }}
+            onOpenTemplate={(nextTemplateId) => {
+              window.location.hash = buildTemplateEditorHash(
+                currentProject.id,
+                nextTemplateId,
+                { demo: pageDemo },
+              );
+            }}
+            onOpenDocument={openDocument}
+          />
+        </React.Suspense>
+      );
+    }
+    return (
+      <React.Suspense fallback={slotLoadingFallback("正在加载模板库…")}>
+        <TemplateLibraryView
+          key={`${currentProject.id}/${pageDemo}`}
+          currentProject={currentProject}
+          spaces={writableSpaces}
+          demo={pageDemo}
+          initialCreateDocOpen={editorParams.get("createDoc") === "open"}
+          onOpenTemplate={(nextTemplateId) => {
+            window.location.hash = buildTemplateEditorHash(
+              currentProject.id,
+              nextTemplateId,
+              { demo: pageDemo },
+            );
+          }}
+          onOpenDocument={openDocument}
+        />
+      </React.Suspense>
+    );
+  }
+
   if (activeRoute === "documents") {
     const deepLinkDocId =
       parsedRoute?.deepLinkDocumentId ?? editorParams.get("documentId");
-    const listDemo = pageDemo;
     if (deepLinkDocId) {
       return (
         <React.Suspense fallback={slotLoadingFallback("正在解析文档深链…")}>
@@ -309,19 +399,18 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         </React.Suspense>
       );
     }
+    const redirectTarget =
+      editorParams.get("createMode") === "template"
+        ? buildTemplatesHash(currentProject.id, {
+            demo: pageDemo,
+            createDoc: true,
+          })
+        : buildSpacesListHash(currentProject.id, { demo: pageDemo });
     return (
-      <React.Suspense fallback={slotLoadingFallback("正在加载文档列表…")}>
-        <DocumentManagementView
-          key={`${currentProject.id}/${listDemo}`}
-          currentProject={currentProject}
-          initialCreateOpen={initialCreateOpen}
-          initialCreateMode={
-            editorParams.get("createMode") === "template" ? "template" : "blank"
-          }
-          projectAiSettings={projectAiSettings}
-          demo={listDemo}
-        />
-      </React.Suspense>
+      <RetiredDocumentsRedirect
+        targetHash={redirectTarget}
+        onRedirected={syncAfterReplace}
+      />
     );
   }
 
@@ -350,6 +439,8 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             reviewIntent={editorParams.get("intent") === "governance_review"}
             routeQuery={editorParams}
             writableSpaces={writableSpaces}
+            projectAiSettings={projectAiSettings}
+            initialSubtreeRootNodeId={editorParams.get("subtree") ?? undefined}
             demo={pageDemo}
             registerSpaceSettingsLeave={registerSpaceSettingsLeave}
             onBackToList={() => {
@@ -364,6 +455,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 {
                   tab,
                   locale: opts?.locale ?? editorParams.get("locale"),
+                  subtree: opts?.subtree,
                   demo: pageDemo,
                 },
               );

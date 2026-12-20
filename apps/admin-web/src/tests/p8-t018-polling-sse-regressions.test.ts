@@ -315,7 +315,8 @@ test("P8-T018: silent catch patterns are gone from audited management views", ()
     "components/faqs/FaqManagementView.tsx",
     "components/faqs/FaqEditorView.tsx",
     "components/snippets/SnippetManagementView.tsx",
-    "components/documents/DocumentManagementView.tsx",
+    "components/spaces/SpaceDocumentsTab.tsx",
+    "components/templates/TemplateLibraryView.tsx",
   ];
   for (const rel of files) {
     const src = readSrc(rel);

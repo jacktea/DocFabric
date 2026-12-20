@@ -281,7 +281,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
           {renderNavItem(spacesItem)}
         </div>
 
-        {/* 2. 内容资产（全部文档降级至末尾） */}
+        {/* 2. 内容资产 */}
         {renderNavGroup("内容资产", contentItems)}
 
         {/* 3. 发布与运营 */}

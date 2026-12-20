@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  buildOverviewAggregate,
   collectPendingReviews,
   HttpOverviewService,
   overviewCounts,
@@ -254,6 +255,8 @@ test("P8-T016: HTTP overview reads six aggregate endpoints instead of full list 
         spaces: 50,
         documents: 1000,
         pendingReviewDocuments: 7,
+        assignedToMeDocuments: 2,
+        ownedByMeDocuments: 5,
         faqs: 200,
         snippets: 120,
         assets: 32,
@@ -302,6 +305,7 @@ test("P8-T016: HTTP overview reads six aggregate endpoints instead of full list 
     assert.equal(aggregate.value.counts.assets, 32);
     assert.equal(aggregate.value.counts.members, null);
     assert.equal(aggregate.value.pendingReviewTotal, 7);
+    assert.equal(aggregate.value.assignedToMeTotal, 2);
     assert.equal(aggregate.value.pendingReviews.length, 1);
     assert.equal(aggregate.value.sites[0].available, true);
     assert.equal(aggregate.value.spaceNames.get("sp-1"), "空间 sp-1");
@@ -436,4 +440,46 @@ test("P2-T014: the overview view reuses shared states and never renders pseudo p
   );
   assert(!slotSrc.includes("SHELL_LOCKED"));
   assert(slotSrc.includes("ProjectOverviewView"));
+});
+
+test("PendingReviewItem carries assigned reviewer and open annotation metadata", () => {
+  const aggregate = buildOverviewAggregate({
+    project: project({ projectId: "p1" }),
+    spaces: [space("sp-1")],
+    documents: [
+      {
+        ...doc({
+          documentId: "d-assigned",
+          editorialState: "in_review",
+          reviewRevision: 2,
+        }),
+        variants: [
+          {
+            locale: "zh-CN",
+            title: "待审文档",
+            editorialState: "in_review",
+            approvedRevision: 1,
+            reviewRevision: 2,
+            assignedReviewerUserId: "user-reviewer",
+            assignedReviewerDisplayName: "审阅专员",
+            unresolvedAnnotationCount: 3,
+          },
+        ],
+      },
+    ],
+    snippets: [],
+    faqCount: 0,
+    apiDefinitionCount: 0,
+    assignedToMeTotal: 1,
+  });
+  assert.equal(aggregate.assignedToMeTotal, 1);
+  assert.equal(
+    aggregate.pendingReviews[0]?.assignedReviewerUserId,
+    "user-reviewer",
+  );
+  assert.equal(
+    aggregate.pendingReviews[0]?.assignedReviewerDisplayName,
+    "审阅专员",
+  );
+  assert.equal(aggregate.pendingReviews[0]?.unresolvedAnnotationCount, 3);
 });

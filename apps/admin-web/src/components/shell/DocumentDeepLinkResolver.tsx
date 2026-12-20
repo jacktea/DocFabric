@@ -373,7 +373,7 @@ export const DocumentDeepLinkResolver: React.FC<
                 size="sm"
                 onClick={onBackToDocuments}
               >
-                返回全部文档
+                返回知识空间
               </Button>
             </div>
           </CardContent>
@@ -406,7 +406,7 @@ export const DocumentDeepLinkResolver: React.FC<
           onClick={onBackToDocuments}
         >
           <ConsoleIcon name="arrow_back" size={13} />
-          返回全部文档
+          返回知识空间
         </Button>
       </div>
       <div className="min-h-0 flex-1 flex flex-col overflow-hidden">
@@ -433,6 +433,8 @@ export const DocumentDeepLinkResolver: React.FC<
             spaceService={spaceService}
             trashService={trashService}
             writableSpaces={writableSpaces}
+            projectRole={currentProject.role}
+            projectArchived={currentProject.status === "archived"}
             onSelectLocale={(nextLoc, locate) => {
               const nextQuery = new URLSearchParams(query);
               nextQuery.set("locale", nextLoc);

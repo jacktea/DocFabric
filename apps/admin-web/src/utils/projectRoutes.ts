@@ -4,21 +4,24 @@
  * 规范路由：
  * - #/projects/{projectId}/spaces
  * - #/projects/{projectId}/spaces/{spaceId}
+ * - #/projects/{projectId}/spaces/{spaceId}/documents
  * - #/projects/{projectId}/spaces/{spaceId}/docs/{documentId}?locale=...
  * - #/projects/{projectId}/spaces/{spaceId}/docs/{documentId}/review?locale=...
  * - #/projects/{projectId}/spaces/{spaceId}/folders/{folderId}
- * - #/projects/{projectId}/spaces/{spaceId}/{overview|permissions|settings}
- * - #/projects/{projectId}/documents (「全部文档」降级台账)
+ * - #/projects/{projectId}/spaces/{spaceId}/{overview|permissions|settings|trash}
+ * - #/projects/{projectId}/templates
+ * - #/projects/{projectId}/templates/{templateId}
  *
  * 向后兼容：
  * - #/project/{projectKey}/... 历史前缀
  * - #/projects/{projectId}/documents/{documentId}?locale=...&blockId=...&referenceType=...&targetId=...
  * - #/project/{projectId}/documents?documentId={documentId}&...
+ * - #/projects/{projectId}/documents (已下线，重定向至知识空间列表或模板库)
  * - #/project/{projectId}/spaces?spaceId={spaceId}&tab={...}
  */
 
 export type SpaceWorkspaceTab =
-  "workspace" | "overview" | "permissions" | "settings" | "trash";
+  "workspace" | "documents" | "overview" | "permissions" | "settings" | "trash";
 
 export interface ParsedProjectRoute {
   scope: "org" | "project";
@@ -28,6 +31,7 @@ export interface ParsedProjectRoute {
   spaceTab: SpaceWorkspaceTab;
   documentId: string | null;
   folderId: string | null;
+  templateId: string | null;
   reviewMode: boolean;
   deepLinkDocumentId: string | null;
   queryString: string;
@@ -62,6 +66,7 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
       spaceTab: "workspace",
       documentId: null,
       folderId: null,
+      templateId: null,
       reviewMode: false,
       deepLinkDocumentId: null,
       queryString,
@@ -77,11 +82,13 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
   let spaceTab: SpaceWorkspaceTab = "workspace";
   let documentId: string | null = null;
   let folderId: string | null = null;
+  let templateId: string | null = null;
   let reviewMode = false;
   let deepLinkDocumentId: string | null = null;
 
   const tabParam = query.get("tab");
   if (
+    tabParam === "documents" ||
     tabParam === "overview" ||
     tabParam === "permissions" ||
     tabParam === "settings" ||
@@ -97,6 +104,7 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
       spaceId = safeDecode(parts[3]);
       const sub = parts[4];
       if (
+        sub === "documents" ||
         sub === "overview" ||
         sub === "permissions" ||
         sub === "settings" ||
@@ -120,6 +128,12 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
     } else if (query.get("documentId")) {
       deepLinkDocumentId = query.get("documentId");
     }
+  } else if (route === "templates") {
+    if (parts[3]) {
+      templateId = safeDecode(parts[3]);
+    } else if (query.get("templateId")) {
+      templateId = query.get("templateId");
+    }
   }
 
   return {
@@ -130,6 +144,7 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
     spaceTab,
     documentId,
     folderId,
+    templateId,
     reviewMode,
     deepLinkDocumentId,
     queryString,
@@ -176,6 +191,7 @@ export function buildSpaceWorkspaceHash(
     tab?: SpaceWorkspaceTab;
     demo?: boolean;
     locale?: string | null;
+    subtree?: string | null;
     extraQuery?: URLSearchParams;
   } = {},
 ): string {
@@ -184,6 +200,7 @@ export function buildSpaceWorkspaceHash(
     options.tab && options.tab !== "workspace" ? `/${options.tab}` : "";
   const params = new URLSearchParams(options.extraQuery ?? undefined);
   if (options.locale) params.set("locale", options.locale);
+  if (options.subtree) params.set("subtree", options.subtree);
   if (options.demo) params.set("demo", "fixture");
   const qs = params.toString();
   return `${base}${tabSegment}${qs ? `?${qs}` : ""}`;
@@ -242,6 +259,28 @@ export function buildSpaceDocHash(options: SpaceDocHashOptions): string {
 
 export function buildAllDocumentsHash(projectId: string, demo = false): string {
   return `/projects/${encodeURIComponent(projectId)}/documents${demo ? "?demo=fixture" : ""}`;
+}
+
+export function buildTemplatesHash(
+  projectId: string,
+  options: { demo?: boolean; createDoc?: boolean } = {},
+): string {
+  const params = new URLSearchParams();
+  if (options.createDoc) params.set("createDoc", "open");
+  if (options.demo) params.set("demo", "fixture");
+  const qs = params.toString();
+  return `/projects/${encodeURIComponent(projectId)}/templates${qs ? `?${qs}` : ""}`;
+}
+
+export function buildTemplateEditorHash(
+  projectId: string,
+  templateId: string,
+  options: { demo?: boolean } = {},
+): string {
+  const params = new URLSearchParams();
+  if (options.demo) params.set("demo", "fixture");
+  const qs = params.toString();
+  return `/projects/${encodeURIComponent(projectId)}/templates/${encodeURIComponent(templateId)}${qs ? `?${qs}` : ""}`;
 }
 
 /**

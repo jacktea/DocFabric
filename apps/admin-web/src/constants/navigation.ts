@@ -49,11 +49,11 @@ export const PROJECT_NAV_ITEMS: ProjectNavItem[] = [
     path: "assets",
   },
   {
-    id: "documents",
-    label: "全部文档",
-    icon: "article",
+    id: "templates",
+    label: "模板库",
+    icon: "auto_stories",
     section: "content",
-    path: "documents",
+    path: "templates",
   },
   {
     id: "sites",

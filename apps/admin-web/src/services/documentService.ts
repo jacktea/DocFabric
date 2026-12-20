@@ -154,6 +154,12 @@ export interface DocumentCreationContext {
   treeNodes: SpaceTreeNodeItem[];
 }
 
+function hasInReviewVariant(d: DocumentItem): boolean {
+  return d.variants && d.variants.length > 0
+    ? d.variants.some((v) => v.editorialState === "in_review")
+    : d.editorialState === "in_review";
+}
+
 export interface DocumentListResult {
   documents: DocumentItem[];
   summary: DocumentSummaryCounts;
@@ -388,7 +394,7 @@ export function filterDocumentItems(
         break;
       case "pending_review":
       case "in_review":
-        result = result.filter((d) => d.editorialState === "in_review");
+        result = result.filter(hasInReviewVariant);
         break;
       case "recent":
         if (!semantics.hasTimestamps) {
@@ -499,7 +505,10 @@ export function filterDocumentItems(
   }
 
   if (params?.owner && params.owner !== "all") {
-    result = result.filter((d) => d.ownerName.includes(params.owner!));
+    result = result.filter(
+      (d) =>
+        d.ownerUserId === params.owner || d.ownerName.includes(params.owner!),
+    );
   }
 
   return result;
@@ -511,7 +520,7 @@ export function summarizeDocuments(
   return {
     total: source.length,
     draft: source.filter((d) => d.editorialState === "draft").length,
-    inReview: source.filter((d) => d.editorialState === "in_review").length,
+    inReview: source.filter(hasInReviewVariant).length,
     approved: source.filter((d) => d.editorialState === "approved").length,
     archived: source.filter((d) => d.editorialState === "archived").length,
   };
@@ -898,7 +907,7 @@ export class HttpDocumentService implements DocumentService {
       params.view === "pending_review" ||
       params.view === "in_review"
     ) {
-      documents = documents.filter((d) => d.editorialState === "in_review");
+      documents = documents.filter(hasInReviewVariant);
     } else if (params.editorialState === "archived") {
       documents = documents.filter((d) => d.editorialState === "archived");
     }

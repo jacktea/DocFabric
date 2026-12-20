@@ -455,12 +455,9 @@ test("列表/选择器源码：300ms 防抖、AbortSignal、无逐条状态风�
   assert.doesNotMatch(snippetView, /service\.getSnippetDisplayState/);
   assert.match(snippetView, /includeCounts: true/);
 
-  const documentView = readSrc(
-    "components/documents/DocumentManagementView.tsx",
-  );
+  const documentView = readSrc("components/spaces/SpaceDocumentsTab.tsx");
   assert.match(documentView, /setTimeout\([\s\S]*?300/);
   assert.match(documentView, /listDocumentsPage\(/);
-  assert.match(documentView, /getDocumentSummary\(/);
 
   const faqView = readSrc("components/faqs/FaqManagementView.tsx");
   assert.match(faqView, /listFaqs\(/);

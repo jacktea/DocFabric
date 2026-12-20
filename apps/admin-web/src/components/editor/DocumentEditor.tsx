@@ -138,6 +138,12 @@ import {
 import { type SpaceService } from "../../services/spaceService.ts";
 import type { SpaceItem } from "../../types.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
+import {
+  NAVIGATION_REQUEST_EVENT,
+  normalizeHash,
+  type NavigationRequestDetail,
+} from "../../utils/navigationGuard.ts";
+import { templateScopeOptions } from "../templates/templateModels.ts";
 import { AddLocaleVariantModal } from "./AddLocaleVariantModal.tsx";
 
 import {
@@ -229,6 +235,8 @@ export function DocumentEditor({
   spaceService: injectedSpaceService,
   trashService: injectedTrashService,
   writableSpaces,
+  projectRole,
+  projectArchived = false,
   aiService: injectedAiService,
   aiCrossEntityService: injectedAiCrossEntityService,
   annotationService: injectedAnnotationService,
@@ -258,6 +266,8 @@ export function DocumentEditor({
   spaceService?: SpaceService;
   trashService?: TrashService;
   writableSpaces?: SpaceItem[];
+  projectRole?: string;
+  projectArchived?: boolean;
   aiService?: AiService;
   aiCrossEntityService?: AiCrossEntityService;
   annotationService?: AnnotationService;
@@ -625,6 +635,8 @@ export function DocumentEditor({
             spaceService={spaceService}
             trashService={trashService}
             writableSpaces={writableSpaces}
+            projectRole={projectRole}
+            projectArchived={projectArchived}
             aiService={effectiveAiService}
             aiCrossEntityService={effectiveAiCrossEntityService}
             faqService={faqService}
@@ -689,6 +701,8 @@ function EditorWorkspace({
   spaceService,
   trashService,
   writableSpaces,
+  projectRole,
+  projectArchived = false,
   aiService,
   aiCrossEntityService,
   faqService,
@@ -720,6 +734,8 @@ function EditorWorkspace({
   spaceService: SpaceService;
   trashService: TrashService;
   writableSpaces?: SpaceItem[];
+  projectRole?: string;
+  projectArchived?: boolean;
   aiService: AiService;
   aiCrossEntityService: AiCrossEntityService;
   faqService: FaqService;
@@ -1425,6 +1441,15 @@ function EditorWorkspace({
       }
       acceptedHash = window.location.hash;
     };
+    const requestNavigation = (event: Event) => {
+      const target = normalizeHash(
+        (event as CustomEvent<NavigationRequestDetail>).detail?.hash ?? "",
+      );
+      if (!target || target === window.location.hash) return;
+      if (!pending()) return;
+      event.preventDefault();
+      setPendingLeaveHash(target);
+    };
     const keyboard = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         // Read-only preview never saves; the browser's own dialog is fine.
@@ -1447,10 +1472,12 @@ function EditorWorkspace({
     window.addEventListener("beforeunload", unload);
     window.addEventListener("hashchange", navigate, true);
     window.addEventListener("keydown", keyboard);
+    window.addEventListener(NAVIGATION_REQUEST_EVENT, requestNavigation);
     return () => {
       window.removeEventListener("beforeunload", unload);
       window.removeEventListener("hashchange", navigate, true);
       window.removeEventListener("keydown", keyboard);
+      window.removeEventListener(NAVIGATION_REQUEST_EVENT, requestNavigation);
     };
   }, [s, run, previewMode, exitPreview]);
   // Preview disables every editing affordance: title input and the engine's
@@ -1463,6 +1490,36 @@ function EditorWorkspace({
     s.recoveryPending;
   const d = s.snapshot.draft.value;
   const projectId = s.snapshot.document.projectId;
+  const saveTemplateScopes = useMemo(
+    () =>
+      templateScopeOptions({
+        projectArchived: Boolean(projectArchived || s.snapshot.frozen),
+        projectRole,
+        spaces: writableSpaces ?? [],
+        demo: s.service.demo,
+      }),
+    [
+      projectArchived,
+      s.snapshot.frozen,
+      projectRole,
+      writableSpaces,
+      s.service.demo,
+    ],
+  );
+  const saveTemplateAllowed =
+    projectRole !== undefined
+      ? saveTemplateScopes.length > 0
+      : !projectArchived &&
+        !s.snapshot.frozen &&
+        (s.writable || (writableSpaces?.length ?? 0) > 0);
+  const saveTemplateDisabled = s.offline || !saveTemplateAllowed;
+  const saveTemplateTitle = s.offline
+    ? "当前离线，无法保存为模板"
+    : projectArchived || s.snapshot.frozen
+      ? "项目或知识空间已归档，无法保存为模板"
+      : !saveTemplateAllowed
+        ? "当前账号没有可写入的模板作用域"
+        : "将当前语言草稿另存为文档模板";
   const isAnnotationReadOnly = Boolean(s.snapshot.frozen || s.offline);
   const annotationTriggerRef = useRef<HTMLButtonElement>(null);
   const [annotationThreads, setAnnotationThreads] = useState<
@@ -3313,13 +3370,9 @@ function EditorWorkspace({
               复制文档
             </DropdownMenuItem>
             <DropdownMenuItem
-              disabled={s.offline}
+              disabled={saveTemplateDisabled}
               data-testid="editor-more-save-template-item"
-              title={
-                s.offline
-                  ? "当前离线，无法保存为模板"
-                  : "将当前语言草稿另存为文档模板"
-              }
+              title={saveTemplateTitle}
               onSelect={() => setModal("save_template")}
             >
               <ConsoleIcon name="auto_stories" size={14} />
@@ -4072,6 +4125,8 @@ function EditorWorkspace({
         disabled={disabled}
         reviewIntent={reviewIntent}
         writableSpaces={writableSpaces}
+        projectRole={projectRole}
+        projectArchived={projectArchived}
         modal={modal}
         setModal={setModal}
         annotations={{

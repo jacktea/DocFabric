@@ -45,7 +45,7 @@ export function useEditorialReviewerCandidates(
     service
       .listEditorialReviewerCandidates(
         documentId,
-        { limit: 100 },
+        { limit: 50 },
         controller.signal,
       )
       .then((result) => {

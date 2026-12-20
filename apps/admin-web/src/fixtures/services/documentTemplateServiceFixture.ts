@@ -7,9 +7,11 @@ import {
   DocumentTemplateServiceError,
   templateIdempotencyKey,
   type CreateDocumentFromTemplateInput,
+  type CreateDocumentTemplateCategoryInput,
   type CreateDocumentTemplateInput,
   type DocumentTemplate,
   type DocumentTemplateCategory,
+  type DocumentTemplateCategoryItem,
   type DocumentTemplateListQuery,
   type DocumentTemplateService,
   type DocumentTemplateSummary,
@@ -17,7 +19,25 @@ import {
   type ImportDocumentTemplateInput,
   type ReplaceDocumentTemplateInput,
   type SaveDocumentAsTemplateInput,
+  type UpdateDocumentTemplateCategoryInput,
 } from "../../services/documentTemplateService.ts";
+
+const BUILTIN_CATEGORY_SPECS: Array<{
+  categoryId: string;
+  name: string;
+  sortOrder: number;
+}> = [
+  { categoryId: "prd", name: "PRD", sortOrder: 0 },
+  { categoryId: "sop", name: "SOP", sortOrder: 1 },
+  { categoryId: "postmortem", name: "故障复盘", sortOrder: 2 },
+  { categoryId: "release_notes", name: "Release Notes", sortOrder: 3 },
+  { categoryId: "custom", name: "自定义", sortOrder: 4 },
+];
+
+interface StoredCategory {
+  item: Omit<DocumentTemplateCategoryItem, "templateCount">;
+  etag: string;
+}
 
 type Schemas = components["schemas"];
 
@@ -158,6 +178,7 @@ interface StoredTemplate {
 export class FixtureDocumentTemplateService implements DocumentTemplateService {
   readonly demo = true;
   private readonly templates = new Map<string, StoredTemplate>();
+  private readonly categories = new Map<string, StoredCategory>();
   private readonly createdDocumentByKey = new Map<
     string,
     { document: Schemas["Document"]; etag: string }
@@ -180,6 +201,249 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
       { code, title: code },
       "fixture",
     );
+  }
+
+  private isBuiltinCategory(categoryId: string): boolean {
+    return BUILTIN_CATEGORY_SPECS.some(
+      (spec) => spec.categoryId === categoryId,
+    );
+  }
+
+  private isReservedCategoryName(name: string): boolean {
+    const lower = name.trim().toLowerCase();
+    return BUILTIN_CATEGORY_SPECS.some(
+      (spec) =>
+        spec.categoryId.toLowerCase() === lower ||
+        spec.name.toLowerCase() === lower,
+    );
+  }
+
+  private categoryNameFor(projectId: string, categoryId: string): string {
+    const builtin = BUILTIN_CATEGORY_SPECS.find(
+      (spec) => spec.categoryId === categoryId,
+    );
+    if (builtin) return builtin.name;
+    const custom = this.categories.get(`${projectId}:${categoryId}`);
+    return custom?.item.name ?? categoryId;
+  }
+
+  private categoryCounts(projectId: string): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const entry of this.ensureProjectTemplates(projectId)) {
+      counts.set(
+        entry.template.category,
+        (counts.get(entry.template.category) ?? 0) + 1,
+      );
+    }
+    return counts;
+  }
+
+  private decorateTemplate(template: DocumentTemplate): DocumentTemplate {
+    return {
+      ...structuredClone(template),
+      categoryName: this.categoryNameFor(template.projectId, template.category),
+    };
+  }
+
+  private ensureValidCategory(projectId: string, categoryId: string): string {
+    const cat = categoryId.trim() || "custom";
+    if (this.isBuiltinCategory(cat)) return cat;
+    if (!this.categories.has(`${projectId}:${cat}`)) {
+      this.fail(422, "VALIDATION_FAILED");
+    }
+    return cat;
+  }
+
+  async listCategories(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentTemplateCategoryItem[]> {
+    signal?.throwIfAborted();
+    const counts = this.categoryCounts(projectId);
+    const timestamp = "2026-12-20T00:00:00Z";
+    const builtins: DocumentTemplateCategoryItem[] = BUILTIN_CATEGORY_SPECS.map(
+      (spec) => ({
+        categoryId: spec.categoryId,
+        projectId,
+        name: spec.name,
+        source: "builtin",
+        sortOrder: spec.sortOrder,
+        templateCount: counts.get(spec.categoryId) ?? 0,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      }),
+    );
+    const custom = [...this.categories.values()]
+      .filter((entry) => entry.item.projectId === projectId)
+      .sort((a, b) =>
+        a.item.sortOrder !== b.item.sortOrder
+          ? a.item.sortOrder - b.item.sortOrder
+          : a.item.categoryId.localeCompare(b.item.categoryId),
+      )
+      .map((entry) => ({
+        ...structuredClone(entry.item),
+        templateCount: counts.get(entry.item.categoryId) ?? 0,
+      }));
+    return [...builtins, ...custom];
+  }
+
+  async getCategory(
+    projectId: string,
+    categoryId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>> {
+    signal?.throwIfAborted();
+    const counts = this.categoryCounts(projectId);
+    const builtin = BUILTIN_CATEGORY_SPECS.find(
+      (spec) => spec.categoryId === categoryId,
+    );
+    if (builtin) {
+      const timestamp = "2026-12-20T00:00:00Z";
+      return {
+        value: {
+          categoryId: builtin.categoryId,
+          projectId,
+          name: builtin.name,
+          source: "builtin",
+          sortOrder: builtin.sortOrder,
+          templateCount: counts.get(builtin.categoryId) ?? 0,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        },
+        etag: `"builtin-cat-${builtin.categoryId}"`,
+      };
+    }
+    const stored = this.categories.get(`${projectId}:${categoryId}`);
+    if (!stored) this.fail(404, "NOT_FOUND");
+    return {
+      value: {
+        ...structuredClone(stored.item),
+        templateCount: counts.get(categoryId) ?? 0,
+      },
+      etag: stored.etag,
+    };
+  }
+
+  async createCategory(
+    projectId: string,
+    input: CreateDocumentTemplateCategoryInput,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>> {
+    const name = input.name.trim();
+    if (!name || name.length > 60) this.fail(422, "VALIDATION_FAILED");
+    if (this.isReservedCategoryName(name)) {
+      this.fail(409, "TEMPLATE_CATEGORY_NAME_CONFLICT");
+    }
+    const lower = name.toLowerCase();
+    const duplicate = [...this.categories.values()].some(
+      (entry) =>
+        entry.item.projectId === projectId &&
+        entry.item.name.trim().toLowerCase() === lower,
+    );
+    if (duplicate) this.fail(409, "TEMPLATE_CATEGORY_NAME_CONFLICT");
+    const maxOrder = [...this.categories.values()]
+      .filter((entry) => entry.item.projectId === projectId)
+      .reduce((max, entry) => Math.max(max, entry.item.sortOrder), 9);
+    const now = new Date().toISOString();
+    const categoryId = `tcat_${this.nextEtag("cat")
+      .replace(/[^a-z0-9]/gi, "")
+      .slice(0, 8)}`;
+    const item: Omit<DocumentTemplateCategoryItem, "templateCount"> = {
+      categoryId,
+      projectId,
+      name,
+      source: "project",
+      sortOrder: input.sortOrder ?? maxOrder + 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const etag = this.nextEtag(categoryId);
+    this.categories.set(`${projectId}:${categoryId}`, { item, etag });
+    return { value: { ...structuredClone(item), templateCount: 0 }, etag };
+  }
+
+  async updateCategory(
+    projectId: string,
+    categoryId: string,
+    input: UpdateDocumentTemplateCategoryInput,
+    etag: string,
+  ): Promise<Tagged<DocumentTemplateCategoryItem>> {
+    if (this.isBuiltinCategory(categoryId)) {
+      this.fail(409, "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY");
+    }
+    const stored = this.categories.get(`${projectId}:${categoryId}`);
+    if (!stored) this.fail(404, "NOT_FOUND");
+    if (!etag || etag !== stored.etag) {
+      this.fail(
+        etag ? 412 : 428,
+        etag ? "RESOURCE_CONFLICT" : "PRECONDITION_REQUIRED",
+      );
+    }
+    const name = input.name.trim();
+    if (!name || name.length > 60) this.fail(422, "VALIDATION_FAILED");
+    if (this.isReservedCategoryName(name)) {
+      this.fail(409, "TEMPLATE_CATEGORY_NAME_CONFLICT");
+    }
+    const lower = name.toLowerCase();
+    const duplicate = [...this.categories.values()].some(
+      (entry) =>
+        entry.item.projectId === projectId &&
+        entry.item.categoryId !== categoryId &&
+        entry.item.name.trim().toLowerCase() === lower,
+    );
+    if (duplicate) this.fail(409, "TEMPLATE_CATEGORY_NAME_CONFLICT");
+    const nextItem: Omit<DocumentTemplateCategoryItem, "templateCount"> = {
+      ...stored.item,
+      name,
+      sortOrder: input.sortOrder ?? stored.item.sortOrder,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextEtag = this.nextEtag(categoryId);
+    this.categories.set(`${projectId}:${categoryId}`, {
+      item: nextItem,
+      etag: nextEtag,
+    });
+    const counts = this.categoryCounts(projectId);
+    return {
+      value: {
+        ...structuredClone(nextItem),
+        templateCount: counts.get(categoryId) ?? 0,
+      },
+      etag: nextEtag,
+    };
+  }
+
+  async deleteCategory(
+    projectId: string,
+    categoryId: string,
+    etag: string,
+  ): Promise<void> {
+    if (this.isBuiltinCategory(categoryId)) {
+      this.fail(409, "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY");
+    }
+    const stored = this.categories.get(`${projectId}:${categoryId}`);
+    if (!stored) this.fail(404, "NOT_FOUND");
+    if (!etag || etag !== stored.etag) {
+      this.fail(
+        etag ? 412 : 428,
+        etag ? "RESOURCE_CONFLICT" : "PRECONDITION_REQUIRED",
+      );
+    }
+    for (const [key, entry] of this.templates.entries()) {
+      if (
+        entry.template.projectId === projectId &&
+        entry.template.category === categoryId
+      ) {
+        this.templates.set(key, {
+          ...entry,
+          template: {
+            ...entry.template,
+            category: "custom",
+            updatedAt: new Date().toISOString(),
+          },
+        });
+      }
+    }
+    this.categories.delete(`${projectId}:${categoryId}`);
   }
 
   private allBuiltins(projectId: string): DocumentTemplate[] {
@@ -228,7 +492,8 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
   }
 
   private summary(template: DocumentTemplate): DocumentTemplateSummary {
-    const { body: _body, warnings: _warnings, ...rest } = template;
+    const decorated = this.decorateTemplate(template);
+    const { body: _body, warnings: _warnings, ...rest } = decorated;
     return structuredClone(rest);
   }
 
@@ -301,7 +566,7 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
       spaceId,
       name,
       description: input.description ?? "",
-      category: input.category ?? "custom",
+      category: this.ensureValidCategory(projectId, input.category ?? "custom"),
       locale: input.locale,
       defaultAudience: input.defaultAudience ?? "Internal",
       titlePattern: input.titlePattern ?? "",
@@ -313,7 +578,7 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
     };
     const etag = this.nextEtag(templateId);
     this.templates.set(`${projectId}:${templateId}`, { template, etag });
-    return { value: structuredClone(template), etag };
+    return { value: this.decorateTemplate(template), etag };
   }
 
   async getTemplate(
@@ -323,7 +588,7 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
   ): Promise<Tagged<DocumentTemplate>> {
     signal?.throwIfAborted();
     const entry = this.find(projectId, templateId);
-    return { value: structuredClone(entry.template), etag: entry.etag };
+    return { value: this.decorateTemplate(entry.template), etag: entry.etag };
   }
 
   async updateTemplate(
@@ -354,7 +619,7 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
       ...entry.template,
       name,
       description: input.description,
-      category: input.category,
+      category: this.ensureValidCategory(projectId, input.category),
       locale: input.locale,
       defaultAudience: input.defaultAudience,
       titlePattern: input.titlePattern,
@@ -366,7 +631,7 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
       template: nextTemplate,
       etag: nextEtag,
     });
-    return { value: structuredClone(nextTemplate), etag: nextEtag };
+    return { value: this.decorateTemplate(nextTemplate), etag: nextEtag };
   }
 
   async deleteTemplate(
@@ -511,7 +776,7 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
       spaceId: input.spaceId ?? null,
       name: input.name.trim(),
       description: input.description ?? "",
-      category: input.category ?? "custom",
+      category: this.ensureValidCategory(projectId, input.category ?? "custom"),
       locale: input.locale,
       defaultAudience: input.defaultAudience ?? "Internal",
       titlePattern: input.titlePattern ?? "",
@@ -531,7 +796,7 @@ export class FixtureDocumentTemplateService implements DocumentTemplateService {
     this.ensureUniqueName(projectId, template.spaceId, template.name);
     const etag = this.nextEtag(templateId);
     this.templates.set(`${projectId}:${templateId}`, { template, etag });
-    return { value: structuredClone(template), etag };
+    return { value: this.decorateTemplate(template), etag };
   }
 
   async exportTemplatePackage(

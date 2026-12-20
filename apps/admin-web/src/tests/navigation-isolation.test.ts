@@ -24,8 +24,12 @@ test("Organization vs Project Scope Isolation Invariants", () => {
     "Project nav must contain 'overview'",
   );
   assert.ok(
-    projectNavIds.includes("documents"),
-    "Project nav must contain 'documents'",
+    projectNavIds.includes("templates"),
+    "Project nav must contain 'templates'",
+  );
+  assert.ok(
+    !projectNavIds.includes("documents"),
+    "Project nav must not contain retired 'documents'",
   );
 
   // 2. In Hub Scope: Org Navigation contains workspace menus

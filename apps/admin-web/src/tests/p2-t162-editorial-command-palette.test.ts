@@ -890,6 +890,8 @@ test("P2-T162 CommandPalette SSR renders dialog/listbox/aria-activedescendant an
   assert.match(markup, /aria-activedescendant="command-palette-option-0"/);
   assert.match(markup, /command-palette-action-create_from_template/);
   assert.match(markup, /command-palette-action-knowledge_assistant/);
+  assert.match(markup, /command-palette-nav-templates/);
+  assert.doesNotMatch(markup, /command-palette-nav-documents/);
   assert.match(markup, /knowledge_assistant|打开知识助手/);
 
   const archivedMarkup = renderToStaticMarkup(
@@ -911,24 +913,21 @@ test("P2-T162 CommandPalette SSR renders dialog/listbox/aria-activedescendant an
 });
 
 test("P2-T162 UI wiring guards: ledger tabs/filters, review assignment, warn/block approval, return templates, editorial settings tab and CommandPalette mount", () => {
-  const docMgmt = readSrc("components/documents/DocumentManagementView.tsx");
-  assert.match(docMgmt, /label: "全部"/);
-  assert.match(docMgmt, /label: "待我审阅"/);
-  assert.match(docMgmt, /label: "我负责的"/);
-  assert.match(docMgmt, /label: "审核中"/);
-  assert.match(docMgmt, /assignedToMeDocuments/);
-  assert.match(docMgmt, /ownedByMeDocuments/);
-  assert.match(docMgmt, /pendingReviewDocuments/);
-  assert.match(docMgmt, /getProjectCounts/);
-  assert.match(docMgmt, /setProjectCounts\(null\)/);
-  assert.match(docMgmt, /reviewFilters:\s*true/);
-  assert.match(docMgmt, /doc-view-assigned-to-me/);
-  assert.match(docMgmt, /doc-view-owned-by-me/);
-  assert.match(docMgmt, /doc-view-in-review/);
-  assert.match(
-    docMgmt,
-    /disabledLabel:\s*unavailableViews\.includes\("recent"\)/,
-  );
+  const spaceDocs = readSrc("components/spaces/SpaceDocumentsTab.tsx");
+  assert.match(spaceDocs, /label: "全部"/);
+  assert.match(spaceDocs, /label: "待我审阅"/);
+  assert.match(spaceDocs, /label: "我负责的"/);
+  assert.match(spaceDocs, /label: "审核中"/);
+  assert.match(spaceDocs, /reviewFilters:\s*true/);
+  assert.match(spaceDocs, /space-doc-view-assigned-to-me/);
+  assert.match(spaceDocs, /space-doc-view-owned-by-me/);
+  assert.match(spaceDocs, /space-doc-view-in-review/);
+  assert.match(spaceDocs, /subtreeOptions/);
+
+  const overview = readSrc("components/overview/ProjectOverviewView.tsx");
+  assert.match(overview, /overview-reviews-assigned-to-me/);
+  assert.match(overview, /assignedToMeTotal/);
+  assert.match(overview, /指派给我/);
 
   const toolbar = readSrc("components/documents/DocumentToolbar.tsx");
   assert.match(toolbar, /assignedReviewerUserId/);
@@ -1073,4 +1072,36 @@ test("P2-T162 UI wiring guards: ledger tabs/filters, review assignment, warn/blo
       `${rel} author-facing UI must not expose internal technical vocabulary`,
     );
   }
+});
+
+test("review return modal stays document-only, syncs comment before submit, and EditorError exposes structured pointer", () => {
+  const workbench = readSrc("components/editor/ContentReviewWorkbench.tsx");
+  assert.match(workbench, /const useReturnModal = entityKind === "document"/);
+  assert.match(
+    workbench,
+    /if \(!useReturnModal\) \{\s*void decisionPanel\.onReturn\?\.\(\);\s*return;\s*\}/,
+  );
+  assert.match(
+    workbench,
+    /useReturnModal && returnOpen && decisionPanel\.onReturn/,
+  );
+  assert.match(
+    workbench,
+    /decisionPanel\.onCommentChange\?\.\(returnDraft\);\s*await decisionPanel\.onReturn\?\.\(returnDraft\);/,
+  );
+
+  const err = new EditorError(422, {
+    code: "VALIDATION_FAILED",
+    errors: [{ pointer: "/reviewerUserId" }],
+  });
+  assert.equal(err.pointer, "/reviewerUserId");
+
+  const sessionSrc = readSrc("editor/editorSession.ts");
+  assert.match(sessionSrc, /error\.pointer === "\/reviewerUserId"/);
+  assert.doesNotMatch(sessionSrc, /error\.message\.includes\("审阅资格"\)/);
+
+  const palette = readSrc("components/shell/CommandPalette.tsx");
+  assert.match(palette, /document\.body\.style\.overflow = "hidden"/);
+  assert.match(palette, /event\.key === "Tab"/);
+  assert.doesNotMatch(palette, /text-\[11px\]/);
 });

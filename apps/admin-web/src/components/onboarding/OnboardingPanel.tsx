@@ -88,12 +88,16 @@ function stepAction(
     case "asset-content":
     case "review":
       if (!firstDoc) {
+        const firstSpace = aggregate.base.spaces[0];
+        const targetRoute = firstSpace
+          ? route(`spaces/${encodeURIComponent(firstSpace.spaceId)}`)
+          : route("spaces");
         // 摘要阶段只知文档总数；已有文档时不要误导为"创建第一篇"。
         if ((aggregate.base.documentCount ?? 0) > 0)
-          return { label: "打开文档列表", route: route("documents") };
+          return { label: "前往知识空间", route: targetRoute };
         return {
-          label: "创建第一篇文档",
-          route: route("documents?create=open"),
+          label: "前往知识空间创建文档",
+          route: targetRoute,
         };
       }
       return {

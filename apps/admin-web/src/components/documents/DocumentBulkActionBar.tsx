@@ -9,7 +9,12 @@ import {
   Label,
   toast,
 } from "@docfabric/ui";
-import { ConfirmAction, FormField, ModalDialog } from "../patterns/index.ts";
+import {
+  ConfirmAction,
+  FormField,
+  HelpTip,
+  ModalDialog,
+} from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { MAX_FAQ_SOURCE_DOCUMENTS } from "../ai/faqDraftGenerationModel.ts";
 import type { DocumentItem, SpaceItem } from "../../types.ts";
@@ -555,7 +560,11 @@ export function DocumentBulkActionBar({
         <ModalDialog
           label={activeDialogTitle[dialog]}
           title={activeDialogTitle[dialog]}
-          description={dialogDescription}
+          titleAction={
+            dialogDescription ? (
+              <HelpTip side="bottom" content={dialogDescription} />
+            ) : undefined
+          }
           layout="panel"
           size="md"
           showCloseButton={!busy}

@@ -28,8 +28,16 @@ import {
   validateBulkSelection,
 } from "../components/documents/bulkActionModel.ts";
 import {
+  buildSpaceDocumentTreeRows,
+  collectExpandableTreeNodeIds,
+} from "../components/spaces/spaceDocumentTreeModel.ts";
+import {
   buildCloneTemplateInput,
+  buildTemplateCategoryOptions,
   filterTemplatesByViewSource,
+  projectCanWriteTemplate,
+  resolveTemplateCategoryLabel,
+  spaceCanWriteTemplate,
   templateCanCreateInScope,
   templateCreateReadOnlyReason,
   templateListQueryForView,
@@ -50,6 +58,127 @@ const adminSrcRoot = path.resolve(import.meta.dirname, "..");
 
 function readSrc(relPath: string): string {
   return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
+}
+
+function extractOpeningTags(source: string, tagName: string): string[] {
+  const tags: string[] = [];
+  const needle = `<${tagName}`;
+  let idx = 0;
+
+  while (idx < source.length) {
+    const start = source.indexOf(needle, idx);
+    if (start === -1) break;
+    const nextChar = source[start + needle.length];
+    if (nextChar && !/[\s/>]/.test(nextChar)) {
+      idx = start + needle.length;
+      continue;
+    }
+
+    let i = start + needle.length;
+    let braceDepth = 0;
+    let quote: "'" | '"' | null = null;
+    let inTemplate = false;
+    let templateExprDepths: number[] = [];
+
+    while (i < source.length) {
+      const ch = source[i];
+      const next = source[i + 1];
+
+      if (quote) {
+        if (ch === "\\") {
+          i += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        i += 1;
+        continue;
+      }
+
+      if (inTemplate) {
+        if (ch === "\\") {
+          i += 2;
+          continue;
+        }
+        if (ch === "`") {
+          inTemplate = false;
+          i += 1;
+          continue;
+        }
+        if (ch === "$" && next === "{") {
+          templateExprDepths.push(braceDepth);
+          braceDepth += 1;
+          inTemplate = false;
+          i += 2;
+          continue;
+        }
+        i += 1;
+        continue;
+      }
+
+      if (ch === "/" && next === "/") {
+        const nl = source.indexOf("\n", i + 2);
+        i = nl === -1 ? source.length : nl + 1;
+        continue;
+      }
+      if (ch === "/" && next === "*") {
+        const end = source.indexOf("*/", i + 2);
+        i = end === -1 ? source.length : end + 2;
+        continue;
+      }
+      if (ch === "'" || ch === '"') {
+        quote = ch;
+        i += 1;
+        continue;
+      }
+      if (ch === "`") {
+        inTemplate = true;
+        i += 1;
+        continue;
+      }
+      if (ch === "{") {
+        braceDepth += 1;
+        i += 1;
+        continue;
+      }
+      if (ch === "}") {
+        braceDepth = Math.max(0, braceDepth - 1);
+        if (
+          templateExprDepths.length > 0 &&
+          templateExprDepths[templateExprDepths.length - 1] === braceDepth
+        ) {
+          templateExprDepths.pop();
+          inTemplate = true;
+        }
+        i += 1;
+        continue;
+      }
+      if (ch === ">" && braceDepth === 0) {
+        tags.push(source.slice(start, i + 1));
+        i += 1;
+        break;
+      }
+      i += 1;
+    }
+
+    idx = i;
+  }
+
+  return tags;
+}
+
+function assertModalDialogHasNoDescription(source: string, label: string) {
+  const openingTags = extractOpeningTags(source, "ModalDialog");
+  assert.ok(
+    openingTags.length >= 1,
+    `${label}: expected at least one <ModalDialog> opening tag`,
+  );
+  for (const tag of openingTags) {
+    assert.doesNotMatch(
+      tag,
+      /\bdescription=/,
+      `${label}: <ModalDialog> must not pass description prop`,
+    );
+  }
 }
 
 function jsonResponse(body: unknown, status = 200, headers = {}) {
@@ -1140,12 +1269,42 @@ test("P2-T161 UI entry points, bulk action bar wiring and template flows stay al
   assert.match(bulkBar, /bulk-result-panel/);
   assert.doesNotMatch(bulkBar, /批量批准|批量发布/);
 
-  const docMgmt = readSrc("components/documents/DocumentManagementView.tsx");
-  assert.match(docMgmt, /TemplateLibraryView/);
-  assert.match(docMgmt, /documents-templates-btn/);
-  assert.match(docMgmt, /doc-create-from-template-item/);
-  assert.match(docMgmt, /initialMode=\{createInitialMode\}/);
-  assert.match(docMgmt, /spaces=\{spaces\}/);
+  const navSrc = readSrc("constants/navigation.ts");
+  assert.match(navSrc, /id:\s*"templates"/);
+  assert.match(navSrc, /label:\s*"模板库"/);
+  assert.doesNotMatch(navSrc, /id:\s*"documents"/);
+
+  const slotSrc = readSrc("components/shell/WorkspaceSlot.tsx");
+  assert.match(slotSrc, /activeRoute === "templates"/);
+  assert.match(slotSrc, /TemplateLibraryView/);
+  assert.match(slotSrc, /RetiredDocumentsRedirect/);
+  assert.doesNotMatch(slotSrc, /DocumentManagementView/);
+
+  const spaceWorkspace = readSrc("components/spaces/SpaceWorkspaceView.tsx");
+  assert.match(spaceWorkspace, /SpaceDocumentsTab/);
+  assert.match(spaceWorkspace, /id:\s*"documents"/);
+  assert.match(spaceWorkspace, /label:\s*"文档管理"/);
+  assert.match(spaceWorkspace, /onOpenDocumentManager/);
+  assert.match(spaceWorkspace, /onOpenFolderBulkManage/);
+
+  const treePanel = readSrc("components/spaces/SpaceTreePanel.tsx");
+  assert.match(treePanel, /tree-bulk-manage-btn/);
+  assert.match(treePanel, /批量管理/);
+
+  const folderView = readSrc("components/spaces/SpaceFolderView.tsx");
+  assert.match(folderView, /folder-bulk-manage-btn/);
+  assert.match(folderView, /批量管理此目录/);
+
+  const spaceDocs = readSrc("components/spaces/SpaceDocumentsTab.tsx");
+  assert.match(spaceDocs, /DocumentBulkActionBar/);
+  assert.match(spaceDocs, /spaces=\{\[space\]\}/);
+  assert.match(spaceDocs, /hideSpaceFilter:\s*true/);
+  assert.match(spaceDocs, /subtreeOptions/);
+  assert.match(
+    spaceDocs,
+    /invalidateHttpCache\(\{ projectId: currentProject\.id \}\)/,
+  );
+  assert.match(spaceDocs, /onSpaceMutated/);
 
   const createDoc = readSrc("components/documents/CreateDocumentModal.tsx");
   assert.match(createDoc, /CreateDocumentFromTemplateModal/);
@@ -1161,11 +1320,17 @@ test("P2-T161 UI entry points, bulk action bar wiring and template flows stay al
   assert.match(overlays, /SaveDocumentAsTemplateModal/);
 
   const library = readSrc("components/templates/TemplateLibraryView.tsx");
+  assert.match(library, /title:\s*"模板库"/);
+  assert.match(library, /\{onBack && \(/);
+  assert.match(library, /spaceService\s*\.listSpaces/);
+  assert.match(library, /initialCreateDocOpen/);
   assert.match(library, /TemplatePreviewModal/);
-  assert.match(library, /TemplateEditModal/);
+  assert.match(library, /CreateTemplateModal/);
+  assert.match(library, /TemplateCategoryManagerModal/);
   assert.match(library, /TemplateImportModal/);
   assert.match(library, /CreateDocumentFromTemplateModal/);
   assert.match(library, /downloadTemplatePackage/);
+  assert.match(library, /templates-categories-btn/);
   assert.match(library, /templates-create-btn/);
   assert.match(library, /templates-import-btn/);
   assert.match(library, /templates-readonly-banner/);
@@ -1176,6 +1341,8 @@ test("P2-T161 UI entry points, bulk action bar wiring and template flows stay al
   assert.match(importModal, /inlineMissingSnippets/);
   assert.match(importModal, /多语种包必填/);
   assert.match(importModal, /缺失的复用内容片段/);
+  assert.match(importModal, /titleAction=\{\s*<HelpTip/);
+  assertModalDialogHasNoDescription(importModal, "TemplateImportModal.tsx");
 
   const createFromTemplate = readSrc(
     "components/templates/CreateDocumentFromTemplateModal.tsx",
@@ -1183,17 +1350,60 @@ test("P2-T161 UI entry points, bulk action bar wiring and template flows stay al
   assert.match(createFromTemplate, /createDocumentFromTemplate/);
   assert.match(createFromTemplate, /idempotencyKey|lastRequest/);
   assert.match(createFromTemplate, /parentNodeId/);
+  assert.match(createFromTemplate, /titleAction=\{\s*<HelpTip/);
+  assertModalDialogHasNoDescription(
+    createFromTemplate,
+    "CreateDocumentFromTemplateModal.tsx",
+  );
 
-  const editModal = readSrc("components/templates/TemplateEditModal.tsx");
-  assert.match(editModal, /updateTemplate/);
-  assert.match(editModal, /createTemplate/);
-  assert.match(editModal, /KdocEditor/);
+  const createTemplateModal = readSrc(
+    "components/templates/CreateTemplateModal.tsx",
+  );
+  assert.match(createTemplateModal, /createTemplate/);
+  assert.doesNotMatch(createTemplateModal, /KdocEditor/);
+  assert.match(createTemplateModal, /titleAction=\{\s*<HelpTip/);
+  assertModalDialogHasNoDescription(
+    createTemplateModal,
+    "CreateTemplateModal.tsx",
+  );
+
+  const categoryManagerModal = readSrc(
+    "components/templates/TemplateCategoryManagerModal.tsx",
+  );
+  assert.match(categoryManagerModal, /listCategories/);
+  assert.match(categoryManagerModal, /createCategory/);
+  assert.match(categoryManagerModal, /updateCategory/);
+  assert.match(categoryManagerModal, /deleteCategory/);
+  assert.match(categoryManagerModal, /titleAction=\{\s*<HelpTip/);
+  assertModalDialogHasNoDescription(
+    categoryManagerModal,
+    "TemplateCategoryManagerModal.tsx",
+  );
+
+  const previewModal = readSrc("components/templates/TemplatePreviewModal.tsx");
+  assert.match(previewModal, /titleAction=\{\s*<HelpTip/);
+  assertModalDialogHasNoDescription(previewModal, "TemplatePreviewModal.tsx");
+
+  const editorView = readSrc("components/templates/TemplateEditorView.tsx");
+  assert.match(editorView, /updateTemplate/);
+  assert.match(editorView, /KdocEditor/);
+  assert.match(editorView, /EditorVariantToggle/);
+  assert.match(editorView, /EditorProperties/);
+  assert.match(editorView, /registerLeave/);
+
+  assert.match(bulkBar, /titleAction=\{/);
+  assertModalDialogHasNoDescription(bulkBar, "DocumentBulkActionBar.tsx");
 
   const saveAsModal = readSrc(
     "components/templates/SaveDocumentAsTemplateModal.tsx",
   );
   assert.match(saveAsModal, /saveDocumentAsTemplate/);
   assert.match(saveAsModal, /不会创建文档、修订、审阅或发布/);
+  assert.match(saveAsModal, /titleAction=\{\s*<HelpTip/);
+  assertModalDialogHasNoDescription(
+    saveAsModal,
+    "SaveDocumentAsTemplateModal.tsx",
+  );
 
   const picker = readSrc("components/members/ProjectMemberPicker.tsx");
   assert.match(picker, /ReviewerPicker/);
@@ -1201,9 +1411,13 @@ test("P2-T161 UI entry points, bulk action bar wiring and template flows stay al
 
   for (const rel of [
     "components/documents/DocumentBulkActionBar.tsx",
+    "components/spaces/SpaceDocumentsTab.tsx",
+    "components/spaces/SpaceDocumentTreeTable.tsx",
     "components/templates/TemplateLibraryView.tsx",
     "components/templates/TemplatePreviewModal.tsx",
-    "components/templates/TemplateEditModal.tsx",
+    "components/templates/CreateTemplateModal.tsx",
+    "components/templates/TemplateEditorView.tsx",
+    "components/templates/TemplateCategoryManagerModal.tsx",
     "components/templates/TemplateImportModal.tsx",
     "components/templates/CreateDocumentFromTemplateModal.tsx",
     "components/templates/SaveDocumentAsTemplateModal.tsx",
@@ -1216,4 +1430,370 @@ test("P2-T161 UI entry points, bulk action bar wiring and template flows stay al
       `${rel} author-facing UI must not expose internal technical vocabulary`,
     );
   }
+});
+
+test("template write permission helpers include Reviewer and reject Viewer/archived scopes", () => {
+  const activeSpace = (
+    role: "administrator" | "reviewer" | "editor" | "viewer",
+  ) => ({
+    id: `space-${role}`,
+    projectId: "proj-1",
+    name: role,
+    lifecycle: "active" as const,
+    role,
+  });
+  const archivedSpace = {
+    id: "space-archived",
+    projectId: "proj-1",
+    name: "archived",
+    lifecycle: "archived" as const,
+    role: "administrator" as const,
+  };
+  assert.equal(
+    spaceCanWriteTemplate(activeSpace("reviewer"), { demo: false }),
+    true,
+  );
+  assert.equal(
+    spaceCanWriteTemplate(activeSpace("editor"), { demo: false }),
+    true,
+  );
+  assert.equal(
+    spaceCanWriteTemplate(activeSpace("administrator"), { demo: false }),
+    true,
+  );
+  assert.equal(
+    spaceCanWriteTemplate(activeSpace("viewer"), { demo: false }),
+    false,
+  );
+  assert.equal(spaceCanWriteTemplate(archivedSpace, { demo: false }), false);
+
+  assert.equal(
+    projectCanWriteTemplate({
+      projectArchived: false,
+      projectRole: "reviewer",
+      spaces: [],
+      demo: false,
+    }),
+    true,
+  );
+  assert.equal(
+    projectCanWriteTemplate({
+      projectArchived: false,
+      projectRole: "viewer",
+      spaces: [],
+      demo: false,
+    }),
+    false,
+  );
+  assert.equal(
+    projectCanWriteTemplate({
+      projectArchived: true,
+      projectRole: "reviewer",
+      spaces: [],
+      demo: false,
+    }),
+    false,
+  );
+
+  // Import modal uses __inherit__ sentinels and omits empty override fields so
+  // manifest.templateMeta and package variant audience are preserved.
+  const importModal = readSrc("components/templates/TemplateImportModal.tsx");
+  assert.match(importModal, /INHERIT_FROM_PACKAGE = "__inherit__"/);
+  assert.match(
+    importModal,
+    /trimmedDescription \? \{ description: trimmedDescription \}/,
+  );
+  assert.match(importModal, /category !== INHERIT_FROM_PACKAGE/);
+  assert.match(importModal, /defaultAudience !== INHERIT_FROM_PACKAGE/);
+  assert.match(
+    importModal,
+    /trimmedTitlePattern \? \{ titlePattern: trimmedTitlePattern \}/,
+  );
+  assert.doesNotMatch(importModal, /flushBody/);
+
+  const previewModal = readSrc("components/templates/TemplatePreviewModal.tsx");
+  assert.match(
+    previewModal,
+    /resolveTemplateCategoryLabel\(state\.template, categories\)/,
+  );
+  assert.match(previewModal, /titleAction=\{\s*<HelpTip/);
+  assert.doesNotMatch(previewModal, /<ModalDialog[\s\S]*?\bdescription=/);
+  assert.doesNotMatch(previewModal, /flushBody/);
+  assert.doesNotMatch(previewModal, /onEdit\?:/);
+
+  const library = readSrc("components/templates/TemplateLibraryView.tsx");
+  assert.match(library, /listAllDocumentTemplates/);
+  assert.match(library, /template-more-\$\{template\.templateId\}/);
+  assert.doesNotMatch(library, /text-\[11px\]/);
+});
+
+test("HttpDocumentService.listDocumentsPage keeps non-default-locale in_review documents", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/projects/proj-1/spaces")) {
+      return new Response(
+        JSON.stringify({
+          items: [{ spaceId: "sp-1", name: "Space 1" }],
+          nextCursor: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.includes("/projects/proj-1/documents")) {
+      return new Response(
+        JSON.stringify({
+          items: [
+            {
+              documentId: "doc-multi",
+              projectId: "proj-1",
+              spaceId: "sp-1",
+              parentNodeId: null,
+              position: 1,
+              ancestorPath: [],
+              variants: [
+                {
+                  locale: "zh-CN",
+                  title: "主语言已批准",
+                  editorialState: "approved",
+                  audience: "Internal",
+                  hasUnapprovedChanges: false,
+                },
+                {
+                  locale: "en-US",
+                  title: "Secondary in review",
+                  editorialState: "in_review",
+                  audience: "Internal",
+                  hasUnapprovedChanges: true,
+                },
+              ],
+            },
+          ],
+          nextCursor: null,
+          total: 1,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.endsWith("/projects/proj-1")) {
+      return new Response(
+        JSON.stringify({
+          projectId: "proj-1",
+          organizationId: "org-1",
+          name: "Project 1",
+          defaultLocale: "zh-CN",
+          lifecycle: "active",
+          authorization: { role: "editor", actions: ["read", "edit"] },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return new Response("{}", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const service = new HttpDocumentService(
+      "http://127.0.0.1:8080/api/v1",
+      () => ({
+        Authorization: "Bearer tok",
+      }),
+    );
+    const page = await service.listDocumentsPage("proj-1", {
+      view: "in_review",
+    });
+    assert.deepEqual(
+      page.documents.map((d) => d.id),
+      ["doc-multi"],
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("spaceDocumentTreeModel preserves folder/parent-doc hierarchy, tri-state folder selection, filter ancestors, and fallback docs", () => {
+  const treeNodes = [
+    {
+      nodeId: "f-root",
+      kind: "folder" as const,
+      parentNodeId: null,
+      position: 1,
+      etag: '"f1"',
+      name: "入门指南",
+      documentId: null,
+      ownerUserId: null,
+      displayTitle: "入门指南",
+      missingRequestedLocale: false,
+      editorialState: null,
+      variants: [],
+    },
+    {
+      nodeId: "n-parent",
+      kind: "document" as const,
+      parentNodeId: "f-root",
+      position: 1,
+      etag: '"n1"',
+      name: null,
+      documentId: "doc-parent",
+      ownerUserId: null,
+      displayTitle: "父文档",
+      missingRequestedLocale: false,
+      editorialState: "approved" as const,
+      variants: [],
+    },
+    {
+      nodeId: "n-child",
+      kind: "document" as const,
+      parentNodeId: "n-parent",
+      position: 1,
+      etag: '"n2"',
+      name: null,
+      documentId: "doc-child",
+      ownerUserId: null,
+      displayTitle: "子文档",
+      missingRequestedLocale: false,
+      editorialState: "draft" as const,
+      variants: [],
+    },
+    {
+      nodeId: "f-empty",
+      kind: "folder" as const,
+      parentNodeId: null,
+      position: 2,
+      etag: '"f2"',
+      name: "空目录",
+      documentId: null,
+      ownerUserId: null,
+      displayTitle: "空目录",
+      missingRequestedLocale: false,
+      editorialState: null,
+      variants: [],
+    },
+  ];
+  const makeDoc = (id: string, title: string, parentNodeId: string | null) => ({
+    id,
+    projectId: "p1",
+    spaceId: "s1",
+    spaceName: "S1",
+    parentNodeId,
+    position: 1,
+    ancestorPath: [],
+    title,
+    summary: "",
+    editorialState: "draft" as const,
+    revisionText: "",
+    approvedRevision: null,
+    reviewRevision: null,
+    variants: [],
+    locales: ["zh-CN"],
+    audience: "Internal",
+    audiences: ["Internal"],
+    ownerUserId: null,
+    ownerName: "",
+    ownerTeam: "",
+    lastUpdated: "",
+    lastUpdatedBy: "",
+    icon: "article",
+  });
+  const docChild = makeDoc("doc-child", "子文档", "n-parent");
+  const docParent = makeDoc("doc-parent", "父文档", "f-root");
+  const docFallback = makeDoc("doc-fallback", "滞后文档", null);
+
+  // Filtered view retains ancestor_document and hides empty folders.
+  const filteredRes = buildSpaceDocumentTreeRows({
+    treeNodes,
+    documents: [docChild],
+    filtered: true,
+    showEmptyFolders: false,
+    expandedIds: new Set(["f-root", "n-parent"]),
+    canEdit: () => true,
+    selectedDocIds: new Set(["doc-child"]),
+  });
+  assert.deepEqual(
+    filteredRes.rows.map((r) => [r.kind, r.nodeId, r.depth]),
+    [
+      ["folder", "f-root", 1],
+      ["ancestor_document", "n-parent", 2],
+      ["document", "n-child", 3],
+    ],
+  );
+  const folderRow = filteredRes.rows[0]!;
+  assert.equal(folderRow.kind, "folder");
+  assert.equal(folderRow.selectionState, "all");
+  assert.deepEqual(folderRow.editableDescendantDocIds, ["doc-child"]);
+
+  // Partial selection & fallback document & empty folder when unfiltered.
+  const fullRes = buildSpaceDocumentTreeRows({
+    treeNodes,
+    documents: [docParent, docChild, docFallback],
+    filtered: false,
+    showEmptyFolders: true,
+    expandedIds: new Set(["f-root", "n-parent"]),
+    canEdit: () => true,
+    selectedDocIds: new Set(["doc-child"]),
+  });
+  const fullFolder = fullRes.rows[0]!;
+  assert.equal(fullFolder.kind, "folder");
+  assert.equal(fullFolder.selectionState, "some");
+  assert.equal(
+    fullRes.rows.some((r) => r.nodeId === "f-empty"),
+    true,
+  );
+  assert.equal(
+    fullRes.rows.some((r) => r.nodeId === "doc-fallback-doc-fallback"),
+    true,
+  );
+  assert.deepEqual(collectExpandableTreeNodeIds(fullRes.rows), [
+    "f-root",
+    "n-parent",
+  ]);
+});
+
+test("FixtureDocumentTemplateService supports custom category CRUD, conflicts, built-in read-only, and delete reset", async () => {
+  const fixture = new FixtureDocumentTemplateService();
+  const initial = await fixture.listCategories("p1");
+  assert.equal(initial.length, 5);
+  assert.equal(initial[0]?.categoryId, "prd");
+
+  await assert.rejects(
+    () => fixture.createCategory("p1", { name: "PRD" }),
+    (err: unknown) =>
+      err instanceof DocumentTemplateServiceError &&
+      err.code === "TEMPLATE_CATEGORY_NAME_CONFLICT",
+  );
+  await assert.rejects(
+    () => fixture.updateCategory("p1", "prd", { name: "New" }, '"etag"'),
+    (err: unknown) =>
+      err instanceof DocumentTemplateServiceError &&
+      err.code === "BUILTIN_TEMPLATE_CATEGORY_READ_ONLY",
+  );
+
+  const createdCat = await fixture.createCategory("p1", { name: "设计评审" });
+  assert.equal(createdCat.value.source, "project");
+  const renamed = await fixture.updateCategory(
+    "p1",
+    createdCat.value.categoryId,
+    { name: "架构评审" },
+    createdCat.etag,
+  );
+  assert.equal(renamed.value.name, "架构评审");
+
+  const tpl = await fixture.createTemplate("p1", {
+    name: "评审单模板",
+    category: createdCat.value.categoryId,
+    locale: "zh-CN",
+    body: { schema: "kdoc", version: 1, type: "document", content: [] },
+  });
+  assert.equal(tpl.value.categoryName, "架构评审");
+  assert.equal(
+    resolveTemplateCategoryLabel(tpl.value, [renamed.value]),
+    "架构评审",
+  );
+  assert.equal(
+    buildTemplateCategoryOptions([renamed.value])[0]?.label,
+    "架构评审",
+  );
+
+  await fixture.deleteCategory("p1", createdCat.value.categoryId, renamed.etag);
+  const afterDel = await fixture.getTemplate("p1", tpl.value.templateId);
+  assert.equal(afterDel.value.category, "custom");
+  assert.equal(afterDel.value.categoryName, "自定义");
 });

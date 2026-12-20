@@ -653,9 +653,7 @@ test("P9-T014 UI entry points, GenerateFaqDraftsModal Esc/focus restoration, and
   const modalSrc = readAdminSrc("components/ai/GenerateFaqDraftsModal.tsx");
   const bannerSrc = readAdminSrc("components/ai/FaqAiJobsBanner.tsx");
   const docEditorSrc = readAdminSrc("components/editor/DocumentEditor.tsx");
-  const docMgmtSrc = readAdminSrc(
-    "components/documents/DocumentManagementView.tsx",
-  );
+  const spaceDocsSrc = readAdminSrc("components/spaces/SpaceDocumentsTab.tsx");
   const bulkBarSrc = readAdminSrc(
     "components/documents/DocumentBulkActionBar.tsx",
   );
@@ -693,9 +691,9 @@ test("P9-T014 UI entry points, GenerateFaqDraftsModal Esc/focus restoration, and
   assert.match(docEditorSrc, /moreMenuTriggerRef/);
   assert.match(docEditorSrc, /<GenerateFaqDraftsModal\b/);
 
-  assert.match(docMgmtSrc, /canUseFaqDraftGeneration/);
-  assert.match(docMgmtSrc, /faqGenTriggerRef/);
-  assert.match(docMgmtSrc, /<GenerateFaqDraftsModal\b/);
+  assert.match(spaceDocsSrc, /canUseFaqDraftGeneration/);
+  assert.match(spaceDocsSrc, /faqGenTriggerRef/);
+  assert.match(spaceDocsSrc, /<GenerateFaqDraftsModal\b/);
   assert.match(bulkBarSrc, /bulk-ai-generate-faq-btn/);
   assert.match(bulkBarSrc, /bulk-ai-faq-limit-hint/);
 

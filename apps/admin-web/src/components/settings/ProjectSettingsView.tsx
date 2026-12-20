@@ -36,6 +36,11 @@ import { ProjectEditorialSettingsSection } from "./ProjectEditorialSettingsSecti
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import {
+  NAVIGATION_REQUEST_EVENT,
+  normalizeHash,
+  type NavigationRequestDetail,
+} from "../../utils/navigationGuard.ts";
 import type {
   CoreProject,
   ProjectAdminService,
@@ -92,6 +97,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   const reloadFocus = useDialogFocus();
   const saveError = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
+  const approvedLeaveHashRef = useRef<string | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ProjectSettingsTab>("basic");
   const [aiDirty, setAiDirty] = useState(false);
@@ -141,12 +147,42 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   }, [anyDirty]);
 
   useEffect(() => {
+    const requestNavigation = (event: Event) => {
+      const detail = (event as CustomEvent<NavigationRequestDetail>).detail;
+      if (savingRef.current) {
+        event.preventDefault();
+        return;
+      }
+      if (
+        anyDirty &&
+        !window.confirm("离开会丢弃未保存的项目设置。确认离开？")
+      ) {
+        event.preventDefault();
+        return;
+      }
+      const nextHash = normalizeHash(detail?.hash ?? "");
+      approvedLeaveHashRef.current = nextHash || null;
+    };
+    window.addEventListener(NAVIGATION_REQUEST_EVENT, requestNavigation);
+    return () =>
+      window.removeEventListener(NAVIGATION_REQUEST_EVENT, requestNavigation);
+  }, [anyDirty]);
+
+  useEffect(() => {
     if (!registerLeave) return;
-    registerLeave(
-      () =>
+    registerLeave(() => {
+      if (
+        approvedLeaveHashRef.current &&
+        approvedLeaveHashRef.current === window.location.hash
+      ) {
+        approvedLeaveHashRef.current = null;
+        return true;
+      }
+      return (
         !savingRef.current &&
-        (!anyDirty || window.confirm("离开会丢弃未保存的项目设置。确认离开？")),
-    );
+        (!anyDirty || window.confirm("离开会丢弃未保存的项目设置。确认离开？"))
+      );
+    });
     return () => registerLeave(null);
   }, [anyDirty, registerLeave]);
 

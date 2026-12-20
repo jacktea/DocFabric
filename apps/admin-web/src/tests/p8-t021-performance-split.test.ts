@@ -57,7 +57,7 @@ const DATATABLE_CALLERS = [
   "components/sites/SiteManagementView.tsx",
   "components/api/ApiDefinitionManagementView.tsx",
   "components/members/MembersPermissionsView.tsx",
-  "components/documents/DocumentTable.tsx",
+  "components/spaces/SpaceDocumentTreeTable.tsx",
   "components/notifications/OrganizationNotificationsView.tsx",
 ] as const;
 
@@ -110,7 +110,7 @@ test("P8-T021: route/view/editor splitting and fixture isolation stay wired", ()
     [
       "components/shell/WorkspaceSlot.tsx",
       [
-        "DocumentManagementView",
+        "TemplateLibraryView",
         "SpaceListView",
         "SpaceWorkspaceView",
         "AssetManagementView",

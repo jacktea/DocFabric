@@ -45,6 +45,7 @@ interface SpaceFolderViewProps {
   onRenameFolder: (folder: SpaceTreeNodeItem) => void;
   onMoveFolder: (folder: SpaceTreeNodeItem) => void;
   onDeleteFolder: (folder: SpaceTreeNodeItem) => void;
+  onOpenFolderBulkManage?: (folderId: string) => void;
 }
 
 export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
@@ -62,6 +63,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
   onRenameFolder,
   onMoveFolder,
   onDeleteFolder,
+  onOpenFolderBulkManage,
 }) => {
   const breadcrumbs = useMemo(
     () => buildAncestorBreadcrumbs(allNodes, folder.nodeId),
@@ -315,53 +317,69 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                 </div>
               </div>
 
-              {canManageTree && (
+              {(canManageTree || onOpenFolderBulkManage) && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => onCreateDocumentInFolder(folder.nodeId)}
-                  >
-                    <ConsoleIcon name="add" size={14} />
-                    在此新建文档
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onCreateSubfolder(folder.nodeId)}
-                  >
-                    <ConsoleIcon name="create_new_folder" size={14} />
-                    新建子文件夹
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onRenameFolder(folder)}
-                  >
-                    <ConsoleIcon name="edit" size={14} />
-                    编辑名称 / 多语言 / Slug
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onMoveFolder(folder)}
-                  >
-                    <ConsoleIcon name="drive_file_move" size={14} />
-                    移动
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => onDeleteFolder(folder)}
-                  >
-                    <ConsoleIcon name="delete" size={14} />
-                    删除空文件夹
-                  </Button>
+                  {onOpenFolderBulkManage && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      data-testid="folder-bulk-manage-btn"
+                      onClick={() => onOpenFolderBulkManage(folder.nodeId)}
+                    >
+                      <ConsoleIcon name="fact_check" size={14} />
+                      批量管理此目录
+                    </Button>
+                  )}
+                  {canManageTree && (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => onCreateDocumentInFolder(folder.nodeId)}
+                      >
+                        <ConsoleIcon name="add" size={14} />
+                        在此新建文档
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onCreateSubfolder(folder.nodeId)}
+                      >
+                        <ConsoleIcon name="create_new_folder" size={14} />
+                        新建子文件夹
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onRenameFolder(folder)}
+                      >
+                        <ConsoleIcon name="edit" size={14} />
+                        编辑名称 / 多语言 / Slug
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onMoveFolder(folder)}
+                      >
+                        <ConsoleIcon name="drive_file_move" size={14} />
+                        移动
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => onDeleteFolder(folder)}
+                      >
+                        <ConsoleIcon name="delete" size={14} />
+                        删除空文件夹
+                      </Button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
