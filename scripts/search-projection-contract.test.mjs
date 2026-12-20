@@ -371,7 +371,8 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P2-T074 retires collection/collection_membership and replaces them with space_node.
   // P2-T080 retires project_version and version-create/version-update.
   // P3-T064 adds the webhook_subscription source (notification audit only).
-  assert.equal(report.coreKinds, 43);
+  // P2-T163 adds the document_template_category source kind.
+  assert.equal(report.coreKinds, 44);
   // Derived from the frozen event schema; P2-T080 retires version-create and
   // version-update. P2-T106 records the `asset-import-url` operation the
   // pre-existing importAssetFromUrl handler already emitted (it was missing from
@@ -384,7 +385,8 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // vocabulary; getSpaceDeletePreflight is a read path and stays uncounted.
   // P2-T159 adds the three template mutation operations (create/update/delete).
   // P2-T160 adds one settings kind and eight reviewer/bulk operations.
-  assert.equal(report.coreOperations, 115);
+  // P2-T163 adds the three template-category CRUD operations.
+  assert.equal(report.coreOperations, 118);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -470,7 +472,8 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const first = checkSearchProjectionContract();
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
-  assert.equal(first.coreKinds, 43);
+  // P2-T163 adds the document_template_category source kind.
+  assert.equal(first.coreKinds, 44);
   // P9-T013 adds the two cross-entity commit operations to the Core event
   // vocabulary; both stay outside the projection trigger allowlists because
   // generated drafts are not indexed by design.
@@ -482,7 +485,8 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   // vocabulary; getSpaceDeletePreflight is a read path and stays uncounted.
   // P2-T159 adds the three template mutation operations (create/update/delete).
   // P2-T160 adds one settings kind and eight reviewer/bulk operations.
-  assert.equal(first.coreOperations, 115);
+  // P2-T163 adds the three template-category CRUD operations.
+  assert.equal(first.coreOperations, 118);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,
@@ -517,7 +521,8 @@ test("chunk schemas reject unknown embedders and cross-projection writes", () =>
     },
   ]);
   // The Core event vocabulary is read from the frozen event contract.
-  assert.equal(coreEventVocabulary().kinds.length, 43);
+  // P2-T163 adds the document_template_category kind.
+  assert.equal(coreEventVocabulary().kinds.length, 44);
   // Every declared rebuild table exists in the frozen migrations.
   const tables = coreTables();
   assert(tables.has("document_working_copies"));

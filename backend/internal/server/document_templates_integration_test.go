@@ -742,6 +742,7 @@ func TestDocumentTemplatesIntegration(t *testing.T) {
 	// conditional GET, built-in read-only, delete reset and .dfpkg round-trip.
 	catList := do("GET", "/projects/tplp/document-template-categories", "tplv", "", nil)
 	want(catList, 200, "")
+	capture("listDocumentTemplateCategories", catList)
 	catItems := catList.body["items"].([]any)
 	firstCat := catItems[0].(map[string]any)
 	if len(catItems) < 5 || firstCat["categoryId"] != "prd" || firstCat["source"] != "builtin" {
@@ -760,6 +761,7 @@ func TestDocumentTemplatesIntegration(t *testing.T) {
 	// Create custom category and check duplicate conflict.
 	createdCat := do("POST", "/projects/tplp/document-template-categories", "tple", `{"name":"设计评审","sortOrder":20}`, nil)
 	want(createdCat, 201, "")
+	capture("createDocumentTemplateCategory", createdCat)
 	catID := createdCat.body["categoryId"].(string)
 	catETag := createdCat.headers.Get("ETag")
 	if !strings.HasPrefix(catID, "tcat_") || createdCat.body["source"] != "project" || catETag == "" {
@@ -771,16 +773,18 @@ func TestDocumentTemplatesIntegration(t *testing.T) {
 	if catGet304.status != 304 {
 		t.Fatalf("expected 304 for matching category ETag, got %d", catGet304.status)
 	}
+	capture("getDocumentTemplateCategory", do("GET", "/projects/tplp/document-template-categories/"+catID, "tplv", "", nil))
 	// Update requires strong If-Match.
 	want(do("PUT", "/projects/tplp/document-template-categories/"+catID, "tple", `{"name":"架构评审"}`, nil), 428, "PRECONDITION_REQUIRED")
 	want(do("PUT", "/projects/tplp/document-template-categories/"+catID, "tple", `{"name":"架构评审"}`, map[string]string{"If-Match": `"badetag"`}), 412, "RESOURCE_CONFLICT")
 	updatedCat := do("PUT", "/projects/tplp/document-template-categories/"+catID, "tple", `{"name":"架构评审","sortOrder":25}`, map[string]string{"If-Match": catETag})
 	want(updatedCat, 200, "")
+	capture("updateDocumentTemplateCategory", updatedCat)
 	catETag2 := updatedCat.headers.Get("ETag")
 	// Create template with custom category, reject unknown category.
-	badCatBody := strings.Replace(createBody("Bad Cat Tpl", nil), `"category":"custom"`, `"category":"tcat_missing"`, 1)
+	badCatBody := strings.Replace(createBody("Bad Cat Tpl", nil), `"category":"release_notes"`, `"category":"tcat_missing"`, 1)
 	want(do("POST", "/projects/tplp/document-templates", "tple", badCatBody, nil), 422, "VALIDATION_FAILED")
-	customCatTplBody := strings.Replace(createBody("Custom Cat Tpl", nil), `"category":"custom"`, `"category":"`+catID+`"`, 1)
+	customCatTplBody := strings.Replace(createBody("Custom Cat Tpl", nil), `"category":"release_notes"`, `"category":"`+catID+`"`, 1)
 	createdCatTpl := do("POST", "/projects/tplp/document-templates", "tple", customCatTplBody, nil)
 	want(createdCatTpl, 201, "")
 	catTplID := createdCatTpl.body["templateId"].(string)
@@ -804,7 +808,9 @@ func TestDocumentTemplatesIntegration(t *testing.T) {
 		t.Fatalf("expected imported template to match custom category %s by name, got %s", catID, importedCustomCat.raw)
 	}
 	// Delete custom category resets templates back to 'custom' (ETag must remain stable despite template additions).
-	want(do("DELETE", "/projects/tplp/document-template-categories/"+catID, "tple", "", map[string]string{"If-Match": catETag2}), 204, "")
+	deleteCat := do("DELETE", "/projects/tplp/document-template-categories/"+catID, "tple", "", map[string]string{"If-Match": catETag2})
+	want(deleteCat, 204, "")
+	capture("deleteDocumentTemplateCategory", deleteCat)
 	afterDelTpl := do("GET", "/projects/tplp/document-templates/"+catTplID, "tplv", "", nil)
 	want(afterDelTpl, 200, "")
 	if afterDelTpl.body["category"] != "custom" || afterDelTpl.body["categoryName"] != "自定义" {
