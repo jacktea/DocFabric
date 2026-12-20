@@ -124,6 +124,7 @@ func (s *projectSession) projectCounts(id string) (*projectResponse, error) {
 
 	var out coreapi.ProjectCounts
 	out.ProjectId = p.ProjectId
+	assignedToMe, ownedByMe := 0, 0
 
 	if err := s.tx.QueryRow(s.ctx, spaceRolesCTE("$1", "$2")+`SELECT
 		(SELECT COUNT(*)::int FROM space_roles),
@@ -138,7 +139,13 @@ func (s *projectSession) projectCounts(id string) (*projectResponse, error) {
 			SELECT pm.user_id FROM project_memberships pm JOIN organization_memberships om ON om.organization_id = $3 AND om.user_id = pm.user_id WHERE pm.project_id = $1
 			UNION ALL
 			SELECT tm.user_id FROM project_team_role_grants tg JOIN team_memberships tm ON tm.team_id = tg.team_id WHERE tg.project_id = $1
-		) m)`,
+		) m),
+		(SELECT COUNT(*)::int FROM documents d JOIN spaces s ON s.id = d.space_id
+		  WHERE d.project_id = $1 AND d.deleted_at IS NULL AND `+docAccessSQL+`
+		    AND EXISTS (SELECT 1 FROM document_variants dv WHERE dv.document_id=d.id AND dv.deleted_at IS NULL AND dv.assigned_reviewer_user_id=$2)),
+		(SELECT COUNT(*)::int FROM documents d JOIN spaces s ON s.id = d.space_id
+		  WHERE d.project_id = $1 AND d.deleted_at IS NULL AND `+docAccessSQL+`
+		    AND d.owner_user_id=$2)`,
 		p.ProjectId, s.principal, p.OrganizationId).Scan(
 		&out.Spaces,
 		&out.Documents,
@@ -149,9 +156,13 @@ func (s *projectSession) projectCounts(id string) (*projectResponse, error) {
 		&out.ApiDefinitions,
 		&out.Sites,
 		&out.Members,
+		&assignedToMe,
+		&ownedByMe,
 	); err != nil {
 		return nil, err
 	}
+	out.AssignedToMeDocuments = &assignedToMe
+	out.OwnedByMeDocuments = &ownedByMe
 	return &projectResponse{status: 200, body: out}, nil
 }
 

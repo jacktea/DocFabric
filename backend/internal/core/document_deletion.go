@@ -954,7 +954,11 @@ func (s *projectSession) deleteDocument(docID string) (*projectResponse, error) 
 		if strategy == "promote" && n.id != docID {
 			continue
 		}
-		if _, err = s.tx.Exec(s.ctx, `UPDATE documents
+		if _, err = s.tx.Exec(s.ctx, `WITH cleared AS (
+ UPDATE document_variants SET assigned_reviewer_user_id=NULL
+ WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL
+)
+UPDATE documents
  SET deleted_at=$2, deleted_by=$3, deleted_from_parent_node_id=$4, metadata_version=$5
  WHERE id=$1`, n.id, deletedAt, s.principal, n.parent, randomSecretToken()); err != nil {
 			return nil, err
@@ -1094,7 +1098,7 @@ func (s *projectSession) purgeTrashedDocumentRows(docID string) error {
 		return err
 	}
 	if _, err := s.tx.Exec(s.ctx, `UPDATE document_variants
- SET editorial_state='draft', review_revision=NULL, approved_revision=NULL
+ SET editorial_state='draft', review_revision=NULL, approved_revision=NULL, assigned_reviewer_user_id=NULL
  WHERE document_id=$1`, docID); err != nil {
 		return err
 	}
@@ -1230,7 +1234,7 @@ func (s *projectSession) deleteDocumentVariant(docID, rawLocale string) (*projec
 
 	newVersion := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `UPDATE document_variants
- SET deleted_at=clock_timestamp(), deleted_by=$3
+ SET deleted_at=clock_timestamp(), deleted_by=$3, assigned_reviewer_user_id=NULL
  WHERE document_id=$1 AND locale=$2`, docID, v.locale, s.principal); err != nil {
 		return nil, err
 	}
@@ -1285,7 +1289,7 @@ func (s *projectSession) restoreDocumentVariant(docID, rawLocale string) (*proje
 
 	newVersion := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `UPDATE document_variants
- SET deleted_at=NULL, deleted_by=NULL, editorial_state='draft', review_revision=NULL, approved_revision=NULL
+ SET deleted_at=NULL, deleted_by=NULL, editorial_state='draft', review_revision=NULL, approved_revision=NULL, assigned_reviewer_user_id=NULL
  WHERE document_id=$1 AND locale=$2`, docID, v.locale); err != nil {
 		return nil, err
 	}
@@ -1309,7 +1313,7 @@ func (s *projectSession) purgeTrashedDocumentVariantRows(docID, locale string) e
 		return err
 	}
 	if _, err := s.tx.Exec(s.ctx, `UPDATE document_variants
- SET editorial_state='draft', review_revision=NULL, approved_revision=NULL
+ SET editorial_state='draft', review_revision=NULL, approved_revision=NULL, assigned_reviewer_user_id=NULL
  WHERE document_id=$1 AND locale=$2`, docID, locale); err != nil {
 		return err
 	}

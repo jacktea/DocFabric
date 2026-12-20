@@ -79,6 +79,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if a.db == nil {
 		return nil, ErrNotImplemented
 	}
+	if operation == opBulkOperateDocuments {
+		return a.bulkOperateDocuments(ctx, id)
+	}
 	if ok {
 		if resp, handled, err := a.dispatchDomainOperation(ctx, wire, operation, id, request); handled {
 			return resp, err
@@ -555,6 +558,14 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		} else {
 			response, err = s.importDocumentTemplatePackage(id, r.Body)
 		}
+	case opProjectEditorialSettingsGet:
+		response, err = s.getProjectEditorialSettings(id)
+	case opProjectEditorialSettingsUpdate:
+		response, err = s.updateProjectEditorialSettings(id)
+	case opEditorialReviewerCandidates:
+		response, err = s.listEditorialReviewerCandidates(id, query)
+	case opAssignEditorialReviewer:
+		response, err = s.assignEditorialReviewer(id, query)
 	case "document-export":
 		response, err = s.exportDocument(id)
 	case "document-export-job-create":

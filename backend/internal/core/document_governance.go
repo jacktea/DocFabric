@@ -28,7 +28,7 @@ type governanceInput struct {
 // createDocument and the governance replacement.
 func (s *projectSession) projectMemberExists(project, user string) (bool, error) {
 	var exists bool
-	err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM project_memberships m JOIN projects p ON p.id=m.project_id JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=m.user_id WHERE m.project_id=$1 AND m.user_id=$2)`, project, user).Scan(&exists)
+	err := s.tx.QueryRow(s.ctx, `SELECT core_project_role($1,$2) IS NOT NULL`, project, user).Scan(&exists)
 	return exists, err
 }
 

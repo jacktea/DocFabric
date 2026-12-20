@@ -56,6 +56,7 @@ type DomainError struct {
 	ReadOnlyToken    bool
 	DocumentConflict *DocumentConflictDetail
 	FaqConflict      *FaqConflictDetail
+	UnresolvedCount  *int
 	Cause            error
 }
 
@@ -97,31 +98,32 @@ type problemDef struct {
 }
 
 var domainProblemCatalog = map[string]problemDef{
-	"MALFORMED_REQUEST":            {400, "Malformed request", "malformed-request"},
-	"INVALID_CURSOR":               {400, "Cursor unavailable", "invalid-cursor"},
-	"UNAUTHENTICATED":              {401, "Authentication required", "unauthenticated"},
-	"FORBIDDEN":                    {403, "Action denied", "forbidden"},
-	"NOT_FOUND":                    {404, "Resource unavailable", "not-found"},
-	"ACTIVATION_CONFLICT":          {409, "Active candidate changed", "activation-conflict"},
-	"PREVIEW_STALE":                {409, "Draft preview is stale", "preview-stale"},
-	"ASSET_CLEANUP_STATE":          {409, "Cleanup action unavailable", "asset-cleanup-state"},
-	"ASSET_FOLDER_NAME_CONFLICT":   {409, "Folder name already used", "asset-folder-name-conflict"},
-	"ASSET_FOLDER_NOT_EMPTY":       {409, "Folder still holds assets", "asset-folder-not-empty"},
-	"BUILD_NOT_READY":              {409, "Build artifact is not ready", "build-not-ready"},
-	"ARCHIVED":                     {409, "Resource is archived", "archived"},
-	"IDEMPOTENCY_KEY_REUSED":       {409, "Key already used for another request", "idempotency-key-reused"},
-	"IDEMPOTENCY_IN_PROGRESS":      {409, "Request in progress", "idempotency-in-progress"},
-	"API_DEFINITION_SLUG_EXISTS":   {409, "API definition slug already exists", "api-definition-slug-exists"},
-	"API_DEFINITION_HAS_REVISIONS": {409, "API definition has revisions", "api-definition-has-revisions"},
-	"RESOURCE_CONFLICT":            {412, "Resource changed", "resource-conflict"},
-	"VALIDATION_FAILED":            {422, "Invalid input", "validation-failed"},
-	"PRECONDITION_REQUIRED":        {428, "If-Match required", "precondition-required"},
-	"LAST_ADMINISTRATOR":           {409, "Last administrator required", "last-administrator"},
-	"MEMBERSHIP_EXISTS":            {409, "Membership already exists", "membership-exists"},
-	"INTERNAL_ERROR":               {500, "Internal error", "internal-error"},
-	"EDITORIAL_CONFLICT":           {409, "Editorial context changed", "editorial-conflict"},
-	"STORAGE_UNAVAILABLE":          {503, "Object storage unavailable", "storage-unavailable"},
-	"SEARCH_UNAVAILABLE":           {503, "Search service unavailable", "search-unavailable"},
+	"MALFORMED_REQUEST":                     {400, "Malformed request", "malformed-request"},
+	"INVALID_CURSOR":                        {400, "Cursor unavailable", "invalid-cursor"},
+	"UNAUTHENTICATED":                       {401, "Authentication required", "unauthenticated"},
+	"FORBIDDEN":                             {403, "Action denied", "forbidden"},
+	"NOT_FOUND":                             {404, "Resource unavailable", "not-found"},
+	"ACTIVATION_CONFLICT":                   {409, "Active candidate changed", "activation-conflict"},
+	"PREVIEW_STALE":                         {409, "Draft preview is stale", "preview-stale"},
+	"ASSET_CLEANUP_STATE":                   {409, "Cleanup action unavailable", "asset-cleanup-state"},
+	"ASSET_FOLDER_NAME_CONFLICT":            {409, "Folder name already used", "asset-folder-name-conflict"},
+	"ASSET_FOLDER_NOT_EMPTY":                {409, "Folder still holds assets", "asset-folder-not-empty"},
+	"BUILD_NOT_READY":                       {409, "Build artifact is not ready", "build-not-ready"},
+	"ARCHIVED":                              {409, "Resource is archived", "archived"},
+	"IDEMPOTENCY_KEY_REUSED":                {409, "Key already used for another request", "idempotency-key-reused"},
+	"IDEMPOTENCY_IN_PROGRESS":               {409, "Request in progress", "idempotency-in-progress"},
+	"API_DEFINITION_SLUG_EXISTS":            {409, "API definition slug already exists", "api-definition-slug-exists"},
+	"API_DEFINITION_HAS_REVISIONS":          {409, "API definition has revisions", "api-definition-has-revisions"},
+	"RESOURCE_CONFLICT":                     {412, "Resource changed", "resource-conflict"},
+	"VALIDATION_FAILED":                     {422, "Invalid input", "validation-failed"},
+	"PRECONDITION_REQUIRED":                 {428, "If-Match required", "precondition-required"},
+	"LAST_ADMINISTRATOR":                    {409, "Last administrator required", "last-administrator"},
+	"MEMBERSHIP_EXISTS":                     {409, "Membership already exists", "membership-exists"},
+	"INTERNAL_ERROR":                        {500, "Internal error", "internal-error"},
+	"EDITORIAL_CONFLICT":                    {409, "Editorial context changed", "editorial-conflict"},
+	"UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL": {409, "Unresolved annotations block approval", "unresolved-annotations-block-approval"},
+	"STORAGE_UNAVAILABLE":                   {503, "Object storage unavailable", "storage-unavailable"},
+	"SEARCH_UNAVAILABLE":                    {503, "Search service unavailable", "search-unavailable"},
 	// P7-T003 identity (ADR-040).
 	"REDIRECT_URI_NOT_ALLOWED":       {400, "Return address not allowed", "redirect-uri-not-allowed"},
 	"OIDC_STATE_INVALID":             {400, "Login state invalid", "oidc-state-invalid"},

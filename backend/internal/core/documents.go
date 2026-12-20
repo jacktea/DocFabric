@@ -100,12 +100,19 @@ func documentOf(r documentRow, organization, principal string, parentNodeID null
 	}
 	createdAt := r.createdAt.UTC()
 	updatedAt := r.updatedAt.UTC()
+	totalUnresolved := 0
+	for _, variant := range variants {
+		if variant.UnresolvedAnnotationCount != nil {
+			totalUnresolved += *variant.UnresolvedAnnotationCount
+		}
+	}
 	return coreapi.Document{
-		OwnerUserId: owner,
-		Slug:        r.slug,
-		CreatedAt:   &createdAt,
-		UpdatedAt:   &updatedAt,
-		DocumentId:  r.id, ProjectId: r.project, SpaceId: r.space,
+		TotalUnresolvedAnnotationCount: &totalUnresolved,
+		OwnerUserId:                    owner,
+		Slug:                           r.slug,
+		CreatedAt:                      &createdAt,
+		UpdatedAt:                      &updatedAt,
+		DocumentId:                     r.id, ProjectId: r.project, SpaceId: r.space,
 		SpaceLifecycle: &spaceLifecycle,
 		ParentNodeId:   parentNodeID,
 		Position:       position,
@@ -120,7 +127,18 @@ func documentOf(r documentRow, organization, principal string, parentNodeID null
 }
 
 func documentETag(d coreapi.Document, version string) string {
-	return `"` + etagFromJSON(version, d) + `"`
+	stable := d
+	stable.TotalUnresolvedAnnotationCount = nil
+	if d.Variants != nil {
+		variants := make([]coreapi.VariantSummary, len(d.Variants))
+		copy(variants, d.Variants)
+		for i := range variants {
+			variants[i].AssignedReviewerDisplayName = nil
+			variants[i].UnresolvedAnnotationCount = nil
+		}
+		stable.Variants = variants
+	}
+	return `"` + etagFromJSON(version, stable) + `"`
 }
 
 // loadDocument resolves one active Document with its full ADR-010/ADR-039 role
@@ -211,6 +229,27 @@ func (s *projectSession) documentRepresentation(r documentRow, organization stri
 	return doc, nil
 }
 
+func applyVariantReviewSummary(v *coreapi.VariantSummary, assignedID *string, assignedAt *time.Time, display *string, unresolved int) {
+	v.AssignedReviewerUserId = nullable.NewNullNullable[coreapi.NullableId]()
+	if assignedID != nil {
+		v.AssignedReviewerUserId = nullable.NewNullableWithValue(coreapi.NullableId(*assignedID))
+	}
+	v.AssignedReviewerDisplayName = nullable.NewNullNullable[string]()
+	if assignedID != nil {
+		if display != nil {
+			v.AssignedReviewerDisplayName = nullable.NewNullableWithValue(*display)
+		} else {
+			v.AssignedReviewerDisplayName = nullable.NewNullableWithValue("已移除成员")
+		}
+	}
+	v.AssignedAt = nullable.NewNullNullable[time.Time]()
+	if assignedAt != nil {
+		v.AssignedAt = nullable.NewNullableWithValue(assignedAt.UTC())
+	}
+	count := unresolved
+	v.UnresolvedAnnotationCount = &count
+}
+
 // documentDetailVariants returns the active Locale variants of every Document
 // that takes part in one Document's representation (the Document itself and the
 // readable ancestors naming its path), keyed by Document, together with the
@@ -223,16 +262,23 @@ func (s *projectSession) documentDetailVariants(id string, trailDocs []string, o
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
-	rows, err := s.tx.Query(s.ctx, `SELECT kind,document_id,locale,editorial_state,approved_revision,review_revision,title,audience,has_unapproved_changes,deleted_at,deleted_by,deleted_by_name
+	rows, err := s.tx.Query(s.ctx, `SELECT kind,document_id,locale,editorial_state,approved_revision,review_revision,title,audience,has_unapproved_changes,deleted_at,deleted_by,deleted_by_name,
+ assigned_reviewer_user_id,assigned_at,reviewer_display_name,unresolved_annotation_count
  FROM (
   SELECT 'active' AS kind, v.document_id, v.locale, v.editorial_state::text, v.approved_revision, v.review_revision, w.title, w.audience::text, w.has_unapproved_changes,
-   NULL::timestamptz AS deleted_at, NULL::public.core_id AS deleted_by, NULL::text AS deleted_by_name
+   NULL::timestamptz AS deleted_at, NULL::public.core_id AS deleted_by, NULL::text AS deleted_by_name,
+   v.assigned_reviewer_user_id, v.assigned_at,
+   (SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN users u ON u.id=om.user_id
+    WHERE om.organization_id=$2 AND om.user_id=v.assigned_reviewer_user_id) AS reviewer_display_name,
+   (SELECT count(*)::int FROM document_annotation_threads t
+    WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL) AS unresolved_annotation_count
   FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
   WHERE v.document_id = ANY($1) AND v.deleted_at IS NULL
   UNION ALL
   SELECT 'deleted', v.document_id, v.locale, NULL, NULL, NULL, w.title, NULL, NULL, v.deleted_at, v.deleted_by,
    (SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN users u ON u.id=om.user_id
-    WHERE om.organization_id=$2 AND om.user_id=v.deleted_by)
+    WHERE om.organization_id=$2 AND om.user_id=v.deleted_by),
+   NULL::text, NULL::timestamptz, NULL::text, 0::int
   FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
   WHERE v.document_id = $3 AND v.deleted_at IS NOT NULL
  ) u ORDER BY kind, document_id COLLATE "C", deleted_at DESC NULLS LAST, locale`, ids, organization, id)
@@ -250,7 +296,12 @@ func (s *projectSession) documentDetailVariants(id string, trailDocs []string, o
 		var hasUnapproved *bool
 		var deletedAt *time.Time
 		var deletedBy *string
-		if err = rows.Scan(&kind, &docID, &v.Locale, &state, &approved, &review, &v.Title, &audience, &hasUnapproved, &deletedAt, &deletedBy, &deletedByName); err != nil {
+		var assignedID *string
+		var assignedAt *time.Time
+		var reviewerDisplay *string
+		var unresolved int
+		if err = rows.Scan(&kind, &docID, &v.Locale, &state, &approved, &review, &v.Title, &audience, &hasUnapproved, &deletedAt, &deletedBy, &deletedByName,
+			&assignedID, &assignedAt, &reviewerDisplay, &unresolved); err != nil {
 			return nil, nil, nil, err
 		}
 		if kind == "deleted" {
@@ -280,6 +331,7 @@ func (s *projectSession) documentDetailVariants(id string, trailDocs []string, o
 		if review != nil {
 			v.ReviewRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*review))
 		}
+		applyVariantReviewSummary(&v, assignedID, assignedAt, reviewerDisplay, unresolved)
 		variantsByDoc[docID] = append(variantsByDoc[docID], v)
 	}
 	if err = rows.Err(); err != nil {
@@ -297,9 +349,14 @@ func (s *projectSession) loadDocumentVariantMaps(docIDs []string, organization s
 
 	// has_unapproved_changes is the 0007 projection of the WorkingCopy against
 	// its approved Revision; reading it avoids detoasting both bodies per row.
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.has_unapproved_changes
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.has_unapproved_changes,
+ v.assigned_reviewer_user_id,v.assigned_at,
+ (SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN users u ON u.id=om.user_id
+  WHERE om.organization_id=$2 AND om.user_id=v.assigned_reviewer_user_id),
+ (SELECT count(*)::int FROM document_annotation_threads t
+  WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL)
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id = ANY($1) AND v.deleted_at IS NULL ORDER BY v.document_id COLLATE "C", v.locale`, docIDs)
+ WHERE v.document_id = ANY($1) AND v.deleted_at IS NULL ORDER BY v.document_id COLLATE "C", v.locale`, docIDs, organization)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -309,7 +366,12 @@ func (s *projectSession) loadDocumentVariantMaps(docIDs []string, organization s
 		var approved, review *int
 		var audience coreapi.Audience
 		var hasUnapproved bool
-		if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &hasUnapproved); err != nil {
+		var assignedID *string
+		var assignedAt *time.Time
+		var reviewerDisplay *string
+		var unresolved int
+		if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &hasUnapproved,
+			&assignedID, &assignedAt, &reviewerDisplay, &unresolved); err != nil {
 			vrows.Close()
 			return nil, nil, err
 		}
@@ -323,6 +385,7 @@ func (s *projectSession) loadDocumentVariantMaps(docIDs []string, organization s
 		if review != nil {
 			v.ReviewRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*review))
 		}
+		applyVariantReviewSummary(&v, assignedID, assignedAt, reviewerDisplay, unresolved)
 		variantsByDoc[docID] = append(variantsByDoc[docID], v)
 	}
 	err = vrows.Err()
@@ -746,6 +809,36 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	if q.Has("ownerUserId") && ownerUserID != "unassigned" && !idPattern.MatchString(ownerUserID) {
 		return invalid("/ownerUserId"), nil
 	}
+	assignedReviewerFilter := ""
+	assignedReviewerDigest := ""
+	if q.Has("assignedReviewerUserId") {
+		rawAssigned := q.Get("assignedReviewerUserId")
+		switch {
+		case rawAssigned == "unassigned":
+			assignedReviewerFilter = "unassigned"
+			assignedReviewerDigest = "unassigned"
+		case rawAssigned == "me":
+			assignedReviewerFilter = s.principal
+			assignedReviewerDigest = "user:" + s.principal
+		case idPattern.MatchString(rawAssigned):
+			assignedReviewerFilter = rawAssigned
+			assignedReviewerDigest = "user:" + rawAssigned
+		default:
+			return invalid("/assignedReviewerUserId"), nil
+		}
+	}
+	hasOpenAnnotationsPresent := q.Has("hasOpenAnnotations")
+	hasOpenAnnotations := false
+	if hasOpenAnnotationsPresent {
+		switch q.Get("hasOpenAnnotations") {
+		case "true":
+			hasOpenAnnotations = true
+		case "false":
+			hasOpenAnnotations = false
+		default:
+			return invalid("/hasOpenAnnotations"), nil
+		}
+	}
 	sortBy := "id"
 	if q.Has("sort") {
 		switch q.Get("sort") {
@@ -774,6 +867,8 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		strconv.FormatBool(q.Has("audience")), audience,
 		strconv.FormatBool(q.Has("locale")), locale,
 		strconv.FormatBool(q.Has("ownerUserId")), ownerUserID,
+		strconv.FormatBool(q.Has("assignedReviewerUserId")), assignedReviewerDigest,
+		strconv.FormatBool(hasOpenAnnotationsPresent), strconv.FormatBool(hasOpenAnnotations),
 		sortBy, orderDir,
 	)
 
@@ -815,10 +910,22 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	    AND strpos(lower(w.title),lower($5))>0))
 	  AND ($6='' OR EXISTS(SELECT 1 FROM document_variants v WHERE v.document_id=d.id AND v.deleted_at IS NULL AND v.editorial_state::text=$6))
 	  AND ($7='' OR EXISTS(SELECT 1 FROM document_working_copies w JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale WHERE w.document_id=d.id AND v.deleted_at IS NULL AND w.audience::text=$7))
-	  AND ($8='' OR EXISTS(SELECT 1 FROM document_variants v WHERE v.document_id=d.id AND v.deleted_at IS NULL AND lower(v.locale)=lower($8)))
-	  AND ($9='' OR ($9='unassigned' AND d.owner_user_id IS NULL) OR ($9<>'unassigned' AND d.owner_user_id=$9))`
+	  AND ($9='' OR ($9='unassigned' AND d.owner_user_id IS NULL) OR ($9<>'unassigned' AND d.owner_user_id=$9))
+	  AND (($8='' AND $10='' AND NOT $11) OR EXISTS(
+	    SELECT 1 FROM document_variants v
+	    WHERE v.document_id=d.id AND v.deleted_at IS NULL
+	      AND ($8='' OR lower(v.locale)=lower($8))
+	      AND ($10='' OR (
+	        ($10='unassigned' AND v.editorial_state='in_review' AND v.assigned_reviewer_user_id IS NULL)
+	        OR ($10<>'unassigned' AND v.assigned_reviewer_user_id=$10::public.core_id)
+	      ))
+	      AND (NOT $11 OR (
+	        ($12 AND EXISTS(SELECT 1 FROM document_annotation_threads t WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL))
+	        OR (NOT $12 AND NOT EXISTS(SELECT 1 FROM document_annotation_threads t WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL))
+	      ))
+	  ))`
 
-	baseArgs := []any{project, s.principal, space, subtreeRoot, keyword, editorialState, audience, locale, ownerUserID}
+	baseArgs := []any{project, s.principal, space, subtreeRoot, keyword, editorialState, audience, locale, ownerUserID, assignedReviewerFilter, hasOpenAnnotationsPresent, hasOpenAnnotations}
 	var total int
 	if err = s.tx.QueryRow(s.ctx, cteSQL+`SELECT COUNT(*)::int FROM documents d JOIN spaces s ON s.id=d.space_id`+whereSQL, baseArgs...).Scan(&total); err != nil {
 		return nil, err
@@ -827,12 +934,13 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	args := append([]any(nil), baseArgs...)
 	cursorClause := ""
 	if hasCursor {
+		keyPos := len(args) + 1
 		if sortBy == "id" {
 			args = append(args, cursorKeys[0])
 			if orderDir == "desc" {
-				cursorClause = ` AND d.id COLLATE "C" < $10 COLLATE "C"`
+				cursorClause = ` AND d.id COLLATE "C" < $` + strconv.Itoa(keyPos) + ` COLLATE "C"`
 			} else {
-				cursorClause = ` AND d.id COLLATE "C" > $10 COLLATE "C"`
+				cursorClause = ` AND d.id COLLATE "C" > $` + strconv.Itoa(keyPos) + ` COLLATE "C"`
 			}
 		} else {
 			col := "d.updated_at"
@@ -840,10 +948,11 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 				col = "d.created_at"
 			}
 			args = append(args, cursorTS, cursorKeys[1])
+			nextPos := strconv.Itoa(keyPos + 1)
 			if orderDir == "desc" {
-				cursorClause = ` AND (` + col + `, d.id COLLATE "C") < ($10, $11 COLLATE "C")`
+				cursorClause = ` AND (` + col + `, d.id COLLATE "C") < ($` + strconv.Itoa(keyPos) + `, $` + nextPos + ` COLLATE "C")`
 			} else {
-				cursorClause = ` AND (` + col + `, d.id COLLATE "C") > ($10, $11 COLLATE "C")`
+				cursorClause = ` AND (` + col + `, d.id COLLATE "C") > ($` + strconv.Itoa(keyPos) + `, $` + nextPos + ` COLLATE "C")`
 			}
 		}
 	}

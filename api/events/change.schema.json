@@ -146,7 +146,15 @@
         "notification-subscription-test",
         "document-template-create",
         "document-template-update",
-        "document-template-delete"
+        "document-template-delete",
+        "project-editorial-settings-update",
+        "document-assign-reviewer",
+        "document-bulk-assign-owner",
+        "document-bulk-set-governance-dates",
+        "document-bulk-set-audience",
+        "document-bulk-move-to-node",
+        "document-bulk-submit-review",
+        "document-bulk-move-to-trash"
       ]
     },
     "occurredAt": {
@@ -203,7 +211,8 @@
             "api_definition",
             "api_definition_revision",
             "webhook_subscription",
-            "document_template"
+            "document_template",
+            "project_editorial_settings"
           ]
         },
         "id": {
@@ -752,6 +761,30 @@
           "target": {
             "required": ["locale"],
             "maxProperties": 3
+          },
+          "versions": {
+            "required": ["metadataVersion"],
+            "maxProperties": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "project_editorial_settings"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "maxProperties": 2
           },
           "versions": {
             "required": ["metadataVersion"],

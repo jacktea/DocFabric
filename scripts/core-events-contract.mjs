@@ -95,6 +95,14 @@ export function validateCoreEventFixtures() {
     validate.audit(fixture.documentTemplateAudit),
     JSON.stringify(validate.audit.errors),
   );
+  assert(
+    validate.event?.(fixture.projectEditorialSettingsEvent),
+    JSON.stringify(validate.event?.errors),
+  );
+  assert(
+    validate.audit(fixture.projectEditorialSettingsAudit),
+    JSON.stringify(validate.audit.errors),
+  );
   // P3-T064 (ADR-071): notification subscription and SMTP settings changes.
   assert(
     validate.event?.(fixture.webhookSubscriptionEvent),

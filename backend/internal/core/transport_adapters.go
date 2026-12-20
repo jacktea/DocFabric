@@ -190,6 +190,9 @@ func domainErrToProjectResponse(dErr *DomainError) *projectResponse {
 		if len(dErr.ForbiddenUserIDs) > 0 {
 			m["forbiddenUserIds"] = append([]string(nil), dErr.ForbiddenUserIDs...)
 		}
+		if dErr.UnresolvedCount != nil {
+			m["unresolvedCount"] = *dErr.UnresolvedCount
+		}
 	}
 	return resp
 }
@@ -481,7 +484,7 @@ func finishDomainHTTP(wire *projectWire, operation string, resp *projectResponse
 func parseEditorialActionREST(body map[string]json.RawMessage) (parsedEditorialActionInput, *DomainError) {
 	var zero parsedEditorialActionInput
 	for k := range body {
-		if !slices.Contains([]string{"action", "revision", "expectedApprovedRevision", "reason"}, k) {
+		if !slices.Contains([]string{"action", "revision", "expectedApprovedRevision", "reason", "reviewerUserId"}, k) {
 			return zero, domainInvalid("")
 		}
 	}
@@ -508,11 +511,25 @@ func parseEditorialActionREST(body map[string]json.RawMessage) (parsedEditorialA
 	if action == "return" && reason == nil {
 		return zero, domainInvalid("/reason")
 	}
+	var reviewer *string
+	if raw, has := body["reviewerUserId"]; has {
+		if action != "submit" && string(raw) != "null" {
+			return zero, domainInvalid("/reviewerUserId")
+		}
+		if action == "submit" && string(raw) != "null" {
+			id := field(body, "reviewerUserId")
+			if !idPattern.MatchString(id) {
+				return zero, domainInvalid("/reviewerUserId")
+			}
+			reviewer = &id
+		}
+	}
 	return parsedEditorialActionInput{
 		action:   action,
 		revision: target,
 		expected: expected,
 		reason:   reason,
+		reviewer: reviewer,
 	}, nil
 }
 

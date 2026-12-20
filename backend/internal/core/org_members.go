@@ -642,6 +642,11 @@ func (s *projectSession) removeOrganizationMember(org, user string) (*projectRes
 			return nil, err
 		}
 	}
+	if _, err := s.tx.Exec(s.ctx, `UPDATE document_variants v SET assigned_reviewer_user_id=NULL
+ FROM documents d JOIN projects p ON p.id=d.project_id
+ WHERE v.document_id=d.id AND p.organization_id=$1 AND v.assigned_reviewer_user_id=$2`, org, user); err != nil {
+		return nil, err
+	}
 	if _, err := s.tx.Exec(s.ctx, "DELETE FROM organization_memberships WHERE organization_id=$1 AND user_id=$2", org, user); err != nil {
 		var pgerr *pgconn.PgError
 		if errors.As(err, &pgerr) && pgerr.Code == "23514" && pgerr.Message == "LAST_ADMINISTRATOR" {

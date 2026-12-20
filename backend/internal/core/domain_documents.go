@@ -131,6 +131,7 @@ type ActOnDocumentRevisionInput struct {
 	Revision                 nullable.Nullable[int]
 	ExpectedApprovedRevision nullable.Nullable[coreapi.NullableRevisionNumber]
 	Reason                   *string
+	ReviewerUserID           *string
 	IdempotencyKey           string
 	Fingerprint              string
 	Operation                string
@@ -142,6 +143,7 @@ type parsedEditorialActionInput struct {
 	revision nullable.Nullable[int]
 	expected nullable.Nullable[coreapi.NullableRevisionNumber]
 	reason   *string
+	reviewer *string
 }
 
 // FreezeAndSubmitDocumentInput performs atomic single-transaction MCP freeze + submit.
@@ -367,16 +369,23 @@ func documentDetailVariantsTx(ctx context.Context, tx pgx.Tx, id string, trailDo
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
-	rows, err := tx.Query(ctx, `SELECT kind,document_id,locale,editorial_state,approved_revision,review_revision,title,audience,has_unapproved_changes,deleted_at,deleted_by,deleted_by_name
+	rows, err := tx.Query(ctx, `SELECT kind,document_id,locale,editorial_state,approved_revision,review_revision,title,audience,has_unapproved_changes,deleted_at,deleted_by,deleted_by_name,
+ assigned_reviewer_user_id,assigned_at,reviewer_display_name,unresolved_annotation_count
  FROM (
   SELECT 'active' AS kind, v.document_id, v.locale, v.editorial_state::text, v.approved_revision, v.review_revision, w.title, w.audience::text, w.has_unapproved_changes,
-   NULL::timestamptz AS deleted_at, NULL::public.core_id AS deleted_by, NULL::text AS deleted_by_name
+   NULL::timestamptz AS deleted_at, NULL::public.core_id AS deleted_by, NULL::text AS deleted_by_name,
+   v.assigned_reviewer_user_id, v.assigned_at,
+   (SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN users u ON u.id=om.user_id
+    WHERE om.organization_id=$2 AND om.user_id=v.assigned_reviewer_user_id) AS reviewer_display_name,
+   (SELECT count(*)::int FROM document_annotation_threads t
+    WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL) AS unresolved_annotation_count
   FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
   WHERE v.document_id = ANY($1) AND v.deleted_at IS NULL
   UNION ALL
   SELECT 'deleted', v.document_id, v.locale, NULL, NULL, NULL, w.title, NULL, NULL, v.deleted_at, v.deleted_by,
    (SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN users u ON u.id=om.user_id
-    WHERE om.organization_id=$2 AND om.user_id=v.deleted_by)
+    WHERE om.organization_id=$2 AND om.user_id=v.deleted_by),
+   NULL::text, NULL::timestamptz, NULL::text, 0::int
   FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
   WHERE v.document_id = $3 AND v.deleted_at IS NOT NULL
  ) u ORDER BY kind, document_id COLLATE "C", deleted_at DESC NULLS LAST, locale`, ids, organization, id)
@@ -394,7 +403,12 @@ func documentDetailVariantsTx(ctx context.Context, tx pgx.Tx, id string, trailDo
 		var hasUnapproved *bool
 		var deletedAt *time.Time
 		var deletedBy *string
-		if err = rows.Scan(&kind, &docID, &v.Locale, &state, &approved, &review, &v.Title, &audience, &hasUnapproved, &deletedAt, &deletedBy, &deletedByName); err != nil {
+		var assignedID *string
+		var assignedAt *time.Time
+		var reviewerDisplay *string
+		var unresolved int
+		if err = rows.Scan(&kind, &docID, &v.Locale, &state, &approved, &review, &v.Title, &audience, &hasUnapproved, &deletedAt, &deletedBy, &deletedByName,
+			&assignedID, &assignedAt, &reviewerDisplay, &unresolved); err != nil {
 			return nil, nil, nil, err
 		}
 		if kind == "deleted" {
@@ -424,6 +438,7 @@ func documentDetailVariantsTx(ctx context.Context, tx pgx.Tx, id string, trailDo
 		if review != nil {
 			v.ReviewRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*review))
 		}
+		applyVariantReviewSummary(&v, assignedID, assignedAt, reviewerDisplay, unresolved)
 		variantsByDoc[docID] = append(variantsByDoc[docID], v)
 	}
 	if err = rows.Err(); err != nil {
@@ -539,44 +554,7 @@ func documentConflictErr(ctx context.Context, tx pgx.Tx, w coreapi.WorkingCopy, 
 }
 
 func editorialRepresentationTx(ctx context.Context, tx pgx.Tx, id, locale, principal, role string) (coreapi.Editorial, string, error) {
-	var e coreapi.Editorial
-	var approved, review *int
-	var version string
-	err := tx.QueryRow(ctx, `SELECT editorial_state,approved_revision,review_revision,editorial_version
- FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE`, id, locale).
-		Scan(&e.EditorialState, &approved, &review, &version)
-	if err != nil {
-		return e, "", err
-	}
-	e.DocumentId, e.Locale = id, locale
-	e.ApprovedRevision, e.ReviewRevision = revisionNullable(approved), revisionNullable(review)
-	e.Decisions = []coreapi.EditorialDecision{}
-	rows, err := tx.Query(ctx, `SELECT d.sequence_no,d.action,d.revision_no,d.actor_id,
- COALESCE((SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN projects pr ON pr.id=doc.project_id JOIN users u ON u.id=om.user_id WHERE om.organization_id=pr.organization_id AND om.user_id=d.actor_id), '已移除成员'),
- d.reason,d.created_at
- FROM document_editorial_decisions d JOIN documents doc ON doc.id=d.document_id
- WHERE d.document_id=$1 AND d.locale=$2 ORDER BY d.sequence_no`, id, locale)
-	if err != nil {
-		return e, "", err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var d coreapi.EditorialDecision
-		var revision *int
-		var actorDisplayName string
-		var reason *string
-		if err = rows.Scan(&d.Sequence, &d.Action, &revision, &d.ActorId, &actorDisplayName, &reason, &d.CreatedAt); err != nil {
-			return e, "", err
-		}
-		d.ActorDisplayName = nullable.NewNullableWithValue(actorDisplayName)
-		d.Revision = revisionNullable(revision)
-		d.Reason = nullable.NewNullNullable[string]()
-		if reason != nil {
-			d.Reason = nullable.NewNullableWithValue(*reason)
-		}
-		e.Decisions = append(e.Decisions, d)
-	}
-	return e, strconv.Quote(etagFromJSON(version+"|"+principal+"|"+role+"|", e)), rows.Err()
+	return editorialRepresentationWithTx(ctx, tx, id, locale, principal, role)
 }
 
 // GetDocument reads a Document representation + ETag (for REST getDocument & MCP get_document).
@@ -1302,6 +1280,7 @@ func (rt *DomainRuntime) ActOnDocumentRevision(ctx context.Context, auth CallerA
 				return zero, pErr
 			}
 			in.Action, in.Revision, in.ExpectedApprovedRevision, in.Reason = parsed.action, parsed.revision, parsed.expected, parsed.reason
+			in.ReviewerUserID = parsed.reviewer
 			permAction := "submit_review"
 			switch in.Action {
 			case "approve", "return":
@@ -1355,6 +1334,15 @@ func (rt *DomainRuntime) ActOnDocumentRevision(ctx context.Context, auth CallerA
 				return zero, err
 			}
 		}
+		if in.Action == "submit" && in.ReviewerUserID != nil {
+			eligible, err := reviewerEligibleTx(d.Context(), d.Tx(), doc.Document, *in.ReviewerUserID)
+			if err != nil {
+				return zero, err
+			}
+			if !eligible {
+				return zero, domainInvalid("/reviewerUserId")
+			}
+		}
 		state := string(e.EditorialState)
 		var review, approved *int
 		if !e.ApprovedRevision.IsNull() {
@@ -1380,12 +1368,40 @@ func (rt *DomainRuntime) ActOnDocumentRevision(ctx context.Context, auth CallerA
 		case "archive":
 			state = "archived"
 		}
-		if _, err = d.Tx().Exec(d.Context(), `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reason)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, newEntityID("ed"), e.DocumentId, e.Locale, len(e.Decisions)+1, in.Action, revision, d.Principal().UserID, in.Reason); err != nil {
+		if in.Action == "approve" {
+			policy, err := projectEditorialPolicyTx(d.Context(), d.Tx(), doc.Project.ProjectId)
+			if err != nil {
+				return zero, err
+			}
+			if policy == coreapi.UnresolvedAnnotationPolicyBlock {
+				count, err := unresolvedAnnotationCountTx(d.Context(), d.Tx(), e.DocumentId, e.Locale)
+				if err != nil {
+					return zero, err
+				}
+				if count > 0 {
+					block := domainProblem("UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL")
+					block.UnresolvedCount = &count
+					return zero, block
+				}
+			}
+		}
+		var decisionReviewer *string
+		if in.Action == "submit" {
+			decisionReviewer = in.ReviewerUserID
+		}
+		if _, err = d.Tx().Exec(d.Context(), `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reviewer_user_id,reason)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, newEntityID("ed"), e.DocumentId, e.Locale, len(e.Decisions)+1, in.Action, revision, d.Principal().UserID, decisionReviewer, in.Reason); err != nil {
 			return zero, err
 		}
-		if _, err = d.Tx().Exec(d.Context(), `UPDATE document_variants SET editorial_state=$3,review_revision=$4,approved_revision=$5
- WHERE document_id=$1 AND locale=$2`, e.DocumentId, e.Locale, state, review, approved); err != nil {
+		var assignedReviewer *string
+		if in.Action == "submit" {
+			assignedReviewer = in.ReviewerUserID
+		}
+		if _, err = d.Tx().Exec(d.Context(), `UPDATE document_variants
+ SET editorial_state=$3,review_revision=$4,approved_revision=$5,
+     assigned_reviewer_user_id=$6,
+     assigned_at=CASE WHEN $6::public.core_id IS NULL THEN NULL ELSE clock_timestamp() END
+ WHERE document_id=$1 AND locale=$2`, e.DocumentId, e.Locale, state, review, approved, assignedReviewer); err != nil {
 			return zero, err
 		}
 		updated, newTag, err := editorialRepresentationTx(d.Context(), d.Tx(), e.DocumentId, e.Locale, d.Principal().UserID, doc.Document.role())

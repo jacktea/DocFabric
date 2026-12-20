@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -113,22 +115,72 @@ func (s *projectSession) revisionOperation(id string, q url.Values, op string) (
 	}
 }
 
-func (s *projectSession) editorialRepresentation(id, locale, role string) (coreapi.Editorial, string, error) {
+func editorialWriteETag(version, principal, role string, e coreapi.Editorial) string {
+	stable := e
+	stable.AssignedReviewerDisplayName = nil
+	stable.UnresolvedAnnotationCount = nil
+	stable.UnresolvedAnnotationPolicy = nil
+	decisions := make([]coreapi.EditorialDecision, len(e.Decisions))
+	copy(decisions, e.Decisions)
+	for i := range decisions {
+		decisions[i].ActorDisplayName = nil
+	}
+	stable.Decisions = decisions
+	return strconv.Quote(etagFromJSON(version+"|"+principal+"|"+role+"|", stable))
+}
+
+func editorialRepresentationWithTx(ctx context.Context, tx pgx.Tx, id, locale, principal, role string) (coreapi.Editorial, string, error) {
 	var e coreapi.Editorial
 	var approved, review *int
 	var version string
-	err := s.tx.QueryRow(s.ctx, `SELECT editorial_state,approved_revision,review_revision,editorial_version
- FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE`, id, locale).
-		Scan(&e.EditorialState, &approved, &review, &version)
+	var assignedID *string
+	var assignedAt *time.Time
+	var policy string
+	var assignedDisplay *string
+	var unresolved int
+	err := tx.QueryRow(ctx, `SELECT v.editorial_state,v.approved_revision,v.review_revision,v.editorial_version,
+ v.assigned_reviewer_user_id,v.assigned_at,
+ COALESCE((SELECT s.unresolved_annotation_policy FROM project_editorial_settings s WHERE s.project_id=d.project_id),'warn'),
+ (SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN users u ON u.id=om.user_id
+  WHERE om.organization_id=p.organization_id AND om.user_id=v.assigned_reviewer_user_id),
+ (SELECT count(*)::int FROM document_annotation_threads t
+  WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL)
+ FROM document_variants v
+ JOIN documents d ON d.id=v.document_id
+ JOIN projects p ON p.id=d.project_id
+ WHERE v.document_id=$1 AND v.locale=$2 AND v.deleted_at IS NULL
+ FOR UPDATE OF v`, id, locale).Scan(
+		&e.EditorialState, &approved, &review, &version,
+		&assignedID, &assignedAt, &policy, &assignedDisplay, &unresolved,
+	)
 	if err != nil {
 		return e, "", err
 	}
 	e.DocumentId, e.Locale = id, locale
 	e.ApprovedRevision, e.ReviewRevision = revisionNullable(approved), revisionNullable(review)
+	e.AssignedReviewerUserId = nullable.NewNullNullable[coreapi.NullableId]()
+	if assignedID != nil {
+		e.AssignedReviewerUserId = nullable.NewNullableWithValue(coreapi.NullableId(*assignedID))
+	}
+	e.AssignedReviewerDisplayName = nullable.NewNullNullable[string]()
+	if assignedID != nil {
+		if assignedDisplay != nil {
+			e.AssignedReviewerDisplayName = nullable.NewNullableWithValue(*assignedDisplay)
+		} else {
+			e.AssignedReviewerDisplayName = nullable.NewNullableWithValue("已移除成员")
+		}
+	}
+	e.AssignedAt = nullable.NewNullNullable[time.Time]()
+	if assignedAt != nil {
+		e.AssignedAt = nullable.NewNullableWithValue(assignedAt.UTC())
+	}
+	e.UnresolvedAnnotationCount = &unresolved
+	policyValue := coreapi.UnresolvedAnnotationPolicy(policy)
+	e.UnresolvedAnnotationPolicy = &policyValue
 	e.Decisions = []coreapi.EditorialDecision{}
-	rows, err := s.tx.Query(s.ctx, `SELECT d.sequence_no,d.action,d.revision_no,d.actor_id,
+	rows, err := tx.Query(ctx, `SELECT d.sequence_no,d.action,d.revision_no,d.actor_id,
  COALESCE((SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN projects pr ON pr.id=doc.project_id JOIN users u ON u.id=om.user_id WHERE om.organization_id=pr.organization_id AND om.user_id=d.actor_id), '已移除成员'),
- d.reason,d.created_at
+ d.reason,d.created_at,d.reviewer_user_id
  FROM document_editorial_decisions d JOIN documents doc ON doc.id=d.document_id
  WHERE d.document_id=$1 AND d.locale=$2 ORDER BY d.sequence_no`, id, locale)
 	if err != nil {
@@ -140,7 +192,8 @@ func (s *projectSession) editorialRepresentation(id, locale, role string) (corea
 		var revision *int
 		var actorDisplayName string
 		var reason *string
-		if err = rows.Scan(&d.Sequence, &d.Action, &revision, &d.ActorId, &actorDisplayName, &reason, &d.CreatedAt); err != nil {
+		var reviewerID *string
+		if err = rows.Scan(&d.Sequence, &d.Action, &revision, &d.ActorId, &actorDisplayName, &reason, &d.CreatedAt, &reviewerID); err != nil {
 			return e, "", err
 		}
 		d.ActorDisplayName = nullable.NewNullableWithValue(actorDisplayName)
@@ -149,9 +202,319 @@ func (s *projectSession) editorialRepresentation(id, locale, role string) (corea
 		if reason != nil {
 			d.Reason = nullable.NewNullableWithValue(*reason)
 		}
+		d.ReviewerUserId = nullable.NewNullNullable[coreapi.NullableId]()
+		if reviewerID != nil {
+			d.ReviewerUserId = nullable.NewNullableWithValue(coreapi.NullableId(*reviewerID))
+		}
 		e.Decisions = append(e.Decisions, d)
 	}
-	return e, strconv.Quote(etagFromJSON(version+"|"+s.principal+"|"+role+"|", e)), rows.Err()
+	if err = rows.Err(); err != nil {
+		return e, "", err
+	}
+	return e, editorialWriteETag(version, principal, role, e), nil
+}
+
+func (s *projectSession) editorialRepresentation(id, locale, role string) (coreapi.Editorial, string, error) {
+	return editorialRepresentationWithTx(s.ctx, s.tx, id, locale, s.principal, role)
+}
+
+// reviewerRoleRankExprSQL computes the ADR-010/ADR-039 effective Document role
+// rank for the active Organization member bound to alias u over aliases
+// d (documents), s (spaces) and pr (core_project_role lateral).
+const reviewerRoleRankExprSQL = `GREATEST(
+  CASE WHEN pr.project_role IS NOT NULL AND (pr.project_role='administrator' OR (s.permission_mode='inherit' AND d.permission_mode<>'custom'))
+       THEN core_role_rank(pr.project_role) ELSE 0 END,
+  CASE WHEN d.permission_mode<>'custom' THEN COALESCE((
+    SELECT max(core_role_rank(gr.role_name)) FROM (
+      SELECT g.role::text AS role_name FROM space_role_grants g WHERE g.space_id=d.space_id AND g.user_id=u.id
+      UNION ALL
+      SELECT tg.role::text FROM space_team_role_grants tg JOIN team_memberships tm ON tm.team_id=tg.team_id
+       WHERE tg.space_id=d.space_id AND tm.user_id=u.id
+    ) gr),0) ELSE 0 END,
+  COALESCE((SELECT core_role_rank(dg.role::text) FROM document_role_grants dg
+    WHERE dg.document_id=d.id AND dg.user_id=u.id),0)
+)`
+
+func reviewerEligibleTx(ctx context.Context, tx pgx.Tx, doc documentRow, userID string) (bool, error) {
+	var eligible bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(
+ SELECT 1 FROM organization_memberships om
+ JOIN users u ON u.id=om.user_id AND u.status='active'
+ JOIN documents d ON d.id=$2 AND d.deleted_at IS NULL
+ JOIN spaces s ON s.id=d.space_id
+ JOIN LATERAL (SELECT core_project_role(d.project_id,om.user_id) AS project_role) pr ON TRUE
+ WHERE om.organization_id=$3 AND om.user_id=$1
+   AND pr.project_role IS NOT NULL
+   AND `+reviewerRoleRankExprSQL+` >= 3
+)`, userID, doc.id, doc.organization).Scan(&eligible)
+	return eligible, err
+}
+
+func (s *projectSession) reviewerEligibleForDocument(doc documentRow, userID string) (bool, error) {
+	return reviewerEligibleTx(s.ctx, s.tx, doc, userID)
+}
+
+func parseNullableReviewerUserID(body map[string]json.RawMessage) (*string, *projectResponse) {
+	raw, ok := body["reviewerUserId"]
+	if !ok {
+		return nil, invalid("/reviewerUserId")
+	}
+	if string(raw) == "null" {
+		return nil, nil
+	}
+	var id string
+	if json.Unmarshal(raw, &id) != nil || !idPattern.MatchString(id) {
+		return nil, invalid("/reviewerUserId")
+	}
+	return &id, nil
+}
+
+const opEditorialReviewerCandidates = "editorial-reviewer-candidates"
+const opAssignEditorialReviewer = "document-assign-reviewer"
+
+func (s *projectSession) listEditorialReviewerCandidates(docID string, q url.Values) (*projectResponse, error) {
+	if !idPattern.MatchString(docID) {
+		return problem("MALFORMED_REQUEST"), nil
+	}
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id,d.project_id FROM documents d JOIN projects p ON p.id=d.project_id WHERE d.id=$1 AND d.deleted_at IS NULL`,
+		docID, "", AccessRead,
+	)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p := scope.Project
+	doc, reject, err := scope.OpenDocument(docID, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	actions := actionsFor(doc.role())
+	if !slices.Contains(actions, coreapi.PermissionAction("submit_review")) && !slices.Contains(actions, coreapi.PermissionAction("approve")) {
+		return problem("FORBIDDEN"), nil
+	}
+	searchQ := ""
+	if q.Has("q") {
+		searchQ = q.Get("q")
+		runes := utf8.RuneCountInString(searchQ)
+		if runes < 1 || runes > 100 || !utf8.ValidString(searchQ) || strings.ContainsRune(searchQ, 0) {
+			return problem("MALFORMED_REQUEST"), nil
+		}
+	}
+	limit := 10
+	if q.Has("limit") {
+		parsed, parseErr := strconv.Atoi(q.Get("limit"))
+		if parseErr != nil || parsed < 1 || parsed > 50 {
+			return problem("MALFORMED_REQUEST"), nil
+		}
+		limit = parsed
+	}
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("editorial-reviewer-candidates", docID, strconv.FormatBool(q.Has("q")), searchQ, strconv.Itoa(limit))
+	hasCursor := false
+	cursorName, cursorID := "", ""
+	if q.Has("cursor") {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), opEditorialReviewerCandidates, docID, generation, limit, filterDigest, 2)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		hasCursor = true
+		cursorName, cursorID = keys[0], keys[1]
+	}
+	likePattern := ""
+	if searchQ != "" {
+		likePattern = escapeLikePattern(searchQ)
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT u.id,u.display_name,u.username
+ FROM organization_memberships om
+ JOIN users u ON u.id=om.user_id AND u.status='active'
+ JOIN documents d ON d.id=$8 AND d.deleted_at IS NULL
+ JOIN spaces s ON s.id=d.space_id
+ JOIN LATERAL (SELECT core_project_role(d.project_id,om.user_id) AS project_role) pr ON TRUE
+ WHERE om.organization_id=$1
+   AND ($2='' OR u.display_name ILIKE $3 ESCAPE '\' OR COALESCE(u.username,'') ILIKE $3 ESCAPE '\')
+   AND pr.project_role IS NOT NULL
+   AND `+reviewerRoleRankExprSQL+` >= 3
+   AND (NOT $4::boolean OR u.display_name COLLATE "C" > $5 COLLATE "C"
+        OR (u.display_name COLLATE "C" = $5 COLLATE "C" AND u.id COLLATE "C" > $6 COLLATE "C"))
+ ORDER BY u.display_name COLLATE "C" ASC, u.id COLLATE "C" ASC
+ LIMIT $7`, p.OrganizationId, searchQ, likePattern, hasCursor, cursorName, cursorID, limit+1, doc.id)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]coreapi.EditorialReviewerCandidate, 0, limit)
+	for rows.Next() {
+		var id, displayName string
+		var username *string
+		if err = rows.Scan(&id, &displayName, &username); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		name := nullable.NewNullNullable[coreapi.Username]()
+		if username != nil && *username != "" {
+			name = nullable.NewNullableWithValue(coreapi.Username(*username))
+		}
+		items = append(items, coreapi.EditorialReviewerCandidate{
+			UserId:      coreapi.Id(id),
+			DisplayName: coreapi.Name(displayName),
+			Username:    name,
+		})
+	}
+	if err = rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	list := coreapi.EditorialReviewerCandidateList{Items: items, NextCursor: nullable.NewNullNullable[coreapi.CursorToken]()}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		token := s.encodeKeysetCursor(opEditorialReviewerCandidates, docID, generation, limit, filterDigest, string(last.DisplayName), string(last.UserId))
+		list.NextCursor = nullable.NewNullableWithValue(coreapi.CursorToken(token))
+	}
+	return &projectResponse{status: http.StatusOK, body: list}, nil
+}
+
+func (s *projectSession) assignEditorialReviewer(docID string, q url.Values) (*projectResponse, error) {
+	if !idPattern.MatchString(docID) {
+		return invalid("/documentId"), nil
+	}
+	rawLocale := q.Get("locale")
+	if !localePattern.MatchString(rawLocale) {
+		return invalid("/locale"), nil
+	}
+	locale := normalizeLocale(rawLocale)
+	scope, reject, err := s.openProjectThrough(
+		`SELECT p.organization_id,d.project_id FROM documents d JOIN projects p ON p.id=d.project_id WHERE d.id=$1 AND d.deleted_at IS NULL`,
+		docID, "", AccessWrite,
+	)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p := scope.Project
+	doc, reject, err := scope.OpenDocument(docID, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("submit_review")) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || doc.projectArchived || doc.spaceArchived {
+		return problem("ARCHIVED"), nil
+	}
+	var canonicalLocale string
+	err = s.tx.QueryRow(s.ctx, `SELECT locale FROM document_variants
+ WHERE document_id=$1 AND deleted_at IS NULL AND lower(locale)=lower($2)
+ ORDER BY (locale=$2) DESC, locale COLLATE "C" ASC LIMIT 1`, docID, locale).Scan(&canonicalLocale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	locale = canonicalLocale
+	e, tag, err := s.editorialRepresentation(docID, locale, doc.role())
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if e.EditorialState == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	headers := s.wire.request.Header.Values("If-Match")
+	if len(headers) == 0 {
+		return problem("PRECONDITION_REQUIRED"), nil
+	}
+	if len(headers) != 1 || !etagPattern.MatchString(headers[0]) {
+		return problem("MALFORMED_REQUEST"), nil
+	}
+	for k := range s.wire.body {
+		if k != "reviewerUserId" {
+			return invalid(""), nil
+		}
+	}
+	target, bodyReject := parseNullableReviewerUserID(s.wire.body)
+	if bodyReject != nil {
+		return bodyReject, nil
+	}
+	replay, key, fingerprint, err := s.revisionReplay(docID, locale, "assign-reviewer")
+	if replay != nil || err != nil {
+		return replay, err
+	}
+	if headers[0] != tag {
+		return problem("RESOURCE_CONFLICT"), nil
+	}
+	if e.EditorialState != "in_review" {
+		return problem("EDITORIAL_CONFLICT"), nil
+	}
+	current := ""
+	if !e.AssignedReviewerUserId.IsNull() && e.AssignedReviewerUserId.IsSpecified() {
+		id, _ := e.AssignedReviewerUserId.Get()
+		current = string(id)
+	}
+	targetValue := ""
+	if target != nil {
+		targetValue = *target
+	}
+	if current == targetValue {
+		return s.rememberRevisionResponse(docID, locale, "assign-reviewer", key, fingerprint, &projectResponse{status: http.StatusOK, body: e, etag: tag})
+	}
+	if target != nil {
+		eligible, err := s.reviewerEligibleForDocument(doc, *target)
+		if err != nil {
+			return nil, err
+		}
+		if !eligible {
+			return invalid("/reviewerUserId"), nil
+		}
+	}
+	var revision *int
+	if !e.ReviewRevision.IsNull() && e.ReviewRevision.IsSpecified() {
+		n, _ := e.ReviewRevision.Get()
+		rev := int(n)
+		revision = &rev
+	} else {
+		return problem("EDITORIAL_CONFLICT"), nil
+	}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reviewer_user_id,reason)
+ VALUES($1,$2,$3,$4,'assign_reviewer',$5,$6,$7,NULL)`,
+		newEntityID("ed"), docID, locale, len(e.Decisions)+1, revision, s.principal, target); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE document_variants
+ SET assigned_reviewer_user_id=$3,
+     assigned_at=CASE WHEN $3::public.core_id IS NULL THEN NULL ELSE clock_timestamp() END
+ WHERE document_id=$1 AND locale=$2`, docID, locale, target); err != nil {
+		return nil, err
+	}
+	updated, newTag, err := s.editorialRepresentation(docID, locale, doc.role())
+	if err != nil {
+		return nil, err
+	}
+	return s.rememberRevisionResponse(docID, locale, "assign-reviewer", key, fingerprint, &projectResponse{status: http.StatusOK, body: updated, etag: newTag})
+}
+
+func (a *API) ListEditorialReviewerCandidates(ctx context.Context, r coreapi.ListEditorialReviewerCandidatesRequestObject) (coreapi.ListEditorialReviewerCandidatesResponseObject, error) {
+	return a.projectOperation(ctx, opEditorialReviewerCandidates, r.DocumentId, r)
+}
+
+func (a *API) AssignEditorialReviewer(ctx context.Context, r coreapi.AssignEditorialReviewerRequestObject) (coreapi.AssignEditorialReviewerResponseObject, error) {
+	return a.projectOperation(ctx, opAssignEditorialReviewer, r.DocumentId, r)
+}
+
+func (p *projectResponse) VisitListEditorialReviewerCandidatesResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+	return p.write(w)
 }
 
 // Called only after current authorization and archive checks. Protocol rows and
@@ -175,7 +538,7 @@ func (s *projectSession) revisionReplay(id, locale, op string) (*projectResponse
 		return nil, "", "", err
 	}
 	basis := ""
-	if op == "editorial-action" {
+	if op == "editorial-action" || op == "assign-reviewer" {
 		basis = s.wire.request.Header.Get("If-Match")
 	}
 	fingerprint := digest(string(canonical) + "|" + basis)
@@ -260,6 +623,12 @@ func (s *projectSession) createRevision(id, locale, role string) (*projectRespon
 	return s.rememberRevisionResponse(id, locale, "revision-create", key, fingerprint, &projectResponse{status: 201, body: revision})
 }
 
+func editorialUnresolvedBlockResponse(count int) *projectResponse {
+	resp := problem("UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL")
+	resp.body.(map[string]any)["unresolvedCount"] = count
+	return resp
+}
+
 func (s *projectSession) editorialAction(e coreapi.Editorial, tag, role string) (*projectResponse, error) {
 	headers := s.wire.request.Header.Values("If-Match")
 	if len(headers) == 0 {
@@ -269,7 +638,7 @@ func (s *projectSession) editorialAction(e coreapi.Editorial, tag, role string) 
 		return problem("MALFORMED_REQUEST"), nil
 	}
 	for k := range s.wire.body {
-		if !slices.Contains([]string{"action", "revision", "expectedApprovedRevision", "reason"}, k) {
+		if !slices.Contains([]string{"action", "revision", "expectedApprovedRevision", "reason", "reviewerUserId"}, k) {
 			return invalid(""), nil
 		}
 	}
@@ -295,6 +664,19 @@ func (s *projectSession) editorialAction(e coreapi.Editorial, tag, role string) 
 	}
 	if action == "return" && reason == nil {
 		return invalid("/reason"), nil
+	}
+	var reviewerID *string
+	if raw, has := s.wire.body["reviewerUserId"]; has {
+		if action != "submit" && string(raw) != "null" {
+			return invalid("/reviewerUserId"), nil
+		}
+		if action == "submit" {
+			parsed, bodyReject := parseNullableReviewerUserID(s.wire.body)
+			if bodyReject != nil {
+				return bodyReject, nil
+			}
+			reviewerID = parsed
+		}
 	}
 	replay, key, fingerprint, err := s.revisionReplay(e.DocumentId, e.Locale, "editorial-action")
 	if replay != nil || err != nil {
@@ -332,6 +714,19 @@ func (s *projectSession) editorialAction(e coreapi.Editorial, tag, role string) 
 			return reject, err
 		}
 	}
+	if action == "submit" && reviewerID != nil {
+		doc, docReject, docErr := s.loadDocument(e.DocumentId, false)
+		if docReject != nil || docErr != nil {
+			return docReject, docErr
+		}
+		eligible, err := s.reviewerEligibleForDocument(doc, *reviewerID)
+		if err != nil {
+			return nil, err
+		}
+		if !eligible {
+			return invalid("/reviewerUserId"), nil
+		}
+	}
 	state := string(e.EditorialState)
 	var review, approved *int
 	if !e.ApprovedRevision.IsNull() {
@@ -357,13 +752,43 @@ func (s *projectSession) editorialAction(e coreapi.Editorial, tag, role string) 
 	case "archive":
 		state = "archived"
 	}
-	_, err = s.tx.Exec(s.ctx, `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reason)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, newEntityID("ed"), e.DocumentId, e.Locale, len(e.Decisions)+1, action, revision, s.principal, reason)
+	if action == "approve" {
+		doc, docReject, docErr := s.loadDocument(e.DocumentId, false)
+		if docReject != nil || docErr != nil {
+			return docReject, docErr
+		}
+		policy, err := projectEditorialPolicyTx(s.ctx, s.tx, doc.project)
+		if err != nil {
+			return nil, err
+		}
+		if policy == coreapi.UnresolvedAnnotationPolicyBlock {
+			count, err := unresolvedAnnotationCountTx(s.ctx, s.tx, e.DocumentId, e.Locale)
+			if err != nil {
+				return nil, err
+			}
+			if count > 0 {
+				return editorialUnresolvedBlockResponse(count), nil
+			}
+		}
+	}
+	var decisionReviewer *string
+	if action == "submit" {
+		decisionReviewer = reviewerID
+	}
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reviewer_user_id,reason)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, newEntityID("ed"), e.DocumentId, e.Locale, len(e.Decisions)+1, action, revision, s.principal, decisionReviewer, reason)
 	if err != nil {
 		return nil, err
 	}
-	_, err = s.tx.Exec(s.ctx, `UPDATE document_variants SET editorial_state=$3,review_revision=$4,approved_revision=$5
- WHERE document_id=$1 AND locale=$2`, e.DocumentId, e.Locale, state, review, approved)
+	var assignedReviewer *string
+	if action == "submit" {
+		assignedReviewer = reviewerID
+	}
+	_, err = s.tx.Exec(s.ctx, `UPDATE document_variants
+ SET editorial_state=$3,review_revision=$4,approved_revision=$5,
+     assigned_reviewer_user_id=$6,
+     assigned_at=CASE WHEN $6::public.core_id IS NULL THEN NULL ELSE clock_timestamp() END
+ WHERE document_id=$1 AND locale=$2`, e.DocumentId, e.Locale, state, review, approved, assignedReviewer)
 	if err != nil {
 		return nil, err
 	}

@@ -9,8 +9,15 @@
     "operation": "revision-create",
     "occurredAt": "2026-10-20T00:00:00.123456Z",
     "change": "created",
-    "target": { "kind": "document_revision", "id": "document", "locale": "en" },
-    "versions": { "revision": 2, "sourceWorkingCopyVersion": "exact_source" }
+    "target": {
+      "kind": "document_revision",
+      "id": "document",
+      "locale": "en"
+    },
+    "versions": {
+      "revision": 2,
+      "sourceWorkingCopyVersion": "exact_source"
+    }
   },
   "audit": {
     "eventId": "12345678-abcd-4abc-8abc-123456789abc",
@@ -239,6 +246,32 @@
     "actorId": "editor",
     "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
     "operation": "document-template-create",
+    "occurredAt": "2026-12-20T12:00:00.123456Z"
+  },
+  "projectEditorialSettingsEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac3",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "admin",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "project-editorial-settings-update",
+    "occurredAt": "2026-12-20T12:00:00.123456Z",
+    "change": "updated",
+    "target": {
+      "kind": "project_editorial_settings",
+      "id": "project"
+    },
+    "versions": {
+      "metadataVersion": "settings_ver_1"
+    }
+  },
+  "projectEditorialSettingsAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac3",
+    "projectId": "project",
+    "actorId": "admin",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "project-editorial-settings-update",
     "occurredAt": "2026-12-20T12:00:00.123456Z"
   }
 }

@@ -57,7 +57,9 @@ var allowedQueryByOp = func() map[string]map[string]bool {
 		"project-member-list":          {"cursor", "limit", "q", "role"},
 		"organization-member-list":     {"cursor", "limit", "q", "role"},
 		"api-definition-revision-list": {"cursor", "limit"},
-		"project-document-list":        {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order", "spaceId"},
+		"project-document-list":        {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "assignedReviewerUserId", "hasOpenAnnotations", "sort", "order", "spaceId"},
+		opEditorialReviewerCandidates:  {"q", "limit", "cursor"},
+		opAssignEditorialReviewer:      {"locale"},
 		opDocumentTemplateList:         {"spaceId", "category", "scope", "q", "includeBuiltins", "cursor", "limit"},
 		"space-document-list":          {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order"},
 		"document-get":                 {"projectId"},
@@ -879,6 +881,27 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			a.ListProjectDocuments,
 			coreapi.ListProjectDocumentsResponseObject.VisitListProjectDocumentsResponse,
 		)},
+		{http.MethodPost, "/api/v1/projects/{projectId}/documents/bulk", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.BulkOperateDocumentsRequestObject {
+				return coreapi.BulkOperateDocumentsRequestObject{ProjectId: r.PathValue("projectId")}
+			},
+			a.BulkOperateDocuments,
+			coreapi.BulkOperateDocumentsResponseObject.VisitBulkOperateDocumentsResponse,
+		)},
+		{http.MethodGet, "/api/v1/projects/{projectId}/editorial-settings", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetProjectEditorialSettingsRequestObject {
+				return coreapi.GetProjectEditorialSettingsRequestObject{ProjectId: r.PathValue("projectId")}
+			},
+			a.GetProjectEditorialSettings,
+			coreapi.GetProjectEditorialSettingsResponseObject.VisitGetProjectEditorialSettingsResponse,
+		)},
+		{http.MethodPut, "/api/v1/projects/{projectId}/editorial-settings", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.UpdateProjectEditorialSettingsRequestObject {
+				return coreapi.UpdateProjectEditorialSettingsRequestObject{ProjectId: r.PathValue("projectId")}
+			},
+			a.UpdateProjectEditorialSettings,
+			coreapi.UpdateProjectEditorialSettingsResponseObject.VisitUpdateProjectEditorialSettingsResponse,
+		)},
 		{http.MethodGet, "/api/v1/projects/{projectId}/search", bodyNone, 0, false, strictRouteHandler(
 			func(r *http.Request) coreapi.SearchProjectRequestObject {
 				return coreapi.SearchProjectRequestObject{
@@ -1072,6 +1095,20 @@ func (a *API) projectRouteSpecs() []routeSpec {
 		{http.MethodPost, "/api/v1/documents/{documentId}/revisions", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, "revision-create", "documentId", nil)},
 		{http.MethodGet, "/api/v1/documents/{documentId}/editorial", bodyNone, 0, false, opRouteHandler(a, "editorial-get", "documentId", nil)},
 		{http.MethodPost, "/api/v1/documents/{documentId}/editorial", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, "editorial-action", "documentId", nil)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/editorial/reviewer-candidates", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ListEditorialReviewerCandidatesRequestObject {
+				return coreapi.ListEditorialReviewerCandidatesRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.ListEditorialReviewerCandidates,
+			coreapi.ListEditorialReviewerCandidatesResponseObject.VisitListEditorialReviewerCandidatesResponse,
+		)},
+		{http.MethodPut, "/api/v1/documents/{documentId}/editorial/reviewer", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.AssignEditorialReviewerRequestObject {
+				return coreapi.AssignEditorialReviewerRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.AssignEditorialReviewer,
+			coreapi.AssignEditorialReviewerResponseObject.VisitAssignEditorialReviewerResponse,
+		)},
 
 		// Annotations & Inbox.
 		{http.MethodGet, "/api/v1/documents/{documentId}/annotation-threads", bodyNone, 0, false, strictRouteHandler(
