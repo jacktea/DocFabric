@@ -143,7 +143,10 @@
         "notification-subscription-update",
         "notification-subscription-delete",
         "notification-subscription-rotate",
-        "notification-subscription-test"
+        "notification-subscription-test",
+        "document-template-create",
+        "document-template-update",
+        "document-template-delete"
       ]
     },
     "occurredAt": {
@@ -199,7 +202,8 @@
             "faq_category_assignment",
             "api_definition",
             "api_definition_revision",
-            "webhook_subscription"
+            "webhook_subscription",
+            "document_template"
           ]
         },
         "id": {
@@ -722,6 +726,31 @@
         "properties": {
           "target": {
             "required": ["relatedId"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "required": ["metadataVersion"],
+            "maxProperties": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "document_template"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": ["locale"],
             "maxProperties": 3
           },
           "versions": {

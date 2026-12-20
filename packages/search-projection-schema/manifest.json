@@ -224,6 +224,11 @@
           "reason": "Project 名称与默认值不进入管理检索字段；检索范围由 projectId 授权决定。"
         },
         {
+          "kind": "document_template",
+          "role": "irrelevant",
+          "reason": "文档模板不进入管理或读者检索内容；从模板建文由 document 事件承载。"
+        },
+        {
           "kind": "asset",
           "role": "irrelevant",
           "reason": "素材库身份不进管理检索文本；正文引用由 WorkingCopy 事件承载。"
@@ -611,6 +616,11 @@
           "kind": "project",
           "role": "irrelevant",
           "reason": "Project 元数据不进入读者检索内容。"
+        },
+        {
+          "kind": "document_template",
+          "role": "irrelevant",
+          "reason": "文档模板不是读者发布内容；模板建文产生的 document 草稿不自动发布。"
         },
         {
           "kind": "asset",

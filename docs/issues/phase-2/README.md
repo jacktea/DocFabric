@@ -351,3 +351,14 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 - [P2-T155 — Core 与 Worker 原生包导入链路（预检、单文档覆盖、已有 Space 与新建 Space 原子导入）](P2-T155.md)（`Done` / `self_review_passed` 自审）
 - [P2-T156 — Admin-Web 五大交互入口接入与 `docfabric` CLI 原生导入导出子命令](P2-T156.md)（`Done` / `self_review_passed` 自审）
 - [P2-T157 — 原生无损格式（`.dfpkg`）全闭环真实隔离栈联合验收与 `0013→0014` 升级演练](P2-T157.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T157.md) · [收口交接](../handoffs/P2-E33-closeout-next-session.md)）
+
+## P2-E34
+
+高频编校与审阅工作流提效（`v1.2-C` 阶段 1 首发批次，2026-12-20 用户确认启动立项规划并完成设计评审修订定稿，分支 `codex/v1.2c-editorial-productivity`，基于 `main@35d05c03`；不重开历史 `P2-EXIT` 或 `P8-EXIT`）。架构决策、功能规格与实施计划见 [ADR-079](../../adr/ADR-079-editorial-productivity-templates-bulk-review-command.md) · [Spec](../../design/editorial-productivity-spec.md) · [实施计划](../../plans/editorial-productivity-plan.md)。涵盖：Project/Space 级文档模板库（4 套 `builtin_*` 内置只读种子模板、统一项目级模板路由、建文重生成 `blockId`、引用追踪保护、复用 `.dfpkg` 导入导出不升 `formatVersion`）；服务端逐篇短事务批量编排 `POST /projects/{projectId}/documents/bulk`（≤50 篇、6 类动作且禁批量 `approve`/`publish`、覆盖团队派生成员、严禁静默强制解绑站点）；审阅指派（含 `reviewer-candidates` 候选接口）、`ProjectCounts` 实时计数与「待我审阅」视图、可选未解决批注批准门槛（默认 `'warn'` 兼容 `ADR-062` 且不污染写并发 ETag，`'block'` 后端强拦截 `409`）、项目设置独立 `"editorial"` Tab 与驳回意见模板；以及独立挂载的 `CommandPalette.tsx`（编辑区外 `Cmd/Ctrl+K`、编辑区内保留超链接 `Mod-K` 并支持 `Cmd/Ctrl+Shift+K`、兼容 Zen `Escape` 与 Dirty Guard）。`P2-T158` 已 **Done / `self_review_passed`（自审）**并交付 OpenAPI `0.106.0` / codegen 与迁移 `0018`（[证据](../evidence/P2-T158.md)）；`P2-T159` 已 **Done / `self_review_passed`（自审）**交付模板库 Core API、4 套 `builtin_*` 模板、`.dfpkg` 模板导入导出与事件/Worker noop ack（[证据](../evidence/P2-T159.md)），`P2-T160` 为下一候选（[交接](../handoffs/P2-T160-next-session.md)），其余为 `Planned`。
+
+- [P2-T158 — 契约与迁移底座：OpenAPI `0.106.0` 与迁移 `0018_editorial_productivity.sql`](P2-T158.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T158.md) · [交接](../handoffs/P2-T159-next-session.md)）
+- [P2-T159 — 文档模板库 Core API、内置种子模板与 `.dfpkg` 导入导出复用](P2-T159.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T159.md) · [交接](../handoffs/P2-T160-next-session.md)）
+- [P2-T160 — 批量操作编排端点、审阅指派与未解决批注批准门槛后端](P2-T160.md)（`Planned`）
+- [P2-T161 — 管理台文档模板管理/建文入口与 `DocumentBulkActionBar` 全动作升级](P2-T161.md)（`Planned`）
+- [P2-T162 — 管理台审阅指派/待我审阅/编校策略 UI 与独立 `CommandPalette`（`Cmd/Ctrl+K`）](P2-T162.md)（`Planned`）
+- [P2-T163 — `P2-E34` 全闭环真实隔离栈验收、`0017→0018` 升级演练与批次收口](P2-T163.md)（`Planned`）

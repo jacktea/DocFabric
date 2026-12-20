@@ -507,6 +507,54 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 	case opDrawingRevisionSchema:
 		r := request.(coreapi.GetDrawingRevisionSchemaRequestObject)
 		response, err = s.getDrawingRevisionSchema(r.ProjectId, r.DrawingId, r.Version)
+	case opDocumentTemplateList:
+		response, err = s.listDocumentTemplates(id, query)
+	case opDocumentTemplateCreate:
+		response, err = s.createDocumentTemplate(id)
+	case opDocumentTemplateGet:
+		r, ok := request.(coreapi.GetDocumentTemplateRequestObject)
+		if !ok {
+			err = errors.New("get document template requires its request identities")
+		} else {
+			response, err = s.getDocumentTemplate(id, string(r.TemplateId))
+		}
+	case opDocumentTemplateUpdate:
+		r, ok := request.(coreapi.UpdateDocumentTemplateRequestObject)
+		if !ok {
+			err = errors.New("update document template requires its request identities")
+		} else {
+			response, err = s.updateDocumentTemplate(id, string(r.TemplateId))
+		}
+	case opDocumentTemplateDelete:
+		r, ok := request.(coreapi.DeleteDocumentTemplateRequestObject)
+		if !ok {
+			err = errors.New("delete document template requires its request identities")
+		} else {
+			response, err = s.deleteDocumentTemplate(id, string(r.TemplateId))
+		}
+	case opDocumentTemplateCreateDocument:
+		r, ok := request.(coreapi.CreateDocumentFromTemplateRequestObject)
+		if !ok {
+			err = errors.New("create document from template requires its request identities")
+		} else {
+			response, err = s.createDocumentFromTemplate(id, string(r.TemplateId))
+		}
+	case opDocumentTemplateSaveAs:
+		response, err = s.saveDocumentAsTemplate(id)
+	case opDocumentTemplateExport:
+		r, ok := request.(coreapi.ExportDocumentTemplatePackageRequestObject)
+		if !ok {
+			err = errors.New("export document template requires its request identities")
+		} else {
+			response, err = s.exportDocumentTemplatePackage(id, string(r.TemplateId))
+		}
+	case opDocumentTemplateImport:
+		r, ok := request.(coreapi.ImportDocumentTemplatePackageRequestObject)
+		if !ok {
+			err = errors.New("import document template requires its request")
+		} else {
+			response, err = s.importDocumentTemplatePackage(id, r.Body)
+		}
 	case "document-export":
 		response, err = s.exportDocument(id)
 	case "document-export-job-create":

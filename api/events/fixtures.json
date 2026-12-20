@@ -213,5 +213,32 @@
     "summary": "文档即将过期（review_date 2026-12-15）",
     "occurredAt": "2026-12-11T12:00:00.123456Z",
     "deepLink": "/projects/project/documents/doc-1"
+  },
+  "documentTemplateEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac2",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "editor",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "document-template-create",
+    "occurredAt": "2026-12-20T12:00:00.123456Z",
+    "change": "created",
+    "target": {
+      "kind": "document_template",
+      "id": "tpl_0123456789abcdef",
+      "locale": "en-US"
+    },
+    "versions": {
+      "metadataVersion": "template_ver_1"
+    }
+  },
+  "documentTemplateAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac2",
+    "projectId": "project",
+    "actorId": "editor",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "document-template-create",
+    "occurredAt": "2026-12-20T12:00:00.123456Z"
   }
 }

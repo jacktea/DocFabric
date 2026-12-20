@@ -25,6 +25,9 @@ type WriterConfig struct {
 	Locales                []string
 	Source                 ManifestSource
 	SkippedUnapprovedCount int
+	// TemplateMeta optionally records template metadata in manifest.json
+	// without changing formatVersion (ADR-078 D8 / ADR-079 D1).
+	TemplateMeta *TemplateMeta
 
 	// Optional safety limits (zero defaults to spec values).
 	MaxFiles              int
@@ -598,7 +601,8 @@ func (w *StreamWriter) Close() (*Manifest, error) {
 			BlobCount:              len(w.writtenBlobs),
 			SkippedUnapprovedCount: w.cfg.SkippedUnapprovedCount,
 		},
-		Files: fileList,
+		Files:        fileList,
+		TemplateMeta: w.cfg.TemplateMeta,
 	}
 
 	manifestBytes, err := w.validateAndMarshal("manifest", "manifest.json", manifest)

@@ -150,6 +150,16 @@ const (
 	NodeKindDocument SpaceNodeKind = "document"
 )
 
+// TemplateMeta is the optional forward-compatible manifest.templateMeta
+// object attached when a .dfpkg document package represents a document
+// template (ADR-079 D1; ADR-078 D8 keeps formatVersion at 1).
+type TemplateMeta struct {
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	Category     string `json:"category"`
+	TitlePattern string `json:"titlePattern"`
+}
+
 // Manifest models manifest.json in .dfpkg V1.
 type Manifest struct {
 	Format            string         `json:"format"`
@@ -163,6 +173,7 @@ type Manifest struct {
 	Source            ManifestSource `json:"source"`
 	Stats             ManifestStats  `json:"stats"`
 	Files             []FileEntry    `json:"files"`
+	TemplateMeta      *TemplateMeta  `json:"templateMeta,omitempty"`
 }
 
 // ManifestSource records optional source environment provenance identifiers.

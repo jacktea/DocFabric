@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-20",
-  "scope": "权威任务状态源（Phase 0–8 与 Phase 9 AI 1/2 期、Wave 0–5 全系统整改、P8-E10 高并发优化、P2-E32/E33、P3-E11–E18 均已收口；仅 P9-E01 Yjs 实时协同维持 Deferred；P8-EXIT 发布就绪复判为 ready）。2026-12-20 起历史编年流水账归档至 docs/history/registry-scope-log-2026-12-20.md。路线图见 docs/plans/ROADMAP.md。",
+  "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158、P2-T159 已 Done / self_review_passed 自审，P2-T160～T163 Planned）。",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -1081,6 +1081,20 @@
         "P3-T084"
       ],
       "path": "phase-3/README.md#p3-e18"
+    },
+    {
+      "id": "P2-E34",
+      "phase": 2,
+      "title": "高频编校与审阅工作流提效（v1.2-C：文档模板库、批量操作编排、审阅指派/门槛与全局命令面板，2026-12-20 立项）",
+      "issue_ids": [
+        "P2-T158",
+        "P2-T159",
+        "P2-T160",
+        "P2-T161",
+        "P2-T162",
+        "P2-T163"
+      ],
+      "path": "phase-2/README.md#p2-e34"
     }
   ],
   "issues": [
@@ -7575,6 +7589,94 @@
         "evidence/P3-T084-browser-report.json"
       ],
       "handoff": "handoffs/P3-E18-closeout-next-session.md"
+    },
+    {
+      "id": "P2-T158",
+      "phase": 2,
+      "epic": "P2-E34",
+      "title": "契约与迁移底座：OpenAPI 0.106.0 与迁移 0018_editorial_productivity.sql",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T157"
+      ],
+      "owner": "codex",
+      "handoff": "handoffs/P2-T159-next-session.md",
+      "path": "phase-2/P2-T158.md",
+      "baseline": "main@35d05c03",
+      "review_state": "self_review_passed",
+      "evidence": "evidence/P2-T158.md"
+    },
+    {
+      "id": "P2-T159",
+      "phase": 2,
+      "epic": "P2-E34",
+      "title": "文档模板库 Core API、内置种子模板与 .dfpkg 导入导出复用",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T158"
+      ],
+      "owner": "codex",
+      "handoff": "handoffs/P2-T160-next-session.md",
+      "path": "phase-2/P2-T159.md",
+      "baseline": "main@35d05c03",
+      "review_state": "self_review_passed",
+      "evidence": "evidence/P2-T159.md"
+    },
+    {
+      "id": "P2-T160",
+      "phase": 2,
+      "epic": "P2-E34",
+      "title": "批量操作编排端点、审阅指派与未解决批注批准门槛后端",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T158"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T160.md"
+    },
+    {
+      "id": "P2-T161",
+      "phase": 2,
+      "epic": "P2-E34",
+      "title": "管理台文档模板管理/建文入口与 DocumentBulkActionBar 全动作升级",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T159",
+        "P2-T160"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T161.md"
+    },
+    {
+      "id": "P2-T162",
+      "phase": 2,
+      "epic": "P2-E34",
+      "title": "管理台审阅指派/待我审阅/编校策略 UI 与独立 CommandPalette（Cmd/Ctrl+K）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T160"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T162.md"
+    },
+    {
+      "id": "P2-T163",
+      "phase": 2,
+      "epic": "P2-E34",
+      "title": "P2-E34 全闭环真实隔离栈验收、0017→0018 升级演练与批次收口",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T161",
+        "P2-T162"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T163.md"
     }
   ],
   "gates": [

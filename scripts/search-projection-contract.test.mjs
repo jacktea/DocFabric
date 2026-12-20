@@ -371,7 +371,7 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P2-T074 retires collection/collection_membership and replaces them with space_node.
   // P2-T080 retires project_version and version-create/version-update.
   // P3-T064 adds the webhook_subscription source (notification audit only).
-  assert.equal(report.coreKinds, 41);
+  assert.equal(report.coreKinds, 42);
   // Derived from the frozen event schema; P2-T080 retires version-create and
   // version-update. P2-T106 records the `asset-import-url` operation the
   // pre-existing importAssetFromUrl handler already emitted (it was missing from
@@ -382,7 +382,8 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P3-T072 adds the five Core-audited MCP container/asset write operations.
   // Space deletion adds the Core-audited deleteSpace operation to the event
   // vocabulary; getSpaceDeletePreflight is a read path and stays uncounted.
-  assert.equal(report.coreOperations, 104);
+  // P2-T159 adds the three template mutation operations (create/update/delete).
+  assert.equal(report.coreOperations, 107);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -468,7 +469,7 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const first = checkSearchProjectionContract();
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
-  assert.equal(first.coreKinds, 41);
+  assert.equal(first.coreKinds, 42);
   // P9-T013 adds the two cross-entity commit operations to the Core event
   // vocabulary; both stay outside the projection trigger allowlists because
   // generated drafts are not indexed by design.
@@ -478,7 +479,8 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   // P3-T072 adds the five Core-audited MCP container/asset write operations.
   // Space deletion adds the Core-audited deleteSpace operation to the event
   // vocabulary; getSpaceDeletePreflight is a read path and stays uncounted.
-  assert.equal(first.coreOperations, 104);
+  // P2-T159 adds the three template mutation operations (create/update/delete).
+  assert.equal(first.coreOperations, 107);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,
@@ -513,7 +515,7 @@ test("chunk schemas reject unknown embedders and cross-projection writes", () =>
     },
   ]);
   // The Core event vocabulary is read from the frozen event contract.
-  assert.equal(coreEventVocabulary().kinds.length, 41);
+  assert.equal(coreEventVocabulary().kinds.length, 42);
   // Every declared rebuild table exists in the frozen migrations.
   const tables = coreTables();
   assert(tables.has("document_working_copies"));

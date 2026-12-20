@@ -345,6 +345,104 @@ func (l *Loader) WriteNativeDocumentPackage(
 	}, nil
 }
 
+// NativeTemplatePackageMeta describes one document template exported as a
+// standard kind="document" .dfpkg V1 archive with optional manifest.templateMeta.
+type NativeTemplatePackageMeta struct {
+	TemplateID      string
+	Name            string
+	Description     string
+	Category        string
+	Locale          string
+	DefaultAudience string
+	TitlePattern    string
+	Body            map[string]any
+}
+
+// WriteNativeTemplatePackage streams one template as a standard kind="document"
+// .dfpkg V1 archive. It reuses the same dependency closure (assets, drawings,
+// snippets) and streaming guards as document export and attaches optional
+// manifest.templateMeta without changing formatVersion (ADR-078 D8 / ADR-079 D1).
+func (l *Loader) WriteNativeTemplatePackage(
+	ctx context.Context,
+	dst io.Writer,
+	meta NativeTemplatePackageMeta,
+	orgID string,
+) (*NativeExportResult, error) {
+	warnings := newNativeWarningCollector()
+	body := meta.Body
+	if body == nil {
+		return nil, transfer.ErrInvalidKDoc
+	}
+	transfer.NormalizeKDocArrays(body)
+	if err := transfer.ValidateKDocBody(body); err != nil {
+		return nil, err
+	}
+	title := strings.TrimSpace(meta.Name)
+	if title == "" {
+		title = "Template"
+	}
+	audience := strings.TrimSpace(meta.DefaultAudience)
+	if audience == "" {
+		audience = "Internal"
+	}
+	docID := strings.TrimSpace(meta.TemplateID)
+	if docID == "" {
+		docID = "template"
+	}
+	locale := strings.TrimSpace(meta.Locale)
+	if locale == "" {
+		locale = "en-US"
+	}
+	bundle := nativepkg.DocumentBundle{
+		Document: nativepkg.DocumentMetadata{OriginalID: docID},
+		Variants: []nativepkg.Variant{{
+			Locale:      locale,
+			Title:       title,
+			Audience:    audience,
+			SourceState: nativepkg.ContentModeWorkingCopy,
+			Body:        body,
+		}},
+	}
+	sanitized, _ := transfer.SanitizeFilename(title, "template")
+	filename := strings.TrimSuffix(sanitized, nativepkg.FileExtension) + nativepkg.FileExtension
+
+	var orgPtr *string
+	if strings.TrimSpace(orgID) != "" {
+		o := strings.TrimSpace(orgID)
+		orgPtr = &o
+	}
+	projID := l.ProjectID
+	templateID := docID
+	cfg := nativepkg.WriterConfig{
+		Kind:         nativepkg.KindDocument,
+		Scope:        nativepkg.ScopeDocument,
+		ContentMode:  nativepkg.ContentModeWorkingCopy,
+		Locales:      []string{locale},
+		MaxDocuments: l.MaxDocuments,
+		MaxFiles:     l.MaxFiles,
+		Source: nativepkg.ManifestSource{
+			OrganizationID: orgPtr,
+			ProjectID:      &projID,
+			RootDocumentID: &templateID,
+		},
+		TemplateMeta: &nativepkg.TemplateMeta{
+			Name:         meta.Name,
+			Description:  meta.Description,
+			Category:     meta.Category,
+			TitlePattern: meta.TitlePattern,
+		},
+	}
+	manifest, err := l.streamNativePackage(ctx, dst, cfg, nil, []nativepkg.DocumentBundle{bundle}, warnings)
+	if err != nil {
+		return nil, err
+	}
+	return &NativeExportResult{
+		Manifest: manifest,
+		Filename: filename,
+		Warnings: warnings.list(),
+	}, nil
+}
+
 // WriteNativeSpacePackage streams a whole-Space or subtree .dfpkg archive to dst
 // with permission zero-leak trimming and empty-folder skeleton preservation.
 func (l *Loader) WriteNativeSpacePackage(

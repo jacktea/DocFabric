@@ -58,6 +58,7 @@ var allowedQueryByOp = func() map[string]map[string]bool {
 		"organization-member-list":     {"cursor", "limit", "q", "role"},
 		"api-definition-revision-list": {"cursor", "limit"},
 		"project-document-list":        {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order", "spaceId"},
+		opDocumentTemplateList:         {"spaceId", "category", "scope", "q", "includeBuiltins", "cursor", "limit"},
 		"space-document-list":          {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order"},
 		"document-get":                 {"projectId"},
 		"document-delete-preflight":    {"childrenStrategy"},
@@ -901,6 +902,66 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			},
 			a.ListProjectGovernance,
 			coreapi.ListProjectGovernanceResponseObject.VisitListProjectGovernanceResponse,
+		)},
+		{http.MethodPost, "/api/v1/projects/{projectId}/document-templates/import", bodyRaw, 0, false, func(_ context.Context, w http.ResponseWriter, r *http.Request, _ *projectWire) error {
+			a.importDocumentTemplateHTTP(w, r)
+			return nil
+		}},
+		{http.MethodGet, "/api/v1/projects/{projectId}/document-templates", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ListDocumentTemplatesRequestObject {
+				return coreapi.ListDocumentTemplatesRequestObject{ProjectId: r.PathValue("projectId")}
+			},
+			a.ListDocumentTemplates,
+			coreapi.ListDocumentTemplatesResponseObject.VisitListDocumentTemplatesResponse,
+		)},
+		{http.MethodPost, "/api/v1/projects/{projectId}/document-templates", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.CreateDocumentTemplateRequestObject {
+				return coreapi.CreateDocumentTemplateRequestObject{ProjectId: r.PathValue("projectId")}
+			},
+			a.CreateDocumentTemplate,
+			coreapi.CreateDocumentTemplateResponseObject.VisitCreateDocumentTemplateResponse,
+		)},
+		{http.MethodGet, "/api/v1/projects/{projectId}/document-templates/{templateId}", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetDocumentTemplateRequestObject {
+				return coreapi.GetDocumentTemplateRequestObject{ProjectId: r.PathValue("projectId"), TemplateId: r.PathValue("templateId")}
+			},
+			a.GetDocumentTemplate,
+			coreapi.GetDocumentTemplateResponseObject.VisitGetDocumentTemplateResponse,
+		)},
+		{http.MethodPut, "/api/v1/projects/{projectId}/document-templates/{templateId}", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.UpdateDocumentTemplateRequestObject {
+				return coreapi.UpdateDocumentTemplateRequestObject{ProjectId: r.PathValue("projectId"), TemplateId: r.PathValue("templateId")}
+			},
+			a.UpdateDocumentTemplate,
+			coreapi.UpdateDocumentTemplateResponseObject.VisitUpdateDocumentTemplateResponse,
+		)},
+		{http.MethodDelete, "/api/v1/projects/{projectId}/document-templates/{templateId}", bodyEmpty, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.DeleteDocumentTemplateRequestObject {
+				return coreapi.DeleteDocumentTemplateRequestObject{ProjectId: r.PathValue("projectId"), TemplateId: r.PathValue("templateId")}
+			},
+			a.DeleteDocumentTemplate,
+			coreapi.DeleteDocumentTemplateResponseObject.VisitDeleteDocumentTemplateResponse,
+		)},
+		{http.MethodPost, "/api/v1/projects/{projectId}/document-templates/{templateId}/create-document", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.CreateDocumentFromTemplateRequestObject {
+				return coreapi.CreateDocumentFromTemplateRequestObject{ProjectId: r.PathValue("projectId"), TemplateId: r.PathValue("templateId")}
+			},
+			a.CreateDocumentFromTemplate,
+			coreapi.CreateDocumentFromTemplateResponseObject.VisitCreateDocumentFromTemplateResponse,
+		)},
+		{http.MethodGet, "/api/v1/projects/{projectId}/document-templates/{templateId}/export", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ExportDocumentTemplatePackageRequestObject {
+				return coreapi.ExportDocumentTemplatePackageRequestObject{ProjectId: r.PathValue("projectId"), TemplateId: r.PathValue("templateId")}
+			},
+			a.ExportDocumentTemplatePackage,
+			coreapi.ExportDocumentTemplatePackageResponseObject.VisitExportDocumentTemplatePackageResponse,
+		)},
+		{http.MethodPost, "/api/v1/documents/{documentId}/save-as-template", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.SaveDocumentAsTemplateRequestObject {
+				return coreapi.SaveDocumentAsTemplateRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.SaveDocumentAsTemplate,
+			coreapi.SaveDocumentAsTemplateResponseObject.VisitSaveDocumentAsTemplateResponse,
 		)},
 		{http.MethodGet, "/api/v1/documents/{documentId}", bodyNone, 0, false, strictRouteHandler(
 			func(r *http.Request) coreapi.GetDocumentRequestObject {
