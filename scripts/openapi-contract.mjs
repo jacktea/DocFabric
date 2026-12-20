@@ -648,6 +648,52 @@ export const routes = {
   ],
   listCliDownloads: ["/cli/downloads", "get"],
   downloadCliBuild: ["/cli/downloads/{fileName}", "get"],
+  // P2-T158 (0.106.0) v1.2-C editorial productivity templates, bulk actions,
+  // editorial settings and reviewer assignment.
+  listDocumentTemplates: ["/projects/{projectId}/document-templates", "get"],
+  createDocumentTemplate: ["/projects/{projectId}/document-templates", "post"],
+  getDocumentTemplate: [
+    "/projects/{projectId}/document-templates/{templateId}",
+    "get",
+  ],
+  updateDocumentTemplate: [
+    "/projects/{projectId}/document-templates/{templateId}",
+    "put",
+  ],
+  deleteDocumentTemplate: [
+    "/projects/{projectId}/document-templates/{templateId}",
+    "delete",
+  ],
+  createDocumentFromTemplate: [
+    "/projects/{projectId}/document-templates/{templateId}/create-document",
+    "post",
+  ],
+  saveDocumentAsTemplate: ["/documents/{documentId}/save-as-template", "post"],
+  exportDocumentTemplatePackage: [
+    "/projects/{projectId}/document-templates/{templateId}/export",
+    "get",
+  ],
+  importDocumentTemplatePackage: [
+    "/projects/{projectId}/document-templates/import",
+    "post",
+  ],
+  bulkOperateDocuments: ["/projects/{projectId}/documents/bulk", "post"],
+  getProjectEditorialSettings: [
+    "/projects/{projectId}/editorial-settings",
+    "get",
+  ],
+  updateProjectEditorialSettings: [
+    "/projects/{projectId}/editorial-settings",
+    "put",
+  ],
+  listEditorialReviewerCandidates: [
+    "/documents/{documentId}/editorial/reviewer-candidates",
+    "get",
+  ],
+  assignEditorialReviewer: [
+    "/documents/{documentId}/editorial/reviewer",
+    "put",
+  ],
 };
 
 // Anonymous login/session operations and the management operations that may

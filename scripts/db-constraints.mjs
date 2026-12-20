@@ -79,6 +79,8 @@ const guards = [
   "drawings_project_immutable",
   "drawing_revisions_monotonic_insert",
   "drawing_revisions_immutable",
+  "document_templates_identity_guard",
+  "document_variants_clear_assigned_at",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1655,19 +1657,43 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables), 0005 (146 tables) and 0008 (147 tables), then replay idempotently.
+  // Upgrade path: apply 0001..0017 first (132 tables), seed a document/variant,
+  // then upgrade 0017->0018 (134 tables) and replay idempotently.
   console.log(
-    `Upgrade 0001..0003 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 3)))}`,
+    `Upgrade 0001..0017 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 17)))}`,
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "142",
+    "132",
+  );
+  query(
+    UPGRADE,
+    `INSERT INTO organizations(id,name) VALUES ('upg18_org','Upgrade Org');
+     INSERT INTO users(id,display_name) VALUES ('upg18_u','Upgrade User');
+     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+       VALUES ('upg18_proj','upg18_org','Upgrade Project','en-US','upg18_m1');
+     INSERT INTO spaces(id,project_id,name) VALUES ('upg18_sp','upg18_proj','Upgrade Space');
+     INSERT INTO documents(id,project_id,space_id,metadata_version)
+       VALUES ('upg18_doc','upg18_proj','upg18_sp','upg18_d1');
+     INSERT INTO document_variants(document_id,locale) VALUES ('upg18_doc','en-US');`,
   );
   console.log(
-    `Upgrade 0003->0004 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
+    `Upgrade 0017->0018 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
   );
   console.log(
     `Upgrade replay history:\n${query(UPGRADE, migrationSQL(migrations))}`,
+  );
+  assert.equal(
+    query(
+      UPGRADE,
+      `SELECT (SELECT count(*) FROM pg_tables WHERE schemaname='public')
+           || '|' || (SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal)
+           || '|' || (SELECT count(*) FROM documents WHERE id='upg18_doc')
+           || '|' || (SELECT count(*) FROM document_variants WHERE document_id='upg18_doc' AND assigned_reviewer_user_id IS NULL AND assigned_at IS NULL)
+           || '|' || (SELECT count(*) FROM document_templates WHERE false)
+           || '|' || (SELECT count(*) FROM project_editorial_settings WHERE false);`,
+    ),
+    "134|44|1|1|0|0",
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
@@ -1724,7 +1750,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b132\b/, // 0012 baseline 149 tables; 0013..0016 add 0; 0017_drop_legacy_list_snapshots drops 17 to 132.
+      /\b134\b/, // 0012 baseline 149; 0013..0016 add 0; 0017 drops 17 to 132; 0018 adds 2 to 134.
     );
     assert.equal(
       query(
@@ -1762,13 +1788,14 @@ try {
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source
     // kinds and never re-index content); 0052 adds site_entrypoint on
-    // site_entrypoints; 0060 drops project_versions (removing 1 z_core_change).
+    // site_entrypoints; 0060 drops project_versions (removing 1 z_core_change);
+    // 0018 adds document_template and project_editorial_settings (+2).
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "42",
+      "44",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.
@@ -4018,6 +4045,280 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0013_working_copy_digest_and_light_triggers enforces body_sha256 checks, revision immutability, fallback digest/reference maintenance, lightweight asset/drawing reference ledger sync, and O(1) has_unapproved_changes.",
+    );
+
+    // P2-T158 / 0018_editorial_productivity: templates, editorial settings,
+    // assigned reviewer pointer, decision reviewer FK, rotate context and
+    // revision action operation vocabulary.
+    query(
+      db,
+      `INSERT INTO organizations(id,name) VALUES ('ed18_org','Ed Org'),('ed18_org2','Ed Org 2');
+       INSERT INTO users(id,display_name) VALUES ('ed18_rev','Ed Reviewer'),('ed18_assignee','Ed Assignee');
+       INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+         VALUES ('ed18_proj','ed18_org','Ed Project','en-US','ed18_pm1');
+       INSERT INTO spaces(id,project_id,name) VALUES ('ed18_sp','ed18_proj','Ed Space');
+       INSERT INTO documents(id,project_id,space_id,metadata_version)
+         VALUES ('ed18_doc','ed18_proj','ed18_sp','ed18_dm1'),
+                ('ed18_draft_doc','ed18_proj','ed18_sp','ed18_dm2'),
+                ('ed18_del_doc','ed18_proj','ed18_sp','ed18_dm3');
+       INSERT INTO document_variants(document_id,locale)
+         VALUES ('ed18_doc','en-US'),('ed18_draft_doc','en-US'),('ed18_del_doc','en-US');
+       INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+         VALUES ('ed18_doc','en-US',1,'ed18_draft_1','Ed Doc','Public','${literal}'::jsonb);
+       UPDATE document_variants SET review_revision=1, editorial_state='in_review' WHERE document_id='ed18_doc' AND locale='en-US';
+       UPDATE document_variants SET deleted_at=clock_timestamp(), deleted_by='user' WHERE document_id='ed18_del_doc' AND locale='en-US';`,
+    );
+    // document_templates: composite FKs, immutable identity, case-insensitive
+    // per-scope naming and asset/drawing reference tracking.
+    query(
+      db,
+      `INSERT INTO document_templates(id,organization_id,project_id,space_id,name,locale,body,metadata_version)
+         VALUES ('tpl_ed18','ed18_org','ed18_proj',NULL,'PRD Template','en-US',
+                 '{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[]}]}'::jsonb,'tpl_m1'),
+                ('tpl_ed18_space','ed18_org','ed18_proj','ed18_sp','prd template','en-US',
+                 '{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[]}]}'::jsonb,'tpl_m2'),
+                ('tpl_ed18_ref','ed18_org','ed18_proj',NULL,'Reference Template','en-US',
+                 '{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"ed18_img","attrs":{"assetId":"ed18_asset"}},{"type":"drawingBlock","id":"ed18_draw","attrs":{"drawingId":"ed18_drw","version":1}}]}'::jsonb,'tpl_m3');`,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_templates(id,organization_id,project_id,space_id,name,locale,body,metadata_version)
+         VALUES ('tpl_ed18_dup','ed18_org','ed18_proj',NULL,'prd template','en-US','{"schema":"kdoc"}'::jsonb,'tpl_m4');`,
+        false,
+      ),
+      /document_templates_project_name_uidx/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_templates(id,organization_id,project_id,space_id,name,locale,body,metadata_version)
+         VALUES ('tpl_ed18_space_dup','ed18_org','ed18_proj','ed18_sp','PRD TEMPLATE','en-US','{"schema":"kdoc"}'::jsonb,'tpl_m4');`,
+        false,
+      ),
+      /document_templates_space_name_uidx/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_templates(id,organization_id,project_id,space_id,name,locale,body,metadata_version)
+         VALUES ('tpl_ed18_cross','ed18_org','ed18_proj','space3','Cross Space','en-US','{"schema":"kdoc"}'::jsonb,'tpl_m4');`,
+        false,
+      ),
+      /document_templates_project_space_fkey/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_templates(id,organization_id,project_id,space_id,name,locale,body,metadata_version)
+         VALUES ('tpl_ed18_orgbad','ed18_org2','ed18_proj',NULL,'Cross Org','en-US','{"schema":"kdoc"}'::jsonb,'tpl_m4');`,
+        false,
+      ),
+      /document_templates_project_org_fkey/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_templates SET id='tpl_ed18_renamed' WHERE id='tpl_ed18';`,
+        false,
+      ),
+      /Document template identity, organization and project are immutable|document_templates_identity_immutable/,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM asset_content_references WHERE project_id='ed18_proj' AND asset_id='ed18_asset' AND source_kind='document_templates' AND source_id LIKE '%tpl_ed18_ref%')
+             || '|' || (SELECT count(*) FROM drawing_content_references WHERE project_id='ed18_proj' AND drawing_id='ed18_drw' AND version=1 AND source_kind='document_templates' AND source_id LIKE '%tpl_ed18_ref%');`,
+      ),
+      "1|1",
+    );
+    query(
+      db,
+      `UPDATE document_templates SET body='{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[]}]}'::jsonb WHERE id='tpl_ed18_ref';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM asset_content_references WHERE project_id='ed18_proj' AND source_kind='document_templates')
+             || '|' || (SELECT count(*) FROM drawing_content_references WHERE project_id='ed18_proj' AND source_kind='document_templates');`,
+      ),
+      "0|0",
+    );
+    query(db, `DELETE FROM document_templates WHERE id='tpl_ed18_ref';`);
+    // project_editorial_settings: zero-backfill defaults, policy enum and <=20.
+    query(
+      db,
+      `INSERT INTO project_editorial_settings(project_id,metadata_version) VALUES ('ed18_proj','pes_1');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (unresolved_annotation_policy='warn') AND (rejection_templates='[]'::jsonb) FROM project_editorial_settings WHERE project_id='ed18_proj';`,
+      ),
+      "t",
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE project_editorial_settings SET unresolved_annotation_policy='invalid' WHERE project_id='ed18_proj';`,
+        false,
+      ),
+      /project_editorial_settings_unresolved_annotation_policy_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE project_editorial_settings SET rejection_templates=(SELECT jsonb_agg(jsonb_build_object('id','r'||n,'title','t','body','b')) FROM generate_series(1,21) n) WHERE project_id='ed18_proj';`,
+        false,
+      ),
+      /project_editorial_settings_rejection_templates_check/,
+    );
+    query(
+      db,
+      `UPDATE project_editorial_settings SET unresolved_annotation_policy='block', rejection_templates=(SELECT jsonb_agg(jsonb_build_object('id','r'||n,'title','t','body','b')) FROM generate_series(1,20) n) WHERE project_id='ed18_proj';`,
+    );
+    // document_variants: assigned pointer pairing/state, DELETE SET NULL trigger
+    // clearing assigned_at, rotation of editorial_version/meta version.
+    const ed18Before = query(
+      db,
+      `SELECT editorial_version || '|' || (SELECT metadata_version FROM documents WHERE id='ed18_doc') FROM document_variants WHERE document_id='ed18_doc' AND locale='en-US';`,
+    );
+    query(
+      db,
+      `UPDATE document_variants SET assigned_reviewer_user_id='ed18_assignee', assigned_at=clock_timestamp()
+       WHERE document_id='ed18_doc' AND locale='en-US';`,
+    );
+    assert.notEqual(
+      query(
+        db,
+        `SELECT editorial_version || '|' || (SELECT metadata_version FROM documents WHERE id='ed18_doc') FROM document_variants WHERE document_id='ed18_doc' AND locale='en-US';`,
+      ),
+      ed18Before,
+    );
+    const ed18Assigned = query(
+      db,
+      `SELECT editorial_version || '|' || (SELECT metadata_version FROM documents WHERE id='ed18_doc') FROM document_variants WHERE document_id='ed18_doc' AND locale='en-US';`,
+    );
+    query(
+      db,
+      `UPDATE document_variants SET assigned_reviewer_user_id='ed18_rev', assigned_at=clock_timestamp()
+       WHERE document_id='ed18_doc' AND locale='en-US';`,
+    );
+    assert.notEqual(
+      query(
+        db,
+        `SELECT editorial_version || '|' || (SELECT metadata_version FROM documents WHERE id='ed18_doc') FROM document_variants WHERE document_id='ed18_doc' AND locale='en-US';`,
+      ),
+      ed18Assigned,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_variants SET assigned_at=NULL WHERE document_id='ed18_doc' AND locale='en-US';`,
+        false,
+      ),
+      /document_variants_assigned_pair_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_variants SET assigned_reviewer_user_id='ed18_assignee', assigned_at=clock_timestamp()
+         WHERE document_id='ed18_draft_doc' AND locale='en-US';`,
+        false,
+      ),
+      /document_variants_assigned_reviewer_state_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_variants SET assigned_reviewer_user_id='ed18_assignee', assigned_at=clock_timestamp()
+         WHERE document_id='ed18_del_doc' AND locale='en-US';`,
+        false,
+      ),
+      /document_variants_assigned_reviewer_state_check/,
+    );
+    query(
+      db,
+      `UPDATE document_variants SET assigned_reviewer_user_id='ed18_assignee', assigned_at=clock_timestamp()
+       WHERE document_id='ed18_doc' AND locale='en-US';`,
+    );
+    query(db, `DELETE FROM users WHERE id='ed18_assignee';`);
+    assert.equal(
+      query(
+        db,
+        `SELECT (assigned_reviewer_user_id IS NULL) AND (assigned_at IS NULL)
+         FROM document_variants WHERE document_id='ed18_doc' AND locale='en-US';`,
+      ),
+      "t",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT confdeltype FROM pg_constraint WHERE conname='document_variants_assigned_reviewer_user_id_fkey';`,
+      ),
+      "n",
+    );
+    // document_editorial_decisions: assign_reviewer allowed, reviewer_user_id
+    // FK is NO ACTION (not SET NULL) so immutable rows are never updated.
+    query(
+      db,
+      `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reviewer_user_id)
+       VALUES ('ed18_dec_assign','ed18_doc','en-US',1,'assign_reviewer',1,'user','ed18_rev');`,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id)
+         VALUES ('ed18_dec_bad','ed18_doc','en-US',2,'bogus',1,'user');`,
+        false,
+      ),
+      /document_editorial_decisions_action_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id)
+         VALUES ('ed18_dec_null','ed18_doc','en-US',2,'assign_reviewer',NULL,'user');`,
+        false,
+      ),
+      /document_editorial_decisions_check/,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT confdeltype FROM pg_constraint WHERE conname='document_editorial_decisions_reviewer_user_id_fkey';`,
+      ),
+      "a",
+    );
+    assert.match(
+      query(db, `DELETE FROM users WHERE id='ed18_rev';`, false),
+      /document_editorial_decisions_reviewer_user_id_fkey/,
+    );
+    // revision_action_requests operation vocabulary.
+    query(
+      db,
+      `INSERT INTO revision_action_requests(principal_id,document_id,locale,operation,request_key,fingerprint,response_body,response_etag)
+       VALUES ('user','ed18_doc','en-US','assign-reviewer','ed18_k1','fp1','{}'::jsonb,'"e1"'),
+              ('user','ed18_doc','en-US','bulk-submit-review','ed18_k2','fp2','{}'::jsonb,'"e2"');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM revision_action_requests WHERE document_id='ed18_doc' AND operation IN ('assign-reviewer','bulk-submit-review');`,
+      ),
+      "2",
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO revision_action_requests(principal_id,document_id,locale,operation,request_key,fingerprint,response_body,response_etag)
+         VALUES ('user','ed18_doc','en-US','approve','ed18_k3','fp3','{}'::jsonb,'"e3"');`,
+        false,
+      ),
+      /revision_action_requests_operation_check/,
+    );
+    console.log(
+      "PASS: 0018_editorial_productivity enforces template composite FKs/immutable identity/case-insensitive scope names/asset+drawing reference tracking, editorial settings defaults+policy+templates<=20, assigned reviewer pairing/state+DELETE SET NULL assigned_at clearing+editorial context rotation, immutable decision reviewer_user_id FK without SET NULL, and revision_action_requests operation vocabulary.",
     );
 
     console.log(

@@ -95,12 +95,12 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "132");
+  assert.equal(tableCount, "134");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
     ),
-    "42",
+    "44",
   );
   const expectedTables = [
     "admin_chunk_projection_queue",
@@ -174,6 +174,8 @@ try {
     "documents",
     "document_variants",
     "document_working_copies",
+    "document_templates",
+    "project_editorial_settings",
     "document_revisions",
     "assets",
     "asset_versions",
@@ -571,7 +573,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> 0005 outbound webhooks (146 tables) -> 0006 document expiry indexes (146 tables) -> 0007 performance indexes (146 tables) -> 0008 analytics dirty-day tracking (147 tables) -> synthetic next version.
+  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004..0017 -> 0018 editorial productivity (134 tables / 44 z_core_change) -> synthetic next version.
   if (!ownsContainer) {
     docker([
       "exec",
@@ -662,13 +664,13 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "132",
+    "134",
   );
   assert.equal(
     forwardQuery(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
     ),
-    "42",
+    "44",
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM outbox_events;"),
@@ -709,6 +711,16 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
       "SELECT access_scope FROM identity_credentials WHERE id='fwd_tok';",
     ),
     "read_write",
+  );
+  forwardQuery(
+    `INSERT INTO project_editorial_settings(project_id,metadata_version)
+       VALUES ('fwd_proj','fwd_pes_1');`,
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT (unresolved_annotation_policy='warn') AND (rejection_templates='[]'::jsonb) FROM project_editorial_settings WHERE project_id='fwd_proj';",
+    ),
+    "t",
   );
   const nextMigration = [
     ...migrations,

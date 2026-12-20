@@ -25551,8 +25551,14 @@
           "method": "POST",
           "url": "https://api.example.invalid/v1/pets?limit=10",
           "headers": [
-            { "name": "Content-Type", "value": "application/json" },
-            { "name": "Authorization", "value": "Bearer token-demo" }
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer token-demo"
+            }
           ],
           "body": "{\"name\":\"Milo\"}"
         }
@@ -25593,7 +25599,12 @@
           "requestUrl": "https://api.example.invalid/v1/pets?limit=10",
           "status": 201,
           "statusText": "201 Created",
-          "headers": [{ "name": "content-type", "value": "application/json" }],
+          "headers": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ],
           "body": "{\"id\":\"pet_1\",\"name\":\"Milo\"}",
           "bodyTruncated": false,
           "latencyMs": 42,
@@ -25654,7 +25665,11 @@
           "content-type": "application/json",
           "cache-control": "no-store"
         },
-        "body": { "available": false, "version": null, "files": [] }
+        "body": {
+          "available": false,
+          "version": null,
+          "files": []
+        }
       },
       "expect": "valid"
     },
@@ -25662,14 +25677,22 @@
       "id": "downloadCliBuild-request",
       "operationId": "downloadCliBuild",
       "direction": "request",
-      "input": { "path": { "fileName": "docfabric-linux-amd64" } },
+      "input": {
+        "path": {
+          "fileName": "docfabric-linux-amd64"
+        }
+      },
       "expect": "valid"
     },
     {
       "id": "downloadCliBuild-request-invalid-name",
       "operationId": "downloadCliBuild",
       "direction": "request",
-      "input": { "path": { "fileName": "../etc/passwd" } },
+      "input": {
+        "path": {
+          "fileName": "../etc/passwd"
+        }
+      },
       "expect": "invalid"
     },
     {
@@ -25713,7 +25736,9 @@
       "operationId": "exportDocument",
       "direction": "request",
       "input": {
-        "path": { "documentId": "document-1" },
+        "path": {
+          "documentId": "document-1"
+        },
         "body": {
           "format": "native_package",
           "locale": null,
@@ -25729,7 +25754,9 @@
       "operationId": "exportDocument",
       "direction": "request",
       "input": {
-        "path": { "documentId": "document-1" },
+        "path": {
+          "documentId": "document-1"
+        },
         "body": {
           "format": "native_package",
           "locale": null,
@@ -25761,8 +25788,12 @@
       "operationId": "createSpaceExportJob",
       "direction": "request",
       "input": {
-        "path": { "spaceId": "space-1" },
-        "headers": { "idempotency-key": "export-space-native-0001" },
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-native-0001"
+        },
         "body": {
           "format": "native_package",
           "locale": null,
@@ -25779,8 +25810,12 @@
       "operationId": "createSpaceExportJob",
       "direction": "request",
       "input": {
-        "path": { "spaceId": "space-1" },
-        "headers": { "idempotency-key": "export-space-md-bad-0001" },
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-md-bad-0001"
+        },
         "body": {
           "format": "markdown_zip",
           "locale": null,
@@ -25812,8 +25847,12 @@
       "operationId": "previewSpaceImport",
       "direction": "request",
       "input": {
-        "path": { "spaceId": "space-1" },
-        "headers": { "idempotency-key": "import-space-native-preview-01" },
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-space-native-preview-01"
+        },
         "body": {
           "file": "UEsDBAoAAAAAAAAAAAA=",
           "fileName": "space-export.dfpkg"
@@ -25881,8 +25920,12 @@
       "operationId": "commitSpaceImport",
       "direction": "request",
       "input": {
-        "path": { "spaceId": "space-1" },
-        "headers": { "idempotency-key": "import-space-native-commit-01" },
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-space-native-commit-01"
+        },
         "body": {
           "source": "native_package_preview",
           "locale": null,
@@ -25899,9 +25942,15 @@
       "operationId": "previewDocumentImport",
       "direction": "request",
       "input": {
-        "path": { "documentId": "doc-1" },
-        "query": { "locale": "zh-CN" },
-        "headers": { "idempotency-key": "import-doc-native-preview-01" },
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "idempotency-key": "import-doc-native-preview-01"
+        },
         "body": {
           "file": "UEsDBAoAAAAAAAAAAAA=",
           "fileName": "install.dfpkg"
@@ -25933,7 +25982,12 @@
               {
                 "type": "paragraph",
                 "id": "p-intro",
-                "content": [{ "type": "text", "text": "安装步骤" }]
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "安装步骤"
+                  }
+                ]
               }
             ]
           },
@@ -25955,7 +26009,12 @@
                   {
                     "type": "paragraph",
                     "id": "p-intro",
-                    "content": [{ "type": "text", "text": "安装步骤" }]
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "安装步骤"
+                      }
+                    ]
                   }
                 ]
               },
@@ -25980,8 +26039,12 @@
       "operationId": "applyDocumentImport",
       "direction": "request",
       "input": {
-        "path": { "documentId": "doc-1" },
-        "query": { "locale": "zh-CN" },
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "zh-CN"
+        },
         "headers": {
           "idempotency-key": "import-doc-native-apply-01",
           "if-match": "\"wc-current\""
@@ -26025,7 +26088,12 @@
                 {
                   "type": "paragraph",
                   "id": "p-intro",
-                  "content": [{ "type": "text", "text": "安装步骤" }]
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "安装步骤"
+                    }
+                  ]
                 }
               ]
             }
@@ -26048,8 +26116,12 @@
       "operationId": "previewProjectSpaceImport",
       "direction": "request",
       "input": {
-        "path": { "projectId": "project-1" },
-        "headers": { "idempotency-key": "proj-space-import-preview-01" },
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "proj-space-import-preview-01"
+        },
         "body": {
           "file": "UEsDBAoAAAAAAAAAAAA=",
           "fileName": "handbook.dfpkg"
@@ -26062,8 +26134,12 @@
       "operationId": "previewProjectSpaceImport",
       "direction": "request",
       "input": {
-        "path": { "projectId": "project-1" },
-        "headers": { "idempotency-key": "proj-space-import-preview-02" },
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "proj-space-import-preview-02"
+        },
         "body": {
           "fileName": "handbook.dfpkg"
         }
@@ -26228,8 +26304,12 @@
       "operationId": "commitProjectSpaceImport",
       "direction": "request",
       "input": {
-        "path": { "projectId": "project-1" },
-        "headers": { "idempotency-key": "proj-space-import-commit-01" },
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "proj-space-import-commit-01"
+        },
         "body": {
           "previewJobId": "trj_new_space_1",
           "name": "Product Handbook Copy",
@@ -26244,8 +26324,12 @@
       "operationId": "commitProjectSpaceImport",
       "direction": "request",
       "input": {
-        "path": { "projectId": "project-1" },
-        "headers": { "idempotency-key": "proj-space-import-commit-02" },
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "proj-space-import-commit-02"
+        },
         "body": {
           "name": "Missing preview"
         }
@@ -26286,6 +26370,802 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplates-request",
+      "operationId": "listDocumentTemplates",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "scope": "all",
+          "includeBuiltins": true,
+          "limit": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentTemplates-response",
+      "operationId": "listDocumentTemplates",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "templateId": "builtin_prd",
+              "projectId": "project-1",
+              "spaceId": null,
+              "name": "Product Requirements",
+              "description": "Structured PRD template",
+              "category": "prd",
+              "locale": "en-US",
+              "defaultAudience": "Internal",
+              "titlePattern": "PRD — {title}",
+              "source": "builtin",
+              "createdByUserId": null,
+              "createdAt": "2026-12-20T00:00:00Z",
+              "updatedAt": "2026-12-20T00:00:00Z"
+            }
+          ],
+          "nextCursor": null,
+          "total": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplate-request",
+      "operationId": "createDocumentTemplate",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Release Checklist",
+          "description": "Release readiness checklist",
+          "category": "release_notes",
+          "locale": "en-US",
+          "defaultAudience": "Internal",
+          "titlePattern": "Release — {title}",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "tpl-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Template content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentTemplate-response",
+      "operationId": "createDocumentTemplate",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tpl-1\""
+        },
+        "body": {
+          "templateId": "tpl_release_1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "name": "Release Checklist",
+          "description": "Release readiness checklist",
+          "category": "release_notes",
+          "locale": "en-US",
+          "defaultAudience": "Internal",
+          "titlePattern": "Release — {title}",
+          "source": "project",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "tpl-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Template content"
+                  }
+                ]
+              }
+            ]
+          },
+          "createdByUserId": "user-1",
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplate-request",
+      "operationId": "getDocumentTemplate",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "templateId": "builtin_prd"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentTemplate-response",
+      "operationId": "getDocumentTemplate",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tpl-1\""
+        },
+        "body": {
+          "templateId": "builtin_prd",
+          "projectId": "project-1",
+          "spaceId": null,
+          "name": "Product Requirements",
+          "description": "Structured PRD template",
+          "category": "prd",
+          "locale": "en-US",
+          "defaultAudience": "Internal",
+          "titlePattern": "PRD — {title}",
+          "source": "builtin",
+          "createdByUserId": null,
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T00:00:00Z",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "tpl-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Template content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplate-request",
+      "operationId": "updateDocumentTemplate",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "templateId": "tpl_release_1"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        },
+        "body": {
+          "name": "Release Checklist v2",
+          "description": "Updated release readiness checklist",
+          "category": "release_notes",
+          "locale": "en-US",
+          "defaultAudience": "Internal",
+          "titlePattern": "Release — {title}",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "tpl-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Template content"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentTemplate-response",
+      "operationId": "updateDocumentTemplate",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tpl-2\""
+        },
+        "body": {
+          "templateId": "tpl_release_1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "name": "Release Checklist v2",
+          "description": "Release readiness checklist",
+          "category": "release_notes",
+          "locale": "en-US",
+          "defaultAudience": "Internal",
+          "titlePattern": "Release — {title}",
+          "source": "project",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "tpl-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Template content"
+                  }
+                ]
+              }
+            ]
+          },
+          "createdByUserId": "user-1",
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T01:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplate-request",
+      "operationId": "deleteDocumentTemplate",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "templateId": "tpl_release_1"
+        },
+        "headers": {
+          "if-match": "\"tpl-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentTemplate-response",
+      "operationId": "deleteDocumentTemplate",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentFromTemplate-request",
+      "operationId": "createDocumentFromTemplate",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "templateId": "builtin_prd"
+        },
+        "headers": {
+          "idempotency-key": "template-create-key-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "title": "New PRD",
+          "locale": "en-US",
+          "audience": "Internal"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentFromTemplate-response",
+      "operationId": "createDocumentFromTemplate",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"doc-created-1\""
+        },
+        "body": {
+          "documentId": "doc-created-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [
+            {
+              "locale": "en-US",
+              "title": "New PRD",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null,
+              "assignedReviewerUserId": null,
+              "assignedReviewerDisplayName": null,
+              "assignedAt": null,
+              "unresolvedAnnotationCount": 0
+            }
+          ],
+          "totalUnresolvedAnnotationCount": 0,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveDocumentAsTemplate-request",
+      "operationId": "saveDocumentAsTemplate",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "body": {
+          "name": "Saved Template",
+          "description": "Saved from document",
+          "category": "custom",
+          "locale": "en-US",
+          "defaultAudience": "Internal"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveDocumentAsTemplate-response",
+      "operationId": "saveDocumentAsTemplate",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tpl-3\""
+        },
+        "body": {
+          "templateId": "tpl_saved_1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "name": "Saved Template",
+          "description": "Release readiness checklist",
+          "category": "release_notes",
+          "locale": "en-US",
+          "defaultAudience": "Internal",
+          "titlePattern": "Release — {title}",
+          "source": "project",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "tpl-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Template content"
+                  }
+                ]
+              }
+            ]
+          },
+          "createdByUserId": "user-1",
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T00:00:00Z",
+          "warnings": [
+            {
+              "code": "document_link_unavailable",
+              "message": "One document link degraded to text",
+              "targetId": null
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocumentTemplatePackage-request",
+      "operationId": "exportDocumentTemplatePackage",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "templateId": "builtin_prd"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocumentTemplatePackage-response",
+      "operationId": "exportDocumentTemplatePackage",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/vnd.docfabric.package+zip",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"product-requirements.dfpkg\""
+        },
+        "body": "UEsDBAoAAAAAAAAAAAA="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importDocumentTemplatePackage-request",
+      "operationId": "importDocumentTemplatePackage",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "file": "UEsDBBQAAAAIAA==",
+          "fileName": "template.dfpkg",
+          "locale": "en-US",
+          "name": "Imported Template",
+          "category": "custom"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importDocumentTemplatePackage-response",
+      "operationId": "importDocumentTemplatePackage",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"tpl-4\""
+        },
+        "body": {
+          "templateId": "tpl_imported_1",
+          "projectId": "project-1",
+          "spaceId": null,
+          "name": "Imported Template",
+          "description": "Release readiness checklist",
+          "category": "release_notes",
+          "locale": "en-US",
+          "defaultAudience": "Internal",
+          "titlePattern": "Release — {title}",
+          "source": "project",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "tpl-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Template content"
+                  }
+                ]
+              }
+            ]
+          },
+          "createdByUserId": "user-1",
+          "createdAt": "2026-12-20T00:00:00Z",
+          "updatedAt": "2026-12-20T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkOperateDocuments-request",
+      "operationId": "bulkOperateDocuments",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "bulk-fixture-key-0001"
+        },
+        "body": {
+          "action": "assign_owner",
+          "documentIds": ["document-1"],
+          "ownerUserId": "user-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkOperateDocuments-response",
+      "operationId": "bulkOperateDocuments",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "action": "assign_owner",
+          "total": 1,
+          "succeeded": 1,
+          "failed": 0,
+          "items": [
+            {
+              "documentId": "document-1",
+              "locale": "en-US",
+              "ok": true,
+              "status": 200
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectEditorialSettings-request",
+      "operationId": "getProjectEditorialSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectEditorialSettings-response",
+      "operationId": "getProjectEditorialSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"editorial-settings-1\""
+        },
+        "body": {
+          "projectId": "project-1",
+          "unresolvedAnnotationPolicy": "warn",
+          "rejectionTemplates": [
+            {
+              "id": "rej_1",
+              "title": "Needs revision",
+              "body": "Please clarify the requested changes."
+            }
+          ],
+          "updatedAt": "2026-12-20T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectEditorialSettings-request",
+      "operationId": "updateProjectEditorialSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"editorial-settings-1\""
+        },
+        "body": {
+          "unresolvedAnnotationPolicy": "warn",
+          "rejectionTemplates": [
+            {
+              "id": "rej_1",
+              "title": "Needs revision",
+              "body": "Please clarify the requested changes."
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectEditorialSettings-response",
+      "operationId": "updateProjectEditorialSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"editorial-settings-2\""
+        },
+        "body": {
+          "projectId": "project-1",
+          "unresolvedAnnotationPolicy": "block",
+          "rejectionTemplates": [
+            {
+              "id": "rej_1",
+              "title": "Needs revision",
+              "body": "Please clarify the requested changes."
+            }
+          ],
+          "updatedAt": "2026-12-20T01:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listEditorialReviewerCandidates-request",
+      "operationId": "listEditorialReviewerCandidates",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "q": "bob",
+          "limit": 10
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listEditorialReviewerCandidates-response",
+      "operationId": "listEditorialReviewerCandidates",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "userId": "user-2",
+              "displayName": "Bob",
+              "username": "bob"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "assignEditorialReviewer-request",
+      "operationId": "assignEditorialReviewer",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-match": "\"editorial-1\"",
+          "idempotency-key": "assign-reviewer-key-01"
+        },
+        "body": {
+          "reviewerUserId": "user-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "assignEditorialReviewer-response",
+      "operationId": "assignEditorialReviewer",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"editorial-2\""
+        },
+        "body": {
+          "documentId": "document-1",
+          "locale": "en",
+          "editorialState": "in_review",
+          "reviewRevision": 1,
+          "approvedRevision": null,
+          "decisions": [
+            {
+              "sequence": 1,
+              "action": "assign_reviewer",
+              "revision": 1,
+              "actorId": "user-1",
+              "actorDisplayName": "Alice",
+              "reviewerUserId": "user-2",
+              "reason": null,
+              "createdAt": "2026-12-20T00:00:00Z"
+            }
+          ],
+          "assignedReviewerUserId": "user-2",
+          "assignedReviewerDisplayName": "Bob",
+          "assignedAt": "2026-12-20T00:00:00Z",
+          "unresolvedAnnotationCount": 0,
+          "unresolvedAnnotationPolicy": "warn"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkOperateDocuments-approve-invalid",
+      "operationId": "bulkOperateDocuments",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "bulk-fixture-key-0001"
+        },
+        "body": {
+          "action": "approve",
+          "documentIds": ["document-1"]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "bulkOperateDocuments-publish-invalid",
+      "operationId": "bulkOperateDocuments",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "bulk-fixture-key-0001"
+        },
+        "body": {
+          "action": "publish",
+          "documentIds": ["document-1"]
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

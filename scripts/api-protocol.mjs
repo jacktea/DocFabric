@@ -36,6 +36,7 @@ function listIdentity(item) {
     item.categoryId ??
     item.teamId ??
     item.userId ??
+    item.templateId ??
     item.threadId ??
     item.documentId ??
     item.nodeId ??
@@ -542,7 +543,9 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "generateProjectFaqDrafts" ||
         operation === "commitAiFaqDraftsJob" ||
         operation === "generateApiDefinitionGuide" ||
-        operation === "commitAiApiGuideJob",
+        operation === "commitAiApiGuideJob" ||
+        // P2-T158: reviewer assignment uses revision_action_requests replay.
+        operation === "assignEditorialReviewer",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")
@@ -648,6 +651,11 @@ export function checkResponseSemantics(operation, status, input) {
         // with the same strong If-Match metadata basis.
         "updateOrganizationWebhookSubscription",
         "updateProjectWebhookSubscription",
+        // P2-T158 template, editorial settings and reviewer assignment writes.
+        "updateDocumentTemplate",
+        "deleteDocumentTemplate",
+        "updateProjectEditorialSettings",
+        "assignEditorialReviewer",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -1180,6 +1188,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       [
         "getEditorial",
         "applyEditorialAction",
+        "assignEditorialReviewer",
         "getFaqEditorial",
         "applyFaqEditorialAction",
       ].includes(operationId)

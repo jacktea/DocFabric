@@ -1363,9 +1363,56 @@ export interface paths {
     put?: never;
     /**
      * Submit, approve, return or archive one exact Locale context
-     * @description Requires a current editorial If-Match, explicit approval basis and durable idempotency key. Submit (submit_review) selects an existing exact Revision from draft/approved. Approve/return (approve) consume the exact pending Revision; return requires a nonblank reason. Archive (edit) requires a null target and freezes this Locale. Other transitions return EDITORIAL_CONFLICT. Draft saves never move the pending target. Approval does not publish. Replays recheck permission and Project/Space/Locale archive before returning the original success. See ADR-016 and PROTOCOL.md for binding and precedence.
+     * @description Requires a current editorial If-Match, explicit approval basis and durable idempotency key. Submit (submit_review) selects an existing exact Revision from draft/approved. Approve/return (approve) consume the exact pending Revision; return requires a nonblank reason. Archive (edit) requires a null target and freezes this Locale. Other transitions return EDITORIAL_CONFLICT. Draft saves never move the pending target. Approval does not publish. Submit accepts optional reviewerUserId and rolls back with 422 if that user lacks approve permission. Approve with Project policy `block` and at least one unresolved open annotation returns 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL with unresolvedCount; `warn` allows approval and reports unresolvedAnnotationCount. Replays recheck permission and Project/Space/Locale archive before returning the original success. See ADR-016, ADR-062 and PROTOCOL.md for binding and precedence.
      */
     post: operations["applyEditorialAction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/editorial/reviewer-candidates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List active Organization members with live approve permission on the Document
+     * @description Requires live submit_review or approve permission on the target Document. Computes active Organization members intersected with live Document approve permission (covering restricted Spaces and custom Document grants) without exposing non-approvers or members outside the permission boundary. Supports literal `q` (displayName/username), `limit` (1..50) and opaque Keyset `cursor`. Invisible Documents return the same masked 404.
+     */
+    get: operations["listEditorialReviewerCandidates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/editorial/reviewer": {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Assign, reassign or clear the active reviewer for an in_review Locale
+     * @description Requires Document submit_review permission, an in_review undeleted Locale variant, strong If-Match over the stable Editorial representation and an Idempotency-Key persisted as revision_action_requests operation `assign-reviewer`. `reviewerUserId: null` clears the assignment; assigning the same reviewer is a no-op without a redundant decision row. The target must be an active Project member with live approve permission on this Document or the request returns 422. Archived Project/Space/variant is 409 ARCHIVED. Approval/return/archive also clear the active pointer while retaining historical reviewer_user_id decisions.
+     */
+    put: operations["assignEditorialReviewer"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -5009,6 +5056,201 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/document-templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Project and Space document templates with optional built-ins
+     * @description Requires live Project read permission. Space-scoped templates are silently filtered when the caller lacks live read permission on that Space (zero existence leak). Supports `spaceId`, `category`, `scope=all|project|space`, `q` (case-insensitive name/description substring), `includeBuiltins` and stateless Keyset `cursor`/`limit`. Built-in seeds use `source: "builtin"` and `builtin_*` identifiers.
+     */
+    get: operations["listDocumentTemplates"];
+    put?: never;
+    /**
+     * Create a Project or Space document template
+     * @description Requires Editor or higher permission in the target scope (Project for a project template, Space for a space-scoped template), unarchived Project/Space and a valid KDoc V1 body with nested-container constraints. Server allocates a `tpl_` identifier. Case-insensitive duplicate names in the same scope return 409 TEMPLATE_NAME_CONFLICT; archived scope returns 409 ARCHIVED. No document, revision, review or publication is created.
+     */
+    post: operations["createDocumentTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/document-templates/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Import a template from a .dfpkg V1 document package
+     * @description Requires Editor or higher permission in the target scope and an unarchived Project/Space. Accepts multipart `.dfpkg` V1 with `kind: document`, validates SHA-256 and ZIP-bomb limits through the existing native package parser and creates one DocumentTemplate without changing `formatVersion`. Explicit multipart fields override optional `manifest.templateMeta`; a multi-locale package requires explicit `locale` or returns 422. Missing `snippetRef` follows ADR-078 D6: Editor cannot auto-approve unless `inlineMissingSnippets=true` expands inline; unreachable documentLink degrades to text with warnings[]. Physical assets use out-of-transaction object I/O; template reference triggers protect referenced assets/drawings. Case-insensitive duplicate names return 409 TEMPLATE_NAME_CONFLICT; archived scope returns 409 ARCHIVED; oversized uploads return 413 IMPORT_PAYLOAD_TOO_LARGE.
+     */
+    post: operations["importDocumentTemplatePackage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/document-templates/{templateId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Project, Space or built-in document template
+     * @description Requires live Project read permission; Space-scoped templates require live read permission on that Space and invisible/unreadable templates share the same masked 404. Returns the full KDoc V1 body and a strong ETag used for If-Match on update/delete. Built-in `builtin_*` identifiers are read-only seeds.
+     */
+    get: operations["getDocumentTemplate"];
+    /**
+     * Replace a custom document template under strong If-Match
+     * @description Requires Editor or higher permission in the template scope, unarchived Project/Space and a strong If-Match (missing 428, stale 412, malformed 400). Replaces metadata and KDoc V1 body; the custom identity and scope are immutable. Built-in `builtin_*` templates always return 409 BUILTIN_TEMPLATE_READ_ONLY; archived scope returns 409 ARCHIVED; same-scope case-insensitive duplicate name returns 409 TEMPLATE_NAME_CONFLICT.
+     */
+    put: operations["updateDocumentTemplate"];
+    post?: never;
+    /**
+     * Delete a custom document template under strong If-Match
+     * @description Requires the template creator or Project Administrator, unarchived Project/Space and strong If-Match. Physically deletes the custom template without affecting documents already created from it. Built-in `builtin_*` templates always return 409 BUILTIN_TEMPLATE_READ_ONLY; archived scope returns 409 ARCHIVED; stale If-Match returns 412.
+     */
+    delete: operations["deleteDocumentTemplate"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/document-templates/{templateId}/create-document": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a draft Document from a template with regenerated block IDs
+     * @description Requires Editor or higher permission on the target Space plus live read access to the template; target template and Space must belong to the Project and be unarchived. Requires Idempotency-Key replay stored in document_create_requests with fingerprint prefix `template-create|<templateId>`. Creates a new Document identity, single draft Locale variant, draft WorkingCopy and Space tree node, regenerating every blockId and occurrenceId. Never creates a Revision, submits review, approves or publishes. Invisible templates or Spaces share masked 404; archived Project/Space returns 409 ARCHIVED; invalid parent/locale/body returns 422.
+     */
+    post: operations["createDocumentFromTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/document-templates/{templateId}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Export one template as a .dfpkg V1 document package
+     * @description Requires live read access to the template; Space-scoped templates require Space read permission and unreadable/absent templates share masked 404. Archived Projects and Spaces stay exportable for archival retention. Writes a standard `kind: document` `.dfpkg` V1 archive with optional `manifest.templateMeta` (`name`, `description`, `category`, `titlePattern`) without bumping `formatVersion`; never creates a Revision, review or Publication.
+     */
+    get: operations["exportDocumentTemplatePackage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/save-as-template": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Save a readable Document WorkingCopy as a new template
+     * @description Requires live read permission on the source Document and Editor or higher permission in the target template scope (Project when `spaceId` is null, otherwise the named Space of the source Document Project). Archived Project or Space returns 409 ARCHIVED; same-scope case-insensitive name conflict returns 409 TEMPLATE_NAME_CONFLICT. Strips revision history, editorial state, annotations/comments and RBAC, regenerates all block IDs and occurrenceIds, and degrades unreachable or unreadable documentLink marks to plain text with `warnings[]`. Creates no Document, Revision, review or Publication.
+     */
+    post: operations["saveDocumentAsTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/documents/bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run up to 50 per-document editorial or governance actions in isolated short transactions
+     * @description Requires live Project write permission and an unarchived Project; authorization, archive and per-document state are rechecked inside each independent short transaction ordered by documentId COLLATE "C". Accepts 1..50 unique documentIds and only the closed actions assign_owner, set_governance_dates, set_audience, move_to_node, submit_review and move_to_trash. Batch approve and batch publish are forbidden by schema and always rejected 422. Partial success returns 200 with per-item ok/status/code/detail and failed items are never silently swallowed; invalid action, missing Idempotency-Key for submit_review, >50 ids or malformed body is 400/422. `submit_review` requires Idempotency-Key and derives a fixed-length per-document child key hashed with sha256(requestKey + "\x00" + documentId), persisted as revision_action_requests operation `bulk-submit-review`, so replay of a partial failure does not duplicate revisions or misreport successful items as EDITORIAL_CONFLICT. `move_to_trash` never force-unbinds active Sites (per-item 409 NODE_IN_USE). No action approves or publishes.
+     */
+    post: operations["bulkOperateDocuments"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/editorial-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Project editorial policy and rejection templates
+     * @description Project Viewer or higher may read effective editorial settings. Missing rows return authoritative defaults unresolvedAnnotationPolicy=`warn` and rejectionTemplates=[] with a deterministic strong ETag derived from version `empty`. Archived Projects remain readable.
+     */
+    get: operations["getProjectEditorialSettings"];
+    /**
+     * Replace Project unresolved-annotation policy and rejection templates
+     * @description Requires Project Administrator, unarchived Project and strong If-Match (missing 428, stale 412, malformed 400). unresolvedAnnotationPolicy is off|warn|block (default warn, preserving ADR-062 non-blocking behavior). rejectionTemplates holds at most 20 entries, each with unique core_id id, trimmed title 1..60 and trimmed body 1..1000. Policy changes take effect on subsequent approve decisions and never invalidate an in-flight Editorial If-Match ETag. Archived Project returns 409 ARCHIVED; identical replacement is a no-op preserving the ETag.
+     */
+    put: operations["updateProjectEditorialSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6072,6 +6314,14 @@ export interface components {
       reviewRevision: components["schemas"]["NullableRevisionNumber"];
       /** @description True when WorkingCopy differs from approvedRevision (or when no revision has been approved yet) */
       hasUnapprovedChanges?: boolean;
+      /** @description Optional active assigned reviewer for an in_review undeleted variant; null or omitted when unassigned */
+      assignedReviewerUserId?: components["schemas"]["NullableId"];
+      /** @description Derived live display name for assignedReviewerUserId; excluded from Editorial write If-Match */
+      assignedReviewerDisplayName?: string | null;
+      /** @description Assignment timestamp paired with assignedReviewerUserId */
+      assignedAt?: string | null;
+      /** @description Current open undeleted annotation thread count for this Document Locale */
+      unresolvedAnnotationCount?: number;
     };
     /** @description Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
     Document: {
@@ -6090,6 +6340,8 @@ export interface components {
       /** @description Visible ancestor nodes ordered from Space root down to parentNodeId */
       ancestorPath: components["schemas"]["SpaceNodeAncestor"][];
       variants: components["schemas"]["VariantSummary"][];
+      /** @description Aggregate sum of unresolved annotations across all live Locale variants; the root carries no singular reviewer field */
+      totalUnresolvedAnnotationCount?: number;
       /** @description Soft-deleted locale variants available for restore/purge while the Document remains active */
       deletedVariants?: components["schemas"]["DeletedDocumentVariantSummary"][];
       /** @description Present on restoreDocument responses when the Document had to be placed at Space root because its original parent was absent/trashed */
@@ -6824,18 +7076,23 @@ export interface components {
       revision: components["schemas"]["NullableRevisionNumber"];
       expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
       reason?: string;
-    } & (unknown & unknown);
+      /** @description Optional reviewer assignment on submit only; must hold approve permission for the document or the transaction rolls back with 422 */
+      reviewerUserId?: components["schemas"]["NullableId"];
+    } & (unknown & unknown & unknown);
     EditorialDecision: {
       sequence: components["schemas"]["RevisionNumber"];
       /** @enum {string} */
-      action: "submit" | "approve" | "return" | "archive";
+      action: "submit" | "approve" | "return" | "archive" | "assign_reviewer";
       revision: components["schemas"]["NullableRevisionNumber"];
       actorId: components["schemas"]["Id"];
       actorDisplayName?: string | null;
+      /** @description Historical assigned reviewer recorded by submit or assign_reviewer decisions */
+      reviewerUserId?: components["schemas"]["NullableId"];
       reason: string | null;
       /** Format: date-time */
       createdAt: string;
     };
+    /** @description Exact Locale editorial context. Write If-Match ETags are bound to stable editorial state (editorial_version, editorialState, reviewRevision, approvedRevision, assignedReviewerUserId and decisions) and explicitly exclude unresolvedAnnotationCount, unresolvedAnnotationPolicy and live display names so annotation or policy changes never break an edit lock. */
     Editorial: {
       documentId: components["schemas"]["Id"];
       locale: components["schemas"]["Locale"];
@@ -6844,6 +7101,11 @@ export interface components {
       reviewRevision: components["schemas"]["NullableRevisionNumber"];
       approvedRevision: components["schemas"]["NullableRevisionNumber"];
       decisions: components["schemas"]["EditorialDecision"][];
+      assignedReviewerUserId?: components["schemas"]["NullableId"];
+      assignedReviewerDisplayName?: string | null;
+      assignedAt?: string | null;
+      unresolvedAnnotationCount?: number;
+      unresolvedAnnotationPolicy?: components["schemas"]["UnresolvedAnnotationPolicy"];
     };
     EditorialProblem: {
       /** @constant */
@@ -11157,6 +11419,8 @@ export interface components {
       apiDefinitions: number;
       sites: number;
       members: number;
+      assignedToMeDocuments?: number;
+      ownedByMeDocuments?: number;
     };
     OrganizationCounts: {
       organizationId: components["schemas"]["Id"];
@@ -11183,6 +11447,261 @@ export interface components {
       /** @description Version stamped into the bundled builds; null when unavailable. */
       version: string | null;
       files: components["schemas"]["CliDownload"][];
+    };
+    /**
+     * @description Closed template category vocabulary.
+     * @enum {string}
+     */
+    DocumentTemplateCategory:
+      "prd" | "sop" | "postmortem" | "release_notes" | "custom";
+    /**
+     * @description List scope filter for project-level, space-scoped and built-in templates.
+     * @enum {string}
+     */
+    DocumentTemplateScope: "all" | "project" | "space";
+    /**
+     * @description Origin of a template; builtin seeds use reserved builtin_* identifiers and are read-only.
+     * @enum {string}
+     */
+    DocumentTemplateSource: "builtin" | "project" | "space";
+    DocumentTemplateWarning: {
+      /** @enum {string} */
+      code:
+        | "document_link_unavailable"
+        | "missing_snippet_inlined"
+        | "template_meta_fallback";
+      message: string;
+      targetId?: components["schemas"]["NullableId"];
+    };
+    DocumentTemplateSummary: {
+      templateId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["NullableId"];
+      /** @description Trimmed template name; case-insensitively unique within its scope. */
+      name: string;
+      description: string;
+      category: components["schemas"]["DocumentTemplateCategory"];
+      locale: components["schemas"]["Locale"];
+      defaultAudience: components["schemas"]["Audience"];
+      titlePattern: string;
+      source: components["schemas"]["DocumentTemplateSource"];
+      createdByUserId: components["schemas"]["NullableId"];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    DocumentTemplate: {
+      templateId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["NullableId"];
+      /** @description Trimmed template name; case-insensitively unique within its scope. */
+      name: string;
+      description: string;
+      category: components["schemas"]["DocumentTemplateCategory"];
+      locale: components["schemas"]["Locale"];
+      defaultAudience: components["schemas"]["Audience"];
+      titlePattern: string;
+      source: components["schemas"]["DocumentTemplateSource"];
+      body: components["schemas"]["EditorialKDoc"];
+      createdByUserId: components["schemas"]["NullableId"];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @description Optional degradation warnings returned by save-as-template or import. */
+      warnings?: components["schemas"]["DocumentTemplateWarning"][];
+    };
+    DocumentTemplateList: {
+      items: components["schemas"]["DocumentTemplateSummary"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
+    };
+    CreateDocumentTemplate: {
+      /** @description Omit or null for a Project-shared template; otherwise the target Space in the path Project. */
+      spaceId?: components["schemas"]["NullableId"];
+      name: string;
+      description?: string;
+      category?: components["schemas"]["DocumentTemplateCategory"];
+      locale: components["schemas"]["Locale"];
+      defaultAudience?: components["schemas"]["Audience"];
+      titlePattern?: string;
+      body: components["schemas"]["EditorialKDoc"];
+    };
+    ReplaceDocumentTemplate: {
+      name: string;
+      description: string;
+      category: components["schemas"]["DocumentTemplateCategory"];
+      locale: components["schemas"]["Locale"];
+      defaultAudience: components["schemas"]["Audience"];
+      titlePattern: string;
+      body: components["schemas"]["EditorialKDoc"];
+    };
+    CreateDocumentFromTemplate: {
+      /** @description Unarchived Space in the path Project where the draft Document is created. */
+      targetSpaceId: components["schemas"]["Id"];
+      title: components["schemas"]["Name"];
+      /** @description Optional override; defaults to the template locale. */
+      locale?: components["schemas"]["Locale"];
+      /** @description Optional override; defaults to the template defaultAudience. */
+      audience?: components["schemas"]["Audience"];
+      slug?: components["schemas"]["ContentSlug"];
+      ownerUserId?: components["schemas"]["NullableId"];
+      parentNodeId?: components["schemas"]["NullableId"];
+      position?: number;
+    };
+    SaveDocumentAsTemplate: {
+      name: string;
+      description?: string;
+      category?: components["schemas"]["DocumentTemplateCategory"];
+      /** @description Source Document Locale WorkingCopy saved into the template. */
+      locale: components["schemas"]["Locale"];
+      /** @description Omit or null for a Project-shared template; otherwise a Space in the source Document Project. */
+      spaceId?: components["schemas"]["NullableId"];
+      defaultAudience?: components["schemas"]["Audience"];
+      titlePattern?: string;
+    };
+    /** @description Multipart .dfpkg V1 upload for template import. Explicit metadata fields override manifest.templateMeta; multi-locale packages require locale. */
+    ImportDocumentTemplatePackage: {
+      /** Format: binary */
+      file: string;
+      fileName: string;
+      /** @description Required when the package contains multiple Locales. */
+      locale?: components["schemas"]["Locale"];
+      /** @description Omit for a Project-shared template; otherwise the target Space in the path Project. */
+      spaceId?: components["schemas"]["Id"];
+      name?: string;
+      description?: string;
+      category?: components["schemas"]["DocumentTemplateCategory"];
+      defaultAudience?: components["schemas"]["Audience"];
+      titlePattern?: string;
+      /**
+       * @description Explicitly inline-expand missing snippet references for an Editor (ADR-078 D6); omitted or false rejects Editor auto-approval with 422.
+       * @default false
+       */
+      inlineMissingSnippets: boolean;
+    };
+    TemplateNameConflictProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:template-name-conflict";
+      /** @constant */
+      title: "Template name already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "TEMPLATE_NAME_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    BuiltinTemplateReadOnlyProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:builtin-template-read-only";
+      /** @constant */
+      title: "Builtin template is read-only";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "BUILTIN_TEMPLATE_READ_ONLY";
+      traceId: components["schemas"]["Id"];
+    };
+    TemplateOperationProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["BuiltinTemplateReadOnlyProblem"]
+      | components["schemas"]["TemplateNameConflictProblem"];
+    /**
+     * @description Closed bulk action vocabulary. Batch approve and batch publish are deliberately absent and must be rejected as invalid input.
+     * @enum {string}
+     */
+    BulkDocumentAction:
+      | "assign_owner"
+      | "set_governance_dates"
+      | "set_audience"
+      | "move_to_node"
+      | "submit_review"
+      | "move_to_trash";
+    /**
+     * @description Optional explicit clear instruction for a nullable governance field in a bulk action.
+     * @enum {string}
+     */
+    BulkClearField: "owner_user_id" | "review_date" | "expiration_date";
+    BulkDocumentOperation: {
+      action: components["schemas"]["BulkDocumentAction"];
+      documentIds: components["schemas"]["Id"][];
+      /** @description Target Locale for variant-scoped actions (set_audience, submit_review). */
+      locale?: components["schemas"]["Locale"];
+      targetParentNodeId?: components["schemas"]["NullableId"];
+      ownerUserId?: components["schemas"]["NullableId"];
+      reviewDate?: components["schemas"]["NullableBusinessDate"];
+      expirationDate?: components["schemas"]["NullableBusinessDate"];
+      audience?: components["schemas"]["Audience"];
+      /** @description For set_audience, apply atomically to all live Locale variants or fail the item. */
+      applyAllVariants?: boolean;
+      reviewerUserId?: components["schemas"]["NullableId"];
+      clearFields?: components["schemas"]["BulkClearField"][];
+    };
+    BulkDocumentOperationItem: {
+      documentId: components["schemas"]["Id"];
+      locale?: components["schemas"]["Locale"];
+      ok: boolean;
+      /** @description Per-item HTTP-equivalent outcome status (200/201 success, 400/404/409/422 failure). */
+      status: number;
+      /** @description Stable problem code when ok=false. */
+      code?: string;
+      /** @description Safe per-item explanation without leaking hidden identities. */
+      detail?: string;
+    };
+    BulkDocumentOperationResult: {
+      action: components["schemas"]["BulkDocumentAction"];
+      total: number;
+      succeeded: number;
+      failed: number;
+      items: components["schemas"]["BulkDocumentOperationItem"][];
+    };
+    /**
+     * @description Project policy for open annotations during approval: off ignores them, warn reports unresolvedAnnotationCount but allows approval, block rejects approval with 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL. Default is warn for zero behavior change on existing Projects.
+     * @default warn
+     * @enum {string}
+     */
+    UnresolvedAnnotationPolicy: "off" | "warn" | "block";
+    RejectionTemplate: {
+      id: components["schemas"]["Id"];
+      title: string;
+      body: string;
+    };
+    ProjectEditorialSettings: {
+      projectId: components["schemas"]["Id"];
+      /** @default warn */
+      unresolvedAnnotationPolicy: components["schemas"]["UnresolvedAnnotationPolicy"];
+      rejectionTemplates: components["schemas"]["RejectionTemplate"][];
+      updatedAt: string | null;
+    };
+    ReplaceProjectEditorialSettings: {
+      unresolvedAnnotationPolicy: components["schemas"]["UnresolvedAnnotationPolicy"];
+      rejectionTemplates: components["schemas"]["RejectionTemplate"][];
+    };
+    EditorialReviewerCandidate: {
+      userId: components["schemas"]["Id"];
+      displayName: components["schemas"]["Name"];
+      username: components["schemas"]["Username"] | null;
+    };
+    EditorialReviewerCandidateList: {
+      items: components["schemas"]["EditorialReviewerCandidate"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    AssignEditorialReviewer: {
+      /** @description Active Project member with live approve permission for the Document; null clears the assignment. */
+      reviewerUserId: components["schemas"]["NullableId"];
+    };
+    UnresolvedAnnotationsBlockApprovalProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:unresolved-annotations-block-approval";
+      /** @constant */
+      title: "Unresolved annotations block approval";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL";
+      traceId: components["schemas"]["Id"];
+      unresolvedCount: number;
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
@@ -13943,6 +14462,10 @@ export interface operations {
         audience?: components["schemas"]["Audience"];
         locale?: components["schemas"]["Locale"];
         ownerUserId?: string;
+        /** @description Match the active assigned reviewer: `me`, `unassigned`, or a concrete userId. `unassigned` strictly matches editorial_state=in_review, deleted_at IS NULL and assigned_reviewer_user_id IS NULL. Combined with `locale` or `hasOpenAnnotations` all conditions match the same live (documentId, locale) variant and are bound into the Keyset filter digest. */
+        assignedReviewerUserId?: string;
+        /** @description Match variants with (true) or without (false) open undeleted annotation threads on the same active variant selected by any locale/assignedReviewerUserId filter. */
+        hasOpenAnnotations?: boolean;
         sort?: "id" | "updated_at" | "created_at";
         order?: "asc" | "desc";
         /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
@@ -15742,6 +16265,96 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       /** @description Archived, illegal transition, changed approval basis or reused/pending key */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["EditorialProblem"]
+            | components["schemas"]["KeyReusedProblem"]
+            | components["schemas"]["KeyPendingProblem"]
+            | components["schemas"]["UnresolvedAnnotationsBlockApprovalProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listEditorialReviewerCandidates: {
+    parameters: {
+      query?: {
+        q?: string;
+        limit?: number;
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Eligible reviewer candidates for the Document */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EditorialReviewerCandidateList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  assignEditorialReviewer: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignEditorialReviewer"];
+      };
+    };
+    responses: {
+      /** @description Updated editorial context with rotated stable ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Editorial"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived, non-review state, idempotency reuse or conflict */
       409: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
@@ -23442,6 +24055,466 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listDocumentTemplates: {
+    parameters: {
+      query?: {
+        spaceId?: components["schemas"]["Id"];
+        category?: components["schemas"]["DocumentTemplateCategory"];
+        scope?: components["schemas"]["DocumentTemplateScope"];
+        q?: string;
+        includeBuiltins?: boolean;
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized template summaries */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplateList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createDocumentTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDocumentTemplate"];
+      };
+    };
+    responses: {
+      /** @description Created template with strong ETag */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplate"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived scope or case-insensitive template name conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateOperationProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  importDocumentTemplatePackage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ImportDocumentTemplatePackage"];
+      };
+    };
+    responses: {
+      /** @description Imported template with strong ETag and optional warnings */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplate"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived scope, name conflict or package refusal */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateOperationProblem"];
+        };
+      };
+      413: components["responses"]["ImportPayloadTooLarge"];
+      422: components["responses"]["ImportRejected"];
+    };
+  };
+  getDocumentTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Template detail and strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplate"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateDocumentTemplate: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceDocumentTemplate"];
+      };
+    };
+    responses: {
+      /** @description Updated template with rotated strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplate"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived, built-in read-only or template name conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateOperationProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  deleteDocumentTemplate: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Custom template deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived or built-in template cannot be deleted */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateOperationProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  createDocumentFromTemplate: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDocumentFromTemplate"];
+      };
+    };
+    responses: {
+      /** @description New draft Document created; same Idempotency-Key replays this result */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  exportDocumentTemplatePackage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        templateId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description .dfpkg V1 archive bytes with attachment filename */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.docfabric.package+zip": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  saveDocumentAsTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveDocumentAsTemplate"];
+      };
+    };
+    responses: {
+      /** @description New custom template with optional degradation warnings */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentTemplate"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived scope or template name conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["TemplateOperationProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  bulkOperateDocuments: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Required when action is submit_review; client-generated key for one intent, retained 24 hours per document child key. Ignored for non-idempotent per-document actions except for logging context. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BulkDocumentOperation"];
+      };
+    };
+    responses: {
+      /** @description Per-document outcome details; some items may have failed */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BulkDocumentOperationResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getProjectEditorialSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Effective Project editorial settings and strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectEditorialSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateProjectEditorialSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceProjectEditorialSettings"];
+      };
+    };
+    responses: {
+      /** @description Updated Project editorial settings with rotated strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectEditorialSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
 }

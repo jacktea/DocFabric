@@ -49,6 +49,7 @@ test("migration plan discovers exact files and uses version/checksum transaction
       "0015_space_single_docx_export_job.sql",
       "0016_raise_navigation_and_transfer_limits.sql",
       "0017_drop_legacy_list_snapshots.sql",
+      "0018_editorial_productivity.sql",
     ],
   );
   assert.deepEqual(

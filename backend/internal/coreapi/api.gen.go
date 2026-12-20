@@ -2250,6 +2250,117 @@ func (e BuildNotReadyProblemType) Valid() bool {
 	}
 }
 
+// Defines values for BuiltinTemplateReadOnlyProblemCode.
+const (
+	BUILTINTEMPLATEREADONLY BuiltinTemplateReadOnlyProblemCode = "BUILTIN_TEMPLATE_READ_ONLY"
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateReadOnlyProblemCode enum.
+func (e BuiltinTemplateReadOnlyProblemCode) Valid() bool {
+	switch e {
+	case BUILTINTEMPLATEREADONLY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuiltinTemplateReadOnlyProblemStatus.
+const (
+	BuiltinTemplateReadOnlyProblemStatusN409 BuiltinTemplateReadOnlyProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateReadOnlyProblemStatus enum.
+func (e BuiltinTemplateReadOnlyProblemStatus) Valid() bool {
+	switch e {
+	case BuiltinTemplateReadOnlyProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuiltinTemplateReadOnlyProblemTitle.
+const (
+	BuiltinTemplateIsReadOnly BuiltinTemplateReadOnlyProblemTitle = "Builtin template is read-only"
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateReadOnlyProblemTitle enum.
+func (e BuiltinTemplateReadOnlyProblemTitle) Valid() bool {
+	switch e {
+	case BuiltinTemplateIsReadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BuiltinTemplateReadOnlyProblemType.
+const (
+	UrnDocfabricProblemBuiltinTemplateReadOnly BuiltinTemplateReadOnlyProblemType = "urn:docfabric:problem:builtin-template-read-only"
+)
+
+// Valid indicates whether the value is a known member of the BuiltinTemplateReadOnlyProblemType enum.
+func (e BuiltinTemplateReadOnlyProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemBuiltinTemplateReadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BulkClearField.
+const (
+	BulkClearFieldExpirationDate BulkClearField = "expiration_date"
+	BulkClearFieldOwnerUserId    BulkClearField = "owner_user_id"
+	BulkClearFieldReviewDate     BulkClearField = "review_date"
+)
+
+// Valid indicates whether the value is a known member of the BulkClearField enum.
+func (e BulkClearField) Valid() bool {
+	switch e {
+	case BulkClearFieldExpirationDate:
+		return true
+	case BulkClearFieldOwnerUserId:
+		return true
+	case BulkClearFieldReviewDate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BulkDocumentAction.
+const (
+	BulkDocumentActionAssignOwner        BulkDocumentAction = "assign_owner"
+	BulkDocumentActionMoveToNode         BulkDocumentAction = "move_to_node"
+	BulkDocumentActionMoveToTrash        BulkDocumentAction = "move_to_trash"
+	BulkDocumentActionSetAudience        BulkDocumentAction = "set_audience"
+	BulkDocumentActionSetGovernanceDates BulkDocumentAction = "set_governance_dates"
+	BulkDocumentActionSubmitReview       BulkDocumentAction = "submit_review"
+)
+
+// Valid indicates whether the value is a known member of the BulkDocumentAction enum.
+func (e BulkDocumentAction) Valid() bool {
+	switch e {
+	case BulkDocumentActionAssignOwner:
+		return true
+	case BulkDocumentActionMoveToNode:
+		return true
+	case BulkDocumentActionMoveToTrash:
+		return true
+	case BulkDocumentActionSetAudience:
+		return true
+	case BulkDocumentActionSetGovernanceDates:
+		return true
+	case BulkDocumentActionSubmitReview:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChildrenDeletionStrategy.
 const (
 	Cascade ChildrenDeletionStrategy = "cascade"
@@ -2886,6 +2997,96 @@ func (e DocumentPreconditionType) Valid() bool {
 	}
 }
 
+// Defines values for DocumentTemplateCategory.
+const (
+	DocumentTemplateCategoryCustom       DocumentTemplateCategory = "custom"
+	DocumentTemplateCategoryPostmortem   DocumentTemplateCategory = "postmortem"
+	DocumentTemplateCategoryPrd          DocumentTemplateCategory = "prd"
+	DocumentTemplateCategoryReleaseNotes DocumentTemplateCategory = "release_notes"
+	DocumentTemplateCategorySop          DocumentTemplateCategory = "sop"
+)
+
+// Valid indicates whether the value is a known member of the DocumentTemplateCategory enum.
+func (e DocumentTemplateCategory) Valid() bool {
+	switch e {
+	case DocumentTemplateCategoryCustom:
+		return true
+	case DocumentTemplateCategoryPostmortem:
+		return true
+	case DocumentTemplateCategoryPrd:
+		return true
+	case DocumentTemplateCategoryReleaseNotes:
+		return true
+	case DocumentTemplateCategorySop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentTemplateScope.
+const (
+	DocumentTemplateScopeAll     DocumentTemplateScope = "all"
+	DocumentTemplateScopeProject DocumentTemplateScope = "project"
+	DocumentTemplateScopeSpace   DocumentTemplateScope = "space"
+)
+
+// Valid indicates whether the value is a known member of the DocumentTemplateScope enum.
+func (e DocumentTemplateScope) Valid() bool {
+	switch e {
+	case DocumentTemplateScopeAll:
+		return true
+	case DocumentTemplateScopeProject:
+		return true
+	case DocumentTemplateScopeSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentTemplateSource.
+const (
+	DocumentTemplateSourceBuiltin DocumentTemplateSource = "builtin"
+	DocumentTemplateSourceProject DocumentTemplateSource = "project"
+	DocumentTemplateSourceSpace   DocumentTemplateSource = "space"
+)
+
+// Valid indicates whether the value is a known member of the DocumentTemplateSource enum.
+func (e DocumentTemplateSource) Valid() bool {
+	switch e {
+	case DocumentTemplateSourceBuiltin:
+		return true
+	case DocumentTemplateSourceProject:
+		return true
+	case DocumentTemplateSourceSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentTemplateWarningCode.
+const (
+	DocumentTemplateWarningDocumentLinkUnavailable DocumentTemplateWarningCode = "document_link_unavailable"
+	DocumentTemplateWarningMissingSnippetInlined   DocumentTemplateWarningCode = "missing_snippet_inlined"
+	DocumentTemplateWarningTemplateMetaFallback    DocumentTemplateWarningCode = "template_meta_fallback"
+)
+
+// Valid indicates whether the value is a known member of the DocumentTemplateWarningCode enum.
+func (e DocumentTemplateWarningCode) Valid() bool {
+	switch e {
+	case DocumentTemplateWarningDocumentLinkUnavailable:
+		return true
+	case DocumentTemplateWarningMissingSnippetInlined:
+		return true
+	case DocumentTemplateWarningTemplateMetaFallback:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DrawingPayloadTooLargeProblemCode.
 const (
 	DRAWINGPAYLOADTOOLARGE DrawingPayloadTooLargeProblemCode = "DRAWING_PAYLOAD_TOO_LARGE"
@@ -3155,10 +3356,11 @@ func (e EditorialActionAction) Valid() bool {
 
 // Defines values for EditorialDecisionAction.
 const (
-	EditorialDecisionActionApprove EditorialDecisionAction = "approve"
-	EditorialDecisionActionArchive EditorialDecisionAction = "archive"
-	EditorialDecisionActionReturn  EditorialDecisionAction = "return"
-	EditorialDecisionActionSubmit  EditorialDecisionAction = "submit"
+	EditorialDecisionActionApprove        EditorialDecisionAction = "approve"
+	EditorialDecisionActionArchive        EditorialDecisionAction = "archive"
+	EditorialDecisionActionAssignReviewer EditorialDecisionAction = "assign_reviewer"
+	EditorialDecisionActionReturn         EditorialDecisionAction = "return"
+	EditorialDecisionActionSubmit         EditorialDecisionAction = "submit"
 )
 
 // Valid indicates whether the value is a known member of the EditorialDecisionAction enum.
@@ -3167,6 +3369,8 @@ func (e EditorialDecisionAction) Valid() bool {
 	case EditorialDecisionActionApprove:
 		return true
 	case EditorialDecisionActionArchive:
+		return true
+	case EditorialDecisionActionAssignReviewer:
 		return true
 	case EditorialDecisionActionReturn:
 		return true
@@ -8889,6 +9093,66 @@ func (e SubjectAlreadyLinkedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for TemplateNameConflictProblemCode.
+const (
+	TEMPLATENAMECONFLICT TemplateNameConflictProblemCode = "TEMPLATE_NAME_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the TemplateNameConflictProblemCode enum.
+func (e TemplateNameConflictProblemCode) Valid() bool {
+	switch e {
+	case TEMPLATENAMECONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateNameConflictProblemStatus.
+const (
+	TemplateNameConflictProblemStatusN409 TemplateNameConflictProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the TemplateNameConflictProblemStatus enum.
+func (e TemplateNameConflictProblemStatus) Valid() bool {
+	switch e {
+	case TemplateNameConflictProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateNameConflictProblemTitle.
+const (
+	TemplateNameAlreadyExists TemplateNameConflictProblemTitle = "Template name already exists"
+)
+
+// Valid indicates whether the value is a known member of the TemplateNameConflictProblemTitle enum.
+func (e TemplateNameConflictProblemTitle) Valid() bool {
+	switch e {
+	case TemplateNameAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateNameConflictProblemType.
+const (
+	UrnDocfabricProblemTemplateNameConflict TemplateNameConflictProblemType = "urn:docfabric:problem:template-name-conflict"
+)
+
+// Valid indicates whether the value is a known member of the TemplateNameConflictProblemType enum.
+func (e TemplateNameConflictProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTemplateNameConflict:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ThemeContrastLevel.
 const (
 	ThemeContrastLevelFail ThemeContrastLevel = "fail"
@@ -9453,6 +9717,87 @@ const (
 func (e UnauthenticatedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemUnauthenticated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnresolvedAnnotationPolicy.
+const (
+	UnresolvedAnnotationPolicyBlock UnresolvedAnnotationPolicy = "block"
+	UnresolvedAnnotationPolicyOff   UnresolvedAnnotationPolicy = "off"
+	UnresolvedAnnotationPolicyWarn  UnresolvedAnnotationPolicy = "warn"
+)
+
+// Valid indicates whether the value is a known member of the UnresolvedAnnotationPolicy enum.
+func (e UnresolvedAnnotationPolicy) Valid() bool {
+	switch e {
+	case UnresolvedAnnotationPolicyBlock:
+		return true
+	case UnresolvedAnnotationPolicyOff:
+		return true
+	case UnresolvedAnnotationPolicyWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnresolvedAnnotationsBlockApprovalProblemCode.
+const (
+	UNRESOLVEDANNOTATIONSBLOCKAPPROVAL UnresolvedAnnotationsBlockApprovalProblemCode = "UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL"
+)
+
+// Valid indicates whether the value is a known member of the UnresolvedAnnotationsBlockApprovalProblemCode enum.
+func (e UnresolvedAnnotationsBlockApprovalProblemCode) Valid() bool {
+	switch e {
+	case UNRESOLVEDANNOTATIONSBLOCKAPPROVAL:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnresolvedAnnotationsBlockApprovalProblemStatus.
+const (
+	UnresolvedAnnotationsBlockApprovalProblemStatusN409 UnresolvedAnnotationsBlockApprovalProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the UnresolvedAnnotationsBlockApprovalProblemStatus enum.
+func (e UnresolvedAnnotationsBlockApprovalProblemStatus) Valid() bool {
+	switch e {
+	case UnresolvedAnnotationsBlockApprovalProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnresolvedAnnotationsBlockApprovalProblemTitle.
+const (
+	UnresolvedAnnotationsBlockApproval UnresolvedAnnotationsBlockApprovalProblemTitle = "Unresolved annotations block approval"
+)
+
+// Valid indicates whether the value is a known member of the UnresolvedAnnotationsBlockApprovalProblemTitle enum.
+func (e UnresolvedAnnotationsBlockApprovalProblemTitle) Valid() bool {
+	switch e {
+	case UnresolvedAnnotationsBlockApproval:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnresolvedAnnotationsBlockApprovalProblemType.
+const (
+	UrnDocfabricProblemUnresolvedAnnotationsBlockApproval UnresolvedAnnotationsBlockApprovalProblemType = "urn:docfabric:problem:unresolved-annotations-block-approval"
+)
+
+// Valid indicates whether the value is a known member of the UnresolvedAnnotationsBlockApprovalProblemType enum.
+func (e UnresolvedAnnotationsBlockApprovalProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemUnresolvedAnnotationsBlockApproval:
 		return true
 	default:
 		return false
@@ -12201,6 +12546,12 @@ type AssetVersionList struct {
 // AssetVersionNumber Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
 type AssetVersionNumber = int
 
+// AssignEditorialReviewer defines model for AssignEditorialReviewer.
+type AssignEditorialReviewer struct {
+	// ReviewerUserId Active Project member with live approve permission for the Document; null clears the assignment.
+	ReviewerUserId nullable.Nullable[NullableId] `json:"reviewerUserId"`
+}
+
 // Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 type Audience string
 
@@ -12310,6 +12661,96 @@ type BuildNotReadyProblemTitle string
 
 // BuildNotReadyProblemType defines model for BuildNotReadyProblem.Type.
 type BuildNotReadyProblemType string
+
+// BuiltinTemplateReadOnlyProblem defines model for BuiltinTemplateReadOnlyProblem.
+type BuiltinTemplateReadOnlyProblem struct {
+	Code   BuiltinTemplateReadOnlyProblemCode   `json:"code"`
+	Status BuiltinTemplateReadOnlyProblemStatus `json:"status"`
+	Title  BuiltinTemplateReadOnlyProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                 `json:"traceId"`
+	Type    BuiltinTemplateReadOnlyProblemType `json:"type"`
+}
+
+// BuiltinTemplateReadOnlyProblemCode defines model for BuiltinTemplateReadOnlyProblem.Code.
+type BuiltinTemplateReadOnlyProblemCode string
+
+// BuiltinTemplateReadOnlyProblemStatus defines model for BuiltinTemplateReadOnlyProblem.Status.
+type BuiltinTemplateReadOnlyProblemStatus int
+
+// BuiltinTemplateReadOnlyProblemTitle defines model for BuiltinTemplateReadOnlyProblem.Title.
+type BuiltinTemplateReadOnlyProblemTitle string
+
+// BuiltinTemplateReadOnlyProblemType defines model for BuiltinTemplateReadOnlyProblem.Type.
+type BuiltinTemplateReadOnlyProblemType string
+
+// BulkClearField Optional explicit clear instruction for a nullable governance field in a bulk action.
+type BulkClearField string
+
+// BulkDocumentAction Closed bulk action vocabulary. Batch approve and batch publish are deliberately absent and must be rejected as invalid input.
+type BulkDocumentAction string
+
+// BulkDocumentOperation defines model for BulkDocumentOperation.
+type BulkDocumentOperation struct {
+	// Action Closed bulk action vocabulary. Batch approve and batch publish are deliberately absent and must be rejected as invalid input.
+	Action BulkDocumentAction `json:"action"`
+
+	// ApplyAllVariants For set_audience, apply atomically to all live Locale variants or fail the item.
+	ApplyAllVariants *bool `json:"applyAllVariants,omitempty"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience       *Audience                               `json:"audience,omitempty"`
+	ClearFields    *[]BulkClearField                       `json:"clearFields,omitempty"`
+	DocumentIds    []Id                                    `json:"documentIds"`
+	ExpirationDate nullable.Nullable[NullableBusinessDate] `json:"expirationDate,omitempty"`
+
+	// Locale Target Locale for variant-scoped actions (set_audience, submit_review).
+	Locale *Locale `json:"locale,omitempty"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerUserId nullable.Nullable[NullableId]           `json:"ownerUserId,omitempty"`
+	ReviewDate  nullable.Nullable[NullableBusinessDate] `json:"reviewDate,omitempty"`
+
+	// ReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	ReviewerUserId nullable.Nullable[NullableId] `json:"reviewerUserId,omitempty"`
+
+	// TargetParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	TargetParentNodeId nullable.Nullable[NullableId] `json:"targetParentNodeId,omitempty"`
+}
+
+// BulkDocumentOperationItem defines model for BulkDocumentOperationItem.
+type BulkDocumentOperationItem struct {
+	// Code Stable problem code when ok=false.
+	Code *string `json:"code,omitempty"`
+
+	// Detail Safe per-item explanation without leaking hidden identities.
+	Detail *string `json:"detail,omitempty"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale *Locale `json:"locale,omitempty"`
+	Ok     bool    `json:"ok"`
+
+	// Status Per-item HTTP-equivalent outcome status (200/201 success, 400/404/409/422 failure).
+	Status int `json:"status"`
+}
+
+// BulkDocumentOperationResult defines model for BulkDocumentOperationResult.
+type BulkDocumentOperationResult struct {
+	// Action Closed bulk action vocabulary. Batch approve and batch publish are deliberately absent and must be rejected as invalid input.
+	Action    BulkDocumentAction          `json:"action"`
+	Failed    int                         `json:"failed"`
+	Items     []BulkDocumentOperationItem `json:"items"`
+	Succeeded int                         `json:"succeeded"`
+	Total     int                         `json:"total"`
+}
 
 // BusinessDate Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
 type BusinessDate = openapi_types.Date
@@ -12633,6 +13074,54 @@ type CreateDocumentAnnotationThreadRequest struct {
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale           Locale `json:"locale"`
 	MentionedUserIds *[]Id  `json:"mentionedUserIds,omitempty"`
+}
+
+// CreateDocumentFromTemplate defines model for CreateDocumentFromTemplate.
+type CreateDocumentFromTemplate struct {
+	// Audience Optional override; defaults to the template defaultAudience.
+	Audience *Audience `json:"audience,omitempty"`
+
+	// Locale Optional override; defaults to the template locale.
+	Locale *Locale `json:"locale,omitempty"`
+
+	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+	Position     *int                          `json:"position,omitempty"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug *ContentSlug `json:"slug,omitempty"`
+
+	// TargetSpaceId Unarchived Space in the path Project where the draft Document is created.
+	//
+	// Examples: prj_01J9EXAMPLE
+	TargetSpaceId Id `json:"targetSpaceId"`
+
+	// Title Non-empty human-readable display name.
+	Title Name `json:"title"`
+}
+
+// CreateDocumentTemplate defines model for CreateDocumentTemplate.
+type CreateDocumentTemplate struct {
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body EditorialKDoc `json:"body"`
+
+	// Category Closed template category vocabulary.
+	Category *DocumentTemplateCategory `json:"category,omitempty"`
+
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience *Audience `json:"defaultAudience,omitempty"`
+	Description     *string   `json:"description,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+	Name   string `json:"name"`
+
+	// SpaceId Omit or null for a Project-shared template; otherwise the target Space in the path Project.
+	SpaceId      nullable.Nullable[NullableId] `json:"spaceId,omitempty"`
+	TitlePattern *string                       `json:"titlePattern,omitempty"`
 }
 
 // CreateDocumentVariant Add a new Locale variant to an existing Document, either cloned from an existing locale or created as a blank draft.
@@ -13140,9 +13629,12 @@ type Document struct {
 	SpaceId Id `json:"spaceId"`
 
 	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
-	SpaceLifecycle *Lifecycle       `json:"spaceLifecycle,omitempty"`
-	UpdatedAt      *time.Time       `json:"updatedAt,omitempty"`
-	Variants       []VariantSummary `json:"variants"`
+	SpaceLifecycle *Lifecycle `json:"spaceLifecycle,omitempty"`
+
+	// TotalUnresolvedAnnotationCount Aggregate sum of unresolved annotations across all live Locale variants; the root carries no singular reviewer field
+	TotalUnresolvedAnnotationCount *int             `json:"totalUnresolvedAnnotationCount,omitempty"`
+	UpdatedAt                      *time.Time       `json:"updatedAt,omitempty"`
+	Variants                       []VariantSummary `json:"variants"`
 }
 
 // DocumentAnnotationAnchor defines model for DocumentAnnotationAnchor.
@@ -13557,6 +14049,116 @@ type DocumentPreconditionTitle string
 // DocumentPreconditionType defines model for DocumentPrecondition.Type.
 type DocumentPreconditionType string
 
+// DocumentTemplate defines model for DocumentTemplate.
+type DocumentTemplate struct {
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body EditorialKDoc `json:"body"`
+
+	// Category Closed template category vocabulary.
+	Category  DocumentTemplateCategory `json:"category"`
+	CreatedAt time.Time                `json:"createdAt"`
+
+	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
+	CreatedByUserId nullable.Nullable[NullableId] `json:"createdByUserId"`
+
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience Audience `json:"defaultAudience"`
+	Description     string   `json:"description"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// Name Trimmed template name; case-insensitively unique within its scope.
+	Name string `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// Source Origin of a template; builtin seeds use reserved builtin_* identifiers and are read-only.
+	Source DocumentTemplateSource `json:"source"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId nullable.Nullable[NullableId] `json:"spaceId"`
+
+	// TemplateId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TemplateId   Id        `json:"templateId"`
+	TitlePattern string    `json:"titlePattern"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+
+	// Warnings Optional degradation warnings returned by save-as-template or import.
+	Warnings *[]DocumentTemplateWarning `json:"warnings,omitempty"`
+}
+
+// DocumentTemplateCategory Closed template category vocabulary.
+type DocumentTemplateCategory string
+
+// DocumentTemplateList defines model for DocumentTemplateList.
+type DocumentTemplateList struct {
+	Items      []DocumentTemplateSummary      `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
+}
+
+// DocumentTemplateScope List scope filter for project-level, space-scoped and built-in templates.
+type DocumentTemplateScope string
+
+// DocumentTemplateSource Origin of a template; builtin seeds use reserved builtin_* identifiers and are read-only.
+type DocumentTemplateSource string
+
+// DocumentTemplateSummary defines model for DocumentTemplateSummary.
+type DocumentTemplateSummary struct {
+	// Category Closed template category vocabulary.
+	Category  DocumentTemplateCategory `json:"category"`
+	CreatedAt time.Time                `json:"createdAt"`
+
+	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
+	CreatedByUserId nullable.Nullable[NullableId] `json:"createdByUserId"`
+
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience Audience `json:"defaultAudience"`
+	Description     string   `json:"description"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// Name Trimmed template name; case-insensitively unique within its scope.
+	Name string `json:"name"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// Source Origin of a template; builtin seeds use reserved builtin_* identifiers and are read-only.
+	Source DocumentTemplateSource `json:"source"`
+
+	// SpaceId Optional entity identifier (`Id`) or `null` when unset.
+	SpaceId nullable.Nullable[NullableId] `json:"spaceId"`
+
+	// TemplateId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TemplateId   Id        `json:"templateId"`
+	TitlePattern string    `json:"titlePattern"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+// DocumentTemplateWarning defines model for DocumentTemplateWarning.
+type DocumentTemplateWarning struct {
+	Code    DocumentTemplateWarningCode `json:"code"`
+	Message string                      `json:"message"`
+
+	// TargetId Optional entity identifier (`Id`) or `null` when unset.
+	TargetId nullable.Nullable[NullableId] `json:"targetId,omitempty"`
+}
+
+// DocumentTemplateWarningCode defines model for DocumentTemplateWarning.Code.
+type DocumentTemplateWarningCode string
+
 // DocumentVariantCreateProblem defines model for DocumentVariantCreateProblem.
 type DocumentVariantCreateProblem struct {
 	union json.RawMessage
@@ -13720,11 +14322,16 @@ type DuplicateDocument struct {
 // DuplicateDocumentLocaleMode Copy all current locale WorkingCopies (default) or only sourceLocale
 type DuplicateDocumentLocaleMode string
 
-// Editorial defines model for Editorial.
+// Editorial Exact Locale editorial context. Write If-Match ETags are bound to stable editorial state (editorial_version, editorialState, reviewRevision, approvedRevision, assignedReviewerUserId and decisions) and explicitly exclude unresolvedAnnotationCount, unresolvedAnnotationPolicy and live display names so annotation or policy changes never break an edit lock.
 type Editorial struct {
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
-	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
-	Decisions        []EditorialDecision                       `json:"decisions"`
+	ApprovedRevision            nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
+	AssignedAt                  nullable.Nullable[time.Time]              `json:"assignedAt,omitempty"`
+	AssignedReviewerDisplayName nullable.Nullable[string]                 `json:"assignedReviewerDisplayName,omitempty"`
+
+	// AssignedReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	AssignedReviewerUserId nullable.Nullable[NullableId] `json:"assignedReviewerUserId,omitempty"`
+	Decisions              []EditorialDecision           `json:"decisions"`
 
 	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
@@ -13736,7 +14343,11 @@ type Editorial struct {
 	Locale Locale `json:"locale"`
 
 	// ReviewRevision Exact revision for this Document/Locale, or null when none
-	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
+	ReviewRevision            nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision"`
+	UnresolvedAnnotationCount *int                                      `json:"unresolvedAnnotationCount,omitempty"`
+
+	// UnresolvedAnnotationPolicy Project policy for open annotations during approval: off ignores them, warn reports unresolvedAnnotationCount but allows approval, block rejects approval with 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL. Default is warn for zero behavior change on existing Projects.
+	UnresolvedAnnotationPolicy *UnresolvedAnnotationPolicy `json:"unresolvedAnnotationPolicy,omitempty"`
 }
 
 // EditorialEditorialState defines model for Editorial.EditorialState.
@@ -13749,6 +14360,9 @@ type EditorialAction struct {
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
 	Reason                   *string                                   `json:"reason,omitempty"`
+
+	// ReviewerUserId Optional reviewer assignment on submit only; must hold approve permission for the document or the transaction rolls back with 422
+	ReviewerUserId nullable.Nullable[NullableId] `json:"reviewerUserId,omitempty"`
 
 	// Revision Exact revision for this Document/Locale, or null when none
 	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision"`
@@ -13768,6 +14382,9 @@ type EditorialDecision struct {
 	ActorId   Id                        `json:"actorId"`
 	CreatedAt time.Time                 `json:"createdAt"`
 	Reason    nullable.Nullable[string] `json:"reason"`
+
+	// ReviewerUserId Historical assigned reviewer recorded by submit or assign_reviewer decisions
+	ReviewerUserId nullable.Nullable[NullableId] `json:"reviewerUserId,omitempty"`
 
 	// Revision Exact revision for this Document/Locale, or null when none
 	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision"`
@@ -13806,6 +14423,24 @@ type EditorialProblemTitle string
 
 // EditorialProblemType defines model for EditorialProblem.Type.
 type EditorialProblemType string
+
+// EditorialReviewerCandidate defines model for EditorialReviewerCandidate.
+type EditorialReviewerCandidate struct {
+	// DisplayName Non-empty human-readable display name.
+	DisplayName Name `json:"displayName"`
+
+	// UserId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	UserId   Id                          `json:"userId"`
+	Username nullable.Nullable[Username] `json:"username"`
+}
+
+// EditorialReviewerCandidateList defines model for EditorialReviewerCandidateList.
+type EditorialReviewerCandidateList struct {
+	Items      []EditorialReviewerCandidate   `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
 
 // EditorialState Editorial display only; no global published state and no API-definition review state
 type EditorialState string
@@ -14897,6 +15532,31 @@ type ImportCommitForbiddenProblem struct {
 // ImportCommitProblem defines model for ImportCommitProblem.
 type ImportCommitProblem struct {
 	union json.RawMessage
+}
+
+// ImportDocumentTemplatePackage Multipart .dfpkg V1 upload for template import. Explicit metadata fields override manifest.templateMeta; multi-locale packages require locale.
+type ImportDocumentTemplatePackage struct {
+	// Category Closed template category vocabulary.
+	Category *DocumentTemplateCategory `json:"category,omitempty"`
+
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience *Audience          `json:"defaultAudience,omitempty"`
+	Description     *string            `json:"description,omitempty"`
+	File            openapi_types.File `json:"file"`
+	FileName        string             `json:"fileName"`
+
+	// InlineMissingSnippets Explicitly inline-expand missing snippet references for an Editor (ADR-078 D6); omitted or false rejects Editor auto-approval with 422.
+	InlineMissingSnippets *bool `json:"inlineMissingSnippets,omitempty"`
+
+	// Locale Required when the package contains multiple Locales.
+	Locale *Locale `json:"locale,omitempty"`
+	Name   *string `json:"name,omitempty"`
+
+	// SpaceId Omit for a Project-shared template; otherwise the target Space in the path Project.
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId      *Id     `json:"spaceId,omitempty"`
+	TitlePattern *string `json:"titlePattern,omitempty"`
 }
 
 // ImportFormat Provider format of one import upload. `archive_markdown` is a `.zip` whose entries are Markdown and images; `native_package` is a lossless DocFabric `.dfpkg` archive.
@@ -16885,12 +17545,14 @@ type ProjectApiDefinitionTrashList struct {
 
 // ProjectCounts defines model for ProjectCounts.
 type ProjectCounts struct {
-	ApiDefinitions         int `json:"apiDefinitions"`
-	Assets                 int `json:"assets"`
-	Documents              int `json:"documents"`
-	Faqs                   int `json:"faqs"`
-	Members                int `json:"members"`
-	PendingReviewDocuments int `json:"pendingReviewDocuments"`
+	ApiDefinitions         int  `json:"apiDefinitions"`
+	Assets                 int  `json:"assets"`
+	AssignedToMeDocuments  *int `json:"assignedToMeDocuments,omitempty"`
+	Documents              int  `json:"documents"`
+	Faqs                   int  `json:"faqs"`
+	Members                int  `json:"members"`
+	OwnedByMeDocuments     *int `json:"ownedByMeDocuments,omitempty"`
+	PendingReviewDocuments int  `json:"pendingReviewDocuments"`
 
 	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
@@ -16899,6 +17561,17 @@ type ProjectCounts struct {
 	Sites     int `json:"sites"`
 	Snippets  int `json:"snippets"`
 	Spaces    int `json:"spaces"`
+}
+
+// ProjectEditorialSettings defines model for ProjectEditorialSettings.
+type ProjectEditorialSettings struct {
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId                  Id                           `json:"projectId"`
+	RejectionTemplates         []RejectionTemplate          `json:"rejectionTemplates"`
+	UnresolvedAnnotationPolicy UnresolvedAnnotationPolicy   `json:"unresolvedAnnotationPolicy"`
+	UpdatedAt                  nullable.Nullable[time.Time] `json:"updatedAt"`
 }
 
 // ProjectFaqTrashList defines model for ProjectFaqTrashList.
@@ -17824,6 +18497,17 @@ type RedirectNotAllowedProblemTitle string
 // RedirectNotAllowedProblemType defines model for RedirectNotAllowedProblem.Type.
 type RedirectNotAllowedProblemType string
 
+// RejectionTemplate defines model for RejectionTemplate.
+type RejectionTemplate struct {
+	Body string `json:"body"`
+
+	// Id Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	Id    Id     `json:"id"`
+	Title string `json:"title"`
+}
+
 // ReleaseSiteEntrypoint Destructive confirmation for releasing a revoked entrypoint. The typed `confirmTarget` must equal the stored `host + basePath` exactly (just the host when `basePath` is empty), so freeing an address is never a one-click action.
 type ReleaseSiteEntrypoint struct {
 	ConfirmTarget string                         `json:"confirmTarget"`
@@ -17863,6 +18547,24 @@ type ReplaceDocumentGovernance struct {
 	Slug *ContentSlug `json:"slug,omitempty"`
 }
 
+// ReplaceDocumentTemplate defines model for ReplaceDocumentTemplate.
+type ReplaceDocumentTemplate struct {
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body EditorialKDoc `json:"body"`
+
+	// Category Closed template category vocabulary.
+	Category DocumentTemplateCategory `json:"category"`
+
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience Audience `json:"defaultAudience"`
+	Description     string   `json:"description"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale       Locale `json:"locale"`
+	Name         string `json:"name"`
+	TitlePattern string `json:"titlePattern"`
+}
+
 // ReplaceFaqCategoryAssignments defines model for ReplaceFaqCategoryAssignments.
 type ReplaceFaqCategoryAssignments struct {
 	CategoryIds []Id `json:"categoryIds"`
@@ -17880,6 +18582,14 @@ type ReplaceOrganizationAiSettings struct {
 type ReplaceProjectAiSettings struct {
 	AuthoringEnabled          bool `json:"authoringEnabled"`
 	KnowledgeAssistantEnabled bool `json:"knowledgeAssistantEnabled"`
+}
+
+// ReplaceProjectEditorialSettings defines model for ReplaceProjectEditorialSettings.
+type ReplaceProjectEditorialSettings struct {
+	RejectionTemplates []RejectionTemplate `json:"rejectionTemplates"`
+
+	// UnresolvedAnnotationPolicy Project policy for open annotations during approval: off ignores them, warn reports unresolvedAnnotationCount but allows approval, block rejects approval with 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL. Default is warn for zero behavior change on existing Projects.
+	UnresolvedAnnotationPolicy UnresolvedAnnotationPolicy `json:"unresolvedAnnotationPolicy"`
 }
 
 // ReplaceSiteAiSettings defines model for ReplaceSiteAiSettings.
@@ -18179,6 +18889,24 @@ type RuntimeSiteDistribution struct {
 	McpEnabled               bool   `json:"mcpEnabled"`
 	RobotsDisallowAll        bool   `json:"robotsDisallowAll"`
 	RobotsExtraRules         string `json:"robotsExtraRules"`
+}
+
+// SaveDocumentAsTemplate defines model for SaveDocumentAsTemplate.
+type SaveDocumentAsTemplate struct {
+	// Category Closed template category vocabulary.
+	Category *DocumentTemplateCategory `json:"category,omitempty"`
+
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience *Audience `json:"defaultAudience,omitempty"`
+	Description     *string   `json:"description,omitempty"`
+
+	// Locale Source Document Locale WorkingCopy saved into the template.
+	Locale Locale `json:"locale"`
+	Name   string `json:"name"`
+
+	// SpaceId Omit or null for a Project-shared template; otherwise a Space in the source Document Project.
+	SpaceId      nullable.Nullable[NullableId] `json:"spaceId,omitempty"`
+	TitlePattern *string                       `json:"titlePattern,omitempty"`
 }
 
 // SaveSnippetDraft defines model for SaveSnippetDraft.
@@ -20099,6 +20827,36 @@ type TeamSummary struct {
 	TeamId Id `json:"teamId"`
 }
 
+// TemplateNameConflictProblem defines model for TemplateNameConflictProblem.
+type TemplateNameConflictProblem struct {
+	Code   TemplateNameConflictProblemCode   `json:"code"`
+	Status TemplateNameConflictProblemStatus `json:"status"`
+	Title  TemplateNameConflictProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    TemplateNameConflictProblemType `json:"type"`
+}
+
+// TemplateNameConflictProblemCode defines model for TemplateNameConflictProblem.Code.
+type TemplateNameConflictProblemCode string
+
+// TemplateNameConflictProblemStatus defines model for TemplateNameConflictProblem.Status.
+type TemplateNameConflictProblemStatus int
+
+// TemplateNameConflictProblemTitle defines model for TemplateNameConflictProblem.Title.
+type TemplateNameConflictProblemTitle string
+
+// TemplateNameConflictProblemType defines model for TemplateNameConflictProblem.Type.
+type TemplateNameConflictProblemType string
+
+// TemplateOperationProblem defines model for TemplateOperationProblem.
+type TemplateOperationProblem struct {
+	union json.RawMessage
+}
+
 // ThemeColor defines model for ThemeColor.
 type ThemeColor = string
 
@@ -20622,6 +21380,35 @@ type UnauthenticatedProblemTitle string
 // UnauthenticatedProblemType defines model for UnauthenticatedProblem.Type.
 type UnauthenticatedProblemType string
 
+// UnresolvedAnnotationPolicy Project policy for open annotations during approval: off ignores them, warn reports unresolvedAnnotationCount but allows approval, block rejects approval with 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL. Default is warn for zero behavior change on existing Projects.
+type UnresolvedAnnotationPolicy string
+
+// UnresolvedAnnotationsBlockApprovalProblem defines model for UnresolvedAnnotationsBlockApprovalProblem.
+type UnresolvedAnnotationsBlockApprovalProblem struct {
+	Code   UnresolvedAnnotationsBlockApprovalProblemCode   `json:"code"`
+	Status UnresolvedAnnotationsBlockApprovalProblemStatus `json:"status"`
+	Title  UnresolvedAnnotationsBlockApprovalProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId         Id                                            `json:"traceId"`
+	Type            UnresolvedAnnotationsBlockApprovalProblemType `json:"type"`
+	UnresolvedCount int                                           `json:"unresolvedCount"`
+}
+
+// UnresolvedAnnotationsBlockApprovalProblemCode defines model for UnresolvedAnnotationsBlockApprovalProblem.Code.
+type UnresolvedAnnotationsBlockApprovalProblemCode string
+
+// UnresolvedAnnotationsBlockApprovalProblemStatus defines model for UnresolvedAnnotationsBlockApprovalProblem.Status.
+type UnresolvedAnnotationsBlockApprovalProblemStatus int
+
+// UnresolvedAnnotationsBlockApprovalProblemTitle defines model for UnresolvedAnnotationsBlockApprovalProblem.Title.
+type UnresolvedAnnotationsBlockApprovalProblemTitle string
+
+// UnresolvedAnnotationsBlockApprovalProblemType defines model for UnresolvedAnnotationsBlockApprovalProblem.Type.
+type UnresolvedAnnotationsBlockApprovalProblemType string
+
 // UnsupportedPackageVersionProblem defines model for UnsupportedPackageVersionProblem.
 type UnsupportedPackageVersionProblem struct {
 	Code   UnsupportedPackageVersionProblemCode   `json:"code"`
@@ -20838,6 +21625,15 @@ type VariantSummary struct {
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
 
+	// AssignedAt Assignment timestamp paired with assignedReviewerUserId
+	AssignedAt nullable.Nullable[time.Time] `json:"assignedAt,omitempty"`
+
+	// AssignedReviewerDisplayName Derived live display name for assignedReviewerUserId; excluded from Editorial write If-Match
+	AssignedReviewerDisplayName nullable.Nullable[string] `json:"assignedReviewerDisplayName,omitempty"`
+
+	// AssignedReviewerUserId Optional active assigned reviewer for an in_review undeleted variant; null or omitted when unassigned
+	AssignedReviewerUserId nullable.Nullable[NullableId] `json:"assignedReviewerUserId,omitempty"`
+
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience *Audience `json:"audience,omitempty"`
 
@@ -20855,6 +21651,9 @@ type VariantSummary struct {
 
 	// Title Non-empty human-readable display name.
 	Title Name `json:"title"`
+
+	// UnresolvedAnnotationCount Current open undeleted annotation thread count for this Document Locale
+	UnresolvedAnnotationCount *int `json:"unresolvedAnnotationCount,omitempty"`
 }
 
 // VariantSummaryEditorialState Editorial display only; no global published state and no API-definition review state
@@ -21726,6 +22525,32 @@ type ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// AssignEditorialReviewerParams defines parameters for AssignEditorialReviewer.
+type AssignEditorialReviewerParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody defines parameters for AssignEditorialReviewer.
+type AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ListEditorialReviewerCandidatesParams defines parameters for ListEditorialReviewerCandidates.
+type ListEditorialReviewerCandidatesParams struct {
+	Q     *string `form:"q,omitempty" json:"q,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // CreateDocumentExportJobParams defines parameters for CreateDocumentExportJob.
 type CreateDocumentExportJobParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
@@ -22445,6 +23270,37 @@ type QueryAssetsParams struct {
 // QueryAssetsParamsScope defines parameters for QueryAssets.
 type QueryAssetsParamsScope string
 
+// ListDocumentTemplatesParams defines parameters for ListDocumentTemplates.
+type ListDocumentTemplatesParams struct {
+	SpaceId         *Id                       `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	Category        *DocumentTemplateCategory `form:"category,omitempty" json:"category,omitempty"`
+	Scope           *DocumentTemplateScope    `form:"scope,omitempty" json:"scope,omitempty"`
+	Q               *string                   `form:"q,omitempty" json:"q,omitempty"`
+	IncludeBuiltins *bool                     `form:"includeBuiltins,omitempty" json:"includeBuiltins,omitempty"`
+
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// DeleteDocumentTemplateParams defines parameters for DeleteDocumentTemplate.
+type DeleteDocumentTemplateParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// UpdateDocumentTemplateParams defines parameters for UpdateDocumentTemplate.
+type UpdateDocumentTemplateParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// CreateDocumentFromTemplateParams defines parameters for CreateDocumentFromTemplate.
+type CreateDocumentFromTemplateParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
 	// Q Case-insensitive literal substring of a Document ID or any of its Locale titles. Trimmed whitespace is ignored. Bound to the cursor along with the other filters and current permissions.
@@ -22459,8 +23315,14 @@ type ListProjectDocumentsParams struct {
 	Audience          *Audience                                 `form:"audience,omitempty" json:"audience,omitempty"`
 	Locale            *Locale                                   `form:"locale,omitempty" json:"locale,omitempty"`
 	OwnerUserId       *string                                   `form:"ownerUserId,omitempty" json:"ownerUserId,omitempty"`
-	Sort              *ListProjectDocumentsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
-	Order             *ListProjectDocumentsParamsOrder          `form:"order,omitempty" json:"order,omitempty"`
+
+	// AssignedReviewerUserId Match the active assigned reviewer: `me`, `unassigned`, or a concrete userId. `unassigned` strictly matches editorial_state=in_review, deleted_at IS NULL and assigned_reviewer_user_id IS NULL. Combined with `locale` or `hasOpenAnnotations` all conditions match the same live (documentId, locale) variant and are bound into the Keyset filter digest.
+	AssignedReviewerUserId *string `form:"assignedReviewerUserId,omitempty" json:"assignedReviewerUserId,omitempty"`
+
+	// HasOpenAnnotations Match variants with (true) or without (false) open undeleted annotation threads on the same active variant selected by any locale/assignedReviewerUserId filter.
+	HasOpenAnnotations *bool                            `form:"hasOpenAnnotations,omitempty" json:"hasOpenAnnotations,omitempty"`
+	Sort               *ListProjectDocumentsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
+	Order              *ListProjectDocumentsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
 
 	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -22475,6 +23337,12 @@ type ListProjectDocumentsParamsSort string
 
 // ListProjectDocumentsParamsOrder defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParamsOrder string
+
+// BulkOperateDocumentsParams defines parameters for BulkOperateDocuments.
+type BulkOperateDocumentsParams struct {
+	// IdempotencyKey Required when action is submit_review; client-generated key for one intent, retained 24 hours per document child key. Ignored for non-idempotent per-document actions except for logging context.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
+}
 
 // CreateProjectDrawingParams defines parameters for CreateProjectDrawing.
 type CreateProjectDrawingParams struct {
@@ -22498,6 +23366,12 @@ type GetDrawingRevisionSchemaParams struct {
 type GetDrawingRevisionSvgParams struct {
 	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
 	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// UpdateProjectEditorialSettingsParams defines parameters for UpdateProjectEditorialSettings.
+type UpdateProjectEditorialSettingsParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
 }
 
 // ListFaqCategoriesParams defines parameters for ListFaqCategories.
@@ -23389,6 +24263,9 @@ type DuplicateDocumentJSONRequestBody = DuplicateDocument
 // ApplyEditorialActionJSONRequestBody defines body for ApplyEditorialAction for application/json ContentType.
 type ApplyEditorialActionJSONRequestBody = EditorialAction
 
+// AssignEditorialReviewerJSONRequestBody defines body for AssignEditorialReviewer for application/json ContentType.
+type AssignEditorialReviewerJSONRequestBody = AssignEditorialReviewer
+
 // ExportDocumentJSONRequestBody defines body for ExportDocument for application/json ContentType.
 type ExportDocumentJSONRequestBody = DocumentExportRequest
 
@@ -23412,6 +24289,9 @@ type RestoreDocumentJSONRequestBody = RestoreDocumentRequest
 
 // CreateRevisionJSONRequestBody defines body for CreateRevision for application/json ContentType.
 type CreateRevisionJSONRequestBody = CreateRevision
+
+// SaveDocumentAsTemplateJSONRequestBody defines body for SaveDocumentAsTemplate for application/json ContentType.
+type SaveDocumentAsTemplateJSONRequestBody = SaveDocumentAsTemplate
 
 // CreateDocumentVariantJSONRequestBody defines body for CreateDocumentVariant for application/json ContentType.
 type CreateDocumentVariantJSONRequestBody = CreateDocumentVariant
@@ -23533,11 +24413,29 @@ type ImportAssetFromUrlJSONRequestBody = ImportAssetFromUrl
 // MoveAssetsJSONRequestBody defines body for MoveAssets for application/json ContentType.
 type MoveAssetsJSONRequestBody = MoveAssets
 
+// CreateDocumentTemplateJSONRequestBody defines body for CreateDocumentTemplate for application/json ContentType.
+type CreateDocumentTemplateJSONRequestBody = CreateDocumentTemplate
+
+// ImportDocumentTemplatePackageMultipartRequestBody defines body for ImportDocumentTemplatePackage for multipart/form-data ContentType.
+type ImportDocumentTemplatePackageMultipartRequestBody = ImportDocumentTemplatePackage
+
+// UpdateDocumentTemplateJSONRequestBody defines body for UpdateDocumentTemplate for application/json ContentType.
+type UpdateDocumentTemplateJSONRequestBody = ReplaceDocumentTemplate
+
+// CreateDocumentFromTemplateJSONRequestBody defines body for CreateDocumentFromTemplate for application/json ContentType.
+type CreateDocumentFromTemplateJSONRequestBody = CreateDocumentFromTemplate
+
+// BulkOperateDocumentsJSONRequestBody defines body for BulkOperateDocuments for application/json ContentType.
+type BulkOperateDocumentsJSONRequestBody = BulkDocumentOperation
+
 // CreateProjectDrawingJSONRequestBody defines body for CreateProjectDrawing for application/json ContentType.
 type CreateProjectDrawingJSONRequestBody = CreateProjectDrawingRequest
 
 // CreateDrawingRevisionJSONRequestBody defines body for CreateDrawingRevision for application/json ContentType.
 type CreateDrawingRevisionJSONRequestBody = CreateDrawingRevisionRequest
+
+// UpdateProjectEditorialSettingsJSONRequestBody defines body for UpdateProjectEditorialSettings for application/json ContentType.
+type UpdateProjectEditorialSettingsJSONRequestBody = ReplaceProjectEditorialSettings
 
 // CreateFaqCategoryJSONRequestBody defines body for CreateFaqCategory for application/json ContentType.
 type CreateFaqCategoryJSONRequestBody = CreateFaqCategory
@@ -29092,6 +29990,94 @@ func (t *SpaceImportPreview) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the TemplateOperationProblem as a ArchivedProblem
+func (t TemplateOperationProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the TemplateOperationProblem as the provided ArchivedProblem
+func (t *TemplateOperationProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the TemplateOperationProblem, using the provided ArchivedProblem
+func (t *TemplateOperationProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBuiltinTemplateReadOnlyProblem returns the union data inside the TemplateOperationProblem as a BuiltinTemplateReadOnlyProblem
+func (t TemplateOperationProblem) AsBuiltinTemplateReadOnlyProblem() (BuiltinTemplateReadOnlyProblem, error) {
+	var body BuiltinTemplateReadOnlyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBuiltinTemplateReadOnlyProblem overwrites any union data inside the TemplateOperationProblem as the provided BuiltinTemplateReadOnlyProblem
+func (t *TemplateOperationProblem) FromBuiltinTemplateReadOnlyProblem(v BuiltinTemplateReadOnlyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBuiltinTemplateReadOnlyProblem performs a merge with any union data inside the TemplateOperationProblem, using the provided BuiltinTemplateReadOnlyProblem
+func (t *TemplateOperationProblem) MergeBuiltinTemplateReadOnlyProblem(v BuiltinTemplateReadOnlyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTemplateNameConflictProblem returns the union data inside the TemplateOperationProblem as a TemplateNameConflictProblem
+func (t TemplateOperationProblem) AsTemplateNameConflictProblem() (TemplateNameConflictProblem, error) {
+	var body TemplateNameConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTemplateNameConflictProblem overwrites any union data inside the TemplateOperationProblem as the provided TemplateNameConflictProblem
+func (t *TemplateOperationProblem) FromTemplateNameConflictProblem(v TemplateNameConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTemplateNameConflictProblem performs a merge with any union data inside the TemplateOperationProblem, using the provided TemplateNameConflictProblem
+func (t *TemplateOperationProblem) MergeTemplateNameConflictProblem(v TemplateNameConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t TemplateOperationProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *TemplateOperationProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the TransferJobConflictProblem as a ArchivedProblem
 func (t TransferJobConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -29858,12 +30844,152 @@ func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeKey
 	return err
 }
 
+// AsUnresolvedAnnotationsBlockApprovalProblem returns the union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as a UnresolvedAnnotationsBlockApprovalProblem
+func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) AsUnresolvedAnnotationsBlockApprovalProblem() (UnresolvedAnnotationsBlockApprovalProblem, error) {
+	var body UnresolvedAnnotationsBlockApprovalProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnresolvedAnnotationsBlockApprovalProblem overwrites any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as the provided UnresolvedAnnotationsBlockApprovalProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) FromUnresolvedAnnotationsBlockApprovalProblem(v UnresolvedAnnotationsBlockApprovalProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUnresolvedAnnotationsBlockApprovalProblem performs a merge with any union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody, using the provided UnresolvedAnnotationsBlockApprovalProblem
+func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MergeUnresolvedAnnotationsBlockApprovalProblem(v UnresolvedAnnotationsBlockApprovalProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
 func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as a KeyReusedProblem
+func (t AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as the provided KeyReusedProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody, using the provided KeyReusedProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as a KeyPendingProblem
+func (t AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody as the provided KeyPendingProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody, using the provided KeyPendingProblem
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -32824,6 +33950,12 @@ type ServerInterface interface {
 	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
 	// (POST /documents/{documentId}/editorial)
 	ApplyEditorialAction(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ApplyEditorialActionParams)
+	// AssignEditorialReviewer Assign, reassign or clear the active reviewer for an in_review Locale
+	// (PUT /documents/{documentId}/editorial/reviewer)
+	AssignEditorialReviewer(w http.ResponseWriter, r *http.Request, documentId DocumentId, params AssignEditorialReviewerParams)
+	// ListEditorialReviewerCandidates List active Organization members with live approve permission on the Document
+	// (GET /documents/{documentId}/editorial/reviewer-candidates)
+	ListEditorialReviewerCandidates(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListEditorialReviewerCandidatesParams)
 	// ExportDocument Export one Document as Markdown or Word bytes synchronously
 	// (POST /documents/{documentId}/export)
 	ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
@@ -32857,6 +33989,9 @@ type ServerInterface interface {
 	// CreateRevision Freeze an exact saved WorkingCopy as an immutable Locale Revision
 	// (POST /documents/{documentId}/revisions)
 	CreateRevision(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateRevisionParams)
+	// SaveDocumentAsTemplate Save a readable Document WorkingCopy as a new template
+	// (POST /documents/{documentId}/save-as-template)
+	SaveDocumentAsTemplate(w http.ResponseWriter, r *http.Request, documentId DocumentId)
 	// CreateDocumentVariant Add a new Locale variant to an existing Document
 	// (POST /documents/{documentId}/variants)
 	CreateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentVariantParams)
@@ -33142,9 +34277,36 @@ type ServerInterface interface {
 	// GetProjectCounts Read permission-filtered aggregate counts for a Project
 	// (GET /projects/{projectId}/counts)
 	GetProjectCounts(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ListDocumentTemplates List Project and Space document templates with optional built-ins
+	// (GET /projects/{projectId}/document-templates)
+	ListDocumentTemplates(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListDocumentTemplatesParams)
+	// CreateDocumentTemplate Create a Project or Space document template
+	// (POST /projects/{projectId}/document-templates)
+	CreateDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ImportDocumentTemplatePackage Import a template from a .dfpkg V1 document package
+	// (POST /projects/{projectId}/document-templates/import)
+	ImportDocumentTemplatePackage(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// DeleteDocumentTemplate Delete a custom document template under strong If-Match
+	// (DELETE /projects/{projectId}/document-templates/{templateId})
+	DeleteDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params DeleteDocumentTemplateParams)
+	// GetDocumentTemplate Read one Project, Space or built-in document template
+	// (GET /projects/{projectId}/document-templates/{templateId})
+	GetDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id)
+	// UpdateDocumentTemplate Replace a custom document template under strong If-Match
+	// (PUT /projects/{projectId}/document-templates/{templateId})
+	UpdateDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params UpdateDocumentTemplateParams)
+	// CreateDocumentFromTemplate Create a draft Document from a template with regenerated block IDs
+	// (POST /projects/{projectId}/document-templates/{templateId}/create-document)
+	CreateDocumentFromTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params CreateDocumentFromTemplateParams)
+	// ExportDocumentTemplatePackage Export one template as a .dfpkg V1 document package
+	// (GET /projects/{projectId}/document-templates/{templateId}/export)
+	ExportDocumentTemplatePackage(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
+	// BulkOperateDocuments Run up to 50 per-document editorial or governance actions in isolated short transactions
+	// (POST /projects/{projectId}/documents/bulk)
+	BulkOperateDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params BulkOperateDocumentsParams)
 	// CreateProjectDrawing Create a Project drawing identity and its immutable version 1
 	// (POST /projects/{projectId}/drawings)
 	CreateProjectDrawing(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectDrawingParams)
@@ -33160,6 +34322,12 @@ type ServerInterface interface {
 	// GetDrawingRevisionSvg Stream the sanitized immutable SVG for one drawing revision
 	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg)
 	GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion, params GetDrawingRevisionSvgParams)
+	// GetProjectEditorialSettings Read Project editorial policy and rejection templates
+	// (GET /projects/{projectId}/editorial-settings)
+	GetProjectEditorialSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// UpdateProjectEditorialSettings Replace Project unresolved-annotation policy and rejection templates
+	// (PUT /projects/{projectId}/editorial-settings)
+	UpdateProjectEditorialSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdateProjectEditorialSettingsParams)
 	// ListFaqCategories List Project FAQ categories
 	// (GET /projects/{projectId}/faq-categories)
 	ListFaqCategories(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListFaqCategoriesParams)
@@ -36325,6 +37493,164 @@ func (siw *ServerInterfaceWrapper) ApplyEditorialAction(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// AssignEditorialReviewer operation middleware
+func (siw *ServerInterfaceWrapper) AssignEditorialReviewer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AssignEditorialReviewerParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AssignEditorialReviewer(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEditorialReviewerCandidates operation middleware
+func (siw *ServerInterfaceWrapper) ListEditorialReviewerCandidates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListEditorialReviewerCandidatesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEditorialReviewerCandidates(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ExportDocument operation middleware
 func (siw *ServerInterfaceWrapper) ExportDocument(w http.ResponseWriter, r *http.Request) {
 
@@ -36952,6 +38278,32 @@ func (siw *ServerInterfaceWrapper) CreateRevision(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateRevision(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveDocumentAsTemplate operation middleware
+func (siw *ServerInterfaceWrapper) SaveDocumentAsTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveDocumentAsTemplate(w, r, documentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -42014,6 +43366,437 @@ func (siw *ServerInterfaceWrapper) GetProjectCounts(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ListDocumentTemplates operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentTemplates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDocumentTemplatesParams
+
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "includeBuiltins" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeBuiltins", r.URL.Query(), &params.IncludeBuiltins, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeBuiltins"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeBuiltins", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentTemplates(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocumentTemplate operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocumentTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocumentTemplate(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportDocumentTemplatePackage operation middleware
+func (siw *ServerInterfaceWrapper) ImportDocumentTemplatePackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportDocumentTemplatePackage(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDocumentTemplate operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocumentTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "templateId" -------------
+	var templateId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "templateId", r.PathValue("templateId"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "templateId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDocumentTemplateParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocumentTemplate(w, r, projectId, templateId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentTemplate operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "templateId" -------------
+	var templateId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "templateId", r.PathValue("templateId"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "templateId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentTemplate(w, r, projectId, templateId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDocumentTemplate operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDocumentTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "templateId" -------------
+	var templateId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "templateId", r.PathValue("templateId"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "templateId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateDocumentTemplateParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDocumentTemplate(w, r, projectId, templateId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocumentFromTemplate operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocumentFromTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "templateId" -------------
+	var templateId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "templateId", r.PathValue("templateId"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "templateId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDocumentFromTemplateParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocumentFromTemplate(w, r, projectId, templateId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportDocumentTemplatePackage operation middleware
+func (siw *ServerInterfaceWrapper) ExportDocumentTemplatePackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "templateId" -------------
+	var templateId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "templateId", r.PathValue("templateId"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "templateId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportDocumentTemplatePackage(w, r, projectId, templateId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProjectDocuments operation middleware
 func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r *http.Request) {
 
@@ -42123,6 +43906,32 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 		return
 	}
 
+	// ------------- Optional query parameter "assignedReviewerUserId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "assignedReviewerUserId", r.URL.Query(), &params.AssignedReviewerUserId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "assignedReviewerUserId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assignedReviewerUserId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "hasOpenAnnotations" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "hasOpenAnnotations", r.URL.Query(), &params.HasOpenAnnotations, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hasOpenAnnotations"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hasOpenAnnotations", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "sort" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -42177,6 +43986,56 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListProjectDocuments(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BulkOperateDocuments operation middleware
+func (siw *ServerInterfaceWrapper) BulkOperateDocuments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params BulkOperateDocumentsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BulkOperateDocuments(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -42474,6 +44333,86 @@ func (siw *ServerInterfaceWrapper) GetDrawingRevisionSvg(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDrawingRevisionSvg(w, r, projectId, drawingId, version, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProjectEditorialSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectEditorialSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectEditorialSettings(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProjectEditorialSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProjectEditorialSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProjectEditorialSettingsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProjectEditorialSettings(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -49715,6 +51654,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/duplicate", wrapper.DuplicateDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.GetEditorial)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.ApplyEditorialAction)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/editorial/reviewer", wrapper.AssignEditorialReviewer)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/editorial/reviewer-candidates", wrapper.ListEditorialReviewerCandidates)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/export", wrapper.ExportDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/export-jobs", wrapper.CreateDocumentExportJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
@@ -49726,6 +51667,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/restore", wrapper.RestoreDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.CreateRevision)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/save-as-template", wrapper.SaveDocumentAsTemplate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/variants", wrapper.CreateDocumentVariant)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/variants/{locale}", wrapper.DeleteDocumentVariant)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/variants/{locale}/purge", wrapper.PurgeDocumentVariant)
@@ -49821,12 +51763,23 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/counts", wrapper.GetProjectCounts)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/document-templates", wrapper.ListDocumentTemplates)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/document-templates", wrapper.CreateDocumentTemplate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/document-templates/import", wrapper.ImportDocumentTemplatePackage)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{projectId}/document-templates/{templateId}", wrapper.DeleteDocumentTemplate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/document-templates/{templateId}", wrapper.GetDocumentTemplate)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/document-templates/{templateId}", wrapper.UpdateDocumentTemplate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/document-templates/{templateId}/create-document", wrapper.CreateDocumentFromTemplate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/document-templates/{templateId}/export", wrapper.ExportDocumentTemplatePackage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/documents/bulk", wrapper.BulkOperateDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/drawings", wrapper.CreateProjectDrawing)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions", wrapper.CreateDrawingRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions/{version}", wrapper.GetDrawingRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema", wrapper.GetDrawingRevisionSchema)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg", wrapper.GetDrawingRevisionSvg)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/editorial-settings", wrapper.GetProjectEditorialSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/editorial-settings", wrapper.UpdateProjectEditorialSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.ListFaqCategories)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.CreateFaqCategory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.ListFaqs)
@@ -58367,6 +60320,282 @@ func (response ApplyEditorialAction428ApplicationProblemPlusJSONResponse) VisitA
 	return err
 }
 
+type AssignEditorialReviewerRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     AssignEditorialReviewerParams
+	Body       *AssignEditorialReviewerJSONRequestBody
+}
+
+type AssignEditorialReviewerResponseObject interface {
+	VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error
+}
+
+type AssignEditorialReviewer200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type AssignEditorialReviewer200JSONResponse struct {
+	Body    Editorial
+	Headers AssignEditorialReviewer200ResponseHeaders
+}
+
+func (response AssignEditorialReviewer200JSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AssignEditorialReviewer400ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response AssignEditorialReviewer401ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AssignEditorialReviewer403ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AssignEditorialReviewer404ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer409ResponseHeaders struct {
+	CacheControl string
+}
+
+type AssignEditorialReviewer409ApplicationProblemPlusJSONResponse struct {
+	Body    AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody
+	Headers AssignEditorialReviewer409ResponseHeaders
+}
+
+func (response AssignEditorialReviewer409ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response AssignEditorialReviewer412ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response AssignEditorialReviewer422ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignEditorialReviewer428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response AssignEditorialReviewer428ApplicationProblemPlusJSONResponse) VisitAssignEditorialReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEditorialReviewerCandidatesRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ListEditorialReviewerCandidatesParams
+}
+
+type ListEditorialReviewerCandidatesResponseObject interface {
+	VisitListEditorialReviewerCandidatesResponse(w http.ResponseWriter) error
+}
+
+type ListEditorialReviewerCandidates200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListEditorialReviewerCandidates200JSONResponse struct {
+	Body    EditorialReviewerCandidateList
+	Headers ListEditorialReviewerCandidates200ResponseHeaders
+}
+
+func (response ListEditorialReviewerCandidates200JSONResponse) VisitListEditorialReviewerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEditorialReviewerCandidates400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListEditorialReviewerCandidates400ApplicationProblemPlusJSONResponse) VisitListEditorialReviewerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEditorialReviewerCandidates401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEditorialReviewerCandidates401ApplicationProblemPlusJSONResponse) VisitListEditorialReviewerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEditorialReviewerCandidates403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListEditorialReviewerCandidates403ApplicationProblemPlusJSONResponse) VisitListEditorialReviewerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEditorialReviewerCandidates404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListEditorialReviewerCandidates404ApplicationProblemPlusJSONResponse) VisitListEditorialReviewerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ExportDocumentRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
 	Body       *ExportDocumentJSONRequestBody
@@ -60055,6 +62284,147 @@ type CreateRevision422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateRevision422ApplicationProblemPlusJSONResponse) VisitCreateRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDocumentAsTemplateRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *SaveDocumentAsTemplateJSONRequestBody
+}
+
+type SaveDocumentAsTemplateResponseObject interface {
+	VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error
+}
+
+type SaveDocumentAsTemplate201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type SaveDocumentAsTemplate201JSONResponse struct {
+	Body    DocumentTemplate
+	Headers SaveDocumentAsTemplate201ResponseHeaders
+}
+
+func (response SaveDocumentAsTemplate201JSONResponse) VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDocumentAsTemplate400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SaveDocumentAsTemplate400ApplicationProblemPlusJSONResponse) VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDocumentAsTemplate401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SaveDocumentAsTemplate401ApplicationProblemPlusJSONResponse) VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDocumentAsTemplate403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SaveDocumentAsTemplate403ApplicationProblemPlusJSONResponse) VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDocumentAsTemplate404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SaveDocumentAsTemplate404ApplicationProblemPlusJSONResponse) VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDocumentAsTemplate409ResponseHeaders struct {
+	CacheControl string
+}
+
+type SaveDocumentAsTemplate409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateOperationProblem
+	Headers SaveDocumentAsTemplate409ResponseHeaders
+}
+
+func (response SaveDocumentAsTemplate409ApplicationProblemPlusJSONResponse) VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveDocumentAsTemplate422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SaveDocumentAsTemplate422ApplicationProblemPlusJSONResponse) VisitSaveDocumentAsTemplateResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -72989,6 +75359,1145 @@ func (response GetProjectCounts422ApplicationProblemPlusJSONResponse) VisitGetPr
 	return err
 }
 
+type ListDocumentTemplatesRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListDocumentTemplatesParams
+}
+
+type ListDocumentTemplatesResponseObject interface {
+	VisitListDocumentTemplatesResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentTemplates200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListDocumentTemplates200JSONResponse struct {
+	Body    DocumentTemplateList
+	Headers ListDocumentTemplates200ResponseHeaders
+}
+
+func (response ListDocumentTemplates200JSONResponse) VisitListDocumentTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplates400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplates400ApplicationProblemPlusJSONResponse) VisitListDocumentTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplates401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplates401ApplicationProblemPlusJSONResponse) VisitListDocumentTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplates403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplates403ApplicationProblemPlusJSONResponse) VisitListDocumentTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplates404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplates404ApplicationProblemPlusJSONResponse) VisitListDocumentTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentTemplates422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentTemplates422ApplicationProblemPlusJSONResponse) VisitListDocumentTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplateRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *CreateDocumentTemplateJSONRequestBody
+}
+
+type CreateDocumentTemplateResponseObject interface {
+	VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error
+}
+
+type CreateDocumentTemplate201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateDocumentTemplate201JSONResponse struct {
+	Body    DocumentTemplate
+	Headers CreateDocumentTemplate201ResponseHeaders
+}
+
+func (response CreateDocumentTemplate201JSONResponse) VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplate400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplate400ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplate401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplate401ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplate403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplate403ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplate404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplate404ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplate409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateDocumentTemplate409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateOperationProblem
+	Headers CreateDocumentTemplate409ResponseHeaders
+}
+
+func (response CreateDocumentTemplate409ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentTemplate422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentTemplate422ApplicationProblemPlusJSONResponse) VisitCreateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackageRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *multipart.Reader
+}
+
+type ImportDocumentTemplatePackageResponseObject interface {
+	VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error
+}
+
+type ImportDocumentTemplatePackage201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ImportDocumentTemplatePackage201JSONResponse struct {
+	Body    DocumentTemplate
+	Headers ImportDocumentTemplatePackage201ResponseHeaders
+}
+
+func (response ImportDocumentTemplatePackage201JSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackage400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ImportDocumentTemplatePackage400ApplicationProblemPlusJSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackage401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportDocumentTemplatePackage401ApplicationProblemPlusJSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackage403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ImportDocumentTemplatePackage403ApplicationProblemPlusJSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackage404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ImportDocumentTemplatePackage404ApplicationProblemPlusJSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackage409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ImportDocumentTemplatePackage409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateOperationProblem
+	Headers ImportDocumentTemplatePackage409ResponseHeaders
+}
+
+func (response ImportDocumentTemplatePackage409ApplicationProblemPlusJSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackage413ApplicationProblemPlusJSONResponse struct {
+	ImportPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response ImportDocumentTemplatePackage413ApplicationProblemPlusJSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDocumentTemplatePackage422ApplicationProblemPlusJSONResponse struct {
+	ImportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportDocumentTemplatePackage422ApplicationProblemPlusJSONResponse) VisitImportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplateRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	TemplateId Id        `json:"templateId"`
+	Params     DeleteDocumentTemplateParams
+}
+
+type DeleteDocumentTemplateResponseObject interface {
+	VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocumentTemplate204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocumentTemplate204Response struct {
+	Headers DeleteDocumentTemplate204ResponseHeaders
+}
+
+func (response DeleteDocumentTemplate204Response) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDocumentTemplate400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplate400ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplate401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplate401ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplate403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplate403ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplate404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplate404ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplate409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocumentTemplate409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateOperationProblem
+	Headers DeleteDocumentTemplate409ResponseHeaders
+}
+
+func (response DeleteDocumentTemplate409ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplate412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplate412ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplate422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplate422ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentTemplate428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentTemplate428ApplicationProblemPlusJSONResponse) VisitDeleteDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplateRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	TemplateId Id        `json:"templateId"`
+}
+
+type GetDocumentTemplateResponseObject interface {
+	VisitGetDocumentTemplateResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentTemplate200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetDocumentTemplate200JSONResponse struct {
+	Body    DocumentTemplate
+	Headers GetDocumentTemplate200ResponseHeaders
+}
+
+func (response GetDocumentTemplate200JSONResponse) VisitGetDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplate400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplate400ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplate401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplate401ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplate403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplate403ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplate404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplate404ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentTemplate422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentTemplate422ApplicationProblemPlusJSONResponse) VisitGetDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplateRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	TemplateId Id        `json:"templateId"`
+	Params     UpdateDocumentTemplateParams
+	Body       *UpdateDocumentTemplateJSONRequestBody
+}
+
+type UpdateDocumentTemplateResponseObject interface {
+	VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error
+}
+
+type UpdateDocumentTemplate200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateDocumentTemplate200JSONResponse struct {
+	Body    DocumentTemplate
+	Headers UpdateDocumentTemplate200ResponseHeaders
+}
+
+func (response UpdateDocumentTemplate200JSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplate400ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplate401ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplate403ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplate404ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate409ResponseHeaders struct {
+	CacheControl string
+}
+
+type UpdateDocumentTemplate409ApplicationProblemPlusJSONResponse struct {
+	Body    TemplateOperationProblem
+	Headers UpdateDocumentTemplate409ResponseHeaders
+}
+
+func (response UpdateDocumentTemplate409ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplate412ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplate422ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentTemplate428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentTemplate428ApplicationProblemPlusJSONResponse) VisitUpdateDocumentTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentFromTemplateRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	TemplateId Id        `json:"templateId"`
+	Params     CreateDocumentFromTemplateParams
+	Body       *CreateDocumentFromTemplateJSONRequestBody
+}
+
+type CreateDocumentFromTemplateResponseObject interface {
+	VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error
+}
+
+type CreateDocumentFromTemplate201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateDocumentFromTemplate201JSONResponse struct {
+	Body    Document
+	Headers CreateDocumentFromTemplate201ResponseHeaders
+}
+
+func (response CreateDocumentFromTemplate201JSONResponse) VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentFromTemplate400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentFromTemplate400ApplicationProblemPlusJSONResponse) VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentFromTemplate401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentFromTemplate401ApplicationProblemPlusJSONResponse) VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentFromTemplate403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentFromTemplate403ApplicationProblemPlusJSONResponse) VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentFromTemplate404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentFromTemplate404ApplicationProblemPlusJSONResponse) VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentFromTemplate409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentFromTemplate409ApplicationProblemPlusJSONResponse) VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentFromTemplate422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentFromTemplate422ApplicationProblemPlusJSONResponse) VisitCreateDocumentFromTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentTemplatePackageRequestObject struct {
+	ProjectId  ProjectId `json:"projectId"`
+	TemplateId Id        `json:"templateId"`
+}
+
+type ExportDocumentTemplatePackageResponseObject interface {
+	VisitExportDocumentTemplatePackageResponse(w http.ResponseWriter) error
+}
+
+type ExportDocumentTemplatePackage200ResponseHeaders struct {
+	CacheControl       string
+	ContentDisposition string
+}
+
+type ExportDocumentTemplatePackage200ApplicationvndDocfabricPackageZipResponse struct {
+	Body          io.Reader
+	Headers       ExportDocumentTemplatePackage200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportDocumentTemplatePackage200ApplicationvndDocfabricPackageZipResponse) VisitExportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.docfabric.package+zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportDocumentTemplatePackage400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocumentTemplatePackage400ApplicationProblemPlusJSONResponse) VisitExportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentTemplatePackage401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocumentTemplatePackage401ApplicationProblemPlusJSONResponse) VisitExportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentTemplatePackage403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocumentTemplatePackage403ApplicationProblemPlusJSONResponse) VisitExportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentTemplatePackage404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocumentTemplatePackage404ApplicationProblemPlusJSONResponse) VisitExportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentTemplatePackage422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocumentTemplatePackage422ApplicationProblemPlusJSONResponse) VisitExportDocumentTemplatePackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProjectDocumentsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListProjectDocumentsParams
@@ -73094,6 +76603,141 @@ type ListProjectDocuments422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListProjectDocuments422ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkOperateDocumentsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    BulkOperateDocumentsParams
+	Body      *BulkOperateDocumentsJSONRequestBody
+}
+
+type BulkOperateDocumentsResponseObject interface {
+	VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error
+}
+
+type BulkOperateDocuments200ResponseHeaders struct {
+	CacheControl string
+}
+
+type BulkOperateDocuments200JSONResponse struct {
+	Body    BulkDocumentOperationResult
+	Headers BulkOperateDocuments200ResponseHeaders
+}
+
+func (response BulkOperateDocuments200JSONResponse) VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkOperateDocuments400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response BulkOperateDocuments400ApplicationProblemPlusJSONResponse) VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkOperateDocuments401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response BulkOperateDocuments401ApplicationProblemPlusJSONResponse) VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkOperateDocuments403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response BulkOperateDocuments403ApplicationProblemPlusJSONResponse) VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkOperateDocuments404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response BulkOperateDocuments404ApplicationProblemPlusJSONResponse) VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkOperateDocuments409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response BulkOperateDocuments409ApplicationProblemPlusJSONResponse) VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkOperateDocuments422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response BulkOperateDocuments422ApplicationProblemPlusJSONResponse) VisitBulkOperateDocumentsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -73810,6 +77454,295 @@ func (response GetDrawingRevisionSvg503ApplicationProblemPlusJSONResponse) Visit
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectEditorialSettingsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type GetProjectEditorialSettingsResponseObject interface {
+	VisitGetProjectEditorialSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetProjectEditorialSettings200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetProjectEditorialSettings200JSONResponse struct {
+	Body    ProjectEditorialSettings
+	Headers GetProjectEditorialSettings200ResponseHeaders
+}
+
+func (response GetProjectEditorialSettings200JSONResponse) VisitGetProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectEditorialSettings400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectEditorialSettings400ApplicationProblemPlusJSONResponse) VisitGetProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectEditorialSettings401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectEditorialSettings401ApplicationProblemPlusJSONResponse) VisitGetProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectEditorialSettings403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectEditorialSettings403ApplicationProblemPlusJSONResponse) VisitGetProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectEditorialSettings404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectEditorialSettings404ApplicationProblemPlusJSONResponse) VisitGetProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectEditorialSettings422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectEditorialSettings422ApplicationProblemPlusJSONResponse) VisitGetProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettingsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    UpdateProjectEditorialSettingsParams
+	Body      *UpdateProjectEditorialSettingsJSONRequestBody
+}
+
+type UpdateProjectEditorialSettingsResponseObject interface {
+	VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateProjectEditorialSettings200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateProjectEditorialSettings200JSONResponse struct {
+	Body    ProjectEditorialSettings
+	Headers UpdateProjectEditorialSettings200ResponseHeaders
+}
+
+func (response UpdateProjectEditorialSettings200JSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings400ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings401ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings403ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings404ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings409ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings412ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings422ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectEditorialSettings428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectEditorialSettings428ApplicationProblemPlusJSONResponse) VisitUpdateProjectEditorialSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -91464,6 +95397,12 @@ type StrictServerInterface interface {
 	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
 	// (POST /documents/{documentId}/editorial)
 	ApplyEditorialAction(ctx context.Context, request ApplyEditorialActionRequestObject) (ApplyEditorialActionResponseObject, error)
+	// AssignEditorialReviewer Assign, reassign or clear the active reviewer for an in_review Locale
+	// (PUT /documents/{documentId}/editorial/reviewer)
+	AssignEditorialReviewer(ctx context.Context, request AssignEditorialReviewerRequestObject) (AssignEditorialReviewerResponseObject, error)
+	// ListEditorialReviewerCandidates List active Organization members with live approve permission on the Document
+	// (GET /documents/{documentId}/editorial/reviewer-candidates)
+	ListEditorialReviewerCandidates(ctx context.Context, request ListEditorialReviewerCandidatesRequestObject) (ListEditorialReviewerCandidatesResponseObject, error)
 	// ExportDocument Export one Document as Markdown or Word bytes synchronously
 	// (POST /documents/{documentId}/export)
 	ExportDocument(ctx context.Context, request ExportDocumentRequestObject) (ExportDocumentResponseObject, error)
@@ -91497,6 +95436,9 @@ type StrictServerInterface interface {
 	// CreateRevision Freeze an exact saved WorkingCopy as an immutable Locale Revision
 	// (POST /documents/{documentId}/revisions)
 	CreateRevision(ctx context.Context, request CreateRevisionRequestObject) (CreateRevisionResponseObject, error)
+	// SaveDocumentAsTemplate Save a readable Document WorkingCopy as a new template
+	// (POST /documents/{documentId}/save-as-template)
+	SaveDocumentAsTemplate(ctx context.Context, request SaveDocumentAsTemplateRequestObject) (SaveDocumentAsTemplateResponseObject, error)
 	// CreateDocumentVariant Add a new Locale variant to an existing Document
 	// (POST /documents/{documentId}/variants)
 	CreateDocumentVariant(ctx context.Context, request CreateDocumentVariantRequestObject) (CreateDocumentVariantResponseObject, error)
@@ -91782,9 +95724,36 @@ type StrictServerInterface interface {
 	// GetProjectCounts Read permission-filtered aggregate counts for a Project
 	// (GET /projects/{projectId}/counts)
 	GetProjectCounts(ctx context.Context, request GetProjectCountsRequestObject) (GetProjectCountsResponseObject, error)
+	// ListDocumentTemplates List Project and Space document templates with optional built-ins
+	// (GET /projects/{projectId}/document-templates)
+	ListDocumentTemplates(ctx context.Context, request ListDocumentTemplatesRequestObject) (ListDocumentTemplatesResponseObject, error)
+	// CreateDocumentTemplate Create a Project or Space document template
+	// (POST /projects/{projectId}/document-templates)
+	CreateDocumentTemplate(ctx context.Context, request CreateDocumentTemplateRequestObject) (CreateDocumentTemplateResponseObject, error)
+	// ImportDocumentTemplatePackage Import a template from a .dfpkg V1 document package
+	// (POST /projects/{projectId}/document-templates/import)
+	ImportDocumentTemplatePackage(ctx context.Context, request ImportDocumentTemplatePackageRequestObject) (ImportDocumentTemplatePackageResponseObject, error)
+	// DeleteDocumentTemplate Delete a custom document template under strong If-Match
+	// (DELETE /projects/{projectId}/document-templates/{templateId})
+	DeleteDocumentTemplate(ctx context.Context, request DeleteDocumentTemplateRequestObject) (DeleteDocumentTemplateResponseObject, error)
+	// GetDocumentTemplate Read one Project, Space or built-in document template
+	// (GET /projects/{projectId}/document-templates/{templateId})
+	GetDocumentTemplate(ctx context.Context, request GetDocumentTemplateRequestObject) (GetDocumentTemplateResponseObject, error)
+	// UpdateDocumentTemplate Replace a custom document template under strong If-Match
+	// (PUT /projects/{projectId}/document-templates/{templateId})
+	UpdateDocumentTemplate(ctx context.Context, request UpdateDocumentTemplateRequestObject) (UpdateDocumentTemplateResponseObject, error)
+	// CreateDocumentFromTemplate Create a draft Document from a template with regenerated block IDs
+	// (POST /projects/{projectId}/document-templates/{templateId}/create-document)
+	CreateDocumentFromTemplate(ctx context.Context, request CreateDocumentFromTemplateRequestObject) (CreateDocumentFromTemplateResponseObject, error)
+	// ExportDocumentTemplatePackage Export one template as a .dfpkg V1 document package
+	// (GET /projects/{projectId}/document-templates/{templateId}/export)
+	ExportDocumentTemplatePackage(ctx context.Context, request ExportDocumentTemplatePackageRequestObject) (ExportDocumentTemplatePackageResponseObject, error)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
+	// BulkOperateDocuments Run up to 50 per-document editorial or governance actions in isolated short transactions
+	// (POST /projects/{projectId}/documents/bulk)
+	BulkOperateDocuments(ctx context.Context, request BulkOperateDocumentsRequestObject) (BulkOperateDocumentsResponseObject, error)
 	// CreateProjectDrawing Create a Project drawing identity and its immutable version 1
 	// (POST /projects/{projectId}/drawings)
 	CreateProjectDrawing(ctx context.Context, request CreateProjectDrawingRequestObject) (CreateProjectDrawingResponseObject, error)
@@ -91800,6 +95769,12 @@ type StrictServerInterface interface {
 	// GetDrawingRevisionSvg Stream the sanitized immutable SVG for one drawing revision
 	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg)
 	GetDrawingRevisionSvg(ctx context.Context, request GetDrawingRevisionSvgRequestObject) (GetDrawingRevisionSvgResponseObject, error)
+	// GetProjectEditorialSettings Read Project editorial policy and rejection templates
+	// (GET /projects/{projectId}/editorial-settings)
+	GetProjectEditorialSettings(ctx context.Context, request GetProjectEditorialSettingsRequestObject) (GetProjectEditorialSettingsResponseObject, error)
+	// UpdateProjectEditorialSettings Replace Project unresolved-annotation policy and rejection templates
+	// (PUT /projects/{projectId}/editorial-settings)
+	UpdateProjectEditorialSettings(ctx context.Context, request UpdateProjectEditorialSettingsRequestObject) (UpdateProjectEditorialSettingsResponseObject, error)
 	// ListFaqCategories List Project FAQ categories
 	// (GET /projects/{projectId}/faq-categories)
 	ListFaqCategories(ctx context.Context, request ListFaqCategoriesRequestObject) (ListFaqCategoriesResponseObject, error)
@@ -94011,6 +97986,67 @@ func (sh *strictHandler) ApplyEditorialAction(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// AssignEditorialReviewer operation middleware
+func (sh *strictHandler) AssignEditorialReviewer(w http.ResponseWriter, r *http.Request, documentId DocumentId, params AssignEditorialReviewerParams) {
+	var request AssignEditorialReviewerRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body AssignEditorialReviewerJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AssignEditorialReviewer(ctx, request.(AssignEditorialReviewerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AssignEditorialReviewer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AssignEditorialReviewerResponseObject); ok {
+		if err := validResponse.VisitAssignEditorialReviewerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEditorialReviewerCandidates operation middleware
+func (sh *strictHandler) ListEditorialReviewerCandidates(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListEditorialReviewerCandidatesParams) {
+	var request ListEditorialReviewerCandidatesRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListEditorialReviewerCandidates(ctx, request.(ListEditorialReviewerCandidatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEditorialReviewerCandidates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEditorialReviewerCandidatesResponseObject); ok {
+		if err := validResponse.VisitListEditorialReviewerCandidatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ExportDocument operation middleware
 func (sh *strictHandler) ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
 	var request ExportDocumentRequestObject
@@ -94358,6 +98394,39 @@ func (sh *strictHandler) CreateRevision(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateRevisionResponseObject); ok {
 		if err := validResponse.VisitCreateRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveDocumentAsTemplate operation middleware
+func (sh *strictHandler) SaveDocumentAsTemplate(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request SaveDocumentAsTemplateRequestObject
+
+	request.DocumentId = documentId
+
+	var body SaveDocumentAsTemplateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SaveDocumentAsTemplate(ctx, request.(SaveDocumentAsTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveDocumentAsTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveDocumentAsTemplateResponseObject); ok {
+		if err := validResponse.VisitSaveDocumentAsTemplateResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -97206,6 +101275,251 @@ func (sh *strictHandler) GetProjectCounts(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ListDocumentTemplates operation middleware
+func (sh *strictHandler) ListDocumentTemplates(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListDocumentTemplatesParams) {
+	var request ListDocumentTemplatesRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDocumentTemplates(ctx, request.(ListDocumentTemplatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentTemplates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentTemplatesResponseObject); ok {
+		if err := validResponse.VisitListDocumentTemplatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocumentTemplate operation middleware
+func (sh *strictHandler) CreateDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request CreateDocumentTemplateRequestObject
+
+	request.ProjectId = projectId
+
+	var body CreateDocumentTemplateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDocumentTemplate(ctx, request.(CreateDocumentTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocumentTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentTemplateResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportDocumentTemplatePackage operation middleware
+func (sh *strictHandler) ImportDocumentTemplatePackage(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ImportDocumentTemplatePackageRequestObject
+
+	request.ProjectId = projectId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ImportDocumentTemplatePackage(ctx, request.(ImportDocumentTemplatePackageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportDocumentTemplatePackage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportDocumentTemplatePackageResponseObject); ok {
+		if err := validResponse.VisitImportDocumentTemplatePackageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDocumentTemplate operation middleware
+func (sh *strictHandler) DeleteDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params DeleteDocumentTemplateParams) {
+	var request DeleteDocumentTemplateRequestObject
+
+	request.ProjectId = projectId
+	request.TemplateId = templateId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteDocumentTemplate(ctx, request.(DeleteDocumentTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocumentTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentTemplateResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentTemplate operation middleware
+func (sh *strictHandler) GetDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id) {
+	var request GetDocumentTemplateRequestObject
+
+	request.ProjectId = projectId
+	request.TemplateId = templateId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentTemplate(ctx, request.(GetDocumentTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentTemplateResponseObject); ok {
+		if err := validResponse.VisitGetDocumentTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDocumentTemplate operation middleware
+func (sh *strictHandler) UpdateDocumentTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params UpdateDocumentTemplateParams) {
+	var request UpdateDocumentTemplateRequestObject
+
+	request.ProjectId = projectId
+	request.TemplateId = templateId
+	request.Params = params
+
+	var body UpdateDocumentTemplateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateDocumentTemplate(ctx, request.(UpdateDocumentTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDocumentTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDocumentTemplateResponseObject); ok {
+		if err := validResponse.VisitUpdateDocumentTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocumentFromTemplate operation middleware
+func (sh *strictHandler) CreateDocumentFromTemplate(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id, params CreateDocumentFromTemplateParams) {
+	var request CreateDocumentFromTemplateRequestObject
+
+	request.ProjectId = projectId
+	request.TemplateId = templateId
+	request.Params = params
+
+	var body CreateDocumentFromTemplateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDocumentFromTemplate(ctx, request.(CreateDocumentFromTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocumentFromTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentFromTemplateResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentFromTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportDocumentTemplatePackage operation middleware
+func (sh *strictHandler) ExportDocumentTemplatePackage(w http.ResponseWriter, r *http.Request, projectId ProjectId, templateId Id) {
+	var request ExportDocumentTemplatePackageRequestObject
+
+	request.ProjectId = projectId
+	request.TemplateId = templateId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportDocumentTemplatePackage(ctx, request.(ExportDocumentTemplatePackageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportDocumentTemplatePackage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportDocumentTemplatePackageResponseObject); ok {
+		if err := validResponse.VisitExportDocumentTemplatePackageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListProjectDocuments operation middleware
 func (sh *strictHandler) ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams) {
 	var request ListProjectDocumentsRequestObject
@@ -97226,6 +101540,40 @@ func (sh *strictHandler) ListProjectDocuments(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListProjectDocumentsResponseObject); ok {
 		if err := validResponse.VisitListProjectDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BulkOperateDocuments operation middleware
+func (sh *strictHandler) BulkOperateDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params BulkOperateDocumentsParams) {
+	var request BulkOperateDocumentsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body BulkOperateDocumentsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BulkOperateDocuments(ctx, request.(BulkOperateDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BulkOperateDocuments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BulkOperateDocumentsResponseObject); ok {
+		if err := validResponse.VisitBulkOperateDocumentsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -97381,6 +101729,66 @@ func (sh *strictHandler) GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDrawingRevisionSvgResponseObject); ok {
 		if err := validResponse.VisitGetDrawingRevisionSvgResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectEditorialSettings operation middleware
+func (sh *strictHandler) GetProjectEditorialSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request GetProjectEditorialSettingsRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectEditorialSettings(ctx, request.(GetProjectEditorialSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectEditorialSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectEditorialSettingsResponseObject); ok {
+		if err := validResponse.VisitGetProjectEditorialSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProjectEditorialSettings operation middleware
+func (sh *strictHandler) UpdateProjectEditorialSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdateProjectEditorialSettingsParams) {
+	var request UpdateProjectEditorialSettingsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body UpdateProjectEditorialSettingsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateProjectEditorialSettings(ctx, request.(UpdateProjectEditorialSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProjectEditorialSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProjectEditorialSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateProjectEditorialSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

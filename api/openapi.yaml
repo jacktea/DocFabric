@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.105.0
+  version: 0.106.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -229,6 +229,7 @@ tags:
     description: Project-scoped append-only Drawing Board revisions (ViewSchema JSON and sanitized SVG).
   - name: CLI
     description: The docfabric CLI builds bundled with this deployment (listed and downloaded by authenticated principals).
+
 paths:
   /sites/{siteId}/history:
     {
@@ -2368,6 +2369,25 @@ paths:
           in: query
           required: false
           schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: assignedReviewerUserId
+          in: query
+          required: false
+          description: >-
+            Match the active assigned reviewer: `me`, `unassigned`, or a concrete
+            userId. `unassigned` strictly matches editorial_state=in_review,
+            deleted_at IS NULL and assigned_reviewer_user_id IS NULL. Combined
+            with `locale` or `hasOpenAnnotations` all conditions match the same
+            live (documentId, locale) variant and are bound into the Keyset
+            filter digest.
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: hasOpenAnnotations
+          in: query
+          required: false
+          description: >-
+            Match variants with (true) or without (false) open undeleted
+            annotation threads on the same active variant selected by any
+            locale/assignedReviewerUserId filter.
+          schema: { type: boolean }
         - name: sort
           in: query
           required: false
@@ -4038,8 +4058,13 @@ paths:
         Revision; return requires a nonblank reason. Archive (edit) requires a null
         target and freezes this Locale. Other transitions return EDITORIAL_CONFLICT.
         Draft saves never move the pending target. Approval does not publish.
-        Replays recheck permission and Project/Space/Locale archive before returning
-        the original success. See ADR-016 and PROTOCOL.md for binding and precedence.
+        Submit accepts optional reviewerUserId and rolls back with 422 if that
+        user lacks approve permission. Approve with Project policy `block` and at
+        least one unresolved open annotation returns 409
+        UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL with unresolvedCount; `warn` allows
+        approval and reports unresolvedAnnotationCount. Replays recheck permission
+        and Project/Space/Locale archive before returning the original success.
+        See ADR-016, ADR-062 and PROTOCOL.md for binding and precedence.
       parameters:
         - { $ref: "#/components/parameters/IfMatch" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -4063,6 +4088,100 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: Archived, illegal transition, changed approval basis or reused/pending key
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/EditorialProblem" }
+                  - { $ref: "#/components/schemas/KeyReusedProblem" }
+                  - { $ref: "#/components/schemas/KeyPendingProblem" }
+                  - {
+                      $ref: "#/components/schemas/UnresolvedAnnotationsBlockApprovalProblem",
+                    }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/editorial/reviewer-candidates:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Documents]
+      operationId: listEditorialReviewerCandidates
+      summary: List active Organization members with live approve permission on the Document
+      description: >-
+        Requires live submit_review or approve permission on the target Document.
+        Computes active Organization members intersected with live Document
+        approve permission (covering restricted Spaces and custom Document grants)
+        without exposing non-approvers or members outside the permission boundary.
+        Supports literal `q` (displayName/username), `limit` (1..50) and opaque
+        Keyset `cursor`. Invisible Documents return the same masked 404.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Eligible reviewer candidates for the Document
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/EditorialReviewerCandidateList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /documents/{documentId}/editorial/reviewer:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/Locale" }
+    put:
+      tags: [Documents]
+      operationId: assignEditorialReviewer
+      summary: Assign, reassign or clear the active reviewer for an in_review Locale
+      description: >-
+        Requires Document submit_review permission, an in_review undeleted
+        Locale variant, strong If-Match over the stable Editorial representation
+        and an Idempotency-Key persisted as revision_action_requests operation
+        `assign-reviewer`. `reviewerUserId: null` clears the assignment; assigning
+        the same reviewer is a no-op without a redundant decision row. The target
+        must be an active Project member with live approve permission on this
+        Document or the request returns 422. Archived Project/Space/variant is
+        409 ARCHIVED. Approval/return/archive also clear the active pointer while
+        retaining historical reviewer_user_id decisions.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignEditorialReviewer" }
+      responses:
+        "200":
+          description: Updated editorial context with rotated stable ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Editorial" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived, non-review state, idempotency reuse or conflict
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
@@ -12476,6 +12595,489 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{projectId}/document-templates:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Documents]
+      operationId: listDocumentTemplates
+      summary: List Project and Space document templates with optional built-ins
+      description: >-
+        Requires live Project read permission. Space-scoped templates are
+        silently filtered when the caller lacks live read permission on that
+        Space (zero existence leak). Supports `spaceId`, `category`,
+        `scope=all|project|space`, `q` (case-insensitive name/description
+        substring), `includeBuiltins` and stateless Keyset `cursor`/`limit`.
+        Built-in seeds use `source: "builtin"` and `builtin_*` identifiers.
+      parameters:
+        - name: spaceId
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: category
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        - name: scope
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/DocumentTemplateScope" }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 160 }
+        - name: includeBuiltins
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Authorized template summaries
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTemplateList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Documents]
+      operationId: createDocumentTemplate
+      summary: Create a Project or Space document template
+      description: >-
+        Requires Editor or higher permission in the target scope (Project for a
+        project template, Space for a space-scoped template), unarchived
+        Project/Space and a valid KDoc V1 body with nested-container constraints.
+        Server allocates a `tpl_` identifier. Case-insensitive duplicate names in
+        the same scope return 409 TEMPLATE_NAME_CONFLICT; archived scope returns
+        409 ARCHIVED. No document, revision, review or publication is created.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDocumentTemplate" }
+      responses:
+        "201":
+          description: Created template with strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTemplate" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived scope or case-insensitive template name conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/TemplateOperationProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/document-templates/import:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Documents]
+      operationId: importDocumentTemplatePackage
+      summary: Import a template from a .dfpkg V1 document package
+      description: >-
+        Requires Editor or higher permission in the target scope and an
+        unarchived Project/Space. Accepts multipart `.dfpkg` V1 with `kind:
+        document`, validates SHA-256 and ZIP-bomb limits through the existing
+        native package parser and creates one DocumentTemplate without changing
+        `formatVersion`. Explicit multipart fields override optional
+        `manifest.templateMeta`; a multi-locale package requires explicit
+        `locale` or returns 422. Missing `snippetRef` follows ADR-078 D6:
+        Editor cannot auto-approve unless `inlineMissingSnippets=true` expands
+        inline; unreachable documentLink degrades to text with warnings[].
+        Physical assets use out-of-transaction object I/O; template reference
+        triggers protect referenced assets/drawings. Case-insensitive duplicate
+        names return 409 TEMPLATE_NAME_CONFLICT; archived scope returns 409
+        ARCHIVED; oversized uploads return 413 IMPORT_PAYLOAD_TOO_LARGE.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              { $ref: "#/components/schemas/ImportDocumentTemplatePackage" }
+      responses:
+        "201":
+          description: Imported template with strong ETag and optional warnings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTemplate" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived scope, name conflict or package refusal
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/TemplateOperationProblem" }
+        "413": { $ref: "#/components/responses/ImportPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ImportRejected" }
+  /projects/{projectId}/document-templates/{templateId}:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - name: templateId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Documents]
+      operationId: getDocumentTemplate
+      summary: Read one Project, Space or built-in document template
+      description: >-
+        Requires live Project read permission; Space-scoped templates require
+        live read permission on that Space and invisible/unreadable templates
+        share the same masked 404. Returns the full KDoc V1 body and a strong
+        ETag used for If-Match on update/delete. Built-in `builtin_*` identifiers
+        are read-only seeds.
+      responses:
+        "200":
+          description: Template detail and strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTemplate" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [Documents]
+      operationId: updateDocumentTemplate
+      summary: Replace a custom document template under strong If-Match
+      description: >-
+        Requires Editor or higher permission in the template scope, unarchived
+        Project/Space and a strong If-Match (missing 428, stale 412, malformed
+        400). Replaces metadata and KDoc V1 body; the custom identity and scope
+        are immutable. Built-in `builtin_*` templates always return 409
+        BUILTIN_TEMPLATE_READ_ONLY; archived scope returns 409 ARCHIVED;
+        same-scope case-insensitive duplicate name returns 409
+        TEMPLATE_NAME_CONFLICT.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplaceDocumentTemplate" }
+      responses:
+        "200":
+          description: Updated template with rotated strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTemplate" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived, built-in read-only or template name conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/TemplateOperationProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      tags: [Documents]
+      operationId: deleteDocumentTemplate
+      summary: Delete a custom document template under strong If-Match
+      description: >-
+        Requires the template creator or Project Administrator, unarchived
+        Project/Space and strong If-Match. Physically deletes the custom template
+        without affecting documents already created from it. Built-in
+        `builtin_*` templates always return 409 BUILTIN_TEMPLATE_READ_ONLY;
+        archived scope returns 409 ARCHIVED; stale If-Match returns 412.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "204":
+          description: Custom template deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived or built-in template cannot be deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/TemplateOperationProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /projects/{projectId}/document-templates/{templateId}/create-document:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - name: templateId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    post:
+      tags: [Documents]
+      operationId: createDocumentFromTemplate
+      summary: Create a draft Document from a template with regenerated block IDs
+      description: >-
+        Requires Editor or higher permission on the target Space plus live read
+        access to the template; target template and Space must belong to the
+        Project and be unarchived. Requires Idempotency-Key replay stored in
+        document_create_requests with fingerprint prefix
+        `template-create|<templateId>`. Creates a new Document identity, single
+        draft Locale variant, draft WorkingCopy and Space tree node, regenerating
+        every blockId and occurrenceId. Never creates a Revision, submits review,
+        approves or publishes. Invisible templates or Spaces share masked 404;
+        archived Project/Space returns 409 ARCHIVED; invalid parent/locale/body
+        returns 422.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDocumentFromTemplate" }
+      responses:
+        "201":
+          description: New draft Document created; same Idempotency-Key replays this result
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/document-templates/{templateId}/export:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - name: templateId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Documents]
+      operationId: exportDocumentTemplatePackage
+      summary: Export one template as a .dfpkg V1 document package
+      description: >-
+        Requires live read access to the template; Space-scoped templates require
+        Space read permission and unreadable/absent templates share masked 404.
+        Archived Projects and Spaces stay exportable for archival retention.
+        Writes a standard `kind: document` `.dfpkg` V1 archive with optional
+        `manifest.templateMeta` (`name`, `description`, `category`,
+        `titlePattern`) without bumping `formatVersion`; never creates a
+        Revision, review or Publication.
+      responses:
+        "200":
+          description: .dfpkg V1 archive bytes with attachment filename
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Content-Disposition:
+              { $ref: "#/components/headers/ContentDisposition" }
+          content:
+            application/vnd.docfabric.package+zip:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/save-as-template:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    post:
+      tags: [Documents]
+      operationId: saveDocumentAsTemplate
+      summary: Save a readable Document WorkingCopy as a new template
+      description: >-
+        Requires live read permission on the source Document and Editor or higher
+        permission in the target template scope (Project when `spaceId` is null,
+        otherwise the named Space of the source Document Project). Archived
+        Project or Space returns 409 ARCHIVED; same-scope case-insensitive name
+        conflict returns 409 TEMPLATE_NAME_CONFLICT. Strips revision history,
+        editorial state, annotations/comments and RBAC, regenerates all block IDs
+        and occurrenceIds, and degrades unreachable or unreadable documentLink
+        marks to plain text with `warnings[]`. Creates no Document, Revision,
+        review or Publication.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaveDocumentAsTemplate" }
+      responses:
+        "201":
+          description: New custom template with optional degradation warnings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTemplate" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived scope or template name conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/TemplateOperationProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/documents/bulk:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Documents]
+      operationId: bulkOperateDocuments
+      summary: Run up to 50 per-document editorial or governance actions in isolated short transactions
+      description: >-
+        Requires live Project write permission and an unarchived Project;
+        authorization, archive and per-document state are rechecked inside each
+        independent short transaction ordered by documentId COLLATE "C".
+        Accepts 1..50 unique documentIds and only the closed actions
+        assign_owner, set_governance_dates, set_audience, move_to_node,
+        submit_review and move_to_trash. Batch approve and batch publish are
+        forbidden by schema and always rejected 422. Partial success returns 200
+        with per-item ok/status/code/detail and failed items are never silently
+        swallowed; invalid action, missing Idempotency-Key for submit_review,
+        >50 ids or malformed body is 400/422. `submit_review` requires
+        Idempotency-Key and derives a fixed-length per-document child key hashed
+        with sha256(requestKey + "\x00" + documentId), persisted as
+        revision_action_requests operation `bulk-submit-review`, so replay of a
+        partial failure does not duplicate revisions or misreport successful
+        items as EDITORIAL_CONFLICT. `move_to_trash` never force-unbinds active
+        Sites (per-item 409 NODE_IN_USE). No action approves or publishes.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: >-
+            Required when action is submit_review; client-generated key for one
+            intent, retained 24 hours per document child key. Ignored for
+            non-idempotent per-document actions except for logging context.
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+            pattern: "^[A-Za-z0-9_-]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BulkDocumentOperation" }
+      responses:
+        "200":
+          description: Per-document outcome details; some items may have failed
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/BulkDocumentOperationResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/editorial-settings:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Projects]
+      operationId: getProjectEditorialSettings
+      summary: Read Project editorial policy and rejection templates
+      description: >-
+        Project Viewer or higher may read effective editorial settings. Missing
+        rows return authoritative defaults unresolvedAnnotationPolicy=`warn`
+        and rejectionTemplates=[] with a deterministic strong ETag derived from
+        version `empty`. Archived Projects remain readable.
+      responses:
+        "200":
+          description: Effective Project editorial settings and strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectEditorialSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [Projects]
+      operationId: updateProjectEditorialSettings
+      summary: Replace Project unresolved-annotation policy and rejection templates
+      description: >-
+        Requires Project Administrator, unarchived Project and strong If-Match
+        (missing 428, stale 412, malformed 400). unresolvedAnnotationPolicy is
+        off|warn|block (default warn, preserving ADR-062 non-blocking behavior).
+        rejectionTemplates holds at most 20 entries, each with unique core_id id,
+        trimmed title 1..60 and trimmed body 1..1000. Policy changes take effect
+        on subsequent approve decisions and never invalidate an in-flight
+        Editorial If-Match ETag. Archived Project returns 409 ARCHIVED; identical
+        replacement is a no-op preserving the ETag.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/ReplaceProjectEditorialSettings" }
+      responses:
+        "200":
+          description: Updated Project editorial settings with rotated strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectEditorialSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -15742,6 +16344,21 @@ components:
         hasUnapprovedChanges:
           type: boolean
           description: True when WorkingCopy differs from approvedRevision (or when no revision has been approved yet)
+        assignedReviewerUserId:
+          $ref: "#/components/schemas/NullableId"
+          description: Optional active assigned reviewer for an in_review undeleted variant; null or omitted when unassigned
+        assignedReviewerDisplayName:
+          type: [string, "null"]
+          description: Derived live display name for assignedReviewerUserId; excluded from Editorial write If-Match
+        assignedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+          description: Assignment timestamp paired with assignedReviewerUserId
+        unresolvedAnnotationCount:
+          type: integer
+          minimum: 0
+          description: Current open undeleted annotation thread count for this Document Locale
     Document:
       type: object
       additionalProperties: false
@@ -15788,6 +16405,10 @@ components:
           type: array
           minItems: 1
           items: { $ref: "#/components/schemas/VariantSummary" }
+        totalUnresolvedAnnotationCount:
+          type: integer
+          minimum: 0
+          description: Aggregate sum of unresolved annotations across all live Locale variants; the root carries no singular reviewer field
         deletedVariants:
           type: array
           items: { $ref: "#/components/schemas/DeletedDocumentVariantSummary" }
@@ -17295,6 +17916,9 @@ components:
         expectedApprovedRevision:
           { $ref: "#/components/schemas/NullableRevisionNumber" }
         reason: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+        reviewerUserId:
+          $ref: "#/components/schemas/NullableId"
+          description: Optional reviewer assignment on submit only; must hold approve permission for the document or the transaction rolls back with 422
       allOf:
         - if:
             properties: { action: { const: archive } }
@@ -17310,16 +17934,29 @@ components:
             properties:
               reason:
                 { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+        - if:
+            not:
+              properties: { action: { const: submit } }
+          then:
+            properties:
+              reviewerUserId: { type: "null" }
     EditorialDecision:
       type: object
       additionalProperties: false
       required: [sequence, action, revision, actorId, reason, createdAt]
       properties:
         sequence: { $ref: "#/components/schemas/RevisionNumber" }
-        action: { type: string, enum: [submit, approve, return, archive] }
+        action:
+          {
+            type: string,
+            enum: [submit, approve, return, archive, assign_reviewer],
+          }
         revision: { $ref: "#/components/schemas/NullableRevisionNumber" }
         actorId: { $ref: "#/components/schemas/Id" }
         actorDisplayName: { type: [string, "null"] }
+        reviewerUserId:
+          $ref: "#/components/schemas/NullableId"
+          description: Historical assigned reviewer recorded by submit or assign_reviewer decisions
         reason: { type: [string, "null"] }
         createdAt: { type: string, format: date-time }
     Editorial:
@@ -17334,6 +17971,12 @@ components:
           approvedRevision,
           decisions,
         ]
+      description: >-
+        Exact Locale editorial context. Write If-Match ETags are bound to stable
+        editorial state (editorial_version, editorialState, reviewRevision,
+        approvedRevision, assignedReviewerUserId and decisions) and explicitly
+        exclude unresolvedAnnotationCount, unresolvedAnnotationPolicy and live
+        display names so annotation or policy changes never break an edit lock.
       properties:
         documentId: { $ref: "#/components/schemas/Id" }
         locale: { $ref: "#/components/schemas/Locale" }
@@ -17345,6 +17988,15 @@ components:
         decisions:
           type: array
           items: { $ref: "#/components/schemas/EditorialDecision" }
+        assignedReviewerUserId: { $ref: "#/components/schemas/NullableId" }
+        assignedReviewerDisplayName: { type: [string, "null"] }
+        assignedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        unresolvedAnnotationCount: { type: integer, minimum: 0 }
+        unresolvedAnnotationPolicy:
+          { $ref: "#/components/schemas/UnresolvedAnnotationPolicy" }
     EditorialProblem:
       type: object
       additionalProperties: false
@@ -27239,6 +27891,8 @@ components:
         apiDefinitions: { type: integer, minimum: 0 }
         sites: { type: integer, minimum: 0 }
         members: { type: integer, minimum: 0 }
+        assignedToMeDocuments: { type: integer, minimum: 0 }
+        ownedByMeDocuments: { type: integer, minimum: 0 }
     OrganizationCounts:
       type: object
       additionalProperties: false
@@ -27283,3 +27937,500 @@ components:
         files:
           type: array
           items: { $ref: "#/components/schemas/CliDownload" }
+    DocumentTemplateCategory:
+      type: string
+      enum: [prd, sop, postmortem, release_notes, custom]
+      x-enum-varnames:
+        [
+          DocumentTemplateCategoryPrd,
+          DocumentTemplateCategorySop,
+          DocumentTemplateCategoryPostmortem,
+          DocumentTemplateCategoryReleaseNotes,
+          DocumentTemplateCategoryCustom,
+        ]
+      description: Closed template category vocabulary.
+    DocumentTemplateScope:
+      type: string
+      enum: [all, project, space]
+      x-enum-varnames:
+        [
+          DocumentTemplateScopeAll,
+          DocumentTemplateScopeProject,
+          DocumentTemplateScopeSpace,
+        ]
+      description: List scope filter for project-level, space-scoped and built-in templates.
+    DocumentTemplateSource:
+      type: string
+      enum: [builtin, project, space]
+      x-enum-varnames:
+        [
+          DocumentTemplateSourceBuiltin,
+          DocumentTemplateSourceProject,
+          DocumentTemplateSourceSpace,
+        ]
+      description: Origin of a template; builtin seeds use reserved builtin_* identifiers and are read-only.
+    DocumentTemplateWarning:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            [
+              document_link_unavailable,
+              missing_snippet_inlined,
+              template_meta_fallback,
+            ]
+          x-enum-varnames:
+            [
+              DocumentTemplateWarningDocumentLinkUnavailable,
+              DocumentTemplateWarningMissingSnippetInlined,
+              DocumentTemplateWarningTemplateMetaFallback,
+            ]
+        message: { type: string, minLength: 1, maxLength: 500 }
+        targetId: { $ref: "#/components/schemas/NullableId" }
+    DocumentTemplateSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          templateId,
+          projectId,
+          spaceId,
+          name,
+          description,
+          category,
+          locale,
+          defaultAudience,
+          titlePattern,
+          source,
+          createdByUserId,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        templateId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/NullableId" }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Trimmed template name; case-insensitively unique within its scope.
+        description: { type: string, maxLength: 500 }
+        category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        titlePattern: { type: string, maxLength: 200 }
+        source: { $ref: "#/components/schemas/DocumentTemplateSource" }
+        createdByUserId: { $ref: "#/components/schemas/NullableId" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DocumentTemplate:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          templateId,
+          projectId,
+          spaceId,
+          name,
+          description,
+          category,
+          locale,
+          defaultAudience,
+          titlePattern,
+          source,
+          body,
+          createdByUserId,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        templateId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/NullableId" }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Trimmed template name; case-insensitively unique within its scope.
+        description: { type: string, maxLength: 500 }
+        category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        titlePattern: { type: string, maxLength: 200 }
+        source: { $ref: "#/components/schemas/DocumentTemplateSource" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
+        createdByUserId: { $ref: "#/components/schemas/NullableId" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        warnings:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/DocumentTemplateWarning" }
+          description: Optional degradation warnings returned by save-as-template or import.
+    DocumentTemplateList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DocumentTemplateSummary" }
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        total: { type: integer, minimum: 0 }
+    CreateDocumentTemplate:
+      type: object
+      additionalProperties: false
+      required: [name, locale, body]
+      properties:
+        spaceId:
+          $ref: "#/components/schemas/NullableId"
+          description: Omit or null for a Project-shared template; otherwise the target Space in the path Project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: '\S'
+        description: { type: string, maxLength: 500 }
+        category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        titlePattern: { type: string, maxLength: 200 }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
+    ReplaceDocumentTemplate:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          name,
+          description,
+          category,
+          locale,
+          defaultAudience,
+          titlePattern,
+          body,
+        ]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: '\S'
+        description: { type: string, maxLength: 500 }
+        category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        titlePattern: { type: string, maxLength: 200 }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
+    CreateDocumentFromTemplate:
+      type: object
+      additionalProperties: false
+      required: [targetSpaceId, title]
+      properties:
+        targetSpaceId:
+          $ref: "#/components/schemas/Id"
+          description: Unarchived Space in the path Project where the draft Document is created.
+        title: { $ref: "#/components/schemas/Name" }
+        locale:
+          $ref: "#/components/schemas/Locale"
+          description: Optional override; defaults to the template locale.
+        audience:
+          $ref: "#/components/schemas/Audience"
+          description: Optional override; defaults to the template defaultAudience.
+        slug: { $ref: "#/components/schemas/ContentSlug" }
+        ownerUserId: { $ref: "#/components/schemas/NullableId" }
+        parentNodeId: { $ref: "#/components/schemas/NullableId" }
+        position: { type: integer, minimum: 1 }
+    SaveDocumentAsTemplate:
+      type: object
+      additionalProperties: false
+      required: [name, locale]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: '\S'
+        description: { type: string, maxLength: 500 }
+        category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        locale:
+          $ref: "#/components/schemas/Locale"
+          description: Source Document Locale WorkingCopy saved into the template.
+        spaceId:
+          $ref: "#/components/schemas/NullableId"
+          description: Omit or null for a Project-shared template; otherwise a Space in the source Document Project.
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        titlePattern: { type: string, maxLength: 200 }
+    ImportDocumentTemplatePackage:
+      type: object
+      additionalProperties: false
+      required: [file, fileName]
+      description: >-
+        Multipart .dfpkg V1 upload for template import. Explicit metadata fields
+        override manifest.templateMeta; multi-locale packages require locale.
+      properties:
+        file: { type: string, format: binary }
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+        locale:
+          $ref: "#/components/schemas/Locale"
+          description: Required when the package contains multiple Locales.
+        spaceId:
+          $ref: "#/components/schemas/Id"
+          description: Omit for a Project-shared template; otherwise the target Space in the path Project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: '\S'
+        description: { type: string, maxLength: 500 }
+        category: { $ref: "#/components/schemas/DocumentTemplateCategory" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        titlePattern: { type: string, maxLength: 200 }
+        inlineMissingSnippets:
+          type: boolean
+          default: false
+          description: >-
+            Explicitly inline-expand missing snippet references for an Editor
+            (ADR-078 D6); omitted or false rejects Editor auto-approval with 422.
+    TemplateNameConflictProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:template-name-conflict",
+          }
+        title: { type: string, const: "Template name already exists" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: TEMPLATE_NAME_CONFLICT }
+        traceId: { $ref: "#/components/schemas/Id" }
+    BuiltinTemplateReadOnlyProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:builtin-template-read-only",
+          }
+        title: { type: string, const: "Builtin template is read-only" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: BUILTIN_TEMPLATE_READ_ONLY }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TemplateOperationProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/BuiltinTemplateReadOnlyProblem" }
+        - { $ref: "#/components/schemas/TemplateNameConflictProblem" }
+    BulkDocumentAction:
+      type: string
+      enum:
+        [
+          assign_owner,
+          set_governance_dates,
+          set_audience,
+          move_to_node,
+          submit_review,
+          move_to_trash,
+        ]
+      x-enum-varnames:
+        [
+          BulkDocumentActionAssignOwner,
+          BulkDocumentActionSetGovernanceDates,
+          BulkDocumentActionSetAudience,
+          BulkDocumentActionMoveToNode,
+          BulkDocumentActionSubmitReview,
+          BulkDocumentActionMoveToTrash,
+        ]
+      description: >-
+        Closed bulk action vocabulary. Batch approve and batch publish are
+        deliberately absent and must be rejected as invalid input.
+    BulkClearField:
+      type: string
+      enum: [owner_user_id, review_date, expiration_date]
+      x-enum-varnames:
+        [
+          BulkClearFieldOwnerUserId,
+          BulkClearFieldReviewDate,
+          BulkClearFieldExpirationDate,
+        ]
+      description: Optional explicit clear instruction for a nullable governance field in a bulk action.
+    BulkDocumentOperation:
+      type: object
+      additionalProperties: false
+      required: [action, documentIds]
+      properties:
+        action: { $ref: "#/components/schemas/BulkDocumentAction" }
+        documentIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+        locale:
+          $ref: "#/components/schemas/Locale"
+          description: Target Locale for variant-scoped actions (set_audience, submit_review).
+        targetParentNodeId: { $ref: "#/components/schemas/NullableId" }
+        ownerUserId: { $ref: "#/components/schemas/NullableId" }
+        reviewDate: { $ref: "#/components/schemas/NullableBusinessDate" }
+        expirationDate: { $ref: "#/components/schemas/NullableBusinessDate" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        applyAllVariants:
+          type: boolean
+          description: For set_audience, apply atomically to all live Locale variants or fail the item.
+        reviewerUserId: { $ref: "#/components/schemas/NullableId" }
+        clearFields:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/BulkClearField" }
+    BulkDocumentOperationItem:
+      type: object
+      additionalProperties: false
+      required: [documentId, ok, status]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        ok: { type: boolean }
+        status:
+          type: integer
+          minimum: 200
+          maximum: 599
+          description: Per-item HTTP-equivalent outcome status (200/201 success, 400/404/409/422 failure).
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Stable problem code when ok=false.
+        detail:
+          type: string
+          maxLength: 500
+          description: Safe per-item explanation without leaking hidden identities.
+    BulkDocumentOperationResult:
+      type: object
+      additionalProperties: false
+      required: [action, total, succeeded, failed, items]
+      properties:
+        action: { $ref: "#/components/schemas/BulkDocumentAction" }
+        total: { type: integer, minimum: 0 }
+        succeeded: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/BulkDocumentOperationItem" }
+    UnresolvedAnnotationPolicy:
+      type: string
+      enum: [off, warn, block]
+      default: warn
+      x-enum-varnames:
+        [
+          UnresolvedAnnotationPolicyOff,
+          UnresolvedAnnotationPolicyWarn,
+          UnresolvedAnnotationPolicyBlock,
+        ]
+      description: >-
+        Project policy for open annotations during approval: off ignores them,
+        warn reports unresolvedAnnotationCount but allows approval, block
+        rejects approval with 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL. Default
+        is warn for zero behavior change on existing Projects.
+    RejectionTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, title, body]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        title:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: '\S'
+        body:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+    ProjectEditorialSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [projectId, unresolvedAnnotationPolicy, rejectionTemplates, updatedAt]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        unresolvedAnnotationPolicy:
+          allOf:
+            - { $ref: "#/components/schemas/UnresolvedAnnotationPolicy" }
+          default: warn
+        rejectionTemplates:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/RejectionTemplate" }
+        updatedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    ReplaceProjectEditorialSettings:
+      type: object
+      additionalProperties: false
+      required: [unresolvedAnnotationPolicy, rejectionTemplates]
+      properties:
+        unresolvedAnnotationPolicy:
+          { $ref: "#/components/schemas/UnresolvedAnnotationPolicy" }
+        rejectionTemplates:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/RejectionTemplate" }
+    EditorialReviewerCandidate:
+      type: object
+      additionalProperties: false
+      required: [userId, displayName, username]
+      properties:
+        userId: { $ref: "#/components/schemas/Id" }
+        displayName: { $ref: "#/components/schemas/Name" }
+        username:
+          anyOf:
+            - { $ref: "#/components/schemas/Username" }
+            - { type: "null" }
+    EditorialReviewerCandidateList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/EditorialReviewerCandidate" }
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+    AssignEditorialReviewer:
+      type: object
+      additionalProperties: false
+      required: [reviewerUserId]
+      properties:
+        reviewerUserId:
+          $ref: "#/components/schemas/NullableId"
+          description: Active Project member with live approve permission for the Document; null clears the assignment.
+    UnresolvedAnnotationsBlockApprovalProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, unresolvedCount]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:unresolved-annotations-block-approval",
+          }
+        title: { type: string, const: "Unresolved annotations block approval" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL }
+        traceId: { $ref: "#/components/schemas/Id" }
+        unresolvedCount: { type: integer, minimum: 1 }
