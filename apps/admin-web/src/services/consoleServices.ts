@@ -37,6 +37,10 @@ import {
   defaultDocumentService,
   type DocumentService,
 } from "./documentService.ts";
+import {
+  httpDocumentTemplateService,
+  type DocumentTemplateService,
+} from "./documentTemplateService.ts";
 import { HttpDrawingService, type DrawingService } from "./drawingService.ts";
 import { HttpEditorService, type EditorService } from "./editorService.ts";
 import { HttpFaqService, type FaqService } from "./faqService.ts";
@@ -110,6 +114,7 @@ export interface ConsoleServices {
   readonly asset: AssetService;
   readonly cliDownload: CliDownloadService;
   readonly document: DocumentService;
+  readonly documentTemplate: DocumentTemplateService;
   readonly drawing: DrawingService;
   readonly editor: EditorService;
   readonly faq: FaqService;
@@ -166,6 +171,7 @@ interface LiveBag {
   asset?: AssetService;
   cliDownload?: CliDownloadService;
   document?: DocumentService;
+  documentTemplate?: DocumentTemplateService;
   drawing?: DrawingService;
   editor?: EditorService;
   faq?: FaqService;
@@ -281,6 +287,13 @@ export function createConsoleServices(demo: boolean): ConsoleServices {
         demo
           ? demoServices().document()
           : (live.document ??= defaultDocumentService),
+      );
+    },
+    get documentTemplate() {
+      return singleton("documentTemplate", () =>
+        demo
+          ? demoServices().documentTemplate(container.document)
+          : (live.documentTemplate ??= httpDocumentTemplateService),
       );
     },
     get drawing() {

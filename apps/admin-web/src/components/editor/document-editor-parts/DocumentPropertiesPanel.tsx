@@ -26,7 +26,8 @@ export type EditorModalKind =
   | "duplicate"
   | "delete_document"
   | "edit_reference"
-  | "import_overwrite";
+  | "import_overwrite"
+  | "save_template";
 
 export type SelectedReference = {
   type: string;

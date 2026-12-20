@@ -1980,6 +1980,62 @@
       "status": "Done",
       "baseline_sha256": "afa21074dccaacdd4bfb03523c82d12b331bb5fa01a37315925bfce465ffd11e",
       "evidence": "docs/issues/evidence/P2-T156.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/members/ProjectMemberPicker.tsx",
+      "issue": "P2-T161",
+      "status": "Done",
+      "baseline_sha256": "be877c306d186397a88db97df55dd36b0c716d2e1a15876769e3383b20c2a6a5",
+      "evidence": "docs/issues/evidence/P2-T161.md",
+      "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
+    },
+    {
+      "path": "apps/admin-web/src/components/templates/CreateDocumentFromTemplateModal.tsx",
+      "issue": "P2-T161",
+      "status": "Done",
+      "baseline_sha256": "6177e3bf4385a88a8ed567b25990bf76bba918c41eae8037963989be3a4275be",
+      "evidence": "docs/issues/evidence/P2-T161.md",
+      "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
+    },
+    {
+      "path": "apps/admin-web/src/components/templates/SaveDocumentAsTemplateModal.tsx",
+      "issue": "P2-T161",
+      "status": "Done",
+      "baseline_sha256": "64243e6a890e1266b08b190a278ee4c181c06ed193645f28e6320d1717cfeb21",
+      "evidence": "docs/issues/evidence/P2-T161.md",
+      "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
+    },
+    {
+      "path": "apps/admin-web/src/components/templates/TemplateEditModal.tsx",
+      "issue": "P2-T161",
+      "status": "Done",
+      "baseline_sha256": "91ec5335c91bafaf011080e8df3025ff24d2b13c57d92b2e48526dd48ba4f773",
+      "evidence": "docs/issues/evidence/P2-T161.md",
+      "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
+    },
+    {
+      "path": "apps/admin-web/src/components/templates/TemplateImportModal.tsx",
+      "issue": "P2-T161",
+      "status": "Done",
+      "baseline_sha256": "2e8ddea91f4a930fc761977b0c3f132136709dfabe2c8c7c12d45c8c0f896f4c",
+      "evidence": "docs/issues/evidence/P2-T161.md",
+      "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
+    },
+    {
+      "path": "apps/admin-web/src/components/templates/TemplateLibraryView.tsx",
+      "issue": "P2-T161",
+      "status": "Done",
+      "baseline_sha256": "51f595eb850b38da8e6c4974686135558649318b1c16c6b142af6f69763b4bed",
+      "evidence": "docs/issues/evidence/P2-T161.md",
+      "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
+    },
+    {
+      "path": "apps/admin-web/src/components/templates/TemplatePreviewModal.tsx",
+      "issue": "P2-T161",
+      "status": "Done",
+      "baseline_sha256": "7eac23606392c2d0b630f8fd9194b598120bf7baf603f567c362293d7f50e38c",
+      "evidence": "docs/issues/evidence/P2-T161.md",
+      "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

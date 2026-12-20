@@ -12,6 +12,9 @@ import type { SpaceNodeAncestor } from "../../types.ts";
 import type { CoreDuplicateDocumentRequest } from "../../services/coreApiTypes.ts";
 import type { CoreCreateDocumentVariantRequest } from "../../services/coreApiTypes.ts";
 import type {
+  BulkDocumentOperation,
+  BulkDocumentOperationItem,
+  BulkDocumentOperationResult,
   DocumentService,
   DocumentServiceCapabilities,
   DocumentCreationContext,
@@ -362,6 +365,190 @@ export class DefaultDocumentService implements DocumentService {
     doc.variants = [...doc.variants, newVariant];
     doc.locales = doc.variants.map((v) => v.locale);
     return JSON.parse(JSON.stringify(doc));
+  }
+
+  async bulkOperateDocuments(
+    projectId: string,
+    input: BulkDocumentOperation,
+  ): Promise<BulkDocumentOperationResult> {
+    const items: BulkDocumentOperationItem[] = [];
+    const ownerNameFor = (userId: string) =>
+      userId === "user-current" ? "李文华" : userId;
+    for (const documentId of input.documentIds) {
+      const doc = this.documents.find(
+        (item) => item.id === documentId && item.projectId === projectId,
+      );
+      const fail = (
+        status: number,
+        code: string,
+        detail: string,
+        locale?: string,
+      ) => {
+        items.push({
+          documentId,
+          ...(locale ? { locale } : {}),
+          ok: false,
+          status,
+          code,
+          detail,
+        });
+      };
+      if (!doc) {
+        fail(404, "NOT_FOUND", "文档不存在或不可见");
+        continue;
+      }
+      if (doc.editorialState === "archived") {
+        fail(409, "ARCHIVED", "文档或其语言变体已归档");
+        continue;
+      }
+      switch (input.action) {
+        case "assign_owner": {
+          const clear = input.clearFields?.includes("owner_user_id");
+          const owner = clear ? null : (input.ownerUserId ?? null);
+          if (!clear && !input.ownerUserId) {
+            fail(422, "VALIDATION_FAILED", "请选择负责人");
+            break;
+          }
+          doc.ownerUserId = owner;
+          doc.ownerName = owner ? ownerNameFor(owner) : "未分配";
+          items.push({ documentId, ok: true, status: 200 });
+          break;
+        }
+        case "set_governance_dates": {
+          const clears = new Set(input.clearFields ?? []);
+          const touched =
+            input.reviewDate !== undefined ||
+            input.expirationDate !== undefined ||
+            clears.has("review_date") ||
+            clears.has("expiration_date");
+          if (!touched) {
+            fail(422, "VALIDATION_FAILED", "请至少设置一个治理日期");
+            break;
+          }
+          items.push({ documentId, ok: true, status: 200 });
+          break;
+        }
+        case "set_audience": {
+          if (!input.audience) {
+            fail(422, "VALIDATION_FAILED", "请选择目标受众");
+            break;
+          }
+          if (input.applyAllVariants) {
+            if (doc.variants.some((v) => v.editorialState === "archived")) {
+              fail(409, "ARCHIVED", "文档包含已归档语种，整篇已跳过");
+              break;
+            }
+            doc.variants = doc.variants.map((variant) => ({
+              ...variant,
+              audience: input.audience,
+            }));
+            doc.audience = input.audience;
+            doc.audiences = [input.audience];
+            items.push({ documentId, ok: true, status: 200 });
+            break;
+          }
+          const locale = input.locale ?? "";
+          const target = doc.variants.find(
+            (v) => v.locale.toLowerCase() === locale.toLowerCase(),
+          );
+          if (!target) {
+            fail(404, "NOT_FOUND", "目标语言不存在", locale || undefined);
+            break;
+          }
+          if (target.editorialState === "archived") {
+            fail(409, "ARCHIVED", "目标语言已归档", target.locale);
+            break;
+          }
+          target.audience = input.audience;
+          doc.audience = doc.variants[0]?.audience ?? input.audience;
+          doc.audiences = Array.from(
+            new Set(
+              doc.variants
+                .map((v) => v.audience)
+                .filter((a): a is string => Boolean(a)),
+            ),
+          );
+          items.push({
+            documentId,
+            locale: target.locale,
+            ok: true,
+            status: 200,
+          });
+          break;
+        }
+        case "move_to_node": {
+          const target = input.targetParentNodeId ?? null;
+          if (target) {
+            const folder = (this.folders[doc.spaceId] ?? []).find(
+              (node) => node.nodeId === target,
+            );
+            const parentDoc = this.documents.find(
+              (item) => item.id === target && item.spaceId === doc.spaceId,
+            );
+            if (!folder && !parentDoc) {
+              fail(422, "VALIDATION_FAILED", "目标目录不在同一知识空间内");
+              break;
+            }
+            if (target === doc.id) {
+              fail(422, "VALIDATION_FAILED", "不能将文档移动到自身下");
+              break;
+            }
+          }
+          doc.parentNodeId = target;
+          doc.ancestorPath = this.buildAncestorPath(doc.spaceId, target);
+          items.push({ documentId, ok: true, status: 200 });
+          break;
+        }
+        case "submit_review": {
+          const locale = input.locale ?? "";
+          const target = doc.variants.find(
+            (v) => v.locale.toLowerCase() === locale.toLowerCase(),
+          );
+          if (!target) {
+            fail(404, "NOT_FOUND", "目标语言不存在", locale || undefined);
+            break;
+          }
+          if (target.editorialState === "archived") {
+            fail(409, "ARCHIVED", "目标语言已归档", target.locale);
+            break;
+          }
+          if (target.editorialState === "in_review") {
+            fail(409, "EDITORIAL_CONFLICT", "文档已处于审核中", target.locale);
+            break;
+          }
+          const nextRevision = (target.approvedRevision ?? 0) + 1;
+          target.editorialState = "in_review";
+          target.reviewRevision = nextRevision;
+          if (doc.editorialState !== "in_review") {
+            doc.editorialState = "in_review";
+            doc.reviewRevision = nextRevision;
+            doc.revisionText = `修订 #${nextRevision}`;
+          }
+          items.push({
+            documentId,
+            locale: target.locale,
+            ok: true,
+            status: 200,
+          });
+          break;
+        }
+        case "move_to_trash": {
+          this.documents = this.documents.filter((item) => item.id !== doc.id);
+          items.push({ documentId, ok: true, status: 200 });
+          break;
+        }
+        default:
+          fail(422, "VALIDATION_FAILED", "不支持的批量动作");
+      }
+    }
+    const succeeded = items.filter((item) => item.ok).length;
+    return {
+      action: input.action,
+      total: items.length,
+      succeeded,
+      failed: items.length - succeeded,
+      items,
+    };
   }
 }
 

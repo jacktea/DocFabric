@@ -5,11 +5,7 @@ import {
   maxContentSlugLength,
 } from "../../services/contentSlug.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type {
-  SpaceItem,
-  DocumentItem,
-  SpaceTreeNodeItem,
-} from "../../types.ts";
+import type { SpaceItem, DocumentItem } from "../../types.ts";
 import type {
   CreateDocumentInput,
   DocumentCreationContext,
@@ -44,40 +40,8 @@ import {
   audienceOptions,
   localePattern,
 } from "../spaces/SpaceMetadataFields.tsx";
-import {
-  buildSpaceTree,
-  nodeLabel,
-  type TreeBranchNode,
-} from "../spaces/spaceTreeModel.ts";
-
-const ROOT_PARENT_VALUE = "__space_root__";
-
-interface ParentNodeOption {
-  nodeId: string;
-  label: string;
-  kind: "folder" | "document";
-  depth: number;
-}
-
-function buildParentOptions(nodes: SpaceTreeNodeItem[]): ParentNodeOption[] {
-  const out: ParentNodeOption[] = [];
-  const branches = buildSpaceTree(nodes);
-  const walk = (list: TreeBranchNode[]) => {
-    for (const branch of list) {
-      if (branch.depth < 10) {
-        out.push({
-          nodeId: branch.node.nodeId,
-          label: nodeLabel(branch.node),
-          kind: branch.node.kind,
-          depth: branch.depth,
-        });
-        walk(branch.children);
-      }
-    }
-  };
-  walk(branches);
-  return out;
-}
+import { buildParentOptions, ROOT_PARENT_VALUE } from "./parentNodeOptions.ts";
+import { CreateDocumentFromTemplateModal } from "../templates/CreateDocumentFromTemplateModal.tsx";
 
 interface CreateDocumentModalProps {
   projectId: string;
@@ -85,6 +49,7 @@ interface CreateDocumentModalProps {
   defaultSpaceId?: string;
   lockSpace?: boolean;
   defaultParentNodeId?: string | null;
+  initialMode?: "blank" | "template";
   onClose: () => void;
   onSuccess: (newDoc: DocumentItem) => void;
   service?: DocumentService;
@@ -96,12 +61,14 @@ export function CreateDocumentModal({
   defaultSpaceId,
   lockSpace = false,
   defaultParentNodeId = null,
+  initialMode = "blank",
   onClose,
   onSuccess,
   service: injectedService,
 }: CreateDocumentModalProps) {
   const services = useConsoleServices();
   const service = injectedService ?? services.document;
+  const [templateMode, setTemplateMode] = useState(initialMode === "template");
   const [chosenSpace, setChosenSpace] = useState(defaultSpaceId ?? "");
   const [selectedParentNodeId, setSelectedParentNodeId] = useState<
     string | null
@@ -242,6 +209,23 @@ export function CreateDocumentModal({
     }
   };
 
+  if (templateMode) {
+    return (
+      <CreateDocumentFromTemplateModal
+        projectId={projectId}
+        spaces={spaces}
+        defaultSpaceId={defaultSpaceId}
+        lockSpace={lockSpace}
+        defaultParentNodeId={defaultParentNodeId}
+        service={services.documentTemplate}
+        documentService={service}
+        onClose={onClose}
+        onSuccess={onSuccess}
+        onBackToBlank={() => setTemplateMode(false)}
+      />
+    );
+  }
+
   return (
     <Dialog
       open
@@ -268,6 +252,27 @@ export function CreateDocumentModal({
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
           <DialogBody>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="default"
+                disabled={submitting}
+                data-testid="create-document-mode-blank"
+              >
+                新建空白文档
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={submitting}
+                data-testid="create-document-mode-template"
+                onClick={() => setTemplateMode(true)}
+              >
+                从模板新建
+              </Button>
+            </div>
             {error && (
               <Alert variant="destructive">
                 <AlertDescription>{error}</AlertDescription>

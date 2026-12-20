@@ -16,6 +16,8 @@ import { FixtureApiTokenService } from "./services/apiTokenServiceFixture.ts";
 import { FixtureAssetService } from "./services/assetServiceFixture.ts";
 import { FixtureCliDownloadService } from "./services/cliDownloadServiceFixture.ts";
 import { DefaultDocumentService } from "./services/documentServiceFixture.ts";
+import { FixtureDocumentTemplateService } from "./services/documentTemplateServiceFixture.ts";
+import type { DocumentService as ConsoleDocumentService } from "../services/documentService.ts";
 import { FixtureDrawingService } from "./services/drawingServiceFixture.ts";
 import { FixtureFaqService } from "./services/faqServiceFixture.ts";
 import { FixtureGovernanceService } from "./services/governanceServiceFixture.ts";
@@ -71,6 +73,8 @@ export function createDemoServices() {
     ) => new FixtureCliDownloadService(...args),
     document: (...args: ConstructorParameters<typeof DefaultDocumentService>) =>
       new DefaultDocumentService(...args),
+    documentTemplate: (documentService?: ConsoleDocumentService) =>
+      new FixtureDocumentTemplateService(documentService),
     drawing: (...args: ConstructorParameters<typeof FixtureDrawingService>) =>
       new FixtureDrawingService(...args),
     editor: (...args: ConstructorParameters<typeof FixtureEditorService>) =>

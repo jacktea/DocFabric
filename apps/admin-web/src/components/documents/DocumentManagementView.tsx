@@ -15,6 +15,7 @@ import { DocumentTable } from "./DocumentTable.tsx";
 import { DocumentBulkActionBar } from "./DocumentBulkActionBar.tsx";
 import { DocumentEmptyState } from "./DocumentEmptyState.tsx";
 import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
+import { TemplateLibraryView } from "../templates/TemplateLibraryView.tsx";
 import { DeleteDocumentModal } from "../trash/DeleteDocumentModal.tsx";
 import { ImportSpaceWizardModal } from "../transfer/ImportSpaceWizardModal.tsx";
 import {
@@ -163,6 +164,10 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
   // 弹窗状态
   const [createModalOpen, setCreateModalOpen] = useState(initialCreateOpen);
+  const [createInitialMode, setCreateInitialMode] = useState<
+    "blank" | "template"
+  >("blank");
+  const [showTemplates, setShowTemplates] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [faqGenDocs, setFaqGenDocs] = useState<DocumentItem[] | null>(null);
   const faqGenTriggerRef = React.useRef<HTMLButtonElement | null>(null);
@@ -434,7 +439,22 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     });
   };
 
-  const openCreate = () => setCreateModalOpen(true);
+  const openCreate = (mode: "blank" | "template" = "blank") => {
+    setCreateInitialMode(mode);
+    setCreateModalOpen(true);
+  };
+
+  if (showTemplates) {
+    return (
+      <TemplateLibraryView
+        currentProject={currentProject}
+        spaces={spaces}
+        demo={demoMode}
+        onBack={() => setShowTemplates(false)}
+        onOpenDocument={openDocument}
+      />
+    );
+  }
 
   return (
     <ListPage<SavedViewType>
@@ -474,19 +494,43 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
                     <span>导入单篇 (.md/.docx) 或压缩包 (.zip)…</span>
                   </DropdownMenuItem>
                   {canCreate && (
-                    <DropdownMenuItem
-                      data-testid="doc-create-blank-item"
-                      onSelect={openCreate}
-                    >
-                      <ConsoleIcon name="add" size={14} />
-                      <span>新建空白文档</span>
-                    </DropdownMenuItem>
+                    <>
+                      <DropdownMenuItem
+                        data-testid="doc-create-blank-item"
+                        onSelect={() => openCreate("blank")}
+                      >
+                        <ConsoleIcon name="add" size={14} />
+                        <span>新建空白文档</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        data-testid="doc-create-from-template-item"
+                        onSelect={() => openCreate("template")}
+                      >
+                        <ConsoleIcon name="auto_stories" size={14} />
+                        <span>从模板新建</span>
+                      </DropdownMenuItem>
+                    </>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            {!error && (
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="documents-templates-btn"
+                onClick={() => setShowTemplates(true)}
+              >
+                <ConsoleIcon name="auto_stories" size={14} />
+                文档模板
+              </Button>
+            )}
             {canCreate && !error && (
-              <Button size="sm" variant="default" onClick={openCreate}>
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => openCreate("blank")}
+              >
                 <ConsoleIcon name="add" size={14} />
                 新建文档
               </Button>
@@ -635,7 +679,10 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             documents={documents.filter(
               (doc) => selectedDocIds.has(doc.id) && canEdit(doc),
             )}
-            supported={!docService.demo}
+            spaces={spaces}
+            defaultLocale={currentProject.defaultLocale}
+            documentService={docService}
+            supported
             canGenerateFaq={canGenerateFaq}
             onGenerateFaq={(docs, triggerEl) => {
               faqGenTriggerRef.current = triggerEl;
@@ -645,6 +692,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             onSettled={(failedIds) => {
               setSelectedDocIds(new Set(failedIds));
               void load();
+              void loadSummary();
             }}
           />
         )}
@@ -655,7 +703,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             filtered={filtered}
             onRetry={() => void load()}
             onResetFilters={handleResetFilters}
-            onCreateDocument={canCreate ? openCreate : undefined}
+            onCreateDocument={canCreate ? () => openCreate("blank") : undefined}
           />
         ) : (
           <>
@@ -718,10 +766,12 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         <CreateDocumentModal
           projectId={currentProject.id}
           spaces={writableSpaces}
+          initialMode={createInitialMode}
           onClose={() => setCreateModalOpen(false)}
           onSuccess={() => {
             resetPage();
             void load();
+            void loadSummary();
           }}
           service={docService}
         />

@@ -875,6 +875,7 @@ function EditorWorkspace({
     | "delete_document"
     | "edit_reference"
     | "import_overwrite"
+    | "save_template"
     | null
   >(null);
   const moreMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -3309,6 +3310,19 @@ function EditorWorkspace({
             >
               <ConsoleIcon name="content_copy" size={14} />
               复制文档
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={s.offline}
+              data-testid="editor-more-save-template-item"
+              title={
+                s.offline
+                  ? "当前离线，无法保存为模板"
+                  : "将当前语言草稿另存为文档模板"
+              }
+              onSelect={() => setModal("save_template")}
+            >
+              <ConsoleIcon name="auto_stories" size={14} />
+              另存为模板
             </DropdownMenuItem>
             {onOpenMoveModal && s.writable && (
               <DropdownMenuItem

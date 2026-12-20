@@ -16,7 +16,16 @@ import {
   adaptCoreSpaceTreeNode,
   adaptCoreVariantSummary,
 } from "./coreAdapters.ts";
+import type { components } from "@docfabric/core-client";
 import { requestJson, requestPaginated } from "./http.ts";
+
+type Schemas = components["schemas"];
+export type BulkDocumentAction = Schemas["BulkDocumentAction"];
+export type BulkClearField = Schemas["BulkClearField"];
+export type BulkDocumentOperation = Schemas["BulkDocumentOperation"];
+export type BulkDocumentOperationItem = Schemas["BulkDocumentOperationItem"];
+export type BulkDocumentOperationResult =
+  Schemas["BulkDocumentOperationResult"];
 import type {
   CoreCreateDocumentVariantRequest,
   CoreDocument,
@@ -43,7 +52,7 @@ import type {
  */
 export function adaptCoreDocumentToItem(
   core: CoreDocument,
-  spaces: CoreSpaceIdentity[],
+  spaces: Pick<CoreSpaceIdentity, "spaceId" | "name">[],
   defaultLocale?: string | null,
 ): DocumentItem {
   const space = spaces.find((s) => s.spaceId === core.spaceId);
@@ -200,11 +209,90 @@ export interface DocumentService {
     input: CoreCreateDocumentVariantRequest,
     key?: string,
   ): Promise<DocumentItem>;
+  bulkOperateDocuments(
+    projectId: string,
+    input: BulkDocumentOperation,
+    idempotencyKey?: string,
+  ): Promise<BulkDocumentOperationResult>;
 }
 
 /**
  * 真实 Core 读写语义下的错误映射，消息不包含未授权资源的路径或名称。
  */
+export function bulkDocumentHttpError(
+  status: number,
+  body: unknown,
+  url: string,
+): Error & {
+  status: number;
+  code?: string;
+  url?: string;
+  problem?: unknown;
+} {
+  const problem = (body ?? {}) as {
+    code?: string;
+    title?: string;
+    errors?: { pointer?: string; code?: string }[];
+  };
+  const pointer = problem.errors?.[0]?.pointer ?? "";
+  let message: string;
+  switch (problem.code) {
+    case "ARCHIVED":
+      message = "所属项目或知识空间已归档，批量操作不可用。";
+      break;
+    case "FORBIDDEN":
+      message = "当前账号无权执行该批量操作。";
+      break;
+    case "IDEMPOTENCY_KEY_REUSED":
+      message = "该请求标识已被不同内容使用，请重新提交批量操作。";
+      break;
+    case "IDEMPOTENCY_IN_PROGRESS":
+      message = "同一批量请求正在处理中，请稍候查看结果。";
+      break;
+    case "NODE_IN_USE":
+      message = "部分文档正被活跃站点引用，需先解除绑定后才能移入回收站。";
+      break;
+    case "VALIDATION_FAILED":
+      if (pointer === "/documentIds")
+        message = "请选择 1 至 50 篇不重复的文档后再执行批量操作。";
+      else if (pointer === "/action")
+        message = "暂不支持该批量动作；批量批准与批量发布不可用。";
+      else if (pointer === "/locale")
+        message = "请为所选批量动作指定有效的目标语言。";
+      else if (pointer === "/ownerUserId")
+        message = "所选负责人不是当前项目成员（含团队派生成员）。";
+      else if (pointer === "/targetParentNodeId")
+        message = "目标目录无效或不在同一知识空间内。";
+      else if (pointer === "/audience") message = "请选择有效的目标受众。";
+      else if (
+        pointer.startsWith("/reviewDate") ||
+        pointer.startsWith("/expirationDate")
+      )
+        message = "治理日期格式无效，请选择有效日期。";
+      else message = "请求未通过校验，请检查批量操作设置后重试。";
+      break;
+    default:
+      if (status === 401) message = "登录已失效，请重新登录。";
+      else if (status === 403) message = "当前账号无权执行该批量操作。";
+      else if (status === 404) message = "目标不存在或不可见（同形 404）。";
+      else if (status === 409)
+        message = "目标项目或知识空间已归档，或存在并发/幂等冲突。";
+      else if (status === 422) message = "请求参数校验失败，请检查输入后重试。";
+      else message = `批量操作请求失败（HTTP ${status}）。`;
+  }
+  const err = new Error(message) as Error & {
+    status: number;
+    code?: string;
+    url?: string;
+    problem?: unknown;
+  };
+  err.status = status;
+  err.code = problem.code;
+  err.url = url;
+  err.problem = problem;
+  return err;
+}
+
 export function documentHttpError(
   status: number,
   body: unknown,
@@ -887,6 +975,30 @@ export class HttpDocumentService implements DocumentService {
       context.spaces,
       context.defaultLocale,
     );
+  }
+
+  async bulkOperateDocuments(
+    projectId: string,
+    input: BulkDocumentOperation,
+    idempotencyKey?: string,
+  ): Promise<BulkDocumentOperationResult> {
+    const id = encodeURIComponent(projectId);
+    const key =
+      idempotencyKey ??
+      (input.action === "submit_review" ? randomId() : undefined);
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (key) headers["Idempotency-Key"] = key;
+    const url = `${this.baseUrl}/projects/${id}/documents/bulk`;
+    const { data } = await requestJson<BulkDocumentOperationResult>(url, {
+      method: "POST",
+      headers: { ...this.getHeaders(), ...headers },
+      body: JSON.stringify(input),
+      errorFactory: (status, body, failedUrl) =>
+        bulkDocumentHttpError(status, body, failedUrl),
+    });
+    return data;
   }
 }
 

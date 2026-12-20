@@ -57,6 +57,8 @@ import { GenerateFaqDraftsModal } from "../../ai/GenerateFaqDraftsModal.tsx";
 import { ImportOverwriteModal } from "../../transfer/ImportOverwriteModal.tsx";
 import { PurgeConfirmDialog } from "../../trash/TrashConfirmDialogs.tsx";
 import { RestoreRevisionDialog } from "../RestoreRevisionDialog.tsx";
+import { SaveDocumentAsTemplateModal } from "../../templates/SaveDocumentAsTemplateModal.tsx";
+import { templateWarningsSummary } from "../../templates/templateModels.ts";
 import { RevisionHistoryModal } from "../RevisionHistoryModal.tsx";
 import { SnippetPickerModal } from "../../snippets/SnippetPickerModal.tsx";
 import { VariantTranslationModal } from "../VariantTranslationModal.tsx";
@@ -730,6 +732,29 @@ export function EditorOverlays(props: EditorOverlaysProps) {
             }}
           />
         )}
+      {modal === "save_template" && (
+        <SaveDocumentAsTemplateModal
+          projectId={projectId}
+          documentId={d.documentId}
+          documentTitle={s.draft.title || d.title}
+          locales={s.snapshot.document.variants.map((v) => v.locale)}
+          defaultLocale={d.locale}
+          spaces={writableSpaces ?? []}
+          fallbackFocusElement={moreMenuTriggerRef.current}
+          onClose={() => setModal(null)}
+          onSaved={(template) => {
+            setModal(null);
+            const warnings = templateWarningsSummary(template.warnings);
+            if (warnings.length > 0) {
+              toast.warning(`已保存为模板「${template.name}」`, {
+                description: warnings.join("；"),
+              });
+            } else {
+              toast.success(`已保存为模板「${template.name}」`);
+            }
+          }}
+        />
+      )}
       {modal === "duplicate" && (
         <DuplicateDocumentModal
           projectId={s.snapshot.document.projectId}
