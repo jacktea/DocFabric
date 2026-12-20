@@ -216,4 +216,4 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 用户 2026-12-19 明确决策：新建 `codex/astro7-reader-ui` 分支；将 `site-renderer` 直接升级到 Astro 7；验证包含 GitHub Actions workflow；借鉴 Starlight 的交互/主题规范优化知识文档查看模块，但不引入 Starlight 依赖、不改变信息架构与发布语义。TypeScript 保持 `5.9.3`，`openapi-typescript` 保持 `7.13.0`，OpenAPI/迁移零变更。
 
-- [P3-T084](P3-T084.md)：Astro 7.5.2 / `@astrojs/node` 11.2.1 升级、OIDC 绝对回跳修复、renderer 镜像静态图裁剪与读者端 Starlight 风格视觉/交互优化（含快捷搜索空胶囊、树/TOC guide line 与单行缩略收尾修复），**Done / `self_review_passed`**（自审；renderer 277/277、浏览器 48/48、根门禁全 0、arm64 镜像 258.0 MB；证据 [P3-T084](../evidence/P3-T084.md) · [浏览器报告](../evidence/P3-T084-browser-report.json) · 收口交接 [P3-E18-closeout-next-session.md](../handoffs/P3-E18-closeout-next-session.md)）。
+- [P3-T084](P3-T084.md)：Astro 7.5.2 / `@astrojs/node` 11.2.1 升级、OIDC 绝对回跳修复、renderer 镜像静态图裁剪与读者端 Starlight 风格视觉/交互优化（含快捷搜索空胶囊、树/TOC guide line、单行缩略与目录树滚动位置保持），**Done / `self_review_passed`**（自审；renderer 280/280、浏览器 49/49、根门禁全 0、arm64 镜像 258.0 MB；证据 [P3-T084](../evidence/P3-T084.md) · [浏览器报告](../evidence/P3-T084-browser-report.json) · 收口交接 [P3-E18-closeout-next-session.md](../handoffs/P3-E18-closeout-next-session.md)）。

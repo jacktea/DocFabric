@@ -91,6 +91,13 @@ export function navCollapseStorageKey(scope: string): string {
   return `${NAV_COLLAPSED_STORAGE_PREFIX}${scope || "/"}`;
 }
 
+export const NAV_SCROLL_STORAGE_PREFIX = "docfabric:reader:nav-scroll:";
+
+/** sessionStorage key of one Site's last desktop tree scroll offset. */
+export function navScrollStorageKey(scope: string): string {
+  return `${NAV_SCROLL_STORAGE_PREFIX}${scope || "/"}`;
+}
+
 /** Desktop sidebar width bounds (px) and its localStorage key prefix. */
 export const NAV_WIDTH_MIN = 200;
 export const NAV_WIDTH_MAX = 460;
@@ -320,6 +327,44 @@ export function restoreNavCollapse(root: ParentNode, storageKey: string): void {
   } catch {
     // Ignore: the DOM state is already applied.
   }
+}
+
+/**
+ * Restore the last desktop tree scroll offset for one Site before the first
+ * paint.
+ *
+ * Every document is a full page load, so the browser resets an overflowed
+ * sidebar to the top. Saving the offset on navigation and restoring it after
+ * the tree markup keeps the reader near the branch they just used instead of
+ * making them scroll back down from the first section.
+ *
+ * Self-contained on purpose: ReaderLayout serializes this function verbatim
+ * (`Function.prototype.toString`) into a blocking inline script right after
+ * the tree markup. Do not reference module scope here.
+ */
+export function restoreNavScroll(root: ParentNode, storageKey: string): void {
+  // `root` is the document itself when the inline script runs.
+  const doc: Document | null =
+    root.nodeType === 9 ? (root as unknown as Document) : root.ownerDocument;
+  if (!doc) return;
+  const view: Window | null = doc.defaultView;
+  const nav = doc.querySelector<HTMLElement>("[data-nav-scroll]");
+  if (!view || !nav) return;
+  let stored = Number.NaN;
+  try {
+    const raw = view.sessionStorage.getItem(storageKey);
+    stored = raw === null ? Number.NaN : Number.parseInt(raw, 10);
+  } catch {
+    // Storage may be disabled (sandboxed or private contexts): leave the tree
+    // at the top rather than failing the page.
+    return;
+  }
+  if (!Number.isFinite(stored) || stored <= 0) return;
+  const max = nav.scrollHeight - nav.clientHeight;
+  // The mobile drawer is `display:none` at this point and has no measurable
+  // scroll range; restoring there would clamp a valid desktop offset to 0.
+  if (max <= 0) return;
+  nav.scrollTop = Math.min(stored, max);
 }
 
 /**

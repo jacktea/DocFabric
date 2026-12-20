@@ -11,8 +11,8 @@
 2. 修复 Astro 7 `context.url` 只暴露 Node listener origin 导致的 OIDC `returnTo` localhost 回归：优先使用 resolved entrypoint `canonicalBaseUrl`，缺失时回退 `requestUrl`；不使用 caller-controlled Host 头。
 3. renderer 镜像 runtime-deps 裁剪从 esbuild 切换为 `es-module-lexer` 静态图；Docker 构建、prune、smoke 通过；arm64 镜像 258.0 MB（较 P3-T083 +1.06 MB）。
 4. 读者端文档页 Starlight 风格视觉/交互优化：去重复 H1、无厚卡直排、标题+复制同排、侧栏/TOC/header/callout/reference 层级收敛；保留 5 模板 token、三栏布局、权限/发布/KDoc 合同。
-5. 收尾修复：快捷搜索空模式胶囊不再漏出；文档树 guide line 变浅；TOC 去 guide line、长标题单行缩略；renderer 277/277、浏览器 48/48。
-6. 门禁：renderer `lint` 0、`test` 277/277、`test:geometry` 0；根 `lint/test/build/validate-contracts/codegen:check` 全 0；浏览器场景 **48/48 PASS**（5 模板 × 明暗 × 1440/390、受限站、静态构建、axe 0 serious/critical）；`pnpm peers check` 0。
+5. 收尾修复：快捷搜索空模式胶囊不再漏出；文档树 guide line 变浅；TOC 去 guide line、长标题单行缩略；左侧目录树滚动位置跨整页导航保持；renderer 280/280、浏览器 49/49。
+6. 门禁：renderer `lint` 0、`test` 280/280、`test:geometry` 0；根 `lint/test/build/validate-contracts/codegen:check` 全 0；浏览器场景 **49/49 PASS**（新增目录树滚动保持；5 模板 × 明暗 × 1440/390、受限站、静态构建、axe 0 serious/critical）；`pnpm peers check` 0。
 
 ## 未验证 / 待办
 

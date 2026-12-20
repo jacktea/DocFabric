@@ -14,7 +14,9 @@ import {
   effectiveCollapsedIds,
   navCollapseStorageKey,
   navPanelStorageKey,
+  navScrollStorageKey,
   navWidthStorageKey,
+  restoreNavScroll,
   parseCollapsedIds,
   readerNavTree,
   renderNavTreeHtml,
@@ -298,6 +300,12 @@ test("the stored set is read tolerantly and bounded", () => {
     "docfabric:reader:nav-collapsed:/s/tree",
     "the key is isolated per mount prefix",
   );
+  assert.equal(navScrollStorageKey(""), "docfabric:reader:nav-scroll:/");
+  assert.equal(
+    navScrollStorageKey("/s/tree"),
+    "docfabric:reader:nav-scroll:/s/tree",
+    "the scroll key is isolated per mount prefix",
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -317,7 +325,7 @@ const pageHtml = (
       locale: "zh-CN",
     });
   return (
-    '<aside id="reader-nav" class="sidebar-left nav-tree">' +
+    '<aside id="reader-nav" class="sidebar-left nav-tree" data-nav-scroll>' +
     html("reader-nav") +
     "</aside>" +
     '<div id="nav-drawer">' +
@@ -468,6 +476,69 @@ test("the serialized function is standalone: it runs from its own source text", 
   assert.deepEqual(stateOf(window, "start"), ["false", true]);
   assert.deepEqual(stateOf(window, "guides"), ["true", false]);
   assert.equal(window.sessionStorage.getItem(KEY), JSON.stringify(["start"]));
+});
+
+test("restoreNavScroll restores the last tree offset, clamps it and stays standalone", () => {
+  const window = mount(null, null);
+  const document = asDocument(window);
+  const nav = document.querySelector<HTMLElement>("[data-nav-scroll]");
+  assert(nav);
+  Object.defineProperty(nav, "scrollHeight", {
+    configurable: true,
+    value: 1200,
+  });
+  Object.defineProperty(nav, "clientHeight", {
+    configurable: true,
+    value: 400,
+  });
+  const key = navScrollStorageKey("/s/tree");
+
+  window.sessionStorage.setItem(key, "900");
+  const source = restoreNavScroll.toString();
+  assert.doesNotMatch(
+    source,
+    /\b(?:navTree|exports|import)\b/,
+    "no module scope leaks into the text",
+  );
+  window.eval(`(${source})(document, ${JSON.stringify(key)});`);
+  assert.equal(nav.scrollTop, 800, "the offset is clamped to the scroll range");
+
+  window.sessionStorage.setItem(key, "120");
+  window.eval(`(${source})(document, ${JSON.stringify(key)});`);
+  assert.equal(nav.scrollTop, 120, "a valid offset is restored exactly");
+
+  window.sessionStorage.setItem(key, "not-a-number");
+  window.eval(`(${source})(document, ${JSON.stringify(key)});`);
+  assert.equal(
+    nav.scrollTop,
+    120,
+    "an invalid value leaves the current offset",
+  );
+});
+
+test("a disabled sessionStorage leaves the tree offset untouched", () => {
+  const window = mount(null, null);
+  const document = asDocument(window);
+  const nav = document.querySelector<HTMLElement>("[data-nav-scroll]");
+  assert(nav);
+  Object.defineProperty(nav, "scrollHeight", {
+    configurable: true,
+    value: 1200,
+  });
+  Object.defineProperty(nav, "clientHeight", {
+    configurable: true,
+    value: 400,
+  });
+  Object.defineProperty(window, "sessionStorage", {
+    configurable: true,
+    get() {
+      throw new Error("SecurityError");
+    },
+  });
+  assert.doesNotThrow(() =>
+    restoreNavScroll(document, navScrollStorageKey("/s/tree")),
+  );
+  assert.equal(nav.scrollTop, 0);
 });
 
 test("the desktop sidebar width and collapsed flag are applied before paint", () => {

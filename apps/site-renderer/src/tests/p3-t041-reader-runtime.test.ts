@@ -16,10 +16,15 @@ import {
   mountHeadingAnchors,
   mountLightbox,
   mountNavLayout,
+  mountNavScroll,
   mountNavToggles,
   mountScrollspy,
 } from "../lib/readerInteractions.ts";
-import { navPanelStorageKey, navWidthStorageKey } from "../lib/navTree.ts";
+import {
+  navPanelStorageKey,
+  navScrollStorageKey,
+  navWidthStorageKey,
+} from "../lib/navTree.ts";
 import { treePublication } from "./p3-t041-harness.ts";
 
 const KEY = navCollapseStorageKey("/s/tree");
@@ -47,7 +52,7 @@ const TOC = (variant: "aside" | "drawer"): string => {
 
 const PAGE = `
 <header class="site-header">Tree Docs</header>
-<aside id="reader-nav" class="sidebar-left nav-tree">${treeHtml("reader-nav")}</aside>
+<aside id="reader-nav" class="sidebar-left nav-tree" data-nav-scroll>${treeHtml("reader-nav")}</aside>
 <div class="nav-resizer" data-nav-resizer role="separator" aria-orientation="vertical" tabindex="0"><span aria-hidden="true"></span></div>
 <button type="button" data-nav-panel-toggle aria-controls="reader-nav" aria-expanded="true" aria-label="收起文档目录">收起文档目录</button>
 <div id="nav-drawer">${treeHtml("nav-drawer")}</div>
@@ -273,9 +278,54 @@ test("folds made in the drawer are remembered in tree order; reopening a Folder 
   );
 });
 
-// ---------------------------------------------------------------------------
-// TOC scrollspy
-// ---------------------------------------------------------------------------
+test("the tree remembers its scroll offset on scroll, a link click and pagehide", async () => {
+  const page = loadPage();
+  const { document, window } = page;
+  const nav = document.querySelector<HTMLElement>("[data-nav-scroll]");
+  assert(nav);
+  Object.defineProperty(nav, "scrollHeight", {
+    configurable: true,
+    value: 1200,
+  });
+  Object.defineProperty(nav, "clientHeight", {
+    configurable: true,
+    value: 400,
+  });
+  const key = navScrollStorageKey("/s/tree");
+  mountNavScroll(document, key);
+
+  nav.scrollTop = 140;
+  nav.dispatchEvent(new window.Event("scroll") as unknown as Event);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(
+    window.sessionStorage.getItem(key),
+    "140",
+    "a scroll (after one frame) is remembered",
+  );
+
+  nav.scrollTop = 260;
+  const link = document.querySelector<HTMLAnchorElement>(
+    "#reader-nav a.nav-link[href]",
+  );
+  assert(link);
+  link.addEventListener("click", (event) => event.preventDefault(), {
+    once: true,
+  });
+  page.click("#reader-nav a.nav-link[href]");
+  assert.equal(
+    window.sessionStorage.getItem(key),
+    "260",
+    "a link click saves the offset before navigation",
+  );
+
+  nav.scrollTop = 320;
+  window.dispatchEvent(new window.Event("pagehide"));
+  assert.equal(
+    window.sessionStorage.getItem(key),
+    "320",
+    "pagehide saves the current offset",
+  );
+});
 
 interface Geometry {
   headerBottom: number;

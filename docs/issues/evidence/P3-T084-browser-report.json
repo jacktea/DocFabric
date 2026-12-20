@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-20T01:42:09.641Z",
+  "date": "2026-12-20T03:22:21.346Z",
   "results": [
     {
       "id": "D01",
@@ -33,12 +33,18 @@
       "id": "D06",
       "description": "the parent document link itself still opens the page",
       "status": "PASS",
-      "detail": "http://tree.example.test:55708/s/tree/en/guide"
+      "detail": "http://tree.example.test:60332/s/tree/en/guide"
     },
     {
       "id": "D07",
       "description": "folded state survives navigation; ancestors of the active page are always open",
       "status": "PASS"
+    },
+    {
+      "id": "D07a",
+      "description": "the left tree keeps its scroll offset across a page navigation",
+      "status": "PASS",
+      "detail": "offset 120px preserved"
     },
     {
       "id": "D08",
@@ -78,7 +84,7 @@
       "id": "D14",
       "description": "palette: Enter opens the chosen row inside the entrypoint",
       "status": "PASS",
-      "detail": "http://tree.example.test:55708/s/tree/en/faq/reset-password"
+      "detail": "http://tree.example.test:60332/s/tree/en/faq/reset-password"
     },
     {
       "id": "D15",

@@ -45,6 +45,7 @@ const treeHtml = renderNavTreeHtml(readerNavTree(manifest, currentLocale), {
   id={navId}
   aria-label={t.navTree.title}
   data-nav-mobile-only={mobileOnly ? "true" : undefined}
+  data-nav-scroll
 >
   {drawerBar && (
     <div class="nav-drawer-bar">

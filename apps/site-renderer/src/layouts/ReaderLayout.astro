@@ -27,9 +27,11 @@ import {
   NAV_WIDTH_MIN,
   navCollapseStorageKey,
   navPanelStorageKey,
+  navScrollStorageKey,
   navWidthStorageKey,
   restoreNavCollapse,
   restoreNavLayout,
+  restoreNavScroll,
 } from "../lib/navTree";
 import { readerQuickSearchConfig } from "../lib/quickSearchServer";
 import {
@@ -174,6 +176,10 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
 // endpoint: a managed page serializes mount-prefixed same-origin paths only.
 const navStorageKey = navCollapseStorageKey(mountPrefix || "/");
 const restoreNavScript = `(${restoreNavCollapse.toString()})(document, ${JSON.stringify(navStorageKey)});`;
+// The tree is a long scrolling column; every document is a full load, so keep
+// the reader's last offset instead of jumping back to the first section.
+const navScrollKey = navScrollStorageKey(mountPrefix || "/");
+const restoreNavScrollScript = `(${restoreNavScroll.toString()})(document, ${JSON.stringify(navScrollKey)});`;
 // Desktop sidebar width and collapsed state are localStorage preferences. The
 // head script applies them before the first paint; the tree's fold state above
 // stays session-scoped.
@@ -454,6 +460,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
           <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
         )}
         {hasDocTree && <script is:inline set:html={restoreNavScript} />}
+        {hasDocTree && <script is:inline set:html={restoreNavScrollScript} />}
 
         <main
           class:list={[
@@ -840,7 +847,10 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         visitorCookie,
         type ReaderAnalyticsConfig,
       } from "../lib/readerAnalytics";
-      import { navCollapseStorageKey } from "../lib/navTree";
+      import {
+        navCollapseStorageKey,
+        navScrollStorageKey,
+      } from "../lib/navTree";
       import { readerMessages, uiLocaleOf } from "../lib/readerI18n";
       import type { QuickSearchConfig } from "../lib/quickSearch";
       import type { ReaderQaConfig } from "../lib/readerQa";
@@ -849,6 +859,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         mountHeadingAnchors,
         mountLightbox,
         mountNavLayout,
+        mountNavScroll,
         mountNavToggles,
         mountQuickSearch,
         mountReaderQaDrawer,
@@ -1149,6 +1160,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         });
       }
       mountNavToggles(document, navCollapseStorageKey(scope));
+      mountNavScroll(document, navScrollStorageKey(scope));
       mountNavLayout(document, { scope, locale: uiLocale });
       mountScrollspy(document);
       mountCopyMarkdown(document, uiLocale);

@@ -9,6 +9,7 @@ import { loadReaderSource } from "../lib/loader.ts";
 import {
   navCollapseStorageKey,
   navPanelStorageKey,
+  navScrollStorageKey,
   navWidthStorageKey,
 } from "../lib/navTree.ts";
 import {
@@ -134,6 +135,21 @@ test("a document page renders one merged tree with unique ids and the scoped res
     body.includes(
       `(document, ${JSON.stringify(navCollapseStorageKey(PUBLIC_SITE.mountPrefix))});`,
     ),
+  );
+  assert.match(
+    body,
+    /<script>\(function restoreNavScroll\(root, storageKey\)/,
+    "the tree scroll offset is restored before paint",
+  );
+  assert(
+    body.includes(
+      `(document, ${JSON.stringify(navScrollStorageKey(PUBLIC_SITE.mountPrefix))});`,
+    ),
+  );
+  assert.match(
+    body,
+    /data-nav-scroll/,
+    "the desktop tree is the scroll-restore target",
   );
   assert.match(
     body,
@@ -451,6 +467,12 @@ test("a restricted Site serves its pages only to a reader with a session, withou
       `(document, ${JSON.stringify(navCollapseStorageKey(RESTRICTED_SITE.mountPrefix))});`,
     ),
     "the folded-tree memory is keyed per Site",
+  );
+  assert(
+    reader.body.includes(
+      `(document, ${JSON.stringify(navScrollStorageKey(RESTRICTED_SITE.mountPrefix))});`,
+    ),
+    "the tree scroll memory is keyed per Site",
   );
   const config = JSON.parse(
     /<script type="application\/json" data-quick-search-config>([\s\S]*?)<\/script>/.exec(

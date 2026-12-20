@@ -264,6 +264,53 @@ export function mountNavToggles(doc: Document, storageKey: string): void {
   });
 }
 
+/** Remember the tree's current offset; zero/empty clears the per-Site key. */
+function persistNavScroll(doc: Document, storageKey: string): void {
+  const view = doc.defaultView;
+  const nav = doc.querySelector<HTMLElement>("[data-nav-scroll]");
+  if (!view || !nav) return;
+  try {
+    if (nav.scrollTop > 0) {
+      view.sessionStorage.setItem(
+        storageKey,
+        String(Math.round(nav.scrollTop)),
+      );
+    } else {
+      view.sessionStorage.removeItem(storageKey);
+    }
+  } catch {
+    // Storage may be disabled; the current page still works.
+  }
+}
+
+/**
+ * Keep the desktop tree's scroll offset across full page loads. The inline
+ * restore script in ReaderLayout applies it before paint; this only writes the
+ * value on scroll, on a tree link click and when the page goes away.
+ */
+export function mountNavScroll(doc: Document, storageKey: string): void {
+  const view = doc.defaultView;
+  const nav = doc.querySelector<HTMLElement>("[data-nav-scroll]");
+  if (!view || !nav) return;
+  let frame = 0;
+  const save = (): void => {
+    persistNavScroll(doc, storageKey);
+  };
+  const schedule = (): void => {
+    if (frame) return;
+    frame = view.requestAnimationFrame(() => {
+      frame = 0;
+      save();
+    });
+  };
+  nav.addEventListener("scroll", schedule, { passive: true });
+  view.addEventListener("pagehide", save);
+  doc.addEventListener("click", (event) => {
+    const link = asElement(event.target)?.closest("[data-nav-scroll] a[href]");
+    if (link) save();
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Desktop sidebar layout (width drag + collapse)
 // ---------------------------------------------------------------------------

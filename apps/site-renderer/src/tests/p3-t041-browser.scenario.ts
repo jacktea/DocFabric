@@ -26,7 +26,7 @@ import {
 } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { getRepositoryRoot } from "../lib/loader.ts";
-import { navCollapseStorageKey } from "../lib/navTree.ts";
+import { navCollapseStorageKey, navScrollStorageKey } from "../lib/navTree.ts";
 import {
   PUBLIC_SITE,
   RESTRICTED_SITE,
@@ -300,6 +300,7 @@ async function main(): Promise<void> {
     const url = (site: Site, inner: string): string =>
       `http://${site.host}:${port}${site.mountPrefix}${inner}`;
     const KEY = navCollapseStorageKey(PUBLIC_SITE.mountPrefix);
+    const SCROLL_KEY = navScrollStorageKey(PUBLIC_SITE.mountPrefix);
     const GUIDE = url(PUBLIC_SITE, "/en/guide");
 
     const newContext = async (
@@ -770,6 +771,53 @@ async function main(): Promise<void> {
           JSON.stringify(["start", "concepts"]),
           "the corrected set is what gets remembered",
         );
+      },
+    );
+
+    await check(
+      "D07a",
+      "the left tree keeps its scroll offset across a page navigation",
+      async () => {
+        await page.setViewportSize({ width: 1440, height: 360 });
+        await page.goto(url(PUBLIC_SITE, "/en/guide/child"), {
+          waitUntil: "load",
+        });
+        const nav = page.locator("#reader-nav");
+        const max = await nav.evaluate(
+          (element) => element.scrollHeight - element.clientHeight,
+        );
+        assert.ok(max > 120, `the fixture tree must scroll (max ${max}px)`);
+        const before = Math.min(120, max);
+        await nav.evaluate((element, top) => {
+          element.scrollTop = top;
+        }, before);
+        const saved = Math.round(
+          await nav.evaluate((element) => element.scrollTop),
+        );
+        assert.equal(saved, before, "the tree is at the chosen offset");
+
+        const intro = page
+          .locator("#reader-nav a.nav-link", { hasText: "Introduction" })
+          .first();
+        await intro.evaluate((element) =>
+          (element as HTMLAnchorElement).click(),
+        );
+        await page.waitForURL(url(PUBLIC_SITE, "/en/intro"));
+        const after = Math.round(
+          await nav.evaluate((element) => element.scrollTop),
+        );
+        assert.equal(
+          after,
+          saved,
+          "the same offset is restored before the new page is read",
+        );
+        assert.equal(
+          await page.evaluate((key) => sessionStorage.getItem(key), SCROLL_KEY),
+          String(saved),
+          "the per-Site scroll key survives the load",
+        );
+        await page.setViewportSize({ width: 1440, height: 900 });
+        return `offset ${saved}px preserved`;
       },
     );
 
