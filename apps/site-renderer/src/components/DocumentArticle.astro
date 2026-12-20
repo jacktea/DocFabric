@@ -1,5 +1,6 @@
 ---
 import type {
+  KDocNode,
   PublicationDocument,
   PublicationManifest,
   SiteTemplateKey,
@@ -23,23 +24,49 @@ interface Props {
 const { document, manifest, source, mountPrefix, prev, next, templateKey } =
   Astro.props;
 const t = readerMessages(document.locale.target);
+
+/** Plain inline text of a KDoc node, used only for the title-duplication check. */
+function inlineText(node: KDocNode): string {
+  if (node.type === "text") return node.text ?? "";
+  return (node.content ?? []).map(inlineText).join("");
+}
+
+// The page header owns the document title. When the author's KDoc also starts
+// with an identical level-1 heading (common after Markdown imports), drop that
+// duplicate block but keep its anchor on the page title so TOC/deep links still
+// resolve. This matches the Starlight convention: page title first, body starts
+// with sections, never two identical H1s.
+const firstBodyNode = document.body.content[0];
+const duplicateTitle =
+  firstBodyNode?.type === "heading" &&
+  Number(firstBodyNode.attrs?.level) === 1 &&
+  inlineText(firstBodyNode).trim() === document.title.trim();
+const titleAnchor =
+  duplicateTitle && typeof firstBodyNode?.id === "string"
+    ? firstBodyNode.id
+    : undefined;
+const bodyNodes = duplicateTitle
+  ? document.body.content.slice(1)
+  : document.body.content;
 ---
 
 <article class="article-view" lang={document.locale.actual}>
   <header class="article-header">
-    <h1 class="article-title">{document.title}</h1>
-    <div class="article-meta-bar">
-      <div class="article-meta">
-        {document.locale.fallback && (
-          <span class="meta-chip meta-fallback">{t.document.fallbackChip}</span>
-        )}
-      </div>
+    <div class="article-title-row">
+      <h1 class="article-title" id={titleAnchor}>
+        {document.title}
+      </h1>
       <CopyMarkdownButton
         source={source}
         route={document.route}
         uiLocale={document.locale.target}
       />
     </div>
+    {document.locale.fallback && (
+      <div class="article-meta">
+        <span class="meta-chip meta-fallback">{t.document.fallbackChip}</span>
+      </div>
+    )}
     {templateKey === "internal-knowledge" && (
       <div class="doc-meta-strip tabular" data-test="ik-doc-meta">
         <span class="doc-meta-item">
@@ -57,7 +84,7 @@ const t = readerMessages(document.locale.target);
 
   <div class="kdoc-body">
     <KDocRenderer
-      nodes={document.body.content}
+      nodes={bodyNodes}
       manifest={manifest}
       bindings={document.bindings}
       source={source}

@@ -13,10 +13,10 @@
     "test:geometry": "node ../admin-web/scripts/ui-geometry-guard.mjs --strict --reader-only"
   },
   "dependencies": {
-    "@astrojs/node": "9.0.0",
+    "@astrojs/node": "11.2.1",
     "@docfabric/api-contract-model": "workspace:*",
     "@docfabric/kdoc-renderer": "workspace:*",
-    "astro": "5.4.2"
+    "astro": "7.5.2"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

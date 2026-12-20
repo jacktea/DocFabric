@@ -1,10 +1,11 @@
 // Runtime dependency tooling for the docfabric-site-renderer image.
 //
-// `prune` walks the static import graph of the built server entry with
-// esbuild's metafile and keeps only the packages under node_modules/.pnpm that
-// it can reach. Everything else (the browser-only mermaid tree, build-time
+// `prune` walks the static ESM import graph of the built server entry with
+// es-module-lexer and keeps only the packages under node_modules/.pnpm that it
+// can reach. Everything else (the browser-only mermaid tree, build-time
 // tooling pulled in by astro's dependency list, source maps and type
-// declarations) is removed from the deployed node_modules.
+// declarations) is removed from the deployed node_modules. Astro 7/Vite 8 uses
+// Rolldown instead of esbuild, so the deployed tree no longer ships esbuild.
 //
 // `smoke` starts the pruned tree the same way the container does and asserts
 // the health endpoint answers before the image build succeeds.
@@ -16,6 +17,7 @@ import {
   existsSync,
   lstatSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
@@ -24,11 +26,11 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const REPORT_FILE = ".docfabric-runtime-deps.json";
 const NON_RUNTIME_FILE = /(?:\.map|\.d\.ts|\.d\.mts|\.d\.cts)$/;
@@ -62,7 +64,7 @@ export function packageNameFromPnpmDir(dirName) {
 }
 
 /**
- * Collect the pnpm store directories reachable from the metafile inputs, plus
+ * Collect the pnpm store directories reachable from the static graph inputs, plus
  * the absolute paths of those inputs so real (non-symlinked) workspace copies
  * can be matched as well.
  * @param {Iterable<string>} inputs
@@ -347,80 +349,199 @@ export function pruneNodeModules(
 }
 
 /**
- * Find the esbuild package inside a pnpm store and load its JS API.
+ * Load es-module-lexer from the deployed pnpm store without relying on a
+ * top-level hoist. It is a production dependency of Astro 7 and therefore
+ * present in the deploy tree; unlike esbuild it does not need a bundler.
  * @param {string} nodeModulesDir
- * @returns {Promise<{ build: (options: Record<string, unknown>) => Promise<{ metafile?: { inputs: Record<string, unknown> } }> }>}
  */
-async function loadEsbuild(nodeModulesDir) {
+function loadEsModuleLexer(nodeModulesDir) {
   const pnpmDir = join(nodeModulesDir, ".pnpm");
   const candidates = readdirSync(pnpmDir).filter((name) =>
-    name.startsWith("esbuild@"),
+    name.startsWith("es-module-lexer@"),
   );
   for (const candidate of candidates) {
     const manifest = join(
       pnpmDir,
       candidate,
       "node_modules",
-      "esbuild",
+      "es-module-lexer",
       "package.json",
     );
     if (!existsSync(manifest)) continue;
     const require = createRequire(manifest);
-    return await import(pathToFileURL(require.resolve("esbuild")).href);
+    return /** @type {{ init: Promise<void>, parse: (source: string) => [Array<{ specifier?: string, n?: string }>] }} */ (
+      require("es-module-lexer")
+    );
   }
-  throw new Error(`esbuild was not found under ${pnpmDir}`);
+  throw new Error(`es-module-lexer was not found under ${pnpmDir}`);
+}
+
+/** @param {string} name @returns {boolean} */
+function isPackageSpecifier(name) {
+  return (
+    name.length > 0 &&
+    !name.startsWith(".") &&
+    !name.startsWith("/") &&
+    !name.startsWith("#") &&
+    !name.startsWith("node:") &&
+    !name.startsWith("astro:") &&
+    !name.startsWith("virtual:") &&
+    !isBuiltin(name)
+  );
+}
+
+/** @param {string} name @returns {string} */
+function packageNameOfSpecifier(name) {
+  const parts = name.split("/");
+  return name.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
 /**
- * Build the static module graph of the server entry and return its input keys.
+ * Find every pnpm store directory that contains one package name.
+ * @param {string} nodeModulesDir
+ * @param {string} packageName
+ * @returns {string[]}
+ */
+function storeDirsForPackage(nodeModulesDir, packageName) {
+  const pnpmDir = join(nodeModulesDir, ".pnpm");
+  const matches = [];
+  for (const entry of readdirSync(pnpmDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === "node_modules") continue;
+    const name = packageNameFromPnpmDir(entry.name);
+    if (name === packageName) matches.push(join(pnpmDir, entry.name));
+  }
+  return matches;
+}
+
+/**
+ * Build the static ESM module graph of the server bundle. Every resolved file
+ * is added to the input list; a bare package that cannot be resolved through
+ * Node's exports map is kept conservatively with its package dependency
+ * closure so a conditional export can never silently drop a runtime package.
  * @param {string} appDir
  * @param {{ externals?: string[] }} [options]
  * @returns {Promise<string[]>}
  */
 export async function analyzeServerBundle(appDir, { externals = [] } = {}) {
   const nodeModulesDir = join(appDir, "node_modules");
-  const entry = join(appDir, "dist", "server", "entry.mjs");
+  const serverDir = join(appDir, "dist", "server");
+  const entry = join(serverDir, "entry.mjs");
   if (!existsSync(entry)) {
     throw new Error(`server entry not found: ${entry}`);
   }
-  const esbuild = await loadEsbuild(nodeModulesDir);
-  let result;
-  try {
-    result = await esbuild.build({
-      entryPoints: [entry],
-      absWorkingDir: appDir,
-      bundle: true,
-      write: false,
-      metafile: true,
-      platform: "node",
-      format: "esm",
-      target: "node24",
-      logLevel: "silent",
-      external: externals,
-    });
-  } catch (error) {
-    /** @type {Array<{ text?: string, location?: { file?: string } }> | undefined} */
-    const failures =
-      error && typeof error === "object"
-        ? /** @type {{ errors?: Array<{ text?: string, location?: { file?: string } }> }} */ (
-            error
-          ).errors
-        : undefined;
-    const details =
-      Array.isArray(failures) && failures.length
-        ? failures
-            .map(
-              (item) =>
-                `${item.text ?? "error"}${
-                  item.location?.file ? ` (${item.location.file})` : ""
-                }`,
-            )
-            .join("; ")
-        : String(error);
-    throw new Error(`esbuild analysis failed: ${details}`);
+  const lexer = loadEsModuleLexer(nodeModulesDir);
+  await lexer.init;
+
+  const visited = new Set();
+  const inputs = [];
+  const unresolved = new Set();
+  const conservativelyKept = new Set();
+  /** @param {string} specifier @returns {boolean} */
+  const isExternal = (specifier) =>
+    externals.some(
+      (name) => specifier === name || specifier.startsWith(`${name}/`),
+    );
+
+  /** @param {string} file */
+  const walk = async (file) => {
+    const real = realpathSync(file);
+    if (visited.has(real)) return;
+    visited.add(real);
+    inputs.push(real);
+    if (!/\.(?:mjs|cjs|js)$/.test(real)) return;
+    const source = readFileSync(real, "utf8");
+    for (const item of lexer.parse(source)[0]) {
+      // es-module-lexer 3.x renamed `n` to `specifier`; keep both for the
+      // Astro 5-era version that may still appear in an older deploy tree.
+      const specifier = item.specifier ?? item.n;
+      if (!specifier || isExternal(specifier)) continue;
+      if (!isPackageSpecifier(specifier)) {
+        if (!specifier.startsWith(".")) continue;
+        const candidate = resolve(dirname(real), specifier);
+        if (existsSync(candidate)) await walk(candidate);
+        continue;
+      }
+      let resolved = null;
+      try {
+        resolved = createRequire(real).resolve(specifier);
+      } catch {
+        // Conditional exports may expose only an `import` condition. Keep the
+        // package and its dependency closure rather than dropping it.
+      }
+      if (resolved) {
+        await walk(resolved);
+        continue;
+      }
+      const packageName = packageNameOfSpecifier(specifier);
+      unresolved.add(specifier);
+      conservativelyKept.add(packageName);
+      for (const dir of storeDirsForPackage(nodeModulesDir, packageName)) {
+        const manifestPath = join(
+          dir,
+          "node_modules",
+          packageName,
+          "package.json",
+        );
+        const realManifest = existsSync(manifestPath)
+          ? realpathSync(manifestPath)
+          : null;
+        if (realManifest && !visited.has(realManifest)) {
+          visited.add(realManifest);
+          inputs.push(realManifest);
+        }
+      }
+    }
+  };
+
+  // Seed every emitted server file: dynamic chunks and virtual modules are
+  // already linked by relative imports, so this also covers conditional/dynamic
+  // branches that an entry-only walk could miss.
+  /** @param {string} dir */
+  const seed = async (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) await seed(full);
+      else if (/\.(?:mjs|cjs|js)$/.test(entry.name)) await walk(full);
+    }
+  };
+  await seed(serverDir);
+
+  // Follow package.json dependencies for the conservative package set. This
+  // only runs for specifiers Node could not resolve, so the normal path stays
+  // an exact file graph.
+  const queue = [...conservativelyKept];
+  while (queue.length) {
+    const packageName = queue.shift();
+    for (const dir of storeDirsForPackage(nodeModulesDir, packageName)) {
+      const manifestPath = join(
+        dir,
+        "node_modules",
+        packageName,
+        "package.json",
+      );
+      if (!existsSync(manifestPath)) continue;
+      if (visited.has(manifestPath)) continue;
+      visited.add(manifestPath);
+      inputs.push(manifestPath);
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+      for (const dependency of [
+        ...Object.keys(manifest.dependencies ?? {}),
+        ...Object.keys(manifest.optionalDependencies ?? {}),
+      ]) {
+        if (!conservativelyKept.has(dependency)) {
+          conservativelyKept.add(dependency);
+          queue.push(dependency);
+        }
+      }
+    }
   }
-  if (!result.metafile) throw new Error("esbuild returned no metafile");
-  return Object.keys(result.metafile.inputs);
+
+  if (unresolved.size) {
+    console.log(
+      `renderer-runtime-deps: kept unresolved package closures: ${[...unresolved].sort().join(", ")}`,
+    );
+  }
+  return inputs;
 }
 
 /**

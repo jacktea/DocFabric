@@ -471,6 +471,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
               "article-container",
               wide && "article-container-wide",
               isHome && "home-container",
+              Boolean(currentDocument) && "article-container-doc",
             ]}
           >
             {currentRoute && breadcrumbTrail ? (

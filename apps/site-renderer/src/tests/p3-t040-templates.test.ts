@@ -1077,6 +1077,9 @@ test("partner-portal renders resource stats & blank with first-doc renders first
   const blank = await httpReq(rendererPort, "/", "blank.example.test");
   assert.equal(blank.status, 200);
   assert.match(blank.body, /data-template="blank"/);
-  assert.match(blank.body, /<h1 class="article-title">Quickstart<\/h1>/);
+  assert.match(
+    blank.body,
+    /<h1 class="article-title"[^>]*>\s*Quickstart\s*<\/h1>/,
+  );
   assert.match(blank.body, /class="tok-kw">const</);
 });

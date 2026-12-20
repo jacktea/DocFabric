@@ -636,6 +636,28 @@ async function handleOrganizationSelection(
   );
 }
 
+/**
+ * Absolute Site URL for Core-facing `returnTo` values. Astro 7 can expose the
+ * Node listener origin on `context.url` (e.g. localhost:port) instead of the
+ * public Host header, so prefer the exact resolved entrypoint base. The raw
+ * Host header is deliberately not used as a fallback: it is caller-controlled
+ * and must not become an open-redirect origin.
+ */
+function absoluteSiteUrl(
+  context: ReaderGatewayContext,
+  returnTo: string,
+): string {
+  const canonical = context.canonicalBaseUrl?.trim();
+  if (canonical) {
+    try {
+      return new URL(returnTo, canonical).toString();
+    } catch {
+      // Fall through to the Host-based origin when the resolved base is malformed.
+    }
+  }
+  return new URL(returnTo, context.requestUrl).toString();
+}
+
 async function handleOidcAuthorize(
   context: ReaderGatewayContext,
 ): Promise<Response> {
@@ -650,7 +672,7 @@ async function handleOidcAuthorize(
     context.mountPrefix,
   );
   if (!returnTo) return authBadRequest(context, "登录返回地址无效。");
-  const absolute = new URL(returnTo, context.requestUrl).toString();
+  const absolute = absoluteSiteUrl(context, returnTo);
   let response: CoreTransportResponse;
   try {
     response = await coreRequest({

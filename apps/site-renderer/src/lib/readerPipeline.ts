@@ -282,7 +282,12 @@ function buildGatewayContext(
   req: ReaderPipelineRequest,
   site: Pick<
     ResolvedReaderSite,
-    "coreBaseUrl" | "siteId" | "accessMode" | "mountPrefix" | "organizationId"
+    | "coreBaseUrl"
+    | "siteId"
+    | "accessMode"
+    | "mountPrefix"
+    | "organizationId"
+    | "canonicalBaseUrl"
   >,
 ): ReaderGatewayContext {
   return {
@@ -294,6 +299,7 @@ function buildGatewayContext(
     clientAddress: req.clientAddress,
     request: req.request,
     requestUrl: req.url,
+    canonicalBaseUrl: site.canonicalBaseUrl,
   };
 }
 
@@ -412,6 +418,7 @@ export class ReaderRequestPipeline {
       siteId: string;
       mountPrefix: string;
       organizationId: string | null;
+      canonicalBaseUrl?: string | null;
     },
     status: number,
     extraHeaders?: Record<string, string>,
@@ -424,6 +431,7 @@ export class ReaderRequestPipeline {
           accessMode: "restricted",
           mountPrefix: site.mountPrefix,
           organizationId: config.organizationId,
+          canonicalBaseUrl: site.canonicalBaseUrl ?? null,
         }),
         status,
       );

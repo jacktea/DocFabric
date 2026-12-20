@@ -534,12 +534,18 @@ async function main(): Promise<void> {
         );
         assert.equal(shape.active, 1);
         assert.deepEqual(shape.parents, [
-          { link: "/s/tree/en/guide", toggle: "展开或折叠 Guide 的子文档" },
+          {
+            link: "/s/tree/en/guide",
+            toggle: "Expand or fold the subpages of Guide",
+          },
           {
             link: "/s/tree/en/guide/advanced/deep-dive",
-            toggle: "展开或折叠 Deep dive 的子文档",
+            toggle: "Expand or fold the subpages of Deep dive",
           },
-          { link: null, toggle: "展开或折叠 Retired page 的子文档" },
+          {
+            link: null,
+            toggle: "Expand or fold the subpages of Retired page",
+          },
         ]);
         const toggleSize = await page
           .locator(
@@ -859,9 +865,7 @@ async function main(): Promise<void> {
         const bar = await page
           .locator(".toc-item.is-active")
           .first()
-          .evaluate(
-            (element) => getComputedStyle(element, "::before").backgroundColor,
-          );
+          .evaluate((element) => getComputedStyle(element).borderLeftColor);
         assert.notEqual(
           bar,
           "rgba(0, 0, 0, 0)",
@@ -905,7 +909,7 @@ async function main(): Promise<void> {
         );
         assert.equal(
           await anchor.getAttribute("aria-label"),
-          "复制章节链接：Install",
+          "Copy the section link: Install",
         );
         await anchor.focus();
         await page.keyboard.press("Enter");
@@ -925,7 +929,7 @@ async function main(): Promise<void> {
         );
         assert.equal(
           await page.locator("#reader-toast").textContent(),
-          "已复制章节链接",
+          "Section link copied",
         );
         assert.equal(
           await anchor.locator(".anchor-copy-glyph").textContent(),
@@ -1140,7 +1144,7 @@ async function main(): Promise<void> {
         );
         assert.deepEqual(
           await page.locator(".quick-search-group-label").allTextContents(),
-          ["文档", "常见问题", "API 接口"],
+          ["Documents", "FAQ", "API references"],
         );
         return `${suggestions.length} suggestions; rows ${rows.join(" | ")}`;
       },
@@ -1783,6 +1787,17 @@ async function main(): Promise<void> {
         const images = await local.page
           .locator("figure.kdoc-image img.kdoc-image-img")
           .count();
+        if (images > 0) {
+          // Astro 7/Vite 8 may execute the deferred enhancement module just
+          // after `load`; wait for the progressive control instead of racing it.
+          await local.page.waitForFunction(
+            (expected) =>
+              document.querySelectorAll("[data-lightbox-open]").length >=
+              expected,
+            images,
+            { timeout: 5000 },
+          );
+        }
         assert.equal(
           await local.page.locator("[data-lightbox-open]").count(),
           images,

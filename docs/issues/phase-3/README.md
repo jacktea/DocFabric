@@ -209,3 +209,11 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T081](P3-T081.md)：`P3-E17` 真实环境端到端验收、根级门禁与批次收口，**Done / `self_review_passed`**（自审；隔离 `HOME` 下对 dev 栈走通安装 → 四客户端注册与连接 → 复检 → 幂等 → 桥接调用 → 卸载 → 令牌撤销，用户真实客户端配置哈希全程未变；根级门禁首轮 `test` 因 `p2-t066` 写死 TSX 计数失败 1 项，修复后 10/10 退出码 0；证据 [P3-T081](../evidence/P3-T081.md) · [报告](../evidence/P3-T081-report.json) · [门禁台账](../evidence/P3-T081-gates.json) · 批次交接 [P3-E17-closeout-next-session.md](../handoffs/P3-E17-closeout-next-session.md)）
 
 `P3-E17` 四项全部 `Done / self_review_passed`，仅本地提交，未 push、未合并 `main`。
+
+## P3-E18
+
+### Site Renderer 现代化：Astro 7 升级与读者端 Starlight 风格阅读体验优化（2026-12-19 立项）
+
+用户 2026-12-19 明确决策：新建 `codex/astro7-reader-ui` 分支；将 `site-renderer` 直接升级到 Astro 7；验证包含 GitHub Actions workflow；借鉴 Starlight 的交互/主题规范优化知识文档查看模块，但不引入 Starlight 依赖、不改变信息架构与发布语义。TypeScript 保持 `5.9.3`，`openapi-typescript` 保持 `7.13.0`，OpenAPI/迁移零变更。
+
+- [P3-T084](P3-T084.md)：Astro 7.5.2 / `@astrojs/node` 11.2.1 升级、OIDC 绝对回跳修复、renderer 镜像静态图裁剪与读者端 Starlight 风格视觉/交互优化，**Done / `self_review_passed`**（自审；renderer 276/276、浏览器 48/48、根门禁全 0、arm64 镜像 258.0 MB；证据 [P3-T084](../evidence/P3-T084.md) · [浏览器报告](../evidence/P3-T084-browser-report.json) · 收口交接 [P3-E18-closeout-next-session.md](../handoffs/P3-E18-closeout-next-session.md)）。

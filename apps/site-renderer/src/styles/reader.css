@@ -4065,3 +4065,305 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
     animation: none;
   }
 }
+
+/* P3-T084 — Starlight-inspired document reading surface.
+ *
+ * This is a reader-only visual refinement, not a theme/framework change. The
+ * existing three-column shell, template tokens, mount prefix, permissions and
+ * KDoc contract stay in place. The document page drops the heavy white "card"
+ * so the reading column sits directly on the page, while typography, sidebar,
+ * TOC, callouts and previous/next links follow Starlight's calmer hierarchy.
+ */
+
+/* The document page keeps the 848px outer column and 758–760px body width
+ * required by the reader geometry guard; only the card surface is removed. */
+.article-container-doc {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 2.75rem 2.5rem;
+}
+
+.article-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 1.25rem;
+  flex-wrap: wrap;
+}
+
+.article-title {
+  flex: 1 1 20rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 2.125rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.article-title-row .copy-md-wrap {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  align-self: center;
+}
+
+/* A ghost action reads as secondary metadata beside the page title. */
+.article-container-doc .copy-md-btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--reader-muted);
+  font-weight: 500;
+}
+
+.article-container-doc .copy-md-btn:hover {
+  border-color: transparent;
+  background: var(--reader-container);
+  color: var(--reader-text);
+}
+
+.article-container-doc .copy-md-btn:focus-visible {
+  outline: 2px solid var(--reader-brand);
+  outline-offset: 2px;
+}
+
+.article-container-doc .copy-md-btn.is-copied {
+  border-color: transparent;
+  background: var(--reader-selected);
+  color: var(--reader-brand-strong);
+}
+
+.article-header {
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--reader-border) 74%,
+    transparent
+  );
+  padding-bottom: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.article-header .article-meta {
+  margin-top: 0.6rem;
+}
+
+/* Body headings start at h2 after the page title; section rhythm follows the
+ * current KDoc typography but with more top breathing room. */
+.article-view .kdoc-body .kdoc-h2 {
+  margin-top: 2.1rem;
+  margin-bottom: 0.7rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+
+.article-view .kdoc-body .kdoc-h3 {
+  margin-top: 1.7rem;
+  margin-bottom: 0.55rem;
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+}
+
+.article-view .kdoc-body .kdoc-h4,
+.article-view .kdoc-body .kdoc-h5,
+.article-view .kdoc-body .kdoc-h6 {
+  margin-top: 1.45rem;
+}
+
+.article-view .kdoc-body .kdoc-p {
+  margin-bottom: 1.1rem;
+}
+
+.article-view .kdoc-body .kdoc-callout {
+  border: 1px solid
+    color-mix(in srgb, var(--kdoc-callout-accent) 22%, var(--reader-border));
+  border-left-width: 3px;
+  border-radius: 8px;
+  padding: 0.95rem 1.1rem;
+}
+
+.article-view .kdoc-body .kdoc-ref-card,
+.article-view .kdoc-body .kdoc-code,
+.article-view .kdoc-body .kdoc-tabs,
+.article-view .kdoc-body .kdoc-details {
+  border-radius: 10px;
+}
+
+/* Sidebar: normal-case section labels, calmer rows and a single accent rail on
+ * the active page instead of a full pill. */
+.sidebar-left {
+  background: color-mix(in srgb, var(--reader-sidebar) 70%, var(--reader-page));
+  padding: 1.5rem 1rem;
+}
+
+.sidebar-title {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--reader-text);
+  margin-bottom: 0.9rem;
+  padding: 0 0.55rem 0.6rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--reader-border) 68%, transparent);
+}
+
+.nav-section > .nav-group-toggle {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--reader-text);
+}
+
+.nav-tree .nav-link {
+  min-height: 36px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.875rem;
+}
+
+.nav-tree .nav-link.active,
+.nav-tree .nav-link[aria-current="page"] {
+  border-radius: 0 7px 7px 0;
+  background: color-mix(in srgb, var(--reader-brand) 8%, transparent);
+  box-shadow: inset 2px 0 0 var(--reader-brand);
+}
+
+/* TOC: "On this page" is a label, not a tracked banner. */
+.toc-title {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--reader-text);
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--reader-border) 68%, transparent);
+}
+
+.toc-list {
+  font-size: 0.8125rem;
+  gap: 0.15rem;
+  border-left-color: color-mix(in srgb, var(--reader-border) 76%, transparent);
+}
+
+.toc-item a {
+  padding: 0.4rem 0 0.4rem 0.8rem;
+  line-height: 1.5;
+}
+
+.toc-item.is-active > a,
+.toc-item a[aria-current="location"] {
+  font-weight: 600;
+}
+
+/* Header: the current section is marked by a quiet underline, not a filled
+ * pill competing with the page title. */
+.header-nav .nav-link[aria-current="page"] {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--reader-brand);
+}
+
+.color-mode-toggle {
+  border-color: transparent;
+  background: transparent;
+}
+
+.color-mode-toggle:hover {
+  border-color: transparent;
+  background: var(--reader-container);
+}
+
+/* Previous/next: two equal reading cards instead of inline chips. */
+.prevnext-link {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.8rem 1rem;
+}
+
+.prevnext-link:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--reader-brand) 34%,
+    var(--reader-border)
+  );
+  background: color-mix(in srgb, var(--reader-container) 70%, transparent);
+}
+
+.prevnext-label {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+  color: var(--reader-muted);
+}
+
+.prevnext-title {
+  font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+  .article-container-doc {
+    padding: 0 1rem 1.5rem;
+  }
+
+  .article-title {
+    flex-basis: 100%;
+    font-size: 1.75rem;
+  }
+
+  .article-title-row .copy-md-wrap {
+    margin-inline-start: 0;
+    align-self: flex-start;
+  }
+
+  .article-view .kdoc-body .kdoc-h2 {
+    font-size: 1.375rem;
+    margin-top: 1.8rem;
+  }
+
+  .article-view .kdoc-body .kdoc-h3 {
+    font-size: 1.125rem;
+  }
+
+  .sidebar-title,
+  .toc-title,
+  .nav-section > .nav-group-toggle {
+    font-size: 0.8125rem;
+  }
+}
+
+/* Reference and snippet labels stay sentence-case; the shared renderer keeps
+ * its compact uppercase badges for the editor and admin preview. */
+.article-view .kdoc-body .kdoc-ref-badge {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid var(--reader-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--reader-muted);
+}
+
+.article-view .kdoc-body .kdoc-ref-card {
+  transition:
+    border-color 0.15s var(--reader-ease),
+    background-color 0.15s var(--reader-ease);
+}
+
+.article-view .kdoc-body .kdoc-ref-card:hover {
+  background: color-mix(in srgb, var(--reader-container) 70%, transparent);
+}
+
+.article-view .kdoc-body .kdoc-snippet-label {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.article-view .kdoc-body .kdoc-blockquote {
+  border-radius: 0 8px 8px 0;
+}

@@ -34,5 +34,9 @@
    - `scripts/api-codegen.mjs` 使用的官方最新稳定版 `openapi-typescript@7.13.0` 在运行期调用 `ts.factory.createKeywordTypeNode` 直接抛出 `TypeError`，使 `pnpm codegen` / `codegen:check` / `validate-contracts` 不可用；
    - `pnpm peers check` 报 3 处 `unmet peer typescript`（根 `.` 的 `openapi-typescript@7.13.0` 要求 `^5.x`；`apps/site-renderer` 因保持 `astro@5.4.2` 传递依赖 `zod-to-ts@1.2.0` 要求 `^4.9.4 || ^5.0.2`、`tsconfck@3.1.6` 要求 `^5.0.0`）；
    - `pnpm lint` 的根 `tsc --project tsconfig.json` 在 `openapi-typescript/dist/index.d.mts` 报 `TS2694`。
-   依本 ADR「不静默降级、不绕过 peer 检查、不保留第二套 TS」约束并经用户确认，暂停 TypeScript 7 升级、固定在 5.x 最新稳定版 `5.9.3`；其余前端工具链（`pnpm@12.21.0`、`react/react-dom@19.3.1`、`@types/react*@19.3.0`、`vite@8.3.8`、`@vitejs/plugin-react@6.3.0`、`@tiptap/*@3.34.0`、`prettier@3.10.1`、`prettier-plugin-astro@1.1.2`、`playwright@1.65.1`、`material-symbols@0.49.0`）全部升级并锁定。
+     依本 ADR「不静默降级、不绕过 peer 检查、不保留第二套 TS」约束并经用户确认，暂停 TypeScript 7 升级、固定在 5.x 最新稳定版 `5.9.3`；其余前端工具链（`pnpm@12.21.0`、`react/react-dom@19.3.1`、`@types/react*@19.3.0`、`vite@8.3.8`、`@vitejs/plugin-react@6.3.0`、`@tiptap/*@3.34.0`、`prettier@3.10.1`、`prettier-plugin-astro@1.1.2`、`playwright@1.65.1`、`material-symbols@0.49.0`）全部升级并锁定。
 3. **`pnpm` 12 构建脚本审计**：`pnpm@12.21.0` 默认拦截未声明的依赖构建脚本；在 `pnpm-workspace.yaml` 通过 `allowBuilds` 显式放行 `astro@5.4.2` 传递依赖 `esbuild` 与 `sharp`。
+
+## P3-T084 后续增量（2026-12-19）
+
+`apps/site-renderer` 已由 `astro@5.4.2` / `@astrojs/node@9.0.0` 升级到 `astro@7.5.2` / `@astrojs/node@11.2.1`；根 `typescript@5.9.3` 与 `openapi-typescript@7.13.0` 保持不变。Astro 7 不再依赖 `tsconfck` / `zod-to-ts`，因此在 TypeScript 7 假设下 `pnpm peers check` 的 peer 冲突由 3 处降为 1 处，仅剩 `openapi-typescript` 的 `typescript ^5.x`。本 ADR 的 TypeScript 7 暂停决定继续有效；Astro 版本不再是该决定的阻塞项，但升级 Astro 也不解锁 TypeScript 7。

@@ -1,17 +1,21 @@
 import assert from "node:assert/strict";
 import {
+  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
+  analyzeServerBundle,
   packageNameFromPnpmDir,
   pnpmDirNameFromPath,
   pruneNodeModules,
@@ -134,7 +138,7 @@ test("pnpmDirNameFromPath extracts the store directory and ignores other paths",
   );
 });
 
-test("selectReachablePackages keeps only packages backing metafile inputs", () => {
+test("selectReachablePackages keeps only packages backing static graph inputs", () => {
   const appDir = "/deploy";
   const { keepDirs, reachable } = selectReachablePackages(reachableInputs, {
     appDir,
@@ -225,6 +229,69 @@ test("--keep retains a package that the static graph cannot see", () => {
     );
     // The extra-kept package still gets its non-runtime files stripped.
     assert.ok(!existsSync(join(nodeModulesDir, ".pnpm/mermaid@12.4.0")));
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});
+
+test("analyzeServerBundle follows ESM imports and keeps a real external package", async () => {
+  const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+  const repoPnpm = join(repoRoot, "node_modules/.pnpm");
+  const lexerStore = readdirSync(repoPnpm).find((name) =>
+    name.startsWith("es-module-lexer@"),
+  );
+  assert.ok(lexerStore, "the test needs the installed es-module-lexer store");
+  const appDir = mkdtempSync(join(tmpdir(), "docfabric-runtime-graph-test-"));
+  try {
+    const nm = join(appDir, "node_modules");
+    const pnpm = join(nm, ".pnpm");
+    const lexerManifest = join(
+      pnpm,
+      lexerStore,
+      "node_modules/es-module-lexer/package.json",
+    );
+    mkdirSync(dirname(lexerManifest), { recursive: true });
+    cpSync(
+      join(repoPnpm, lexerStore, "node_modules/es-module-lexer"),
+      join(pnpm, lexerStore, "node_modules/es-module-lexer"),
+      { recursive: true },
+    );
+    const fakeDir = "fake-pkg@1.0.0_graph";
+    put(
+      join(pnpm, fakeDir, "node_modules/fake-pkg/package.json"),
+      JSON.stringify({
+        name: "fake-pkg",
+        version: "1.0.0",
+        main: "index.js",
+      }),
+    );
+    put(
+      join(pnpm, fakeDir, "node_modules/fake-pkg/index.js"),
+      "export const value = 1;\n",
+    );
+    mkdirSync(join(pnpm, "node_modules"), { recursive: true });
+    symlinkSync(
+      `../${fakeDir}/node_modules/fake-pkg`,
+      join(pnpm, "node_modules/fake-pkg"),
+    );
+    symlinkSync(`.pnpm/${fakeDir}/node_modules/fake-pkg`, join(nm, "fake-pkg"));
+    put(join(appDir, "dist/server/entry.mjs"), 'import "./chunk.mjs";\n');
+    put(
+      join(appDir, "dist/server/chunk.mjs"),
+      'import { value } from "fake-pkg"; export const chunk = value;\n',
+    );
+
+    const inputs = await analyzeServerBundle(appDir, { externals: ["sharp"] });
+    assert.ok(
+      inputs.some((file) => file.endsWith("/fake-pkg/index.js")),
+      "the external package file is reachable",
+    );
+    assert.ok(
+      inputs.some((file) => file.endsWith("/dist/server/chunk.mjs")),
+      "relative chunks are reachable",
+    );
+    const { keepDirs } = selectReachablePackages(inputs, { appDir });
+    assert.deepEqual([...keepDirs].sort(), [fakeDir]);
   } finally {
     rmSync(appDir, { recursive: true, force: true });
   }

@@ -10,7 +10,7 @@ Astro 读者端站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0-T017.
 ## 架构与核心特性
 
 1. **静态站点生成（SSG；fixture / export 模式）**：
-   - 基于 Astro 5.4.2 独立子包，fixture 与显式 `export` 模式为
+   - 基于 Astro 7.5.2 / `@astrojs/node` 11.2.1 独立子包，fixture 与显式 `export` 模式为
      `output: "static"`，闭环构建为静态 HTML 与不可变静态资产；默认 multi-site
      模式为 `output: "server"` + standalone Node 适配器（见下节）。
    - 动态路由 `src/pages/[...slug].astro` 从当前 Publication Manifest 的可见 `documents` 和 `apis` 自动生成精确静态路由，如 `/en/v1/getting-started`、`/zh-CN/v1/user-guide` 等。

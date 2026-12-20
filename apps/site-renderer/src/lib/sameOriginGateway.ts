@@ -36,6 +36,8 @@ export interface ReaderGatewayContext {
   request: Request;
   /** The public request URL, still carrying the mount prefix. */
   requestUrl: URL;
+  /** Exact Site origin/base from the resolved entrypoint, when available. */
+  canonicalBaseUrl?: string | null;
 }
 
 export function gatewaySearchEndpoint(mountPrefix: string): string {

@@ -47,6 +47,10 @@ export default defineConfig({
   output: serverMode ? "server" : "static",
   adapter: serverMode ? node({ mode: "standalone" }) : undefined,
   trailingSlash: "never",
+  // Astro 7 defaults `compressHTML` to `"jsx"`, which can drop meaningful
+  // whitespace between inline elements. Keep Astro 6's HTML-aware behavior so
+  // reader output and existing HTML assertions stay stable.
+  compressHTML: true,
   // Non-browser API/MCP clients (Cursor, Claude Code, curl) call /_mcp and
   // /_internal/invalidate with DELETE/PUT/POST without an Origin header or with
   // non-JSON Content-Type (which must return 405/415, not Astro's 403). Browser

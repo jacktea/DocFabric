@@ -146,10 +146,21 @@ test("Content Rendering: Headings, Callout, Steps and References", () => {
   const gsPath = path.join(distDir, "en/v1/getting-started/index.html");
   const gsHtml = fs.readFileSync(gsPath, "utf8");
 
-  // Heading with ID
+  // Heading with ID. The page title owns the document-level H1; the duplicate
+  // author heading is removed while its anchor stays on the title.
+  assert.match(
+    gsHtml,
+    /<h1 class="article-title" id="overview">/,
+    "Page title must carry the document heading anchor",
+  );
+  assert.equal(
+    (gsHtml.match(/<h1\b/g) ?? []).length,
+    1,
+    "Document page must expose exactly one H1",
+  );
   assert.ok(
-    gsHtml.includes('id="overview"'),
-    "Must render heading with ID for TOC",
+    !gsHtml.includes("kdoc-heading kdoc-h1"),
+    "Duplicate body H1 must not render",
   );
 
   // Callout

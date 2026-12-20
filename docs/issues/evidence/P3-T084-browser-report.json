@@ -1,0 +1,280 @@
+{
+  "date": "2026-12-20T00:41:46.258Z",
+  "results": [
+    {
+      "id": "D01",
+      "description": "the page loads without a script error or horizontal overflow (1440)",
+      "status": "PASS",
+      "detail": "data-os=mac, hint ⌘K"
+    },
+    {
+      "id": "D02",
+      "description": "tree DOM: Folder = one button row, parent = link + fold button, leaf = link",
+      "status": "PASS",
+      "detail": "7 fold controls; 7 leaves"
+    },
+    {
+      "id": "D03",
+      "description": "clicking a Folder folds only its subtree and keeps the URL and the focus",
+      "status": "PASS",
+      "detail": "chevron none → matrix(1, 0, 0, 1, 0, 0)"
+    },
+    {
+      "id": "D04",
+      "description": "keyboard: Enter and Space toggle a Folder from its button",
+      "status": "PASS"
+    },
+    {
+      "id": "D05",
+      "description": "keyboard: the parent document's fold button folds its children and never opens the page",
+      "status": "PASS"
+    },
+    {
+      "id": "D06",
+      "description": "the parent document link itself still opens the page",
+      "status": "PASS",
+      "detail": "http://tree.example.test:51637/s/tree/en/guide"
+    },
+    {
+      "id": "D07",
+      "description": "folded state survives navigation; ancestors of the active page are always open",
+      "status": "PASS"
+    },
+    {
+      "id": "D08",
+      "description": "no-flash restore: the inline script alone applies the folded state before any deferred script",
+      "status": "PASS",
+      "detail": "state restored with every deferred script aborted"
+    },
+    {
+      "id": "D09",
+      "description": "scrollspy: the TOC follows the headings in the aside and in the drawer copy",
+      "status": "PASS",
+      "detail": "indicator rgb(37, 99, 235)"
+    },
+    {
+      "id": "D10",
+      "description": "`#` copies the full block URL, announces it and leaves the page where it is",
+      "status": "PASS"
+    },
+    {
+      "id": "D11",
+      "description": "lightbox: the page's images form one gallery — filmstrip, zoom, rotation, ←/→ keys; Escape returns focus",
+      "status": "PASS",
+      "detail": "800px wide"
+    },
+    {
+      "id": "D12",
+      "description": "Ctrl+K opens the palette from the body, lists suggestions and searches the gateway",
+      "status": "PASS",
+      "detail": "7 suggestions; rows Guide | 指南 | How do I reset a password? | Platform API"
+    },
+    {
+      "id": "D13",
+      "description": "palette keyboard: ↑/↓ move the selection, Esc returns the focus, the trigger opens it",
+      "status": "PASS"
+    },
+    {
+      "id": "D14",
+      "description": "palette: Enter opens the chosen row inside the entrypoint",
+      "status": "PASS",
+      "detail": "http://tree.example.test:51637/s/tree/en/faq/reset-password"
+    },
+    {
+      "id": "D15",
+      "description": "palette: an unavailable gateway offers a retry; an empty answer hands off to the full page",
+      "status": "PASS",
+      "detail": "retry and the full-search hand-off work"
+    },
+    {
+      "id": "D16",
+      "description": "the shortcut is left alone inside a text field",
+      "status": "PASS"
+    },
+    {
+      "id": "D17",
+      "description": "axe (desktop, light): search page; guide page with palette and lightbox open",
+      "status": "PASS",
+      "detail": "search page 42 rules passed, 0 lower-impact violations; guide page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "K01",
+      "description": "dark mode (1440): page, palette and lightbox on the dark palette, no overflow",
+      "status": "PASS"
+    },
+    {
+      "id": "K02",
+      "description": "axe in dark mode (1440): page, palette open, lightbox open",
+      "status": "PASS",
+      "detail": "page 46 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "M01",
+      "description": "390px: the reading page has no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "id": "M02",
+      "description": "390px: the drawer tree folds, Escape closes it and returns the focus",
+      "status": "PASS"
+    },
+    {
+      "id": "M03",
+      "description": "axe at 390px with the navigation drawer open",
+      "status": "PASS",
+      "detail": "46 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "M04",
+      "description": "390px: the palette fits, searches and opens a row",
+      "status": "PASS",
+      "detail": "panel 358px wide"
+    },
+    {
+      "id": "M05",
+      "description": "390px: the lightbox fits and the `#` controls work by keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "M06",
+      "description": "390px: the TOC drawer follows the reading position",
+      "status": "PASS"
+    },
+    {
+      "id": "M07",
+      "description": "axe at 390px (light): page, palette open, lightbox open",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "M08",
+      "description": "390px dark: page, palette and lightbox (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T developer-portal light 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T developer-portal light 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T developer-portal dark 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T developer-portal dark 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T internal-knowledge light 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T internal-knowledge light 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T internal-knowledge dark 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T internal-knowledge dark 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T partner-portal light 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T partner-portal light 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T partner-portal dark 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T partner-portal dark 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T blank light 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T blank light 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T blank dark 1440",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 45 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "T blank dark 390",
+      "description": "template matrix: tree folds; palette and lightbox open (axe, no overflow)",
+      "status": "PASS",
+      "detail": "page 44 rules passed, 0 lower-impact violations; palette 28 rules passed, 0 lower-impact violations; lightbox 20 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "R01",
+      "description": "restricted: an anonymous reader gets the login page, never the tree or the palette",
+      "status": "PASS"
+    },
+    {
+      "id": "R02",
+      "description": "restricted: a signed-in reader searches through the gateway",
+      "status": "PASS",
+      "detail": "28 rules passed, 0 lower-impact violations"
+    },
+    {
+      "id": "R03",
+      "description": "restricted: losing the session turns the next search into a login notice with zero rows",
+      "status": "PASS"
+    },
+    {
+      "id": "S01",
+      "description": "static build: the serialized index is fetched lazily and the palette searches it",
+      "status": "PASS",
+      "detail": "13 index entries; rows User Guide | Create a user | AirPLM Users API | 获取用户列表 | 创建用户"
+    },
+    {
+      "id": "S02",
+      "description": "static build: Enter opens the row; `#` controls and zoom triggers enhance the page (axe)",
+      "status": "PASS",
+      "detail": "0 headings, 1 zoom triggers; 45 rules passed, 0 lower-impact violations"
+    }
+  ]
+}
