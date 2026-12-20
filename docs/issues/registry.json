@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-20",
-  "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158、P2-T159、P2-T160、P2-T161、P2-T162 已 Done / self_review_passed 自审，P2-T163 Planned）。",
+  "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158～P2-T163 已全部 Done / self_review_passed 自审，v1.2-C 批次收口并交接至下一优先批次 v1.2-A 可观测性与企业生产运维，待独立立项）。",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -7680,13 +7680,17 @@
       "phase": 2,
       "epic": "P2-E34",
       "title": "P2-E34 全闭环真实隔离栈验收、0017→0018 升级演练与批次收口",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T161",
         "P2-T162"
       ],
-      "owner": null,
+      "owner": "codex",
+      "baseline": "main@35d05c03",
+      "review_state": "self_review_passed",
+      "evidence": "evidence/P2-T163.md",
+      "handoff": "handoffs/P2-E34-closeout-next-session.md",
       "path": "phase-2/P2-T163.md"
     }
   ],

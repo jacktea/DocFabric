@@ -476,3 +476,20 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
 6. **读者端 5 套主题模板减噪与字阶/动效基线**：移除读者首页中暴露给最终用户的 `Publication V*`、`rN` 内部修订号胶囊与 `01/02` 装饰序号；管理端锁定 4 档字阶（首要交互控件/页签 `>= 13px`）与读者端 3 档正文字阶，全面清除 `transition-all` 并补全 `prefers-reduced-motion` 降动效保护。
 
 实施承接见 [界面排版与交互一致性整改方案 v2](../plans/ui-consistency-remediation-plan.md)，批次 `P2-E30`（`P2-T138`～`P2-T143`）已全部交付并通过全量联合验收收口（见 [P2-T143 证据](../issues/evidence/P2-T143.md)）。
+
+### Addendum 2026-12-20 — 「模板库」升为项目一级入口、批量操作迁入知识空间与下线「全部文档」（APPROVED）
+
+用户在实测 `v1.2-C`（`P2-E34`）后提出两项交互修正，并确认一并下线「全部文档」入口（零后端 / 零 OpenAPI `0.106.0` / 零数据库迁移变更）：
+
+1. **「模板库」升为项目一级入口**：置于项目左侧导航栏「内容资产」分组（与 FAQ / API 文档 / 复用内容 / 素材库 并列），独立路由 `#/projects/{projectId}/templates`；命令面板页面导航收录「模板库」，快捷动作「从模板新建文档」直达 `#/projects/{projectId}/templates?createDoc=open`。
+2. **批量操作迁入知识空间**：在知识空间工作台新增独立 **「文档管理」** Tab（`#/projects/{projectId}/spaces/{spaceId}/documents`），并在左侧目录树顶部新增「批量管理」快捷按钮、在文件夹详情页新增「批量管理此目录」快捷跳转（均经由 Dirty Guard），承接目录子树/状态/受众/语言/负责人/审阅人/未解决批注联合筛选、快捷页签与完整批量操作栏（6 类批量动作 + AI 生成 FAQ）。
+3. **下线「全部文档」入口**：从项目侧栏与命令面板移除「全部文档」，删除冗余的 `DocumentManagementView.tsx`；保留 `#/projects/{projectId}/documents/{documentId}` 与 `?documentId=` 旧文档深链重定向，裸 `/documents` 重定向至 `/spaces`（`?createMode=template` 重定向至 `/templates?createDoc=open`）；跨空间「待我审阅」由项目总览「我的待审」承接并补齐「指派给我」筛选（复用 `/counts` 既有 `assignedToMeDocuments`，保持冷启动 6 请求预算不变）。
+
+### Addendum 2026-12-20 (b) — 树形空间文档管理、项目级模板分类、单行弹窗 Header 与独立 Block 模板编辑页（APPROVED）
+
+用户二次实测反馈后确认并完成以下 4 项改进（同步扩展 `0018` 与 OpenAPI `0.106.0` 至 `135` 表 / `45` 触发器 / `318` 操作）：
+
+1. **「文档管理」树形化**：将空间「文档管理」列表改造为与文档工作区一致的树形表格（`SpaceDocumentTreeTable.tsx`），提供文件夹与父/子文档缩进、折叠/展开、「全部收起/全部展开」、文件夹三态复选框批量勾选及筛选保留上级文档上下文，移除冗余「目录位置」列并删除原平铺 `DocumentTable.tsx`。
+2. **弹窗 Header 规范整改**：严格对齐 [user-report-2026-12-07-dialog-help-tips.md](../issues/evidence/user-report-2026-12-07-dialog-help-tips.md)，所有模板弹窗（新建、分类管理、导入 `.dfpkg`、预览、从模板建文、另存为模板）与批量操作弹窗均移除常驻高 `DialogDescription`，改为单行标题 + `?` `HelpTip`。
+3. **轻量新建 + 独立 Block 模板编辑页**：删除内嵌编辑器的 `TemplateEditModal.tsx`，新建弹窗仅收集基础元数据并直达 `#/projects/{projectId}/templates/{templateId}`（`TemplateEditorView.tsx`）；独立页默认 Block 模式（支持切换 Classic），采用画布内联改名 + 全能力 `KdocEditor` + 右侧 `EditorProperties` 属性面板（宽屏默认展开可收起、窄屏右侧抽屉，维护分类/说明/默认语言/默认受众/标题模式预览及只读信息与快捷/危险操作），共享统一保存、`Cmd/Ctrl+S` 与脏态离开拦截。
+4. **项目级自定义模板分类**：模板库顶栏新增「分类管理」入口（`TemplateCategoryManagerModal.tsx`），支持增改删项目自定义分类（内置 5 类只读；删除自定义分类自动将关联模板归回「自定义」）。

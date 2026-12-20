@@ -1,10 +1,10 @@
 # 高频编校与审阅工作流提效规格（`v1.2-C` / `P2-E34`）
 
-- Status: **Frozen for Implementation Planning（2026-12-20 已按代码级交叉评审完成 P0/P1/P2 修订定稿，待 `P2-T158` 授权开工；本文不代表功能已交付）**
+- Status: **Implemented / Frozen（2026-12-20 `P2-T158`～`P2-T163` 全部交付并完成真实隔离栈验收与批次收口，实现结论以 [P2-T163 证据](../issues/evidence/P2-T163.md) 为准）**
 - Date: 2026-12-20
 - ADR: [ADR-079](../adr/ADR-079-editorial-productivity-templates-bulk-review-command.md)
 - Plan: [editorial-productivity-plan.md](../plans/editorial-productivity-plan.md)
-- Target Contracts: OpenAPI **`0.106.0`**（基线 `0.105.0` / 299 操作，向后兼容增量）、前向迁移 **`0018_editorial_productivity.sql`**（基线 `0017` / 132 表）
+- Target Contracts: OpenAPI **`0.106.0`**（基线 `0.105.0` / 299 操作，向后兼容增量；含项目级模板分类共 **318 操作**）、前向迁移 **`0018_editorial_productivity.sql`**（基线 `0017` / 132 表 → **135 表 / 45 `z_core_change` 触发器**）
 
 ---
 
@@ -158,26 +158,29 @@ CREATE TABLE public.project_editorial_settings (
 
 ### 4.1 模板选择器与模板管理页
 
-- **入口**：
-  1. 知识空间内与「全部文档」页的新建文档弹窗/下拉新增「从模板新建」（保留「新建空白文档」为默认高亮或并列首项）；
-  2. 项目内模板管理视图（`#/projects/{projectId}/documents` 页签或独立子视图「文档模板」，支持按「内置 / 项目模板 / 空间模板」筛选、预览结构化正文、编辑、删除、导出 `.dfpkg`、导入 `.dfpkg`）；
-  3. 编辑器顶部「更多」菜单新增「另存为模板」。
+- **入口与独立模板编辑页**：
+  1. 项目左侧导航「内容资产」分组下新增一级入口 **「模板库」**（`#/projects/{projectId}/templates`），支持按「内置 / 项目模板 / 空间模板」与项目自定义分类筛选、顶栏「分类管理」弹窗（增删改自定义分类，内置 5 分类只读，删除自定义分类时关联模板自动归回「自定义」）、新建模板（轻量弹窗仅设基础属性、绝不内嵌正文编辑器，提交后直达独立页）、导入 `.dfpkg`、克隆、导出与删除；
+  2. 独立模板编辑页 `#/projects/{projectId}/templates/{templateId}`（`TemplateEditorView.tsx`）：对齐文档/FAQ/复用内容编辑工作台，顶部 40px 工具栏支持撤销/重做、宽窄切换、`EditorVariantToggle`（默认 `block` 块模式并可切换 `classic`）、专注模式与预览；画布内联编辑模板名称与全能力 `KdocEditor` 正文；右侧 `EditorProperties` 属性面板（宽屏默认展开可收起，窄屏为右侧抽屉）集中维护分类（带「管理分类」快捷入口）、说明、默认语言、默认受众、标题模式（带实时预览）及只读作用域/模板 ID/快捷与危险动作，共享统一保存、`Cmd/Ctrl+S`、412 冲突保护与脏态离开拦截；
+  3. 全部模板与批量操作弹窗（新建、分类管理、导入 `.dfpkg`、预览、从模板新建文档、另存为模板、批量操作弹窗）统一遵循单行紧凑 Header + `?` `HelpTip` 规范，禁止常驻高 `DialogDescription`；
+  4. 知识空间内新建文档弹窗/下拉提供「从模板新建」（保留「新建空白文档」为默认首项）；编辑器顶部「更多」菜单新增「另存为模板」。
 - **状态覆盖**：加载骨架、空状态（提示内置 4 套模板立即可用）、无写权限只读态、归档只读提示、名称冲突 `409`、`.dfpkg` 校验失败错误明细、保存并发 `412` 保留本地输入。
 
-### 4.2 文档台账批量操作栏（`DocumentBulkActionBar.tsx`）
+### 4.2 知识空间「文档管理」树形表格与批量操作栏（`SpaceDocumentsTab.tsx` + `SpaceDocumentTreeTable.tsx` + `DocumentBulkActionBar.tsx`）
 
-- 在现有「AI 生成 FAQ（≤5 篇）」与「更改负责人」基础上扩展操作（抽离可复用项目成员/审阅人选择器供 `P2-T161` 与 `P2-T162` 共享）：
+- 全部批量操作迁入知识空间工作台：在空间工作台新增独立 **「文档管理」** Tab（`#/projects/{projectId}/spaces/{spaceId}/documents`），并在左侧目录树顶部增加「批量管理」快捷入口、在文件夹详情页增加「批量管理此目录」快捷跳转（均受 Dirty Guard 保护）；下线原侧栏「全部文档」入口（保留 `#/projects/{projectId}/documents/{documentId}` 与 `?documentId=` 旧深链重定向，裸 `/documents` 重定向至 `/spaces` 或 `/templates?createDoc=open`）。
+- 列表渲染为与文档工作区一致的**树形表格**（复用 `buildSpaceTree` 层级与排序）：展示文件夹与父/子文档缩进、展开/收起及「全部收起/全部展开」、文件夹三态复选框（一键勾选/取消其下可编辑命中文档）与「打开目录」按钮；筛选时保留命中文档的完整祖先路径（未命中的上级文档灰显、不可勾选），并移除冗余「目录位置」列；默认每页 `100` 条（选项 `50/100`），确保常规空间完整呈现树结构。
+- 在空间文档管理列表内支持按目录子树 / 编校状态 / 受众 / 语言 / 负责人（真实项目成员目录）/ 审阅人 / 未解决批注联合筛选，并在现有「AI 生成 FAQ（≤5 篇）」与「更改负责人」基础上扩展操作（抽离可复用项目成员/审阅人选择器供 `P2-T161` 与 `P2-T162` 共享）：
   - **更改负责人**：改为真实项目成员下拉选择（支持搜索、清空，完整支持直接成员与团队派生成员）；
   - **设置治理日期**：弹窗设置复审日/过期日（各自支持「保持不变 / 更新为 / 清空」三态）；
   - **更改受众**：选择目标语言（或「全部已有语言」）与目标受众；明确提示「仅修改草稿受众，不会直接变更线上站点」（全部已有语言遇任一已归档语种时单篇报错跳过）；
   - **移动目录**：选择目标目录（仅当选中文档均位于同一知识空间时启用，跨空间时置灰并给出清晰说明）；
   - **批量提审**：选择语言与可选审阅人（跨多篇文档使用项目级 `Reviewer`/`Administrator` 候选，并提示受限文档如遇目标审阅人无权将在结果明细单篇报告 `422`），二次确认提示「将基于当前草稿生成新修订并提交审阅，不会自动批准或发布」；
   - **移入回收站**：高危二次确认，明确「遇到被站点引用的文档会跳过并报告原因，不会强制断开线上站点」。
-- **结果明细面板与计数联动**：展示「成功 X 篇，失败 Y 篇」与逐篇错误原因；**失败项自动保留勾选**，方便作者修正后重试；完成后同步广播 `NAV_COUNTS_CHANGED_EVENT` 刷新左侧栏计数徽标。
+- **结果明细面板与计数联动**：展示「成功 X 篇，失败 Y 篇」与逐篇错误原因；**失败项自动保留勾选**，方便作者修正后重试；完成后同步失效 `{ projectId }` 缓存并刷新空间目录树、`文档管理` / `回收站` Tab 计数及侧栏计数徽标。
 
 ### 4.3 审阅指派、待我审阅与批注门槛 UI
 
-- **「全部文档」视图快捷页签**：新增「全部 / 待我审阅 / 我负责的 / 审核中」，直接消费 `GET /projects/{projectId}/counts` 的实时计数（加载/错误态不伪造 `0`，对齐 [decisions.md Addendum 2026-12-09](decisions.md) `SummaryBar` 规范）。
+- **空间「文档管理」快捷页签与总览跨空间待审**：空间「文档管理」提供「全部 / 待我审阅 / 我负责的 / 审核中」视图切换；跨空间「待我审阅」由项目总览「我的待审」承接，补齐「全部待审 / 指派给我」切换（直接复用 `/counts` 既有 `assignedToMeDocuments`，保持冷启动 6 次请求不变）。
 - **审阅态与提审弹窗**：
   - 提审与改派弹窗调用 `GET /documents/{documentId}/editorial/reviewer-candidates`（仅列出对目标文档具备实时审阅权的成员，可留空）；
   - 审阅态顶部显示当前指派审阅人，支持一键改派/取消指派/「由我接单」（Reviewer+）；
@@ -192,7 +195,7 @@ CREATE TABLE public.project_editorial_settings (
 - 快捷键判定复用 `layoutPreferenceModel.ts` 的 `isEditableKeyboardTarget` 并补充 `.closest(".ProseMirror")`（仓库不存在 `[data-kdoc-editor]`）：
   - `event.defaultPrevented` 或焦点位于 `.ProseMirror` / `<input>` / `<textarea>` / `<select>` / `[contenteditable]` 时，不拦截无 Shift 的 `Cmd/Ctrl+K`（确保编辑器内超链接弹窗与 `documentLink` 选区不受影响）；
   - `Cmd/Ctrl+Shift+K` 在编辑器内外均可唤起面板并调用 `event.preventDefault()`。
-- 分组顺序：快捷动作（按权限与归档态裁剪）→ 页面导航 → 知识空间 → 文档检索结果（防抖 200ms + `AbortController`）；所有路由/文档切换强制走 `ProjectAppShell` 既有 `onSelectRoute` 与未保存修改拦截（Dirty Guard），禁止直接改写 `window.location.hash`。
+- 分组顺序：快捷动作（按权限与归档态裁剪，「从模板新建文档」直达 `#/projects/{projectId}/templates?createDoc=open`）→ 页面导航（收录「模板库」，移除已下线的「全部文档」）→ 知识空间 → 文档检索结果（防抖 200ms + `AbortController`）；所有路由/文档切换强制走 `ProjectAppShell` 既有 `onSelectRoute` 与未保存修改拦截（Dirty Guard），禁止直接改写 `window.location.hash`。
 - 键盘与 Zen 模式规范：`ArrowUp/Down` 循环高亮、`Enter` 执行、弹窗容器带 `role="dialog"` 且 `Escape` 调用 `event.preventDefault()` 以接入 `ZEN_ESCAPE_OVERLAY_SELECTOR`（避免关命令面板时顺带退出 Zen 模式）、关闭后归还焦点至触发前元素、`aria-activedescendant`、`axe` 0 critical/serious。
 
 ---
@@ -202,5 +205,5 @@ CREATE TABLE public.project_editorial_settings (
 1. **权限与越权防探测**：Viewer 不可建模板/不可批量写/不可改策略；Editor 不可改项目编校策略、不可批准、不可将无审阅权成员指派为审阅人；受限空间/自定义权限文档的 `reviewer-candidates` 与跨 Space/无权模板、批量操作均准确裁剪与掩码防泄露。
 2. **数据、引用与发布不变量**：模板建文生成新 `blockId`；原文档删除后模板所引资产/画板仍受保护；删除被指派用户不会因 `ON DELETE SET NULL` 或不可变触发器失败，软删文档/变体同步清空活跃审阅指针；团队派生成员可批量设为负责人；批量 `set_audience` / `submit_review` 绝不改动 Active Publication；`block` 策略后端直调 API 强制返回 `409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL`；批量 `move_to_trash` 遇活跃站点引用返回 `409 NODE_IN_USE` 且不强解绑。
 3. **并发、幂等与多语种查询**：`PUT` 模板/策略/审阅指派缺 `If-Match` 返回 `428`、过期返回 `412`；**审阅期间新增/解决批注或修改策略不导致 `Editorial` 的 `If-Match` 失效报 `412`**；批量 `submit_review` 重放同 `Idempotency-Key`（含部分失败场景）不产生重复 Revision 或误报冲突；`locale` 与 `assignedReviewerUserId`/`hasOpenAnnotations` 联合筛选仅命中同一活跃变体，`unassigned` 不匹配 `draft`/`approved`；Keyset 游标篡改/变更返回 `400 INVALID_CURSOR`。
-4. **前端真实状态与无障碍**：模板、批量（含广播 `NAV_COUNTS_CHANGED_EVENT`）、审阅、项目设置 `"editorial"` 独立 Tab、命令面板全量实测 loading/empty/error/conflict/permission/responsive 与键盘焦点（含编辑器内 `Cmd/Ctrl+K` 不劫持、Zen 模式 `Escape` 不误退 Zen、Dirty Guard 路由保护）。
+4. **前端真实状态与无障碍**：独立「模板库」、空间内「文档管理」批量操作（含失效 `{ projectId }` 缓存与刷新空间 Tab/树计数）、审阅、总览跨空间「指派给我」、项目设置 `"editorial"` 独立 Tab、命令面板全量实测 loading/empty/error/conflict/permission/responsive 与键盘焦点（含编辑器内 `Cmd/Ctrl+K` 不劫持、Zen 模式 `Escape` 不误退 Zen、Dirty Guard 路由保护）。
 5. **`.dfpkg` 模板互操作**：导出模板为 `.dfpkg`（含 `templateMeta`）→ 跨项目/同项目导入为模板（含多语种包指定 `locale` 与 `Editor` 缺 `snippetRef` 校验）→ 一键建文，验证块结构与嵌套属性无损、块 ID 重新生成。

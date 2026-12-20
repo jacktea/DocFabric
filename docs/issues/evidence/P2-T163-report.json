@@ -1,0 +1,181 @@
+{
+  "task": "P2-T163",
+  "startedAt": "2026-12-20T14:24:26.896Z",
+  "finishedAt": "2026-12-20T14:25:45.421Z",
+  "baseline": "main@35d05c03 / codex/v1.2c-editorial-productivity",
+  "passes": [
+    "compiled real docfabric-server / docfabric-worker / identity-bootstrap and built kdoc-renderer, kdoc-editor and the production admin-web bundle",
+    "MODULE A: 0001..0017 seeded -> 0018 replay-safe upgrade — 135 tables / 45 z_core_change triggers, history bytes identical, default warn, template/category/policy/assigned-reviewer/decision-FK constraints, reference triggers and audit wiring all proven",
+    "real Core server + worker + production admin-web bundle on a fresh 0001..0018 database; identity bootstrap, project, team-derived grant, restricted/archived Spaces and bearer tokens seeded",
+    "seeded 28 Documents, two locales, a Site with an explicit subtree-bound Active Publication, and all browser-login identities through production auth",
+    "editorial settings default warn + deterministic ETag, ETag-bound validation (403/428/412/422) and Viewer read access proven",
+    "template categories API: 5 built-ins read-only 409, custom CRUD, template linkage and delete reset to custom proven",
+    "template library: 4 builtin_* seeds, custom create, duplicate 409, built-in read-only 409, Viewer 403, If-Match 428 and create-document regenerate-every-blockId proven",
+    "save-as-template + exported .dfpkg V1 carries manifest.templateMeta without bumping formatVersion",
+    "template .dfpkg import: same-project unique name 201, multi-locale locale 422/201, Editor missing snippetRef 422 then inlineMissingSnippets 201 with expanded body",
+    "template Asset/Drawing reference triggers keep library objects protected after the source Document is purged; asset cleanup scan lists neither as a candidate and the Asset row stays present",
+    "reviewer-candidates: team-derived approver included, non-approvers excluded, restricted Space and custom Document grants trimmed precisely, Viewer 403, outsider masked 404 and cursor tamper 400",
+    "document list/counts: real ProjectCounts assigned/owned dimensions, strict `unassigned`, locale + reviewer + open-annotation joint variant match and cursor binding all proven",
+    "Editorial ETag isolation: an unresolved annotation and a project policy replacement keep the exact same write ETag, and the old ETag still approves successfully (no 412)",
+    "block policy: direct API approve returns 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL with unresolvedCount and leaves state intact; resolving the annotation then approving with the same old ETag succeeds",
+    "reviewer assignment: 422/428/412, same-reviewer no-op, idempotent replay without duplicate decisions, null clear and draft-state 409 all proven",
+    "member removal and bulk soft delete both clear the active reviewer pointer (assigned_at included) while retaining historical reviewer_user_id decisions",
+    "bulk API: team-derived owner, governance dates, WorkingCopy-only audience, same-Space move, partial submit_review + idempotent replay, move_to_trash NODE_IN_USE without site unbinding, and batch approve/publish forbidden",
+    "Active Publication manifest/version, Site Sources bytes and Site current publication stayed identical across every template, bulk and editorial action",
+    "browser navigation: bare /documents redirects to /spaces, sidebar hides 全部文档 and exposes 模板库, legacy /documents/{id} deep link resolves into the Space editor",
+    "axe 0 critical/serious — template library 1440 (all levels: 0)",
+    "no horizontal overflow — template library 1440",
+    "browser: built-in template one-click created a draft with a fresh blockId set and opened the editor",
+    "browser: editor『另存为模板』created a project template visible in the library",
+    "browser: exported .dfpkg carried templateMeta and re-imported into the project with an explicit unique name",
+    "browser: multi-locale .dfpkg imported as a template after an explicit locale was provided",
+    "axe 0 critical/serious — template editor 1440 (all levels: 0)",
+    "no horizontal overflow — template editor 1440",
+    "browser: template category manager CRUD + delete reset, compact HelpTip headers, lightweight create modal -> standalone Block template editor with right properties panel save/reload all proven",
+    "browser: Editor missing snippetRef import was rejected, then inlineMissingSnippets expanded and imported successfully",
+    "browser: custom template deletion via strong ETag removed the row while built-in templates stay read-only",
+    "axe 0 critical/serious — space documents 1440 (all levels: 0)",
+    "no horizontal overflow — space documents 1440",
+    "browser bulk: assigned the team-derived member as owner through the real ProjectMemberPicker",
+    "browser bulk: set a governance review date via the real DatePicker and confirmed the per-Document write",
+    "browser bulk: audience changed only the WorkingCopy and the Active Publication stayed byte-identical",
+    "browser bulk: moved two Documents to the same-Space folder selected in the real tree Select",
+    "browser bulk: Space 文档管理 scopes out cross-Space Documents and filters accurately by 目录范围 subtree",
+    "browser bulk: submit_review used the real reviewer picker and the captured Idempotency-Key replays without a duplicate Revision",
+    "browser bulk: move_to_trash partially succeeded (NODE_IN_USE), failed row stayed selected, Active Publication untouched and the space 文档管理 tab badge refreshed live",
+    "axe 0 critical/serious — space 待我审阅 joint filter 1440 (all levels: 0)",
+    "browser review: Space 待我审阅 tab plus locale/reviewer/open-annotation joint filters returned exactly the matching active variant",
+    "axe 0 critical/serious — overview assigned to me 1440 (all levels: 0)",
+    "browser review: Project Overview『指派给我』tab listed assigned cross-Space in-review items",
+    "browser review: default warn policy showed the unresolved-annotation confirmation and approved only after『仍要批准』",
+    "axe 0 critical/serious — project editorial settings 1440 (all levels: 0)",
+    "browser: project settings『编校与审阅』independent Tab saved block policy and project rejection templates with strong ETag",
+    "browser+API: block policy UI showed the non-bypassable dialog and a direct approve returned 409 UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL",
+    "browser: resolved the only open annotation through the Creator/Editor API, then approved the same Revision in the UI without any bypass dialog",
+    "browser review: 退回修改 one-click filled the project rejection template, stayed editable and returned the Revision",
+    "browser review: ReviewerAssignmentBar reassigned to the team-derived reviewer through the document-scoped candidate picker",
+    "browser settings: switching tabs with unsaved editorial input raised the dirty-guard confirmation",
+    "axe 0 critical/serious — templates 390 (all levels: 0)",
+    "no horizontal overflow — templates 390",
+    "axe 0 critical/serious — space documents 390 (all levels: 0)",
+    "no horizontal overflow — space documents 390",
+    "axe 0 critical/serious — overview 390 (all levels: 0)",
+    "no horizontal overflow — overview 390",
+    "axe 0 critical/serious — command palette 390 (all levels: 0)",
+    "no horizontal overflow — command palette 390",
+    "browser responsive: 390×844 templates, space documents, overview, command palette, axe 0 critical/serious and zero horizontal overflow",
+    "browser palette: Ctrl+K opened the dialog (listing 模板库, omitting 全部文档) and cross-Space navigation switched the route",
+    "browser palette: real debounced document search found the Document and opened its editor",
+    "browser palette:『从模板新建文档』quick action opened the shared CreateDocumentFromTemplate modal",
+    "browser palette: quick create modal opened and navigating away with dirty input raised the Dirty Guard『离开当前编辑页面』confirmation",
+    "browser editor: Ctrl/Cmd+K opened the hyperlink dialog without hijacking, Ctrl/Cmd+Shift+K opened the palette, Escape closed it",
+    "browser Zen: palette opened inside Zen, Escape closed only the palette, Zen stayed active and focus returned to the original element",
+    "browser permission: Viewer sees the Space document management list but no bulk write action",
+    "browser: zero pageerror across admin/editor/reviewer/viewer contexts and the Active Publication stayed identical through the full UI journey"
+  ],
+  "unverified": [],
+  "screenshots": [
+    "docs/issues/evidence/screenshots/P2-T163/P2-T163-template-library-1440.png",
+    "docs/issues/evidence/screenshots/P2-T163/P2-T163-editorial-settings-1440.png"
+  ],
+  "details": {
+    "upgradeDrill": {
+      "fromVersion": 17,
+      "toVersion": 18,
+      "tablesBefore": 132,
+      "tablesAfter": 135,
+      "triggersBefore": 42,
+      "triggersAfter": 45,
+      "preserved": {
+        "documents": "2",
+        "variants": "2",
+        "revisions": "2",
+        "drafts": "2",
+        "decisions": "4",
+        "annotations": "1",
+        "nodes": "3",
+        "sites": "1",
+        "publications": "1",
+        "audit": "0",
+        "outbox": "4",
+        "payloadHash": "3e24ad9e925d5ae9257fd05b9b79a83b",
+        "revisionHash": "dd04568e32f9daab5e0b101aab3acd41",
+        "annotationHash": "ccc5117104cd661824441b5ddb8af773"
+      },
+      "defaultPolicy": "warn",
+      "syntheticSettingsRows": 0
+    },
+    "api": {
+      "project": "proj163",
+      "documents": "38",
+      "revisions": "13",
+      "publicationHash": "d2998a3107bb418f2fb78f79b1bab4a0|93ca9acd8d6d6e3497c78e6d23db1a64|8ead499745905f550b0cc549b6d49356"
+    },
+    "pageErrors": {
+      "admin": 0,
+      "editor": 0,
+      "reviewer": 0,
+      "viewer": 0
+    },
+    "publicationHash": "d2998a3107bb418f2fb78f79b1bab4a0|93ca9acd8d6d6e3497c78e6d23db1a64|8ead499745905f550b0cc549b6d49356",
+    "counts": {
+      "documents": "39",
+      "revisions": "14",
+      "templates": "10",
+      "editorialSettings": "block"
+    }
+  },
+  "pageerrors": [],
+  "axe": [
+    {
+      "label": "template library 1440",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "template editor 1440",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "space documents 1440",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "space 待我审阅 joint filter 1440",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "overview assigned to me 1440",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "project editorial settings 1440",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "templates 390",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "space documents 390",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "overview 390",
+      "severe": 0,
+      "all": 0
+    },
+    {
+      "label": "command palette 390",
+      "severe": 0,
+      "all": 0
+    }
+  ]
+}

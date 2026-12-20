@@ -116,6 +116,16 @@
 
 ---
 
+### Addendum — UX Refinement: Tree Document Management, Custom Template Categories & Standalone Block Template Editor (2026-12-20)
+
+根据用户实测反馈，在保持核心权限/编校与发布分离/零批量批准发布红线不变的前提下，补充以下收敛口径：
+
+1. **知识空间「文档管理」树形化**：`SpaceDocumentsTab` 使用 `SpaceDocumentTreeTable`（基于 `buildSpaceTree`），按文件夹/父子文档缩进呈现，支持展开/收起、「全部收起/全部展开」、文件夹三态复选框批量勾选及筛选保留祖先上下文（未命中上级文档灰显不可勾选）；移除冗余「目录位置」列，默认 `pageSize = 100`。
+2. **项目级可维护模板分类**：`0018_editorial_productivity.sql` 增设 `public.document_template_categories`（public 表 `134 → 135`，`z_core_change` `44 → 45`），`document_templates` 增加 `custom_category_id` 与复合外键/对齐 CHECK；删除自定义分类由 `BEFORE DELETE` 触发器（及应用层显式更新）将关联模板归回 `'custom'`；OpenAPI `0.106.0` 新增 5 个分类操作（`313 → 318`），`DocumentTemplateCategory` 放宽为 `string` ID，模板返回可选 `categoryName`。`documentTemplateCategoryETag` 清零动态 `templateCount`，`documentTemplateETag` 剥离 `CategoryName` 与 `Warnings`，保障并发 `If-Match` 稳定。
+3. **弹窗 Header `?` 提示与独立 Block 模板编辑页**：全量模板与批量弹窗移除 `ModalDialog` 的 `description`，统一为单行标题 + `titleAction={<HelpTip side="bottom" ... />}`；新建模板弹窗仅填基础属性并跳转独立页 `#/projects/{projectId}/templates/{templateId}`（`TemplateEditorView.tsx`），默认 Block 编辑模式（支持切换 Classic），中央画布内联改名与全能力 `KdocEditor`，右侧 `EditorProperties`（宽屏默认展开、窄屏抽屉）维护分类/说明/语言/受众/标题模式预览及只读元数据与快捷动作。
+
+---
+
 ## Follow-ups
 
 - 功能设计规格：[editorial-productivity-spec.md](../design/editorial-productivity-spec.md)
