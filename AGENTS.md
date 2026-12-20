@@ -37,3 +37,7 @@ Issues 与规格保存在本地 `docs/issues/` 体系（`registry.json` 为状�
 ### Domain docs
 
 单 context 布局：根目录 `GLOSSARY.md` 与 `docs/adr/`。See `docs/agents/domain.md`.
+
+### Release pipeline
+
+推送 main 并汇报 CI、发布 beta、发布正式版（可指定版本号）三条发布流程与本地门禁、监听配方、已知坑。See `.agents/skills/release/SKILL.md`.
