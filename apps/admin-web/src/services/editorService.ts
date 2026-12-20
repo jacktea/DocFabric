@@ -15,6 +15,10 @@ export type WorkingCopy = Schemas["WorkingCopy"];
 export type SaveDraft = Schemas["SaveWorkingCopy"];
 export type Revision = Schemas["Revision"];
 export type Editorial = Schemas["Editorial"];
+export type EditorialReviewerCandidate = Schemas["EditorialReviewerCandidate"];
+export type EditorialReviewerCandidateList =
+  Schemas["EditorialReviewerCandidateList"];
+export type AssignEditorialReviewer = Schemas["AssignEditorialReviewer"];
 export type DocumentGovernance = Schemas["DocumentGovernance"];
 export type ReplaceDocumentGovernance = Schemas["ReplaceDocumentGovernance"];
 export type DocumentHealth = Schemas["DocumentHealth"];
@@ -200,6 +204,38 @@ export interface EditorService {
     etag: string,
   ): Promise<Tagged<DocumentGovernance>>;
   getHealth(documentId: string, signal?: AbortSignal): Promise<DocumentHealth>;
+  listEditorialReviewerCandidates?(
+    documentId: string,
+    query?: { q?: string; limit?: number; cursor?: string },
+    signal?: AbortSignal,
+  ): Promise<EditorialReviewerCandidateList>;
+  assignEditorialReviewer?(
+    documentId: string,
+    locale: string,
+    input: AssignEditorialReviewer,
+    etag: string,
+    idempotencyKey: string,
+  ): Promise<Tagged<Editorial>>;
+}
+function problemPointer(problem: unknown): string {
+  if (!problem || typeof problem !== "object" || !("errors" in problem)) {
+    return "";
+  }
+  const errors = (problem as { errors?: unknown }).errors;
+  if (!Array.isArray(errors) || errors.length === 0) return "";
+  const first = errors[0] as { pointer?: unknown } | undefined;
+  return typeof first?.pointer === "string" ? first.pointer : "";
+}
+function problemUnresolvedCount(problem: unknown): number | null {
+  if (
+    !problem ||
+    typeof problem !== "object" ||
+    !("unresolvedCount" in problem)
+  ) {
+    return null;
+  }
+  const raw = (problem as { unresolvedCount?: unknown }).unresolvedCount;
+  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
 }
 export class EditorError extends Error {
   status: number;
@@ -210,33 +246,39 @@ export class EditorError extends Error {
       problem && typeof problem === "object" && "code" in problem
         ? String((problem as { code?: unknown }).code ?? "")
         : undefined;
+    const pointer = problemPointer(problem);
+    const unresolvedCount = problemUnresolvedCount(problem);
     super(
       status === 422 && hasRetiredAssetIssue(problem)
         ? retiredAssetMessage
-        : code === "VARIANT_ALREADY_EXISTS"
-          ? "该语言变体已存在，请直接切换到该语言编辑。"
-          : code === "LAST_ACTIVE_VARIANT"
-            ? "至少需保留 1 个活跃语言变体（409）；如需移除整篇文档，请改用「删除文档」。"
-            : code === "NODE_IN_USE"
-              ? "文档或子文档正被活跃站点引用（409），需先解除绑定或勾选强制解绑。"
-              : code === "ALREADY_IN_TRASH"
-                ? "目标已在回收站中（409）。"
-                : code === "NOT_IN_TRASH"
-                  ? "目标不在回收站中（409）。"
-                  : code === "ARCHIVED"
-                    ? "所属项目或知识空间已归档冻结（409），当前操作不可用。"
-                    : status === 401
-                      ? "登录已失效，请重新登录"
-                      : status === 403
-                        ? "无权执行此操作"
-                        : status === 404
-                          ? "文档不存在或不可见"
-                          : status === 409 || status === 412
-                            ? "保存或编校上下文已变化，本地输入已保留。请先比较服务器版本。"
-                            : ((status === 422
-                                ? contentSlugProblem(problem)
-                                : undefined) ??
-                              `请求失败 (${status})，本地输入已保留`),
+        : code === "UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL"
+          ? `当前语种仍有 ${unresolvedCount ?? "未解决"} 条未解决批注，项目编校策略已阻止批准；请先解决全部批注后再批准。`
+          : code === "VARIANT_ALREADY_EXISTS"
+            ? "该语言变体已存在，请直接切换到该语言编辑。"
+            : code === "LAST_ACTIVE_VARIANT"
+              ? "至少需保留 1 个活跃语言变体（409）；如需移除整篇文档，请改用「删除文档」。"
+              : code === "NODE_IN_USE"
+                ? "文档或子文档正被活跃站点引用（409），需先解除绑定或勾选强制解绑。"
+                : code === "ALREADY_IN_TRASH"
+                  ? "目标已在回收站中（409）。"
+                  : code === "NOT_IN_TRASH"
+                    ? "目标不在回收站中（409）。"
+                    : code === "ARCHIVED"
+                      ? "所属项目或知识空间已归档冻结（409），当前操作不可用。"
+                      : status === 401
+                        ? "登录已失效，请重新登录"
+                        : status === 403
+                          ? "无权执行此操作"
+                          : status === 404
+                            ? "文档不存在或不可见"
+                            : status === 409 || status === 412
+                              ? "保存或编校上下文已变化，本地输入已保留。请先比较服务器版本。"
+                              : ((status === 422
+                                  ? pointer === "/reviewerUserId"
+                                    ? "所选审阅人不具备该文档的审阅资格，请重新选择。"
+                                    : contentSlugProblem(problem)
+                                  : undefined) ??
+                                `请求失败 (${status})，本地输入已保留`),
     );
     this.status = status;
     this.code = code;
@@ -606,6 +648,43 @@ export class HttpEditorService implements EditorService {
     return this.request<Editorial>(
       this.path(id, locale, "editorial"),
       signal ? { signal } : {},
+      true,
+    );
+  }
+  async listEditorialReviewerCandidates(
+    documentId: string,
+    query: { q?: string; limit?: number; cursor?: string } = {},
+    signal?: AbortSignal,
+  ): Promise<EditorialReviewerCandidateList> {
+    const params = new URLSearchParams();
+    if (query.q?.trim()) params.set("q", query.q.trim());
+    if (query.limit !== undefined) params.set("limit", String(query.limit));
+    if (query.cursor) params.set("cursor", query.cursor);
+    const qs = params.toString();
+    return (
+      await this.request<EditorialReviewerCandidateList>(
+        `/documents/${encodeURIComponent(documentId)}/editorial/reviewer-candidates${qs ? `?${qs}` : ""}`,
+        signal ? { signal } : {},
+      )
+    ).value;
+  }
+  assignEditorialReviewer(
+    documentId: string,
+    locale: string,
+    input: AssignEditorialReviewer,
+    etag: string,
+    idempotencyKey: string,
+  ): Promise<Tagged<Editorial>> {
+    return this.request<Editorial>(
+      `/documents/${encodeURIComponent(documentId)}/editorial/reviewer?locale=${encodeURIComponent(locale)}`,
+      {
+        method: "PUT",
+        headers: {
+          "If-Match": etag,
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify(input),
+      },
       true,
     );
   }

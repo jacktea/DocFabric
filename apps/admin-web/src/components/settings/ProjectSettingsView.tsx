@@ -32,6 +32,7 @@ import React, {
 import type { Project } from "../../types.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ProjectAiSettingsSection } from "./ProjectAiSettingsSection.tsx";
+import { ProjectEditorialSettingsSection } from "./ProjectEditorialSettingsSection.tsx";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
@@ -51,7 +52,7 @@ const LOCALES = [
   { value: "en-US", label: "English (en-US)" },
 ];
 
-type ProjectSettingsTab = "basic" | "ai";
+type ProjectSettingsTab = "basic" | "ai" | "editorial";
 
 interface ProjectSettingsViewProps {
   currentProject: Project;
@@ -94,6 +95,8 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ProjectSettingsTab>("basic");
   const [aiDirty, setAiDirty] = useState(false);
+  const [editorialDirty, setEditorialDirty] = useState(false);
+  const [editorialResetSignal, setEditorialResetSignal] = useState(0);
   const [pendingTab, setPendingTab] = useState<ProjectSettingsTab | null>(null);
 
   const isArchivedProject = project?.lifecycle === "archived";
@@ -122,7 +125,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   }, [load]);
 
   const dirty = project && form ? isProjectSettingsDirty(project, form) : false;
-  const anyDirty = dirty || aiDirty;
+  const anyDirty = dirty || aiDirty || editorialDirty;
 
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -157,7 +160,9 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
     const target = nextTab as ProjectSettingsTab;
     if (target === activeTab) return;
     const activeTabDirty =
-      (activeTab === "basic" && dirty) || (activeTab === "ai" && aiDirty);
+      (activeTab === "basic" && dirty) ||
+      (activeTab === "ai" && aiDirty) ||
+      (activeTab === "editorial" && editorialDirty);
     if (activeTabDirty) {
       setPendingTab(target);
       return;
@@ -250,7 +255,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
       data-testid="project-settings-view"
       header={{
         title: "项目设置",
-        description: `配置 ${project.name} 的基本资料、默认语言与 AI 能力。`,
+        description: `配置 ${project.name} 的基本资料、默认语言、AI 能力与编校审阅策略。`,
         meta: (
           <StatusBadge tone={isAdmin ? "accent" : "neutral"}>
             {isAdmin ? "项目管理员" : "只读查看"}
@@ -292,6 +297,12 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
           </TabsTrigger>
           <TabsTrigger value="ai" data-testid="project-settings-tab-ai">
             AI 能力
+          </TabsTrigger>
+          <TabsTrigger
+            value="editorial"
+            data-testid="project-settings-tab-editorial"
+          >
+            编校与审阅
           </TabsTrigger>
         </TabsList>
 
@@ -519,6 +530,18 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
             onDirtyChange={setAiDirty}
           />
         </TabsContent>
+
+        <TabsContent value="editorial" className="space-y-3.5">
+          <ProjectEditorialSettingsSection
+            projectId={project.projectId}
+            isAdmin={isAdmin}
+            isArchived={isArchivedProject}
+            service={admin}
+            demo={demoMode}
+            resetSignal={editorialResetSignal}
+            onDirtyChange={setEditorialDirty}
+          />
+        </TabsContent>
       </Tabs>
 
       <ConfirmAction
@@ -536,7 +559,11 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
           const next = pendingTab;
           setPendingTab(null);
           if (activeTab === "basic") handleCancel();
+          if (activeTab === "editorial") {
+            setEditorialResetSignal((value) => value + 1);
+          }
           setAiDirty(false);
+          setEditorialDirty(false);
           if (next) setActiveTab(next);
         }}
       />

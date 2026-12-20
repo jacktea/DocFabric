@@ -11,6 +11,8 @@ interface TopBarProps {
   pageTitle?: string;
   onNavigateToHub: () => void;
   search?: ReactNode;
+  /** Optional project-scoped command palette trigger injected by the shell. */
+  commandPaletteTrigger?: ReactNode;
   actions?: ReactNode;
   /** <1024 时打开项目导航抽屉（P2-T013 响应式，≤768 单栏/导航抽屉）。 */
   onOpenNavDrawer?: () => void;
@@ -25,6 +27,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   pageTitle = "当前页面",
   onNavigateToHub,
   search,
+  commandPaletteTrigger,
   actions,
   onOpenNavDrawer,
   onBeforeLogout,
@@ -119,6 +122,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* Right: Actions + User Account & Theme Menu */}
       <div className="flex shrink-0 items-center gap-1.5">
+        {commandPaletteTrigger}
         {actions}
         <UserMenu user={user} onBeforeLogout={onBeforeLogout} />
       </div>

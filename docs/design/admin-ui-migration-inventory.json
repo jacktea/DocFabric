@@ -2036,6 +2036,38 @@
       "baseline_sha256": "7eac23606392c2d0b630f8fd9194b598120bf7baf603f567c362293d7f50e38c",
       "evidence": "docs/issues/evidence/P2-T161.md",
       "note": "P2-T161: document template library/preview/edit/import/create-from-template and shared project member/reviewer pickers."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/ReviewerAssignmentBar.tsx",
+      "issue": "P2-T162",
+      "status": "Done",
+      "baseline_sha256": "5c3e2fb0fd453122778e75ca6929d70c78f7796cae357a8c66e4bdadc4d819d0",
+      "evidence": "docs/issues/evidence/P2-T162.md",
+      "p2_t162_note": "P2-T162 editorial review assignment / rejection templates / command palette surface."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/SubmitReviewDialog.tsx",
+      "issue": "P2-T162",
+      "status": "Done",
+      "baseline_sha256": "2741e18d628f8766245cd6e83153e920bc976d2effaf562cd0b479795bb78bd2",
+      "evidence": "docs/issues/evidence/P2-T162.md",
+      "p2_t162_note": "P2-T162 editorial review assignment / rejection templates / command palette surface."
+    },
+    {
+      "path": "apps/admin-web/src/components/settings/ProjectEditorialSettingsSection.tsx",
+      "issue": "P2-T162",
+      "status": "Done",
+      "baseline_sha256": "2e1832e0402d051005fb98f8a1d28560f58fadfd2a373c120189e292c04151ca",
+      "evidence": "docs/issues/evidence/P2-T162.md",
+      "p2_t162_note": "P2-T162 editorial review assignment / rejection templates / command palette surface."
+    },
+    {
+      "path": "apps/admin-web/src/components/shell/CommandPalette.tsx",
+      "issue": "P2-T162",
+      "status": "Done",
+      "baseline_sha256": "7e378c17ee32b6026b9fd6c94ded5a095dfbfc390802b0a72552ff676445bcc7",
+      "evidence": "docs/issues/evidence/P2-T162.md",
+      "p2_t162_note": "P2-T162 editorial review assignment / rejection templates / command palette surface."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

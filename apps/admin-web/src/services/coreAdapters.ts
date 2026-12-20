@@ -26,6 +26,18 @@ export function adaptCoreVariantSummary(
     ...(variant.hasUnapprovedChanges !== undefined
       ? { hasUnapprovedChanges: variant.hasUnapprovedChanges }
       : {}),
+    ...(variant.assignedReviewerUserId !== undefined
+      ? { assignedReviewerUserId: variant.assignedReviewerUserId }
+      : {}),
+    ...(variant.assignedReviewerDisplayName !== undefined
+      ? { assignedReviewerDisplayName: variant.assignedReviewerDisplayName }
+      : {}),
+    ...(variant.assignedAt !== undefined
+      ? { assignedAt: variant.assignedAt }
+      : {}),
+    ...(variant.unresolvedAnnotationCount !== undefined
+      ? { unresolvedAnnotationCount: variant.unresolvedAnnotationCount }
+      : {}),
   };
 }
 

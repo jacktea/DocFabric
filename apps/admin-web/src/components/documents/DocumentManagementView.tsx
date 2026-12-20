@@ -51,10 +51,12 @@ import {
 import { ListPage, PaginationBar, Section } from "../patterns/index.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { useConsoleServices } from "../../services/consoleServices.ts";
+import type { CoreProjectCounts } from "../../services/projectService.ts";
 
 interface DocumentManagementViewProps {
   currentProject: Project;
   initialCreateOpen?: boolean;
+  initialCreateMode?: "blank" | "template";
   service?: DocumentService;
   aiService?: AiService;
   aiCrossEntityService?: AiCrossEntityService;
@@ -67,6 +69,7 @@ interface DocumentManagementViewProps {
 export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   currentProject,
   initialCreateOpen = false,
+  initialCreateMode = "blank",
   service,
   aiService: injectedAiService,
   aiCrossEntityService: injectedAiCrossEntityService,
@@ -133,19 +136,18 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
-  const [summary, setSummary] = useState<DocumentSummaryCounts>({
-    total: 0,
-    draft: 0,
-    inReview: 0,
-    approved: 0,
-    archived: 0,
-  });
+  const [summary, setSummary] = useState<DocumentSummaryCounts | null>(null);
+  // 快捷页签实时计数来自 ProjectCounts；加载或失败时保持 null 显示占位，绝不伪造 0。
+  const [projectCounts, setProjectCounts] = useState<CoreProjectCounts | null>(
+    null,
+  );
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
   // 乱序响应守卫：筛选切换或重连并发时，迟到的旧响应不得覆盖新状态。
   const listRequest = React.useRef<AbortController | null>(null);
   const summaryRequest = React.useRef<AbortController | null>(null);
+  const countsRequest = React.useRef<AbortController | null>(null);
 
   // 筛选与视图状态
   const [filters, setFilters] = useState<DocumentFilterParams>({
@@ -166,7 +168,12 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const [createModalOpen, setCreateModalOpen] = useState(initialCreateOpen);
   const [createInitialMode, setCreateInitialMode] = useState<
     "blank" | "template"
-  >("blank");
+  >(initialCreateMode);
+  useEffect(() => {
+    if (!initialCreateOpen) return;
+    setCreateInitialMode(initialCreateMode);
+    setCreateModalOpen(true);
+  }, [initialCreateOpen, initialCreateMode]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [faqGenDocs, setFaqGenDocs] = useState<DocumentItem[] | null>(null);
@@ -221,7 +228,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       );
       if (!controller.signal.aborted) setSummary(next);
     } catch {
-      // 统计读取失败不阻断列表；保留上一次口径。
+      // 统计读取失败不阻断列表；保持未知占位而不是伪造 0。
+      if (!controller.signal.aborted) setSummary(null);
     }
   }, [docService, currentProject.id]);
 
@@ -229,6 +237,27 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     void loadSummary();
     return () => summaryRequest.current?.abort();
   }, [loadSummary]);
+
+  const loadProjectCounts = useCallback(async () => {
+    countsRequest.current?.abort();
+    const controller = new AbortController();
+    countsRequest.current = controller;
+    try {
+      const next = await consoleServices.project.getProjectCounts(
+        currentProject.id,
+        controller.signal,
+      );
+      if (!controller.signal.aborted) setProjectCounts(next);
+    } catch {
+      if (!controller.signal.aborted) setProjectCounts(null);
+    }
+  }, [consoleServices.project, currentProject.id]);
+
+  useEffect(() => {
+    setProjectCounts(null);
+    void loadProjectCounts();
+    return () => countsRequest.current?.abort();
+  }, [loadProjectCounts]);
 
   // 加载文档列表与知识空间（真实模式读取正式契约）
   const load = useCallback(async () => {
@@ -276,6 +305,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     filters.audience,
     filters.locale,
     filters.owner,
+    filters.assignedReviewerUserId,
+    filters.hasOpenAnnotations,
     filters.view,
     appliedSearch,
     activeCursor,
@@ -298,12 +329,22 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       window.removeEventListener(IMPORT_COMPLETED_EVENT, onImportDone);
   }, [currentProject.id, load]);
 
-  // 快捷视图统计指标（"我的文档"判定与"长期草稿"口径由服务按契约能力提供）
+  // 快捷视图统计指标：实时页签消费 ProjectCounts，加载/错误态为 null 而非假 0。
   const savedViewCounts = useMemo(() => {
     return {
-      total: summary.total,
-      my: documents.filter((d) => docService.isMine(d)).length,
-      pendingReview: summary.inReview,
+      total: projectCounts ? projectCounts.documents : null,
+      assignedToMe:
+        projectCounts && projectCounts.assignedToMeDocuments !== undefined
+          ? projectCounts.assignedToMeDocuments
+          : null,
+      ownedByMe:
+        projectCounts && projectCounts.ownedByMeDocuments !== undefined
+          ? projectCounts.ownedByMeDocuments
+          : null,
+      inReview:
+        projectCounts && projectCounts.pendingReviewDocuments !== undefined
+          ? projectCounts.pendingReviewDocuments
+          : null,
       staleDraft: docService.capabilities.timestamps
         ? documents.filter(
             (d) =>
@@ -312,7 +353,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
           ).length
         : null,
     };
-  }, [summary, documents, docService]);
+  }, [projectCounts, documents, docService]);
 
   // 语言筛选只展示项目默认语种与当前已加载文档实际存在的变体，不再写死
   // zh-CN/en-US；负责人目录同样来自真实文档/空间数据，禁止假名单。
@@ -348,7 +389,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     setSelectedDocIds(new Set());
   };
   const filtered = Object.values(filters).some(
-    (value) => value && value !== "all",
+    (value) =>
+      value !== undefined && value !== null && value !== "" && value !== "all",
   );
   const canMutate = (doc: DocumentItem) =>
     currentProject.status === "active" &&
@@ -366,10 +408,23 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
   // 筛选器变更处理器
   const handleFilterChange = (newFilters: Partial<DocumentFilterParams>) => {
-    setFilters((prev) => ({
-      ...prev,
-      ...newFilters,
-    }));
+    setFilters((prev) => {
+      const next = { ...prev, ...newFilters };
+      if (
+        next.view === "assigned_to_me" &&
+        next.assignedReviewerUserId &&
+        next.assignedReviewerUserId !== "me"
+      ) {
+        next.view = "all";
+      }
+      if (
+        newFilters.assignedReviewerUserId === "all" &&
+        prev.view === "assigned_to_me"
+      ) {
+        next.view = "all";
+      }
+      return next;
+    });
     resetPage();
   };
 
@@ -382,16 +437,24 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       audience: "all",
       locale: "all",
       owner: "all",
+      assignedReviewerUserId: "all",
+      hasOpenAnnotations: undefined,
       view: "all",
     });
     resetPage();
   };
 
-  // 切换快捷视图
+  // 切换快捷视图：待我审阅同步服务端 assignedReviewerUserId=me，其余页签清理该视图默认值。
   const handleSelectView = (view: SavedViewType) => {
     setFilters((prev) => ({
       ...prev,
       view,
+      assignedReviewerUserId:
+        view === "assigned_to_me"
+          ? "me"
+          : prev.assignedReviewerUserId === "me"
+            ? "all"
+            : prev.assignedReviewerUserId,
     }));
     resetPage();
   };
@@ -564,35 +627,35 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
                 {
                   id: "total",
                   label: "全部文档",
-                  value: summary.total,
+                  value: summary ? summary.total : null,
                   emphasis: true,
                   testId: "summary-total",
                 },
                 {
                   id: "draft",
                   label: "草稿",
-                  value: summary.draft,
+                  value: summary ? summary.draft : null,
                   tone: "warning",
                   testId: "summary-draft",
                 },
                 {
                   id: "in-review",
                   label: "审核中",
-                  value: summary.inReview,
+                  value: summary ? summary.inReview : null,
                   tone: "info",
                   testId: "summary-in-review",
                 },
                 {
                   id: "approved",
                   label: "已批准",
-                  value: summary.approved,
+                  value: summary ? summary.approved : null,
                   tone: "success",
                   testId: "summary-approved",
                 },
                 {
                   id: "archived",
                   label: "已归档",
-                  value: summary.archived,
+                  value: summary ? summary.archived : null,
                   tone: "neutral",
                   testId: "summary-archived",
                 },
@@ -611,21 +674,27 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               items: [
                 {
                   id: "all",
-                  label: "全部文档",
+                  label: "全部",
                   count: savedViewCounts.total,
                   testId: "doc-view-all",
                 },
                 {
-                  id: "my",
-                  label: "我的文档",
-                  count: savedViewCounts.my,
-                  testId: "doc-view-my",
+                  id: "assigned_to_me",
+                  label: "待我审阅",
+                  count: savedViewCounts.assignedToMe,
+                  testId: "doc-view-assigned-to-me",
                 },
                 {
-                  id: "pending_review",
-                  label: "等待我审核",
-                  count: savedViewCounts.pendingReview,
-                  testId: "doc-view-pending-review",
+                  id: "owned_by_me",
+                  label: "我负责的",
+                  count: savedViewCounts.ownedByMe,
+                  testId: "doc-view-owned-by-me",
+                },
+                {
+                  id: "in_review",
+                  label: "审核中",
+                  count: savedViewCounts.inReview,
+                  testId: "doc-view-in-review",
                 },
                 {
                   id: "recent",
@@ -668,6 +737,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               ownerDirectory: docService.capabilities.ownerDirectory,
               locales: toolbarLocales,
               owners: toolbarOwners,
+              reviewFilters: true,
             })
           : undefined
       }
@@ -693,6 +763,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               setSelectedDocIds(new Set(failedIds));
               void load();
               void loadSummary();
+              void loadProjectCounts();
             }}
           />
         )}

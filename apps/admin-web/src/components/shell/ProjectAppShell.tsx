@@ -29,6 +29,7 @@ import { useLayoutPreferencesOptional } from "../layout/layoutPreferences.tsx";
 import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
 import { NavigationDrawer } from "../layout/NavigationDrawer.tsx";
 import { ProjectQuickSearch } from "../search/ProjectQuickSearch.tsx";
+import { CommandPalette } from "./CommandPalette.tsx";
 import { ProjectKnowledgeDrawer } from "../ai/ProjectKnowledgeDrawer.tsx";
 import { TransferJobsDrawer } from "../transfer/TransferJobsDrawer.tsx";
 import { AnnotationInboxDrawer } from "../annotations/AnnotationInboxDrawer.tsx";
@@ -75,6 +76,13 @@ interface ProjectAppShellProps {
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
   onOpenCreateProject?: () => void;
+  onOpenDocumentFromPalette?: (
+    documentId: string,
+    locale?: string,
+    spaceId?: string,
+  ) => void;
+  onSelectSpaceFromPalette?: (spaceId: string) => void;
+  onCreateFromTemplateFromPalette?: () => void;
 }
 
 /** 列表全量分页（limit=100 + cursor），带页数上限防异常游标死循环。 */
@@ -204,6 +212,9 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   onSelectProject,
   onNavigateToHub,
   onOpenCreateProject,
+  onOpenDocumentFromPalette,
+  onSelectSpaceFromPalette,
+  onCreateFromTemplateFromPalette,
 }) => {
   // 侧栏计数只来自真实读取：演示模式读 fixture 数据，真实模式用一次
   // `GET /projects/{id}/counts` 聚合替代 8 路全量翻页；失败或无权时省略
@@ -456,6 +467,11 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     return () =>
       window.removeEventListener("docfabric:spaces-changed", refresh);
   }, []);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const commandPaletteTriggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setCommandPaletteOpen(false);
+  }, [projectId, demo]);
   // <1024 导航抽屉（状态矩阵"≤768单栏/导航抽屉"）；≥1024 侧边栏常驻。导航内容不变。
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const drawerClose = () => setNavDrawerOpen(false);
@@ -778,6 +794,27 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
               />
             )
           }
+          commandPaletteTrigger={
+            projectId ? (
+              <Button
+                ref={commandPaletteTriggerRef}
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="topbar-command-palette-btn"
+                aria-label="打开命令面板"
+                title="打开命令面板（⌘K / Ctrl+K；编辑区聚焦时 ⌘⇧K / Ctrl+Shift+K）"
+                onClick={() => setCommandPaletteOpen(true)}
+                className="gap-1.5"
+              >
+                <ConsoleIcon name="search" size={14} />
+                <span className="hidden lg:inline">命令面板</span>
+                <span className="hidden font-mono text-[10px] leading-4 text-muted-foreground xl:inline">
+                  ⌘K / Ctrl+K
+                </span>
+              </Button>
+            ) : undefined
+          }
           actions={
             projectId || knowledgeAssistantEnabled ? (
               <div className="flex items-center gap-1.5">
@@ -1020,6 +1057,67 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           triggerRef={annotationInboxTriggerRef}
           onClose={() => setAnnotationInboxOpen(false)}
           onUnreadCountChange={setUnreadMentionCount}
+        />
+      )}
+
+      {projectId && (
+        <CommandPalette
+          open={commandPaletteOpen}
+          onOpen={() => setCommandPaletteOpen(true)}
+          onClose={() => setCommandPaletteOpen(false)}
+          project={currentProject}
+          projects={projects}
+          spaces={spacesList}
+          demo={demo}
+          knowledgeAssistantEnabled={knowledgeAssistantEnabled}
+          triggerRef={commandPaletteTriggerRef}
+          onSelectRoute={(routeId) => {
+            setCommandPaletteOpen(false);
+            openRoute(routeId);
+          }}
+          onSelectProject={(project) => {
+            setCommandPaletteOpen(false);
+            onSelectProject(project);
+          }}
+          onSelectSpace={(spaceId) => {
+            setCommandPaletteOpen(false);
+            if (onSelectSpaceFromPalette) onSelectSpaceFromPalette(spaceId);
+            else openRoute("spaces");
+          }}
+          onOpenDocument={(documentId, locale, spaceId) => {
+            setCommandPaletteOpen(false);
+            if (onOpenDocumentFromPalette) {
+              onOpenDocumentFromPalette(documentId, locale, spaceId);
+            } else {
+              openRoute("documents");
+            }
+          }}
+          onCreateFromTemplate={() => {
+            setCommandPaletteOpen(false);
+            if (onCreateFromTemplateFromPalette) {
+              onCreateFromTemplateFromPalette();
+            } else {
+              openRoute("documents");
+            }
+          }}
+          onToggleAnnotationInbox={() => {
+            setCommandPaletteOpen(false);
+            setKnowledgeOpen(false);
+            setTransferDrawerOpen(false);
+            setAnnotationInboxOpen((prev) => !prev);
+          }}
+          onToggleTransferDrawer={() => {
+            setCommandPaletteOpen(false);
+            setKnowledgeOpen(false);
+            setAnnotationInboxOpen(false);
+            setTransferDrawerOpen((prev) => !prev);
+          }}
+          onToggleKnowledgeAssistant={() => {
+            setCommandPaletteOpen(false);
+            setTransferDrawerOpen(false);
+            setAnnotationInboxOpen(false);
+            setKnowledgeOpen((prev) => !prev);
+          }}
         />
       )}
     </div>

@@ -162,6 +162,7 @@ import {
 import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
 
 import { RevisionReview } from "./RevisionReview.tsx";
+import { ReviewerAssignmentBar } from "./ReviewerAssignmentBar.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
 import type { AssetPickerResult } from "../assets/AssetPickerModal.tsx";
 import { type AssetService } from "../../services/assetService.ts";
@@ -3374,6 +3375,7 @@ function EditorWorkspace({
         }
         propertiesPanel={properties}
       />
+      <ReviewerAssignmentBar session={s} disabled={disabled} />
       {previewMode && (
         <ContentEditorPreviewBanner
           description="只读预览 · 当前草稿内容（最新工作副本），非发布快照；发布预览由站点构建提供"

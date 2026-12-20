@@ -78,6 +78,7 @@ export class EditorSession {
       expectedWorkingCopyVersion: string;
       expectedApprovedRevision: number | null;
     };
+    reviewerUserId: string | null;
     revision?: Revision;
     editorialEtag: string;
   } | null = null;
@@ -177,6 +178,22 @@ export class EditorSession {
               editorialState: ed.editorialState,
               approvedRevision: ed.approvedRevision,
               reviewRevision: ed.reviewRevision,
+              ...(ed.assignedReviewerUserId !== undefined
+                ? { assignedReviewerUserId: ed.assignedReviewerUserId }
+                : {}),
+              ...(ed.assignedReviewerDisplayName !== undefined
+                ? {
+                    assignedReviewerDisplayName: ed.assignedReviewerDisplayName,
+                  }
+                : {}),
+              ...(ed.assignedAt !== undefined
+                ? { assignedAt: ed.assignedAt }
+                : {}),
+              ...(ed.unresolvedAnnotationCount !== undefined
+                ? {
+                    unresolvedAnnotationCount: ed.unresolvedAnnotationCount,
+                  }
+                : {}),
               ...(computedUnapproved !== undefined
                 ? { hasUnapprovedChanges: computedUnapproved }
                 : {}),
@@ -826,7 +843,7 @@ export class EditorSession {
       this.notify();
     }
   }
-  async submit() {
+  async submit(reviewerUserId?: string | null) {
     if (
       !this.canSubmit ||
       this.blocked ||
@@ -840,6 +857,13 @@ export class EditorSession {
       await this.save();
       if (this.dirty) await this.save();
       const d = this.snapshot.draft.value;
+      const nextReviewerId = reviewerUserId?.trim()
+        ? reviewerUserId.trim()
+        : null;
+      if (this.pending && this.pending.reviewerUserId !== nextReviewerId) {
+        this.pending.reviewerUserId = nextReviewerId;
+        this.pending.submitKey = randomId();
+      }
       this.pending ??= {
         freezeKey: randomId(),
         submitKey: randomId(),
@@ -847,6 +871,7 @@ export class EditorSession {
           expectedWorkingCopyVersion: d.workingCopyVersion,
           expectedApprovedRevision: d.approvedRevision,
         },
+        reviewerUserId: nextReviewerId,
         editorialEtag: this.snapshot.editorial.etag,
       };
       const p = this.pending;
@@ -863,6 +888,7 @@ export class EditorSession {
           action: "submit",
           revision: p.revision.revision,
           expectedApprovedRevision: p.input.expectedApprovedRevision,
+          ...(p.reviewerUserId ? { reviewerUserId: p.reviewerUserId } : {}),
         },
         p.editorialEtag,
         p.submitKey,
@@ -872,6 +898,13 @@ export class EditorSession {
       this.syncCurrentVariantEditorial();
       this.emitMutation("submitted");
     } catch (error) {
+      if (
+        error instanceof EditorError &&
+        error.status === 422 &&
+        error.message.includes("审阅资格")
+      ) {
+        throw error;
+      }
       this.fail(error);
     } finally {
       this.busy = false;
@@ -981,6 +1014,12 @@ export class EditorSession {
       this.error = "";
       this.emitMutation("approved");
     } catch (error) {
+      if (
+        error instanceof EditorError &&
+        error.code === "UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL"
+      ) {
+        throw error;
+      }
       this.fail(error);
     } finally {
       this.busy = false;
@@ -1022,6 +1061,52 @@ export class EditorSession {
       this.emitMutation("returned");
     } catch (error) {
       this.fail(error);
+    } finally {
+      this.busy = false;
+      this.notify();
+    }
+  }
+  async assignReviewer(reviewerUserId: string | null) {
+    if (this.offline) {
+      throw new Error("离线状态无法更新审阅指派。");
+    }
+    if (this.busy || this.pending || this.archiveKey) {
+      throw new Error("请等待当前操作完成后再更新审阅指派。");
+    }
+    if (!this.isInReview) {
+      throw new Error("仅审核中的文档可以指派审阅人。");
+    }
+    if (!this.service.assignEditorialReviewer) {
+      throw new Error("当前编辑服务不支持审阅指派。");
+    }
+    this.busy = true;
+    this.notify();
+    try {
+      const locale = this.snapshot.draft.value.locale;
+      const documentId = this.snapshot.document.documentId;
+      const nextReviewer = reviewerUserId?.trim()
+        ? reviewerUserId.trim()
+        : null;
+      const result = await this.service.assignEditorialReviewer(
+        documentId,
+        locale,
+        { reviewerUserId: nextReviewer },
+        this.snapshot.editorial.etag,
+        randomId(),
+      );
+      this.snapshot.editorial = result;
+      this.syncCurrentVariantEditorial();
+      this.error = "";
+      this.emitMutation("variant_changed");
+      return result.value;
+    } catch (error) {
+      if (
+        !(error instanceof EditorError) ||
+        ![400, 422].includes(error.status)
+      ) {
+        this.fail(error);
+      }
+      throw error;
     } finally {
       this.busy = false;
       this.notify();

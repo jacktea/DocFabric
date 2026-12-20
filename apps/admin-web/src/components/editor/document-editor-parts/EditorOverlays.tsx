@@ -5,13 +5,7 @@ import type {
   SetStateAction,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  ConsoleIcon,
-  toast,
-} from "@docfabric/ui";
+import { Button, toast } from "@docfabric/ui";
 import type { DocumentAnnotationThread } from "../../../services/annotationService.ts";
 import type {
   AnnotationClickHit,
@@ -58,6 +52,7 @@ import { ImportOverwriteModal } from "../../transfer/ImportOverwriteModal.tsx";
 import { PurgeConfirmDialog } from "../../trash/TrashConfirmDialogs.tsx";
 import { RestoreRevisionDialog } from "../RestoreRevisionDialog.tsx";
 import { SaveDocumentAsTemplateModal } from "../../templates/SaveDocumentAsTemplateModal.tsx";
+import { SubmitReviewDialog } from "./SubmitReviewDialog.tsx";
 import { templateWarningsSummary } from "../../templates/templateModels.ts";
 import { RevisionHistoryModal } from "../RevisionHistoryModal.tsx";
 import { SnippetPickerModal } from "../../snippets/SnippetPickerModal.tsx";
@@ -358,50 +353,16 @@ export function EditorOverlays(props: EditorOverlaysProps) {
         />
       )}
       {modal === "submit" && (
-        <ModalDialog
-          label="提交精确修订审核"
-          title="提交精确修订审核"
-          layout="panel"
-          size="md"
+        <SubmitReviewDialog
+          session={s}
+          locale={d.locale}
+          draftTitle={s.draft.title}
+          reviewIntent={reviewIntent}
           onClose={() => setModal(null)}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setModal(null)}
-              >
-                取消
-              </Button>
-              <Button
-                type="button"
-                variant="default"
-                onClick={() => {
-                  setModal(null);
-                  void run(() => s.submit());
-                }}
-              >
-                确认提交审核
-              </Button>
-            </>
-          }
-        >
-          <p className="text-[13px] leading-relaxed text-foreground">
-            确认后保存当前草稿，创建不可变修订，并以该精确修订作为审核目标。批准后由站点单独发布。
-          </p>
-          {reviewIntent && (
-            <Alert variant="warning">
-              <ConsoleIcon name="warning" size={16} />
-              <AlertDescription data-testid="governance-review-intent">
-                本次复核发起自内容治理清单：确认后会保存当前草稿、冻结精确修订并提交审核；不创建工单，也不会自动下线或改变当前线上
-                Publication。
-              </AlertDescription>
-            </Alert>
-          )}
-          <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm font-semibold text-foreground">
-            {s.draft.title} · {d.locale}
-          </div>
-        </ModalDialog>
+          onSubmitted={() => {
+            refresh?.();
+          }}
+        />
       )}
       {modal === "archive" && (
         <ModalDialog

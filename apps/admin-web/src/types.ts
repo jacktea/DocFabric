@@ -186,6 +186,10 @@ export interface DocumentVariantItem {
   reviewRevision: number | null;
   audience?: string;
   hasUnapprovedChanges?: boolean;
+  assignedReviewerUserId?: string | null;
+  assignedReviewerDisplayName?: string | null;
+  assignedAt?: string | null;
+  unresolvedAnnotationCount?: number;
 }
 
 export interface DocumentItem {
@@ -206,6 +210,7 @@ export interface DocumentItem {
   approvedRevision: number | null;
   reviewRevision: number | null;
   variants: DocumentVariantItem[];
+  totalUnresolvedAnnotationCount?: number;
   locales: string[];
   audience: string;
   audiences: string[];
@@ -218,7 +223,14 @@ export interface DocumentItem {
 }
 
 export type SavedViewType =
-  "all" | "my" | "pending_review" | "recent" | "stale_draft";
+  | "all"
+  | "assigned_to_me"
+  | "owned_by_me"
+  | "in_review"
+  | "my"
+  | "pending_review"
+  | "recent"
+  | "stale_draft";
 
 export interface DocumentFilterParams {
   search?: string;
@@ -228,6 +240,8 @@ export interface DocumentFilterParams {
   audience?: string;
   locale?: string;
   owner?: string;
+  assignedReviewerUserId?: string;
+  hasOpenAnnotations?: boolean;
   view?: SavedViewType;
 }
 

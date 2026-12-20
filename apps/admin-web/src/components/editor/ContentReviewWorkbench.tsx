@@ -45,6 +45,11 @@ import {
   StatusBadge,
   type StatusTone,
 } from "../patterns/index.ts";
+import type {
+  RejectionTemplate,
+  UnresolvedAnnotationPolicy,
+} from "../../services/projectAdminService.ts";
+import { resolveRejectionTemplateOptions } from "../settings/editorialSettingsModel.ts";
 import {
   isZenModeShortcut,
   useLayoutPreferencesOptional,
@@ -197,9 +202,10 @@ export interface ContentReviewWorkbenchProps {
     actionError?: string;
     actionSuccess?: string;
     onApprove: () => void | Promise<void>;
-    onReturn?: () => void | Promise<void>;
+    onReturn?: (reasonOverride?: string) => void | Promise<void>;
     approveLabel?: string;
     policyNote: string;
+    rejectionTemplates?: readonly RejectionTemplate[];
   };
   metadataRows: Array<{ label: string; value: React.ReactNode }>;
   metadataFootnote?: string;
@@ -213,6 +219,9 @@ export interface ContentReviewWorkbenchProps {
   fullTextEmptyCopy?: string;
   restoreAction?: ContentReviewRestoreAction;
   annotations?: ContentReviewAnnotationsConfig;
+  unresolvedAnnotationPolicy?: UnresolvedAnnotationPolicy;
+  /** Increment to request opening the annotation sidebar (e.g. after a server block response). */
+  openAnnotationsSignal?: number;
 }
 
 /** 将 KDoc 正文转换为 KdocDiffView 所需的 Tiptap JSONContent 块列表。 */
@@ -312,6 +321,8 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
   fullTextEmptyCopy,
   restoreAction,
   annotations,
+  unresolvedAnnotationPolicy = "warn",
+  openAnnotationsSignal = 0,
 }) => {
   const layoutPrefs = useLayoutPreferencesOptional();
   const [fallbackZen, setFallbackZen] = useState(false);
@@ -360,6 +371,10 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
     left: number;
   } | null>(null);
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
+  const [approveBlockOpen, setApproveBlockOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [returnDraft, setReturnDraft] = useState("");
+  const [returnError, setReturnError] = useState("");
   const pulseTimerRef = useRef<number>(0);
   const resolvedFocusTimerRef = useRef<number>(0);
 
@@ -370,6 +385,12 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
         : 0,
     [annotations],
   );
+
+  useEffect(() => {
+    if (openAnnotationsSignal <= 0) return;
+    setReviewDrawerOpen(false);
+    setAnnotationSidebarOpen(true);
+  }, [openAnnotationsSignal]);
 
   useEffect(() => {
     if (!zenMode) {
@@ -950,8 +971,14 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                 size="sm"
                 onClick={() => {
                   if (annotations && openAnnotationCount > 0) {
-                    setApproveConfirmOpen(true);
-                    return;
+                    if (unresolvedAnnotationPolicy === "block") {
+                      setApproveBlockOpen(true);
+                      return;
+                    }
+                    if (unresolvedAnnotationPolicy === "warn") {
+                      setApproveConfirmOpen(true);
+                      return;
+                    }
                   }
                   void decisionPanel.onApprove();
                 }}
@@ -968,7 +995,12 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => void decisionPanel.onReturn?.()}
+                    data-testid="review-return-open-btn"
+                    onClick={() => {
+                      setReturnDraft(decisionPanel.comment ?? "");
+                      setReturnError("");
+                      setReturnOpen(true);
+                    }}
                     disabled={!decisionPanel.canApprove || decisionPanel.busy}
                     className="w-full text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
                   >
@@ -1521,8 +1553,9 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                 <ConsoleIcon name="comment" size={16} />
                 <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-2 text-xs leading-relaxed">
                   <span>
-                    当前语种尚有 {openAnnotationCount}{" "}
-                    条未解决批注，仍可直接批准修订。
+                    {unresolvedAnnotationPolicy === "block"
+                      ? `当前语种尚有 ${openAnnotationCount} 条未解决批注，项目编校策略已阻止直接批准，请先解决全部批注。`
+                      : `当前语种尚有 ${openAnnotationCount} 条未解决批注，仍可直接批准修订。`}
                   </span>
                   <Button
                     type="button"
@@ -1743,9 +1776,14 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setApproveConfirmOpen(false)}
+                data-testid="review-approve-open-annotations-btn"
+                onClick={() => {
+                  setApproveConfirmOpen(false);
+                  setReviewDrawerOpen(false);
+                  setAnnotationSidebarOpen(true);
+                }}
               >
-                取消
+                打开批注侧栏
               </Button>
               <Button
                 type="button"
@@ -1776,6 +1814,158 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
               确认批准修订 #{targetRev?.revision ?? "?"}
               ？批准后该修订将作为后续发布快照可选取的候选版本。
             </p>
+          </div>
+        </ModalDialog>
+      )}
+
+      {approveBlockOpen && (
+        <ModalDialog
+          label="已阻止批准"
+          title="先解决未解决批注"
+          layout="panel"
+          size="md"
+          onClose={() => setApproveBlockOpen(false)}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setApproveBlockOpen(false)}
+              >
+                稍后处理
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                data-testid="review-approve-block-open-annotations-btn"
+                onClick={() => {
+                  setApproveBlockOpen(false);
+                  setReviewDrawerOpen(false);
+                  setAnnotationSidebarOpen(true);
+                }}
+              >
+                打开批注侧栏
+              </Button>
+            </>
+          }
+        >
+          <div data-testid="review-approve-block-dialog" className="space-y-3">
+            <Alert variant="warning" role="alert">
+              <ConsoleIcon name="warning" size={16} />
+              <AlertDescription className="text-xs leading-relaxed">
+                当前项目编校策略为「阻止批准」：当前语种仍有{" "}
+                {openAnnotationCount}{" "}
+                条未解决批注。请先逐条处理或解决批注，再返回批准；即使绕过页面直接请求，服务端也会强制拦截。
+              </AlertDescription>
+            </Alert>
+            <p className="text-[13px] leading-relaxed text-foreground">
+              解决全部未解决批注后刷新审阅状态，即可继续批准修订 #
+              {targetRev?.revision ?? "?"}。
+            </p>
+          </div>
+        </ModalDialog>
+      )}
+
+      {returnOpen && decisionPanel.onReturn && (
+        <ModalDialog
+          label="退回修改"
+          title="退回修改并填写退回理由"
+          layout="panel"
+          size="md"
+          onClose={() => {
+            if (!decisionPanel.busy) setReturnOpen(false);
+          }}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={decisionPanel.busy}
+                onClick={() => setReturnOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                loading={decisionPanel.busy}
+                data-testid="review-return-confirm-btn"
+                onClick={async () => {
+                  if (!returnDraft.trim()) {
+                    setReturnError("退回修改必须填写退回理由。");
+                    return;
+                  }
+                  setReturnError("");
+                  try {
+                    await decisionPanel.onReturn?.(returnDraft);
+                    decisionPanel.onCommentChange?.(returnDraft);
+                    setReturnOpen(false);
+                  } catch (err) {
+                    setReturnError(
+                      err instanceof Error
+                        ? err.message
+                        : "退回修改失败，请稍后重试。",
+                    );
+                  }
+                }}
+              >
+                确认退回修改
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium text-foreground">
+                常用退回意见模板
+              </div>
+              <p className="text-xs text-muted-foreground">
+                点击模板可一键填入退回理由，填入后仍可继续编辑补充。
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {resolveRejectionTemplateOptions(
+                  decisionPanel.rejectionTemplates,
+                ).map((template) => (
+                  <Button
+                    key={template.id}
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    title={template.body}
+                    data-testid={`review-return-template-${template.id}`}
+                    onClick={() => {
+                      setReturnDraft(template.body);
+                      setReturnError("");
+                    }}
+                  >
+                    {template.title}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <FormField
+              id="review-return-reason-input"
+              label="退回理由"
+              required
+            >
+              <Textarea
+                id="review-return-reason-input"
+                rows={5}
+                value={returnDraft}
+                onChange={(event) => setReturnDraft(event.target.value)}
+                disabled={decisionPanel.busy}
+                placeholder="说明需要修改的内容或补充的证据…"
+                className="resize-none text-xs leading-relaxed"
+              />
+            </FormField>
+            {returnError && (
+              <Alert variant="destructive" role="alert">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription className="text-xs">
+                  {returnError}
+                </AlertDescription>
+              </Alert>
+            )}
           </div>
         </ModalDialog>
       )}

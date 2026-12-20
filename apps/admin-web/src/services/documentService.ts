@@ -120,6 +120,11 @@ export function adaptCoreDocumentToItem(
     approvedRevision: primaryVariant?.approvedRevision ?? null,
     reviewRevision: primaryVariant?.reviewRevision ?? null,
     variants: core.variants.map(adaptCoreVariantSummary),
+    ...(core.totalUnresolvedAnnotationCount !== undefined
+      ? {
+          totalUnresolvedAnnotationCount: core.totalUnresolvedAnnotationCount,
+        }
+      : {}),
     locales,
     audience: primaryVariant?.audience ?? "",
     audiences,
@@ -351,6 +356,7 @@ export function documentHttpError(
 
 export interface DocumentViewSemantics {
   isMine: (item: DocumentItem) => boolean;
+  isAssignedToMe?: (item: DocumentItem) => boolean;
   hasTimestamps: boolean;
 }
 
@@ -366,7 +372,22 @@ export function filterDocumentItems(
       case "my":
         result = result.filter(semantics.isMine);
         break;
+      case "owned_by_me":
+        result = result.filter(semantics.isMine);
+        break;
+      case "assigned_to_me":
+        result = result.filter((d) =>
+          semantics.isAssignedToMe
+            ? semantics.isAssignedToMe(d)
+            : d.variants.some(
+                (v) =>
+                  v.assignedReviewerUserId !== undefined &&
+                  v.assignedReviewerUserId !== null,
+              ),
+        );
+        break;
       case "pending_review":
+      case "in_review":
         result = result.filter((d) => d.editorialState === "in_review");
         break;
       case "recent":
@@ -395,6 +416,36 @@ export function filterDocumentItems(
         );
         break;
     }
+  }
+
+  if (
+    params?.assignedReviewerUserId &&
+    params.assignedReviewerUserId !== "all"
+  ) {
+    const wanted = params.assignedReviewerUserId;
+    result = result.filter((d) =>
+      d.variants.some((v) => {
+        if (wanted === "me") return v.assignedReviewerUserId === "demo-user";
+        if (wanted === "unassigned") {
+          return (
+            v.editorialState === "in_review" &&
+            (v.assignedReviewerUserId === null ||
+              v.assignedReviewerUserId === undefined)
+          );
+        }
+        return v.assignedReviewerUserId === wanted;
+      }),
+    );
+  }
+
+  if (params?.hasOpenAnnotations !== undefined) {
+    const wantOpen = params.hasOpenAnnotations;
+    result = result.filter((d) =>
+      d.variants.some((v) => {
+        const open = (v.unresolvedAnnotationCount ?? 0) > 0;
+        return wantOpen ? open : !open;
+      }),
+    );
   }
 
   if (params?.search && params.search.trim() !== "") {
@@ -753,6 +804,7 @@ export class HttpDocumentService implements DocumentService {
 
   private documentPageQuery(
     params: DocumentPageParams,
+    principalId?: string | null,
   ): Record<string, string> {
     const query: Record<string, string> = {};
     if (params.search?.trim()) query.q = params.search.trim();
@@ -778,6 +830,24 @@ export class HttpDocumentService implements DocumentService {
     if (params.locale && params.locale !== "all") query.locale = params.locale;
     if (params.owner && params.owner !== "all")
       query.ownerUserId = params.owner;
+    if (
+      params.assignedReviewerUserId &&
+      params.assignedReviewerUserId !== "all"
+    ) {
+      query.assignedReviewerUserId = params.assignedReviewerUserId;
+    } else if (params.view === "assigned_to_me") {
+      query.assignedReviewerUserId = "me";
+    }
+    if (params.hasOpenAnnotations !== undefined) {
+      query.hasOpenAnnotations = String(params.hasOpenAnnotations);
+    }
+    if (params.view === "owned_by_me") {
+      if (principalId) query.ownerUserId = principalId;
+    } else if (params.view === "in_review") {
+      query.editorialState = "in_review";
+    } else if (params.view === "pending_review") {
+      query.editorialState = "in_review";
+    }
     if (params.sort) query.sort = params.sort;
     if (params.order) query.order = params.order;
     if (params.limit) query.limit = String(params.limit);
@@ -800,10 +870,17 @@ export class HttpDocumentService implements DocumentService {
       );
     }
     const id = encodeURIComponent(projectId);
-    const query = this.documentPageQuery(params);
+    const project = await this.request<CoreProject>(`/projects/${id}`, {
+      signal,
+    });
+    signal?.throwIfAborted();
+    this.principalId = project.authorization.principalId;
+    const query = this.documentPageQuery(
+      params,
+      project.authorization.principalId,
+    );
     const qs = new URLSearchParams(query).toString();
-    const [project, page, spaces] = await Promise.all([
-      this.request<CoreProject>(`/projects/${id}`, { signal }),
+    const [page, spaces] = await Promise.all([
       this.request<{
         items: CoreDocument[];
         nextCursor: string | null;
@@ -812,13 +889,15 @@ export class HttpDocumentService implements DocumentService {
       this.loadSpacesFor(projectId, signal),
     ]);
     signal?.throwIfAborted();
-    this.principalId = project.authorization.principalId;
     let documents = page.items.map((d) =>
       adaptCoreDocumentToItem(d, spaces, project.defaultLocale),
     );
-    if (params.view === "my") {
+    if (params.view === "my" || params.view === "owned_by_me") {
       documents = documents.filter((d) => this.isMine(d));
-    } else if (params.view === "pending_review") {
+    } else if (
+      params.view === "pending_review" ||
+      params.view === "in_review"
+    ) {
       documents = documents.filter((d) => d.editorialState === "in_review");
     } else if (params.editorialState === "archived") {
       documents = documents.filter((d) => d.editorialState === "archived");

@@ -13,6 +13,8 @@ export interface DocumentToolbarProps {
   locales?: readonly string[];
   /** 动态负责人目录（来自已加载文档/空间的 ownerName/ownerTeam，不使用假名单）。 */
   owners?: readonly string[];
+  /** 是否展示审阅人与未解决批注联合筛选（P2-T162 文档台账启用）。 */
+  reviewFilters?: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export function buildDocumentFilterToolbarProps({
   ownerDirectory = true,
   locales = [],
   owners = [],
+  reviewFilters = false,
 }: DocumentToolbarProps): FilterToolbarProps {
   const ownerOptions = ownerDirectory ? owners : [];
 
@@ -44,6 +47,10 @@ export function buildDocumentFilterToolbarProps({
         filters.audience,
         filters.locale,
         filters.owner,
+        filters.assignedReviewerUserId,
+        filters.hasOpenAnnotations === undefined
+          ? "all"
+          : String(filters.hasOpenAnnotations),
         filters.view,
       ].some((value) => value && value !== "all"),
     ),
@@ -119,6 +126,45 @@ export function buildDocumentFilterToolbarProps({
           ...ownerOptions.map((name) => ({ value: name, label: name })),
         ],
       },
+      ...(reviewFilters
+        ? [
+            {
+              id: "document-filter-reviewer",
+              label: "审阅人",
+              value: filters.assignedReviewerUserId ?? "all",
+              onChange: (val: string) => {
+                onFilterChange({
+                  assignedReviewerUserId: val,
+                  ...(val !== "all" ? { view: "all" as const } : {}),
+                });
+              },
+              options: [
+                { value: "all", label: "全部审阅人" },
+                { value: "me", label: "待我审阅" },
+                { value: "unassigned", label: "未指派审阅人" },
+              ],
+            },
+            {
+              id: "document-filter-open-annotations",
+              label: "未解决批注",
+              value:
+                filters.hasOpenAnnotations === undefined
+                  ? "all"
+                  : String(filters.hasOpenAnnotations),
+              onChange: (val: string) => {
+                onFilterChange({
+                  hasOpenAnnotations:
+                    val === "all" ? undefined : val === "true",
+                });
+              },
+              options: [
+                { value: "all", label: "全部批注状态" },
+                { value: "true", label: "有未解决批注" },
+                { value: "false", label: "无未解决批注" },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 }

@@ -8,7 +8,7 @@ import { apiFetch } from "../../services/http.ts";
 import type { CoreProjectListResponse } from "../../services/coreApiTypes.ts";
 import type { CoreCreateProjectRequest } from "../../services/coreApiTypes.ts";
 import type { CoreProject } from "../../services/coreApiTypes.ts";
-import { FIXTURE_SPACES } from "../mockData.ts";
+import { FIXTURE_DOCUMENTS, FIXTURE_SPACES } from "../mockData.ts";
 import type {
   ProjectService,
   ListProjectsOptions,
@@ -251,17 +251,38 @@ export class DefaultProjectService implements ProjectService {
     const project = this.inMemoryProjects.find((p) => p.id === projectId);
     if (!project) throw new Error("404: 项目不存在或无权访问");
     const sites = project.sites?.length ?? 0;
+    const projectDocuments = FIXTURE_DOCUMENTS.filter(
+      (d) => d.projectId === projectId,
+    );
+    const pendingReviewDocuments = projectDocuments.filter((d) =>
+      d.variants.some((v) => v.editorialState === "in_review"),
+    ).length;
+    const assignedToMeDocuments = projectDocuments.filter((d) =>
+      d.variants.some(
+        (v) =>
+          v.assignedReviewerUserId === "demo-user" &&
+          v.editorialState === "in_review",
+      ),
+    ).length;
+    const ownedByMeDocuments = projectDocuments.filter(
+      (d) =>
+        d.ownerName.includes("李文华") ||
+        d.lastUpdatedBy.includes("李文华") ||
+        d.ownerUserId === "demo-user",
+    ).length;
     return {
       projectId,
       spaces: FIXTURE_SPACES.filter((s) => s.projectId === projectId).length,
-      documents: 0,
-      pendingReviewDocuments: 0,
+      documents: projectDocuments.length,
+      pendingReviewDocuments,
       faqs: 0,
       snippets: 0,
       assets: 0,
       apiDefinitions: 0,
       sites,
       members: 0,
+      assignedToMeDocuments,
+      ownedByMeDocuments,
     };
   }
 

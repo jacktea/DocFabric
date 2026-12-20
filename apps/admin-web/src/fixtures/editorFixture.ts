@@ -18,6 +18,8 @@ import {
   type ReferenceDocument,
   type ReplaceDocumentGovernance,
   type Revision,
+  type EditorialReviewerCandidate,
+  type EditorialReviewerCandidateList,
 } from "../services/editorService.ts";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 
@@ -573,6 +575,21 @@ export class FixtureEditorService implements EditorService {
               ? structuredClone(SSO_REVIEW_BODY)
               : structuredClone(body)) as WorkingCopy["body"],
         };
+    const blockAnnotations =
+      this.scenario === "review_block_annotations" ||
+      this.scenario === "review_block";
+    const warnAnnotations =
+      this.scenario === "review_warn_annotations" ||
+      this.scenario === "review_warn";
+    const unresolvedAnnotationCount =
+      blockAnnotations || warnAnnotations ? 1 : 0;
+    const unresolvedAnnotationPolicy = blockAnnotations
+      ? "block"
+      : warnAnnotations
+        ? "warn"
+        : "warn";
+    const reviewAssignedId = variant.assignedReviewerUserId ?? "user-reviewer";
+    const reviewAssignedName = variant.assignedReviewerDisplayName ?? "陈静";
     const editorial: Editorial = storedEditorial
       ? structuredClone(storedEditorial.value)
       : {
@@ -600,11 +617,25 @@ export class FixtureEditorService implements EditorService {
                   action: "submit",
                   revision: 24,
                   actorId: "wangmin",
+                  reviewerUserId: reviewAssignedId,
                   reason: "升级 SAML 2.0 算法至 SHA-256 并引入回调验证契约",
                   createdAt: "2026-10-17T10:15:00.000Z",
                 },
               ]
             : [],
+          ...(isReview || variant.editorialState === "in_review"
+            ? {
+                assignedReviewerUserId: reviewAssignedId,
+                assignedReviewerDisplayName: reviewAssignedName,
+                assignedAt: variant.assignedAt ?? "2026-10-17T10:15:00.000Z",
+              }
+            : {
+                assignedReviewerUserId: null,
+                assignedReviewerDisplayName: null,
+                assignedAt: null,
+              }),
+          unresolvedAnnotationCount,
+          unresolvedAnnotationPolicy,
         };
     this.snapshot = {
       document: this.buildCoreDocument(d, locale, isReview),
@@ -995,6 +1026,7 @@ export class FixtureEditorService implements EditorService {
       revision: number | null;
       expectedApprovedRevision?: number | null;
       reason?: string;
+      reviewerUserId?: string | null;
     },
     etag: string,
     _key: string,
@@ -1012,6 +1044,11 @@ export class FixtureEditorService implements EditorService {
     let nextState = ed.editorialState;
     let nextReview = ed.reviewRevision;
     let nextApproved = ed.approvedRevision;
+    let nextAssignedId: string | null | undefined = ed.assignedReviewerUserId;
+    let nextAssignedName: string | null | undefined =
+      ed.assignedReviewerDisplayName;
+    let nextAssignedAt: string | null | undefined = ed.assignedAt;
+    let decisionReviewerId: string | null | undefined;
 
     if (input.action === "approve") {
       if (
@@ -1020,9 +1057,21 @@ export class FixtureEditorService implements EditorService {
       ) {
         throw new EditorError(409, null);
       }
+      if (
+        ed.unresolvedAnnotationPolicy === "block" &&
+        (ed.unresolvedAnnotationCount ?? 0) > 0
+      ) {
+        throw new EditorError(409, {
+          code: "UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL",
+          unresolvedCount: ed.unresolvedAnnotationCount ?? 1,
+        });
+      }
       nextState = "approved";
       nextApproved = input.revision;
       nextReview = null;
+      nextAssignedId = null;
+      nextAssignedName = null;
+      nextAssignedAt = null;
     } else if (input.action === "return") {
       if (
         ed.editorialState !== "in_review" ||
@@ -1035,22 +1084,49 @@ export class FixtureEditorService implements EditorService {
       }
       nextState = "draft";
       nextReview = null;
+      nextAssignedId = null;
+      nextAssignedName = null;
+      nextAssignedAt = null;
     } else if (input.action === "submit") {
+      const requested = input.reviewerUserId?.trim() || null;
+      if (requested) {
+        const candidate = this.fixtureReviewerCandidates().find(
+          (item) => item.userId === requested,
+        );
+        if (!candidate) {
+          throw new EditorError(422, {
+            code: "VALIDATION_FAILED",
+            errors: [{ pointer: "/reviewerUserId" }],
+          });
+        }
+        nextAssignedId = candidate.userId;
+        nextAssignedName = candidate.displayName;
+        nextAssignedAt = new Date().toISOString();
+        decisionReviewerId = candidate.userId;
+      } else {
+        nextAssignedId = null;
+        nextAssignedName = null;
+        nextAssignedAt = null;
+      }
       nextState = "in_review";
       nextReview = input.revision;
     } else if (input.action === "archive") {
       nextState = "archived";
       nextReview = null;
+      nextAssignedId = null;
+      nextAssignedName = null;
+      nextAssignedAt = null;
       this.snapshot.frozen = true;
     }
 
-    const decision = {
+    const decision: Editorial["decisions"][number] = {
       sequence: ed.decisions.length + 1,
       action: input.action as any,
       revision: input.revision,
       actorId: "demo-user",
       reason: input.reason ?? null,
       createdAt: new Date().toISOString(),
+      ...(decisionReviewerId ? { reviewerUserId: decisionReviewerId } : {}),
     };
 
     this.snapshot.editorial = {
@@ -1059,16 +1135,136 @@ export class FixtureEditorService implements EditorService {
         editorialState: nextState,
         reviewRevision: nextReview,
         approvedRevision: nextApproved,
+        ...(nextAssignedId !== undefined
+          ? { assignedReviewerUserId: nextAssignedId }
+          : {}),
+        ...(nextAssignedName !== undefined
+          ? { assignedReviewerDisplayName: nextAssignedName }
+          : {}),
+        ...(nextAssignedAt !== undefined ? { assignedAt: nextAssignedAt } : {}),
         decisions: [...ed.decisions, decision],
       },
       etag: `"demo-e-${randomId()}"`,
     };
+    if (this.snapshot.document.documentId === _id) {
+      this.customEditorials.set(`${_id}|${_locale}`, {
+        value: structuredClone(this.snapshot.editorial.value),
+        etag: this.snapshot.editorial.etag,
+      });
+    }
     if (nextApproved !== null) {
       this.snapshot.approvedRevisionSnapshot =
         (await this.getRevision(_id, _locale, nextApproved)) ??
         this.snapshot.approvedRevisionSnapshot ??
         null;
     }
+    return structuredClone(this.snapshot.editorial);
+  }
+  private fixtureReviewerCandidates(): EditorialReviewerCandidate[] {
+    return [
+      {
+        userId: "user-reviewer",
+        displayName: "陈静",
+        username: "chenjing",
+      },
+      {
+        userId: "user-admin",
+        displayName: "李文华",
+        username: "liwenhua",
+      },
+      {
+        userId: "demo-user",
+        displayName: "李文华",
+        username: "wenhua",
+      },
+    ];
+  }
+  async listEditorialReviewerCandidates(
+    _documentId: string,
+    query: { q?: string; limit?: number; cursor?: string } = {},
+    signal?: AbortSignal,
+  ): Promise<EditorialReviewerCandidateList> {
+    signal?.throwIfAborted();
+    const q = (query.q ?? "").trim().toLowerCase();
+    const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
+    const filtered = this.fixtureReviewerCandidates().filter(
+      (item) =>
+        !q ||
+        item.displayName.toLowerCase().includes(q) ||
+        item.userId.toLowerCase().includes(q) ||
+        (item.username ?? "").toLowerCase().includes(q),
+    );
+    return {
+      items: filtered.slice(0, limit),
+      nextCursor: filtered.length > limit ? `fixture:${limit}` : null,
+    };
+  }
+  async assignEditorialReviewer(
+    documentId: string,
+    locale: string,
+    input: { reviewerUserId: string | null },
+    etag: string,
+    _idempotencyKey: string,
+  ): Promise<Tagged<Editorial>> {
+    if (!this.snapshot || this.snapshot.document.documentId !== documentId) {
+      throw new EditorError(404, null);
+    }
+    if (
+      this.snapshot.frozen ||
+      this.scenario === "archived" ||
+      this.snapshot.editorial.value.editorialState === "archived"
+    ) {
+      throw new EditorError(409, { code: "ARCHIVED" });
+    }
+    if (etag !== this.snapshot.editorial.etag) {
+      throw new EditorError(412, null);
+    }
+    const ed = this.snapshot.editorial.value;
+    if (ed.editorialState !== "in_review") {
+      throw new EditorError(409, { code: "EDITORIAL_CONFLICT" });
+    }
+    const nextId = input.reviewerUserId?.trim() || null;
+    let nextName: string | null = null;
+    if (nextId) {
+      const candidate = this.fixtureReviewerCandidates().find(
+        (item) => item.userId === nextId,
+      );
+      if (!candidate) {
+        throw new EditorError(422, {
+          code: "VALIDATION_FAILED",
+          errors: [{ pointer: "/reviewerUserId" }],
+        });
+      }
+      nextName = candidate.displayName;
+    }
+    const currentId = ed.assignedReviewerUserId ?? null;
+    if (currentId === nextId) {
+      return structuredClone(this.snapshot.editorial);
+    }
+    const now = new Date().toISOString();
+    const decision: Editorial["decisions"][number] = {
+      sequence: ed.decisions.length + 1,
+      action: "assign_reviewer",
+      revision: ed.reviewRevision,
+      actorId: "demo-user",
+      reviewerUserId: nextId,
+      reason: null,
+      createdAt: now,
+    };
+    this.snapshot.editorial = {
+      value: {
+        ...ed,
+        assignedReviewerUserId: nextId,
+        assignedReviewerDisplayName: nextName,
+        assignedAt: nextId ? now : null,
+        decisions: [...ed.decisions, decision],
+      },
+      etag: `"demo-e-${randomId()}"`,
+    };
+    this.customEditorials.set(`${documentId}|${locale}`, {
+      value: structuredClone(this.snapshot.editorial.value),
+      etag: this.snapshot.editorial.etag,
+    });
     return structuredClone(this.snapshot.editorial);
   }
   async history(_id?: string, _locale?: string) {

@@ -128,6 +128,12 @@ export class DefaultDocumentService implements DocumentService {
     const universe = this.documents.filter((d) => d.projectId === projectId);
     const filtered = filterDocumentItems(universe, params, {
       isMine: (item) => this.isMine(item),
+      isAssignedToMe: (item) =>
+        item.variants.some(
+          (v) =>
+            v.assignedReviewerUserId === "demo-user" &&
+            v.editorialState === "in_review",
+        ),
       hasTimestamps: true,
     });
     const limit = params.limit ?? 50;

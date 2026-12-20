@@ -315,6 +315,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           key={`${currentProject.id}/${listDemo}`}
           currentProject={currentProject}
           initialCreateOpen={initialCreateOpen}
+          initialCreateMode={
+            editorParams.get("createMode") === "template" ? "template" : "blank"
+          }
           projectAiSettings={projectAiSettings}
           demo={listDemo}
         />

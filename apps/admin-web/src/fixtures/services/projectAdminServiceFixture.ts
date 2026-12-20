@@ -5,6 +5,9 @@ import type {
   ProjectAdminService,
   CoreProject,
   CoreUpdateProject,
+  ProjectEditorialSettings,
+  ReplaceProjectEditorialSettings,
+  RejectionTemplate,
 } from "../../services/projectAdminService.ts";
 import { adminHttpError } from "../../services/projectAdminService.ts";
 
@@ -14,6 +17,11 @@ export class FixtureProjectAdminService implements ProjectAdminService {
   private actorRole: CoreProject["authorization"]["role"];
   private projectEtag: string;
   private etagCounter = 0;
+  private editorialEtagCounter = 0;
+  private editorialSettings = new Map<
+    string,
+    { value: ProjectEditorialSettings; etag: string }
+  >();
 
   constructor(project: CoreProject = structuredClone(FIXTURE_CORE_PROJECT)) {
     this.project = project;
@@ -52,6 +60,138 @@ export class FixtureProjectAdminService implements ProjectAdminService {
       throw adminHttpError(428, { code: "PRECONDITION_REQUIRED" }, "fixture");
     if (etag !== current)
       throw adminHttpError(412, { code: "RESOURCE_CONFLICT" }, "fixture");
+  }
+
+  private requireEditorialIfMatch(etag: string, current: string) {
+    if (!etag)
+      throw adminHttpError(428, { code: "PRECONDITION_REQUIRED" }, "fixture");
+    if (etag !== current)
+      throw adminHttpError(412, { code: "RESOURCE_CONFLICT" }, "fixture");
+  }
+
+  private normalizeEditorialSettings(
+    input: ReplaceProjectEditorialSettings,
+  ): ReplaceProjectEditorialSettings {
+    if (
+      input.unresolvedAnnotationPolicy !== "off" &&
+      input.unresolvedAnnotationPolicy !== "warn" &&
+      input.unresolvedAnnotationPolicy !== "block"
+    ) {
+      throw adminHttpError(
+        422,
+        {
+          code: "VALIDATION_FAILED",
+          errors: [{ pointer: "/unresolvedAnnotationPolicy" }],
+        },
+        "fixture",
+      );
+    }
+    if (
+      !Array.isArray(input.rejectionTemplates) ||
+      input.rejectionTemplates.length > 20
+    ) {
+      throw adminHttpError(
+        422,
+        {
+          code: "VALIDATION_FAILED",
+          errors: [{ pointer: "/rejectionTemplates" }],
+        },
+        "fixture",
+      );
+    }
+    const seen = new Set<string>();
+    const templates: RejectionTemplate[] = input.rejectionTemplates.map(
+      (item, index) => {
+        const id = typeof item.id === "string" ? item.id.trim() : "";
+        const title = typeof item.title === "string" ? item.title.trim() : "";
+        const body = typeof item.body === "string" ? item.body.trim() : "";
+        const invalidPointer = (field: string) =>
+          adminHttpError(
+            422,
+            {
+              code: "VALIDATION_FAILED",
+              errors: [{ pointer: `/rejectionTemplates/${index}/${field}` }],
+            },
+            "fixture",
+          );
+        if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id) || seen.has(id)) {
+          throw invalidPointer("id");
+        }
+        if (title.length < 1 || title.length > 60)
+          throw invalidPointer("title");
+        if (body.length < 1 || body.length > 1000) throw invalidPointer("body");
+        seen.add(id);
+        return { id, title, body };
+      },
+    );
+    return {
+      unresolvedAnnotationPolicy: input.unresolvedAnnotationPolicy,
+      rejectionTemplates: templates,
+    };
+  }
+
+  private editorialStateFor(projectId: string): {
+    value: ProjectEditorialSettings;
+    etag: string;
+  } {
+    const existing = this.editorialSettings.get(projectId);
+    if (existing) return existing;
+    const initial = {
+      value: {
+        projectId,
+        unresolvedAnnotationPolicy: "warn" as const,
+        rejectionTemplates: [],
+        updatedAt: null,
+      },
+      etag: '"editorial-settings-empty"',
+    };
+    this.editorialSettings.set(projectId, initial);
+    return initial;
+  }
+
+  async getProjectEditorialSettings(
+    projectId: string,
+    _signal?: AbortSignal,
+  ): Promise<Tagged<ProjectEditorialSettings>> {
+    const current = this.editorialStateFor(projectId);
+    return {
+      value: structuredClone(current.value),
+      etag: current.etag,
+    };
+  }
+
+  async updateProjectEditorialSettings(
+    projectId: string,
+    input: ReplaceProjectEditorialSettings,
+    etag: string,
+    _signal?: AbortSignal,
+  ): Promise<Tagged<ProjectEditorialSettings>> {
+    this.assertGovernance();
+    this.assertProjectWritable();
+    const current = this.editorialStateFor(projectId);
+    this.requireEditorialIfMatch(etag, current.etag);
+    const normalized = this.normalizeEditorialSettings(input);
+    const unchanged =
+      current.value.unresolvedAnnotationPolicy ===
+        normalized.unresolvedAnnotationPolicy &&
+      JSON.stringify(current.value.rejectionTemplates) ===
+        JSON.stringify(normalized.rejectionTemplates);
+    if (unchanged) {
+      return {
+        value: structuredClone(current.value),
+        etag: current.etag,
+      };
+    }
+    this.editorialEtagCounter += 1;
+    const next: ProjectEditorialSettings = {
+      projectId,
+      unresolvedAnnotationPolicy: normalized.unresolvedAnnotationPolicy,
+      rejectionTemplates: normalized.rejectionTemplates,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextEtag = `"editorial-settings-${this.editorialEtagCounter}"`;
+    this.editorialSettings.set(projectId, { value: next, etag: nextEtag });
+    return { value: structuredClone(next), etag: nextEtag };
   }
 
   async getProject(

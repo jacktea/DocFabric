@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import type { EditorService, Revision } from "../../services/editorService.ts";
 import { EditorError } from "../../services/editorService.ts";
+import type { RejectionTemplate } from "../../services/projectAdminService.ts";
 import { EditorSession } from "../../editor/editorSession.ts";
 import {
   computeInitialReviewSelection,
@@ -29,6 +30,7 @@ import {
   type DocumentAnnotationThread,
 } from "../../services/annotationService.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
+import { ReviewerAssignmentBar } from "./ReviewerAssignmentBar.tsx";
 import {
   ContentReviewWorkbench,
   type ContentReviewRevisionItem,
@@ -159,6 +161,26 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const [comment, setComment] = useState("");
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
+  const [rejectionTemplates, setRejectionTemplates] = useState<
+    RejectionTemplate[]
+  >([]);
+  const [openAnnotationsSignal, setOpenAnnotationsSignal] = useState(0);
+  const returnReasonOverrideRef = useRef<string | null>(null);
+  const projectAdminService = consoleServices.projectAdmin;
+  useEffect(() => {
+    let live = true;
+    projectAdminService
+      .getProjectEditorialSettings(projectId)
+      .then((res) => {
+        if (live) setRejectionTemplates(res.value.rejectionTemplates);
+      })
+      .catch(() => {
+        if (live) setRejectionTemplates([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [projectAdminService, projectId]);
   const snapshot = activeSession?.snapshot ?? null;
 
   useEffect(() => {
@@ -364,6 +386,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     } catch (err: unknown) {
       if (
         err instanceof EditorError &&
+        err.code === "UNRESOLVED_ANNOTATIONS_BLOCK_APPROVAL"
+      ) {
+        setActionError(err.message);
+        setOpenAnnotationsSignal((value) => value + 1);
+      } else if (
+        err instanceof EditorError &&
         (err.status === 409 || err.status === 412)
       ) {
         setActionError(
@@ -382,15 +410,19 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   };
 
   const handleReturn = async () => {
+    const reasonOverride = returnReasonOverrideRef.current;
+    returnReasonOverrideRef.current = null;
     if (isDraftTarget || !activeSession || !targetRev || !canApprove) return;
-    if (!comment || !comment.trim()) {
-      setActionError("退回修改必须填写退回理由 / 审校批注。");
-      return;
+    const reason = (reasonOverride ?? comment).trim();
+    if (!reason) {
+      const message = "退回修改必须填写退回理由 / 审校批注。";
+      setActionError(message);
+      throw new Error(message);
     }
     setActionError("");
     setActionSuccess("");
     try {
-      await activeSession.returnReview(comment.trim());
+      await activeSession.returnReview(reason);
       editorialMutatedRef.current = true;
       if (!externalSession) {
         onDocumentMutated?.();
@@ -656,6 +688,19 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           },
         ]
       : []),
+    ...(editorial
+      ? [
+          {
+            label: "指派审阅人",
+            value: (
+              <span className="font-medium">
+                {editorial.assignedReviewerDisplayName ??
+                  (editorial.assignedReviewerUserId ? "已移除成员" : "未指派")}
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       label: "归属空间 (Space)",
       value: <span className="font-medium">{snapshot.spaceName}</span>,
@@ -760,6 +805,13 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   return (
     <>
+      {activeSession && (
+        <ReviewerAssignmentBar
+          session={activeSession}
+          disabled={isArchived}
+          compact
+        />
+      )}
       <ContentReviewWorkbench
         entityKind="document"
         entityLabel="文档"
@@ -856,10 +908,20 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           actionError,
           actionSuccess,
           onApprove: handleApprove,
-          onReturn: handleReturn,
+          onReturn: (reasonOverride?: string) => {
+            if (reasonOverride !== undefined) {
+              returnReasonOverrideRef.current = reasonOverride;
+            }
+            return handleReturn();
+          },
+          rejectionTemplates,
           policyNote:
             "批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。",
         }}
+        unresolvedAnnotationPolicy={
+          editorial?.unresolvedAnnotationPolicy ?? "warn"
+        }
+        openAnnotationsSignal={openAnnotationsSignal}
         metadataRows={metadataRows}
         metadataFootnote="受众分类只用于内容筛选，不构成站点鉴权；公开站点包含非 Public 分类时仍由发布前的风险确认拦截。"
         decisions={mappedDecisions}

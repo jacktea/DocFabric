@@ -20,7 +20,10 @@ import {
 import { useLayoutPreferences } from "./components/layout/layoutPreferences.tsx";
 import {
   buildAllDocumentsHash,
+  buildProjectSectionHash,
+  buildSpaceDocHash,
   buildSpacesListHash,
+  buildSpaceWorkspaceHash,
   parseProjectHash,
   type ParsedProjectRoute,
   type SpaceWorkspaceTab,
@@ -675,6 +678,32 @@ export const AppRoot: React.FC = () => {
           onSelectProject={handleSelectProject}
           onNavigateToHub={handleNavigateToHub}
           onOpenCreateProject={() => setShellCreateModalOpen(true)}
+          onOpenDocumentFromPalette={(documentId, locale, spaceId) => {
+            window.location.hash = buildSpaceDocHash({
+              projectId: currentProject.id,
+              spaceId,
+              documentId,
+              locale,
+              demo: demo ? "fixture" : false,
+            });
+          }}
+          onSelectSpaceFromPalette={(spaceId) => {
+            window.location.hash = buildSpaceWorkspaceHash(
+              currentProject.id,
+              spaceId,
+              { demo },
+            );
+          }}
+          onCreateFromTemplateFromPalette={() => {
+            window.location.hash = buildProjectSectionHash(
+              currentProject.id,
+              "documents",
+              {
+                demo,
+                query: { create: "open", createMode: "template" },
+              },
+            );
+          }}
         />
       </Suspense>
 

@@ -4,6 +4,13 @@ import { DEFAULT_SHARED_CACHE_TTL_MS, requestJson } from "./http.ts";
 
 export type CoreProject = components["schemas"]["Project"];
 export type CoreUpdateProject = components["schemas"]["UpdateProject"];
+export type ProjectEditorialSettings =
+  components["schemas"]["ProjectEditorialSettings"];
+export type ReplaceProjectEditorialSettings =
+  components["schemas"]["ReplaceProjectEditorialSettings"];
+export type UnresolvedAnnotationPolicy =
+  components["schemas"]["UnresolvedAnnotationPolicy"];
+export type RejectionTemplate = components["schemas"]["RejectionTemplate"];
 
 // --------------------------------------------------------------------------
 // Project settings form derivation (dirty/diff is the single save basis)
@@ -88,6 +95,12 @@ export function describeProjectAdminProblem(
       return "幂等键已被不同请求使用，请重试（将生成新的幂等键）。";
     case "VALIDATION_FAILED":
       if (pointer === "/name") return "显示名称不能为空。";
+      if (pointer === "/unresolvedAnnotationPolicy") {
+        return "未解决批注处理策略取值无效。";
+      }
+      if (pointer.startsWith("/rejectionTemplates")) {
+        return "驳回意见模板最多 20 条，且每条标识唯一、标题 1~60 字、正文 1~1000 字。";
+      }
       return "输入校验失败，请检查各字段。";
     default:
       return `请求失败（HTTP ${status}）。`;
@@ -115,6 +128,16 @@ export interface ProjectAdminService {
     idempotencyKey?: string,
     signal?: AbortSignal,
   ): Promise<CoreProject>;
+  getProjectEditorialSettings(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<ProjectEditorialSettings>>;
+  updateProjectEditorialSettings(
+    projectId: string,
+    input: ReplaceProjectEditorialSettings,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<ProjectEditorialSettings>>;
 }
 
 // --------------------------------------------------------------------------
@@ -197,6 +220,35 @@ export class HttpProjectAdminService implements ProjectAdminService {
       { method: "POST", headers, signal },
     );
     return data;
+  }
+
+  async getProjectEditorialSettings(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<ProjectEditorialSettings>> {
+    const { data, headers } = await this.request<ProjectEditorialSettings>(
+      `/projects/${encodeURIComponent(projectId)}/editorial-settings`,
+      { signal },
+    );
+    return { value: data, etag: headers.get("ETag") ?? "" };
+  }
+
+  async updateProjectEditorialSettings(
+    projectId: string,
+    input: ReplaceProjectEditorialSettings,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<ProjectEditorialSettings>> {
+    const { data, headers } = await this.request<ProjectEditorialSettings>(
+      `/projects/${encodeURIComponent(projectId)}/editorial-settings`,
+      {
+        method: "PUT",
+        headers: { "If-Match": etag },
+        body: JSON.stringify(input),
+        signal,
+      },
+    );
+    return { value: data, etag: headers.get("ETag") ?? "" };
   }
 }
 

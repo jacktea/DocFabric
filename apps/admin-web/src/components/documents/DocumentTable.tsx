@@ -107,6 +107,27 @@ export function DocumentTable({
                 {doc.revisionText}
               </p>
             )}
+            {(() => {
+              const assigned = doc.variants.find(
+                (variant) =>
+                  variant.editorialState === "in_review" &&
+                  (variant.assignedReviewerUserId ||
+                    variant.assignedReviewerDisplayName),
+              );
+              if (!assigned) return null;
+              return (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  审阅人：
+                  {assigned.assignedReviewerDisplayName ??
+                    (assigned.assignedReviewerUserId ? "已移除成员" : "未指派")}
+                </p>
+              );
+            })()}
+            {(doc.totalUnresolvedAnnotationCount ?? 0) > 0 && (
+              <p className="mt-1 text-xs text-warning-surface-foreground">
+                未解决批注 {doc.totalUnresolvedAnnotationCount} 条
+              </p>
+            )}
           </div>
         ),
       },
