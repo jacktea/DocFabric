@@ -15,7 +15,7 @@
 | 位置 | 职责 | 类型 |
 | --- | --- | --- |
 | `../AGENTS.md` | 执行边界、授权红线与交付协议 | living |
-| `../README.md` | 产品概览、Workspace 结构与本地工作流 | living |
+| `../README.md` | 产品概览与自托管快速开始（面向使用者，中英双语，英文版 `README.en.md`） | living |
 | `../PLAN.md` | 总体计划：领域模型、阶段划分、合同优先级 | living |
 | `../STATUS.md` | 当前状态快照与未编码运维守卫（不收流水账） | living |
 | `./adr/` | 架构决策记录，决策及理由 | living（Accepted 后不改写） |
@@ -33,7 +33,7 @@
 | `./issues/handoffs/` | 每任务一次性交接提示词 | per-task（Done 后冻结） |
 | `./issues/evidence/` | 验证证据链（见 [evidence/README.md](issues/evidence/README.md)） | per-task（不可变） |
 | `./history/` | 编年流水账（含 [2026-11-19～2026-12-10 归档](./history/status-log-2026-12-10.md)）与历史报告 | archived |
-| `./development/` | 工具链版本与 `docfabric` CLI / CI 指南 | living |
+| `./development/` | 开发者文档：工具链版本、[仓库结构与技术栈](development/workspace.md)、[本地开发工作流](development/getting-started.md)、`docfabric` CLI / CI 指南与高并发部署基线 | living |
 | `../api/`、`../packages/*`、`../backend/`、`../apps/*` | 模块 README 与正式契约 | living |
 
 ## 分层阅读协议
