@@ -53,10 +53,13 @@ jobs:
         with:
           go-version-file: .go-version
           # Cache module downloads and the cross-run build cache keyed on
-          # backend/go.sum; resolution still verifies against the frozen
-          # lockfile, so hermeticity is unchanged.
+          # backend/go.sum and pkg module files; resolution still verifies
+          # against the frozen lockfiles, so hermeticity is unchanged.
           cache: true
-          cache-dependency-path: backend/go.sum
+          cache-dependency-path: |
+            backend/go.sum
+            pkg/go.mod
+            pkg/go.sum
       - name: Install pinned Node
         uses: actions/setup-node@v4
         with:
@@ -92,7 +95,10 @@ jobs:
         with:
           go-version-file: .go-version
           cache: true
-          cache-dependency-path: backend/go.sum
+          cache-dependency-path: |
+            backend/go.sum
+            pkg/go.mod
+            pkg/go.sum
       - name: Install pinned Node
         uses: actions/setup-node@v4
         with:

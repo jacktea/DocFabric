@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/ai"
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 const crossEntityOpenAPIDocument = `{

@@ -27,14 +27,18 @@ func TestEmbeddedFormalSchemaMatchesSource(t *testing.T) {
 	}
 }
 
-func loadSchema(t *testing.T) any {
+func repoRoot(t *testing.T) string {
 	t.Helper()
 	_, thisFile, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("cannot locate test file")
 	}
-	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
-	schemaBytes, err := os.ReadFile(filepath.Join(repoRoot, "packages", "kdoc-schema", "schema.json"))
+	return filepath.Join(filepath.Dir(thisFile), "..", "..")
+}
+
+func loadSchema(t *testing.T) any {
+	t.Helper()
+	schemaBytes, err := os.ReadFile(filepath.Join(repoRoot(t), "packages", "kdoc-schema", "schema.json"))
 	if err != nil {
 		t.Fatalf("read schema.json: %v", err)
 	}
@@ -61,13 +65,8 @@ func doc(content string) string {
 // TestSharedFixtureMatrix pins the Go end to the exact verdicts and issue
 // lists recorded in the shared manifest; the TS side runs the same matrix.
 func TestSharedFixtureMatrix(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("cannot locate test file")
-	}
-	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
-	manifest := filepath.Join(repoRoot, "packages", "kdoc-schema", "fixtures", "cases.json")
-	schemaPath := filepath.Join(repoRoot, "packages", "kdoc-schema", "schema.json")
+	manifest := filepath.Join(repoRoot(t), "packages", "kdoc-schema", "fixtures", "cases.json")
+	schemaPath := filepath.Join(repoRoot(t), "packages", "kdoc-schema", "schema.json")
 	report, err := RunMatrix(manifest, schemaPath)
 	if err != nil {
 		t.Fatalf("RunMatrix: %v", err)
@@ -241,11 +240,7 @@ func TestComparePathsOrdersNumerically(t *testing.T) {
 }
 
 func TestValidateIntegrityPreservesHistoricalNestedDocuments(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("cannot locate test file")
-	}
-	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
+	root := repoRoot(t)
 	validator := New(loadSchema(t))
 	for _, name := range []string{
 		"invalid-nested-table-direct.json",
@@ -255,7 +250,7 @@ func TestValidateIntegrityPreservesHistoricalNestedDocuments(t *testing.T) {
 		"invalid-nested-depth-exceeded.json",
 		"invalid-nested-combined-order.json",
 	} {
-		raw, err := os.ReadFile(filepath.Join(repoRoot, "packages", "kdoc-schema", "fixtures", "cases", name))
+		raw, err := os.ReadFile(filepath.Join(root, "packages", "kdoc-schema", "fixtures", "cases", name))
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
 		}
@@ -326,11 +321,7 @@ func TestDeepListsInsideDepthThreeStructuralContainersPassValidate(t *testing.T)
 }
 
 func TestValidateIntegrityPreservesHistoricalColumnsNestingDocuments(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("cannot locate test file")
-	}
-	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
+	root := repoRoot(t)
 	validator := New(loadSchema(t))
 	for _, name := range []string{
 		"invalid-nested-columns-direct.json",
@@ -338,7 +329,7 @@ func TestValidateIntegrityPreservesHistoricalColumnsNestingDocuments(t *testing.
 		"invalid-columns-in-table.json",
 		"invalid-columns-depth-exceeded.json",
 	} {
-		raw, err := os.ReadFile(filepath.Join(repoRoot, "packages", "kdoc-schema", "fixtures", "cases", name))
+		raw, err := os.ReadFile(filepath.Join(root, "packages", "kdoc-schema", "fixtures", "cases", name))
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
 		}

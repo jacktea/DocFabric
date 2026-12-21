@@ -3,7 +3,7 @@ package transfer
 import (
 	"strings"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // NestingNormalizeStats records deterministic container-flattening actions

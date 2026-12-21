@@ -7865,21 +7865,24 @@
       "phase": 2,
       "epic": "P2-E35",
       "title": "PR 2：独立 Go 子模块 pkg/go.mod 与工程链条适配、pkg/kdoc 迁移及 ExtractIndex / ApplyBlockOps",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T165"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-2/P2-T166.md"
+      "owner": "Antigravity",
+      "review": "self_review_passed",
+      "path": "phase-2/P2-T166.md",
+      "baseline": "codex/kdoc-sdk-extraction@d9372c91",
+      "evidence": "evidence/P2-T166.md",
+      "handoff": "handoffs/P2-T167-next-session.md"
     },
     {
       "id": "P2-T167",
       "phase": 2,
       "epic": "P2-E35",
       "title": "PR 3：pkg/transfer 迁移、kdoc:// Markdown 双向映射与跨平台 Typst 加固",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T166"

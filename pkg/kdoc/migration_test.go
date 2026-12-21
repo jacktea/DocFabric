@@ -15,7 +15,7 @@ func migrationRoot(t *testing.T) string {
 	if !ok {
 		t.Fatal("cannot locate migration test")
 	}
-	return filepath.Join(filepath.Dir(file), "..", "..", "..")
+	return filepath.Join(filepath.Dir(file), "..", "..")
 }
 
 func newTestMigrator(t *testing.T) *Migrator {

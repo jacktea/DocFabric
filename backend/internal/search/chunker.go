@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // DefaultMaxChunkRunes bounds the body size of one semantic KDoc chunk before
@@ -188,10 +190,18 @@ func ChunkKDocBody(body any, opts ChunkOptions) []SemanticChunk {
 	return chunks
 }
 
+func contentOf(node map[string]any) []any {
+	content, _ := node["content"].([]any)
+	return content
+}
+
 func renderSingleBlockText(block map[string]any, drawingTexts map[string]string) string {
-	builder := textBuilder{drawingTexts: drawingTexts}
-	builder.blocks([]any{block})
-	return strings.TrimRight(builder.text.String(), "\n")
+	return kdoc.ExtractIndexWithOptions(kdoc.Document{
+		"type":    "document",
+		"content": []any{block},
+	}, kdoc.ExtractOptions{
+		DrawingTexts: drawingTexts,
+	}).PlainText
 }
 
 func extractKDocTopBlockIDs(body any, drawingTexts map[string]string) []string {

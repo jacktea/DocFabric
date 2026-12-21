@@ -10,7 +10,7 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // DefaultTranslateBatchSize bounds how many translatable units are sent per

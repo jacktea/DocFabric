@@ -7,7 +7,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // ResolvedBlock represents a KDoc block normalized for export rendering after

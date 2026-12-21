@@ -11,9 +11,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/pkgschema"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // WriterConfig configures a streaming .dfpkg writer.

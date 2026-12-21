@@ -74,6 +74,7 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
 test("KDoc checks dispatch only with every real input; new contracts cannot piggyback", (t) => {
   const { root, put } = fixture(t);
   put("backend/go.mod", "module example.test/backend\n\ngo 1.27.0\n");
+  put("pkg/go.mod", "module example.test/pkg\n\ngo 1.27.0\n");
   const inputs = [
     "packages/kdoc-schema/schema.json",
     "packages/kdoc-schema/examples/valid.json",
@@ -88,7 +89,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "scripts/kdoc-validator.mjs",
     "packages/kdoc-schema/migration/cases.json",
     "scripts/kdoc-migration.mjs",
-    "backend/internal/kdoc/migration.go",
+    "pkg/kdoc/migration.go",
     "backend/cmd/kdocmigrate/main.go",
   ];
   for (const path of inputs) {
@@ -114,11 +115,18 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
       cwd: root,
     },
   ]);
-  assert.deepEqual(plan(root, "build").steps[0], {
-    cmd: "go",
-    args: ["build", "./..."],
-    cwd: join(root, "backend"),
-  });
+  assert.deepEqual(plan(root, "build").steps, [
+    {
+      cmd: "go",
+      args: ["build", "./..."],
+      cwd: join(root, "backend"),
+    },
+    {
+      cmd: "go",
+      args: ["build", "./..."],
+      cwd: join(root, "pkg"),
+    },
+  ]);
   // Fixture content lives under the owned fixtures/ directory; dropping an
   // extra case file still dispatches (the validator itself rejects orphans).
   put("packages/kdoc-schema/fixtures/cases/not-yet-registered.json", "{}");
@@ -373,6 +381,41 @@ test("Go source activates actual formatter, vet, test and build commands", (t) =
     args: ["build", "./..."],
     cwd: join(root, "backend"),
   });
+});
+
+test("pkg module activates formatter, vet, test and build and rejects Go source without pkg/go.mod", (t) => {
+  const { root, put } = fixture(t);
+  put("pkg/kdoc/x.go", "package kdoc\n");
+  put("scripts/check.test.mjs", "// fixture discovery only");
+  assert.throws(() => plan(root, "build"), /Go source without go\.mod/);
+  put("pkg/go.mod", "module example.test/pkg\n\ngo 1.27.0\n");
+  assert.ok(
+    plan(root, "lint").steps.some(
+      (s) =>
+        s.cmd === "gofmt" &&
+        s.args[0] === "-l" &&
+        s.args.includes(join(root, "pkg/kdoc/x.go")),
+    ),
+  );
+  assert.ok(
+    plan(root, "lint").steps.some(
+      (s) =>
+        s.cmd === "go" && s.args[0] === "vet" && s.cwd === join(root, "pkg"),
+    ),
+  );
+  assert.ok(
+    plan(root, "test").steps.some(
+      (s) =>
+        s.cmd === "go" && s.args[0] === "test" && s.cwd === join(root, "pkg"),
+    ),
+  );
+  assert.deepEqual(plan(root, "build").steps, [
+    {
+      cmd: "go",
+      args: ["build", "./..."],
+      cwd: join(root, "pkg"),
+    },
+  ]);
 });
 
 test("command failures propagate and prevent subsequent commands", (t) => {

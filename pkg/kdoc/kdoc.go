@@ -23,6 +23,11 @@ import (
 	"unicode/utf8"
 )
 
+// Document and Block keep the canonical decoded JSON object carrier used across
+// validators, migrators, extractors, patchers, and transfer pipelines.
+type Document = map[string]any
+type Block = map[string]any
+
 // Verdict values used by the shared fixture matrix.
 const (
 	VerdictValid   = "valid"

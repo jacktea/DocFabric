@@ -3,7 +3,7 @@
 // Layer 2: document-local duplicate block IDs, only after the structure passes.
 // It never decides business validity: referenced entities, approval state and
 // permissions stay with later domain services.
-// The Go validator in backend/internal/kdoc implements the same layers and the
+// The Go validator in pkg/kdoc implements the same layers and the
 // same message templates; scripts/kdoc-validator.test.mjs asserts both ends
 // agree on every case in packages/kdoc-schema/fixtures/cases.json.
 import { Buffer } from "node:buffer";
@@ -65,7 +65,7 @@ const compareUtf8 = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
  * JSON Pointer order: digit-only segments first, by integer value, then raw
  * token bytes for ties; other segments by UTF-8 bytes; shorter prefix first.
  * Compare digits as strings to avoid precision loss and integer overflow.
- * Must stay identical to comparePaths in backend/internal/kdoc.
+ * Must stay identical to comparePaths in pkg/kdoc.
  * @param {string} a
  * @param {string} b
  * @returns {number}

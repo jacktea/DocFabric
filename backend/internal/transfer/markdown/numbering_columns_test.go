@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nestedfixture"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 func TestMarkdownRoundTripNumberingOrderedStartAndColumns(t *testing.T) {

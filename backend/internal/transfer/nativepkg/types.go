@@ -12,8 +12,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // Format and security constants aligned with ADR-078 and

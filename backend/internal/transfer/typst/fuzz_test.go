@@ -19,9 +19,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 type mediaSample struct {

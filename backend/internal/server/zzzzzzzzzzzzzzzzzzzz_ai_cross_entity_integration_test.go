@@ -20,8 +20,8 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/core"
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // guideAPIRefOperationIDs returns the operationId of every apiRef block left in

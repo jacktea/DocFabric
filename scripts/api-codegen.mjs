@@ -22,7 +22,7 @@ export const outputs = [
   "packages/core-client/src/schema.gen.ts",
   "tools/codegen/manifest.json",
   "backend/internal/codegenspike/replay.gen.go",
-  "backend/internal/kdoc/schema.gen.go",
+  "pkg/kdoc/schema.gen.go",
   "backend/internal/publicationcontract/schema.gen.go",
   "backend/internal/transfer/pkgschema/schema.gen.go",
   "backend/internal/coreapi/contract_version.gen.go",
@@ -263,7 +263,7 @@ package ${pkgName}
 import (
 	"encoding/json"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 var formalSchemas = func() map[string]any {

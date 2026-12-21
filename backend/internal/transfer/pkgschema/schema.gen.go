@@ -4,7 +4,7 @@ package pkgschema
 import (
 	"encoding/json"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 var formalSchemas = func() map[string]any {

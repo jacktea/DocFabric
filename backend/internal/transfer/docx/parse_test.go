@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 func buildCustomDocx(t *testing.T, parts map[string]string) []byte {

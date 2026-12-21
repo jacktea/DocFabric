@@ -115,7 +115,7 @@ export function plan(root, action) {
       "scripts/kdoc-validator.mjs",
       "packages/kdoc-schema/migration/cases.json",
       "scripts/kdoc-migration.mjs",
-      "backend/internal/kdoc/migration.go",
+      "pkg/kdoc/migration.go",
       "backend/cmd/kdocmigrate/main.go",
     ];
     const publicationFiles = [
@@ -374,12 +374,20 @@ export function plan(root, action) {
     for (const directory of workspacePackages)
       add("pnpm", ["--dir", directory, "run", action]);
   }
-  const goFiles = files(join(root, "backend")).filter((p) => p.endsWith(".go"));
+  /** @type {string[]} */
+  const goFiles = [];
+  /** @type {string[]} */
+  const modules = [];
+  for (const scope of ["backend", "pkg"]) {
+    const scopeDir = join(root, scope);
+    const scopeGoFiles = files(scopeDir).filter((p) => p.endsWith(".go"));
+    if (!scopeGoFiles.length) continue;
+    const scopeModules = files(scopeDir).filter((p) => p.endsWith("/go.mod"));
+    if (!scopeModules.length) throw new Error("Go source without go.mod");
+    goFiles.push(...scopeGoFiles);
+    modules.push(...scopeModules);
+  }
   if (goFiles.length) {
-    const modules = files(join(root, "backend")).filter((p) =>
-      p.endsWith("/go.mod"),
-    );
-    if (!modules.length) throw new Error("Go source without go.mod");
     if (action === "lint" || action === "format")
       add("gofmt", [action === "format" ? "-w" : "-l", ...goFiles]);
     for (const module of modules) {

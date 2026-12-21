@@ -12,9 +12,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/pkgschema"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 )
 
 // ReadOptions configures size and safety guards for OpenArchive.

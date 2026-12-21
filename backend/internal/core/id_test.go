@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/pkg/kdoc"
 	"gopkg.in/yaml.v3"
 )
 
