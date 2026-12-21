@@ -23,6 +23,7 @@ import {
   AlertTitle,
   Button,
   ConsoleIcon,
+  toast,
 } from "@docfabric/ui";
 import {
   AsyncState,
@@ -59,7 +60,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   const {
     manage,
     archivedReadOnly,
-    actionError,
     activeService,
     announcement,
     bulkReplayBusy,
@@ -85,7 +85,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
     latestDelivery,
     nextDeliveryCursor,
     nextDeliveryPage,
-    notice,
     oneTimeSecret,
     previousDeliveryPage,
     refreshCurrentDeliveries,
@@ -96,12 +95,10 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
     rotateConfirmed,
     safeSubscriptionPage,
     selectedDeliveryIds,
-    setActionError,
     setAnnouncement,
     setConfirmDelete,
     setConfirmRotate,
     setEditor,
-    setNotice,
     setOneTimeSecret,
     setSelectedDeliveryIds,
     setSubscriptionPageIndex,
@@ -165,7 +162,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                   type="button"
                   size="sm"
                   onClick={() => {
-                    setActionError("");
                     setEditor({ mode: "create" });
                   }}
                 >
@@ -184,12 +180,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                 <AlertDescription>
                   项目已归档：新建、编辑、启停、测试、轮换与删除均被冻结；订阅与历史投递记录仍可只读查看。
                 </AlertDescription>
-              </Alert>
-            )}
-            {notice && (
-              <Alert variant="success" role="status">
-                <ConsoleIcon name="check_circle" size={16} />
-                <AlertDescription>{notice}</AlertDescription>
               </Alert>
             )}
             {oneTimeSecret && (
@@ -231,12 +221,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                     </div>
                   </div>
                 </AlertDescription>
-              </Alert>
-            )}
-            {actionError && (
-              <Alert variant="destructive" role="alert">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{actionError}</AlertDescription>
               </Alert>
             )}
             {subscriptionsError && subscriptions.length > 0 && (
@@ -292,7 +276,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
             organizationId={organizationId}
             service={activeService}
             onNotice={(message) => {
-              setNotice(message);
+              toast.success(message);
               setAnnouncement(message);
             }}
             onAnnouncement={setAnnouncement}

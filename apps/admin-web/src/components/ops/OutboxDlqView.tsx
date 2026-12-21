@@ -6,11 +6,10 @@ import React, {
   useState,
 } from "react";
 import {
-  Alert,
-  AlertDescription,
   Button,
   Checkbox,
   ConsoleIcon,
+  toast,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -138,8 +137,6 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
   const [discardTarget, setDiscardTarget] = useState<OutboxDlqEvent | null>(
     null,
   );
-  const [notice, setNotice] = useState("");
-  const [actionError, setActionError] = useState("");
   const [bulkReceipt, setBulkReceipt] = useState<OpsBulkResult | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [restricted, setRestricted] = useState(false);
@@ -157,8 +154,6 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
     setDetailEvent(null);
     setDiscardTarget(null);
     setBulkReceipt(null);
-    setNotice("");
-    setActionError("");
   }, []);
 
   const buildFilter = useCallback(
@@ -260,8 +255,6 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
     setNextCursor(null);
     setSelectedIds([]);
     setBulkReceipt(null);
-    setNotice("");
-    setActionError("");
     void fetchPage("dead", "", "", "", null);
     if (typeof headingRef.current?.focus === "function") {
       headingRef.current.focus({ preventScroll: true });
@@ -310,7 +303,6 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
     setNextCursor(null);
     setSelectedIds([]);
     setBulkReceipt(null);
-    setActionError("");
     void fetchPage(nextState, nextProject, nextEventType, nextReplayable, null);
   };
 
@@ -367,12 +359,12 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
 
   const toggleRowSelection = useCallback(
     (eventId: string, checked: boolean) => {
-      setActionError("");
+      toast.error("");
       setSelectedIds((prev) => {
         if (checked) {
           if (prev.includes(eventId)) return prev;
           if (prev.length >= OUTBOX_DLQ_BULK_MAX) {
-            setActionError(
+            toast.error(
               `单次最多勾选 ${OUTBOX_DLQ_BULK_MAX} 条可重放事件，请先批量处理当前已选条目。`,
             );
             return prev;
@@ -387,7 +379,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
 
   const toggleAllOnPage = useCallback(
     (checked: boolean) => {
-      setActionError("");
+      toast.error("");
       if (!checked) {
         const pageSet = new Set(eligiblePageIds);
         setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)));
@@ -398,7 +390,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
         for (const id of eligiblePageIds) {
           if (merged.includes(id)) continue;
           if (merged.length >= OUTBOX_DLQ_BULK_MAX) {
-            setActionError(
+            toast.error(
               `已自动截取前 ${OUTBOX_DLQ_BULK_MAX} 条可重放事件（单次批量上限 ${OUTBOX_DLQ_BULK_MAX}）。`,
             );
             break;
@@ -417,8 +409,6 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
         return;
       }
       setBusyEventId(event.eventId);
-      setActionError("");
-      setNotice("");
       setBulkReceipt(null);
       const controller = new AbortController();
       mutationControllerRef.current = controller;
@@ -431,7 +421,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
         );
         if (controller.signal.aborted) return;
         const message = `已将死信事件 ${res.eventId} 加入重放队列（累计重放 ${res.replayCount} 次）。`;
-        setNotice(message);
+        toast.success(message);
         setAnnouncement(message);
         setSelectedIds((prev) => prev.filter((id) => id !== event.eventId));
         refreshCurrentPage();
@@ -445,7 +435,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
           return;
         }
         if (err instanceof OutboxDlqError && err.status === 404) {
-          setActionError(
+          toast.error(
             describeOutboxDlqProblem(
               err.status,
               err.code,
@@ -458,7 +448,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
           return;
         }
         if (err instanceof OutboxDlqError) {
-          setActionError(
+          toast.error(
             describeOutboxDlqProblem(
               err.status,
               err.code,
@@ -467,7 +457,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
             ),
           );
         } else {
-          setActionError("重放请求失败，请检查网络连接后重试。");
+          toast.error("重放请求失败，请检查网络连接后重试。");
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -489,12 +479,10 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
     if (bulkBusy || busyEventId) return;
     const selectionError = validateOutboxBulkSelection(selectedIds);
     if (selectionError) {
-      setActionError(selectionError);
+      toast.error(selectionError);
       return;
     }
     setBulkBusy(true);
-    setActionError("");
-    setNotice("");
     setBulkReceipt(null);
     const controller = new AbortController();
     mutationControllerRef.current = controller;
@@ -506,7 +494,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
         controller.signal,
       );
       if (controller.signal.aborted) return;
-      setBulkReceipt(result);
+      setBulkReceipt(result.failed === 0 ? null : result);
       const failedIds = result.items
         .filter((item) => !item.ok)
         .map((item) => item.id);
@@ -515,7 +503,11 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
         result.failed === 0
           ? `批量重放完成：全部 ${result.succeeded} 条已加入重放队列。`
           : `批量重放部分完成：成功 ${result.succeeded} 条，失败 ${result.failed} 条（失败项已保留勾选以便排查或核销）。`;
-      setNotice(summary);
+      if (result.failed === 0) {
+        toast.success(summary);
+      } else {
+        toast.warning(summary);
+      }
       setAnnouncement(summary);
       refreshCurrentPage();
     } catch (err) {
@@ -528,7 +520,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
         return;
       }
       if (err instanceof OutboxDlqError) {
-        setActionError(
+        toast.error(
           describeOutboxDlqProblem(
             err.status,
             err.code,
@@ -537,7 +529,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
           ),
         );
       } else {
-        setActionError("批量重放请求失败，请检查网络连接后重试。");
+        toast.error("批量重放请求失败，请检查网络连接后重试。");
       }
     } finally {
       if (!controller.signal.aborted) {
@@ -565,7 +557,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
       );
       if (controller.signal.aborted) return;
       const message = `已显式核销死信事件 ${res.eventId}。`;
-      setNotice(message);
+      toast.success(message);
       setAnnouncement(message);
       setDiscardTarget(null);
       setSelectedIds((prev) => prev.filter((id) => id !== event.eventId));
@@ -581,7 +573,7 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
       }
       if (err instanceof OutboxDlqError && err.status === 404) {
         setDiscardTarget(null);
-        setActionError(
+        toast.error(
           describeOutboxDlqProblem(
             err.status,
             err.code,
@@ -948,27 +940,13 @@ export const OutboxDlqView: React.FC<OutboxDlqViewProps> = ({
           onReset: handleResetFilters,
         }}
         banners={
-          <>
-            {notice && (
-              <Alert variant="success" role="status">
-                <ConsoleIcon name="check_circle" size={16} />
-                <AlertDescription>{notice}</AlertDescription>
-              </Alert>
-            )}
-            {actionError && (
-              <Alert variant="destructive" role="alert">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{actionError}</AlertDescription>
-              </Alert>
-            )}
-            {bulkReceipt && (
-              <OpsBulkReplayReceiptAlert
-                receipt={bulkReceipt}
-                testId="outbox-dlq-bulk-receipt"
-                describeCode={describeOutboxBulkItemCode}
-              />
-            )}
-          </>
+          bulkReceipt ? (
+            <OpsBulkReplayReceiptAlert
+              receipt={bulkReceipt}
+              testId="outbox-dlq-bulk-receipt"
+              describeCode={describeOutboxBulkItemCode}
+            />
+          ) : null
         }
       >
         {selectedIds.length > 0 && (

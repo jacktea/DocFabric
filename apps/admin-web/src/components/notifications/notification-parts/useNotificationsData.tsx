@@ -35,7 +35,7 @@ import {
   subscriptionName,
   SUBSCRIPTIONS_PAGE_SIZE,
 } from "./notificationShared.ts";
-import { Button, Checkbox, Switch } from "@docfabric/ui";
+import { Button, Checkbox, Switch, toast } from "@docfabric/ui";
 import { useConsoleServices } from "../../../services/consoleServices.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -106,8 +106,6 @@ export function useNotificationsData({
   const [nextDeliveryCursor, setNextDeliveryCursor] = useState<string | null>(
     null,
   );
-  const [notice, setNotice] = useState("");
-  const [actionError, setActionError] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [editor, setEditor] = useState<
     | { mode: "create" }
@@ -153,8 +151,6 @@ export function useNotificationsData({
     setEditor(null);
     setSelectedDeliveryIds([]);
     setBulkReplayReceipt(null);
-    setNotice("");
-    setActionError("");
     setAnnouncement("");
   }, [cancelPolling]);
 
@@ -241,8 +237,6 @@ export function useNotificationsData({
     // A member-facing 403 view must not touch the subscription, SMTP or
     // delivery endpoints at all (no target URL / secret disclosure).
     if (!manage) return;
-    setNotice("");
-    setActionError("");
     setOneTimeSecret(null);
     setEditor(null);
     setDeliveryFilter({ state: "", channel: "", subscriptionId: "" });
@@ -323,7 +317,7 @@ export function useNotificationsData({
   function handleCreated(result: CreatedSubscription) {
     const name = result.subscription.name;
     replaceSubscription(result.subscription, true);
-    setNotice(`已创建订阅「${name}」。`);
+    toast.success(`已创建订阅「${name}」。`);
     setAnnouncement(`已创建通知订阅 ${name}`);
     if (result.secret) {
       setOneTimeSecret({
@@ -337,7 +331,7 @@ export function useNotificationsData({
 
   function handleUpdated(result: TaggedSubscription) {
     replaceSubscription(result.subscription);
-    setNotice(`已保存订阅「${result.subscription.name}」。`);
+    toast.success(`已保存订阅「${result.subscription.name}」。`);
     setAnnouncement(`已保存通知订阅 ${result.subscription.name}`);
     refreshCurrentDeliveries();
   }
@@ -345,7 +339,6 @@ export function useNotificationsData({
   async function toggleEnabled(subscription: WebhookSubscription) {
     if (archivedReadOnly) return;
     setBusySubscriptionId(subscription.subscriptionId);
-    setActionError("");
     try {
       // Always read the current representation first: the toggle must send the
       // exact strong ETag even though the list row carries no ETag.
@@ -363,7 +356,7 @@ export function useNotificationsData({
       const message = updated.subscription.enabled
         ? `已启用订阅「${updated.subscription.name}」。`
         : `已停用订阅「${updated.subscription.name}」。`;
-      setNotice(message);
+      toast.success(message);
       setAnnouncement(message);
     } catch (failure) {
       handleActionFailure(failure);
@@ -392,14 +385,13 @@ export function useNotificationsData({
       restrict();
       return;
     }
-    setActionError(describeWebhookFailure(failure));
+    toast.error(describeWebhookFailure(failure));
   }
 
   async function removeConfirmed() {
     if (!confirmDelete) return;
     const subscription = confirmDelete;
     setConfirmBusy(true);
-    setActionError("");
     try {
       await activeService.deleteSubscription(
         scope,
@@ -410,7 +402,7 @@ export function useNotificationsData({
           (item) => item.subscriptionId !== subscription.subscriptionId,
         ),
       );
-      setNotice(`已删除订阅「${subscription.name}」。`);
+      toast.success(`已删除订阅「${subscription.name}」。`);
       setAnnouncement(`已删除通知订阅 ${subscription.name}`);
       setConfirmDelete(null);
       refreshCurrentDeliveries();
@@ -425,7 +417,6 @@ export function useNotificationsData({
     if (!confirmRotate) return;
     const subscription = confirmRotate;
     setConfirmBusy(true);
-    setActionError("");
     try {
       const rotated = await activeService.rotateSecret(
         scope,
@@ -448,7 +439,7 @@ export function useNotificationsData({
         subscriptionName: subscription.name,
         kind: "rotated",
       });
-      setNotice(`已轮换订阅「${subscription.name}」的签名密钥。`);
+      toast.success(`已轮换订阅「${subscription.name}」的签名密钥。`);
       setAnnouncement(`已轮换订阅 ${subscription.name} 的签名密钥`);
       setConfirmRotate(null);
     } catch (failure) {
@@ -492,7 +483,7 @@ export function useNotificationsData({
         );
         if (latest.state === "pending") return true;
         const message = `测试投递已完成：${DELIVERY_STATE_LABELS[latest.state]}。`;
-        setNotice(message);
+        toast.success(message);
         setAnnouncement(message);
         return false;
       },
@@ -508,14 +499,13 @@ export function useNotificationsData({
   async function runTest(subscription: WebhookSubscription) {
     if (archivedReadOnly) return;
     setBusySubscriptionId(subscription.subscriptionId);
-    setActionError("");
     try {
       const test = await activeService.testSubscription(
         scope,
         subscription.subscriptionId,
       );
       const message = `已加入测试投递（${test.deliveryId}），结果将写入投递记录。`;
-      setNotice(message);
+      toast.success(message);
       setAnnouncement(message);
       startTestPolling(subscription.subscriptionId);
     } catch (failure) {
@@ -552,12 +542,11 @@ export function useNotificationsData({
   const toggleDeliverySelection = useCallback(
     (deliveryId: string, checked: boolean) => {
       if (archivedReadOnly) return;
-      setActionError("");
       setSelectedDeliveryIds((prev) => {
         if (checked) {
           if (prev.includes(deliveryId)) return prev;
           if (prev.length >= WEBHOOK_REPLAY_BULK_MAX) {
-            setActionError(
+            toast.error(
               `单次最多勾选 ${WEBHOOK_REPLAY_BULK_MAX} 条可重放投递，请先完成当前批次。`,
             );
             return prev;
@@ -573,7 +562,6 @@ export function useNotificationsData({
   const toggleAllDeliveries = useCallback(
     (checked: boolean) => {
       if (archivedReadOnly) return;
-      setActionError("");
       if (!checked) {
         const pageSet = new Set(eligibleDeliveryIds);
         setSelectedDeliveryIds((prev) => prev.filter((id) => !pageSet.has(id)));
@@ -584,7 +572,7 @@ export function useNotificationsData({
         for (const id of eligibleDeliveryIds) {
           if (merged.includes(id)) continue;
           if (merged.length >= WEBHOOK_REPLAY_BULK_MAX) {
-            setActionError(
+            toast.error(
               `已自动截取前 ${WEBHOOK_REPLAY_BULK_MAX} 条可重放投递（单次上限 ${WEBHOOK_REPLAY_BULK_MAX}）。`,
             );
             break;
@@ -607,8 +595,6 @@ export function useNotificationsData({
       return;
     }
     setBusyDeliveryId(delivery.deliveryId);
-    setActionError("");
-    setNotice("");
     setBulkReplayReceipt(null);
     try {
       const result = await activeService.replayDelivery(
@@ -638,7 +624,7 @@ export function useNotificationsData({
         prev.filter((id) => id !== delivery.deliveryId),
       );
       const message = `已将投递 ${result.deliveryId} 重置为待投递（累计重放 ${result.replayCount} 次）。`;
-      setNotice(message);
+      toast.success(message);
       setAnnouncement(message);
       refreshCurrentDeliveries();
     } catch (failure) {
@@ -646,7 +632,7 @@ export function useNotificationsData({
         setSelectedDeliveryIds((prev) =>
           prev.filter((id) => id !== delivery.deliveryId),
         );
-        setActionError("该投递记录不存在或已移出当前作用域，已刷新列表。");
+        toast.error("该投递记录不存在或已移出当前作用域，已刷新列表。");
         refreshCurrentDeliveries();
         return;
       }
@@ -660,12 +646,10 @@ export function useNotificationsData({
     if (archivedReadOnly || bulkReplayBusy || busyDeliveryId) return;
     const validation = validateWebhookBulkReplaySelection(selectedDeliveryIds);
     if (validation) {
-      setActionError(validation);
+      toast.error(validation);
       return;
     }
     setBulkReplayBusy(true);
-    setActionError("");
-    setNotice("");
     setBulkReplayReceipt(null);
     try {
       const result = await activeService.bulkReplayDeliveries(
@@ -673,7 +657,7 @@ export function useNotificationsData({
         selectedDeliveryIds,
         randomId(),
       );
-      setBulkReplayReceipt(result);
+      setBulkReplayReceipt(result.failed === 0 ? null : result);
       const failedIds = result.items
         .filter((item) => !item.ok)
         .map((item) => item.id);
@@ -682,7 +666,11 @@ export function useNotificationsData({
         result.failed === 0
           ? `批量重放完成：全部 ${result.succeeded} 条投递已重置为待投递。`
           : `批量重放部分完成：成功 ${result.succeeded} 条，失败 ${result.failed} 条（失败项已保留勾选）。`;
-      setNotice(message);
+      if (result.failed === 0) {
+        toast.success(message);
+      } else {
+        toast.warning(message);
+      }
       setAnnouncement(message);
       refreshCurrentDeliveries();
     } catch (failure) {
@@ -1105,7 +1093,6 @@ export function useNotificationsData({
   return {
     manage,
     archivedReadOnly,
-    actionError,
     activeService,
     announcement,
     bulkReplayBusy,
@@ -1140,7 +1127,6 @@ export function useNotificationsData({
     latestDelivery,
     nextDeliveryCursor,
     nextDeliveryPage,
-    notice,
     oneTimeSecret,
     pollControllerRef,
     pollSeq,
@@ -1157,7 +1143,6 @@ export function useNotificationsData({
     runTest,
     safeSubscriptionPage,
     selectedDeliveryIds,
-    setActionError,
     setAnnouncement,
     setBulkReplayReceipt,
     setBusySubscriptionId,
@@ -1172,7 +1157,6 @@ export function useNotificationsData({
     setDeliveryPageIndex,
     setEditor,
     setNextDeliveryCursor,
-    setNotice,
     setOneTimeSecret,
     setRestricted,
     setSelectedDeliveryIds,
