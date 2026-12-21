@@ -13,12 +13,15 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/jacktea/DocFabric/backend/internal/assetpreview/renderer"
 	"github.com/jacktea/DocFabric/backend/internal/migrate"
+	"github.com/jacktea/DocFabric/backend/internal/observability"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
@@ -29,26 +32,42 @@ func main() {
 }
 
 func run() int {
-	// Container health probe (P3-T029): the worker has no HTTP port, so the
-	// distroless compose healthcheck pings its database dependency instead.
-	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
-		return worker.HealthcheckCommand(os.LookupEnv)
+	return runArgs(os.Args[1:], os.LookupEnv, os.Stdout, os.Stderr)
+}
+
+func runArgs(args []string, getenv func(string) (string, bool), stdout, stderr io.Writer) int {
+	// Container health probe (P3-T029) and production backup/restore/rebuild
+	// operations (P8-T039 / ADR-080): one-shot commands read env config only
+	// and exit without starting the resident outbox or scheduler loops.
+	if len(args) > 0 {
+		switch args[0] {
+		case "healthcheck":
+			return worker.HealthcheckCommand(getenv)
+		case "rebuild-search":
+			return worker.RebuildSearchCommand(args[1:], getenv, stdout, stderr)
+		case "object-backup":
+			return worker.ObjectBackupCommand(args[1:], getenv, stdout, stderr)
+		case "object-restore":
+			return worker.ObjectRestoreCommand(args[1:], getenv, stdout, stderr)
+		case "backup-verify":
+			return worker.BackupVerifyCommand(args[1:], getenv, stdout, stderr)
+		}
 	}
-	if handled, err := renderer.Child(os.Args[1:], os.Stdin, os.Stdout); handled {
+	if handled, err := renderer.Child(args, os.Stdin, stdout); handled {
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
+			fmt.Fprintln(stderr, err)
 			return 1
 		}
 		return 0
 	}
 	executable, err := os.Executable()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	cfg, err := worker.LoadConfig(os.LookupEnv)
+	cfg, err := worker.LoadConfig(getenv)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "worker configuration error: %v\n", err)
+		fmt.Fprintf(stderr, "worker configuration error: %v\n", err)
 		return 1
 	}
 	logger := worker.NewLogger(cfg.LogLevel)
@@ -79,7 +98,7 @@ func run() int {
 
 	var store storage.ObjectStore
 	if cfg.Roles.NeedsStorage() {
-		storeConfig, err := storage.LoadConfig(os.LookupEnv)
+		storeConfig, err := storage.LoadConfig(getenv)
 		if err != nil {
 			logger.Error("worker object storage configuration error", "error", err.Error())
 			return 1
@@ -105,6 +124,12 @@ func run() int {
 		Executable: executable,
 		Logger:     logger,
 	})
+	metricsServer, err := observability.StartMetricsServer(cfg.Metrics, rt.Metrics().Registry(), logger)
+	if err != nil {
+		logger.Error("worker metrics listener failed", "error", err.Error())
+		pool.Close()
+		return 1
+	}
 	rt.Start(context.Background())
 
 	signals := make(chan os.Signal, 1)
@@ -134,6 +159,11 @@ func run() int {
 	}
 
 	shutdownErr := rt.Shutdown()
+	if metricsServer != nil {
+		metricsCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		_ = metricsServer.Shutdown(metricsCtx)
+		cancel()
+	}
 	pool.Close()
 	logger.Info("database pool closed")
 	if shutdownErr != nil {

@@ -20,6 +20,7 @@
 - [compose.yaml](compose.yaml) — 项目名固定 `docfabric-dev`；默认三个基础设施服务，`apps` profile 追加三个应用单元；镜像、端口、卷、健康检查与环境变量约定。
 - [compose.prod.yaml](compose.prod.yaml) — **无源码自托管模板**；直接引用预构建镜像（无 `build:` 上下文、无宿主机脚本挂载），通过一次性 `migrate` 服务（`docfabric-server migrate --ensure-app-role`）自动完成 Schema 初始化与前向升级后再启动 `server` / `worker`。
 - [compose.scale.yaml](compose.scale.yaml) — **水平扩展覆盖编排（P8-T033）**；在 `compose.prod.yaml` 基础上追加 `pgbouncer`（Transaction Pooling）、多副本无状态 `server`、低延迟 `worker-projection` 与慢任务 `worker-heavy`。
+- [scripts/docfabric-backup.sh](scripts/docfabric-backup.sh) 与 [BACKUP-RESTORE.md](BACKUP-RESTORE.md) — **三件套一致性备份、校验与灾备恢复编排（P8-T039）**；纯 Bash 脚本对接 `docfabric-worker` 内置 `object-backup` / `object-restore` / `backup-verify` / `rebuild-search` 子命令，支持 `compose` 与 `direct` 双模式，Runbook 含停写窗口、RPO/RTO 建议与演练步骤。
 - [pgbouncer/pgbouncer.ini.example](pgbouncer/pgbouncer.ini.example) — PgBouncer Transaction Pooling 参考配置模板。
 - [install.sh](install.sh) — **无源码一键安装/升级脚本**；仅依赖 Docker + Compose v2，自动生成随机密钥 `.env`、初始化 `compose.yaml`、执行迁移、启动全栈与引导首个管理员（`install` / `upgrade` / `bootstrap-admin` / `uninstall` / `status`）。
 - [docker/](docker/) — 应用镜像定义：[backend.Dockerfile](docker/backend.Dockerfile)（`server` / `worker` 两个 target，server 内嵌 `/admin` 与内嵌迁移 SQL）与 [site-renderer.Dockerfile](docker/site-renderer.Dockerfile)（多阶段、非 root）。

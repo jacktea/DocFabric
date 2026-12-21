@@ -526,3 +526,144 @@ func TestPutMultipartSuccessAndAbort(t *testing.T) {
 		t.Fatal("failed multipart upload did not invoke AbortMultipartUpload")
 	}
 }
+
+func TestClientListObjectsV2PaginationAndErrors(t *testing.T) {
+	type storedObj struct {
+		key  string
+		size int64
+		etag string
+		mod  string
+	}
+	catalog := []storedObj{
+		{key: "core/projects/p1/assets/a1/1-aaa", size: 11, etag: `"e1"`, mod: "2026-12-20T10:00:00Z"},
+		{key: "core/projects/p1/assets/a2/1-bbb", size: 22, etag: `"e2"`, mod: "2026-12-20T10:01:00Z"},
+		{key: "core/projects/p1/drawings/d1/v1.svg", size: 33, etag: `"e3"`, mod: "2026-12-20T10:02:00Z"},
+		{key: "core/projects/p2/assets/a3/1-ccc", size: 44, etag: `"e4"`, mod: "2026-12-20T10:03:00Z"},
+	}
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/docfabric" {
+			http.Error(w, "unexpected path", http.StatusNotFound)
+			return
+		}
+		q := r.URL.Query()
+		if q.Get("list-type") != "2" {
+			http.Error(w, "missing list-type=2", http.StatusBadRequest)
+			return
+		}
+		calls.Add(1)
+		prefix := q.Get("prefix")
+		if prefix == "missing-bucket/" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		var matched []storedObj
+		for _, item := range catalog {
+			if strings.HasPrefix(item.key, prefix) {
+				matched = append(matched, item)
+			}
+		}
+		offset := 0
+		if tok := q.Get("continuation-token"); tok != "" {
+			n, err := strconv.Atoi(strings.TrimPrefix(tok, "page-"))
+			if err != nil || n < 0 {
+				http.Error(w, "bad token", http.StatusBadRequest)
+				return
+			}
+			offset = n
+		}
+		maxKeys := 2
+		if raw := q.Get("max-keys"); raw != "" {
+			n, err := strconv.Atoi(raw)
+			if err != nil || n <= 0 {
+				http.Error(w, "bad max-keys", http.StatusBadRequest)
+				return
+			}
+			maxKeys = n
+		}
+		end := offset + maxKeys
+		truncated := false
+		nextToken := ""
+		if end < len(matched) {
+			truncated = true
+			nextToken = fmt.Sprintf("page-%d", end)
+		} else {
+			end = len(matched)
+		}
+		if offset > len(matched) {
+			offset = len(matched)
+			end = len(matched)
+		}
+		var buf bytes.Buffer
+		buf.WriteString(`<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>docfabric</Name>`)
+		fmt.Fprintf(&buf, `<IsTruncated>%t</IsTruncated>`, truncated)
+		if nextToken != "" {
+			fmt.Fprintf(&buf, `<NextContinuationToken>%s</NextContinuationToken>`, nextToken)
+		}
+		for _, item := range matched[offset:end] {
+			fmt.Fprintf(&buf, `<Contents><Key>%s</Key><LastModified>%s</LastModified><ETag>%s</ETag><Size>%d</Size></Contents>`,
+				item.key, item.mod, item.etag, item.size)
+		}
+		buf.WriteString(`</ListBucketResult>`)
+		w.Header().Set("Content-Type", "application/xml")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(buf.Bytes())
+	}))
+	defer server.Close()
+
+	client := New(Config{
+		Endpoint:        server.URL,
+		Region:          "us-east-1",
+		Bucket:          "docfabric",
+		Prefix:          "core/",
+		AccessKeyID:     "k",
+		SecretAccessKey: "s",
+		Timeout:         time.Second,
+	})
+
+	if _, err := client.ListObjectsV2(context.Background(), ListObjectsV2Input{MaxKeys: -1}); err == nil {
+		t.Fatal("negative MaxKeys must fail")
+	}
+
+	page1, err := client.ListObjectsV2(context.Background(), ListObjectsV2Input{Prefix: client.Key("projects/p1/"), MaxKeys: 2})
+	if err != nil {
+		t.Fatalf("page1 failed: %v", err)
+	}
+	if !page1.IsTruncated || page1.NextContinuationToken != "page-2" || len(page1.Objects) != 2 {
+		t.Fatalf("unexpected page1: %+v", page1)
+	}
+	if page1.Objects[0].Key != "core/projects/p1/assets/a1/1-aaa" || page1.Objects[0].Size != 11 || page1.Objects[0].ETag != `"e1"` {
+		t.Fatalf("unexpected first listed object: %+v", page1.Objects[0])
+	}
+
+	page2, err := client.ListObjectsV2(context.Background(), ListObjectsV2Input{
+		Prefix:            client.Key("projects/p1/"),
+		ContinuationToken: page1.NextContinuationToken,
+		MaxKeys:           2,
+	})
+	if err != nil {
+		t.Fatalf("page2 failed: %v", err)
+	}
+	if page2.IsTruncated || page2.NextContinuationToken != "" || len(page2.Objects) != 1 {
+		t.Fatalf("unexpected page2: %+v", page2)
+	}
+	if page2.Objects[0].Key != "core/projects/p1/drawings/d1/v1.svg" {
+		t.Fatalf("unexpected page2 object: %+v", page2.Objects[0])
+	}
+
+	// ListAllObjects walks every page under Prefix=client.Key("").
+	all, err := ListAllObjects(context.Background(), client, client.Key(""))
+	if err != nil {
+		t.Fatalf("ListAllObjects failed: %v", err)
+	}
+	if len(all) != 4 {
+		t.Fatalf("ListAllObjects got %d objects, want 4", len(all))
+	}
+	if calls.Load() != 4 {
+		t.Fatalf("expected 4 HTTP list calls across manual + ListAllObjects, got %d", calls.Load())
+	}
+
+	if _, err := client.ListObjectsV2(context.Background(), ListObjectsV2Input{Prefix: "missing-bucket/"}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("expected ErrNotFound, got %v", err)
+	}
+}

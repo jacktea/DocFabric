@@ -119,6 +119,73 @@ func TestMemoryStoreContractsAndStats(t *testing.T) {
 	}
 }
 
+func TestMemoryStoreListObjectsV2Pagination(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryStore("tenant/")
+	for _, k := range []string{"p1/a", "p1/b", "p1/c", "p2/d"} {
+		if err := store.Put(ctx, store.Key(k), []byte("payload-"+k), "text/plain"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := store.ListObjectsV2(ctx, ListObjectsV2Input{MaxKeys: -1}); err == nil {
+		t.Fatal("negative MaxKeys must fail")
+	}
+	if _, err := store.ListObjectsV2(ctx, ListObjectsV2Input{ContinuationToken: "bad-token"}); err == nil {
+		t.Fatal("invalid ContinuationToken must fail")
+	}
+
+	page1, err := store.ListObjectsV2(ctx, ListObjectsV2Input{Prefix: store.Key("p1/"), MaxKeys: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !page1.IsTruncated || page1.NextContinuationToken == "" || len(page1.Objects) != 2 {
+		t.Fatalf("unexpected page1: %+v", page1)
+	}
+	if page1.Objects[0].Key != "tenant/p1/a" || page1.Objects[1].Key != "tenant/p1/b" {
+		t.Fatalf("unexpected page1 order: %+v", page1.Objects)
+	}
+
+	page2, err := store.ListObjectsV2(ctx, ListObjectsV2Input{
+		Prefix:            store.Key("p1/"),
+		ContinuationToken: page1.NextContinuationToken,
+		MaxKeys:           2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page2.IsTruncated || page2.NextContinuationToken != "" || len(page2.Objects) != 1 || page2.Objects[0].Key != "tenant/p1/c" {
+		t.Fatalf("unexpected page2: %+v", page2)
+	}
+
+	all, err := ListAllObjects(ctx, store, store.Key(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 4 {
+		t.Fatalf("ListAllObjects got %d, want 4", len(all))
+	}
+	if store.Stats().ListObjectsV2s != 3 {
+		t.Fatalf("ListObjectsV2s = %d, want 3", store.Stats().ListObjectsV2s)
+	}
+
+	var hookedListCalls int
+	wrapped := WrapHooks(store, StoreHooks{
+		BeforeRead: func(_ context.Context, op, _ string) error {
+			if op == "ListObjectsV2" {
+				hookedListCalls++
+			}
+			return nil
+		},
+	})
+	if _, err := wrapped.ListObjectsV2(ctx, ListObjectsV2Input{Prefix: store.Key("p2/")}); err != nil {
+		t.Fatal(err)
+	}
+	if hookedListCalls != 1 {
+		t.Fatalf("WrapHooks did not intercept ListObjectsV2 (calls=%d)", hookedListCalls)
+	}
+}
+
 func TestMemoryStorePutStreamAndZipRangeReaderAt(t *testing.T) {
 	ctx := context.Background()
 	store := NewMemoryStore()

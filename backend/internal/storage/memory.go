@@ -3,32 +3,37 @@ package storage
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"reflect"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // MemoryObject captures one stored payload and its metadata inside MemoryStore.
 type MemoryObject struct {
-	Body      []byte
-	MediaType string
-	ETag      string
+	Body         []byte
+	MediaType    string
+	ETag         string
+	LastModified time.Time
 }
 
 // MemoryStoreStats counts ObjectStore method invocations on a MemoryStore.
 type MemoryStoreStats struct {
-	Puts        int64
-	PutStreams  int64
-	Gets        int64
-	GetLimiteds int64
-	GetStreams  int64
-	GetRanges   int64
-	StatMetas   int64
-	Deletes     int64
+	Puts           int64
+	PutStreams     int64
+	Gets           int64
+	GetLimiteds    int64
+	GetStreams     int64
+	GetRanges      int64
+	StatMetas      int64
+	ListObjectsV2s int64
+	Deletes        int64
 }
 
 // MemoryStore is a concurrency-safe, full-capability in-memory ObjectStore
@@ -40,14 +45,15 @@ type MemoryStore struct {
 	mu      sync.RWMutex
 	objects map[string]MemoryObject
 
-	puts        atomic.Int64
-	putStreams  atomic.Int64
-	gets        atomic.Int64
-	getLimiteds atomic.Int64
-	getStreams  atomic.Int64
-	getRanges   atomic.Int64
-	statMetas   atomic.Int64
-	deletes     atomic.Int64
+	puts           atomic.Int64
+	putStreams     atomic.Int64
+	gets           atomic.Int64
+	getLimiteds    atomic.Int64
+	getStreams     atomic.Int64
+	getRanges      atomic.Int64
+	statMetas      atomic.Int64
+	listObjectsV2s atomic.Int64
+	deletes        atomic.Int64
 }
 
 // NewMemoryStore constructs an empty in-memory ObjectStore with an optional key prefix.
@@ -77,7 +83,7 @@ func (m *MemoryStore) Put(ctx context.Context, key string, body []byte, mediaTyp
 	if m.objects == nil {
 		m.objects = map[string]MemoryObject{}
 	}
-	m.objects[key] = MemoryObject{Body: cp, MediaType: mediaType, ETag: etag}
+	m.objects[key] = MemoryObject{Body: cp, MediaType: mediaType, ETag: etag, LastModified: time.Now().UTC()}
 	m.mu.Unlock()
 	return nil
 }
@@ -109,9 +115,10 @@ func (m *MemoryStore) PutStream(ctx context.Context, key string, body io.Reader,
 		m.objects = map[string]MemoryObject{}
 	}
 	m.objects[key] = MemoryObject{
-		Body:      raw,
-		MediaType: mediaType,
-		ETag:      `"` + sha256Hex + `"`,
+		Body:         raw,
+		MediaType:    mediaType,
+		ETag:         `"` + sha256Hex + `"`,
+		LastModified: time.Now().UTC(),
 	}
 	m.mu.Unlock()
 	return nil
@@ -207,6 +214,67 @@ func (m *MemoryStore) StatMeta(ctx context.Context, key string) (string, int64, 
 	return obj.ETag, int64(len(obj.Body)), nil
 }
 
+func (m *MemoryStore) ListObjectsV2(ctx context.Context, input ListObjectsV2Input) (ListObjectsV2Output, error) {
+	if ctx != nil && ctx.Err() != nil {
+		return ListObjectsV2Output{}, ctx.Err()
+	}
+	if input.MaxKeys < 0 {
+		return ListObjectsV2Output{}, fmt.Errorf("object storage list-objects-v2: max-keys %d must be non-negative", input.MaxKeys)
+	}
+	var afterKey string
+	hasAfter := false
+	if input.ContinuationToken != "" {
+		raw, err := base64.StdEncoding.DecodeString(input.ContinuationToken)
+		if err != nil || !strings.HasPrefix(string(raw), "k:") {
+			return ListObjectsV2Output{}, errors.New("object storage list-objects-v2: invalid continuation token")
+		}
+		afterKey = strings.TrimPrefix(string(raw), "k:")
+		hasAfter = true
+	}
+	m.listObjectsV2s.Add(1)
+	m.mu.RLock()
+	keys := make([]string, 0, len(m.objects))
+	for k := range m.objects {
+		if input.Prefix != "" && !strings.HasPrefix(k, input.Prefix) {
+			continue
+		}
+		if hasAfter && k <= afterKey {
+			continue
+		}
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	limit := input.MaxKeys
+	if limit == 0 {
+		limit = 1000
+	}
+	truncated := false
+	if len(keys) > limit {
+		keys = keys[:limit]
+		truncated = true
+	}
+	objects := make([]ListedObject, 0, len(keys))
+	for _, k := range keys {
+		obj := m.objects[k]
+		objects = append(objects, ListedObject{
+			Key:          k,
+			Size:         int64(len(obj.Body)),
+			ETag:         obj.ETag,
+			LastModified: obj.LastModified,
+		})
+	}
+	m.mu.RUnlock()
+	var nextToken string
+	if truncated && len(objects) > 0 {
+		nextToken = base64.StdEncoding.EncodeToString([]byte("k:" + objects[len(objects)-1].Key))
+	}
+	return ListObjectsV2Output{
+		Objects:               objects,
+		IsTruncated:           truncated,
+		NextContinuationToken: nextToken,
+	}, nil
+}
+
 func (m *MemoryStore) Delete(ctx context.Context, key string) error {
 	if ctx != nil && ctx.Err() != nil {
 		return ctx.Err()
@@ -221,14 +289,15 @@ func (m *MemoryStore) Delete(ctx context.Context, key string) error {
 // Stats returns exact invocation counts per ObjectStore method.
 func (m *MemoryStore) Stats() MemoryStoreStats {
 	return MemoryStoreStats{
-		Puts:        m.puts.Load(),
-		PutStreams:  m.putStreams.Load(),
-		Gets:        m.gets.Load(),
-		GetLimiteds: m.getLimiteds.Load(),
-		GetStreams:  m.getStreams.Load(),
-		GetRanges:   m.getRanges.Load(),
-		StatMetas:   m.statMetas.Load(),
-		Deletes:     m.deletes.Load(),
+		Puts:           m.puts.Load(),
+		PutStreams:     m.putStreams.Load(),
+		Gets:           m.gets.Load(),
+		GetLimiteds:    m.getLimiteds.Load(),
+		GetStreams:     m.getStreams.Load(),
+		GetRanges:      m.getRanges.Load(),
+		StatMetas:      m.statMetas.Load(),
+		ListObjectsV2s: m.listObjectsV2s.Load(),
+		Deletes:        m.deletes.Load(),
 	}
 }
 
@@ -241,6 +310,7 @@ func (m *MemoryStore) ResetStats() {
 	m.getStreams.Store(0)
 	m.getRanges.Store(0)
 	m.statMetas.Store(0)
+	m.listObjectsV2s.Store(0)
 	m.deletes.Store(0)
 }
 
@@ -252,7 +322,7 @@ func (m *MemoryStore) Set(key string, body []byte, mediaType string) {
 	if m.objects == nil {
 		m.objects = map[string]MemoryObject{}
 	}
-	m.objects[key] = MemoryObject{Body: cp, MediaType: mediaType, ETag: etag}
+	m.objects[key] = MemoryObject{Body: cp, MediaType: mediaType, ETag: etag, LastModified: time.Now().UTC()}
 	m.mu.Unlock()
 }
 
@@ -417,6 +487,15 @@ func (h *hookedObjectStore) StatMeta(ctx context.Context, key string) (string, i
 		}
 	}
 	return h.base.StatMeta(ctx, key)
+}
+
+func (h *hookedObjectStore) ListObjectsV2(ctx context.Context, input ListObjectsV2Input) (ListObjectsV2Output, error) {
+	if h.hooks.BeforeRead != nil {
+		if err := h.hooks.BeforeRead(ctx, "ListObjectsV2", input.Prefix); err != nil {
+			return ListObjectsV2Output{}, err
+		}
+	}
+	return h.base.ListObjectsV2(ctx, input)
 }
 
 func (h *hookedObjectStore) Delete(ctx context.Context, key string) error {

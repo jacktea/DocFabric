@@ -78,3 +78,31 @@ func (v *verifiedReadCloser) Read(p []byte) (int, error) {
 func (v *verifiedReadCloser) Close() error {
 	return v.rc.Close()
 }
+
+// ListAllObjects walks every ListObjectsV2 page under prefix until completion.
+func ListAllObjects(ctx context.Context, store ObjectStore, prefix string) ([]ListedObject, error) {
+	if store == nil {
+		return nil, errors.New("object storage is not configured")
+	}
+	var (
+		all   []ListedObject
+		token string
+	)
+	for {
+		page, err := store.ListObjectsV2(ctx, ListObjectsV2Input{
+			Prefix:            prefix,
+			ContinuationToken: token,
+		})
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, page.Objects...)
+		if !page.IsTruncated {
+			return all, nil
+		}
+		if page.NextContinuationToken == "" || page.NextContinuationToken == token {
+			return nil, errors.New("object storage list-objects-v2: truncated response missing next continuation token")
+		}
+		token = page.NextContinuationToken
+	}
+}

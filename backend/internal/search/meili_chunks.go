@@ -330,6 +330,44 @@ func (m *Meili) ListReaderChunkSiteKeys(ctx context.Context, siteID string, igno
 	return m.listChunkKeysByFilter(ctx, ReaderChunkIndexUID, fmt.Sprintf("siteId = %q", siteID), ignoreMissingIndex)
 }
 
+// ListAdminChunkIndexedProjectIDs returns every distinct projectId present in
+// docfabric_admin_chunks_v1, returning nil when the chunk index does not exist.
+func (m *Meili) ListAdminChunkIndexedProjectIDs(ctx context.Context) ([]string, error) {
+	return m.listDistinctIndexAttr(ctx, "list admin chunk project ids", AdminChunkIndexUID, "projectId", func(raw json.RawMessage) string {
+		var doc struct {
+			ProjectID string `json:"projectId"`
+		}
+		if json.Unmarshal(raw, &doc) != nil {
+			return ""
+		}
+		return doc.ProjectID
+	})
+}
+
+// ListReaderChunkIndexedSiteIDs returns every distinct siteId present in
+// docfabric_reader_chunks_v1, returning nil when the chunk index does not exist.
+func (m *Meili) ListReaderChunkIndexedSiteIDs(ctx context.Context) ([]string, error) {
+	return m.listDistinctIndexAttr(ctx, "list reader chunk site ids", ReaderChunkIndexUID, "siteId", func(raw json.RawMessage) string {
+		var doc struct {
+			SiteID string `json:"siteId"`
+		}
+		if json.Unmarshal(raw, &doc) != nil {
+			return ""
+		}
+		return doc.SiteID
+	})
+}
+
+// DeleteAdminChunkProjectFamily deletes all admin chunks belonging to projectID.
+func (m *Meili) DeleteAdminChunkProjectFamily(ctx context.Context, projectID string) error {
+	var task meiliTask
+	body := map[string]any{"filter": fmt.Sprintf("projectId = %q", projectID)}
+	if err := m.request(ctx, "delete admin chunk project family", http.MethodPost, "/indexes/"+AdminChunkIndexUID+"/documents/delete", nil, body, &task); err != nil {
+		return ignoreIndexNotFound(err)
+	}
+	return m.awaitTask(ctx, task)
+}
+
 // HybridChunkQueryParams configures a hybrid semantic+keyword chunk search request.
 type HybridChunkQueryParams struct {
 	Q                     string

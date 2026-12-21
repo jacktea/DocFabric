@@ -524,6 +524,60 @@ func (m *Meili) ListAdminProjectKeys(ctx context.Context, projectID string) (map
 	}
 }
 
+func (m *Meili) listDistinctIndexAttr(ctx context.Context, op, indexUID, attr string, getAttr func(json.RawMessage) string) ([]string, error) {
+	seen := map[string]bool{}
+	offset := 0
+	for {
+		var page struct {
+			Results []json.RawMessage `json:"results"`
+			Total   int               `json:"total"`
+		}
+		query := url.Values{
+			"limit":  {fmt.Sprintf("%d", meiliDocumentClause)},
+			"offset": {fmt.Sprintf("%d", offset)},
+			"fields": {attr},
+		}
+		if err := m.request(ctx, op, http.MethodGet, "/indexes/"+indexUID+"/documents", query, nil, &page); err != nil {
+			if ignoreIndexNotFound(err) == nil {
+				return nil, nil
+			}
+			return nil, err
+		}
+		for _, result := range page.Results {
+			if id := getAttr(result); id != "" {
+				seen[id] = true
+			}
+		}
+		offset += len(page.Results)
+		if len(page.Results) == 0 || offset >= page.Total {
+			out := make([]string, 0, len(seen))
+			for id := range seen {
+				out = append(out, id)
+			}
+			return out, nil
+		}
+	}
+}
+
+// ListAdminIndexedProjectIDs returns every distinct projectId currently present
+// in the admin index so full rebuilds can purge orphaned project slices.
+func (m *Meili) ListAdminIndexedProjectIDs(ctx context.Context) ([]string, error) {
+	return m.listDistinctIndexAttr(ctx, "list admin project ids", AdminIndexUID, "projectId", func(raw json.RawMessage) string {
+		var doc struct {
+			ProjectID string `json:"projectId"`
+		}
+		if json.Unmarshal(raw, &doc) != nil {
+			return ""
+		}
+		return doc.ProjectID
+	})
+}
+
+// DeleteAdminProjectFamily removes every admin document belonging to projectID.
+func (m *Meili) DeleteAdminProjectFamily(ctx context.Context, projectID string) error {
+	return m.deleteAdminByIDFilter(ctx, "delete admin project family", "projectId", []string{projectID})
+}
+
 // AddReaderDocuments validates, writes and awaits one batch. The whole current
 // Publication family is written in a single Meilisearch task, which the engine
 // applies atomically: a failure leaves the previous family untouched, so a
@@ -738,6 +792,20 @@ func (m *Meili) ListReaderSiteKeys(ctx context.Context, siteID string) (map[stri
 			return keys, nil
 		}
 	}
+}
+
+// ListReaderIndexedSiteIDs returns every distinct siteId currently present in
+// the reader index so full rebuilds can purge orphaned site slices.
+func (m *Meili) ListReaderIndexedSiteIDs(ctx context.Context) ([]string, error) {
+	return m.listDistinctIndexAttr(ctx, "list reader site ids", ReaderIndexUID, "siteId", func(raw json.RawMessage) string {
+		var doc struct {
+			SiteID string `json:"siteId"`
+		}
+		if json.Unmarshal(raw, &doc) != nil {
+			return ""
+		}
+		return doc.SiteID
+	})
 }
 
 // SearchQueryParams configures an admin search request.

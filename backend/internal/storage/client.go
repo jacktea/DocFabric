@@ -607,6 +607,74 @@ func (c *Client) StatMeta(ctx context.Context, key string) (string, int64, error
 	return meta.ETag, meta.ContentLength, err
 }
 
+type listBucketResultXML struct {
+	XMLName               xml.Name `xml:"ListBucketResult"`
+	IsTruncated           bool     `xml:"IsTruncated"`
+	NextContinuationToken string   `xml:"NextContinuationToken"`
+	Contents              []struct {
+		Key          string `xml:"Key"`
+		LastModified string `xml:"LastModified"`
+		ETag         string `xml:"ETag"`
+		Size         int64  `xml:"Size"`
+	} `xml:"Contents"`
+}
+
+// ListObjectsV2 returns one paginated page of objects under input.Prefix via
+// the S3 ListObjectsV2 REST API (?list-type=2).
+func (c *Client) ListObjectsV2(ctx context.Context, input ListObjectsV2Input) (ListObjectsV2Output, error) {
+	if input.MaxKeys < 0 {
+		return ListObjectsV2Output{}, fmt.Errorf("object storage list-objects-v2: max-keys %d must be non-negative", input.MaxKeys)
+	}
+	query := url.Values{"list-type": {"2"}}
+	if input.Prefix != "" {
+		query.Set("prefix", input.Prefix)
+	}
+	if input.ContinuationToken != "" {
+		query.Set("continuation-token", input.ContinuationToken)
+	}
+	if input.MaxKeys > 0 {
+		query.Set("max-keys", strconv.Itoa(input.MaxKeys))
+	}
+	response, err := c.doWithQuery(ctx, c.http, http.MethodGet, "/"+c.cfg.Bucket, query, nil, 0, emptyHash, nil)
+	if err != nil {
+		return ListObjectsV2Output{}, err
+	}
+	defer response.Body.Close()
+	if err := c.status("list-objects-v2", response, http.StatusOK); err != nil {
+		return ListObjectsV2Output{}, err
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, 16<<20))
+	if err != nil {
+		return ListObjectsV2Output{}, fmt.Errorf("object storage list-objects-v2: read body: %w", err)
+	}
+	var parsed listBucketResultXML
+	if err := xml.Unmarshal(raw, &parsed); err != nil {
+		return ListObjectsV2Output{}, fmt.Errorf("object storage list-objects-v2: decode xml: %w", err)
+	}
+	out := ListObjectsV2Output{
+		Objects:               make([]ListedObject, 0, len(parsed.Contents)),
+		IsTruncated:           parsed.IsTruncated,
+		NextContinuationToken: strings.TrimSpace(parsed.NextContinuationToken),
+	}
+	for _, item := range parsed.Contents {
+		var modTime time.Time
+		if ts := strings.TrimSpace(item.LastModified); ts != "" {
+			if parsedTS, parseErr := time.Parse(time.RFC3339Nano, ts); parseErr == nil {
+				modTime = parsedTS
+			} else if parsedTS, parseErr := time.Parse(time.RFC3339, ts); parseErr == nil {
+				modTime = parsedTS
+			}
+		}
+		out.Objects = append(out.Objects, ListedObject{
+			Key:          item.Key,
+			Size:         item.Size,
+			ETag:         strings.TrimSpace(item.ETag),
+			LastModified: modTime,
+		})
+	}
+	return out, nil
+}
+
 // Head reports whether the object exists.
 func (c *Client) Head(ctx context.Context, key string) error {
 	response, err := c.do(ctx, "HEAD", c.objectPath(key), nil, emptyHash, nil)
