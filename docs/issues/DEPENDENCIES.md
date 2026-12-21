@@ -551,3 +551,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P2-T155](phase-2/P2-T155.md) | [P2-T152](phase-2/P2-T152.md), [P2-T153](phase-2/P2-T153.md) → **Planned**（triage: `ready-for-agent`） |
 | [P2-T156](phase-2/P2-T156.md) | [P2-T154](phase-2/P2-T154.md), [P2-T155](phase-2/P2-T155.md) → **Planned**（triage: `ready-for-agent`） |
 | [P2-T157](phase-2/P2-T157.md) | [P2-T156](phase-2/P2-T156.md) → **Planned**（triage: `ready-for-agent`） |
+
+## 2026-12-20 P8-E11 可观测性与企业生产运维（`v1.2-A`）
+
+经用户确认全部 7 项立项决策后在分支 `codex/v1.2a-observability-ops`（基线 `main@dadd0100` / `v1.0.12-beta.5`）完成立项登记（Phase 8 退出后扩展，不重开 `P8-EXIT` 历史判定；[ADR-080](../adr/ADR-080-observability-audit-dlq-and-backup-ops.md) · [功能规格](../design/observability-and-production-ops-spec.md) · [实施计划](../plans/observability-and-production-ops-plan.md)）。当前 **`P8-T035`** 为 **`Ready`** 待调度开工，其完成后 `P8-T036`、`P8-T037`、`P8-T039` 可并行推进。
+
+| Issue | Depends on |
+| --- | --- |
+| [P8-T035](phase-8/P8-T035.md) | [P2-T163](phase-2/P2-T163.md)（`Done`）, [P8-T034](phase-8/P8-T034.md)（`Done`）→ **Ready**（[交接](handoffs/P8-T035-next-session.md)） |
+| [P8-T036](phase-8/P8-T036.md) | [P8-T035](phase-8/P8-T035.md) → **Planned** |
+| [P8-T037](phase-8/P8-T037.md) | [P8-T035](phase-8/P8-T035.md) → **Planned** |
+| [P8-T038](phase-8/P8-T038.md) | [P8-T037](phase-8/P8-T037.md) → **Planned** |
+| [P8-T039](phase-8/P8-T039.md) | [P8-T035](phase-8/P8-T035.md) → **Planned** |
+| [P8-T040](phase-8/P8-T040.md) | [P8-T036](phase-8/P8-T036.md), [P8-T038](phase-8/P8-T038.md), [P8-T039](phase-8/P8-T039.md) → **Done**（`self_review_passed` 自审；[证据](evidence/P8-T040.md)） |

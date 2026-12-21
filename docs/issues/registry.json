@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-20",
-  "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158～P2-T163 已全部 Done / self_review_passed 自审，v1.2-C 批次收口并交接至下一优先批次 v1.2-A 可观测性与企业生产运维，待独立立项）。",
+  "updated_at": "2026-12-21",
+  "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158～P2-T163 已全部 Done / self_review_passed 自审，v1.2-C 批次收口并交接至下一优先批次 v1.2-A 可观测性与企业生产运维已立项登记 P8-E11（P8-T035～P8-T040），P8-T035～P8-T040 已全部 Done / self_review_passed（自审），v1.2-A（P8-E11）批次已完成全闭环隔离栈验收与批次收口，并生成 P8-E11 收口交接指向下一优先批次 v1.2-B 企业身份与细粒度安全（尚未立项，待用户调度）。",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -1095,6 +1095,20 @@
         "P2-T163"
       ],
       "path": "phase-2/README.md#p2-e34"
+    },
+    {
+      "id": "P8-E11",
+      "phase": 8,
+      "title": "可观测性与企业生产运维（v1.2-A：隔离 /metrics 与看板告警、双账本审计查询导出、Outbox DLQ/Webhook 重放与三件套一致性备份恢复，2026-12-20 立项）",
+      "issue_ids": [
+        "P8-T035",
+        "P8-T036",
+        "P8-T037",
+        "P8-T038",
+        "P8-T039",
+        "P8-T040"
+      ],
+      "path": "phase-8/README.md#p8-e11"
     }
   ],
   "issues": [
@@ -7692,6 +7706,111 @@
       "evidence": "evidence/P2-T163.md",
       "handoff": "handoffs/P2-E34-closeout-next-session.md",
       "path": "phase-2/P2-T163.md"
+    },
+    {
+      "id": "P8-T035",
+      "phase": 8,
+      "epic": "P8-E11",
+      "title": "契约与迁移底座：OpenAPI 0.107.0 与迁移 0019_observability_audit_dlq.sql",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T163",
+        "P8-T034"
+      ],
+      "owner": "DeepSeek V4.1 Flash (Pi Coding Agent)",
+      "baseline": "codex/v1.2a-observability-ops@dadd0100",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T035.md",
+      "handoff": "handoffs/P8-T036-next-session.md",
+      "path": "phase-8/P8-T035.md"
+    },
+    {
+      "id": "P8-T036",
+      "phase": 8,
+      "epic": "P8-E11",
+      "title": "三进程 Prometheus /metrics 隔离端点与 Grafana 看板/告警模板",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P8-T035"
+      ],
+      "owner": "DeepSeek V4.1 Flash (Pi Coding Agent)",
+      "baseline": "codex/v1.2a-observability-ops@dadd0100",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T036.md",
+      "handoff": "handoffs/P8-T037-next-session.md",
+      "path": "phase-8/P8-T036.md"
+    },
+    {
+      "id": "P8-T037",
+      "phase": 8,
+      "epic": "P8-E11",
+      "title": "审计日志查询与流式导出、Outbox DLQ 与 Webhook 重放后端及清理修复",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P8-T035"
+      ],
+      "owner": "DeepSeek V4.1 Flash (Pi Coding Agent)",
+      "baseline": "codex/v1.2a-observability-ops@dadd0100",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T037.md",
+      "handoff": "handoffs/P8-T038-next-session.md",
+      "path": "phase-8/P8-T037.md"
+    },
+    {
+      "id": "P8-T038",
+      "phase": 8,
+      "epic": "P8-E11",
+      "title": "管理台「审计日志」「后台队列（Outbox DLQ）」与 Webhook 投递重放 UI",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P8-T037"
+      ],
+      "owner": "Antigravity (Gemini Hydrogen)",
+      "baseline": "codex/v1.2a-observability-ops@dadd0100",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T038.md",
+      "handoff": "handoffs/P8-T039-next-session.md",
+      "path": "phase-8/P8-T038.md"
+    },
+    {
+      "id": "P8-T039",
+      "phase": 8,
+      "epic": "P8-E11",
+      "title": "PostgreSQL + RustFS + Meilisearch 三件套一致性备份、校验与恢复工具",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P8-T035"
+      ],
+      "owner": "Antigravity (Gemini Hydrogen)",
+      "baseline": "codex/v1.2a-observability-ops@dadd0100",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T039.md",
+      "handoff": "handoffs/P8-T040-next-session.md",
+      "path": "phase-8/P8-T039.md"
+    },
+    {
+      "id": "P8-T040",
+      "phase": 8,
+      "epic": "P8-E11",
+      "title": "P8-E11 全闭环真实隔离栈验收、0018→0019 升级与恢复演练及批次收口",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P8-T036",
+        "P8-T038",
+        "P8-T039"
+      ],
+      "owner": "DeepSeek V4.1 Flash (Pi Coding Agent)",
+      "baseline": "codex/v1.2a-observability-ops@dadd0100",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T040.md",
+      "handoff": "handoffs/P8-E11-closeout-next-session.md",
+      "path": "phase-8/P8-T040.md"
     }
   ],
   "gates": [

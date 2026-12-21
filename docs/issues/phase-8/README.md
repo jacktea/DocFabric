@@ -88,6 +88,17 @@ Wave 5：巨型组件拆分、工程/基线收口与大规模压力验收复判�
 - [P8-T033 — P3：无状态多副本、PgBouncer 事务池化与快慢 Worker 角色隔离](P8-T033.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T033.md)；Core 连接池与 PgBouncer `transaction` 协议兼容、`DOCFABRIC_WORKER_ROLES` 快慢角色拆分、Reader Chunk 延迟移交、`compose.scale.yaml` / 分区与只读副本运维基线，及双副本 Core + PgBouncer + 快慢 Worker 容器冒烟实测；已解锁 [P8-T034](P8-T034.md)）
 - [P8-T034 — 全栈压测门禁：100 / 500 / 1,000 并发编辑真实隔离全栈压测与锁拐点裁定](P8-T034.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T034.md) · [机读报告](../evidence/P8-T034-report.json)；连续两轮 100/500/1,000 并发真实全栈压测 84/84 checks 通过，1,000 并发 `MultiXact*` 等待恒 0、零 40P01，父级 `FOR SHARE` 锁裁定无需改锁/不新立 ADR）
 
+## P8-E11
+
+可观测性与企业生产运维（`v1.2-A`，Phase 8 退出后扩展，2026-12-20 经用户拍板全部 7 项决策并完成立项，不重开 `P8-EXIT` 历史判定；分支 `codex/v1.2a-observability-ops`、基线 `main@dadd0100` / `v1.0.12-beta.5`）。详见 [ADR-080](../../adr/ADR-080-observability-audit-dlq-and-backup-ops.md) · [功能规格](../../design/observability-and-production-ops-spec.md) · [实施计划](../../plans/observability-and-production-ops-plan.md)。`P8-T035` 已收口 **Done / `self_review_passed`（自审）** 并冻结 OpenAPI `0.107.0`（330 操作）与迁移 `0019`；`P8-T036` 已收口 **Done / `self_review_passed`（自审）**（三进程默认关闭隔离 `/metrics`、Prometheus 客户端与低基数指标、Renderer 纯 TS Exposition 0.0.4、Grafana 看板与告警模板）；`P8-T037` 已收口 **Done / `self_review_passed`（自审）**（审计查询/CSV·JSON 流式导出、Outbox DLQ 分类重放/核销、Webhook 投递原地重放后端及 `history_cleanup`/Outbox Claim 修复，330/330 集成与 worker smoke 全绿）；`P8-T038` 已收口 **Done / `self_review_passed`（自审）**（管理台审计日志、后台队列 DLQ 与 Webhook 投递重放 UI）；`P8-T039` 已收口 **Done / `self_review_passed`（自审）**（`storage.ListObjectsV2`、`docfabric-worker` 4 运维子命令、`deploy/scripts/docfabric-backup.sh` 与 `deploy/BACKUP-RESTORE.md`）；`P8-T040` 已收口 **Done / `self_review_passed`（自审）**（全闭环真实隔离栈验收、`0018→0019` 升级、真实灾备恢复演练与 10 项根门禁；[证据](../evidence/P8-T040.md) · [机读报告](../evidence/P8-T040-report.json)）。`P8-E11` 全部 6 项已完成并生成 [P8-E11 收口交接](../handoffs/P8-E11-closeout-next-session.md)，指向下一优先批次 **`v1.2-B` 企业身份与细粒度安全**（尚未立项，待用户调度）。
+
+- [P8-T035 — 契约与迁移底座：OpenAPI `0.107.0` 与迁移 `0019_observability_audit_dlq.sql`](P8-T035.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T035.md)）
+- [P8-T036 — 三进程 Prometheus `/metrics` 隔离端点与 Grafana 看板/告警模板](P8-T036.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T036.md)）
+- [P8-T037 — 审计日志查询与流式导出、Outbox DLQ 与 Webhook 重放后端及清理修复](P8-T037.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T037.md)）
+- [P8-T038 — 管理台「审计日志」「后台队列（Outbox DLQ）」与 Webhook 投递重放 UI](P8-T038.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T038.md)）
+- [P8-T039 — PostgreSQL + RustFS + Meilisearch 三件套一致性备份、校验与恢复工具](P8-T039.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T039.md)）
+- [P8-T040 — `P8-E11` 全闭环真实隔离栈验收、`0018→0019` 升级与恢复演练及批次收口](P8-T040.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T040.md) · [机读报告](../evidence/P8-T040-report.json)）
+
 ## Exit
 
 [P8-EXIT](../GATES.md#p8-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

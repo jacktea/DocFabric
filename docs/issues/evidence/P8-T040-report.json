@@ -1,0 +1,353 @@
+{
+  "task": "P8-T040",
+  "epic": "P8-E11",
+  "startedAt": "2026-12-21T03:37:06.805Z",
+  "finishedAt": "2026-12-21T03:39:01.201Z",
+  "baseline": "codex/v1.2a-observability-ops@dadd0100",
+  "modules": ["A", "B", "C", "D"],
+  "passes": [
+    "built fresh embedded admin console, production admin-web and multi-site site-renderer bundles, and compiled real docfabric-server / docfabric-worker / identity-bootstrap",
+    "MODULE A: 0018 seeded -> 0019 replay-safe upgrade (twice) — 136 tables / 45 triggers, zero row drift, ON DELETE SET NULL keeps CHECKs valid, history_cleanup without FK errors preserves audited outbox metadata",
+    "MODULE B default-off: empty DOCFABRIC_METRICS_ADDR creates no metrics listener; main ports answer 404 on /metrics",
+    "MODULE B: three isolated /metrics endpoints require Bearer 401/200, expose valid Prometheus 0.0.4 with all core metrics, leak zero high-cardinality IDs, and keep main ports free of /metrics",
+    "MODULE B 15s cache: newly inserted DLQ row is invisible to scrapes inside the TTL window",
+    "MODULE B 15s cache: DB snapshot gauge refreshes to include the new row after TTL expiry",
+    "MODULE C API audit: 403/404 permission matrix, filters/cursor tampering, CSV formula escaping + JSON exports with export audit rows, 10,001+ 422 AUDIT_EXPORT_LIMIT_EXCEEDED, and zero sensitive leakage",
+    "MODULE C API Outbox DLQ: classification/redaction, replayable projection dead letter replayed and consumed by real Worker, non-replayable 409s, bulk partial results, idempotency and discard audit",
+    "MODULE C API Webhook replay: 403/404 permissions, disabled/test/non-dead/archived 409s, single/bulk partial results, idempotency, project masking, real Worker redelivery with signature, and audit rows",
+    "browser: real production login succeeded for organization administrator",
+    "browser: org audit page renders real ledger, detail drawer opens/Escape closes, and CSV export downloads escaped safe data",
+    "browser: org DLQ page disables non-replayable replay, replays a dead letter consumed by Worker, and discards via the reason-required dialog",
+    "browser: org notifications bulk replay returned partial receipt, retained failed selection, and the successful delivery was redelivered by Worker",
+    "browser: viewer direct navigation to org/project audit pages shows safe 403 state with zero audit API requests or metadata",
+    "browser: 10,001+ org audit export renders the explicit 422 AUDIT_EXPORT_LIMIT_EXCEEDED banner",
+    "browser responsive/axe: org-audit 1440x900 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: org-audit 390x844 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: project-audit 1440x900 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: project-audit 390x844 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: org-dlq 1440x900 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: org-dlq 390x844 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: org-notifications 1440x900 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: org-notifications 390x844 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: project-notifications 1440x900 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser responsive/axe: project-notifications 390x844 — overflow 0 and axe critical/serious = 0 (all levels: 0)",
+    "browser: zero pageerror across all admin/viewer/limit contexts and 1440/390 axe critical/serious = 0 on every page",
+    "MODULE C: Active Publication snapshot stayed byte-identical across all API + browser operations, and discarded DLQ event was never claimed by Worker",
+    "MODULE D backup: docfabric-backup.sh backup produced zero-secret manifests; verify --online-db and backup-verify JSON proved 100% coverage of all 5 object tables",
+    "MODULE D wipe: PostgreSQL database, RustFS bucket/objects and Meilisearch indexes were completely destroyed before restore",
+    "MODULE D restore: confirm-destructive restore rebuilt PG (19 migrations / 136 tables), restored identical 5-table hashes and RustFS object bytes, and passed online 5-table verification",
+    "MODULE D search: restored admin search (permission-checked) finds both documents while anonymous reader search returns only the public document; admin/reader indexes are physically isolated and accurate"
+  ],
+  "unverified": [],
+  "screenshots": [
+    "docs/issues/evidence/screenshots/P8-T040/org-audit-logs-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/project-audit-logs-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-outbox-dlq-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-notifications-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/project-notifications-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-audit-limit-422-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-audit-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-audit-390.png",
+    "docs/issues/evidence/screenshots/P8-T040/project-audit-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/project-audit-390.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-dlq-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-dlq-390.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-notifications-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/org-notifications-390.png",
+    "docs/issues/evidence/screenshots/P8-T040/project-notifications-1440.png",
+    "docs/issues/evidence/screenshots/P8-T040/project-notifications-390.png"
+  ],
+  "pageerrors": [],
+  "consoleErrors": [],
+  "axe": [
+    {
+      "label": "org-audit 1440",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "org-audit 390",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "project-audit 1440",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "project-audit 390",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "org-dlq 1440",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "org-dlq 390",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "org-notifications 1440",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "org-notifications 390",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "project-notifications 1440",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    },
+    {
+      "label": "project-notifications 390",
+      "critical": 0,
+      "serious": 0,
+      "all": 0
+    }
+  ],
+  "details": {
+    "moduleA": {
+      "fromVersion": 18,
+      "toVersion": 19,
+      "tablesBefore": 135,
+      "tablesAfter": 136,
+      "triggers": 45,
+      "replayedTwice": true,
+      "deletedUserNullChecks": true,
+      "historyCleanup": {
+        "preservedAuditedPair": true,
+        "deletedUnauditedOld": true,
+        "deletedExpiredOpsReplayRequest": true
+      },
+      "logDigest": "b10258b85bdbc7e83a9e3cd7b698f487b57213c90020fd060cf3ac6b75d3f19b"
+    },
+    "moduleB": {
+      "defaultOff": true,
+      "mainPorts": {
+        "corePort": 64674,
+        "rendererPort": 64675
+      },
+      "metricsPorts": {
+        "server": 64677,
+        "worker": 64678,
+        "renderer": 64679
+      },
+      "tokenRequired": true,
+      "dbCacheTtlSeconds": 15,
+      "cache": {
+        "baselineDlq": 0,
+        "immediateDlq": 0,
+        "afterTtlDlq": 1
+      }
+    },
+    "browser": {
+      "pageErrors": 0,
+      "unexpectedConsoleErrors": 0,
+      "axeSamples": 10
+    },
+    "moduleC": {
+      "publicationHash": "81debb6011ee07bdb1f321af33f76ee9|4c994b3ae620dcf8cdb6d08ec9d1bd82|7daf9a71c084cb8f4147aa9d456676fa",
+      "auditExports": {
+        "csvFormulaEscaped": true,
+        "json": true,
+        "limit422": true
+      },
+      "dlq": {
+        "projectionConsumed": true,
+        "bulkPartial": true,
+        "discardNotClaimed": true
+      },
+      "webhook": {
+        "redeliveries": 6,
+        "signedHeader": true,
+        "partialSelectionRetained": true
+      },
+      "browser": {
+        "pageErrors": 0,
+        "unexpectedConsoleErrors": 0,
+        "axeSamples": 10
+      },
+      "axeCriticalSeriousZero": true,
+      "publicationZeroDrift": true
+    },
+    "moduleD": {
+      "migrations": 19,
+      "tables": 136,
+      "backup": {
+        "objectCount": 6,
+        "verifyTables": [
+          {
+            "table": "asset_versions",
+            "references": 1,
+            "verified": 1
+          },
+          {
+            "table": "drawing_revisions",
+            "references": 2,
+            "verified": 2
+          },
+          {
+            "table": "publication_build_artifacts",
+            "references": 1,
+            "verified": 1
+          },
+          {
+            "table": "mermaid_render_cache",
+            "references": 1,
+            "verified": 1
+          },
+          {
+            "table": "document_transfer_jobs",
+            "references": 1,
+            "verified": 1
+          }
+        ],
+        "zeroSecrets": true
+      },
+      "wipe": {
+        "pgTables": 0,
+        "rustfsKeysDeleted": 6,
+        "meiliIndexes": 0
+      },
+      "restore": {
+        "objectTableHashes": {
+          "asset_versions": {
+            "rows": 1,
+            "hash": "55882cac3b86a2c2518c46a0be28e6ef848cf46f8064f4514213ab3e81db1029"
+          },
+          "drawing_revisions": {
+            "rows": 1,
+            "hash": "c106919fc280110451490946d99685d93895fcd0a21c3fd92078ad773204e2a9"
+          },
+          "publication_build_artifacts": {
+            "rows": 1,
+            "hash": "cbe11c07ee84c6d0215c8b2a763209a193851252b6cfa53e4142f65e64cf6360"
+          },
+          "mermaid_render_cache": {
+            "rows": 1,
+            "hash": "6a27ba8f616ccfc102177e6c9e145a7ce3b3013885168e94c84e1c175bebafec"
+          },
+          "document_transfer_jobs": {
+            "rows": 1,
+            "hash": "b1afb631e948b9611ae79612924a0e879682d93411f900b7ff31bd527c0df1a3"
+          }
+        },
+        "objectCount": 6,
+        "fiveTableHashesIdentical": true,
+        "objectBytesIdentical": true
+      },
+      "search": {
+        "adminDocuments": ["d_06h9dbj7cmedfds8", "d_06h9dbj7g61ar867"],
+        "readerDocuments": ["d_06h9dbj7cmedfds8"],
+        "readerIsolated": true,
+        "publicQuery": "Aurora",
+        "internalQuery": "Borealis"
+      }
+    }
+  },
+  "verificationRounds": [
+    {
+      "round": 1,
+      "command": "node scripts/p8-t040-observability-ops-e2e.mjs",
+      "exitCode": 0,
+      "startedAt": "2026-12-21T03:34:54.547Z",
+      "finishedAt": "2026-12-21T03:36:49.845Z",
+      "passes": 31,
+      "unverified": 0,
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "axeSamples": 10,
+      "screenshots": 16,
+      "modules": ["A", "B", "C", "D"]
+    },
+    {
+      "round": 2,
+      "command": "node scripts/p8-t040-observability-ops-e2e.mjs",
+      "exitCode": 0,
+      "startedAt": "2026-12-21T03:37:06.805Z",
+      "finishedAt": "2026-12-21T03:39:01.201Z",
+      "passes": 31,
+      "unverified": 0,
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "axeSamples": 10,
+      "screenshots": 16,
+      "modules": ["A", "B", "C", "D"]
+    }
+  ],
+  "rootGates": [
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "Migration inputs, KDoc fixture matrix 141 entries, Core Events, OpenAPI 0.107.0 (330 operations / 1047 contract cases / 2437 protocol cases / 55 sequences) and codegen all passed"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Codegen check: 0.107.0, 330 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "result": "Empty DB, 19 ordered migrations, 136 tables, replay/drift/transactional DDL and baseline constraints passed"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh + upgrade constraint matrix passed; 0019 replay/discard checks, ON DELETE SET NULL and 14-operation org audit whitelist verified"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "330/330 OpenAPI operations zero exemptions; 4468 HTTP responses, 111 publication manifests, 45 org events, 3766 Core events (44 kinds / 121 operations), 357 notification events"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Real PostgreSQL 17.2 with 19 migrations; worker claim/retry/dead-letter, signed webhook, concurrency exactly-once, SIGTERM graceful shutdown passed"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "Prettier, root tsc, go vet, gofmt, all workspace lint, UI boundaries and hygiene guard passed"
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root scripts, all workspace tests (admin-web 943/943, site-renderer 288/288, etc.) and Go tests passed"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Go build ./... and all workspace production builds passed"
+    }
+  ],
+  "environmentNotes": {
+    "isolatedMainPorts": {
+      "corePort": 64674,
+      "rendererPort": 64675
+    },
+    "note": "Local :8080 and :4321 were occupied by pre-existing development processes, so the isolated stack used ephemeral loopback main ports and asserted /metrics isolation on those real main ports plus independent metrics ports; no external process was touched."
+  }
+}
