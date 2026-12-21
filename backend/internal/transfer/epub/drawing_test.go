@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -146,7 +145,7 @@ func TestEPUBDrawingBlockEmbedsSVGAndDegradesWhenMissing(t *testing.T) {
 	if !strings.Contains(chapterXHTML, "Removed Diagram") {
 		t.Fatalf("chapter XHTML missing missing-drawing placeholder:\n%s", chapterXHTML)
 	}
-	if len(bundle.Warnings) == 0 || bundle.Warnings[0].Code != coreapi.ExportWarningImageUnavailable {
+	if len(bundle.Warnings) == 0 || bundle.Warnings[0].Code != transfer.ExportWarningImageUnavailable {
 		t.Fatalf("expected image_unavailable warning for missing drawing, got %+v", bundle.Warnings)
 	}
 }

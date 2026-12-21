@@ -12,9 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/oapi-codegen/nullable"
 	"golang.org/x/image/webp"
 )
 
@@ -27,7 +25,7 @@ type Options struct {
 	BookTitle       string
 	Subtitle        string
 	Modified        time.Time
-	EpubOptions     *coreapi.EpubOptions
+	EpubOptions     *transfer.EPUBOptions
 	CoverLogoAsset  *transfer.ExportAsset
 	CoverImageAsset *transfer.ExportAsset
 	// OnProgress reports completed/total document rendering progress when set.
@@ -45,16 +43,18 @@ func ExportSpaceWithResolver(ctx context.Context, bundle *transfer.ExportBundle,
 		includeCover = *opts.EpubOptions.IncludeCover
 	}
 	if includeCover {
-		var coverMode *coreapi.CoverImageMode
-		var explicitCoverID nullable.Nullable[coreapi.Id]
-		var explicitLogoID nullable.Nullable[coreapi.Id]
+		var coverMode *transfer.CoverImageMode
+		var explicitCoverID transfer.Optional[string]
+		var explicitLogoID transfer.Optional[string]
 		if opts.EpubOptions != nil {
 			coverMode = opts.EpubOptions.CoverImageMode
-			explicitCoverID = opts.EpubOptions.CoverImageAssetId
-			explicitLogoID = opts.EpubOptions.CoverLogoAssetId
+			explicitCoverID = opts.EpubOptions.CoverImageAssetID
+			explicitLogoID = opts.EpubOptions.CoverLogoAssetID
 		}
-		if opts.CoverLogoAsset == nil && explicitLogoID.IsSpecified() && !explicitLogoID.IsNull() {
-			opts.CoverLogoAsset = transfer.ResolveOptionalCoverAsset(ctx, resolver, string(explicitLogoID.MustGet()), "cover logo", bundle)
+		if opts.CoverLogoAsset == nil {
+			if logoID, ok := explicitLogoID.Get(); ok {
+				opts.CoverLogoAsset = transfer.ResolveOptionalCoverAsset(ctx, resolver, logoID, "cover logo", bundle)
+			}
 		}
 		if opts.CoverImageAsset == nil {
 			if coverID := transfer.ResolveCoverImageAssetID(coverMode, explicitCoverID, bundle.SpaceCoverImageAssetID, true); coverID != "" {
@@ -105,8 +105,10 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 
 	lang := normalizeLang(bundle.Locale)
 	bookTitle := strings.TrimSpace(opts.BookTitle)
-	if bookTitle == "" && opts.EpubOptions != nil && opts.EpubOptions.CoverTitle.IsSpecified() && !opts.EpubOptions.CoverTitle.IsNull() {
-		bookTitle = strings.TrimSpace(opts.EpubOptions.CoverTitle.MustGet())
+	if bookTitle == "" && opts.EpubOptions != nil {
+		if title, ok := opts.EpubOptions.CoverTitle.Get(); ok {
+			bookTitle = strings.TrimSpace(title)
+		}
 	}
 	if bookTitle == "" {
 		bookTitle = strings.TrimSpace(bundle.SpaceName)
@@ -117,8 +119,8 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 	subtitle := strings.TrimSpace(opts.Subtitle)
 	if subtitle == "" {
 		if opts.EpubOptions != nil && opts.EpubOptions.CoverSubtitle.IsSpecified() {
-			if !opts.EpubOptions.CoverSubtitle.IsNull() {
-				subtitle = strings.TrimSpace(opts.EpubOptions.CoverSubtitle.MustGet())
+			if sub, ok := opts.EpubOptions.CoverSubtitle.Get(); ok {
+				subtitle = strings.TrimSpace(sub)
 			}
 		} else {
 			subtitle = strings.TrimSpace(bundle.ProjectName)
@@ -129,8 +131,10 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 		creator = "DocFabric"
 	}
 	coverFooter := ""
-	if opts.EpubOptions != nil && opts.EpubOptions.CoverFooterText.IsSpecified() && !opts.EpubOptions.CoverFooterText.IsNull() {
-		coverFooter = strings.TrimSpace(opts.EpubOptions.CoverFooterText.MustGet())
+	if opts.EpubOptions != nil {
+		if footer, ok := opts.EpubOptions.CoverFooterText.Get(); ok {
+			coverFooter = strings.TrimSpace(footer)
+		}
 	}
 
 	// 1. Pre-index direct block IDs per document for internal/cross-doc links.

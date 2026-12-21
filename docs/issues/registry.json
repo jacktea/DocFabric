@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-21",
-  "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158～P2-T163 已全部 Done / self_review_passed 自审，v1.2-C 批次收口并交接至下一优先批次 v1.2-A 可观测性与企业生产运维已立项登记 P8-E11（P8-T035～P8-T040），P8-T035～P8-T040 已全部 Done / self_review_passed（自审），v1.2-A（P8-E11）批次已完成全闭环隔离栈验收与批次收口，并生成 P8-E11 收口交接指向下一优先批次 v1.2-B 企业身份与细粒度安全（尚未立项，待用户调度）。",
+  "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158～P2-T163 已全部 Done / self_review_passed 自审，v1.2-C 批次收口并交接至下一优先批次 v1.2-A 可观测性与企业生产运维已立项登记 P8-E11（P8-T035～P8-T040），P8-T035～P8-T040 已全部 Done / self_review_passed（自审），v1.2-A（P8-E11）批次已完成全闭环隔离栈验收与批次收口，并生成 P8-E11 收口交接指向下一优先批次 v1.2-B 企业身份与细粒度安全（尚未立项，待用户调度）；2026-12-21 新增 P2-E35（P2-T164～P2-T168，可复用 KDoc/Transfer Go 子模块与前端 SDK 解耦及 Go 1.27.5 升级），P2-T164 已 Done / self_review_passed（自审），P2-T165 为 Ready 待调度。",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -1109,6 +1109,19 @@
         "P8-T040"
       ],
       "path": "phase-8/README.md#p8-e11"
+    },
+    {
+      "id": "P2-E35",
+      "phase": 2,
+      "title": "可复用 KDoc / Transfer Go 子模块与前端编辑器/Diff SDK 解耦及 Go 1.27.5 升级（2026-12-21 立项）",
+      "issue_ids": [
+        "P2-T164",
+        "P2-T165",
+        "P2-T166",
+        "P2-T167",
+        "P2-T168"
+      ],
+      "path": "phase-2/README.md#p2-e35"
     }
   ],
   "issues": [
@@ -7811,6 +7824,83 @@
       "evidence": "evidence/P8-T040.md",
       "handoff": "handoffs/P8-E11-closeout-next-session.md",
       "path": "phase-8/P8-T040.md"
+    },
+    {
+      "id": "P2-T164",
+      "phase": 2,
+      "epic": "P2-E35",
+      "title": "PR 0：工具链升级至 Go 1.27.5（go 1.27.0）与 Docker 构建基线同步",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T163",
+        "P8-T040"
+      ],
+      "owner": "Antigravity",
+      "baseline": "codex/kdoc-sdk-extraction@586f528c",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T164.md",
+      "handoff": "handoffs/P2-T165-next-session.md",
+      "path": "phase-2/P2-T164.md"
+    },
+    {
+      "id": "P2-T165",
+      "phase": 2,
+      "epic": "P2-E35",
+      "title": "PR 1：schema.gen.go 职责拆分与 backend/internal/transfer 剥离 coreapi 依赖",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T164"
+      ],
+      "owner": "Antigravity",
+      "review": "self_review_passed",
+      "path": "phase-2/P2-T165.md",
+      "baseline": "codex/kdoc-sdk-extraction@586f528c",
+      "evidence": "evidence/P2-T165.md",
+      "handoff": "handoffs/P2-T166-next-session.md"
+    },
+    {
+      "id": "P2-T166",
+      "phase": 2,
+      "epic": "P2-E35",
+      "title": "PR 2：独立 Go 子模块 pkg/go.mod 与工程链条适配、pkg/kdoc 迁移及 ExtractIndex / ApplyBlockOps",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T165"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T166.md"
+    },
+    {
+      "id": "P2-T167",
+      "phase": 2,
+      "epic": "P2-E35",
+      "title": "PR 3：pkg/transfer 迁移、kdoc:// Markdown 双向映射与跨平台 Typst 加固",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T166"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T167.md"
+    },
+    {
+      "id": "P2-T168",
+      "phase": 2,
+      "epic": "P2-E35",
+      "title": "PR 4：前端编辑器/Diff SDK 独立打包、桌面增强与 @docfabric/kdoc-diff 块级可视化合并",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T164"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T168.md"
     }
   ],
   "gates": [

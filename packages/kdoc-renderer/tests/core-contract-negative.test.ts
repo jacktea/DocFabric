@@ -81,7 +81,6 @@ test("DocFabric Core schema.json, scripts/kdoc-validator.mjs and Go backend/inte
       }),
     );
 
-    const goPath = `/Users/xiaogang/sdk/go1.25.5/bin:${process.env.PATH ?? ""}`;
     const go = spawnSync(
       "go",
       [
@@ -93,7 +92,7 @@ test("DocFabric Core schema.json, scripts/kdoc-validator.mjs and Go backend/inte
       {
         cwd: repoRoot,
         encoding: "utf8",
-        env: { ...process.env, PATH: goPath, GOTOOLCHAIN: "local" },
+        env: { ...process.env, GOTOOLCHAIN: "local" },
       },
     );
     assert.equal(

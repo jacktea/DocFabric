@@ -15,7 +15,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
 )
@@ -361,7 +360,7 @@ func TestDocxRichFixtureTablesImagesOMMLAndDegradation(t *testing.T) {
 	codes := bundle.WarningCodes()
 	hasMathWarn := false
 	for _, c := range codes {
-		if c == coreapi.ExportWarningMathDegraded {
+		if c == transfer.ExportWarningMathDegraded {
 			hasMathWarn = true
 		}
 	}
@@ -553,7 +552,7 @@ func TestDocxMermaidBlockExportWarningAndRoundTripImport(t *testing.T) {
 	}
 	hasWarn := false
 	for _, c := range bundle.WarningCodes() {
-		if c == coreapi.ExportWarningMermaidDegraded {
+		if c == transfer.ExportWarningMermaidDegraded {
 			hasWarn = true
 			break
 		}
@@ -566,8 +565,8 @@ func TestDocxMermaidBlockExportWarningAndRoundTripImport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseDOCX round-trip err: %v", err)
 	}
-	if _, err := transfer.ToCoreAPIKDoc(parsed.Body); err != nil {
-		t.Fatalf("ToCoreAPIKDoc err: %v", err)
+	if err := transfer.ValidateKDocBody(parsed.Body); err != nil {
+		t.Fatalf("ValidateKDocBody err: %v", err)
 	}
 	blocks, _ := parsed.Body["content"].([]any)
 	if len(blocks) != 1 {
@@ -637,7 +636,7 @@ func TestDocxEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
 		t.Fatalf("ExportSingleDocument: %v", err)
 	}
 	for _, c := range bundle.WarningCodes() {
-		if c == coreapi.ExportWarningMermaidDegraded {
+		if c == transfer.ExportWarningMermaidDegraded {
 			t.Fatalf("cached mermaid should not emit ExportWarningMermaidDegraded, got %v", bundle.WarningCodes())
 		}
 	}

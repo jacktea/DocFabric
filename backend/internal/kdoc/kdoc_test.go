@@ -16,6 +16,15 @@ func TestEmbeddedFormalSchemaMatchesSource(t *testing.T) {
 	if !reflect.DeepEqual(NewFormal().schema, loadSchema(t)) {
 		t.Fatal("embedded schema differs from formal source")
 	}
+	if len(formalSchemas) != 1 {
+		t.Fatalf("expected exactly 1 embedded schema in kdoc, got %d", len(formalSchemas))
+	}
+	if _, ok := formalSchemas[FormalSchemaID]; !ok {
+		t.Fatalf("expected FormalSchemaID %q in formalSchemas", FormalSchemaID)
+	}
+	if !reflect.DeepEqual(FormalSchemaResource(), loadSchema(t)) {
+		t.Fatal("FormalSchemaResource differs from formal source")
+	}
 }
 
 func loadSchema(t *testing.T) any {

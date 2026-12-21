@@ -566,7 +566,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		}
 		options := typst.Options{
 			SingleDocument: job.jobType == "export_document_pdf",
-			PdfOptions:     input.PdfOptions,
+			PdfOptions:     source.FromCoreAPIPDFOptions(input.PdfOptions),
 			OnProgress:     onRenderProgress,
 		}
 		result, err := typst.ExportPDF(ctx, bundle, options, loader, s.cfg.Compiler)
@@ -593,7 +593,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 				"reason", diag.Reason,
 			)
 		}
-		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, result.Warnings, progressTotal, nil
+		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, source.ToCoreAPIExportWarnings(result.Warnings), progressTotal, nil
 	case "export_space_markdown_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return markdown.ExportSpaceZipToWriter(ctx, dst, bundle, markdown.Options{OnProgress: onRenderProgress})
@@ -601,7 +601,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
-		return artifact, bundle.Warnings, progressTotal, nil
+		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
 	case "export_space_docx":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return docx.ExportSpaceSingleDocumentToWriter(ctx, dst, bundle, docx.Options{OnProgress: onRenderProgress})
@@ -609,7 +609,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
-		return artifact, bundle.Warnings, progressTotal, nil
+		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
 	case "export_space_docx_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return docx.ExportSpaceZipToWriter(ctx, dst, bundle, docx.Options{OnProgress: onRenderProgress})
@@ -617,13 +617,13 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
-		return artifact, bundle.Warnings, progressTotal, nil
+		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
 	case "export_space_epub":
-		result, err := epub.ExportSpaceWithResolver(ctx, bundle, epub.Options{EpubOptions: input.EpubOptions, OnProgress: onRenderProgress}, loader)
+		result, err := epub.ExportSpaceWithResolver(ctx, bundle, epub.Options{EpubOptions: source.FromCoreAPIEPUBOptions(input.EpubOptions), OnProgress: onRenderProgress}, loader)
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}
-		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, bundle.Warnings, progressTotal, nil
+		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
 	default:
 		return transferArtifact{}, nil, progressTotal, fmt.Errorf("%w: unsupported export job type %q", source.ErrNoSpace, job.jobType)
 	}

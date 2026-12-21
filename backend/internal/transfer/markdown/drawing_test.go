@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 )
@@ -201,7 +200,7 @@ func TestMarkdownSingleAndSpaceZipDrawingRoundtripAndSecurity(t *testing.T) {
 	if len(unsafeParsed.Drawings) != 0 {
 		t.Fatalf("unsafe drawing SVG must not produce ImportedDrawing, got %+v", unsafeParsed.Drawings)
 	}
-	if len(unsafeParsed.Warnings) == 0 || unsafeParsed.Warnings[0].Code != coreapi.ImportWarningImageUnavailable {
+	if len(unsafeParsed.Warnings) == 0 || unsafeParsed.Warnings[0].Code != transfer.ImportWarningImageUnavailable {
 		t.Fatalf("expected image_unavailable warning for unsafe SVG, got %+v", unsafeParsed.Warnings)
 	}
 	for _, rawBlk := range unsafeParsed.OrderedDocs[0].Parsed.Body["content"].([]any) {

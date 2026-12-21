@@ -9,8 +9,8 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 )
 
 func TestBuiltinTemplatesValid(t *testing.T) {
@@ -257,7 +257,7 @@ func TestTemplateDocumentBodyRoundTripRemapValid(t *testing.T) {
 	rawBody, _ := json.Marshal(body)
 	var normalized any
 	_ = json.Unmarshal(rawBody, &normalized)
-	dtoBody, err := transfer.ToCoreAPIKDoc(normalized.(map[string]any))
+	dtoBody, err := source.ToCoreAPIKDoc(normalized.(map[string]any))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -399,7 +399,7 @@ func templateSummaryFromRow(row documentTemplateRow) coreapi.DocumentTemplateSum
 }
 
 func builtinTemplateDTO(projectID string, spec builtinTemplateSpec) (coreapi.DocumentTemplate, error) {
-	body, err := transfer.ToCoreAPIKDoc(spec.Body())
+	body, err := source.ToCoreAPIKDoc(spec.Body())
 	if err != nil {
 		return coreapi.DocumentTemplate{}, err
 	}
@@ -2064,9 +2064,9 @@ func (s *projectSession) importDocumentTemplatePackage(projectID string, reader 
 	}
 	for _, rw := range remapRes.Warnings {
 		switch rw.Code {
-		case coreapi.ImportWarningDanglingDocumentLinkFlattened:
+		case transfer.ImportWarningDanglingDocumentLinkFlattened:
 			appendTemplateWarning(&warnings, coreapi.DocumentTemplateWarningDocumentLinkUnavailable, rw.Message, "")
-		case coreapi.ImportWarningSnippetInlineExpanded:
+		case transfer.ImportWarningSnippetInlineExpanded:
 			appendTemplateWarning(&warnings, coreapi.DocumentTemplateWarningMissingSnippetInlined, rw.Message, "")
 		}
 	}

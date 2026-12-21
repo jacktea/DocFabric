@@ -13,6 +13,7 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 )
 
 const assetsTestPNG = "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAkCAIAAAC2bqvFAAAAXklEQVR42u3VsQmAQBBE0W3Gyg6syA5swnouEky0AxswOS6QgQc/HvZFW0u7oisAAAAAgCnAth+f9fMe6q+dSjkUAAAAAABgCJDyoQEAAAAA5gBtfaIDAAAAAACI7gV9L1+XEntFFgAAAABJRU5ErkJggg=="
@@ -134,8 +135,8 @@ func TestMergeImportWarningsCeiling(t *testing.T) {
 	first := make([]coreapi.ImportWarning, 600)
 	second := make([]coreapi.ImportWarning, 600)
 	for i := range first {
-		first[i] = transfer.NewImportWarning(coreapi.ImportWarningHTMLStripped, "one", "a")
-		second[i] = transfer.NewImportWarning(coreapi.ImportWarningHTMLStripped, "two", "b")
+		first[i] = source.NewCoreAPIImportWarning(coreapi.ImportWarningHTMLStripped, "one", "a")
+		second[i] = source.NewCoreAPIImportWarning(coreapi.ImportWarningHTMLStripped, "two", "b")
 	}
 	merged := mergeImportWarnings(first, second)
 	if len(merged) != transfer.MaxImportWarnings {

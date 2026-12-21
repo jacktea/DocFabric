@@ -16,6 +16,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 )
 
 // NativeImportMode selects whether CommitNativePackageImport creates a brand
@@ -600,7 +601,7 @@ func persistNativeResourcesAndSnippetsTx(
 						return out, fmt.Errorf("%w: snippet %s (%v)", ErrImportBodyInvalid, sn.OriginalID, rErr)
 					}
 					for _, rw := range remapRes.Warnings {
-						appendNativeWarning(&out.Warnings, rw.Code, rw.Message, "resources/snippets.json")
+						appendNativeWarning(&out.Warnings, source.ToCoreAPIImportWarningCode(rw.Code), rw.Message, "resources/snippets.json")
 					}
 					if err := verifyUnresolvedSnippetRefsTx(ctx, tx, projectID, normLoc, remapRes.UnresolvedSnippets); err != nil {
 						return out, fmt.Errorf("%w: snippet %s (%v)", ErrImportBodyInvalid, sn.OriginalID, err)
@@ -1139,7 +1140,7 @@ func CommitNativePackageImport(
 				return "", "", "", "", "", fmt.Errorf("%w: %s (%v)", ErrImportBodyInvalid, docPath, rErr)
 			}
 			for _, rw := range remapRes.Warnings {
-				appendNativeWarning(&res.Warnings, rw.Code, rw.Message, "documents/"+bundle.Document.OriginalID+"/variants/"+normLoc+".json")
+				appendNativeWarning(&res.Warnings, source.ToCoreAPIImportWarningCode(rw.Code), rw.Message, "documents/"+bundle.Document.OriginalID+"/variants/"+normLoc+".json")
 			}
 			if err := verifyUnresolvedSnippetRefsTx(ctx, tx, in.ProjectID, normLoc, remapRes.UnresolvedSnippets); err != nil {
 				return "", "", "", "", "", fmt.Errorf("%w: %s (%v)", ErrImportBodyInvalid, docPath, err)

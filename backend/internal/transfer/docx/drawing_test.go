@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
 )
@@ -101,7 +100,7 @@ func TestDOCXDrawingBlockEmbedsPNGAndDegradesWhenMissing(t *testing.T) {
 
 	foundWarn := false
 	for _, w := range bundle.Warnings {
-		if w.Code == coreapi.ExportWarningImageUnavailable {
+		if w.Code == transfer.ExportWarningImageUnavailable {
 			foundWarn = true
 		}
 	}

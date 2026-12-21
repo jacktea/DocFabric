@@ -29,8 +29,10 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 )
 
 // Import job error codes (shape: 1..64 uppercase chars).
@@ -159,7 +161,7 @@ func (s *TransferScheduler) runImportJob(ctx context.Context, job transferJobRec
 		MaxFiles:             maxFiles,
 		SkipImageBytes:       true,
 	})
-	if err != nil || parsedArchive.State != coreapi.ImportArchiveStateReady {
+	if err != nil || parsedArchive.State != transfer.ImportArchiveStateReady {
 		return s.finishFailed(ctx, job, ErrorCodeImportArchiveUnsafe,
 			"the staged import archive can no longer be enumerated safely", false)
 	}
@@ -396,7 +398,7 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 	output := importJobOutput{
 		LinksResolved:   archive.LinkStats.Resolved,
 		LinksUnresolved: archive.LinkStats.Unresolved,
-		Warnings:        core.ImportWarningsOrEmpty(archive.Warnings),
+		Warnings:        core.ImportWarningsOrEmpty(source.ToCoreAPIImportWarnings(archive.Warnings)),
 	}
 
 	// 1) Short unlocked pre-check before touching external URLs or S3.
@@ -465,8 +467,8 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 		ParentNodeID:         input.ParentNodeID,
 		AssetFolderID:        input.AssetFolderID,
 		ImportExternalImages: input.ImportExternalImages,
-		ArchiveWarnings:      archive.Warnings,
-		ImageRefs:            archive.Images,
+		ArchiveWarnings:      source.ToCoreAPIImportWarnings(archive.Warnings),
+		ImageRefs:            source.ToCoreAPIImportImageRefs(archive.Images),
 		ImageBytes:           archive.ImageBytes,
 		Drawings:             drawingSpecs,
 		Tree:                 convertImportTree(archive.Tree),
@@ -534,7 +536,7 @@ func convertImportTree(nodes []*markdown.ParsedArchiveNode) []core.ImportTreeNod
 	out := make([]core.ImportTreeNodeInput, 0, len(nodes))
 	for _, n := range nodes {
 		out = append(out, core.ImportTreeNodeInput{
-			Kind:             n.Kind,
+			Kind:             source.ToCoreAPISpaceNodeKind(n.Kind),
 			Title:            n.Title,
 			PlaceholderDocID: n.PlaceholderDocID,
 			Children:         convertImportTree(n.Children),

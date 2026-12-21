@@ -12,9 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/oapi-codegen/nullable"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
@@ -84,11 +82,11 @@ type ParsedDocument struct {
 	// empty when SuggestedTitle fell back to opts.FileName / default.
 	ExplicitTitle      string
 	Body               map[string]any
-	Images             []coreapi.ImportImageRef
+	Images             []transfer.ImportImageRef
 	ImageBytes         map[string][]byte // placeholderAssetId -> raw image bytes (when available)
 	Drawings           []ImportedDrawing
-	Warnings           []coreapi.ImportWarning
-	LinkStats          coreapi.ImportLinkStats
+	Warnings           []transfer.ImportWarning
+	LinkStats          transfer.ImportLinkStats
 	HeadingSlugToBlock map[string]string // github slug (and blockId) -> blockId
 	SourceSHA256       string
 	ByteSize           int
@@ -124,7 +122,7 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 	fmTitle, bodySrc, hadFM := extractYAMLFrontmatter(normalized)
 	if hadFM {
 		res.addWarning(
-			coreapi.ImportWarningFrontMatterRemoved,
+			transfer.ImportWarningFrontMatterRemoved,
 			"YAML frontmatter was removed during import",
 			opts.EntryPath,
 		)
@@ -154,14 +152,14 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 	normStats := transfer.NormalizeKDocNesting(res.Body, builder.ids)
 	if normStats.FlattenedNestedTables > 0 {
 		res.addWarning(
-			coreapi.ImportWarningTableMergedCellsFlattened,
+			transfer.ImportWarningTableMergedCellsFlattened,
 			"nested table was flattened to satisfy KDoc nesting rules",
 			opts.EntryPath,
 		)
 	}
 	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedNestedColumns > 0 || normStats.FlattenedColumnsInTable > 0 || normStats.FlattenedOverDepth > 0 {
 		res.addWarning(
-			coreapi.ImportWarningStyleIgnored,
+			transfer.ImportWarningStyleIgnored,
 			"overly deep nested containers were flattened to satisfy KDoc nesting rules",
 			opts.EntryPath,
 		)
@@ -194,7 +192,7 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 	return res, nil
 }
 
-func (d *ParsedDocument) addWarning(code coreapi.ImportWarningCode, message, entryPath string) {
+func (d *ParsedDocument) addWarning(code transfer.ImportWarningCode, message, entryPath string) {
 	if len(d.Warnings) >= transfer.MaxImportWarnings {
 		return
 	}
@@ -1158,7 +1156,7 @@ func (b *kdocBuilder) handleHTMLBlock(rawHTML string) []any {
 	b.pendingHeadingMeta = nil
 	// Always strip HTML comments and dangerous elements completely; emit html_stripped.
 	b.doc.addWarning(
-		coreapi.ImportWarningHTMLStripped,
+		transfer.ImportWarningHTMLStripped,
 		"raw HTML block was stripped or converted to plain text",
 		b.opts.EntryPath,
 	)
@@ -1266,7 +1264,7 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 				m := appendLinkMark(marks, inlineMark{Type: "link", Attrs: map[string]any{"href": rawURL}})
 				out = append(out, flowPiece{inline: makeTextInline(label, m)})
 			} else {
-				b.doc.addWarning(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("unsafe auto-link %q degraded to plain text", rawURL), b.opts.EntryPath)
+				b.doc.addWarning(transfer.ImportWarningLinkTargetUnresolved, fmt.Sprintf("unsafe auto-link %q degraded to plain text", rawURL), b.opts.EntryPath)
 				out = append(out, flowPiece{inline: makeTextInline(label, marks)})
 			}
 
@@ -1275,7 +1273,7 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 			lowerDest := strings.ToLower(dest)
 			switch {
 			case strings.HasPrefix(lowerDest, "javascript:") || strings.HasPrefix(lowerDest, "data:") || strings.HasPrefix(lowerDest, "vbscript:"):
-				b.doc.addWarning(coreapi.ImportWarningHTMLStripped, fmt.Sprintf("unsafe link scheme in %q stripped to plain text", dest), b.opts.EntryPath)
+				b.doc.addWarning(transfer.ImportWarningHTMLStripped, fmt.Sprintf("unsafe link scheme in %q stripped to plain text", dest), b.opts.EntryPath)
 				out = append(out, b.collectFlowPieces(n, marks)...)
 			case strings.HasPrefix(lowerDest, "http://") || strings.HasPrefix(lowerDest, "https://") || strings.HasPrefix(lowerDest, "mailto:"):
 				if transfer.IsSafeKDocLinkHref(dest) {
@@ -1283,7 +1281,7 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 					m := appendLinkMark(marks, inlineMark{Type: "link", Attrs: map[string]any{"href": dest}})
 					out = append(out, b.collectFlowPieces(n, m)...)
 				} else {
-					b.doc.addWarning(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("external link %q contains invalid characters and degraded to plain text", dest), b.opts.EntryPath)
+					b.doc.addWarning(transfer.ImportWarningLinkTargetUnresolved, fmt.Sprintf("external link %q contains invalid characters and degraded to plain text", dest), b.opts.EntryPath)
 					out = append(out, b.collectFlowPieces(n, marks)...)
 				}
 			default:
@@ -1327,7 +1325,7 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 				continue
 			}
 			b.doc.addWarning(
-				coreapi.ImportWarningHTMLStripped,
+				transfer.ImportWarningHTMLStripped,
 				"inline raw HTML tag was stripped",
 				b.opts.EntryPath,
 			)
@@ -1353,17 +1351,17 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 
 	dest = strings.TrimSpace(dest)
 	if !isSafeHTMLImageSrc(dest) {
-		b.doc.addWarning(coreapi.ImportWarningImageUnavailable, "unsupported or empty image source degraded to text", b.opts.EntryPath)
+		b.doc.addWarning(transfer.ImportWarningImageUnavailable, "unsupported or empty image source degraded to text", b.opts.EntryPath)
 		return b.unavailableImageParagraph(alt)
 	}
 
 	lower := strings.ToLower(dest)
 	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
 		if len(dest) > 2048 {
-			b.doc.addWarning(coreapi.ImportWarningImageUnavailable, "external image URL exceeds maximum length", b.opts.EntryPath)
+			b.doc.addWarning(transfer.ImportWarningImageUnavailable, "external image URL exceeds maximum length", b.opts.EntryPath)
 			return b.unavailableImageParagraph(alt)
 		}
-		placeholder := b.recordImageRef(coreapi.ImportImageKindExternal, dest, alt, "", 0, nil)
+		placeholder := b.recordImageRef(transfer.ImportImageKindExternal, dest, alt, "", 0, nil)
 		return b.makeImageBlock(placeholder, alt)
 	}
 
@@ -1371,14 +1369,14 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 		assetID := strings.TrimSpace(dest[len(docfabricAssetURIPrefix):])
 		if !transfer.IsValidKDocID(assetID) {
 			b.doc.addWarning(
-				coreapi.ImportWarningImageUnavailable,
+				transfer.ImportWarningImageUnavailable,
 				fmt.Sprintf("invalid docfabric asset reference %q degraded to text", dest),
 				b.opts.EntryPath,
 			)
 			return b.unavailableImageParagraph(alt)
 		}
 		canonicalRef := docfabricAssetURIPrefix + assetID
-		placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, canonicalRef, alt, "", 0, nil)
+		placeholder := b.recordImageRef(transfer.ImportImageKindLocal, canonicalRef, alt, "", 0, nil)
 		return b.makeImageBlock(placeholder, alt)
 	}
 
@@ -1403,13 +1401,13 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 		}
 		if !ok || !transfer.SupportedImportImageMediaTypes[mediaType] || byteSize <= 0 {
 			b.doc.addWarning(
-				coreapi.ImportWarningImageUnavailable,
+				transfer.ImportWarningImageUnavailable,
 				fmt.Sprintf("referenced local image %q was missing or unsupported", dest),
 				b.opts.EntryPath,
 			)
 			return b.unavailableImageParagraph(alt)
 		}
-		placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, resolvedRef, alt, mediaType, byteSize, nil)
+		placeholder := b.recordImageRef(transfer.ImportImageKindLocal, resolvedRef, alt, mediaType, byteSize, nil)
 		return b.makeImageBlock(placeholder, alt)
 	}
 
@@ -1421,13 +1419,13 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 		}
 		if !ok || !transfer.SupportedImportImageMediaTypes[mediaType] || len(data) == 0 {
 			b.doc.addWarning(
-				coreapi.ImportWarningImageUnavailable,
+				transfer.ImportWarningImageUnavailable,
 				fmt.Sprintf("referenced local image %q was missing or unsupported", dest),
 				b.opts.EntryPath,
 			)
 			return b.unavailableImageParagraph(alt)
 		}
-		placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, resolvedRef, alt, mediaType, len(data), data)
+		placeholder := b.recordImageRef(transfer.ImportImageKindLocal, resolvedRef, alt, mediaType, len(data), data)
 		return b.makeImageBlock(placeholder, alt)
 	}
 
@@ -1437,11 +1435,11 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 		sourceRef = unescapedDest
 	}
 	b.doc.addWarning(
-		coreapi.ImportWarningImageUnavailable,
+		transfer.ImportWarningImageUnavailable,
 		fmt.Sprintf("local relative image %q has no file bytes in single-file Markdown upload", sourceRef),
 		b.opts.EntryPath,
 	)
-	placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, sourceRef, alt, "", 0, nil)
+	placeholder := b.recordImageRef(transfer.ImportImageKindLocal, sourceRef, alt, "", 0, nil)
 	return b.makeImageBlock(placeholder, alt)
 }
 
@@ -1672,7 +1670,7 @@ func (b *kdocBuilder) handleResolvedDrawing(drw ResolvedLocalDrawing, alt string
 		if reason == "" {
 			reason = "paired drawing resource failed validation and was degraded"
 		}
-		b.doc.addWarning(coreapi.ImportWarningImageUnavailable, reason, b.opts.EntryPath)
+		b.doc.addWarning(transfer.ImportWarningImageUnavailable, reason, b.opts.EntryPath)
 		label := strings.TrimSpace(alt)
 		if label == "" && meta != nil {
 			label = strings.TrimSpace(meta.Title)
@@ -1741,7 +1739,7 @@ func (b *kdocBuilder) handleResolvedDrawing(drw ResolvedLocalDrawing, alt string
 }
 
 func (b *kdocBuilder) recordImageRef(
-	kind coreapi.ImportImageKind,
+	kind transfer.ImportImageKind,
 	sourceRef, altText, mediaType string,
 	byteSize int,
 	data []byte,
@@ -1753,13 +1751,13 @@ func (b *kdocBuilder) recordImageRef(
 	if _, exists := b.seenImgByKey[placeholderID]; exists {
 		return placeholderID
 	}
-	ref := coreapi.ImportImageRef{
+	ref := transfer.ImportImageRef{
 		Kind:               kind,
 		SourceRef:          sourceRef,
-		AltText:            nullableStringIfNonEmpty(altText, 2000),
-		MediaType:          nullableStringIfNonEmpty(mediaType, 255),
-		ByteSize:           nullableIntIfPositive(byteSize, byteSize > 0 || len(data) > 0),
-		PlaceholderAssetId: placeholderID,
+		AltText:            clampTrimmedString(altText, 2000),
+		MediaType:          clampTrimmedString(mediaType, 255),
+		ByteSize:           optionalIntPtr(byteSize, byteSize > 0 || len(data) > 0),
+		PlaceholderAssetID: placeholderID,
 	}
 	b.seenImgByKey[placeholderID] = len(b.doc.Images)
 	b.doc.Images = append(b.doc.Images, ref)
@@ -1843,12 +1841,12 @@ func resolveSingleDocLinks(doc *ParsedDocument, entryPath string) {
 					"attrs": map[string]any{"href": rawHref},
 				}, true
 			}
-			doc.addWarning(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("anchor link %q could not be resolved", rawHref), entryPath)
+			doc.addWarning(transfer.ImportWarningLinkTargetUnresolved, fmt.Sprintf("anchor link %q could not be resolved", rawHref), entryPath)
 			return nil, false
 		}
 		doc.LinkStats.RelativeTotal++
 		doc.LinkStats.Unresolved++
-		doc.addWarning(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("relative link %q cannot be resolved in single-file upload", rawHref), entryPath)
+		doc.addWarning(transfer.ImportWarningLinkTargetUnresolved, fmt.Sprintf("relative link %q cannot be resolved in single-file upload", rawHref), entryPath)
 		return nil, false
 	})
 }
@@ -2090,10 +2088,10 @@ func copyMapShallow(src map[string]any) map[string]any {
 	return dst
 }
 
-func nullableStringIfNonEmpty(s string, maxLen int) nullable.Nullable[string] {
+func clampTrimmedString(s string, maxLen int) string {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return nullable.NewNullNullable[string]()
+		return ""
 	}
 	if maxLen > 0 && utf8.RuneCountInString(s) > maxLen {
 		count := 0
@@ -2105,12 +2103,13 @@ func nullableStringIfNonEmpty(s string, maxLen int) nullable.Nullable[string] {
 			count++
 		}
 	}
-	return nullable.NewNullableWithValue(s)
+	return s
 }
 
-func nullableIntIfPositive(v int, present bool) nullable.Nullable[int] {
+func optionalIntPtr(v int, present bool) *int {
 	if !present || v < 0 {
-		return nullable.NewNullNullable[int]()
+		return nil
 	}
-	return nullable.NewNullableWithValue(v)
+	cp := v
+	return &cp
 }

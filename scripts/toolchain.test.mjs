@@ -44,7 +44,7 @@ function fixture(t) {
 
 test("metadata-only workspace reports build and contracts as not applicable", (t) => {
   const { root, put } = fixture(t);
-  put("backend/go.mod", "module example.test/backend\n\ngo 1.25.0\n");
+  put("backend/go.mod", "module example.test/backend\n\ngo 1.27.0\n");
   put("apps/admin-web/README.md", "planned");
   put("packages/kdoc-schema/README.md", "planned");
   assert.match(plan(root, "build").reason ?? "", /NOT_APPLICABLE/);
@@ -73,7 +73,7 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
 
 test("KDoc checks dispatch only with every real input; new contracts cannot piggyback", (t) => {
   const { root, put } = fixture(t);
-  put("backend/go.mod", "module example.test/backend\n\ngo 1.25.0\n");
+  put("backend/go.mod", "module example.test/backend\n\ngo 1.27.0\n");
   const inputs = [
     "packages/kdoc-schema/schema.json",
     "packages/kdoc-schema/examples/valid.json",
@@ -347,7 +347,7 @@ test("CI workflow stays inside the root lint/format scope", (t) => {
 
 test("Go source activates actual formatter, vet, test and build commands", (t) => {
   const { root, put } = fixture(t);
-  put("backend/go.mod", "module example.test/backend\n\ngo 1.25.0\n");
+  put("backend/go.mod", "module example.test/backend\n\ngo 1.27.0\n");
   put("backend/main.go", "package main\nfunc main() {}\n");
   put("scripts/check.test.mjs", "// fixture discovery only");
   assert.ok(
@@ -395,7 +395,7 @@ test("runtime version drift is rejected", (t) => {
   const { root, put } = fixture(t);
   put("package.json", "{}");
   put(".node-version", "0.0.0");
-  put(".go-version", "1.25.5");
+  put(".go-version", "1.27.5");
   assert.throws(() => versions(root), /Node 0.0.0 required/);
 });
 

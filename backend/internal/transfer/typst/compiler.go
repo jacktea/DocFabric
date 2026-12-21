@@ -13,9 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/oapi-codegen/nullable"
 )
 
 const (
@@ -66,7 +64,7 @@ var (
 // fallback degradation action (logged by the Worker via slog.Warn, never leaked
 // verbatim in author-facing ExportWarning.message).
 type DegradationDiagnostic struct {
-	Code       coreapi.ExportWarningCode
+	Code       transfer.ExportWarningCode
 	DocumentID string
 	DocRelPath string
 	BlockIdx   int
@@ -95,7 +93,7 @@ type CompilerConfig struct {
 type CompileResult struct {
 	PDF         []byte
 	Stderr      string
-	Warnings    []coreapi.ExportWarning
+	Warnings    []transfer.ExportWarning
 	Diagnostics []DegradationDiagnostic
 }
 
@@ -160,7 +158,7 @@ func (c *Compiler) Compile(ctx context.Context, pkg *SourcePackage) (*CompileRes
 	return &CompileResult{
 		PDF:      pdfBytes,
 		Stderr:   stderrStr,
-		Warnings: append([]coreapi.ExportWarning(nil), pkg.Warnings...),
+		Warnings: append([]transfer.ExportWarning(nil), pkg.Warnings...),
 	}, nil
 }
 
@@ -264,7 +262,7 @@ func (c *Compiler) CompileWithFallback(ctx context.Context, pkg *SourcePackage, 
 		}
 
 		for _, hit := range hits {
-			if sess.docDegraded[hit.docIdx] == coreapi.ExportWarningRenderDocumentDegraded {
+			if sess.docDegraded[hit.docIdx] == transfer.ExportWarningRenderDocumentDegraded {
 				return nil, fmt.Errorf("%w: document %q still failed after plain-text degradation", ErrRenderFailed, pkg.DocFiles[hit.docIdx].DocumentID)
 			}
 			if _, already := sess.docDegraded[hit.docIdx]; !already && len(sess.docDegraded)+1 > maxDegraded {
@@ -346,9 +344,9 @@ type compileSession struct {
 	docIndexByRel    map[string]int
 	curBlockRanges   [][]BlockLineRange
 	degradedBlocks   map[int]map[int]bool
-	docDegraded      map[int]coreapi.ExportWarningCode
+	docDegraded      map[int]transfer.ExportWarningCode
 	externalModified map[int]bool
-	warnings         []coreapi.ExportWarning
+	warnings         []transfer.ExportWarning
 	diagnostics      []DegradationDiagnostic
 }
 
@@ -410,9 +408,9 @@ func newCompileSession(parentCtx context.Context, topDeadline time.Time, compile
 		docIndexByRel:    docIndexByRel,
 		curBlockRanges:   curRanges,
 		degradedBlocks:   make(map[int]map[int]bool),
-		docDegraded:      make(map[int]coreapi.ExportWarningCode),
+		docDegraded:      make(map[int]transfer.ExportWarningCode),
 		externalModified: extMod,
-		warnings:         append([]coreapi.ExportWarning(nil), pkg.Warnings...),
+		warnings:         append([]transfer.ExportWarning(nil), pkg.Warnings...),
 	}, nil
 }
 
@@ -576,9 +574,9 @@ func (s *compileSession) runStep0EmptyShell(topCtx context.Context) (bool, error
 		if _, tryErr := s.runShellProbe(topCtx, trial); tryErr == nil {
 			if att.stripImage {
 				s.ro.coverImagePath = ""
-				appendExportWarning(&s.warnings, coreapi.ExportWarningImageUnavailable, msgCoverAssetUnavailable, "")
+				appendExportWarning(&s.warnings, transfer.ExportWarningImageUnavailable, msgCoverAssetUnavailable, "")
 				s.diagnostics = append(s.diagnostics, DegradationDiagnostic{
-					Code:      coreapi.ExportWarningImageUnavailable,
+					Code:      transfer.ExportWarningImageUnavailable,
 					BlockIdx:  -1,
 					BlockType: "coverImage",
 					Reason:    compactDiagnosticReason(stderrStr),
@@ -586,9 +584,9 @@ func (s *compileSession) runStep0EmptyShell(topCtx context.Context) (bool, error
 			}
 			if att.stripLogo {
 				s.ro.coverLogoPath = ""
-				appendExportWarning(&s.warnings, coreapi.ExportWarningImageUnavailable, msgCoverAssetUnavailable, "")
+				appendExportWarning(&s.warnings, transfer.ExportWarningImageUnavailable, msgCoverAssetUnavailable, "")
 				s.diagnostics = append(s.diagnostics, DegradationDiagnostic{
-					Code:      coreapi.ExportWarningImageUnavailable,
+					Code:      transfer.ExportWarningImageUnavailable,
 					BlockIdx:  -1,
 					BlockType: "coverLogo",
 					Reason:    compactDiagnosticReason(stderrStr),
@@ -706,7 +704,7 @@ func (s *compileSession) probeSubset(topCtx context.Context, subset []int) (stri
 func (s *compileSession) binaryIsolateFailingDoc(topCtx context.Context) (int, []int, error) {
 	candidates := make([]int, 0, len(s.pkg.DocFiles))
 	for i := range s.pkg.DocFiles {
-		if s.docDegraded[i] != coreapi.ExportWarningRenderDocumentDegraded {
+		if s.docDegraded[i] != transfer.ExportWarningRenderDocumentDegraded {
 			candidates = append(candidates, i)
 		}
 	}
@@ -789,8 +787,8 @@ func (s *compileSession) degradeDocument(topCtx context.Context, docIdx int, ini
 		sortInts(newlyDegraded)
 		s.degradedBlocks[docIdx] = degraded
 		s.curBlockRanges[docIdx] = newRanges
-		s.docDegraded[docIdx] = coreapi.ExportWarningRenderBlockDegraded
-		appendExportWarning(&s.warnings, coreapi.ExportWarningRenderBlockDegraded, msgRenderBlockDegraded, df.DocumentID)
+		s.docDegraded[docIdx] = transfer.ExportWarningRenderBlockDegraded
+		appendExportWarning(&s.warnings, transfer.ExportWarningRenderBlockDegraded, msgRenderBlockDegraded, df.DocumentID)
 		for _, bIdx := range newlyDegraded {
 			var blockID, blockType string
 			if bIdx >= 0 && bIdx < len(df.PreparedBlocks) {
@@ -798,7 +796,7 @@ func (s *compileSession) degradeDocument(topCtx context.Context, docIdx int, ini
 				blockType = df.PreparedBlocks[bIdx].Type
 			}
 			s.diagnostics = append(s.diagnostics, DegradationDiagnostic{
-				Code:       coreapi.ExportWarningRenderBlockDegraded,
+				Code:       transfer.ExportWarningRenderBlockDegraded,
 				DocumentID: df.DocumentID,
 				DocRelPath: df.RelPath,
 				BlockIdx:   bIdx,
@@ -913,10 +911,10 @@ func (s *compileSession) degradeDocument(topCtx context.Context, docIdx int, ini
 		return fmt.Errorf("%w: document %q failed plain-text safe fallback (%s): %v", ErrRenderFailed, df.DocumentID, compactDiagnosticReason(stderrStr), probeErr)
 	}
 
-	s.docDegraded[docIdx] = coreapi.ExportWarningRenderDocumentDegraded
-	appendExportWarning(&s.warnings, coreapi.ExportWarningRenderDocumentDegraded, msgRenderDocumentDegraded, df.DocumentID)
+	s.docDegraded[docIdx] = transfer.ExportWarningRenderDocumentDegraded
+	appendExportWarning(&s.warnings, transfer.ExportWarningRenderDocumentDegraded, msgRenderDocumentDegraded, df.DocumentID)
 	s.diagnostics = append(s.diagnostics, DegradationDiagnostic{
-		Code:       coreapi.ExportWarningRenderDocumentDegraded,
+		Code:       transfer.ExportWarningRenderDocumentDegraded,
 		DocumentID: df.DocumentID,
 		DocRelPath: df.RelPath,
 		BlockIdx:   -1,
@@ -980,7 +978,7 @@ func compactDiagnosticReason(stderrStr string) string {
 	return truncateRunes(firstLine, 240)
 }
 
-func appendExportWarning(warnings *[]coreapi.ExportWarning, code coreapi.ExportWarningCode, message, docID string) {
+func appendExportWarning(warnings *[]transfer.ExportWarning, code transfer.ExportWarningCode, message, docID string) {
 	if warnings == nil {
 		return
 	}
@@ -988,13 +986,13 @@ func appendExportWarning(warnings *[]coreapi.ExportWarning, code coreapi.ExportW
 		if (*warnings)[i].Code == code {
 			if docID != "" {
 				w := &(*warnings)[i]
-				for _, existing := range w.DocumentIds {
-					if string(existing) == docID {
+				for _, existing := range w.DocumentIDs {
+					if existing == docID {
 						return
 					}
 				}
-				if len(w.DocumentIds) < 1000 {
-					w.DocumentIds = append(w.DocumentIds, coreapi.Id(docID))
+				if len(w.DocumentIDs) < 1000 {
+					w.DocumentIDs = append(w.DocumentIDs, docID)
 				}
 			}
 			return
@@ -1003,14 +1001,14 @@ func appendExportWarning(warnings *[]coreapi.ExportWarning, code coreapi.ExportW
 	if len(*warnings) >= 1000 {
 		return
 	}
-	docIDs := []coreapi.Id{}
+	docIDs := []string{}
 	if docID != "" {
-		docIDs = []coreapi.Id{coreapi.Id(docID)}
+		docIDs = []string{docID}
 	}
-	*warnings = append(*warnings, coreapi.ExportWarning{
+	*warnings = append(*warnings, transfer.ExportWarning{
 		Code:        code,
 		Message:     message,
-		DocumentIds: docIDs,
+		DocumentIDs: docIDs,
 	})
 }
 
@@ -1067,16 +1065,18 @@ func ExportPDF(ctx context.Context, bundle *transfer.ExportBundle, opts Options,
 		includeCover = *opts.PdfOptions.IncludeCover
 	}
 	if includeCover {
-		var coverMode *coreapi.CoverImageMode
-		var explicitCoverID nullable.Nullable[coreapi.Id]
-		var explicitLogoID nullable.Nullable[coreapi.Id]
+		var coverMode *transfer.CoverImageMode
+		var explicitCoverID transfer.Optional[string]
+		var explicitLogoID transfer.Optional[string]
 		if opts.PdfOptions != nil {
 			coverMode = opts.PdfOptions.CoverImageMode
-			explicitCoverID = opts.PdfOptions.CoverImageAssetId
-			explicitLogoID = opts.PdfOptions.CoverLogoAssetId
+			explicitCoverID = opts.PdfOptions.CoverImageAssetID
+			explicitLogoID = opts.PdfOptions.CoverLogoAssetID
 		}
-		if opts.CoverLogoAsset == nil && explicitLogoID.IsSpecified() && !explicitLogoID.IsNull() {
-			opts.CoverLogoAsset = transfer.ResolveOptionalCoverAsset(ctx, resolver, string(explicitLogoID.MustGet()), "cover logo", bundle)
+		if opts.CoverLogoAsset == nil {
+			if logoID, ok := explicitLogoID.Get(); ok {
+				opts.CoverLogoAsset = transfer.ResolveOptionalCoverAsset(ctx, resolver, logoID, "cover logo", bundle)
+			}
 		}
 		if opts.CoverImageAsset == nil {
 			if coverID := transfer.ResolveCoverImageAssetID(coverMode, explicitCoverID, bundle.SpaceCoverImageAssetID, !opts.SingleDocument); coverID != "" {

@@ -4,36 +4,33 @@ import (
 	"context"
 	"fmt"
 	"strings"
-
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/oapi-codegen/nullable"
 )
 
 // ResolveCoverImageAssetID resolves the effective cover hero image asset ID
-// from an explicit CoverImageMode + CoverImageAssetId pair and the Space's
+// from an explicit CoverImageMode + CoverImageAssetID pair and the Space's
 // default cover image.
 func ResolveCoverImageAssetID(
-	mode *coreapi.CoverImageMode,
-	explicit nullable.Nullable[coreapi.Id],
+	mode *CoverImageMode,
+	explicit Optional[string],
 	spaceCoverAssetID string,
 	allowInheritDefault bool,
 ) string {
 	if mode != nil {
 		switch *mode {
-		case coreapi.CoverImageModeInherit:
+		case CoverImageModeInherit:
 			return strings.TrimSpace(spaceCoverAssetID)
-		case coreapi.CoverImageModeCustom:
-			if explicit.IsSpecified() && !explicit.IsNull() {
-				return strings.TrimSpace(string(explicit.MustGet()))
+		case CoverImageModeCustom:
+			if v, ok := explicit.Get(); ok {
+				return strings.TrimSpace(v)
 			}
 			return ""
-		case coreapi.CoverImageModeNone:
+		case CoverImageModeNone:
 			return ""
 		}
 	}
 	if explicit.IsSpecified() {
-		if !explicit.IsNull() {
-			return strings.TrimSpace(string(explicit.MustGet()))
+		if v, ok := explicit.Get(); ok {
+			return strings.TrimSpace(v)
 		}
 		return ""
 	}
@@ -54,7 +51,7 @@ func ResolveOptionalCoverAsset(ctx context.Context, resolver Resolver, assetID, 
 		return asset
 	}
 	if bundle != nil {
-		bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("%s asset %q unavailable", kind, assetID), "")
+		bundle.AddWarning(ExportWarningImageUnavailable, fmt.Sprintf("%s asset %q unavailable", kind, assetID), "")
 	}
 	return nil
 }

@@ -8,6 +8,7 @@ Last updated: 2026-12-21
 
 - 仓库公开可读（raw 匿名可访问）；GHCR 镜像私有，默认拉取源为阿里云 ACR 公开源（见 `deploy/install.sh`）；最新提交、发布标签与契约版本以 `git` / Releases / [openapi.yaml](./api/openapi.yaml) / [manifest.json](./backend/migrations/manifest.json) 为准。
 - Phase 0～8 与 Phase 9 AI 1·2 期（`P9-E02`～`P9-E06`）已全部收口，`P8-EXIT` 发布就绪复判为 `ready`（[P8-EXIT-release-readiness-r4.md](./docs/issues/evidence/P8-EXIT-release-readiness-r4.md)）；唯一维持 `Deferred` 的规划项为 `P9-E01`（Yjs 实时协同）。阶段 1 `v1.2-C` 已随 `v1.0.12-beta.5` 推送预发布；`v1.2-A` / `P8-E11`（`P8-T035`～`P8-T040`）已在分支 `codex/v1.2a-observability-ops` 全部收口 **Done / `self_review_passed`（自审）**，2026-12-21 快进合并 `main` 并随 **`v1.0.12` 正式版**发布（Release 50748130653 全绿 7m27s，`main==origin/main==0fe0664c`；同批并入 README 使用者视角重写（中英双语、开发者内容迁 `docs/development/`）、OpenAPI `0.108.0`（331 操作，新增 `purgeOrganizationApiToken`）与七页面 toast 收敛、site-renderer `readerMcp` 版本常量同步修复）；下一优先批次 `v1.2-B` 尚未立项，待用户调度。
+- 分支 `codex/kdoc-sdk-extraction`（基于 `main@586f528c` / `v1.0.12`，未 push / 未合并）已立项 [`P2-E35`](./docs/issues/phase-2/README.md#p2-e35)（[ADR-081](./docs/adr/ADR-081-reusable-kdoc-transfer-sdk-and-go127.md) · [Spec](./docs/design/reusable-kdoc-transfer-and-editor-sdk-spec.md) · [Plan](./docs/plans/reusable-kdoc-transfer-and-editor-sdk-plan.md)）：`P2-T164`（Go `1.27.5` 升级，[证据](./docs/issues/evidence/P2-T164.md)）与 `P2-T165`（`schema.gen.go` 拆分与 `transfer` 剥离 `coreapi`，[证据](./docs/issues/evidence/P2-T165.md)）已收口 **Done / `self_review_passed`（自审）**；`P2-T166`（`Ready`，[交接](./docs/issues/handoffs/P2-T166-next-session.md)）及 `P2-T167`～`P2-T168`（`Planned`）待调度。
 
 ## Phase Status
 

@@ -21,11 +21,11 @@
     "api/openapi.yaml": "365f786d666178dc774ccd6615b1c170bbc1658e5e0e41962074639989890583",
     "packages/kdoc-schema/schema.json": "3641493758a19210a3270ea0f5e0a359e4e484fa25d32a5b1f786a6ad6d4d6a6",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
-    "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",
+    "tools/codegen/go.mod": "d3e6b12af747d03ddd0362cb69acd069c5aa0a2d5d8981c6e18e1730a2158c4b",
     "tools/codegen/go.sum": "a7d735a736538478c64c990e3d15e11115654b0e5fb0f022f29e37c78e14996a",
     "package.json": "0269bf62f025dc06d67094104fc0c165499e263784f4a666fb7036fdca39c956",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
     "pnpm-lock.yaml": "3ed3f54401561a8c9c7acb75bef8b5787d2694709636e30f60acba135114b902",
-    "scripts/api-codegen.mjs": "4a8f0ac5b4c89bfa36ea869d3fc017c5964e084ca4869a2df312c42c3025b27e"
+    "scripts/api-codegen.mjs": "640d36930011ccbc9f7beed528fe2041256260fb4dd3cdfb91919488c9edba14"
   }
 }

@@ -18,9 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/oapi-codegen/nullable"
 )
 
 func normalizeJSON(t *testing.T, v map[string]any) map[string]any {
@@ -474,15 +472,15 @@ func TestExportSpaceFullStructureAndAllKDocBlocks(t *testing.T) {
 	}
 
 	// Verify expected degradation warnings were recorded.
-	codes := make(map[coreapi.ExportWarningCode]bool)
+	codes := make(map[transfer.ExportWarningCode]bool)
 	for _, w := range bundle.Warnings {
 		codes[w.Code] = true
 	}
-	for _, expected := range []coreapi.ExportWarningCode{
-		coreapi.ExportWarningLinkTargetOutsideScope,
-		coreapi.ExportWarningDocumentRefUnavailable,
-		coreapi.ExportWarningMathDegraded,
-		coreapi.ExportWarningMermaidDegraded,
+	for _, expected := range []transfer.ExportWarningCode{
+		transfer.ExportWarningLinkTargetOutsideScope,
+		transfer.ExportWarningDocumentRefUnavailable,
+		transfer.ExportWarningMathDegraded,
+		transfer.ExportWarningMermaidDegraded,
 	} {
 		if !codes[expected] {
 			t.Fatalf("expected warning %s in %+v", expected, bundle.Warnings)
@@ -661,16 +659,16 @@ func TestExportSpaceCoverInheritOverrideNoneAndDisabled(t *testing.T) {
 	assertValidXML(t, "OEBPS/content.opf", contentsInherit["OEBPS/content.opf"])
 
 	// 2. Manual override (custom) with logo & footer
-	customMode := coreapi.CoverImageModeCustom
-	customID := coreapi.Id("ast-custom-cover")
-	logoID := coreapi.Id("ast-logo")
+	customMode := transfer.CoverImageModeCustom
+	customID := "ast-custom-cover"
+	logoID := "ast-logo"
 	resCustom, err := ExportSpaceWithResolver(ctx, bundle, Options{
-		EpubOptions: &coreapi.EpubOptions{
+		EpubOptions: &transfer.EPUBOptions{
 			CoverImageMode:    &customMode,
-			CoverImageAssetId: nullable.NewNullableWithValue(customID),
-			CoverLogoAssetId:  nullable.NewNullableWithValue(logoID),
-			CoverTitle:        nullable.NewNullableWithValue("定制封面标题"),
-			CoverFooterText:   nullable.NewNullableWithValue("© 2026 定制页脚"),
+			CoverImageAssetID: transfer.OptionalValue(customID),
+			CoverLogoAssetID:  transfer.OptionalValue(logoID),
+			CoverTitle:        transfer.OptionalValue("定制封面标题"),
+			CoverFooterText:   transfer.OptionalValue("© 2026 定制页脚"),
 		},
 	}, resolver)
 	if err != nil {
@@ -686,9 +684,9 @@ func TestExportSpaceCoverInheritOverrideNoneAndDisabled(t *testing.T) {
 	}
 
 	// 3. CoverImageModeNone suppresses cover image while keeping cover.xhtml
-	noneMode := coreapi.CoverImageModeNone
+	noneMode := transfer.CoverImageModeNone
 	resNone, err := ExportSpaceWithResolver(ctx, bundle, Options{
-		EpubOptions: &coreapi.EpubOptions{
+		EpubOptions: &transfer.EPUBOptions{
 			CoverImageMode: &noneMode,
 		},
 	}, resolver)
@@ -706,7 +704,7 @@ func TestExportSpaceCoverInheritOverrideNoneAndDisabled(t *testing.T) {
 	// 4. IncludeCover=false omits cover.xhtml completely
 	incFalse := false
 	resNoCover, err := ExportSpaceWithResolver(ctx, bundle, Options{
-		EpubOptions: &coreapi.EpubOptions{
+		EpubOptions: &transfer.EPUBOptions{
 			IncludeCover: &incFalse,
 		},
 	}, resolver)

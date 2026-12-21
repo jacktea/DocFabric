@@ -75,11 +75,13 @@ const meiliImage = (() => {
   return match[1];
 })();
 
+const pinnedGoVersion = fs
+  .readFileSync(path.join(root, ".go-version"), "utf8")
+  .trim();
 const resolveGoBin = () => {
   const candidates = [
-    "/Users/xiaogang/sdk/go1.25.5/bin/go",
-    path.join(process.env.HOME ?? "", ".go/go1.25.5/bin/go"),
-    path.join(process.env.HOME ?? "", "sdk/go1.25.5/bin/go"),
+    path.join(process.env.HOME ?? "", `.go/go${pinnedGoVersion}/bin/go`),
+    path.join(process.env.HOME ?? "", `sdk/go${pinnedGoVersion}/bin/go`),
     "go",
   ];
   for (const candidate of candidates) {
@@ -91,8 +93,8 @@ const goBin = resolveGoBin();
 const goBinDir = goBin === "go" ? "" : path.dirname(goBin);
 const basePathEnv = [
   goBinDir,
-  "/Users/xiaogang/sdk/go1.25.5/bin",
-  path.join(process.env.HOME ?? "", ".go/go1.25.5/bin"),
+  path.join(process.env.HOME ?? "", `sdk/go${pinnedGoVersion}/bin`),
+  path.join(process.env.HOME ?? "", `.go/go${pinnedGoVersion}/bin`),
   process.env.PATH ?? "",
 ]
   .filter(Boolean)

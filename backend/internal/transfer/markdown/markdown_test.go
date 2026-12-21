@@ -12,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 )
@@ -397,8 +396,8 @@ func TestSpaceZipSymmetricPathsRelativeAssetsAndDocumentLinks(t *testing.T) {
 	}
 
 	codes := bundle.WarningCodes()
-	if !hasWarningCode(codes, coreapi.ExportWarningTableMergedCellsFlattened) ||
-		!hasWarningCode(codes, coreapi.ExportWarningLinkTargetOutsideScope) {
+	if !hasWarningCode(codes, transfer.ExportWarningTableMergedCellsFlattened) ||
+		!hasWarningCode(codes, transfer.ExportWarningLinkTargetOutsideScope) {
 		t.Fatalf("expected table_merged_cells_flattened and link_target_outside_scope, got %v", codes)
 	}
 }
@@ -498,7 +497,7 @@ func keysOf(m map[string][]byte) []string {
 	return out
 }
 
-func hasWarningCode(codes []coreapi.ExportWarningCode, target coreapi.ExportWarningCode) bool {
+func hasWarningCode(codes []transfer.ExportWarningCode, target transfer.ExportWarningCode) bool {
 	for _, c := range codes {
 		if c == target {
 			return true
@@ -540,7 +539,7 @@ func TestExportMarkdownMermaidBlockRoundTrip(t *testing.T) {
 	if !strings.Contains(md, "```mermaid\n"+srcCode+"\n```") {
 		t.Fatalf("expected fenced mermaid block in exported markdown:\n%s", md)
 	}
-	if hasWarningCode(bundle.WarningCodes(), coreapi.ExportWarningMermaidDegraded) {
+	if hasWarningCode(bundle.WarningCodes(), transfer.ExportWarningMermaidDegraded) {
 		t.Fatalf("markdown export should not emit mermaid_degraded warning")
 	}
 

@@ -12,7 +12,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -199,7 +198,7 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 		title := transfer.EffectiveDrawingTitle(blk)
 		if blk.Unavailable || blk.Drawing == nil || (!blk.Drawing.MetadataOnly && len(blk.Drawing.SvgData) == 0) {
 			if c.bundle != nil && c.doc != nil {
-				c.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during markdown export", c.doc.DocumentID)
+				c.bundle.AddWarning(transfer.ExportWarningImageUnavailable, "drawing block unavailable during markdown export", c.doc.DocumentID)
 			}
 			if strings.TrimSpace(title) != "" {
 				return fmt.Sprintf("[画板不可用: %s]", escapeBracketText(title))
@@ -475,7 +474,7 @@ func (c *renderContext) renderTable(blk transfer.ResolvedBlock) string {
 
 	if hasMerged && c.bundle != nil {
 		c.bundle.AddWarning(
-			coreapi.ExportWarningTableMergedCellsFlattened,
+			transfer.ExportWarningTableMergedCellsFlattened,
 			"table with merged cells was flattened for Markdown GFM compatibility",
 			c.doc.DocumentID,
 		)

@@ -5,7 +5,6 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
@@ -159,7 +158,7 @@ type RemapOptions struct {
 
 // RemapWarning records one non-blocking downgrade or unresolved reference.
 type RemapWarning struct {
-	Code    coreapi.ImportWarningCode
+	Code    transfer.ImportWarningCode
 	Path    string
 	Message string
 }
@@ -307,7 +306,7 @@ func (s *remapState) remapBlockList(
 					anyExpanded = true
 					s.expandedSnippets = append(s.expandedSnippets, ref)
 					s.warnings = append(s.warnings, RemapWarning{
-						Code:    coreapi.ImportWarningSnippetInlineExpanded,
+						Code:    transfer.ImportWarningSnippetInlineExpanded,
 						Message: fmt.Sprintf("snippet %s (revision %d) was inline expanded", ref.SnippetID, ref.Revision),
 					})
 					out = append(out, expandedBlocks...)
@@ -348,7 +347,7 @@ func (s *remapState) remapBlockList(
 					attrs["documentId"] = mapped
 				} else if !s.opts.ReadableExternalDocIDs[did] {
 					s.warnings = append(s.warnings, RemapWarning{
-						Code:    coreapi.ImportWarningUnresolvedDocumentRef,
+						Code:    transfer.ImportWarningUnresolvedDocumentRef,
 						Message: fmt.Sprintf("external documentRef target %s is unresolved in target project", did),
 					})
 				}
@@ -357,7 +356,7 @@ func (s *remapState) remapBlockList(
 			did, _ := attrs["apiDefinitionId"].(string)
 			if did != "" && s.opts.KnownAPIDefinitionIDs != nil && !s.opts.KnownAPIDefinitionIDs[did] {
 				s.warnings = append(s.warnings, RemapWarning{
-					Code:    coreapi.ImportWarningUnresolvedApiRef,
+					Code:    transfer.ImportWarningUnresolvedApiRef,
 					Message: fmt.Sprintf("apiRef definition %s not found in target project", did),
 				})
 			}
@@ -403,7 +402,7 @@ func (s *remapState) remapInlines(inlines []any, occRemap map[string]string) {
 			uid, _ := attrs["userId"].(string)
 			if uid != "" && s.opts.KnownUserIDs != nil && !s.opts.KnownUserIDs[uid] {
 				s.warnings = append(s.warnings, RemapWarning{
-					Code:    coreapi.ImportWarningUnresolvedMention,
+					Code:    transfer.ImportWarningUnresolvedMention,
 					Message: fmt.Sprintf("mentioned user %s not found in target project", uid),
 				})
 			}
@@ -450,7 +449,7 @@ func (s *remapState) remapInlines(inlines []any, occRemap map[string]string) {
 					s.seenDangling[dedupKey] = true
 					s.flattenedLinks++
 					s.warnings = append(s.warnings, RemapWarning{
-						Code:    coreapi.ImportWarningDanglingDocumentLinkFlattened,
+						Code:    transfer.ImportWarningDanglingDocumentLinkFlattened,
 						Message: fmt.Sprintf("external documentLink to %s was flattened to plain text", did),
 					})
 				}

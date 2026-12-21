@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
 )
@@ -130,7 +129,7 @@ func TestGenerateDrawingBlockVectorSVGPNGFallbackAndMissingCard(t *testing.T) {
 		t.Fatalf("CombinedTypst missing degraded placeholder card:\n%s", combined)
 	}
 
-	if len(bundle.Warnings) == 0 || bundle.Warnings[0].Code != coreapi.ExportWarningImageUnavailable {
+	if len(bundle.Warnings) == 0 || bundle.Warnings[0].Code != transfer.ExportWarningImageUnavailable {
 		t.Fatalf("expected image_unavailable warning, got %+v", bundle.Warnings)
 	}
 

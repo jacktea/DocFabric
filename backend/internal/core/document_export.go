@@ -394,7 +394,7 @@ func (s *projectSession) exportDocument(documentID string) (*projectResponse, er
 			}
 			data, mediaType, filename = result.Data, result.MediaType, result.Filename
 		}
-		warnings, err := json.Marshal(bundle.WarningCodes())
+		warnings, err := json.Marshal(source.ToCoreAPIExportWarningCodes(bundle.WarningCodes()))
 		if err != nil {
 			return nil, err
 		}

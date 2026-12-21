@@ -362,3 +362,13 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 - [P2-T161 — 管理台文档模板管理/建文入口与 `DocumentBulkActionBar` 全动作升级](P2-T161.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T161.md) · [交接](../handoffs/P2-T162-next-session.md)）
 - [P2-T162 — 管理台审阅指派/待我审阅/编校策略 UI 与独立 `CommandPalette`（`Cmd/Ctrl+K`）](P2-T162.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T162.md) · [交接](../handoffs/P2-T163-next-session.md)）
 - [P2-T163 — `P2-E34` 全闭环真实隔离栈验收、`0017→0018` 升级演练与批次收口](P2-T163.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T163.md) · [收口交接](../handoffs/P2-E34-closeout-next-session.md)）
+
+## P2-E35
+
+可复用 KDoc / Transfer Go 子模块与前端编辑器/Diff SDK 解耦及 Go `1.27.5` 升级（2026-12-21 立项，分支 `codex/kdoc-sdk-extraction`，基线 `main@586f528c` / `v1.0.12`；零数据库迁移、零 OpenAPI 变更、不重开历史 `P2-EXIT` 或 `P8-EXIT`）。架构决策、规格与实施计划见 [ADR-081](../../adr/ADR-081-reusable-kdoc-transfer-sdk-and-go127.md) · [Spec](../../design/reusable-kdoc-transfer-and-editor-sdk-spec.md) · [实施计划](../../plans/reusable-kdoc-transfer-and-editor-sdk-plan.md)。
+
+- [P2-T164 — PR 0：工具链升级至 Go `1.27.5`（`go 1.27.0`）与 Docker 构建基线同步](P2-T164.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T164.md) · [交接](../handoffs/P2-T165-next-session.md)）
+- [P2-T165 — PR 1：`schema.gen.go` 职责拆分与 `backend/internal/transfer` 剥离 `coreapi` 依赖](P2-T165.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T165.md) · [交接](../handoffs/P2-T166-next-session.md)）
+- [P2-T166 — PR 2：独立 Go 子模块 `pkg/go.mod` 与工程链条适配、`pkg/kdoc` 迁移及 `ExtractIndex` / `ApplyBlockOps`](P2-T166.md)（`Ready`）
+- [P2-T167 — PR 3：`pkg/transfer` 迁移、`kdoc://` Markdown 双向映射与跨平台 Typst 加固](P2-T167.md)（`Planned`）
+- [P2-T168 — PR 4：前端编辑器/Diff SDK 独立打包、桌面增强与 `@docfabric/kdoc-diff` 块级可视化合并](P2-T168.md)（`Planned`）

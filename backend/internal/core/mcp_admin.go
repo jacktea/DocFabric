@@ -1670,8 +1670,9 @@ func parseMCPMarkdownWithAssets(
 		referencedAssetIDs = append(referencedAssetIDs, id)
 	}
 
+	parsedImages := source.ToCoreAPIImportImageRefs(parsed.Images)
 	const docfabricAssetPrefix = "docfabric://asset/"
-	for _, ref := range parsed.Images {
+	for _, ref := range parsedImages {
 		placeholder := string(ref.PlaceholderAssetId)
 		if strings.HasPrefix(strings.ToLower(ref.SourceRef), docfabricAssetPrefix) {
 			assetID := strings.TrimSpace(ref.SourceRef[len(docfabricAssetPrefix):])
@@ -1697,15 +1698,15 @@ func parseMCPMarkdownWithAssets(
 		}
 	}
 
-	cleanBody, err := replaceImportImagePlaceholders(parsed.Body, resolved, parsed.Images)
+	cleanBody, err := replaceImportImagePlaceholders(parsed.Body, resolved, parsedImages)
 	if err != nil {
 		return nil, nil, nil, toolValidationError(pointer, "failed to normalize parsed KDoc body")
 	}
-	if _, err := transfer.ToCoreAPIKDoc(cleanBody); err != nil {
+	if _, err := source.ToCoreAPIKDoc(cleanBody); err != nil {
 		return nil, nil, nil, toolValidationError(pointer, "parsed KDoc V1 failed contract validation")
 	}
 
-	warnings := ImportWarningsOrEmpty(parsed.Warnings)
+	warnings := ImportWarningsOrEmpty(source.ToCoreAPIImportWarnings(parsed.Warnings))
 	if len(resolvedSourceRefs) > 0 && len(warnings) > 0 {
 		filtered := make([]coreapi.ImportWarning, 0, len(warnings))
 		for _, w := range warnings {

@@ -16,9 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/oapi-codegen/nullable"
 )
 
 const (
@@ -97,7 +95,7 @@ type ParsedArchiveDocument struct {
 // ParsedArchiveNode represents one node (folder or document) in the parsed tree.
 type ParsedArchiveNode struct {
 	Path             string
-	Kind             coreapi.SpaceNodeKind
+	Kind             transfer.NodeKind
 	Title            string
 	Depth            int
 	DirectoryFolded  bool
@@ -110,20 +108,20 @@ type ParsedArchiveNode struct {
 
 // ParsedArchive holds the complete result of parsing a Markdown ZIP archive.
 type ParsedArchive struct {
-	State             coreapi.ImportArchiveState
+	State             transfer.ImportArchiveState
 	Tree              []*ParsedArchiveNode
 	Documents         map[string]*ParsedArchiveDocument // PlaceholderDocID -> doc
 	OrderedDocs       []*ParsedArchiveDocument
 	DocumentCount     int
 	FolderCount       int
 	ImageCount        int
-	Images            []coreapi.ImportImageRef
+	Images            []transfer.ImportImageRef
 	ImageBytes        map[string][]byte // PlaceholderAssetId -> raw bytes (empty in SkipImageBytes mode)
 	ImageEntryPaths   map[string]string // PlaceholderAssetId -> normalized archive entry path
 	Drawings          []ImportedDrawing
-	LinkStats         coreapi.ImportLinkStats
-	Warnings          []coreapi.ImportWarning
-	BlockingErrors    []coreapi.ImportBlockingError
+	LinkStats         transfer.ImportLinkStats
+	Warnings          []transfer.ImportWarning
+	BlockingErrors    []transfer.ImportBlockingError
 	SourceSHA256      string
 	ByteSize          int
 	ByteSize64        int64
@@ -158,35 +156,37 @@ func (a *ParsedArchive) ReadImageBytes(placeholderAssetID string, maxBytes int64
 	return transfer.ReadZipEntryBounded(f, maxBytes, ratio, transfer.ZipBombRatioThreshold)
 }
 
-// ToArchiveImportPreview converts ParsedArchive into the frozen OpenAPI
-// ArchiveImportPreview contract shape.
-func (a *ParsedArchive) ToArchiveImportPreview(previewJobID *string, expiresAt *time.Time) coreapi.ArchiveImportPreview {
-	outTree := make([]coreapi.ImportTreeNode, 0, len(a.Tree))
+// ToArchiveImportPreview converts ParsedArchive into the domain-level
+// ArchiveImportPreview summary.
+func (a *ParsedArchive) ToArchiveImportPreview(previewJobID *string, expiresAt *time.Time) transfer.ArchiveImportPreview {
+	outTree := make([]transfer.ImportTreeNode, 0, len(a.Tree))
 	for _, n := range a.Tree {
-		outTree = append(outTree, toContractTreeNode(n))
+		outTree = append(outTree, toDomainTreeNode(n))
 	}
 	warnings := a.Warnings
 	if warnings == nil {
-		warnings = []coreapi.ImportWarning{}
+		warnings = []transfer.ImportWarning{}
 	}
 	blocking := a.BlockingErrors
 	if blocking == nil {
-		blocking = []coreapi.ImportBlockingError{}
+		blocking = []transfer.ImportBlockingError{}
 	}
-	jobID := nullable.NewNullNullable[string]()
-	exp := nullable.NewNullNullable[time.Time]()
-	if a.State == coreapi.ImportArchiveStateReady && previewJobID != nil && *previewJobID != "" && expiresAt != nil {
-		jobID = nullable.NewNullableWithValue(*previewJobID)
-		exp = nullable.NewNullableWithValue(*expiresAt)
+	var jobID *string
+	var exp *time.Time
+	if a.State == transfer.ImportArchiveStateReady && previewJobID != nil && *previewJobID != "" && expiresAt != nil {
+		idCopy := *previewJobID
+		expCopy := *expiresAt
+		jobID = &idCopy
+		exp = &expCopy
 	}
 	byteSize := a.ByteSize
 	if byteSize == 0 && a.ByteSize64 > 0 {
 		byteSize = clampInt64ToInt(a.ByteSize64)
 	}
-	return coreapi.ArchiveImportPreview{
+	return transfer.ArchiveImportPreview{
 		State:          a.State,
-		Mode:           coreapi.ArchiveImportPreviewModeArchive,
-		Format:         coreapi.ArchiveImportPreviewFormatArchiveMarkdown,
+		Mode:           "archive",
+		Format:         "archive_markdown",
 		Tree:           outTree,
 		DocumentCount:  a.DocumentCount,
 		FolderCount:    a.FolderCount,
@@ -194,29 +194,25 @@ func (a *ParsedArchive) ToArchiveImportPreview(previewJobID *string, expiresAt *
 		LinkStats:      a.LinkStats,
 		Warnings:       warnings,
 		BlockingErrors: blocking,
-		SourceSha256:   a.SourceSHA256,
+		SourceSHA256:   a.SourceSHA256,
 		ByteSize:       byteSize,
-		PreviewJobId:   jobID,
+		PreviewJobID:   jobID,
 		ExpiresAt:      exp,
 	}
 }
 
-func toContractTreeNode(n *ParsedArchiveNode) coreapi.ImportTreeNode {
-	children := make([]coreapi.ImportTreeNode, 0, len(n.Children))
+func toDomainTreeNode(n *ParsedArchiveNode) transfer.ImportTreeNode {
+	children := make([]transfer.ImportTreeNode, 0, len(n.Children))
 	for _, ch := range n.Children {
-		children = append(children, toContractTreeNode(ch))
+		children = append(children, toDomainTreeNode(ch))
 	}
-	entry := nullable.NewNullNullable[string]()
-	if n.EntryPath != "" {
-		entry = nullable.NewNullableWithValue(n.EntryPath)
-	}
-	return coreapi.ImportTreeNode{
+	return transfer.ImportTreeNode{
 		Path:            n.Path,
 		Kind:            n.Kind,
 		Title:           n.Title,
 		Depth:           n.Depth,
 		DirectoryFolded: n.DirectoryFolded,
-		EntryPath:       entry,
+		EntryPath:       n.EntryPath,
 		DocumentCount:   n.DocumentCount,
 		ByteSize:        n.ByteSize,
 		Children:        children,
@@ -248,7 +244,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 	}
 
 	archive := &ParsedArchive{
-		State:             coreapi.ImportArchiveStateReady,
+		State:             transfer.ImportArchiveStateReady,
 		Documents:         make(map[string]*ParsedArchiveDocument),
 		ImageBytes:        make(map[string][]byte),
 		ImageEntryPaths:   make(map[string]string),
@@ -261,7 +257,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 
 	if opts.MaxCompressedBytes > 0 && size > opts.MaxCompressedBytes {
 		archive.addBlocking(
-			coreapi.ImportBlockingCodeImportPayloadTooLarge,
+			transfer.ImportBlockingCodeImportPayloadTooLarge,
 			fmt.Sprintf("compressed archive size %d exceeds limit %d bytes", size, opts.MaxCompressedBytes),
 			"",
 		)
@@ -301,18 +297,18 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 	recordReadFailure := func(cleanPath string, readErr error, sizeMsg string) (abort bool) {
 		switch {
 		case errors.Is(readErr, transfer.ErrZipEntryTooLarge):
-			archive.addBlocking(coreapi.ImportBlockingCodeImportPayloadTooLarge, sizeMsg, cleanPath)
+			archive.addBlocking(transfer.ImportBlockingCodeImportPayloadTooLarge, sizeMsg, cleanPath)
 			return true
 		case errors.Is(readErr, transfer.ErrZipExpansionTooLarge):
 			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportArchiveUnsafe,
+				transfer.ImportBlockingCodeImportArchiveUnsafe,
 				fmt.Sprintf("archive entry %q exceeds max expansion ratio %d:1", cleanPath, opts.MaxExpansionRatio),
 				cleanPath,
 			)
 			return true
 		default:
 			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportArchiveUnsafe,
+				transfer.ImportBlockingCodeImportArchiveUnsafe,
 				fmt.Sprintf("failed to read archive entry %q: %v", cleanPath, readErr),
 				cleanPath,
 			)
@@ -324,7 +320,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 		rawName := f.Name
 		if f.Mode()&os.ModeSymlink != 0 {
 			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportArchiveUnsafe,
+				transfer.ImportBlockingCodeImportArchiveUnsafe,
 				fmt.Sprintf("symlink entry %q is not allowed in archive", rawName),
 				rawName,
 			)
@@ -334,7 +330,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 		cleanPath, isDir, ignored, unsafeReason := inspectZipEntryPath(rawName, f.FileInfo().IsDir())
 		if unsafeReason != "" {
 			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportArchiveUnsafe,
+				transfer.ImportBlockingCodeImportArchiveUnsafe,
 				unsafeReason,
 				rawName,
 			)
@@ -342,7 +338,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 		}
 		if ignored {
 			archive.addWarning(
-				coreapi.ImportWarningSystemFileIgnored,
+				transfer.ImportWarningSystemFileIgnored,
 				fmt.Sprintf("ignored system or hidden archive entry %q", rawName),
 				cleanPath,
 			)
@@ -359,7 +355,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 		nonSystemFiles++
 		if nonSystemFiles > opts.MaxFiles {
 			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportArchiveUnsafe,
+				transfer.ImportBlockingCodeImportArchiveUnsafe,
 				fmt.Sprintf("archive file count exceeds limit %d", opts.MaxFiles),
 				cleanPath,
 			)
@@ -381,7 +377,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 			_, exists := mdEntries[cleanPath]
 			if !exists && len(mdEntries) >= opts.MaxDocuments {
 				archive.addBlocking(
-					coreapi.ImportBlockingCodeImportArchiveUnsafe,
+					transfer.ImportBlockingCodeImportArchiveUnsafe,
 					fmt.Sprintf("archive document count exceeds limit %d", opts.MaxDocuments),
 					cleanPath,
 				)
@@ -420,7 +416,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				totalUncompressed += entrySize
 				if entrySize > int64(transfer.MaxDrawingSchemaBytes) {
 					archive.addWarning(
-						coreapi.ImportWarningImageUnavailable,
+						transfer.ImportWarningImageUnavailable,
 						fmt.Sprintf("drawing schema %q exceeds 4 MiB limit and was ignored", cleanPath),
 						cleanPath,
 					)
@@ -483,7 +479,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 	if totalUncompressed > zipBombRatioThreshold && size > 0 &&
 		totalUncompressed > int64(opts.MaxExpansionRatio)*size {
 		archive.addBlocking(
-			coreapi.ImportBlockingCodeImportArchiveUnsafe,
+			transfer.ImportBlockingCodeImportArchiveUnsafe,
 			fmt.Sprintf("total archive expansion ratio exceeds limit %d:1", opts.MaxExpansionRatio),
 			"",
 		)
@@ -497,7 +493,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 
 	if len(mdEntries) == 0 {
 		archive.addBlocking(
-			coreapi.ImportBlockingCodeImportUnsupportedFormat,
+			transfer.ImportBlockingCodeImportUnsupportedFormat,
 			"archive contains no Markdown (.md) documents",
 			"",
 		)
@@ -701,12 +697,12 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				depth := parentDepth + 1
 				nodePath := mdPath
 				if !transfer.IsValidTreeNodePath(nodePath) {
-					archive.addBlocking(coreapi.ImportBlockingCodeImportArchiveUnsafe, fmt.Sprintf("unsafe tree node path %q", nodePath), mdPath)
+					archive.addBlocking(transfer.ImportBlockingCodeImportArchiveUnsafe, fmt.Sprintf("unsafe tree node path %q", nodePath), mdPath)
 					continue
 				}
 				if depth > opts.MaxTreeDepth {
 					archive.addBlocking(
-						coreapi.ImportBlockingCodeImportTreeDepthExceeded,
+						transfer.ImportBlockingCodeImportTreeDepthExceeded,
 						fmt.Sprintf("node %q reaches depth %d, exceeding Space max depth %d", nodePath, depth, opts.MaxTreeDepth),
 						mdPath,
 					)
@@ -733,7 +729,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 
 				nodes = append(nodes, &ParsedArchiveNode{
 					Path:             nodePath,
-					Kind:             coreapi.SpaceNodeKindDocument,
+					Kind:             transfer.NodeKindDocument,
 					Title:            pdoc.SuggestedTitle,
 					Depth:            depth,
 					DirectoryFolded:  false,
@@ -753,7 +749,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				// Skip image-only asset directories quietly; emit empty_folder_skipped for empty dirs.
 				if !(strings.EqualFold(sub.name, "assets") && sub.hasImages) {
 					archive.addWarning(
-						coreapi.ImportWarningEmptyFolderSkipped,
+						transfer.ImportWarningEmptyFolderSkipped,
 						fmt.Sprintf("skipped empty directory %q without Markdown documents", sub.path),
 						sub.path,
 					)
@@ -764,7 +760,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 			depth := parentDepth + 1
 			if depth > opts.MaxTreeDepth {
 				archive.addBlocking(
-					coreapi.ImportBlockingCodeImportTreeDepthExceeded,
+					transfer.ImportBlockingCodeImportTreeDepthExceeded,
 					fmt.Sprintf("directory %q reaches depth %d, exceeding Space max depth %d", sub.path, depth, opts.MaxTreeDepth),
 					sub.path,
 				)
@@ -808,7 +804,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				}
 				nodes = append(nodes, &ParsedArchiveNode{
 					Path:             sub.path,
-					Kind:             coreapi.SpaceNodeKindDocument,
+					Kind:             transfer.NodeKindDocument,
 					Title:            nodeTitle,
 					Depth:            depth,
 					DirectoryFolded:  true,
@@ -832,7 +828,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 				archive.FolderCount++
 				nodes = append(nodes, &ParsedArchiveNode{
 					Path:          sub.path,
-					Kind:          coreapi.SpaceNodeKindFolder,
+					Kind:          transfer.NodeKindFolder,
 					Title:         transfer.ClampTitle(sub.name, "Folder"),
 					Depth:         depth,
 					DocumentCount: subtreeDocCount,
@@ -857,19 +853,19 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 			archive.appendWarning(w)
 		}
 		for _, img := range pdoc.Images {
-			if seenImg[img.PlaceholderAssetId] {
+			if seenImg[img.PlaceholderAssetID] {
 				continue
 			}
 			if len(archive.Images) >= transfer.MaxImportImages {
 				break
 			}
-			seenImg[img.PlaceholderAssetId] = true
+			seenImg[img.PlaceholderAssetID] = true
 			archive.Images = append(archive.Images, img)
-			if img.Kind == coreapi.ImportImageKindLocal && img.SourceRef != "" {
-				archive.ImageEntryPaths[string(img.PlaceholderAssetId)] = img.SourceRef
+			if img.Kind == transfer.ImportImageKindLocal && img.SourceRef != "" {
+				archive.ImageEntryPaths[img.PlaceholderAssetID] = img.SourceRef
 			}
-			if raw, ok := pdoc.ImageBytes[img.PlaceholderAssetId]; ok {
-				archive.ImageBytes[img.PlaceholderAssetId] = raw
+			if raw, ok := pdoc.ImageBytes[img.PlaceholderAssetID]; ok {
+				archive.ImageBytes[img.PlaceholderAssetID] = raw
 			}
 		}
 		for _, drw := range pdoc.Drawings {
@@ -904,7 +900,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 						"attrs": map[string]any{"href": rawHref},
 					}, true
 				}
-				archive.addWarning(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("anchor %q unresolved in %q", rawHref, archDoc.EntryPath), archDoc.EntryPath)
+				archive.addWarning(transfer.ImportWarningLinkTargetUnresolved, fmt.Sprintf("anchor %q unresolved in %q", rawHref, archDoc.EntryPath), archDoc.EntryPath)
 				return nil, false
 			}
 
@@ -914,7 +910,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 			if escapes {
 				archive.LinkStats.Unresolved++
 				archive.addWarning(
-					coreapi.ImportWarningLinkTargetOutsideArchive,
+					transfer.ImportWarningLinkTargetOutsideArchive,
 					fmt.Sprintf("relative link %q escapes archive root", rawHref),
 					archDoc.EntryPath,
 				)
@@ -925,7 +921,7 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 			if targetDoc == nil {
 				archive.LinkStats.Unresolved++
 				archive.addWarning(
-					coreapi.ImportWarningLinkTargetUnresolved,
+					transfer.ImportWarningLinkTargetUnresolved,
 					fmt.Sprintf("relative link target %q not found in archive", rawHref),
 					archDoc.EntryPath,
 				)
@@ -956,19 +952,19 @@ func ParseArchiveReader(r io.ReaderAt, size int64, sourceSHA256 string, opts Arc
 	return archive, nil
 }
 
-func (a *ParsedArchive) addWarning(code coreapi.ImportWarningCode, message, entryPath string) {
+func (a *ParsedArchive) addWarning(code transfer.ImportWarningCode, message, entryPath string) {
 	a.appendWarning(transfer.NewImportWarning(code, message, entryPath))
 }
 
-func (a *ParsedArchive) appendWarning(w coreapi.ImportWarning) {
+func (a *ParsedArchive) appendWarning(w transfer.ImportWarning) {
 	if len(a.Warnings) >= transfer.MaxImportWarnings {
 		return
 	}
 	a.Warnings = append(a.Warnings, w)
 }
 
-func (a *ParsedArchive) addBlocking(code coreapi.ImportBlockingCode, message, entryPath string) {
-	a.State = coreapi.ImportArchiveStateBlocked
+func (a *ParsedArchive) addBlocking(code transfer.ImportBlockingCode, message, entryPath string) {
+	a.State = transfer.ImportArchiveStateBlocked
 	if len(a.BlockingErrors) >= transfer.MaxImportWarnings {
 		return
 	}

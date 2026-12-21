@@ -1,6 +1,6 @@
 module github.com/jacktea/DocFabric/tools/codegen
 
-go 1.25.0
+go 1.27.0
 
 require (
 	github.com/dprotaso/go-yit v0.0.0-20220510233725-9ba8df137936 // indirect

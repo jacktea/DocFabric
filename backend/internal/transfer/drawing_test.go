@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -123,7 +122,7 @@ func TestResolveDrawingBlockAndUnavailableDegradation(t *testing.T) {
 	if len(bundle.OrderedDocs[0].ReferencedDrawings) != 1 || bundle.OrderedDocs[0].ReferencedDrawings[0] != key {
 		t.Fatalf("ReferencedDrawings = %+v, want [%s]", bundle.OrderedDocs[0].ReferencedDrawings, key)
 	}
-	if len(bundle.Warnings) != 1 || bundle.Warnings[0].Code != coreapi.ExportWarningImageUnavailable {
+	if len(bundle.Warnings) != 1 || bundle.Warnings[0].Code != transfer.ExportWarningImageUnavailable {
 		t.Fatalf("expected 1 image_unavailable warning for missing drawing, got %+v", bundle.Warnings)
 	}
 	blkMissing := bundle.OrderedDocs[0].ResolvedBlocks[1]

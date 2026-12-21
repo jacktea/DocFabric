@@ -24,7 +24,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"golang.org/x/image/webp"
@@ -39,25 +38,24 @@ var hexColorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 var embeddedTemplate string
 
 // Options controls Typst PDF rendering, mapping directly to
-// coreapi.PdfOptions plus resolved presentation metadata.
+// transfer.PDFOptions plus resolved presentation metadata.
 type Options struct {
 	// SingleDocument adjusts defaults when exporting one document rather than
 	// a multi-document Space/subtree book (includeCover/includeToc/numberSections/
 	// pageBreakPerDocument default to false for single-doc, true for Space books).
 	SingleDocument bool
-	// PdfOptions holds the OpenAPI PdfOptions overrides.
-	PdfOptions *coreapi.PdfOptions
+	// PdfOptions holds the domain PDF presentation overrides.
+	PdfOptions *transfer.PDFOptions
 	// CoverLogoAsset is the pre-resolved, permission-checked brand logo asset
-	// when PdfOptions.CoverLogoAssetId is set.
+	// when PdfOptions.CoverLogoAssetID is set.
 	CoverLogoAsset *transfer.ExportAsset
 	// CoverImageAsset is the pre-resolved, permission-checked cover hero image
-	// asset when PdfOptions.CoverImageAssetId is set.
+	// asset when PdfOptions.CoverImageAssetID is set.
 	CoverImageAsset *transfer.ExportAsset
 	// CoverDate overrides the cover footer date string (defaults to UTC YYYY-MM-DD).
 	CoverDate string
 	// StrictMode disables bounded fallback degradation in ExportPDF/CompileWithFallback
-	// so any deterministic compilation failure fails immediately (internal testing/CI only;
-	// never exposed on OpenAPI PdfOptions).
+	// so any deterministic compilation failure fails immediately (internal testing/CI only).
 	StrictMode bool
 	// OnProgress reports completed/total document generation progress when set.
 	OnProgress func(current, total int)
@@ -109,7 +107,7 @@ type SourcePackage struct {
 	Files     []SourceFile
 	DocFiles  []DocFile
 	UsesMitex bool
-	Warnings  []coreapi.ExportWarning
+	Warnings  []transfer.ExportWarning
 
 	ro               resolvedOptions
 	allLabels        []string
@@ -329,14 +327,14 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 			}
 		}
 		if len(rawData) == 0 {
-			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("%s asset invalid or unsupported during PDF export", kindLabel), "")
+			g.bundle.AddWarning(transfer.ExportWarningImageUnavailable, fmt.Sprintf("%s asset invalid or unsupported during PDF export", kindLabel), "")
 			return ""
 		}
 		ext := extForAsset(asset.Filename, asset.MediaType)
 		rel := path.Join("assets", namePrefix+ext)
 		cleanRel, data, ok := prepareSandboxAsset(rel, asset.MediaType, rawData)
 		if !ok {
-			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("%s asset invalid or unsupported during PDF export", kindLabel), "")
+			g.bundle.AddWarning(transfer.ExportWarningImageUnavailable, fmt.Sprintf("%s asset invalid or unsupported during PDF export", kindLabel), "")
 			return ""
 		}
 		cleanRel = g.dedupSandboxPath(cleanRel)
@@ -427,21 +425,20 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 	skeletonBody := bodyBuf.String()
 	mainSrc := buildMainTypst(ro, attachmentLines, skeletonBody)
 
-	pkgWarnings := make([]coreapi.ExportWarning, 0, len(bundle.Warnings))
+	pkgWarnings := make([]transfer.ExportWarning, 0, len(bundle.Warnings))
 	for _, w := range bundle.Warnings {
-		if w.Code == coreapi.ExportWarningAttachmentMetadataOnly && len(w.DocumentIds) > 0 {
-			remaining := make([]coreapi.Id, 0, len(w.DocumentIds))
-			for _, id := range w.DocumentIds {
-				docID := string(id)
+		if w.Code == transfer.ExportWarningAttachmentMetadataOnly && len(w.DocumentIDs) > 0 {
+			remaining := make([]string, 0, len(w.DocumentIDs))
+			for _, docID := range w.DocumentIDs {
 				if !g.embeddedDocs[docID] || g.unembeddedDocs[docID] {
-					remaining = append(remaining, id)
+					remaining = append(remaining, docID)
 				}
 			}
 			if len(remaining) == 0 {
 				continue
 			}
 			copied := w
-			copied.DocumentIds = remaining
+			copied.DocumentIDs = remaining
 			pkgWarnings = append(pkgWarnings, copied)
 			continue
 		}
@@ -466,7 +463,7 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOptions {
 	isSingle := opts.SingleDocument
 	ro := resolvedOptions{
-		template:        string(coreapi.TechnicalHandbook),
+		template:        string(transfer.PDFTemplateTechnicalHandbook),
 		paper:           "a4",
 		includeCover:    !isSingle,
 		includeToc:      !isSingle,
@@ -496,32 +493,32 @@ func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOpti
 	if p.Template != nil && p.Template.Valid() {
 		ro.template = string(*p.Template)
 	}
-	if p.PaperSize != nil && *p.PaperSize == coreapi.Letter {
+	if p.PaperSize != nil && *p.PaperSize == transfer.PDFPaperSizeLetter {
 		ro.paper = "us-letter"
 	}
 	if p.IncludeCover != nil {
 		ro.includeCover = *p.IncludeCover
 	}
-	if p.CoverTitle.IsSpecified() && !p.CoverTitle.IsNull() {
-		if t := strings.TrimSpace(p.CoverTitle.MustGet()); t != "" {
-			ro.coverTitle = t
+	if t, ok := p.CoverTitle.Get(); ok {
+		if trimmed := strings.TrimSpace(t); trimmed != "" {
+			ro.coverTitle = trimmed
 		}
 	}
 	if p.CoverSubtitle.IsSpecified() {
-		if p.CoverSubtitle.IsNull() {
-			ro.coverSubtitle = ""
+		if sub, ok := p.CoverSubtitle.Get(); ok {
+			ro.coverSubtitle = strings.TrimSpace(sub)
 		} else {
-			ro.coverSubtitle = strings.TrimSpace(p.CoverSubtitle.MustGet())
+			ro.coverSubtitle = ""
 		}
 	}
-	if p.CoverFooterText.IsSpecified() && !p.CoverFooterText.IsNull() {
-		ro.coverFooter = strings.TrimSpace(p.CoverFooterText.MustGet())
+	if footer, ok := p.CoverFooterText.Get(); ok {
+		ro.coverFooter = strings.TrimSpace(footer)
 	}
-	if p.IncludeToc != nil {
-		ro.includeToc = *p.IncludeToc
+	if p.IncludeTOC != nil {
+		ro.includeToc = *p.IncludeTOC
 	}
-	if p.TocDepth != nil && *p.TocDepth >= 1 && *p.TocDepth <= 4 {
-		ro.tocDepth = *p.TocDepth
+	if p.TOCDepth != nil && *p.TOCDepth >= 1 && *p.TOCDepth <= 4 {
+		ro.tocDepth = *p.TOCDepth
 	}
 	if p.NumberSections != nil {
 		ro.numberSections = *p.NumberSections
@@ -529,14 +526,14 @@ func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOpti
 	if p.PageBreakPerDocument != nil {
 		ro.pageBreakPerDoc = *p.PageBreakPerDocument
 	}
-	if p.HeaderText.IsSpecified() && !p.HeaderText.IsNull() {
-		ro.headerText = strings.TrimSpace(p.HeaderText.MustGet())
+	if h, ok := p.HeaderText.Get(); ok {
+		ro.headerText = strings.TrimSpace(h)
 	}
-	if p.FooterText.IsSpecified() && !p.FooterText.IsNull() {
-		ro.footerText = strings.TrimSpace(p.FooterText.MustGet())
+	if f, ok := p.FooterText.Get(); ok {
+		ro.footerText = strings.TrimSpace(f)
 	}
-	if p.AccentColor.IsSpecified() && !p.AccentColor.IsNull() {
-		if c := strings.TrimSpace(p.AccentColor.MustGet()); hexColorRe.MatchString(c) {
+	if accent, ok := p.AccentColor.Get(); ok {
+		if c := strings.TrimSpace(accent); hexColorRe.MatchString(c) {
 			ro.accentColor = strings.ToUpper(c)
 		}
 	}
@@ -1415,7 +1412,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			if doc != nil {
 				docID = doc.DocumentID
 			}
-			g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in PDF", docID)
+			g.bundle.AddWarning(transfer.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in PDF", docID)
 		}
 		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("LaTeX 公式源码", "LaTeX Formula Source")), typstString(strings.TrimSpace(latex)))
 
@@ -1433,7 +1430,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			if doc != nil {
 				docID = doc.DocumentID
 			}
-			g.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in PDF", docID)
+			g.bundle.AddWarning(transfer.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in PDF", docID)
 		}
 		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("Mermaid 图表源码", "Mermaid Diagram Source")), typstString(strings.TrimRight(code, "\n")))
 
@@ -1586,7 +1583,7 @@ func (g *generator) writeImage(b *strings.Builder, doc *transfer.ExportNode, blk
 			if doc != nil {
 				docID = doc.DocumentID
 			}
-			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "image asset invalid or unsupported during PDF export", docID)
+			g.bundle.AddWarning(transfer.ExportWarningImageUnavailable, "image asset invalid or unsupported during PDF export", docID)
 		}
 		unavailableCard()
 		return
@@ -1669,7 +1666,7 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 	}
 	if relPath == "" {
 		if g.bundle != nil && doc != nil {
-			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during PDF export", doc.DocumentID)
+			g.bundle.AddWarning(transfer.ExportWarningImageUnavailable, "drawing block unavailable during PDF export", doc.DocumentID)
 		}
 		label := strings.TrimSpace(title)
 		if label == "" {
@@ -2032,7 +2029,7 @@ func (g *generator) renderInlines(doc *transfer.ExportNode, inlines []transfer.R
 					if doc != nil {
 						docID = doc.DocumentID
 					}
-					g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in PDF", docID)
+					g.bundle.AddWarning(transfer.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in PDF", docID)
 				}
 				fmt.Fprintf(&b, "#raw(%s, block: false);", typstString(strings.TrimSpace(inl.Latex)))
 			}
@@ -2121,7 +2118,7 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 }
 
 func (g *generator) bodySizePt() float64 {
-	if g.ro.template == string(coreapi.CompactPrint) {
+	if g.ro.template == string(transfer.PDFTemplateCompactPrint) {
 		return 9.5
 	}
 	return 10.5

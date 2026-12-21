@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
 )
@@ -40,7 +39,7 @@ func requireRealTypstCompiler(t *testing.T, timeout time.Duration) *typst.Compil
 	})
 }
 
-func assertNoInternalTermsInWarnings(t *testing.T, warnings []coreapi.ExportWarning) {
+func assertNoInternalTermsInWarnings(t *testing.T, warnings []transfer.ExportWarning) {
 	t.Helper()
 	for _, w := range warnings {
 		lower := strings.ToLower(w.Message)
@@ -55,7 +54,7 @@ func assertNoInternalTermsInWarnings(t *testing.T, warnings []coreapi.ExportWarn
 	}
 }
 
-func hasWarningForDoc(warnings []coreapi.ExportWarning, code coreapi.ExportWarningCode, docID string) bool {
+func hasWarningForDoc(warnings []transfer.ExportWarning, code transfer.ExportWarningCode, docID string) bool {
 	for _, w := range warnings {
 		if w.Code != code {
 			continue
@@ -63,7 +62,7 @@ func hasWarningForDoc(warnings []coreapi.ExportWarning, code coreapi.ExportWarni
 		if docID == "" {
 			return true
 		}
-		for _, id := range w.DocumentIds {
+		for _, id := range w.DocumentIDs {
 			if string(id) == docID {
 				return true
 			}
@@ -72,13 +71,13 @@ func hasWarningForDoc(warnings []coreapi.ExportWarning, code coreapi.ExportWarni
 	return false
 }
 
-func docIDsInWarning(warnings []coreapi.ExportWarning, code coreapi.ExportWarningCode) map[string]bool {
+func docIDsInWarning(warnings []transfer.ExportWarning, code transfer.ExportWarningCode) map[string]bool {
 	out := make(map[string]bool)
 	for _, w := range warnings {
 		if w.Code != code {
 			continue
 		}
-		for _, id := range w.DocumentIds {
+		for _, id := range w.DocumentIDs {
 			out[string(id)] = true
 		}
 	}
@@ -265,10 +264,10 @@ func TestTypstFallbackStep0BadCoverStrippedAndSystemErrorFailsFast(t *testing.T)
 	if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
 		t.Fatalf("expected valid %%PDF- output")
 	}
-	if !hasWarningForDoc(res.Warnings, coreapi.ExportWarningImageUnavailable, "") {
+	if !hasWarningForDoc(res.Warnings, transfer.ExportWarningImageUnavailable, "") {
 		t.Fatalf("expected image_unavailable warning when cover stripped, got %+v", res.Warnings)
 	}
-	if hasWarningForDoc(res.Warnings, coreapi.ExportWarningRenderBlockDegraded, "") || hasWarningForDoc(res.Warnings, coreapi.ExportWarningRenderDocumentDegraded, "") {
+	if hasWarningForDoc(res.Warnings, transfer.ExportWarningRenderBlockDegraded, "") || hasWarningForDoc(res.Warnings, transfer.ExportWarningRenderDocumentDegraded, "") {
 		t.Fatalf("healthy body doc should not be degraded when only cover failed: %+v", res.Warnings)
 	}
 	assertNoInternalTermsInWarnings(t, res.Warnings)
@@ -406,11 +405,11 @@ func TestTypstFallbackProbeStubsPreventCrossDocFalsePositives(t *testing.T) {
 	if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
 		t.Fatalf("expected valid %%PDF- output")
 	}
-	if hasWarningForDoc(res.Warnings, coreapi.ExportWarningRenderBlockDegraded, "doc-a") ||
-		hasWarningForDoc(res.Warnings, coreapi.ExportWarningRenderDocumentDegraded, "doc-a") {
+	if hasWarningForDoc(res.Warnings, transfer.ExportWarningRenderBlockDegraded, "doc-a") ||
+		hasWarningForDoc(res.Warnings, transfer.ExportWarningRenderDocumentDegraded, "doc-a") {
 		t.Fatalf("Doc A was falsely degraded despite probe_stubs.typ: %+v", res.Warnings)
 	}
-	if !hasWarningForDoc(res.Warnings, coreapi.ExportWarningRenderBlockDegraded, "doc-b") {
+	if !hasWarningForDoc(res.Warnings, transfer.ExportWarningRenderBlockDegraded, "doc-b") {
 		t.Fatalf("expected Doc B to recover via render_block_degraded, got %+v", res.Warnings)
 	}
 	assertNoInternalTermsInWarnings(t, res.Warnings)
@@ -485,7 +484,7 @@ func TestTypstFallbackBlockAndDocumentDegradationSingleAndMultiDoc(t *testing.T)
 	if !bytes.HasPrefix(singleRes.PDF, []byte("%PDF-")) {
 		t.Fatalf("expected valid single-doc PDF")
 	}
-	if !hasWarningForDoc(singleRes.Warnings, coreapi.ExportWarningRenderBlockDegraded, "doc-single-blk") {
+	if !hasWarningForDoc(singleRes.Warnings, transfer.ExportWarningRenderBlockDegraded, "doc-single-blk") {
 		t.Fatalf("expected render_block_degraded on single doc, got %+v", singleRes.Warnings)
 	}
 	if len(singleRes.Diagnostics) == 0 || singleRes.Diagnostics[0].BlockIdx != 1 || singleRes.Diagnostics[0].BlockID != "co-bad" {
@@ -544,11 +543,11 @@ func TestTypstFallbackBlockAndDocumentDegradationSingleAndMultiDoc(t *testing.T)
 	if !bytes.HasPrefix(multiRes.PDF, []byte("%PDF-")) {
 		t.Fatalf("expected valid escalated PDF")
 	}
-	if !hasWarningForDoc(multiRes.Warnings, coreapi.ExportWarningRenderDocumentDegraded, "doc-escalated") {
+	if !hasWarningForDoc(multiRes.Warnings, transfer.ExportWarningRenderDocumentDegraded, "doc-escalated") {
 		t.Fatalf("expected render_document_degraded on doc-escalated, got %+v", multiRes.Warnings)
 	}
-	if hasWarningForDoc(multiRes.Warnings, coreapi.ExportWarningRenderDocumentDegraded, "doc-linker") ||
-		hasWarningForDoc(multiRes.Warnings, coreapi.ExportWarningRenderBlockDegraded, "doc-linker") {
+	if hasWarningForDoc(multiRes.Warnings, transfer.ExportWarningRenderDocumentDegraded, "doc-linker") ||
+		hasWarningForDoc(multiRes.Warnings, transfer.ExportWarningRenderBlockDegraded, "doc-linker") {
 		t.Fatalf("healthy doc-linker must not be degraded: %+v", multiRes.Warnings)
 	}
 	assertNoInternalTermsInWarnings(t, multiRes.Warnings)
@@ -699,9 +698,9 @@ func TestTypstLargeSpace225DocsMultiFaultInjectionAcceptance(t *testing.T) {
 		CoverImageAsset: &transfer.ExportAsset{
 			AssetID: "ast-bad-cover", Filename: "bad-cover.svg", MediaType: "image/svg+xml", Data: zeroDimInvalidSVG,
 		},
-		PdfOptions: &coreapi.PdfOptions{
+		PdfOptions: &transfer.PDFOptions{
 			IncludeCover:   ptrBool(true),
-			IncludeToc:     ptrBool(true),
+			IncludeTOC:     ptrBool(true),
 			NumberSections: ptrBool(true),
 		},
 	}, resolver, compiler)
@@ -718,14 +717,14 @@ func TestTypstLargeSpace225DocsMultiFaultInjectionAcceptance(t *testing.T) {
 		t.Fatalf("expected PDF bookmarks/outlines preserved across 225-doc space")
 	}
 
-	if !hasWarningForDoc(res.Warnings, coreapi.ExportWarningImageUnavailable, "") {
+	if !hasWarningForDoc(res.Warnings, transfer.ExportWarningImageUnavailable, "") {
 		t.Fatalf("expected image_unavailable warning for bad cover")
 	}
-	docDegraded := docIDsInWarning(res.Warnings, coreapi.ExportWarningRenderDocumentDegraded)
+	docDegraded := docIDsInWarning(res.Warnings, transfer.ExportWarningRenderDocumentDegraded)
 	if len(docDegraded) != 1 || !docDegraded["doc-001"] {
 		t.Fatalf("expected only doc-001 in render_document_degraded, got %v", docDegraded)
 	}
-	blkDegraded := docIDsInWarning(res.Warnings, coreapi.ExportWarningRenderBlockDegraded)
+	blkDegraded := docIDsInWarning(res.Warnings, transfer.ExportWarningRenderBlockDegraded)
 	if len(blkDegraded) != 3 || !blkDegraded["doc-050"] || !blkDegraded["doc-120"] || !blkDegraded["doc-180"] {
 		t.Fatalf("expected exactly doc-050, doc-120, doc-180 in render_block_degraded, got %v (all warnings=%+v)", blkDegraded, res.Warnings)
 	}
@@ -913,7 +912,7 @@ func TestTypstDegradationPermissionLocaleApprovedInvariants(t *testing.T) {
 			if strings.Contains(w.Message, secret) {
 				t.Fatalf("secret %q leaked into warning message: %+v", secret, w)
 			}
-			for _, id := range w.DocumentIds {
+			for _, id := range w.DocumentIDs {
 				if string(id) == "doc-unreadable" {
 					t.Fatalf("unreadable doc leaked into warning documentIds: %+v", w)
 				}
@@ -925,13 +924,13 @@ func TestTypstDegradationPermissionLocaleApprovedInvariants(t *testing.T) {
 			}
 		}
 	}
-	if !hasWarningForDoc(res.Warnings, coreapi.ExportWarningNoApprovedRevision, "doc-no-app") {
+	if !hasWarningForDoc(res.Warnings, transfer.ExportWarningNoApprovedRevision, "doc-no-app") {
 		t.Fatalf("expected no_approved_revision for doc-no-app, got %+v", res.Warnings)
 	}
-	if !hasWarningForDoc(res.Warnings, coreapi.ExportWarningMissingLocale, "doc-no-loc") {
+	if !hasWarningForDoc(res.Warnings, transfer.ExportWarningMissingLocale, "doc-no-loc") {
 		t.Fatalf("expected missing_locale for doc-no-loc, got %+v", res.Warnings)
 	}
-	if !hasWarningForDoc(res.Warnings, coreapi.ExportWarningRenderDocumentDegraded, "doc-visible-esc") {
+	if !hasWarningForDoc(res.Warnings, transfer.ExportWarningRenderDocumentDegraded, "doc-visible-esc") {
 		t.Fatalf("expected render_document_degraded for doc-visible-esc, got %+v", res.Warnings)
 	}
 	assertNoInternalTermsInWarnings(t, res.Warnings)

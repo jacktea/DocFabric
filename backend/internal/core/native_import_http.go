@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -1298,7 +1299,7 @@ func (s *projectSession) applyNativeDocumentImport(scope documentImportScope, ex
 			return invalid("/file"), nil
 		}
 		for _, rw := range remapRes.Warnings {
-			appendNativeWarning(&warnings, rw.Code, rw.Message, "documents/"+bundle.Document.OriginalID+"/variants/"+t.variant.Locale+".json")
+			appendNativeWarning(&warnings, source.ToCoreAPIImportWarningCode(rw.Code), rw.Message, "documents/"+bundle.Document.OriginalID+"/variants/"+t.variant.Locale+".json")
 		}
 		if !s.validKDocForWrite(remappedBody) {
 			return invalid("/body"), nil

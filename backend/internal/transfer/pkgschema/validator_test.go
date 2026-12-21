@@ -2,8 +2,35 @@ package pkgschema
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 )
+
+func TestEmbeddedPackageSchemas(t *testing.T) {
+	wantIDs := []string{
+		ManifestSchemaID,
+		SpaceSchemaID,
+		DocumentSchemaID,
+		VariantSchemaID,
+		ResourcesSchemaID,
+		kdoc.FormalSchemaID,
+	}
+	if len(formalSchemas) != len(wantIDs) {
+		t.Fatalf("expected %d schemas (5 package + kdoc v1 ref), got %d", len(wantIDs), len(formalSchemas))
+	}
+	for _, id := range wantIDs {
+		if formalSchemas[id] == nil {
+			t.Fatalf("missing embedded schema %q", id)
+		}
+	}
+	for id := range formalSchemas {
+		if strings.Contains(id, "/schemas/publication") {
+			t.Fatalf("unexpected publication schema %q in pkgschema", id)
+		}
+	}
+}
 
 func TestPackageSchemaMatrix(t *testing.T) {
 	casesPath := filepath.Join("..", "..", "..", "..", "packages", "package-schema", "fixtures", "cases.json")

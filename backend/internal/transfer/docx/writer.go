@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/srwiley/oksvg"
 	"github.com/srwiley/rasterx"
@@ -1088,7 +1087,7 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 
 	rID, cx, cy, ok := w.ensureEmbeddedImage(blk.Asset, intAttr(blk.Attrs, "width", 0), intAttr(blk.Attrs, "height", 0), twipsToMaxEMU(availWidthTwips))
 	if !ok {
-		w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("unsupported or corrupt image %q", blk.Asset.AssetID), w.doc.DocumentID)
+		w.bundle.AddWarning(transfer.ExportWarningImageUnavailable, fmt.Sprintf("unsupported or corrupt image %q", blk.Asset.AssetID), w.doc.DocumentID)
 		if caption != "" {
 			w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+": "+caption+"]", indentTwips, ctx)
 		} else {
@@ -1418,7 +1417,7 @@ func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBloc
 		return
 	}
 	if w.bundle != nil {
-		w.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in .docx", w.doc.DocumentID)
+		w.bundle.AddWarning(transfer.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in .docx", w.doc.DocumentID)
 	}
 	w.writeCodeBlock(b, transfer.ResolvedBlock{
 		Type:    "codeBlock",
@@ -1469,7 +1468,7 @@ func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedB
 	}
 	code, _ := blk.Attrs["code"].(string)
 	if w.bundle != nil {
-		w.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as source card in .docx", w.doc.DocumentID)
+		w.bundle.AddWarning(transfer.ExportWarningMermaidDegraded, "mermaidBlock exported as source card in .docx", w.doc.DocumentID)
 	}
 	w.writeCodeBlock(b, transfer.ResolvedBlock{
 		Type:    "codeBlock",
@@ -1487,7 +1486,7 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 
 	degrade := func() {
 		if w.bundle != nil && w.doc != nil {
-			w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block has no PNG preview for .docx export", w.doc.DocumentID)
+			w.bundle.AddWarning(transfer.ExportWarningImageUnavailable, "drawing block has no PNG preview for .docx export", w.doc.DocumentID)
 		}
 		if title != "" {
 			w.writeNeutralBox(b, w.t("[画板] ", "[Drawing] ")+title, indentTwips, ctx)
@@ -1581,7 +1580,7 @@ func (w *docWriter) writeInlines(b *strings.Builder, inlines []transfer.Resolved
 				b.WriteString(omml)
 			} else {
 				if w.bundle != nil {
-					w.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in .docx", w.doc.DocumentID)
+					w.bundle.AddWarning(transfer.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in .docx", w.doc.DocumentID)
 				}
 				fmt.Fprintf(b, `<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:shd w:val="clear" w:color="auto" w:fill="F3F4F6"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r>`,
 					xmlEscapeText(inl.Latex))

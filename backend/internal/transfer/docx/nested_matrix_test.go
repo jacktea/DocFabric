@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nestedfixture"
@@ -285,7 +284,7 @@ func TestDocxParseFlattensExternalNestedTablesPreservingTextAndImages(t *testing
 	}
 	assertDocxValidKDoc(t, parsed.Body)
 
-	if !hasDocxWarning(parsed.Warnings, coreapi.ImportWarningTableMergedCellsFlattened) {
+	if !hasDocxWarning(parsed.Warnings, transfer.ImportWarningTableMergedCellsFlattened) {
 		t.Fatalf("expected table_merged_cells_flattened warning, got %+v", parsed.Warnings)
 	}
 

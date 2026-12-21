@@ -58,9 +58,9 @@ RUN pnpm console:embed --skip-go
 # TARGETOS/TARGETARCH arguments; the ARG line is placed after the shared steps
 # on purpose, so `go mod download` and the source copy are built once for all
 # target platforms and only the compile step runs per platform.
-FROM --platform=$BUILDPLATFORM golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d AS build
+FROM --platform=$BUILDPLATFORM golang@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS build
 
-# The repository pins Go 1.25.5 and disables toolchain switching (README).
+# The repository pins Go 1.27.5 and disables toolchain switching (README).
 ENV GOTOOLCHAIN=local \
     CGO_ENABLED=0
 
@@ -99,7 +99,7 @@ RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharin
 # would compile the CLI under QEMU for the arm64 image variant, producing bytes
 # that differ from the (natively built) GitHub Release assets. The CLI is data
 # copied into both variants, so one native build serves both.
-FROM --platform=$BUILDPLATFORM golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d AS cli-dist
+FROM --platform=$BUILDPLATFORM golang@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS cli-dist
 
 ENV GOTOOLCHAIN=local \
     CGO_ENABLED=0

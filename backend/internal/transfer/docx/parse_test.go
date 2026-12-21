@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
@@ -49,7 +48,7 @@ func assertDocxValidKDoc(t *testing.T, body map[string]any) {
 	}
 }
 
-func hasDocxWarning(warnings []coreapi.ImportWarning, code coreapi.ImportWarningCode) bool {
+func hasDocxWarning(warnings []transfer.ImportWarning, code transfer.ImportWarningCode) bool {
 	for _, w := range warnings {
 		if w.Code == code {
 			return true
@@ -202,7 +201,7 @@ func TestRoundTripDocxExportAndParse(t *testing.T) {
 	if len(parsed.Images) != 1 || len(parsed.ImageBytes) != 1 {
 		t.Fatalf("expected 1 embedded image, got %d refs / %d bytes", len(parsed.Images), len(parsed.ImageBytes))
 	}
-	if parsed.Images[0].Kind != coreapi.ImportImageKindEmbedded || parsed.Images[0].MediaType.MustGet() != "image/png" {
+	if parsed.Images[0].Kind != transfer.ImportImageKindEmbedded || parsed.Images[0].MediaType != "image/png" {
 		t.Fatalf("unexpected image ref: %+v", parsed.Images[0])
 	}
 
@@ -217,7 +216,7 @@ func TestRoundTripDocxExportAndParse(t *testing.T) {
 		`"type":"callout"`, `"kind":"warning"`,
 		`"type":"orderedList"`, `"start":3`, `"type":"bulletList"`,
 		`"type":"taskList"`, `"checked":true`, `"checked":false`,
-		`"type":"image"`, parsed.Images[0].PlaceholderAssetId,
+		`"type":"image"`, parsed.Images[0].PlaceholderAssetID,
 		`"type":"mathBlock"`, `\frac{`,
 		`"colspan":2`, `"rowspan":2`, `"backgroundColor":"#3B82F6"`,
 	} {
@@ -307,14 +306,14 @@ func TestDocxStyleInheritanceAndUnsupportedElementWarnings(t *testing.T) {
 		t.Fatalf("expected mc:Choice textbox flattened once without mc:Fallback duplication: %s", s)
 	}
 
-	for _, wantCode := range []coreapi.ImportWarningCode{
-		coreapi.ImportWarningCommentRemoved,
-		coreapi.ImportWarningHeaderFooterIgnored,
-		coreapi.ImportWarningMacroIgnored,
-		coreapi.ImportWarningTrackedChangesFlattened,
-		coreapi.ImportWarningTextBoxFlattened,
-		coreapi.ImportWarningMathDegraded,
-		coreapi.ImportWarningImageUnavailable,
+	for _, wantCode := range []transfer.ImportWarningCode{
+		transfer.ImportWarningCommentRemoved,
+		transfer.ImportWarningHeaderFooterIgnored,
+		transfer.ImportWarningMacroIgnored,
+		transfer.ImportWarningTrackedChangesFlattened,
+		transfer.ImportWarningTextBoxFlattened,
+		transfer.ImportWarningMathDegraded,
+		transfer.ImportWarningImageUnavailable,
 	} {
 		if !hasDocxWarning(parsed.Warnings, wantCode) {
 			t.Fatalf("expected warning %q, got %+v", wantCode, parsed.Warnings)
@@ -500,7 +499,7 @@ func TestDocxImageCaptionRoundTripNoDuplicateParagraph(t *testing.T) {
 	if attrs["altText"] != "Fig 1.2 同一时间段内的生产力" {
 		t.Fatalf("expected altText preserved, got %+v", attrs)
 	}
-	if len(parsed.Images) != 1 || parsed.Images[0].AltText.MustGet() != "Fig 1.2 同一时间段内的生产力" {
+	if len(parsed.Images) != 1 || parsed.Images[0].AltText != "Fig 1.2 同一时间段内的生产力" {
 		t.Fatalf("unexpected parsed image refs: %+v", parsed.Images)
 	}
 
@@ -554,7 +553,7 @@ func TestDocxImageCaptionRoundTripNoDuplicateParagraph(t *testing.T) {
 	if extAttrs["altText"] != "External Word Caption" {
 		t.Fatalf("expected folded altText 'External Word Caption', got %+v", extAttrs)
 	}
-	if len(extParsed.Images) != 1 || extParsed.Images[0].AltText.MustGet() != "External Word Caption" {
+	if len(extParsed.Images) != 1 || extParsed.Images[0].AltText != "External Word Caption" {
 		t.Fatalf("expected folded image ref AltText, got %+v", extParsed.Images)
 	}
 }
@@ -770,7 +769,7 @@ func TestDocxWPSComplexFieldHyperlinkAndNumericStyles(t *testing.T) {
 		t.Fatalf("docx.Parse: %v", err)
 	}
 	assertDocxValidKDoc(t, parsed.Body)
-	if hasDocxWarning(parsed.Warnings, coreapi.ImportWarningLinkTargetUnresolved) {
+	if hasDocxWarning(parsed.Warnings, transfer.ImportWarningLinkTargetUnresolved) {
 		t.Fatalf("unexpected unresolved link warning: %+v", parsed.Warnings)
 	}
 
@@ -1036,7 +1035,7 @@ func TestDocxHyperlinkNormalizationAndSecurityWarnings(t *testing.T) {
 	}
 	assertDocxValidKDoc(t, parsed.Body)
 
-	if !hasDocxWarning(parsed.Warnings, coreapi.ImportWarningLinkTargetUnresolved) {
+	if !hasDocxWarning(parsed.Warnings, transfer.ImportWarningLinkTargetUnresolved) {
 		t.Fatalf("expected ImportWarningLinkTargetUnresolved warning, got %+v", parsed.Warnings)
 	}
 
@@ -1096,7 +1095,7 @@ func TestDocxHyperlinkNormalizationAndSecurityWarnings(t *testing.T) {
 				t.Fatalf("docx.Parse: %v", err)
 			}
 			assertDocxValidKDoc(t, res.Body)
-			if !hasDocxWarning(res.Warnings, coreapi.ImportWarningLinkTargetUnresolved) {
+			if !hasDocxWarning(res.Warnings, transfer.ImportWarningLinkTargetUnresolved) {
 				t.Fatalf("%s: expected ImportWarningLinkTargetUnresolved, got %+v", bc.name, res.Warnings)
 			}
 			for _, tn := range collectKDocTextNodes(res.Body) {

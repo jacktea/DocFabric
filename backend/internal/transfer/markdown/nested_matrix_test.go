@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nestedfixture"
@@ -90,7 +89,7 @@ func TestMarkdownNestedMatrixExportAndSpaceZipRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseArchive: %v", err)
 	}
-	if reimported.State != coreapi.ImportArchiveStateReady || reimported.DocumentCount != 1 {
+	if reimported.State != transfer.ImportArchiveStateReady || reimported.DocumentCount != 1 {
 		t.Fatalf("expected ready archive with 1 doc, got state=%s docs=%d blocking=%+v",
 			reimported.State, reimported.DocumentCount, reimported.BlockingErrors)
 	}
@@ -149,7 +148,7 @@ func TestMarkdownParseNormalizesOverDeepContainersAndPreservesNestedCalloutTable
 	}
 	assertValidKDoc(t, res.Body)
 
-	if !hasImportWarning(res.Warnings, coreapi.ImportWarningStyleIgnored) {
+	if !hasImportWarning(res.Warnings, transfer.ImportWarningStyleIgnored) {
 		t.Fatalf("expected style_ignored warning when flattening depth-4 Markdown containers, got %+v", res.Warnings)
 	}
 

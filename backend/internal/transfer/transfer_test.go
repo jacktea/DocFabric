@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -198,7 +197,7 @@ func TestBuildSpaceBundlePruningPermissionsAndContainerDocs(t *testing.T) {
 
 	// Verify warnings never mention secret/unreadable documents.
 	for _, w := range bundle.Warnings {
-		for _, id := range w.DocumentIds {
+		for _, id := range w.DocumentIDs {
 			if id == "doc_secret" || id == "doc_unreadable_parent" {
 				t.Fatalf("unreadable document %q leaked into warning %+v", id, w)
 			}
@@ -208,7 +207,7 @@ func TestBuildSpaceBundlePruningPermissionsAndContainerDocs(t *testing.T) {
 		}
 	}
 	codes := bundle.WarningCodes()
-	if !containsCode(codes, coreapi.ExportWarningMissingLocale) || !containsCode(codes, coreapi.ExportWarningNoApprovedRevision) {
+	if !containsCode(codes, transfer.ExportWarningMissingLocale) || !containsCode(codes, transfer.ExportWarningNoApprovedRevision) {
 		t.Fatalf("expected missing_locale and no_approved_revision warnings, got %v", codes)
 	}
 }
@@ -385,10 +384,10 @@ func TestResolverSnippetCycleDocumentRefPlaceholderAndLinks(t *testing.T) {
 	}
 
 	codes := bundle.WarningCodes()
-	for _, want := range []coreapi.ExportWarningCode{
-		coreapi.ExportWarningSnippetUnavailable,
-		coreapi.ExportWarningDocumentRefUnavailable,
-		coreapi.ExportWarningLinkTargetOutsideScope,
+	for _, want := range []transfer.ExportWarningCode{
+		transfer.ExportWarningSnippetUnavailable,
+		transfer.ExportWarningDocumentRefUnavailable,
+		transfer.ExportWarningLinkTargetOutsideScope,
 	} {
 		if !containsCode(codes, want) {
 			t.Fatalf("expected warning code %q in %v", want, codes)
@@ -396,7 +395,7 @@ func TestResolverSnippetCycleDocumentRefPlaceholderAndLinks(t *testing.T) {
 	}
 }
 
-func containsCode(list []coreapi.ExportWarningCode, target coreapi.ExportWarningCode) bool {
+func containsCode(list []transfer.ExportWarningCode, target transfer.ExportWarningCode) bool {
 	for _, item := range list {
 		if item == target {
 			return true

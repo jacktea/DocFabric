@@ -37,6 +37,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -78,7 +79,7 @@ func (o *importImageOutcome) warn(code coreapi.ImportWarningCode, message, sourc
 	if len(o.Warnings) >= transfer.MaxImportWarnings {
 		return
 	}
-	o.Warnings = append(o.Warnings, transfer.NewImportWarning(code, message, sourceRef))
+	o.Warnings = append(o.Warnings, source.NewCoreAPIImportWarning(code, message, sourceRef))
 }
 
 // importImagePipeline stores or reuses Project Assets inside one transaction.
@@ -931,7 +932,7 @@ func (p *importImagePipeline) resolveDrawings(project, actorID string, drawings 
 			continue
 		}
 		if len(drw.SchemaBytes) == 0 || len(drw.SchemaBytes) > maxDrawingSchemaBytes {
-			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+			out.Warnings = append(out.Warnings, source.NewCoreAPIImportWarning(
 				coreapi.ImportWarningImageUnavailable,
 				fmt.Sprintf("drawing schema for %q exceeded size limit or was empty and degraded", drw.SourceSvgPath),
 				drw.SourceSvgPath,
@@ -940,7 +941,7 @@ func (p *importImagePipeline) resolveDrawings(project, actorID string, drawings 
 		}
 		schemaObj, schemaErr := transfer.ValidateDrawingSchema(string(drw.SchemaBytes))
 		if schemaErr != nil {
-			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+			out.Warnings = append(out.Warnings, source.NewCoreAPIImportWarning(
 				coreapi.ImportWarningImageUnavailable,
 				fmt.Sprintf("drawing schema for %q failed validation and degraded", drw.SourceSvgPath),
 				drw.SourceSvgPath,
@@ -948,7 +949,7 @@ func (p *importImagePipeline) resolveDrawings(project, actorID string, drawings 
 			continue
 		}
 		if len(drw.SvgBytes) == 0 || len(drw.SvgBytes) > maxDrawingSvgBytes || transfer.ValidateDrawingSVG(drw.SvgBytes) != nil {
-			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+			out.Warnings = append(out.Warnings, source.NewCoreAPIImportWarning(
 				coreapi.ImportWarningImageUnavailable,
 				fmt.Sprintf("drawing SVG %q failed security validation and degraded", drw.SourceSvgPath),
 				drw.SourceSvgPath,
@@ -956,7 +957,7 @@ func (p *importImagePipeline) resolveDrawings(project, actorID string, drawings 
 			continue
 		}
 		if p.store == nil {
-			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+			out.Warnings = append(out.Warnings, source.NewCoreAPIImportWarning(
 				coreapi.ImportWarningImageUnavailable,
 				fmt.Sprintf("drawing %q could not be stored because object storage is unavailable", drw.SourceSvgPath),
 				drw.SourceSvgPath,
@@ -990,7 +991,7 @@ func (p *importImagePipeline) resolveDrawings(project, actorID string, drawings 
 
 		if err := p.storeObject(schemaKey, assetUpload{mediaType: "application/json", body: drw.SchemaBytes}); err != nil {
 			if errors.Is(err, ErrImportImageStorage) {
-				out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+				out.Warnings = append(out.Warnings, source.NewCoreAPIImportWarning(
 					coreapi.ImportWarningImageUnavailable,
 					fmt.Sprintf("drawing %q could not be stored because object storage is unavailable", drw.SourceSvgPath),
 					drw.SourceSvgPath,
@@ -1001,7 +1002,7 @@ func (p *importImagePipeline) resolveDrawings(project, actorID string, drawings 
 		}
 		if err := p.storeObject(svgKey, assetUpload{mediaType: "image/svg+xml", body: drw.SvgBytes}); err != nil {
 			if errors.Is(err, ErrImportImageStorage) {
-				out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+				out.Warnings = append(out.Warnings, source.NewCoreAPIImportWarning(
 					coreapi.ImportWarningImageUnavailable,
 					fmt.Sprintf("drawing %q could not be stored because object storage is unavailable", drw.SourceSvgPath),
 					drw.SourceSvgPath,

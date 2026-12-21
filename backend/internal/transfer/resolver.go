@@ -7,7 +7,6 @@ import (
 	"path"
 	"strings"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 )
 
@@ -190,14 +189,14 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 		if drawingID == "" || version < 1 || s.resolver == nil || !hasDrawingResolver {
 			blk.Unavailable = true
 			blk.PlaceholderText = unavailableDrawingText(attrs)
-			s.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during export", s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningImageUnavailable, "drawing block unavailable during export", s.docNode.DocumentID)
 			return blk, nil
 		}
 		drawing, err := s.ensureDrawing(drawingID, version, dr)
 		if err != nil || drawing == nil || (!drawing.MetadataOnly && len(drawing.SvgData) == 0 && len(drawing.PngData) == 0) {
 			blk.Unavailable = true
 			blk.PlaceholderText = unavailableDrawingText(attrs)
-			s.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("drawing %q version %d unavailable", drawingID, version), s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningImageUnavailable, fmt.Sprintf("drawing %q version %d unavailable", drawingID, version), s.docNode.DocumentID)
 			return blk, nil
 		}
 		blk.Drawing = drawing
@@ -213,14 +212,14 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 		if assetID == "" || s.resolver == nil {
 			blk.Unavailable = true
 			blk.PlaceholderText = unavailableImageText(attrs)
-			s.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "image asset unavailable during export", s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningImageUnavailable, "image asset unavailable during export", s.docNode.DocumentID)
 			return blk, nil
 		}
 		asset, err := s.ensureAsset(assetID)
 		if err != nil || asset == nil {
 			blk.Unavailable = true
 			blk.PlaceholderText = unavailableImageText(attrs)
-			s.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("image asset %q unavailable", assetID), s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningImageUnavailable, fmt.Sprintf("image asset %q unavailable", assetID), s.docNode.DocumentID)
 			return blk, nil
 		}
 		blk.Asset = asset
@@ -232,7 +231,7 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 
 	case "attachment":
 		assetID, _ := attrs["assetId"].(string)
-		s.bundle.AddWarning(coreapi.ExportWarningAttachmentMetadataOnly, "attachment exported as metadata card only", s.docNode.DocumentID)
+		s.bundle.AddWarning(ExportWarningAttachmentMetadataOnly, "attachment exported as metadata card only", s.docNode.DocumentID)
 		if assetID != "" && s.resolver != nil {
 			if asset, err := s.resolver.ResolveAsset(s.ctx, assetID); err == nil && asset != nil {
 				blk.Asset = asset
@@ -250,14 +249,14 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 		if snippetDepth >= MaxSnippetDepth || s.snippetStack[stackKey] || snippetID == "" || revision <= 0 || s.resolver == nil {
 			blk.Unavailable = true
 			blk.PlaceholderText = "引用片段不可用"
-			s.bundle.AddWarning(coreapi.ExportWarningSnippetUnavailable, "snippet reference could not be expanded (missing, unapproved, or cycle limit reached)", s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningSnippetUnavailable, "snippet reference could not be expanded (missing, unapproved, or cycle limit reached)", s.docNode.DocumentID)
 			return blk, nil
 		}
 		snippet, err := s.resolver.ResolveSnippet(s.ctx, snippetID, revision)
 		if err != nil || snippet == nil {
 			blk.Unavailable = true
 			blk.PlaceholderText = "引用片段不可用"
-			s.bundle.AddWarning(coreapi.ExportWarningSnippetUnavailable, fmt.Sprintf("snippet %q revision %d unavailable or unapproved", snippetID, revision), s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningSnippetUnavailable, fmt.Sprintf("snippet %q revision %d unavailable or unapproved", snippetID, revision), s.docNode.DocumentID)
 			return blk, nil
 		}
 		s.snippetStack[stackKey] = true
@@ -279,7 +278,7 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 		if docRefDepth >= MaxDocumentRefDepth || targetDocID == "" || s.resolver == nil {
 			blk.Unavailable = true
 			blk.PlaceholderText = "引用内容不可用"
-			s.bundle.AddWarning(coreapi.ExportWarningDocumentRefUnavailable, "referenced document content is unavailable or restricted", s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningDocumentRefUnavailable, "referenced document content is unavailable or restricted", s.docNode.DocumentID)
 			return blk, nil
 		}
 		ref, err := s.resolver.ResolveDocumentRef(s.ctx, targetDocID, targetBlockID)
@@ -287,7 +286,7 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 			// Neutral placeholder: never disclose target title, ID or existence when unauthorized.
 			blk.Unavailable = true
 			blk.PlaceholderText = "引用内容不可用"
-			s.bundle.AddWarning(coreapi.ExportWarningDocumentRefUnavailable, "referenced document content is unavailable or restricted", s.docNode.DocumentID)
+			s.bundle.AddWarning(ExportWarningDocumentRefUnavailable, "referenced document content is unavailable or restricted", s.docNode.DocumentID)
 			return blk, nil
 		}
 		refAnys := make([]any, len(ref.Blocks))
@@ -422,7 +421,7 @@ func (s *resolveState) recordDocumentLink(attrs map[string]any) {
 	inScope := targetNode != nil
 	if !inScope {
 		s.bundle.AddWarning(
-			coreapi.ExportWarningLinkTargetOutsideScope,
+			ExportWarningLinkTargetOutsideScope,
 			"document link target is outside the current export scope and degraded to plain text",
 			s.docNode.DocumentID,
 		)

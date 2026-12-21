@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
 func TestInspectReferencesAndInPackageRemap(t *testing.T) {
@@ -211,11 +211,11 @@ func TestExternalDanglingLinkFlattenedAndUnresolvedRefsWarned(t *testing.T) {
 		t.Fatalf("expected 1 flattened link, got %d", res.FlattenedLinks)
 	}
 
-	wantCodes := map[coreapi.ImportWarningCode]bool{
-		coreapi.ImportWarningDanglingDocumentLinkFlattened: true,
-		coreapi.ImportWarningUnresolvedDocumentRef:         true,
-		coreapi.ImportWarningUnresolvedApiRef:              true,
-		coreapi.ImportWarningUnresolvedMention:             true,
+	wantCodes := map[transfer.ImportWarningCode]bool{
+		transfer.ImportWarningDanglingDocumentLinkFlattened: true,
+		transfer.ImportWarningUnresolvedDocumentRef:         true,
+		transfer.ImportWarningUnresolvedApiRef:              true,
+		transfer.ImportWarningUnresolvedMention:             true,
 	}
 	for _, w := range res.Warnings {
 		delete(wantCodes, w.Code)

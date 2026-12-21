@@ -7,7 +7,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -488,7 +487,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			return
 		}
 		if c.bundle != nil {
-			c.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in EPUB", c.doc.DocumentID)
+			c.bundle.AddWarning(transfer.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in EPUB", c.doc.DocumentID)
 		}
 		fmt.Fprintf(b, "<div class=\"df-codeblock\"%s>\n  <div class=\"df-codeblock-header\">%s</div>\n  <pre><code>%s</code></pre>\n</div>\n",
 			idStr, xmlEscapeText(c.t("LaTeX 公式源码", "LaTeX Formula Source")), xmlEscapeText(strings.TrimSpace(latex)))
@@ -505,7 +504,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		}
 		code, _ := blk.Attrs["code"].(string)
 		if c.bundle != nil {
-			c.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in EPUB", c.doc.DocumentID)
+			c.bundle.AddWarning(transfer.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in EPUB", c.doc.DocumentID)
 		}
 		fmt.Fprintf(b, "<div class=\"df-codeblock\"%s>\n  <div class=\"df-codeblock-header\">%s</div>\n  <pre><code>%s</code></pre>\n</div>\n",
 			idStr, xmlEscapeText(c.t("Mermaid 图表源码", "Mermaid Diagram Source")), xmlEscapeText(strings.TrimRight(code, "\n")))
@@ -557,7 +556,7 @@ func (c *chapterContext) writeDrawingBlock(b *strings.Builder, blk transfer.Reso
 	}
 	if rel == "" {
 		if c.bundle != nil && c.doc != nil {
-			c.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during EPUB export", c.doc.DocumentID)
+			c.bundle.AddWarning(transfer.ExportWarningImageUnavailable, "drawing block unavailable during EPUB export", c.doc.DocumentID)
 		}
 		label := strings.TrimSpace(title)
 		if label == "" {
@@ -719,7 +718,7 @@ func (c *chapterContext) renderInlines(inlines []transfer.ResolvedInline) string
 				b.WriteString(mathml)
 			} else {
 				if c.bundle != nil {
-					c.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in EPUB", c.doc.DocumentID)
+					c.bundle.AddWarning(transfer.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in EPUB", c.doc.DocumentID)
 				}
 				fmt.Fprintf(&b, `<code class="df-inline-code">%s</code>`, xmlEscapeText(strings.TrimSpace(inl.Latex)))
 			}

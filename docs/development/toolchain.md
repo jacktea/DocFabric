@@ -14,7 +14,7 @@ P0-T015 新增 `pnpm worker:smoke` 与 `0004_outbox_worker.sql`（forward migrat
 
 | 工具                         | 固定版本         | 唯一版本来源                                           |
 | ---------------------------- | ---------------- | ------------------------------------------------------ |
-| Go                           | 1.25.5           | 根 `.go-version`                                       |
+| Go                           | 1.27.5           | 根 `.go-version`                                       |
 | Node                         | 24.12.0          | 根 `.node-version`                                     |
 | pnpm                         | 12.21.0          | 根 `package.json#packageManager`                       |
 | TypeScript                   | 5.9.3            | 根 `package.json#devDependencies.typescript`           |
@@ -26,7 +26,7 @@ P0-T015 新增 `pnpm worker:smoke` 与 `0004_outbox_worker.sql`（forward migrat
 | @apidevtools/swagger-parser  | 13.1.0           | 根 `package.json#devDependencies`                      |
 | @types/js-yaml               | 4.0.9            | 根 `package.json#devDependencies`                      |
 
-P2-T053（2026-11-17）已将前端工具链与验证依赖统一升级并锁定：`pnpm` 12.21.0、`Prettier` 3.10.1（及 `prettier-plugin-astro` 1.1.2）、`Playwright` 1.65.1、`@types/node` 24.19.2、`React/ReactDOM` 19.3.1（`@types/react` / `@types/react-dom` 19.3.0）、`Vite` 8.3.8、`@vitejs/plugin-react` 6.3.0、`Tiptap` 家族 3.34.0、`material-symbols` 0.49.0。P2-T054（2026-11-17）随后将管理端样式构建迁移至 `tailwindcss@4.3.5` 与 `@tailwindcss/vite@4.3.5`（CSS-first tokens + `@source`），移除 `postcss` 与 `autoprefixer`。按用户确认，Node 保持 **24.12.0**（满足所有已安装与后续待引入前端包的 `engines.node` 要求）；按 [ADR-051](../adr/ADR-051-admin-ui-system.md) 暂停升级 `TypeScript` 7.0.2，保留 5.x 最新稳定版 **5.9.3**（因 `openapi-typescript@7.13.0` 运行期直接依赖 TS 5 JS AST API；P3-T084 后 `astro@7.5.2` 已不再依赖 `tsconfck`/`zod-to-ts`，Astro 不再是 TS 7 的 peer 阻塞项）。`pnpm` 12 通过 [pnpm-workspace.yaml](../../pnpm-workspace.yaml) `allowBuilds` 显式审计放行 `esbuild` 与 `sharp` 构建脚本。新增开发依赖继续使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。`engines.node` 仅声明支持的主版本范围（`>=24 <25`），精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.25.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
+P2-T053（2026-11-17）已将前端工具链与验证依赖统一升级并锁定：`pnpm` 12.21.0、`Prettier` 3.10.1（及 `prettier-plugin-astro` 1.1.2）、`Playwright` 1.65.1、`@types/node` 24.19.2、`React/ReactDOM` 19.3.1（`@types/react` / `@types/react-dom` 19.3.0）、`Vite` 8.3.8、`@vitejs/plugin-react` 6.3.0、`Tiptap` 家族 3.34.0、`material-symbols` 0.49.0。P2-T054（2026-11-17）随后将管理端样式构建迁移至 `tailwindcss@4.3.5` 与 `@tailwindcss/vite@4.3.5`（CSS-first tokens + `@source`），移除 `postcss` 与 `autoprefixer`。按用户确认，Node 保持 **24.12.0**（满足所有已安装与后续待引入前端包的 `engines.node` 要求）；按 [ADR-051](../adr/ADR-051-admin-ui-system.md) 暂停升级 `TypeScript` 7.0.2，保留 5.x 最新稳定版 **5.9.3**（因 `openapi-typescript@7.13.0` 运行期直接依赖 TS 5 JS AST API；P3-T084 后 `astro@7.5.2` 已不再依赖 `tsconfck`/`zod-to-ts`，Astro 不再是 TS 7 的 peer 阻塞项）。`pnpm` 12 通过 [pnpm-workspace.yaml](../../pnpm-workspace.yaml) `allowBuilds` 显式审计放行 `esbuild` 与 `sharp` 构建脚本。新增开发依赖继续使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。`engines.node` 仅声明支持的主版本范围（`>=24 <25`），精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.27.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
 
 2026-12-19 P3-T084 将 `apps/site-renderer` 从 `astro@5.4.2` / `@astrojs/node@9.0.0` 升级到 **`astro@7.5.2` / `@astrojs/node@11.2.1`**；根 `typescript@5.9.3`、`openapi-typescript@7.13.0` 与 `api/openapi.yaml` 保持不变。Astro 7 使用 Vite 8 / Rolldown，renderer 镜像的 runtime-deps 裁剪改为 es-module-lexer 静态图扫描，不再依赖 esbuild。
 

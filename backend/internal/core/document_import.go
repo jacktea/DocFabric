@@ -52,6 +52,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -569,7 +570,7 @@ func parseSingleImport(format, fileName string, data []byte) (parsedImport, erro
 		}
 		return parsedImport{
 			format: "markdown", suggestedTitle: parsed.SuggestedTitle, body: parsed.Body,
-			images: parsed.Images, imageBytes: parsed.ImageBytes, warnings: parsed.Warnings,
+			images: source.ToCoreAPIImportImageRefs(parsed.Images), imageBytes: parsed.ImageBytes, warnings: source.ToCoreAPIImportWarnings(parsed.Warnings),
 			sourceSha256: parsed.SourceSHA256, byteSize: parsed.ByteSize,
 		}, nil
 	case "docx":
@@ -579,7 +580,7 @@ func parseSingleImport(format, fileName string, data []byte) (parsedImport, erro
 		}
 		return parsedImport{
 			format: "docx", suggestedTitle: parsed.SuggestedTitle, body: parsed.Body,
-			images: parsed.Images, imageBytes: parsed.ImageBytes, warnings: parsed.Warnings,
+			images: source.ToCoreAPIImportImageRefs(parsed.Images), imageBytes: parsed.ImageBytes, warnings: source.ToCoreAPIImportWarnings(parsed.Warnings),
 			sourceSha256: parsed.SourceSHA256, byteSize: parsed.ByteSize,
 		}, nil
 	default:
@@ -616,7 +617,7 @@ func (s *projectSession) importImagesPreview(project string, parsed *parsedImpor
 		}
 		ref.ResolvedAssetId = importNullableID(existing)
 		if len(warnings) < transfer.MaxImportWarnings {
-			warnings = append(warnings, transfer.NewImportWarning(coreapi.ImportWarningImageDeduplicated,
+			warnings = append(warnings, source.NewCoreAPIImportWarning(coreapi.ImportWarningImageDeduplicated,
 				fmt.Sprintf("image %q already exists in this Project as Asset %s and will be reused", ref.SourceRef, existing), ref.SourceRef))
 		}
 	}
@@ -625,7 +626,7 @@ func (s *projectSession) importImagesPreview(project string, parsed *parsedImpor
 
 // singleDocumentPreview assembles the frozen SingleDocumentImportPreview.
 func singleDocumentPreview(parsed parsedImport, warnings []coreapi.ImportWarning) (coreapi.SingleDocumentImportPreview, error) {
-	previewBody, err := transfer.ToCoreAPIKDoc(parsed.body)
+	previewBody, err := source.ToCoreAPIKDoc(parsed.body)
 	if err != nil {
 		return coreapi.SingleDocumentImportPreview{}, err
 	}
@@ -811,9 +812,9 @@ func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, 
 			s.wire.importArchivePreviews[upload.filePath] = parsed
 		}
 	}
-	if parsed.State != coreapi.ImportArchiveStateReady {
+	if parsed.State != transfer.ImportArchiveStateReady {
 		// Fully explained but not committable: no staging id, no object, no row.
-		return &projectResponse{status: http.StatusOK, body: parsed.ToArchiveImportPreview(nil, nil)}, nil
+		return &projectResponse{status: http.StatusOK, body: source.ToCoreAPIArchiveImportPreview(parsed.ToArchiveImportPreview(nil, nil))}, nil
 	}
 	if s.storage == nil {
 		return problem("STORAGE_UNAVAILABLE"), nil
@@ -843,13 +844,13 @@ func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, 
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
 	s.stageObjectCleanup(storageKey)
-	preview := parsed.ToArchiveImportPreview(&jobID, &expiresAt)
+	preview := source.ToCoreAPIArchiveImportPreview(parsed.ToArchiveImportPreview(&jobID, &expiresAt))
 	summary := archiveStageSummary{
 		RequestKind: importPreviewRequest, IdempotencyKey: key, RequestFingerprint: fingerprint,
 		StorageKey: storageKey, FileName: upload.fileName,
 		SourceSha256: parsed.SourceSHA256, ByteSize: parsed.ByteSize,
 		DocumentCount: parsed.DocumentCount, FolderCount: parsed.FolderCount,
-		ImageCount: parsed.ImageCount, LinkStats: parsed.LinkStats, Tree: preview.Tree,
+		ImageCount: parsed.ImageCount, LinkStats: source.ToCoreAPIImportLinkStats(parsed.LinkStats), Tree: preview.Tree,
 		Warnings: preview.Warnings, BlockingErrors: preview.BlockingErrors,
 	}
 	summaryRaw, err := json.Marshal(summary)
@@ -1544,7 +1545,7 @@ func (s *projectSession) previewDocumentImport(documentID, locale string, reader
 	if err != nil {
 		return nil, err
 	}
-	previewBody, err := transfer.ToCoreAPIKDoc(parsed.body)
+	previewBody, err := source.ToCoreAPIKDoc(parsed.body)
 	if err != nil {
 		return invalid("/file"), nil
 	}

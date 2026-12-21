@@ -16,10 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
-	"github.com/oapi-codegen/nullable"
 )
 
 func loadRichDocumentFixture(t *testing.T) map[string]any {
@@ -597,23 +595,23 @@ func TestSpaceBookOptionsHeadingOffsetAndCrossDocLinks(t *testing.T) {
 		t.Fatalf("BuildSpaceBundle err: %v", err)
 	}
 
-	paper := coreapi.Letter
+	paper := transfer.PDFPaperSizeLetter
 	tocDepth := 4
-	logoID := coreapi.Id("asset-logo")
+	logoID := "asset-logo"
 	logoAsset, _ := testResolver().ResolveAsset(context.Background(), "asset-logo")
 
 	pkg, err := typst.Generate(bundle, typst.Options{
 		SingleDocument: false,
 		CoverLogoAsset: logoAsset,
 		CoverDate:      "2026-11-29",
-		PdfOptions: &coreapi.PdfOptions{
+		PdfOptions: &transfer.PDFOptions{
 			PaperSize:        &paper,
-			CoverTitle:       nullable.NewNullableWithValue("定制封面标题"),
-			CoverSubtitle:    nullable.NewNullableWithValue("定制副标题"),
-			CoverLogoAssetId: nullable.NewNullableWithValue(logoID),
-			TocDepth:         &tocDepth,
-			HeaderText:       nullable.NewNullableWithValue("内部发行"),
-			FooterText:       nullable.NewNullableWithValue("版权所有"),
+			CoverTitle:       transfer.OptionalValue("定制封面标题"),
+			CoverSubtitle:    transfer.OptionalValue("定制副标题"),
+			CoverLogoAssetID: transfer.OptionalValue(logoID),
+			TOCDepth:         &tocDepth,
+			HeaderText:       transfer.OptionalValue("内部发行"),
+			FooterText:       transfer.OptionalValue("版权所有"),
 		},
 	})
 	if err != nil {
@@ -714,7 +712,7 @@ func TestComplexAndMalformedMathDegradesSafelyWithWarning(t *testing.T) {
 	codes := bundle.WarningCodes()
 	found := false
 	for _, c := range codes {
-		if c == coreapi.ExportWarningMathDegraded {
+		if c == transfer.ExportWarningMathDegraded {
 			found = true
 			break
 		}
@@ -935,18 +933,18 @@ func TestRealTypstCompileIfAvailable(t *testing.T) {
 		t.Fatalf("BuildSpaceBundle err: %v", err)
 	}
 	logoAsset, _ := resolver.ResolveAsset(context.Background(), "asset-logo")
-	paper := coreapi.A4
+	paper := transfer.PDFPaperSizeA4
 	tocDepth := 3
 	spacePkg, err := typst.Generate(spaceBundle, typst.Options{
 		SingleDocument: false,
 		CoverLogoAsset: logoAsset,
 		CoverDate:      "2026-11-29",
-		PdfOptions: &coreapi.PdfOptions{
+		PdfOptions: &transfer.PDFOptions{
 			PaperSize:     &paper,
-			CoverSubtitle: nullable.NewNullableWithValue("离线 Typst 出版级 PDF 验收样本"),
-			TocDepth:      &tocDepth,
-			HeaderText:    nullable.NewNullableWithValue("DocFabric 内部技术文档"),
-			FooterText:    nullable.NewNullableWithValue("机密等级：内部公开"),
+			CoverSubtitle: transfer.OptionalValue("离线 Typst 出版级 PDF 验收样本"),
+			TOCDepth:      &tocDepth,
+			HeaderText:    transfer.OptionalValue("DocFabric 内部技术文档"),
+			FooterText:    transfer.OptionalValue("机密等级：内部公开"),
 		},
 	})
 	if err != nil {
@@ -1547,7 +1545,7 @@ func TestSpaceBookPaginationFoldersAndDirDocs(t *testing.T) {
 	pkgNoBreak, err := typst.Generate(bundle, typst.Options{
 		SingleDocument: false,
 		CoverDate:      "2026-11-30",
-		PdfOptions:     &coreapi.PdfOptions{PageBreakPerDocument: &pageBreakOff},
+		PdfOptions:     &transfer.PDFOptions{PageBreakPerDocument: &pageBreakOff},
 	})
 	if err != nil {
 		t.Fatalf("Generate no-break err: %v", err)
@@ -1634,10 +1632,10 @@ func TestAllTemplatesCoverImageCoverFooterAndRealCompile(t *testing.T) {
 	pdftotextPath, pdfErr := exec.LookPath("pdftotext")
 	tmpDir := t.TempDir()
 
-	templates := []coreapi.PdfTemplate{
-		coreapi.TechnicalHandbook,
-		coreapi.ExecutiveReport,
-		coreapi.CompactPrint,
+	templates := []transfer.PDFTemplate{
+		transfer.PDFTemplateTechnicalHandbook,
+		transfer.PDFTemplateExecutiveReport,
+		transfer.PDFTemplateCompactPrint,
 	}
 	for _, tpl := range templates {
 		tplCopy := tpl
@@ -1646,10 +1644,10 @@ func TestAllTemplatesCoverImageCoverFooterAndRealCompile(t *testing.T) {
 			CoverLogoAsset:  logoAsset,
 			CoverImageAsset: coverAsset,
 			CoverDate:       "2026-11-30",
-			PdfOptions: &coreapi.PdfOptions{
+			PdfOptions: &transfer.PDFOptions{
 				Template:        &tplCopy,
-				CoverFooterText: nullable.NewNullableWithValue("© 2026 AirEdge 内部参考"),
-				AccentColor:     nullable.NewNullableWithValue("#0F766E"),
+				CoverFooterText: transfer.OptionalValue("© 2026 AirEdge 内部参考"),
+				AccentColor:     transfer.OptionalValue("#0F766E"),
 			},
 		})
 		if err != nil {
@@ -1699,11 +1697,11 @@ func TestAllTemplatesCoverImageCoverFooterAndRealCompile(t *testing.T) {
 	}
 
 	// Missing cover image asset resolves gracefully with image_unavailable warning
-	missingID := coreapi.Id("asset-missing")
+	missingID := "asset-missing"
 	resMissing, err := typst.ExportPDF(context.Background(), bundle, typst.Options{
 		SingleDocument: false,
-		PdfOptions: &coreapi.PdfOptions{
-			CoverImageAssetId: nullable.NewNullableWithValue(missingID),
+		PdfOptions: &transfer.PDFOptions{
+			CoverImageAssetID: transfer.OptionalValue(missingID),
 		},
 	}, testResolver(), compiler)
 	if err != nil {
@@ -1711,7 +1709,7 @@ func TestAllTemplatesCoverImageCoverFooterAndRealCompile(t *testing.T) {
 	}
 	foundWarn := false
 	for _, w := range resMissing.Warnings {
-		if w.Code == coreapi.ExportWarningImageUnavailable && strings.Contains(w.Message, "cover image") {
+		if w.Code == transfer.ExportWarningImageUnavailable && strings.Contains(w.Message, "cover image") {
 			foundWarn = true
 			break
 		}
@@ -1759,7 +1757,7 @@ func TestTypstGeneratesMermaidCodeboxAndDegradedWarning(t *testing.T) {
 	codes := bundle.WarningCodes()
 	found := false
 	for _, c := range codes {
-		if c == coreapi.ExportWarningMermaidDegraded {
+		if c == transfer.ExportWarningMermaidDegraded {
 			found = true
 			break
 		}
@@ -1834,7 +1832,7 @@ func TestTypstEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
 		t.Fatalf("expected embedded mermaid image in Typst:\n%s", combined)
 	}
 	for _, c := range bundle.WarningCodes() {
-		if c == coreapi.ExportWarningMermaidDegraded {
+		if c == transfer.ExportWarningMermaidDegraded {
 			t.Fatalf("cached mermaid should not emit ExportWarningMermaidDegraded, got %v", bundle.WarningCodes())
 		}
 	}
@@ -1946,10 +1944,10 @@ func TestTypstCoverImageModeInheritCustomNone(t *testing.T) {
 	}
 
 	// 1. Inherit space cover (succeeds with real asset-dashboard-cn)
-	inheritMode := coreapi.CoverImageModeInherit
+	inheritMode := transfer.CoverImageModeInherit
 	resInherit, err := typst.ExportPDF(ctx, bundle, typst.Options{
 		SingleDocument: false,
-		PdfOptions:     &coreapi.PdfOptions{CoverImageMode: &inheritMode},
+		PdfOptions:     &transfer.PDFOptions{CoverImageMode: &inheritMode},
 	}, testResolver(), compiler)
 	if err != nil {
 		t.Fatalf("ExportPDF inherit failed: %v", err)
@@ -1961,10 +1959,10 @@ func TestTypstCoverImageModeInheritCustomNone(t *testing.T) {
 	// 2. None mode suppresses Space cover without warning even if SpaceCoverImageAssetID is missing
 	bundleMissing := *bundle
 	bundleMissing.SpaceCoverImageAssetID = "asset-missing-space-cover"
-	noneMode := coreapi.CoverImageModeNone
+	noneMode := transfer.CoverImageModeNone
 	resNone, err := typst.ExportPDF(ctx, &bundleMissing, typst.Options{
 		SingleDocument: false,
-		PdfOptions:     &coreapi.PdfOptions{CoverImageMode: &noneMode},
+		PdfOptions:     &transfer.PDFOptions{CoverImageMode: &noneMode},
 	}, testResolver(), compiler)
 	if err != nil {
 		t.Fatalf("ExportPDF none failed: %v", err)
@@ -1974,13 +1972,13 @@ func TestTypstCoverImageModeInheritCustomNone(t *testing.T) {
 	}
 
 	// 3. Custom mode overrides SpaceCoverImageAssetID with asset-onboarding
-	customMode := coreapi.CoverImageModeCustom
-	customID := coreapi.Id("asset-onboarding")
+	customMode := transfer.CoverImageModeCustom
+	customID := "asset-onboarding"
 	resCustom, err := typst.ExportPDF(ctx, &bundleMissing, typst.Options{
 		SingleDocument: false,
-		PdfOptions: &coreapi.PdfOptions{
+		PdfOptions: &transfer.PDFOptions{
 			CoverImageMode:    &customMode,
-			CoverImageAssetId: nullable.NewNullableWithValue(customID),
+			CoverImageAssetID: transfer.OptionalValue(customID),
 		},
 	}, testResolver(), compiler)
 	if err != nil {
@@ -2583,7 +2581,7 @@ func TestTypstEmbedsAttachmentsIntoPDFAndManagesWarnings(t *testing.T) {
 	}
 	hasMetaWarn := false
 	for _, w := range pkgMeta.Warnings {
-		if w.Code == coreapi.ExportWarningAttachmentMetadataOnly {
+		if w.Code == transfer.ExportWarningAttachmentMetadataOnly {
 			hasMetaWarn = true
 		}
 	}
@@ -2665,11 +2663,11 @@ func TestTypstTextStyleFontSizeScaling(t *testing.T) {
 	}
 
 	// compact_print template uses 9.5pt body (16px editor baseline -> 9.50pt).
-	compactTpl := coreapi.CompactPrint
+	compactTpl := transfer.PDFTemplateCompactPrint
 	compactPkg, err := typst.Generate(bundle, typst.Options{
 		SingleDocument: true,
 		CoverDate:      "2026-12-17",
-		PdfOptions:     &coreapi.PdfOptions{Template: &compactTpl},
+		PdfOptions:     &transfer.PDFOptions{Template: &compactTpl},
 	})
 	if err != nil {
 		t.Fatalf("typst.Generate(compact_print): %v", err)
@@ -3569,10 +3567,10 @@ func TestTypstPreGenerationMediaPrecheckAndDegradation(t *testing.T) {
 	// Structured warnings recorded.
 	hasImgWarn, hasMermaidWarn := false, false
 	for _, w := range pkg.Warnings {
-		if w.Code == coreapi.ExportWarningImageUnavailable {
+		if w.Code == transfer.ExportWarningImageUnavailable {
 			hasImgWarn = true
 		}
-		if w.Code == coreapi.ExportWarningMermaidDegraded {
+		if w.Code == transfer.ExportWarningMermaidDegraded {
 			hasMermaidWarn = true
 		}
 	}

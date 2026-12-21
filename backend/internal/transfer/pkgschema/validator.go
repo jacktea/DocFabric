@@ -317,19 +317,19 @@ func RunMatrix(casesPath string) (*MatrixReport, error) {
 func structuralValidator(target string) *kdoc.Validator {
 	switch target {
 	case "manifest":
-		return kdoc.FormalSchema(ManifestSchemaID)
+		return FormalSchema(ManifestSchemaID)
 	case "space":
-		return kdoc.FormalSchema(SpaceSchemaID)
+		return FormalSchema(SpaceSchemaID)
 	case "document":
-		return kdoc.FormalSchema(DocumentSchemaID)
+		return FormalSchema(DocumentSchemaID)
 	case "variant":
-		return kdoc.FormalSchema(VariantSchemaID)
+		return FormalSchema(VariantSchemaID)
 	case "assets":
-		return kdoc.FormalSubschema(ResourcesSchemaID, "assets")
+		return FormalSubschema(ResourcesSchemaID, "assets")
 	case "drawings":
-		return kdoc.FormalSubschema(ResourcesSchemaID, "drawings")
+		return FormalSubschema(ResourcesSchemaID, "drawings")
 	case "snippets":
-		return kdoc.FormalSubschema(ResourcesSchemaID, "snippets")
+		return FormalSubschema(ResourcesSchemaID, "snippets")
 	default:
 		return nil
 	}

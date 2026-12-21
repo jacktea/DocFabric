@@ -99,11 +99,13 @@ const onlyModules = new Set(
 );
 const runModule = (name) => onlyModules.has(name);
 
+const pinnedGoVersion = fs
+  .readFileSync(path.join(root, ".go-version"), "utf8")
+  .trim();
 const resolveGoBin = () => {
   const candidates = [
-    path.join(process.env.HOME ?? "", ".go/go1.25.5/bin/go"),
-    "/Users/xiaogang/sdk/go1.25.5/bin/go",
-    path.join(process.env.HOME ?? "", "sdk/go1.25.5/bin/go"),
+    path.join(process.env.HOME ?? "", `.go/go${pinnedGoVersion}/bin/go`),
+    path.join(process.env.HOME ?? "", `sdk/go${pinnedGoVersion}/bin/go`),
     "go",
   ];
   for (const candidate of candidates) {

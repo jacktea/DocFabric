@@ -13,8 +13,6 @@ import (
 	"path"
 	"sort"
 	"strings"
-
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
 // NodeKind mirrors space_nodes.kind.
@@ -360,11 +358,11 @@ type ExportBundle struct {
 	DrawingOrder           []string
 	MermaidRenders         map[string]*MermaidRender
 	MermaidRenderOrder     []string
-	Warnings               []coreapi.ExportWarning
+	Warnings               []ExportWarning
 	DocumentCount          int
 
 	assetDedup *NameDeduplicator
-	warnIndex  map[coreapi.ExportWarningCode]int
+	warnIndex  map[ExportWarningCode]int
 }
 
 // NewExportBundle initializes an empty ExportBundle.
@@ -381,29 +379,29 @@ func NewExportBundle(spaceID, spaceName, projectName, rootNodeID, locale string,
 		Drawings:       make(map[string]*ExportDrawing),
 		MermaidRenders: make(map[string]*MermaidRender),
 		assetDedup:     NewNameDeduplicator(),
-		warnIndex:      make(map[coreapi.ExportWarningCode]int),
+		warnIndex:      make(map[ExportWarningCode]int),
 	}
 }
 
 // AddWarning appends a structured warning while deduplicating code + documentId.
 // Empty documentID is allowed for package-wide warnings, though callers should
 // pass the affected readable source documentId whenever known.
-func (b *ExportBundle) AddWarning(code coreapi.ExportWarningCode, message, documentID string) {
+func (b *ExportBundle) AddWarning(code ExportWarningCode, message, documentID string) {
 	if b == nil {
 		return
 	}
 	if b.warnIndex == nil {
-		b.warnIndex = make(map[coreapi.ExportWarningCode]int)
+		b.warnIndex = make(map[ExportWarningCode]int)
 	}
 	if idx, exists := b.warnIndex[code]; exists {
 		if documentID != "" {
 			w := &b.Warnings[idx]
-			for _, existing := range w.DocumentIds {
+			for _, existing := range w.DocumentIDs {
 				if existing == documentID {
 					return
 				}
 			}
-			w.DocumentIds = append(w.DocumentIds, documentID)
+			w.DocumentIDs = append(w.DocumentIDs, documentID)
 		}
 		return
 	}
@@ -412,21 +410,21 @@ func (b *ExportBundle) AddWarning(code coreapi.ExportWarningCode, message, docum
 		docIDs = []string{documentID}
 	}
 	b.warnIndex[code] = len(b.Warnings)
-	b.Warnings = append(b.Warnings, coreapi.ExportWarning{
+	b.Warnings = append(b.Warnings, ExportWarning{
 		Code:        code,
 		Message:     message,
-		DocumentIds: docIDs,
+		DocumentIDs: docIDs,
 	})
 }
 
 // WarningCodes returns the deduplicated, deterministically sorted list of
 // ExportWarningCode values for HTTP X-DocFabric-Export-Warnings headers.
-func (b *ExportBundle) WarningCodes() []coreapi.ExportWarningCode {
+func (b *ExportBundle) WarningCodes() []ExportWarningCode {
 	if b == nil || len(b.Warnings) == 0 {
-		return []coreapi.ExportWarningCode{}
+		return []ExportWarningCode{}
 	}
-	seen := make(map[coreapi.ExportWarningCode]bool, len(b.Warnings))
-	codes := make([]coreapi.ExportWarningCode, 0, len(b.Warnings))
+	seen := make(map[ExportWarningCode]bool, len(b.Warnings))
+	codes := make([]ExportWarningCode, 0, len(b.Warnings))
 	for _, w := range b.Warnings {
 		if !seen[w.Code] {
 			seen[w.Code] = true
@@ -447,7 +445,7 @@ func BuildSingleDocumentBundle(ctx context.Context, doc *DocumentContent, resolv
 	name, altered := SanitizeFilename(doc.Title, doc.Slug)
 	if altered {
 		bundle.AddWarning(
-			coreapi.ExportWarningFilenameNormalized,
+			ExportWarningFilenameNormalized,
 			fmt.Sprintf("normalized export filename to %q", name),
 			doc.DocumentID,
 		)
@@ -562,15 +560,15 @@ func BuildSpaceBundle(ctx context.Context, in SpaceBundleInput, resolver Resolve
 			skipReason := checkDocumentAvailability(inp, in.ContentMode)
 			if skipReason != "" {
 				switch skipReason {
-				case coreapi.ExportWarningMissingLocale:
+				case ExportWarningMissingLocale:
 					bundle.AddWarning(
-						coreapi.ExportWarningMissingLocale,
+						ExportWarningMissingLocale,
 						fmt.Sprintf("skipped document missing locale %q", in.Locale),
 						docID,
 					)
-				case coreapi.ExportWarningNoApprovedRevision:
+				case ExportWarningNoApprovedRevision:
 					bundle.AddWarning(
-						coreapi.ExportWarningNoApprovedRevision,
+						ExportWarningNoApprovedRevision,
 						fmt.Sprintf("skipped document without approved revision in locale %q", in.Locale),
 						docID,
 					)
@@ -626,7 +624,7 @@ func BuildSpaceBundle(ctx context.Context, in SpaceBundleInput, resolver Resolve
 			uniqueName, deduped := dedup.Allocate(sanitized)
 			if (altered || deduped) && n.Kind == NodeKindDocument {
 				bundle.AddWarning(
-					coreapi.ExportWarningFilenameNormalized,
+					ExportWarningFilenameNormalized,
 					fmt.Sprintf("normalized export filename to %q", uniqueName),
 					n.DocumentID,
 				)
@@ -678,18 +676,18 @@ func BuildSpaceBundle(ctx context.Context, in SpaceBundleInput, resolver Resolve
 	return bundle, nil
 }
 
-func checkDocumentAvailability(inp *TreeNodeInput, mode ContentMode) coreapi.ExportWarningCode {
+func checkDocumentAvailability(inp *TreeNodeInput, mode ContentMode) ExportWarningCode {
 	if !inp.HasLocale {
-		return coreapi.ExportWarningMissingLocale
+		return ExportWarningMissingLocale
 	}
 	if mode == ContentModeApproved && !inp.HasApprovedRevision {
-		return coreapi.ExportWarningNoApprovedRevision
+		return ExportWarningNoApprovedRevision
 	}
 	if inp.Content == nil || !hasExportableBody(inp.Content.Body) {
 		if mode == ContentModeApproved {
-			return coreapi.ExportWarningNoApprovedRevision
+			return ExportWarningNoApprovedRevision
 		}
-		return coreapi.ExportWarningMissingLocale
+		return ExportWarningMissingLocale
 	}
 	return ""
 }

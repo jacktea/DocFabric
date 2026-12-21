@@ -14,9 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/oapi-codegen/nullable"
 )
 
 const (
@@ -61,9 +59,9 @@ func (o ParseOptions) withDefaults() ParseOptions {
 type ParsedDocument struct {
 	SuggestedTitle string
 	Body           map[string]any
-	Images         []coreapi.ImportImageRef
+	Images         []transfer.ImportImageRef
 	ImageBytes     map[string][]byte // placeholderAssetId -> raw image bytes
-	Warnings       []coreapi.ImportWarning
+	Warnings       []transfer.ImportWarning
 	SourceSHA256   string
 	ByteSize       int
 }
@@ -177,10 +175,10 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 	}
 	normStats := transfer.NormalizeKDocNesting(res.Body, p.ids)
 	if normStats.FlattenedNestedTables > 0 {
-		p.warnOnce(coreapi.ImportWarningTableMergedCellsFlattened, "nested Word table was flattened into enclosing cell content", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningTableMergedCellsFlattened, "nested Word table was flattened into enclosing cell content", "word/document.xml")
 	}
 	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedNestedColumns > 0 || normStats.FlattenedColumnsInTable > 0 || normStats.FlattenedOverDepth > 0 {
-		p.warnOnce(coreapi.ImportWarningStyleIgnored, "overly deep nested containers were flattened to satisfy KDoc nesting limits", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningStyleIgnored, "overly deep nested containers were flattened to satisfy KDoc nesting limits", "word/document.xml")
 	}
 	// An empty Word heading/paragraph carries no inline runs: keep the JSON
 	// form an array (`content: []`) instead of `null`.
@@ -230,7 +228,7 @@ type docxParser struct {
 	firstHeadingTitle string
 }
 
-func (p *docxParser) warnOnce(code coreapi.ImportWarningCode, message, partPath string) {
+func (p *docxParser) warnOnce(code transfer.ImportWarningCode, message, partPath string) {
 	key := string(code) + "|" + partPath
 	if p.warnedCodes[key] {
 		return
@@ -259,17 +257,17 @@ func (p *docxParser) detectPackageUnsupportedParts() {
 		case strings.HasPrefix(lower, "word/header") || strings.HasPrefix(lower, "word/footer"):
 			hasHeaderFooter = true
 		case strings.HasPrefix(lower, "word/charts/") || strings.HasPrefix(lower, "word/diagrams/"):
-			p.warnOnce(coreapi.ImportWarningStyleIgnored, "embedded Word chart or diagram is not supported in KDoc and was skipped", name)
+			p.warnOnce(transfer.ImportWarningStyleIgnored, "embedded Word chart or diagram is not supported in KDoc and was skipped", name)
 		}
 	}
 	if hasComments {
-		p.warnOnce(coreapi.ImportWarningCommentRemoved, "Word comments were removed during import", "word/comments.xml")
+		p.warnOnce(transfer.ImportWarningCommentRemoved, "Word comments were removed during import", "word/comments.xml")
 	}
 	if hasMacro {
-		p.warnOnce(coreapi.ImportWarningMacroIgnored, "Word VBA macros were ignored for security", "word/vbaProject.bin")
+		p.warnOnce(transfer.ImportWarningMacroIgnored, "Word VBA macros were ignored for security", "word/vbaProject.bin")
 	}
 	if hasHeaderFooter {
-		p.warnOnce(coreapi.ImportWarningHeaderFooterIgnored, "Word page headers and footers were ignored during import", "word/header1.xml")
+		p.warnOnce(transfer.ImportWarningHeaderFooterIgnored, "Word page headers and footers were ignored during import", "word/header1.xml")
 	}
 }
 
@@ -323,7 +321,7 @@ func (p *docxParser) parseContainerNodes(children []*xmlNode) []any {
 		case "sectPr", "bookmarkStart", "bookmarkEnd":
 			continue
 		case "ins", "moveTo":
-			p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word tracked changes (insertions/moves) were flattened to accepted text", "word/document.xml")
+			p.warnOnce(transfer.ImportWarningTrackedChangesFlattened, "Word tracked changes (insertions/moves) were flattened to accepted text", "word/document.xml")
 			sub := p.parseContainerNodes(ch.Children)
 			for _, b := range sub {
 				if m, ok := b.(map[string]any); ok {
@@ -331,7 +329,7 @@ func (p *docxParser) parseContainerNodes(children []*xmlNode) []any {
 				}
 			}
 		case "del", "moveFrom":
-			p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word tracked deletions were removed during flattening", "word/document.xml")
+			p.warnOnce(transfer.ImportWarningTrackedChangesFlattened, "Word tracked deletions were removed during flattening", "word/document.xml")
 		}
 	}
 	return p.assembleBlocks(items)
@@ -618,7 +616,7 @@ func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 		}
 		directPP = parseParaPropsNode(pPr)
 		if pPr.child("pPrChange") != nil {
-			p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word paragraph property tracked changes were flattened", "word/document.xml")
+			p.warnOnce(transfer.ImportWarningTrackedChangesFlattened, "Word paragraph property tracked changes were flattened", "word/document.xml")
 		}
 		if pBdr := pPr.child("pBdr"); pBdr != nil {
 			if bot := pBdr.child("bottom"); bot != nil && bot.attr("val") != "none" && bot.attr("val") != "nil" {
@@ -832,7 +830,7 @@ func (p *docxParser) foldImageCaption(imgBlock map[string]any, inlines []any) bo
 		attrs["altText"] = capText
 		if assetID, _ := attrs["assetId"].(string); assetID != "" {
 			if idx, ok := p.seenImgByKey[assetID]; ok && idx >= 0 && idx < len(p.doc.Images) {
-				p.doc.Images[idx].AltText = nullable.NewNullableWithValue(capText)
+				p.doc.Images[idx].AltText = capText
 			}
 		}
 	}
@@ -1007,7 +1005,7 @@ func (p *docxParser) parseParagraphInlineChildrenWithFields(nodes []*xmlNode, pa
 		case "pPr", "bookmarkStart", "bookmarkEnd":
 			continue
 		case "commentRangeStart", "commentRangeEnd", "commentReference":
-			p.warnOnce(coreapi.ImportWarningCommentRemoved, "Word comments were removed during import", "word/document.xml")
+			p.warnOnce(transfer.ImportWarningCommentRemoved, "Word comments were removed during import", "word/document.xml")
 		case "r":
 			res.merge(p.parseRunNodeWithFields(ch, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 		case "hyperlink":
@@ -1070,10 +1068,10 @@ func (p *docxParser) parseParagraphInlineChildrenWithFields(nodes []*xmlNode, pa
 				})
 			}
 		case "ins", "moveTo":
-			p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word tracked changes were flattened to accepted content", "word/document.xml")
+			p.warnOnce(transfer.ImportWarningTrackedChangesFlattened, "Word tracked changes were flattened to accepted content", "word/document.xml")
 			res.merge(p.parseParagraphInlineChildrenWithFields(ch.Children, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 		case "del", "moveFrom":
-			p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word tracked deletions were removed during flattening", "word/document.xml")
+			p.warnOnce(transfer.ImportWarningTrackedChangesFlattened, "Word tracked deletions were removed during flattening", "word/document.xml")
 		case "smartTag", "customXml":
 			res.merge(p.parseParagraphInlineChildrenWithFields(ch.Children, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 		case "sdt":
@@ -1086,13 +1084,13 @@ func (p *docxParser) parseParagraphInlineChildrenWithFields(nodes []*xmlNode, pa
 			res.extraBlocks = append(res.extraBlocks, boxBlocks...)
 		case "pict":
 			if hasDescendant(ch, "textpath") {
-				p.warnOnce(coreapi.ImportWarningTextBoxFlattened, "WordArt / decorative text shape was flattened or skipped", "word/document.xml")
+				p.warnOnce(transfer.ImportWarningTextBoxFlattened, "WordArt / decorative text shape was flattened or skipped", "word/document.xml")
 			}
 			if txbx := findDescendant(ch, "txbxContent"); txbx != nil {
-				p.warnOnce(coreapi.ImportWarningTextBoxFlattened, "Word text box content was flattened into main document flow", "word/document.xml")
+				p.warnOnce(transfer.ImportWarningTextBoxFlattened, "Word text box content was flattened into main document flow", "word/document.xml")
 				res.extraBlocks = append(res.extraBlocks, p.parseContainerNodes(txbx.Children)...)
 			} else {
-				p.warnOnce(coreapi.ImportWarningStyleIgnored, "legacy VML drawing/shape was ignored", "word/document.xml")
+				p.warnOnce(transfer.ImportWarningStyleIgnored, "legacy VML drawing/shape was ignored", "word/document.xml")
 			}
 		case "AlternateContent":
 			// Prefer mc:Choice over mc:Fallback so shapes/textboxes are not duplicated.
@@ -1116,7 +1114,7 @@ func (p *docxParser) parseRunNodeWithFields(run *xmlNode, paraRun RunProps, inHy
 	var res inlineFlowResult
 	rPr := run.child("rPr")
 	if rPr != nil && rPr.child("rPrChange") != nil {
-		p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word run formatting tracked changes were flattened", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningTrackedChangesFlattened, "Word run formatting tracked changes were flattened", "word/document.xml")
 	}
 	charStyleID := ""
 	if rPr != nil {
@@ -1166,7 +1164,7 @@ func (p *docxParser) parseRunNodeWithFields(run *xmlNode, paraRun RunProps, inHy
 				fields.appendInstr(ch.Text)
 			}
 		case "commentReference":
-			p.warnOnce(coreapi.ImportWarningCommentRemoved, "Word comments were removed during import", "word/document.xml")
+			p.warnOnce(transfer.ImportWarningCommentRemoved, "Word comments were removed during import", "word/document.xml")
 		case "t":
 			if fields != nil && fields.inInstrPhase() {
 				continue
@@ -1191,13 +1189,13 @@ func (p *docxParser) parseRunNodeWithFields(run *xmlNode, paraRun RunProps, inHy
 		case "pict":
 			// Check for WordArt (<v:textpath>) or VML textbox (<v:textbox>).
 			if hasDescendant(ch, "textpath") {
-				p.warnOnce(coreapi.ImportWarningTextBoxFlattened, "WordArt / decorative text shape was flattened or skipped", "word/document.xml")
+				p.warnOnce(transfer.ImportWarningTextBoxFlattened, "WordArt / decorative text shape was flattened or skipped", "word/document.xml")
 			}
 			if txbx := findDescendant(ch, "txbxContent"); txbx != nil {
-				p.warnOnce(coreapi.ImportWarningTextBoxFlattened, "Word text box content was flattened into main document flow", "word/document.xml")
+				p.warnOnce(transfer.ImportWarningTextBoxFlattened, "Word text box content was flattened into main document flow", "word/document.xml")
 				res.extraBlocks = append(res.extraBlocks, p.parseContainerNodes(txbx.Children)...)
 			} else {
-				p.warnOnce(coreapi.ImportWarningStyleIgnored, "legacy VML drawing/shape was ignored", "word/document.xml")
+				p.warnOnce(transfer.ImportWarningStyleIgnored, "legacy VML drawing/shape was ignored", "word/document.xml")
 			}
 		case "AlternateContent":
 			branch := ch.child("Choice")
@@ -1215,7 +1213,7 @@ func (p *docxParser) parseRunNodeWithFields(run *xmlNode, paraRun RunProps, inHy
 func (p *docxParser) resolveFieldHyperlinkHref(instr string) string {
 	rawHref, ok := parseHyperlinkFieldInstr(instr)
 	if !ok {
-		p.warnOnce(coreapi.ImportWarningLinkTargetUnresolved, "unresolved HYPERLINK field instruction degraded to plain text", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningLinkTargetUnresolved, "unresolved HYPERLINK field instruction degraded to plain text", "word/document.xml")
 		return ""
 	}
 	return p.validateAndNormalizeHyperlink(rawHref, "", false)
@@ -1227,9 +1225,9 @@ func (p *docxParser) validateAndNormalizeHyperlink(rawHref, missingRelID string,
 		return href
 	}
 	if href != "" {
-		p.warnOnce(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("unsupported hyperlink target %q degraded to plain text", href), "word/document.xml")
+		p.warnOnce(transfer.ImportWarningLinkTargetUnresolved, fmt.Sprintf("unsupported hyperlink target %q degraded to plain text", href), "word/document.xml")
 	} else if missingRel {
-		p.warnOnce(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("missing hyperlink relationship %q degraded to plain text", missingRelID), "word/_rels/document.xml.rels")
+		p.warnOnce(transfer.ImportWarningLinkTargetUnresolved, fmt.Sprintf("missing hyperlink relationship %q degraded to plain text", missingRelID), "word/_rels/document.xml.rels")
 	}
 	return ""
 }
@@ -1451,12 +1449,12 @@ func (p *docxParser) buildMarksFromRunProps(rp RunProps, linkHref string) []any 
 func (p *docxParser) parseDrawingNode(drawing *xmlNode) (imgBlocks []any, boxBlocks []any) {
 	// Check for embedded text box (<w:txbxContent>).
 	if txbx := findDescendant(drawing, "txbxContent"); txbx != nil {
-		p.warnOnce(coreapi.ImportWarningTextBoxFlattened, "Word text box content was flattened into document flow", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningTextBoxFlattened, "Word text box content was flattened into document flow", "word/document.xml")
 		boxBlocks = append(boxBlocks, p.parseContainerNodes(txbx.Children)...)
 	}
 
 	if hasDescendant(drawing, "textpath") {
-		p.warnOnce(coreapi.ImportWarningTextBoxFlattened, "WordArt decorative text was flattened or ignored", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningTextBoxFlattened, "WordArt decorative text was flattened or ignored", "word/document.xml")
 	}
 
 	blip := findDescendant(drawing, "blip")
@@ -1487,14 +1485,14 @@ func (p *docxParser) parseDrawingNode(drawing *xmlNode) (imgBlocks []any, boxBlo
 
 	rEmbed := blip.attr("embed")
 	if rEmbed == "" {
-		p.warnOnce(coreapi.ImportWarningImageUnavailable, "linked external Word drawing image without embedded bytes is unavailable", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningImageUnavailable, "linked external Word drawing image without embedded bytes is unavailable", "word/document.xml")
 		imgBlocks = append(imgBlocks, p.unavailableImageParagraph(alt))
 		return imgBlocks, boxBlocks
 	}
 
 	rel, ok := p.rels[rEmbed]
 	if !ok || rel.Target == "" {
-		p.warnOnce(coreapi.ImportWarningImageUnavailable, fmt.Sprintf("missing relationship %q for embedded image", rEmbed), "word/_rels/document.xml.rels")
+		p.warnOnce(transfer.ImportWarningImageUnavailable, fmt.Sprintf("missing relationship %q for embedded image", rEmbed), "word/_rels/document.xml.rels")
 		imgBlocks = append(imgBlocks, p.unavailableImageParagraph(alt))
 		return imgBlocks, boxBlocks
 	}
@@ -1502,14 +1500,14 @@ func (p *docxParser) parseDrawingNode(drawing *xmlNode) (imgBlocks []any, boxBlo
 	mediaPath := resolveWordRelPath(rel.Target)
 	rawBytes, ok := lookupZipEntry(p.entries, mediaPath)
 	if !ok || len(rawBytes) == 0 {
-		p.warnOnce(coreapi.ImportWarningImageUnavailable, fmt.Sprintf("missing embedded media %q", mediaPath), mediaPath)
+		p.warnOnce(transfer.ImportWarningImageUnavailable, fmt.Sprintf("missing embedded media %q", mediaPath), mediaPath)
 		imgBlocks = append(imgBlocks, p.unavailableImageParagraph(alt))
 		return imgBlocks, boxBlocks
 	}
 
 	mediaType, supported := transfer.SniffImportImageMediaType(rawBytes, mediaPath)
 	if !supported {
-		p.warnOnce(coreapi.ImportWarningImageUnavailable, fmt.Sprintf("unsupported embedded media format in %q", mediaPath), mediaPath)
+		p.warnOnce(transfer.ImportWarningImageUnavailable, fmt.Sprintf("unsupported embedded media format in %q", mediaPath), mediaPath)
 		imgBlocks = append(imgBlocks, p.unavailableImageParagraph(alt))
 		return imgBlocks, boxBlocks
 	}
@@ -1554,24 +1552,21 @@ func (p *docxParser) parseDrawingNode(drawing *xmlNode) (imgBlocks []any, boxBlo
 }
 
 func (p *docxParser) recordEmbeddedImage(mediaPath, alt, mediaType string, data []byte) string {
-	placeholderID := transfer.DeterministicPlaceholderAssetID(coreapi.ImportImageKindEmbedded, mediaPath)
+	placeholderID := transfer.DeterministicPlaceholderAssetID(transfer.ImportImageKindEmbedded, mediaPath)
 	if _, exists := p.seenImgByKey[placeholderID]; exists {
 		return placeholderID
 	}
 	if len(p.doc.Images) >= transfer.MaxImportImages {
 		return placeholderID
 	}
-	altN := nullable.NewNullNullable[string]()
-	if strings.TrimSpace(alt) != "" {
-		altN = nullable.NewNullableWithValue(strings.TrimSpace(alt))
-	}
-	ref := coreapi.ImportImageRef{
-		Kind:               coreapi.ImportImageKindEmbedded,
+	sz := len(data)
+	ref := transfer.ImportImageRef{
+		Kind:               transfer.ImportImageKindEmbedded,
 		SourceRef:          mediaPath,
-		AltText:            altN,
-		MediaType:          nullable.NewNullableWithValue(mediaType),
-		ByteSize:           nullable.NewNullableWithValue(len(data)),
-		PlaceholderAssetId: placeholderID,
+		AltText:            strings.TrimSpace(alt),
+		MediaType:          mediaType,
+		ByteSize:           &sz,
+		PlaceholderAssetID: placeholderID,
 	}
 	p.seenImgByKey[placeholderID] = len(p.doc.Images)
 	p.doc.Images = append(p.doc.Images, ref)
@@ -2006,7 +2001,7 @@ func (p *docxParser) extractOMML(omath *xmlNode) string {
 	degraded := false
 	res := strings.TrimSpace(ommlNodeToLatex(omath, &degraded))
 	if degraded {
-		p.warnOnce(coreapi.ImportWarningMathDegraded, "complex Word OMML formula was simplified to readable math text", "word/document.xml")
+		p.warnOnce(transfer.ImportWarningMathDegraded, "complex Word OMML formula was simplified to readable math text", "word/document.xml")
 	}
 	return res
 }

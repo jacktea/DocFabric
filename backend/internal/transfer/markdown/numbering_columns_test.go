@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
@@ -139,7 +138,7 @@ func TestMarkdownRoundTripNumberingOrderedStartAndColumns(t *testing.T) {
 		t.Fatalf("parsed KDoc body failed Formal schema validation")
 	}
 	for _, w := range parsed.Warnings {
-		if w.Code == coreapi.ImportWarningHTMLStripped {
+		if w.Code == transfer.ImportWarningHTMLStripped {
 			t.Errorf("expected zero html_stripped warnings on docfabric:heading metadata, got %+v", w)
 		}
 	}
@@ -228,7 +227,7 @@ Only one column
 	}
 	hasFlattenWarn := false
 	for _, w := range parsed.Warnings {
-		if w.Code == coreapi.ImportWarningStyleIgnored {
+		if w.Code == transfer.ImportWarningStyleIgnored {
 			hasFlattenWarn = true
 		}
 	}

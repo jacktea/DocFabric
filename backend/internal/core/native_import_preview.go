@@ -17,6 +17,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -74,7 +75,7 @@ func appendNativeWarning(dst *[]coreapi.ImportWarning, code coreapi.ImportWarnin
 	if utf8.RuneCountInString(p) > 1024 {
 		p = string([]rune(p)[:1024])
 	}
-	*dst = append(*dst, transfer.NewImportWarning(code, msg, p))
+	*dst = append(*dst, source.NewCoreAPIImportWarning(code, msg, p))
 }
 
 type nativeAssetDedupResult struct {
@@ -842,7 +843,7 @@ func analyzeNativePackagePreview(
 				continue
 			}
 			seenWarnKey[key] = true
-			appendNativeWarning(&out.Warnings, w.Code, w.Message, docPath)
+			appendNativeWarning(&out.Warnings, source.ToCoreAPIImportWarningCode(w.Code), w.Message, docPath)
 		}
 	}
 
@@ -920,7 +921,7 @@ func analyzeNativePackagePreview(
 			recordRemapWarnings(docPath+"/variants/"+v.Locale+".json", remapRes.Warnings)
 
 			if mode == nativePreviewDocumentApply && docIdx == 0 {
-				kdocVal, kErr := transfer.ToCoreAPIKDoc(remappedBody)
+				kdocVal, kErr := source.ToCoreAPIKDoc(remappedBody)
 				if kErr != nil {
 					return out, invalid("/file"), nil
 				}

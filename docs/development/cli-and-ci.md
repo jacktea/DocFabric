@@ -21,7 +21,7 @@ install -m 0755 docfabric /usr/local/bin/docfabric
 docfabric --version
 ```
 
-- Go 版本：仓库 `.go-version`（当前 `1.25.5`）。
+- Go 版本：仓库 `.go-version`（当前 `1.27.5`）。
 - 无 Node/Python/Git 运行时依赖；可交叉编译 `linux/amd64`、`linux/arm64`、`darwin/arm64` 等。
 - 源码入口：`backend/cmd/docfabric`。
 

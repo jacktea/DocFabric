@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"image"
 	_ "image/gif"
@@ -17,9 +16,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
-	"github.com/oapi-codegen/nullable"
 	_ "golang.org/x/image/webp"
 )
 
@@ -112,7 +109,7 @@ func (a *BlockIDAllocator) NextOccurrenceID() string {
 
 // DeterministicPlaceholderAssetID generates a stable, preview-only KDoc ID for
 // an imported image reference so body image.attrs.assetId matches ImportImageRef.
-func DeterministicPlaceholderAssetID(kind coreapi.ImportImageKind, sourceRef string) string {
+func DeterministicPlaceholderAssetID(kind ImportImageKind, sourceRef string) string {
 	sum := sha256.Sum256([]byte(string(kind) + ":" + sourceRef))
 	return "imp_img_" + hex.EncodeToString(sum[:10])
 }
@@ -226,24 +223,9 @@ func ValidateKDocBody(body map[string]any) error {
 	return nil
 }
 
-// ToCoreAPIKDoc converts a validated map[string]any KDoc document into coreapi.KDoc.
-func ToCoreAPIKDoc(body map[string]any) (coreapi.KDoc, error) {
-	var out coreapi.KDoc
-	if err := ValidateKDocBody(body); err != nil {
-		return out, err
-	}
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return out, err
-	}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return out, err
-	}
-	return out, nil
-}
-
-// NewImportWarning constructs a schema-compliant ImportWarning.
-func NewImportWarning(code coreapi.ImportWarningCode, message, entryPath string) coreapi.ImportWarning {
+// NewImportWarning constructs a bounded ImportWarning. Empty entryPath denotes
+// a package-wide warning.
+func NewImportWarning(code ImportWarningCode, message, entryPath string) ImportWarning {
 	msg := strings.TrimSpace(message)
 	if msg == "" {
 		msg = string(code)
@@ -251,23 +233,20 @@ func NewImportWarning(code coreapi.ImportWarningCode, message, entryPath string)
 	if utf8.RuneCountInString(msg) > MaxImportWarningMessageRunes {
 		msg = truncateRunes(msg, MaxImportWarningMessageRunes)
 	}
-	p := nullable.NewNullNullable[string]()
 	trimmedPath := strings.TrimSpace(entryPath)
-	if trimmedPath != "" {
-		if utf8.RuneCountInString(trimmedPath) > MaxImportWarningPathRunes {
-			trimmedPath = truncateRunes(trimmedPath, MaxImportWarningPathRunes)
-		}
-		p = nullable.NewNullableWithValue(trimmedPath)
+	if utf8.RuneCountInString(trimmedPath) > MaxImportWarningPathRunes {
+		trimmedPath = truncateRunes(trimmedPath, MaxImportWarningPathRunes)
 	}
-	return coreapi.ImportWarning{
+	return ImportWarning{
 		Code:    code,
 		Message: msg,
-		Path:    p,
+		Path:    trimmedPath,
 	}
 }
 
-// NewImportBlockingError constructs a schema-compliant ImportBlockingError.
-func NewImportBlockingError(code coreapi.ImportBlockingCode, message, entryPath string) coreapi.ImportBlockingError {
+// NewImportBlockingError constructs a bounded ImportBlockingError. Empty
+// entryPath denotes a package-wide error.
+func NewImportBlockingError(code ImportBlockingCode, message, entryPath string) ImportBlockingError {
 	msg := strings.TrimSpace(message)
 	if msg == "" {
 		msg = string(code)
@@ -275,18 +254,14 @@ func NewImportBlockingError(code coreapi.ImportBlockingCode, message, entryPath 
 	if utf8.RuneCountInString(msg) > MaxImportWarningMessageRunes {
 		msg = truncateRunes(msg, MaxImportWarningMessageRunes)
 	}
-	p := nullable.NewNullNullable[string]()
 	trimmedPath := strings.TrimSpace(entryPath)
-	if trimmedPath != "" {
-		if utf8.RuneCountInString(trimmedPath) > MaxImportWarningPathRunes {
-			trimmedPath = truncateRunes(trimmedPath, MaxImportWarningPathRunes)
-		}
-		p = nullable.NewNullableWithValue(trimmedPath)
+	if utf8.RuneCountInString(trimmedPath) > MaxImportWarningPathRunes {
+		trimmedPath = truncateRunes(trimmedPath, MaxImportWarningPathRunes)
 	}
-	return coreapi.ImportBlockingError{
+	return ImportBlockingError{
 		Code:    code,
 		Message: msg,
-		Path:    p,
+		Path:    trimmedPath,
 	}
 }
 

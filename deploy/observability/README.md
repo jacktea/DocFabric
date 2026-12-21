@@ -95,7 +95,7 @@ prometheus --config.file=/etc/prometheus/prometheus.yml
 ## 本地验证
 
 ```bash
-# Go 单测（cwd=backend，前置 Go 1.25.5 与 GOTOOLCHAIN=local）
+# Go 单测（cwd=backend，前置 Go 1.27.5 与 GOTOOLCHAIN=local）
 go test -count=1 ./internal/observability ./internal/server ./internal/worker
 
 # site-renderer 零依赖指标模块单测与构建

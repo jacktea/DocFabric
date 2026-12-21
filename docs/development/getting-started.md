@@ -10,7 +10,7 @@
 
 | 工具                | 固定版本 | 版本来源                            |
 | ------------------- | -------- | ----------------------------------- |
-| Go                  | 1.25.5   | 根 `.go-version`                    |
+| Go                  | 1.27.5   | 根 `.go-version`                    |
 | Node                | 24.12.0  | 根 `.node-version`                  |
 | pnpm                | 12.21.0  | 根 `package.json#packageManager`    |
 | Docker + Compose v2 | 任意近期 | `docker compose version` 可执行即可 |
@@ -95,7 +95,7 @@ pnpm server:smoke      # 真实 server 二进制：health/未认证 401 分流/S
 pnpm worker:smoke      # 真实 worker 二进制：领取/重试/死信/并发恰好一次/优雅退出
 ```
 
-根级脚本职责速览：`pnpm format` 负责格式化；lint 保留 checkJs/noEmit、Go 格式/vet 与逐包检查；test 包含合同、双端共享矩阵和实际 TS client → Go strict HTTP fixture 验证；validate-contracts 检查正式 Schema、资源、OpenAPI/协议并重新生成比较字节；build 真实执行 TS 子包编译与 `go build ./...`；`pnpm codegen` 更新生成物，`pnpm codegen:check` 只比较。这些 smoke 只验证入口与基础设施行为，不证明业务授权、事务并发、持久化幂等或发布；新增内容缺少检查配置仍失败。Go 运行时固定 1.25.5，语言最低要求为 1.25.0。
+根级脚本职责速览：`pnpm format` 负责格式化；lint 保留 checkJs/noEmit、Go 格式/vet 与逐包检查；test 包含合同、双端共享矩阵和实际 TS client → Go strict HTTP fixture 验证；validate-contracts 检查正式 Schema、资源、OpenAPI/协议并重新生成比较字节；build 真实执行 TS 子包编译与 `go build ./...`；`pnpm codegen` 更新生成物，`pnpm codegen:check` 只比较。这些 smoke 只验证入口与基础设施行为，不证明业务授权、事务并发、持久化幂等或发布；新增内容缺少检查配置仍失败。Go 运行时固定 1.27.5，语言最低要求为 1.27.0。
 
 ## 8. 停止与退出
 

@@ -564,3 +564,15 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P8-T038](phase-8/P8-T038.md) | [P8-T037](phase-8/P8-T037.md) → **Planned** |
 | [P8-T039](phase-8/P8-T039.md) | [P8-T035](phase-8/P8-T035.md) → **Planned** |
 | [P8-T040](phase-8/P8-T040.md) | [P8-T036](phase-8/P8-T036.md), [P8-T038](phase-8/P8-T038.md), [P8-T039](phase-8/P8-T039.md) → **Done**（`self_review_passed` 自审；[证据](evidence/P8-T040.md)） |
+
+## 2026-12-21 P2-E35 可复用 KDoc / Transfer Go 子模块与前端编辑器/Diff SDK 解耦及 Go 1.27.5 升级
+
+经用户确认全部评审项后在分支 `codex/kdoc-sdk-extraction`（基线 `main@586f528c` / `v1.0.12`）完成立项登记（不重开历史 `P2-EXIT` / `P8-EXIT`；[ADR-081](../adr/ADR-081-reusable-kdoc-transfer-sdk-and-go127.md) · [功能规格](../design/reusable-kdoc-transfer-and-editor-sdk-spec.md) · [实施计划](../plans/reusable-kdoc-transfer-and-editor-sdk-plan.md)）。当前已完成 **`P2-T164`**（`Done` / `self_review_passed` 自审；[证据](evidence/P2-T164.md)），**`P2-T165`** 已解除依赖进入 **`Ready`**，其余保持 `Planned`。
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T164](phase-2/P2-T164.md) | [P2-T163](phase-2/P2-T163.md)（`Done`）, [P8-T040](phase-8/P8-T040.md)（`Done`）→ **Done**（`self_review_passed` 自审；[证据](evidence/P2-T164.md)） |
+| [P2-T165](phase-2/P2-T165.md) | [P2-T164](phase-2/P2-T164.md)（`Done`）→ **Ready**（[交接](handoffs/P2-T165-next-session.md)） |
+| [P2-T166](phase-2/P2-T166.md) | [P2-T165](phase-2/P2-T165.md) → **Planned** |
+| [P2-T167](phase-2/P2-T167.md) | [P2-T166](phase-2/P2-T166.md) → **Planned** |
+| [P2-T168](phase-2/P2-T168.md) | [P2-T164](phase-2/P2-T164.md) → **Planned** |
