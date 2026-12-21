@@ -26,6 +26,6 @@
     "package.json": "0269bf62f025dc06d67094104fc0c165499e263784f4a666fb7036fdca39c956",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
     "pnpm-lock.yaml": "3ed3f54401561a8c9c7acb75bef8b5787d2694709636e30f60acba135114b902",
-    "scripts/api-codegen.mjs": "8e1026036b99afd35cd69a4f34c04fd70f5290f2e0d40ec91500f88a4f1a7620"
+    "scripts/api-codegen.mjs": "d4d907c4630917545c8b38d67278a4e3120e98b08d523e33f2e0d12b37e1a618"
   }
 }

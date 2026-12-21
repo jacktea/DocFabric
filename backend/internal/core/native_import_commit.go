@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
+	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
 )
 
 // NativeImportMode selects whether CommitNativePackageImport creates a brand

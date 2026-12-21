@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer"
 )
 
 // TestEffectiveRoleComposition pins the ADR-010/ADR-039 role composition the

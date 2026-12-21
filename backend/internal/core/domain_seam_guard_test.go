@@ -20,8 +20,8 @@ func TestDomainLayerSeamGuard(t *testing.T) {
 
 	forbiddenImports := map[string]bool{
 		"net/http": true,
-		"github.com/jacktea/DocFabric/backend/internal/mcp":               true,
-		"github.com/jacktea/DocFabric/backend/internal/transfer/markdown": true,
+		"github.com/jacktea/DocFabric/backend/internal/mcp":  true,
+		"github.com/jacktea/DocFabric/pkg/transfer/markdown": true,
 	}
 	forbiddenIdents := map[string]bool{
 		"projectWire":                true,

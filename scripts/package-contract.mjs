@@ -1,6 +1,6 @@
 // P2-T152: @docfabric/package-schema (.dfpkg V1) contract validator (TS side).
 // Uses strict Draft 2020-12 JSON Schemas shared verbatim with Go
-// (backend/internal/transfer/pkgschema) plus identical domain semantic rules.
+// (pkg/transfer/pkgschema) plus identical domain semantic rules.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -28,7 +28,7 @@ export const packageSchemaFiles = [
   "packages/package-schema/variant.schema.json",
   "packages/package-schema/resources.schema.json",
   "scripts/package-contract.mjs",
-  "backend/internal/transfer/pkgschema/validator.go",
+  "pkg/transfer/pkgschema/validator.go",
   "backend/cmd/pkgvalidate/main.go",
 ];
 

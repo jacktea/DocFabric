@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer"
 	"github.com/oapi-codegen/nullable"
 )
 

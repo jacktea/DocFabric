@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
 )
 
 func seedNativeImportDBFixture(t *testing.T, pool *pgxpool.Pool, prefix string) (org, project, space, admin, editor string) {

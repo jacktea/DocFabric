@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
+	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
 )
 
 func runNativePackageExportIntegration(

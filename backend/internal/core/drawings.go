@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer"
 )
 
 const (

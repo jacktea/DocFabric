@@ -25,8 +25,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
+	"github.com/jacktea/DocFabric/pkg/transfer"
 )
 
 // TestP8T015Integration pins the P8-T015 acceptance criteria on real

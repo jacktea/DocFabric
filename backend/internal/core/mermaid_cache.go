@@ -13,8 +13,8 @@ import (
 	"strings"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
+	"github.com/jacktea/DocFabric/pkg/transfer"
 )
 
 const (

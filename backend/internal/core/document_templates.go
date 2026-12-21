@@ -20,10 +20,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/jacktea/DocFabric/pkg/kdoc"
+	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
 	"github.com/oapi-codegen/nullable"
 )
 

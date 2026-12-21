@@ -32,13 +32,13 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/epub"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
+	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer/docx"
+	"github.com/jacktea/DocFabric/pkg/transfer/epub"
+	"github.com/jacktea/DocFabric/pkg/transfer/markdown"
+	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/pkg/transfer/typst"
 )
 
 const (

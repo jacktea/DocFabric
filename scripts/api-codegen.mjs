@@ -24,7 +24,7 @@ export const outputs = [
   "backend/internal/codegenspike/replay.gen.go",
   "pkg/kdoc/schema.gen.go",
   "backend/internal/publicationcontract/schema.gen.go",
-  "backend/internal/transfer/pkgschema/schema.gen.go",
+  "pkg/transfer/pkgschema/schema.gen.go",
   "backend/internal/coreapi/contract_version.gen.go",
 ];
 export const publicationSchemaFiles = [

@@ -17,7 +17,7 @@ import (
 	"strconv"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/pkg/transfer/markdown"
 )
 
 type projectWireKey struct{}

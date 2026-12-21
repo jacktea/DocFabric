@@ -21,9 +21,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
+	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer/typst"
 	"github.com/oapi-codegen/nullable"
 )
 

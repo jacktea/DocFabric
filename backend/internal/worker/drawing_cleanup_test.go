@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacktea/DocFabric/backend/internal/transfer"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/DocFabric/pkg/transfer/markdown"
 )
 
 func sha256HexBytes(data []byte) string {

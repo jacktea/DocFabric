@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/transfer/nativepkg"
+	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
 )
 
 func TestNativeParseSelectedLocales(t *testing.T) {

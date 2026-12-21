@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/jacktea/DocFabric/backend/internal/transfer/pkgschema"
+	"github.com/jacktea/DocFabric/pkg/transfer/pkgschema"
 )
 
 func main() {
