@@ -262,6 +262,10 @@ func (p *projectResponse) VisitRevokeOrganizationApiTokenResponse(w http.Respons
 	return p.write(w)
 }
 
+func (p *projectResponse) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
 func (p *projectResponse) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

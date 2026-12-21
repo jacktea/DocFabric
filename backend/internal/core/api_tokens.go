@@ -213,6 +213,47 @@ func (s *projectSession) revokeOrganizationApiToken(org, tokenID string) (*proje
 	return &projectResponse{status: 204}, nil
 }
 
+// purgeOrganizationApiToken permanently removes a revoked token record so the
+// list stops showing it; the stored hash disappears, so a copied secret can
+// never authenticate again. Active tokens must be revoked first.
+func (s *projectSession) purgeOrganizationApiToken(org, tokenID string) (*projectResponse, error) {
+	if !idPattern.MatchString(org) {
+		return invalid("/organizationId"), nil
+	}
+	if !idPattern.MatchString(tokenID) {
+		return invalid("/tokenId"), nil
+	}
+	orgScope, reject, err := s.openOrgScope(org, AccessACLWrite)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	role := orgScope.Role
+	if role != "administrator" {
+		return problem("FORBIDDEN"), nil
+	}
+	var revokedAt *time.Time
+	err = s.tx.QueryRow(s.ctx, `SELECT revoked_at FROM identity_credentials
+  WHERE id=$1 AND organization_id=$2`, tokenID, org).Scan(&revokedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if revokedAt == nil {
+		return problem("API_TOKEN_NOT_REVOKED"), nil
+	}
+	tag, err := s.tx.Exec(s.ctx, `DELETE FROM identity_credentials
+  WHERE id=$1 AND organization_id=$2 AND revoked_at IS NOT NULL`, tokenID, org)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return problem("NOT_FOUND"), nil
+	}
+	return &projectResponse{status: 204}, nil
+}
+
 func (a *API) ListOrganizationApiTokens(ctx context.Context, r coreapi.ListOrganizationApiTokensRequestObject) (coreapi.ListOrganizationApiTokensResponseObject, error) {
 	return a.projectOperation(ctx, "organization-api-tokens", r.OrganizationId, r)
 }
@@ -223,6 +264,10 @@ func (a *API) CreateOrganizationApiToken(ctx context.Context, r coreapi.CreateOr
 
 func (a *API) RevokeOrganizationApiToken(ctx context.Context, r coreapi.RevokeOrganizationApiTokenRequestObject) (coreapi.RevokeOrganizationApiTokenResponseObject, error) {
 	return a.projectOperation(ctx, "organization-api-token-revoke", r.OrganizationId, string(r.TokenId))
+}
+
+func (a *API) PurgeOrganizationApiToken(ctx context.Context, r coreapi.PurgeOrganizationApiTokenRequestObject) (coreapi.PurgeOrganizationApiTokenResponseObject, error) {
+	return a.projectOperation(ctx, "organization-api-token-purge", r.OrganizationId, string(r.TokenId))
 }
 
 // pageLimitValues mirrors pageLimit for the map form used by the token list.

@@ -110,7 +110,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // plus getDocumentTemplate-304 for conditional GET.
   // 0.106.0 follow-up adds 33 template category protocol exchanges across 5 operations.
   // 0.107.0 (P8-T035) adds 104 audit/DLQ/webhook-replay protocol exchanges across 12 operations.
-  assert.equal(report.cases, 2437);
+  // 0.108.0 adds 7 purgeOrganizationApiToken exchanges (204 + 400/401/403/404/409/422).
+  assert.equal(report.cases, 2444);
   assert.equal(report.sequences, 55);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

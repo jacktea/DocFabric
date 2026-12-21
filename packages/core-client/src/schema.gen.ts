@@ -3141,6 +3141,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/api-tokens/{tokenId}/purge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        tokenId: components["parameters"]["ApiTokenId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Permanently purge a revoked Organization-scoped API token record
+     * @description Requires Organization administrator. Removes a revoked token record from the Organization's token list and destroys the stored hash, so a copied secret can never authenticate again. Only records with a recorded revocation can be purged; an active token returns 409 API_TOKEN_NOT_REVOKED. A token owned by another Organization is indistinguishable from an absent token (404).
+     */
+    delete: operations["purgeOrganizationApiToken"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/oidc/{organizationId}/authorize": {
     parameters: {
       query?: never;
@@ -21255,6 +21278,43 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  purgeOrganizationApiToken: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        tokenId: components["parameters"]["ApiTokenId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Token record purged; no content */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description The token is active and must be revoked before its record can be purged (API_TOKEN_NOT_REVOKED) */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
       422: components["responses"]["Invalid"];
     };
   };

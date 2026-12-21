@@ -35838,6 +35838,9 @@ type ServerInterface interface {
 	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
 	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
 	RevokeOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, tokenId ApiTokenId)
+	// PurgeOrganizationApiToken Permanently purge a revoked Organization-scoped API token record
+	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId}/purge)
+	PurgeOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, tokenId ApiTokenId)
 	// ListOrganizationAuditLogs List Organization and Project audit ledger records
 	// (GET /organizations/{organizationId}/audit-logs)
 	ListOrganizationAuditLogs(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationAuditLogsParams)
@@ -42087,6 +42090,41 @@ func (siw *ServerInterfaceWrapper) RevokeOrganizationApiToken(w http.ResponseWri
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeOrganizationApiToken(w, r, organizationId, tokenId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PurgeOrganizationApiToken operation middleware
+func (siw *ServerInterfaceWrapper) PurgeOrganizationApiToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "tokenId" -------------
+	var tokenId ApiTokenId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tokenId", r.PathValue("tokenId"), &tokenId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tokenId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeOrganizationApiToken(w, r, organizationId, tokenId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -54926,6 +54964,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.ListOrganizationApiTokens)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.CreateOrganizationApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens/{tokenId}", wrapper.RevokeOrganizationApiToken)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens/{tokenId}/purge", wrapper.PurgeOrganizationApiToken)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/audit-logs", wrapper.ListOrganizationAuditLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/audit-logs/export", wrapper.ExportOrganizationAuditLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/counts", wrapper.GetOrganizationCounts)
@@ -70831,6 +70870,137 @@ type RevokeOrganizationApiToken422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RevokeOrganizationApiToken422ApplicationProblemPlusJSONResponse) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeOrganizationApiTokenRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	TokenId        ApiTokenId     `json:"tokenId"`
+}
+
+type PurgeOrganizationApiTokenResponseObject interface {
+	VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error
+}
+
+type PurgeOrganizationApiToken204ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeOrganizationApiToken204Response struct {
+	Headers PurgeOrganizationApiToken204ResponseHeaders
+}
+
+func (response PurgeOrganizationApiToken204Response) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type PurgeOrganizationApiToken400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeOrganizationApiToken400ApplicationProblemPlusJSONResponse) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeOrganizationApiToken401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeOrganizationApiToken401ApplicationProblemPlusJSONResponse) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeOrganizationApiToken403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeOrganizationApiToken403ApplicationProblemPlusJSONResponse) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeOrganizationApiToken404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeOrganizationApiToken404ApplicationProblemPlusJSONResponse) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeOrganizationApiToken409ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeOrganizationApiToken409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PurgeOrganizationApiToken409ResponseHeaders
+}
+
+func (response PurgeOrganizationApiToken409ApplicationProblemPlusJSONResponse) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeOrganizationApiToken422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeOrganizationApiToken422ApplicationProblemPlusJSONResponse) VisitPurgeOrganizationApiTokenResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -101224,6 +101394,9 @@ type StrictServerInterface interface {
 	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
 	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
 	RevokeOrganizationApiToken(ctx context.Context, request RevokeOrganizationApiTokenRequestObject) (RevokeOrganizationApiTokenResponseObject, error)
+	// PurgeOrganizationApiToken Permanently purge a revoked Organization-scoped API token record
+	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId}/purge)
+	PurgeOrganizationApiToken(ctx context.Context, request PurgeOrganizationApiTokenRequestObject) (PurgeOrganizationApiTokenResponseObject, error)
 	// ListOrganizationAuditLogs List Organization and Project audit ledger records
 	// (GET /organizations/{organizationId}/audit-logs)
 	ListOrganizationAuditLogs(ctx context.Context, request ListOrganizationAuditLogsRequestObject) (ListOrganizationAuditLogsResponseObject, error)
@@ -105211,6 +105384,33 @@ func (sh *strictHandler) RevokeOrganizationApiToken(w http.ResponseWriter, r *ht
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeOrganizationApiTokenResponseObject); ok {
 		if err := validResponse.VisitRevokeOrganizationApiTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PurgeOrganizationApiToken operation middleware
+func (sh *strictHandler) PurgeOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, tokenId ApiTokenId) {
+	var request PurgeOrganizationApiTokenRequestObject
+
+	request.OrganizationId = organizationId
+	request.TokenId = tokenId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PurgeOrganizationApiToken(ctx, request.(PurgeOrganizationApiTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeOrganizationApiToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeOrganizationApiTokenResponseObject); ok {
+		if err := validResponse.VisitPurgeOrganizationApiTokenResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

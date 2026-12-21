@@ -12233,6 +12233,31 @@
       "expect": "valid"
     },
     {
+      "id": "purgeOrganizationApiToken-request",
+      "operationId": "purgeOrganizationApiToken",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeOrganizationApiToken-response",
+      "operationId": "purgeOrganizationApiToken",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
       "id": "createOrganizationMember-email-request",
       "operationId": "createOrganizationMember",
       "direction": "request",

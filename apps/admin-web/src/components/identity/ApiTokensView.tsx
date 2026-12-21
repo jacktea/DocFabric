@@ -339,10 +339,17 @@ export const ApiTokensView: React.FC<{
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
+  const [purgeTarget, setPurgeTarget] = useState<OrganizationApiToken | null>(
+    null,
+  );
+  const [purging, setPurging] = useState(false);
+  const [purgeError, setPurgeError] = useState<string | null>(null);
+
   const loadSeqRef = useRef(0);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const createOpenerRef = useRef<HTMLElement | null>(null);
   const revokeOpenerRef = useRef<HTMLElement | null>(null);
+  const purgeOpenerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -419,6 +426,8 @@ export const ApiTokensView: React.FC<{
     setAccessScope("read_write");
     setRevokeTarget(null);
     setRevokeError(null);
+    setPurgeTarget(null);
+    setPurgeError(null);
     void load();
   }, [load]);
 
@@ -493,6 +502,34 @@ export const ApiTokensView: React.FC<{
       }
     } finally {
       setRevoking(false);
+    }
+  };
+
+  const confirmPurge = async () => {
+    if (!purgeTarget || purging) return;
+    const target = purgeTarget;
+    setPurging(true);
+    setPurgeError(null);
+    try {
+      await tokenService.purge(organizationId, target.tokenId);
+      setTokens((current) =>
+        current.filter((item) => item.tokenId !== target.tokenId),
+      );
+      setPurgeTarget(null);
+      setNotice(`已删除「${target.name}」的令牌记录。`);
+    } catch (err) {
+      const status = errorStatus(err);
+      if (status === 401 || status === 404) {
+        setPurgeTarget(null);
+        setTokens([]);
+        setMembers([]);
+        setRawToken(null);
+        setError(viewErrorFrom(err));
+      } else {
+        setPurgeError((err as Error).message);
+      }
+    } finally {
+      setPurging(false);
     }
   };
 
@@ -599,7 +636,18 @@ export const ApiTokensView: React.FC<{
           <TableRowActions
             inlineActions={
               token.revokedAt
-                ? []
+                ? [
+                    {
+                      id: "purge",
+                      label: "删除",
+                      tone: "destructive",
+                      onClick: (event) => {
+                        purgeOpenerRef.current = event.currentTarget;
+                        setPurgeError(null);
+                        setPurgeTarget(token);
+                      },
+                    },
+                  ]
                 : [
                     {
                       id: "revoke",
@@ -995,6 +1043,40 @@ export const ApiTokensView: React.FC<{
         onCloseAutoFocus={(event) => {
           const opener = revokeOpenerRef.current;
           revokeOpenerRef.current = null;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
+      />
+
+      <ConfirmAction
+        open={Boolean(purgeTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !purging) {
+            setPurgeTarget(null);
+            setPurgeError(null);
+          }
+        }}
+        title={
+          purgeTarget ? `删除令牌记录「${purgeTarget.name}」？` : "删除令牌记录"
+        }
+        description="该令牌已撤销、不再用于鉴权；删除后此记录将从列表中永久移除，且无法恢复。"
+        details={
+          purgeError ? (
+            <Alert variant="destructive">
+              <ConsoleIcon name="error" size={16} />
+              <AlertDescription>{purgeError}</AlertDescription>
+            </Alert>
+          ) : undefined
+        }
+        confirmLabel="确认删除"
+        confirmVariant="destructive"
+        confirming={purging}
+        onConfirm={() => void confirmPurge()}
+        onCloseAutoFocus={(event) => {
+          const opener = purgeOpenerRef.current;
+          purgeOpenerRef.current = null;
           if (opener?.isConnected) {
             event.preventDefault();
             opener.focus();

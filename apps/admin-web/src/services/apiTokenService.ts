@@ -33,6 +33,11 @@ export interface ApiTokenService {
     tokenId: string,
     signal?: AbortSignal,
   ): Promise<void>;
+  purge(
+    organizationId: string,
+    tokenId: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }
 
 const API_TOKEN_MESSAGES: Record<string, string> = {
@@ -40,6 +45,7 @@ const API_TOKEN_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "登录已失效，请重新登录（401）。",
   NOT_FOUND: "令牌或组织不可见（404）。",
   OWNER_NOT_MEMBER: "令牌所有者不是当前组织成员（409）。",
+  API_TOKEN_NOT_REVOKED: "只有已撤销的令牌记录可以删除（409）。",
   VALIDATION_FAILED: "令牌名称、成员、权限范围或有效期不合法（422）。",
 };
 
@@ -123,6 +129,17 @@ export class HttpApiTokenService implements ApiTokenService {
   ): Promise<void> {
     await this.request<void>(
       `/organizations/${organizationId}/api-tokens/${tokenId}`,
+      { method: "DELETE", signal },
+    );
+  }
+
+  async purge(
+    organizationId: string,
+    tokenId: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.request<void>(
+      `/organizations/${organizationId}/api-tokens/${tokenId}/purge`,
       { method: "DELETE", signal },
     );
   }

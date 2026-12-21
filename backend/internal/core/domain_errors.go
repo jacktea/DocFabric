@@ -146,6 +146,7 @@ var domainProblemCatalog = map[string]problemDef{
 	"SELF_PASSWORD_RESET":                {409, "Use self-service password change", "self-password-reset"},
 	"ORGANIZATION_SWITCH_REQUIRES_LOGIN": {409, "Re-authentication required", "organization-switch-requires-login"},
 	"OWNER_NOT_MEMBER":                   {409, "Token owner is not a member", "owner-not-member"},
+	"API_TOKEN_NOT_REVOKED":              {409, "API token is not revoked", "api-token-not-revoked"},
 	// P3-T020 SiteRuntime, SiteEntrypoint and Site slug conflicts (ADR-053).
 	"DEFAULT_RUNTIME_REQUIRED":   {409, "Default site runtime required", "default-runtime-required"},
 	"ENTRYPOINT_CONFLICT":        {409, "Site entrypoint already exists", "entrypoint-conflict"},

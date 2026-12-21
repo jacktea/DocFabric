@@ -39035,6 +39035,195 @@
       "expect": "valid"
     },
     {
+      "id": "purgeOrganizationApiToken-204",
+      "operationId": "purgeOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeOrganizationApiToken-400",
+      "operationId": "purgeOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeOrganizationApiToken-401",
+      "operationId": "purgeOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeOrganizationApiToken-403",
+      "operationId": "purgeOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeOrganizationApiToken-404",
+      "operationId": "purgeOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeOrganizationApiToken-409",
+      "operationId": "purgeOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:api-token-not-revoked",
+            "title": "API token is not revoked",
+            "status": 409,
+            "code": "API_TOKEN_NOT_REVOKED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeOrganizationApiToken-422",
+      "operationId": "purgeOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/tokenId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "getLatestAssetCleanup-success",
       "operationId": "getLatestAssetCleanup",
       "request": {

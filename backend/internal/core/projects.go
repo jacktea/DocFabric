@@ -268,6 +268,8 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		response, err = s.createOrganizationApiToken(id)
 	case "organization-api-token-revoke":
 		response, err = s.revokeOrganizationApiToken(id, request.(string))
+	case "organization-api-token-purge":
+		response, err = s.purgeOrganizationApiToken(id, request.(string))
 	case "auth-organizations":
 		response, err = s.listAuthOrganizations()
 	case "auth-switch-organization":

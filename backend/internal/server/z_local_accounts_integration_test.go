@@ -440,6 +440,23 @@ func TestLocalAccountsIntegration(t *testing.T) {
 		expect(call("getProject", "GET", "/projects/acc-pb", "", bearer(rawToken)), 404, "NOT_FOUND")
 		expect(call("revokeOrganizationApiToken", "DELETE", "/organizations/acc-a/api-tokens/"+tokenID, "", cookie(adminCookie)), 204, "")
 		expect(call("listProjects", "GET", "/projects?organizationId=acc-a", "", bearer(rawToken)), 401, "UNAUTHENTICATED")
+
+		// Purge only removes revoked records; an active token is a 409 conflict.
+		active := call("createOrganizationApiToken", "POST", "/organizations/acc-a/api-tokens",
+			`{"name":"Active token","userId":"singleuser","expiresInDays":30}`,
+			map[string]string{"Cookie": "docfabric_session=" + adminCookie, "Idempotency-Key": "local-token-create-2"})
+		expect(active, 201, "")
+		activeID := active.body["apiToken"].(map[string]any)["tokenId"].(string)
+		expect(call("purgeOrganizationApiToken", "DELETE", "/organizations/acc-a/api-tokens/"+activeID+"/purge", "", cookie(adminCookie)), 409, "API_TOKEN_NOT_REVOKED")
+		expect(call("purgeOrganizationApiToken", "DELETE", "/organizations/acc-a/api-tokens/"+tokenID+"/purge", "", cookie(adminCookie)), 204, "")
+		listedAfter := call("listOrganizationApiTokens", "GET", "/organizations/acc-a/api-tokens?limit=50", "", cookie(adminCookie))
+		expect(listedAfter, 200, "")
+		for _, item := range listedAfter.body["items"].([]any) {
+			if item.(map[string]any)["tokenId"].(string) == tokenID {
+				t.Fatalf("purged token still listed %s", listedAfter.raw)
+			}
+		}
+		expect(call("purgeOrganizationApiToken", "DELETE", "/organizations/acc-a/api-tokens/"+tokenID+"/purge", "", cookie(adminCookie)), 404, "NOT_FOUND")
 	})
 
 	t.Run("failed_password_logins_are_throttled", func(t *testing.T) {

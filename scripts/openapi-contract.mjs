@@ -369,6 +369,10 @@ export const routes = {
     "/organizations/{organizationId}/api-tokens/{tokenId}",
     "delete",
   ],
+  purgeOrganizationApiToken: [
+    "/organizations/{organizationId}/api-tokens/{tokenId}/purge",
+    "delete",
+  ],
   // P3-T020 Organization SiteRuntimes, Site Entrypoints/Slug and internal resolve.
   listOrganizationSiteRuntimes: [
     "/organizations/{organizationId}/site-runtimes",

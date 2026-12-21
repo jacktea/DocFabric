@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.107.0
+  version: 0.108.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -9100,6 +9100,38 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/api-tokens/{tokenId}/purge:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/ApiTokenId" }
+    delete:
+      operationId: purgeOrganizationApiToken
+      tags: [Identity]
+      summary: Permanently purge a revoked Organization-scoped API token record
+      description: >-
+        Requires Organization administrator. Removes a revoked token record
+        from the Organization's token list and destroys the stored hash, so a
+        copied secret can never authenticate again. Only records with a
+        recorded revocation can be purged; an active token returns
+        409 API_TOKEN_NOT_REVOKED. A token owned by another Organization is
+        indistinguishable from an absent token (404).
+      responses:
+        "204":
+          description: Token record purged; no content
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The token is active and must be revoked before its record can be purged (API_TOKEN_NOT_REVOKED)
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
   /auth/oidc/{organizationId}/authorize:
     parameters:

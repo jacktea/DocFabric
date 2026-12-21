@@ -6084,6 +6084,36 @@ func (s *Server) RevokeOrganizationApiToken(ctx context.Context, request coreapi
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
+func (s *Server) PurgeOrganizationApiToken(ctx context.Context, request coreapi.PurgeOrganizationApiTokenRequestObject) (coreapi.PurgeOrganizationApiTokenResponseObject, error) {
+	e, err := prepare(ctx, "purgeOrganizationApiToken", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.PurgeOrganizationApiToken204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PurgeOrganizationApiToken400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PurgeOrganizationApiToken401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PurgeOrganizationApiToken403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PurgeOrganizationApiToken404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PurgeOrganizationApiToken409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PurgeOrganizationApiToken422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
 func (s *Server) StartOidcLogin(ctx context.Context, request coreapi.StartOidcLoginRequestObject) (coreapi.StartOidcLoginResponseObject, error) {
 	e, err := prepare(ctx, "startOidcLogin", request)
 	if err != nil {

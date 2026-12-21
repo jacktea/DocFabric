@@ -434,6 +434,7 @@ func (a *API) projectRouteSpecs() []routeSpec {
 		{http.MethodGet, "/api/v1/organizations/{organizationId}/api-tokens", bodyNone, 0, false, opRouteHandler(a, "organization-api-tokens", "organizationId", nil)},
 		{http.MethodPost, "/api/v1/organizations/{organizationId}/api-tokens", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, "organization-api-token-create", "organizationId", nil)},
 		{http.MethodDelete, "/api/v1/organizations/{organizationId}/api-tokens/{tokenId}", bodyNone, 0, false, opRouteHandler(a, "organization-api-token-revoke", "organizationId", pathExtra("tokenId"))},
+		{http.MethodDelete, "/api/v1/organizations/{organizationId}/api-tokens/{tokenId}/purge", bodyNone, 0, false, opRouteHandler(a, "organization-api-token-purge", "organizationId", pathExtra("tokenId"))},
 		{http.MethodGet, "/api/v1/organizations/{organizationId}/site-runtimes", bodyNone, 0, false, opRouteHandler(a, "site-runtime-list", "organizationId", nil)},
 		{http.MethodPost, "/api/v1/organizations/{organizationId}/site-runtimes", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, "site-runtime-create", "organizationId", nil)},
 		{http.MethodGet, "/api/v1/organizations/{organizationId}/site-runtimes/{runtimeId}", bodyNone, 0, false, opRouteHandler(a, "site-runtime-get", "organizationId", pathExtra("runtimeId"))},

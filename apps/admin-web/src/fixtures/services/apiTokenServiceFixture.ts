@@ -60,6 +60,21 @@ export class FixtureApiTokenService implements ApiTokenService {
         : token,
     );
   }
+
+  async purge(
+    _organizationId: string,
+    tokenId: string,
+    _signal?: AbortSignal,
+  ): Promise<void> {
+    const target = this.tokens.find((token) => token.tokenId === tokenId);
+    if (!target) {
+      throw new Error("令牌或组织不可见（404）。");
+    }
+    if (!target.revokedAt) {
+      throw new Error("只有已撤销的令牌记录可以删除（409）。");
+    }
+    this.tokens = this.tokens.filter((token) => token.tokenId !== tokenId);
+  }
 }
 
 export type OrganizationApiToken =
