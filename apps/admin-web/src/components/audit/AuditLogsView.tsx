@@ -14,6 +14,7 @@ import {
   DatePicker,
   Input,
   Label,
+  toast,
 } from "@docfabric/ui";
 import type { Organization, Project } from "../../types.ts";
 import {
@@ -178,7 +179,6 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
     useState<AuditLogExportFormat | null>(null);
   const [exportError, setExportError] = useState("");
   const [exportLimitExceeded, setExportLimitExceeded] = useState(false);
-  const [exportNotice, setExportNotice] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [restricted, setRestricted] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<AuditLogEntry | null>(
@@ -196,7 +196,6 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
     setLoading(false);
     setSelectedEntry(null);
     setExportError("");
-    setExportNotice("");
   }, []);
 
   const fetchPage = useCallback(
@@ -267,7 +266,6 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
     setSelectedEntry(null);
     setExportError("");
     setExportLimitExceeded(false);
-    setExportNotice("");
     void fetchPage(EMPTY_DRAFT, null);
     if (typeof headingRef.current?.focus === "function") {
       headingRef.current.focus({ preventScroll: true });
@@ -340,7 +338,6 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
     setExportingFormat(format);
     setExportError("");
     setExportLimitExceeded(false);
-    setExportNotice("");
     try {
       const result = await activeService.exportLogs(
         target,
@@ -351,7 +348,7 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
       if (controller.signal.aborted) return;
       triggerBrowserDownload(result.blob, result.filename);
       const message = `已导出审计日志（${result.filename}），本次导出已记入审计账本。`;
-      setExportNotice(message);
+      toast.success(message);
       setAnnouncement(message);
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -642,12 +639,6 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
                 {AUDIT_COVERAGE_NOTICE}
               </AlertDescription>
             </Alert>
-            {exportNotice && (
-              <Alert variant="success" role="status">
-                <ConsoleIcon name="check_circle" size={16} />
-                <AlertDescription>{exportNotice}</AlertDescription>
-              </Alert>
-            )}
             {exportError && (
               <Alert
                 variant="destructive"

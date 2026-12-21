@@ -25,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization } from "../../types.ts";
@@ -315,7 +316,6 @@ export const ApiTokensView: React.FC<{
   const [members, setMembers] = useState<CoreOrganizationMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [rawToken, setRawToken] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -419,7 +419,6 @@ export const ApiTokensView: React.FC<{
     setTokens([]);
     setMembers([]);
     setRawToken(null);
-    setNotice(null);
     setCreateOpen(false);
     setFormError(null);
     setOwner("");
@@ -456,7 +455,7 @@ export const ApiTokensView: React.FC<{
       setCreateOpen(false);
       setName("");
       setAccessScope("read_write");
-      setNotice("API 令牌已签发；原始值只显示一次，请立即复制。");
+      toast.success("API 令牌已签发；原始值只显示一次，请立即复制。");
     } catch (err) {
       const status = errorStatus(err);
       if (status === 401 || status === 404) {
@@ -488,7 +487,7 @@ export const ApiTokensView: React.FC<{
         ),
       );
       setRevokeTarget(null);
-      setNotice(`已撤销「${target.name}」。`);
+      toast.success(`已撤销「${target.name}」。`);
     } catch (err) {
       const status = errorStatus(err);
       if (status === 401 || status === 404) {
@@ -516,7 +515,7 @@ export const ApiTokensView: React.FC<{
         current.filter((item) => item.tokenId !== target.tokenId),
       );
       setPurgeTarget(null);
-      setNotice(`已删除「${target.name}」的令牌记录。`);
+      toast.success(`已删除「${target.name}」的令牌记录。`);
     } catch (err) {
       const status = errorStatus(err);
       if (status === 401 || status === 404) {
@@ -536,9 +535,9 @@ export const ApiTokensView: React.FC<{
   const copy = async () => {
     if (!rawToken) return;
     if (await copyTextToClipboard(rawToken)) {
-      setNotice("已复制到剪贴板。");
+      toast.success("已复制到剪贴板。");
     } else {
-      setNotice("复制失败；请手动选择令牌文本。");
+      toast.error("复制失败；请手动选择令牌文本。");
     }
   };
 
@@ -711,52 +710,37 @@ export const ApiTokensView: React.FC<{
           ),
         }}
         banners={
-          (notice || rawToken) && (
-            <div className="space-y-3">
-              {notice && (
-                <Alert variant="success" role="status">
-                  <ConsoleIcon name="check_circle" size={16} />
-                  <AlertDescription>{notice}</AlertDescription>
-                </Alert>
-              )}
-
-              {rawToken && (
-                <Alert
-                  variant="warning"
-                  role="status"
-                  data-testid="api-token-onetime-secret"
-                >
-                  <ConsoleIcon name="key" size={16} />
-                  <AlertTitle>原始令牌只显示一次</AlertTitle>
-                  <AlertDescription className="w-full space-y-2.5">
-                    <p>请立即复制并妥善保存。关闭后将无法再次查看完整令牌。</p>
-                    <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-                      <code className="flex-1 rounded-lg border border-warning-border bg-surface px-3 py-2 font-mono text-xs break-all text-foreground">
-                        {rawToken}
-                      </code>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => void copy()}
-                        >
-                          复制
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setRawToken(null)}
-                        >
-                          我已保存
-                        </Button>
-                      </div>
-                    </div>
-                  </AlertDescription>
-                </Alert>
-              )}
-            </div>
-          )
+          rawToken ? (
+            <Alert
+              variant="warning"
+              role="status"
+              data-testid="api-token-onetime-secret"
+            >
+              <ConsoleIcon name="key" size={16} />
+              <AlertTitle>原始令牌只显示一次</AlertTitle>
+              <AlertDescription className="w-full space-y-2.5">
+                <p>请立即复制并妥善保存。关闭后将无法再次查看完整令牌。</p>
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+                  <code className="flex-1 rounded-lg border border-warning-border bg-surface px-3 py-2 font-mono text-xs break-all text-foreground">
+                    {rawToken}
+                  </code>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button type="button" size="sm" onClick={() => void copy()}>
+                      复制
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setRawToken(null)}
+                    >
+                      我已保存
+                    </Button>
+                  </div>
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : null
         }
       >
         <Section title="已签发令牌" variant="flush">

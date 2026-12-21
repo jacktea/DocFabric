@@ -15,6 +15,7 @@ import {
   FieldLabel,
   Input,
   Switch,
+  toast,
 } from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import {
@@ -921,8 +922,6 @@ export const OrganizationSiteRuntimesView: React.FC<
   const [runtimes, setRuntimes] = useState<SiteRuntime[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
-  const [notice, setNotice] = useState("");
-  const [actionError, setActionError] = useState("");
   const [health, setHealth] = useState<
     Record<string, SiteRuntimeHealthResult | "pending">
   >({});
@@ -962,8 +961,6 @@ export const OrganizationSiteRuntimesView: React.FC<
   useEffect(() => {
     setHealth({});
     setHealthError({});
-    setNotice("");
-    setActionError("");
     setEditor(null);
     setConfirm(null);
     void refresh();
@@ -1008,7 +1005,7 @@ export const OrganizationSiteRuntimesView: React.FC<
           : { ...runtime, isDefault: false },
       );
     });
-    setNotice(
+    toast.success(
       created
         ? `已创建运行时「${visible.name}」。`
         : `已保存运行时「${visible.name}」。`,
@@ -1025,7 +1022,6 @@ export const OrganizationSiteRuntimesView: React.FC<
       delete next[runtime.runtimeId];
       return next;
     });
-    setActionError("");
     try {
       const result = await activeService.checkHealth(
         organizationId,
@@ -1054,7 +1050,6 @@ export const OrganizationSiteRuntimesView: React.FC<
     success: string,
   ) {
     setBusyRuntimeId(runtime.runtimeId);
-    setActionError("");
     try {
       const tagged = await activeService.get(organizationId, runtime.runtimeId);
       const updated = await activeService.update(
@@ -1064,11 +1059,11 @@ export const OrganizationSiteRuntimesView: React.FC<
         body,
       );
       replaceRuntime(updated);
-      setNotice(success);
+      toast.success(success);
       setAnnouncement(success);
       await refresh();
     } catch (failure) {
-      setActionError(describeRuntimeProblem(failure));
+      toast.error(describeRuntimeProblem(failure));
     } finally {
       setBusyRuntimeId(null);
     }
@@ -1148,7 +1143,6 @@ export const OrganizationSiteRuntimesView: React.FC<
                   type="button"
                   size="sm"
                   onClick={() => {
-                    setActionError("");
                     setEditor({ mode: "create" });
                   }}
                 >
@@ -1167,18 +1161,6 @@ export const OrganizationSiteRuntimesView: React.FC<
                 <AlertDescription>
                   普通组织成员为只读视图：内网地址、编辑、停用与探活仅组织管理员可用。
                 </AlertDescription>
-              </Alert>
-            )}
-            {notice && (
-              <Alert variant="success" role="status">
-                <ConsoleIcon name="check_circle" size={16} />
-                <AlertDescription>{notice}</AlertDescription>
-              </Alert>
-            )}
-            {actionError && (
-              <Alert variant="destructive" role="alert">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{actionError}</AlertDescription>
               </Alert>
             )}
             {errorBanner && runtimes.length > 0 && (

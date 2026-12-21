@@ -8,6 +8,7 @@ import {
   Input,
   Label,
   Textarea,
+  toast,
 } from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import type { Tagged } from "../../services/editorService.ts";
@@ -90,8 +91,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<ViewError | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [accounts, setAccounts] = useState<CoreIdentityAccount[]>([]);
@@ -115,7 +114,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
     const seq = ++loadSeqRef.current;
     setLoading(true);
     setLoadError(null);
-    setError(null);
     setAccountsError(null);
     try {
       const tagged = await service.getProvider(organizationId);
@@ -156,8 +154,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
     setAccountsCursor(null);
     setForm(emptyForm());
     setLoadError(null);
-    setError(null);
-    setNotice(null);
     setAccountsError(null);
     setConfirmDelete(false);
     setUnbindTarget(null);
@@ -182,8 +178,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    setNotice(null);
-    setError(null);
     try {
       const input: CoreIdentityProviderWrite = {
         issuer: form.issuer.trim(),
@@ -196,7 +190,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
         input.clientSecret = form.clientSecret.trim();
       }
       if (!provider && !input.clientSecret) {
-        setError("首次配置必须填写客户端 secret；保存后不会再回显。");
+        toast.error("首次配置必须填写客户端 secret；保存后不会再回显。");
         return;
       }
       const hadProvider = Boolean(provider);
@@ -207,7 +201,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       );
       setProvider(tagged);
       setForm(formFrom(tagged.value));
-      setNotice(
+      toast.success(
         hadProvider
           ? "身份提供方已更新（PUT + If-Match）；secret 保持加密存储。"
           : "身份提供方已创建（PUT + If-None-Match: *）。",
@@ -223,7 +217,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
         setAccounts([]);
         setLoadError(viewErrorFrom(err));
       } else {
-        setError((err as Error).message);
+        toast.error((err as Error).message);
       }
     } finally {
       setSaving(false);
@@ -255,14 +249,13 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   const remove = async () => {
     if (!provider || saving) return;
     setSaving(true);
-    setError(null);
     try {
       await service.deleteProvider(organizationId, provider.etag);
       setProvider(null);
       setAccounts([]);
       setForm(emptyForm());
       setConfirmDelete(false);
-      setNotice("身份提供方已删除；绑定与登录会话随之失效。");
+      toast.success("身份提供方已删除；绑定与登录会话随之失效。");
     } catch (err) {
       if (errorStatus(err) === 401) {
         setConfirmDelete(false);
@@ -271,7 +264,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
         setLoadError(viewErrorFrom(err));
       } else {
         setConfirmDelete(false);
-        setError((err as Error).message);
+        toast.error((err as Error).message);
       }
     } finally {
       setSaving(false);
@@ -287,7 +280,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
     }
     setBinding(true);
     setAccountsError(null);
-    setNotice(null);
     try {
       const account = await service.bindAccount(
         organizationId,
@@ -300,7 +292,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       ]);
       setBindUserId("");
       setBindSubject("");
-      setNotice("账号已绑定；该成员可用既有角色与继承授权登录。");
+      toast.success("账号已绑定；该成员可用既有角色与继承授权登录。");
     } catch (err) {
       if (errorStatus(err) === 401) {
         setProvider(null);
@@ -319,14 +311,13 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
     const target = unbindTarget;
     setUnbinding(true);
     setAccountsError(null);
-    setNotice(null);
     try {
       await service.unbindAccount(organizationId, target.userId);
       setAccounts((current) =>
         current.filter((entry) => entry.userId !== target.userId),
       );
       setUnbindTarget(null);
-      setNotice("绑定已移除；该成员的下一次 SSO 登录会被拒绝。");
+      toast.success("绑定已移除；该成员的下一次 SSO 登录会被拒绝。");
     } catch (err) {
       if (errorStatus(err) === 401) {
         setUnbindTarget(null);
@@ -383,24 +374,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
           description:
             "每个组织最多一个 OIDC 身份提供方；登录只复用既有组织成员身份，不创建账号、不授予 Project，也不改变 P7-T001 的角色与继承模型。",
         }}
-        banners={
-          (notice || error) && (
-            <div className="space-y-3">
-              {notice && (
-                <Alert variant="success" role="status">
-                  <ConsoleIcon name="check_circle" size={16} />
-                  <AlertDescription>{notice}</AlertDescription>
-                </Alert>
-              )}
-              {error && (
-                <Alert variant="destructive">
-                  <ConsoleIcon name="error" size={16} />
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-            </div>
-          )
-        }
         aside={
           <Section
             id="identity-bindings-heading"
@@ -699,8 +672,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
               cancelDisabled={!formDirty || saving}
               onCancel={() => {
                 setForm(baselineForm);
-                setError(null);
-                setNotice(null);
               }}
               extraActions={
                 provider ? (

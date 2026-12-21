@@ -13,6 +13,7 @@ import {
   Input,
   Label,
   Textarea,
+  toast,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization, Project } from "../../types.ts";
@@ -81,7 +82,6 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   const [description, setDescription] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createName, setCreateName] = useState("");
@@ -162,7 +162,6 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
     setSelected(null);
     setDetail(null);
     setDetailError(null);
-    setNotice(null);
     setCreateOpen(false);
     setCreateError(null);
     void loadTeams();
@@ -175,7 +174,6 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
     setDetail(null);
     setDetailLoading(true);
     setDetailError(null);
-    setNotice(null);
     try {
       const tagged = await service.getTeam(teamId);
       if (seq !== detailSeqRef.current) return;
@@ -208,7 +206,6 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   const saveTeam = async () => {
     if (!detail || saving) return;
     setSaving(true);
-    setNotice(null);
     setDetailError(null);
     try {
       let tagged = detail;
@@ -237,7 +234,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
       setName(tagged.value.name);
       setDescription(tagged.value.description);
       setSelectedMembers(tagged.value.members.map((m) => m.userId));
-      setNotice("团队与成员已保存（PUT + If-Match）。");
+      toast.success("团队与成员已保存（PUT + If-Match）。");
       await loadTeams();
     } catch (err) {
       if (errorStatus(err) === 401) {
@@ -283,7 +280,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
       setCreateOpen(false);
       setCreateName("");
       setCreateDescription("");
-      setNotice("团队已创建；可在右侧添加成员。");
+      toast.success("团队已创建；可在右侧添加成员。");
       await loadTeams();
       await openTeam(tagged.value.teamId);
     } catch (err) {
@@ -379,14 +376,6 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
             </Button>
           ),
         }}
-        banners={
-          notice ? (
-            <Alert variant="success" role="status">
-              <ConsoleIcon name="check_circle" size={16} />
-              <AlertDescription>{notice}</AlertDescription>
-            </Alert>
-          ) : undefined
-        }
       >
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <Section title="团队列表" variant="flush">

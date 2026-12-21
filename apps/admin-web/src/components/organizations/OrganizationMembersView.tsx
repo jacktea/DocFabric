@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import {
@@ -91,7 +92,6 @@ export const OrganizationMembersView: React.FC<
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<ViewError | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   // 行内角色编辑：直接取 roster 的 etag 作为 If-Match。
   const [editing, setEditing] = useState<string | null>(null);
@@ -160,15 +160,9 @@ export const OrganizationMembersView: React.FC<
   const confirmOpenerRef = useRef<HTMLElement | null>(null);
   const menuTriggersRef = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const flashNotice = useCallback(
-    (message: string) => {
-      setNotice(message);
-      scheduleViewTask(() => {
-        setNotice((cur) => (cur === message ? null : cur));
-      }, 6000);
-    },
-    [scheduleViewTask],
-  );
+  const flashNotice = useCallback((message: string) => {
+    toast.success(message);
+  }, []);
 
   const clearPrivateState = useCallback(() => {
     setMembers([]);
@@ -224,7 +218,6 @@ export const OrganizationMembersView: React.FC<
 
   useEffect(() => {
     clearPrivateState();
-    setNotice(null);
     setRowError(null);
     setAddError(null);
     setProfileError(null);
@@ -712,18 +705,10 @@ export const OrganizationMembersView: React.FC<
           ),
         }}
         banners={
-          (notice ||
-            (error && members.length > 0) ||
+          ((error && members.length > 0) ||
             rowError ||
             administrators.length === 1) && (
             <div className="space-y-3">
-              {notice && (
-                <Alert variant="success" role="status">
-                  <ConsoleIcon name="check_circle" size={16} />
-                  <AlertDescription>{notice}</AlertDescription>
-                </Alert>
-              )}
-
               {error && members.length > 0 && (
                 <Alert variant="destructive">
                   <ConsoleIcon name="error" size={16} />

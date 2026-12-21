@@ -9,6 +9,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  toast,
 } from "@docfabric/ui";
 import type { Tagged } from "../../services/editorService.ts";
 import { useConsoleServices } from "../../services/consoleServices.ts";
@@ -106,7 +107,6 @@ export function SiteRedirectsSection({
   const [list, setList] = useState<SiteRedirectList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [cursorStack, setCursorStack] = useState<(string | undefined)[]>([
@@ -268,7 +268,6 @@ export function SiteRedirectsSection({
     setFormBusy(true);
     setFormError("");
     setFormConflict(false);
-    setMessage("");
     try {
       if (editingTarget) {
         await effectiveService.updateSiteRedirect(
@@ -282,7 +281,7 @@ export function SiteRedirectsSection({
           },
           editingTarget.etag,
         );
-        setMessage(
+        toast.success(
           `已更新重定向规则：${normalizedSrc.value} → ${normalizedTgt.value}`,
         );
       } else {
@@ -296,7 +295,7 @@ export function SiteRedirectsSection({
           },
           createKeyRef.current,
         );
-        setMessage(
+        toast.success(
           `已创建 ${draft.statusCode} 重定向：${normalizedSrc.value} → ${normalizedTgt.value}`,
         );
       }
@@ -328,7 +327,6 @@ export function SiteRedirectsSection({
     if (!target || !writable) return;
     setDeleteBusy(true);
     setError("");
-    setMessage("");
     try {
       await effectiveService.deleteSiteRedirect(
         siteId,
@@ -336,7 +334,7 @@ export function SiteRedirectsSection({
         target.etag,
       );
       setDeleteTarget(null);
-      setMessage(`已删除重定向规则：${target.sourcePath}`);
+      toast.success(`已删除重定向规则：${target.sourcePath}`);
       await load();
     } catch (err) {
       setDeleteTarget(null);
@@ -546,13 +544,6 @@ export function SiteRedirectsSection({
       }
     >
       <div className="space-y-3">
-        {message && (
-          <Alert variant="success" role="status">
-            <ConsoleIcon name="check_circle" size={16} />
-            <AlertDescription>{message}</AlertDescription>
-          </Alert>
-        )}
-
         {error && list && (
           <Alert variant="destructive" role="alert">
             <ConsoleIcon name="error" size={16} />
