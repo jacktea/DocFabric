@@ -190,6 +190,16 @@ describe("@docfabric/kdoc-editor/web-component (<kdoc-editor>)", () => {
     }
   });
 
+  test("exposes allow-loopback-http and allowed-image-schemes attributes", () => {
+    const el = document.createElement("kdoc-editor") as KdocEditorElementType;
+    el.setAttribute("allow-loopback-http", "true");
+    el.setAttribute("allowed-image-schemes", "mygo,app-asset");
+    assert.equal(el.allowLoopbackHttp, true);
+    assert.deepEqual(el.allowedImageSchemes, ["mygo", "app-asset"]);
+    el.removeAttribute("allowed-image-schemes");
+    assert.equal(el.allowedImageSchemes, undefined);
+  });
+
   test("injects embedded KaTeX @font-face rules into the host document once", async () => {
     const first = document.createElement(
       "kdoc-editor",

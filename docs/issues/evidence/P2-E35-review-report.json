@@ -1,0 +1,65 @@
+{
+  "id": "P2-E35-review-fixes",
+  "date": "2026-12-21",
+  "branch": "codex/kdoc-sdk-extraction",
+  "base": "586f528cdc51e53a2bfd57a05516eea36c18d7e6",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "results": [
+    {
+      "command": "pnpm --dir packages/kdoc-renderer test",
+      "exit_code": 0,
+      "summary": "100/100 passed"
+    },
+    {
+      "command": "pnpm --dir packages/kdoc-diff test",
+      "exit_code": 0,
+      "summary": "88/88 passed"
+    },
+    {
+      "command": "pnpm --dir packages/kdoc-editor test",
+      "exit_code": 0,
+      "summary": "309/309 passed"
+    },
+    {
+      "command": "cd pkg && GOWORK=off CGO_ENABLED=0 GOTOOLCHAIN=local go test -count=1 ./...",
+      "cwd": "pkg",
+      "exit_code": 0,
+      "summary": "8 pkg test packages passed"
+    },
+    {
+      "command": "node scripts/pack-editor-sdk.mjs --skip-build --out-dir /tmp/docfabric-sdk-pack-review --version 0.1.0 --bundle",
+      "exit_code": 0,
+      "summary": "5 standalone tgz + bundle tgz + manifest.json generated"
+    },
+    {
+      "command": "GOTOOLCHAIN=local pnpm lint",
+      "exit_code": 0,
+      "summary": "prettier/tsc/gofmt/go vet/package lint/UI boundary checks passed"
+    },
+    {
+      "command": "GOTOOLCHAIN=local pnpm test",
+      "exit_code": 0,
+      "summary": "scripts 163/163, kdoc-renderer 100/100, kdoc-diff 88/88, kdoc-editor 309/309, kdoc-tiptap 158/158, admin-web 943/943, site-renderer 288/288, Go packages passed"
+    },
+    {
+      "command": "GOTOOLCHAIN=local pnpm build",
+      "exit_code": 0,
+      "summary": "workspace and Go builds passed"
+    },
+    {
+      "command": "docker build / cli-dist",
+      "status": "unverified",
+      "reason": "not rerun in review remediation; historical claims had no committed log/report artifact"
+    },
+    {
+      "command": "pnpm core:integration",
+      "status": "unverified",
+      "reason": "not rerun in review remediation; historical claims had no committed log/report artifact"
+    },
+    {
+      "command": "/tmp Vite+React smoke and Playwright Chromium smoke",
+      "status": "unverified",
+      "reason": "not rerun in review remediation; no committed reproducible script/log/report artifact"
+    }
+  ]
+}

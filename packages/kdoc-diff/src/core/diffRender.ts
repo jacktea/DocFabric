@@ -244,8 +244,9 @@ function lookupSelectedTab(
 }
 
 /**
- * 校验可用于 `<img src>` 的 URL（允许 https/http/blob/受限光栅 data:image/同源相对路径），
- * 拒绝 javascript:、vbscript:、data:text/html 等危险协议。
+ * 校验可用于 `<img src>` 的 URL：与 `isSafeRenderImageSrc` 共用同一套安全策略
+ * （https、显式白名单回环 http、blob、受控光栅 data:image、同源相对路径与
+ * `allowedImageSchemes`），拒绝 javascript:、vbscript:、file: 与未授权 http。
  */
 export function safeImageSrc(
   value: unknown,
@@ -254,23 +255,10 @@ export function safeImageSrc(
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (/^https?:\/\/[^\s<>"\\]+$/i.test(trimmed)) return trimmed;
-  if (/^blob:[^\s<>"\\]+$/i.test(trimmed)) return trimmed;
-  if (/^\/(?!\/)[^\s<>"\\]+$/.test(trimmed)) return trimmed;
-  if (
-    /^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[A-Za-z0-9+/=]+$/i.test(
-      trimmed,
-    )
-  ) {
-    return trimmed;
-  }
-  if (policy?.allowedImageSchemes?.length) {
-    return isSafeRenderImageSrc(trimmed, {
-      allowLoopbackHttp: policy.allowLoopbackHttp,
-      allowedImageSchemes: policy.allowedImageSchemes,
-    });
-  }
-  return null;
+  return isSafeRenderImageSrc(trimmed, {
+    allowRelative: true,
+    ...(policy ? resolveImageSrcPolicy(policy) : {}),
+  });
 }
 
 export function safeDrawingSrc(value: unknown): string | null {

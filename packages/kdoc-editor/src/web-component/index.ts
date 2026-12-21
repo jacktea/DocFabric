@@ -91,6 +91,8 @@ export class KdocEditorElement extends BaseHTMLElement {
       "aria-label",
       "empty-hint",
       "image-source-mode",
+      "allow-loopback-http",
+      "allowed-image-schemes",
       "sticky-header",
     ];
   }
@@ -313,7 +315,19 @@ export class KdocEditorElement extends BaseHTMLElement {
   }
 
   get allowLoopbackHttp(): boolean | undefined {
-    return this._allowLoopbackHttp;
+    if (this._allowLoopbackHttp !== undefined) return this._allowLoopbackHttp;
+    if (!this.hasAttribute("allow-loopback-http")) return undefined;
+    const raw = this.getAttribute("allow-loopback-http");
+    if (
+      raw === null ||
+      raw === "" ||
+      raw === "true" ||
+      raw === "allow-loopback-http"
+    ) {
+      return true;
+    }
+    if (raw === "false") return false;
+    return undefined;
   }
   set allowLoopbackHttp(val: boolean | undefined) {
     this._allowLoopbackHttp = val;
@@ -321,7 +335,14 @@ export class KdocEditorElement extends BaseHTMLElement {
   }
 
   get allowedImageSchemes(): readonly string[] | undefined {
-    return this._allowedImageSchemes;
+    if (this._allowedImageSchemes !== undefined) {
+      return this._allowedImageSchemes;
+    }
+    if (!this.hasAttribute("allowed-image-schemes")) return undefined;
+    return (this.getAttribute("allowed-image-schemes") ?? "")
+      .split(/[,\s]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
   }
   set allowedImageSchemes(val: readonly string[] | undefined) {
     this._allowedImageSchemes = val;
@@ -566,11 +587,11 @@ export class KdocEditorElement extends BaseHTMLElement {
       ...(this._resourceAdapter !== undefined
         ? { resourceAdapter: this._resourceAdapter }
         : {}),
-      ...(this._allowLoopbackHttp !== undefined
-        ? { allowLoopbackHttp: this._allowLoopbackHttp }
+      ...(this.allowLoopbackHttp !== undefined
+        ? { allowLoopbackHttp: this.allowLoopbackHttp }
         : {}),
-      ...(this._allowedImageSchemes !== undefined
-        ? { allowedImageSchemes: this._allowedImageSchemes }
+      ...(this.allowedImageSchemes !== undefined
+        ? { allowedImageSchemes: this.allowedImageSchemes }
         : {}),
       ...(this._ignoredShortcuts !== undefined
         ? { ignoredShortcuts: this._ignoredShortcuts }

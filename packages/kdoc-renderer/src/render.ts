@@ -41,7 +41,10 @@ import { highlightCode } from "./highlight.ts";
 import { renderLatexToHtml } from "./math.ts";
 import { renderMermaidToHtml } from "./mermaid.ts";
 import { computeHeadingNumbers } from "./numbering.ts";
-import { isSafeRenderImageSrc } from "./resourceAdapter.ts";
+import {
+  isSafeRenderImageSrc,
+  resolveImageSrcPolicy,
+} from "./resourceAdapter.ts";
 
 export const CODE_WRAP_ICON_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>';
@@ -596,8 +599,7 @@ function renderBlock(
       if (!resolved && externalAllowed && typeof attrs.src === "string") {
         const safeSrc = isSafeRenderImageSrc(attrs.src, {
           allowRelative: true,
-          allowLoopbackHttp: options.allowLoopbackHttp,
-          allowedImageSchemes: options.allowedImageSchemes,
+          ...resolveImageSrcPolicy(options),
         });
         if (safeSrc) {
           resolved = {

@@ -66,7 +66,7 @@ export interface KdocResolvedAttachment {
 export interface KdocImageSrcPolicy {
   /** 仅放行回环地址（127.0.0.1 / [::1] / localhost）的 http:// 图片地址，默认 false。 */
   allowLoopbackHttp?: boolean;
-  /** 显式放行的自定义图片协议白名单（如 ["mygo"]，不含冒号、不区分大小写）；永远拦截 javascript/vbscript/file/about/filesystem。 */
+  /** 显式放行的图片协议白名单（如 ["mygo"]，不含冒号、不区分大小写）；永远拦截 javascript/vbscript/file。 */
   allowedImageSchemes?: readonly string[];
 }
 
@@ -306,16 +306,13 @@ export function isSafeInlineImageDataUrl(
   };
 }
 
+// Spec §2.5 only mandates hard-blocking javascript:/vbscript:/file:. Any
+// other scheme (including http/https/data/blob/about/filesystem) is allowed
+// when the caller explicitly lists it in `allowedImageSchemes`.
 const FORBIDDEN_IMAGE_SCHEMES: ReadonlySet<string> = new Set([
   "javascript",
   "vbscript",
   "file",
-  "data",
-  "blob",
-  "about",
-  "filesystem",
-  "http",
-  "https",
 ]);
 
 const CUSTOM_SCHEME_RE = /^[a-z][a-z0-9+.-]*$/;
@@ -389,9 +386,12 @@ export function isSafeExternalImageSrc(
   const trimmed = raw.trim();
   if (!trimmed) return null;
   if (/[\x00-\x1f\x7f\s<>\\"]/.test(trimmed)) return null;
+  const allowedSchemes = normalizeAllowedImageSchemes(
+    options.allowedImageSchemes,
+  );
 
   if (/^data:/i.test(trimmed)) {
-    if (!options.allowDataUrl) return null;
+    if (!options.allowDataUrl && !allowedSchemes.has("data")) return null;
     const checked = isSafeInlineImageDataUrl(trimmed, {
       maxBytes: options.maxDataBytes,
       allowSvg: options.allowSvg,
@@ -401,7 +401,7 @@ export function isSafeExternalImageSrc(
   }
 
   if (/^blob:/i.test(trimmed)) {
-    if (!options.allowBlobUrl) return null;
+    if (!options.allowBlobUrl && !allowedSchemes.has("blob")) return null;
     return /^blob:(?!javascript:|vbscript:|data:)[^\s<>"\\]+$/i.test(trimmed)
       ? trimmed
       : null;
@@ -429,7 +429,8 @@ export function isSafeExternalImageSrc(
         return normalizedScheme;
       }
       if (parsed.protocol === "http:") {
-        const allowPlainHttp = options.allowHttp === true;
+        const allowPlainHttp =
+          options.allowHttp === true || allowedSchemes.has("http");
         const allowLoopback =
           options.allowLoopbackHttp === true &&
           isLoopbackHostname(parsed.hostname) &&
@@ -453,9 +454,6 @@ export function isSafeExternalImageSrc(
   if (!schemeMatch) return null;
   const scheme = schemeMatch[1].toLowerCase();
   const rest = schemeMatch[2];
-  const allowedSchemes = normalizeAllowedImageSchemes(
-    options.allowedImageSchemes,
-  );
   if (!allowedSchemes.has(scheme)) return null;
   if (!rest || /^\/\/$/.test(rest)) return null;
   if (/^(?:\/\/)?(?:javascript:|vbscript:|data:|file:)/i.test(rest)) {

@@ -32,6 +32,18 @@ const BaseHTMLElement: typeof HTMLElement =
     ? HTMLElement
     : (class {} as unknown as typeof HTMLElement);
 
+function parseListAttr(
+  el: HTMLElement,
+  attr: string,
+): readonly string[] | undefined {
+  if (!el.hasAttribute(attr)) return undefined;
+  const raw = el.getAttribute(attr) ?? "";
+  return raw
+    .split(/[,\s]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 function parseBooleanAttr(
   el: HTMLElement,
   attr: string,
@@ -58,6 +70,7 @@ export class KdocDiffElement extends BaseHTMLElement {
       "empty-copy",
       "image-source-mode",
       "allow-loopback-http",
+      "allowed-image-schemes",
     ];
   }
 
@@ -282,7 +295,10 @@ export class KdocDiffElement extends BaseHTMLElement {
   }
 
   get allowedImageSchemes(): readonly string[] | undefined {
-    return this._allowedImageSchemes;
+    if (this._allowedImageSchemes !== undefined) {
+      return this._allowedImageSchemes;
+    }
+    return parseListAttr(this, "allowed-image-schemes");
   }
   set allowedImageSchemes(value: readonly string[] | undefined) {
     this._allowedImageSchemes = value;
@@ -371,8 +387,8 @@ export class KdocDiffElement extends BaseHTMLElement {
       ...(this.allowLoopbackHttp !== undefined
         ? { allowLoopbackHttp: this.allowLoopbackHttp }
         : {}),
-      ...(this._allowedImageSchemes !== undefined
-        ? { allowedImageSchemes: this._allowedImageSchemes }
+      ...(this.allowedImageSchemes !== undefined
+        ? { allowedImageSchemes: this.allowedImageSchemes }
         : {}),
       resourceAdapter: this._resourceAdapter,
       resolveAssets: this._resolveAssets,

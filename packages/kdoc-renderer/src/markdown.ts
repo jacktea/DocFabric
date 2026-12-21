@@ -34,6 +34,7 @@ import {
 import { computeHeadingNumbers, normalizeHeadingLevel } from "./numbering.ts";
 import {
   isSafeRenderImageSrc,
+  resolveImageSrcPolicy,
   type KdocImageSourceMode,
   type KdocImageSrcPolicy,
 } from "./resourceAdapter.ts";
@@ -572,8 +573,7 @@ function renderBlock(
       if (!resolved && externalAllowed && typeof attrs.src === "string") {
         const safeSrc = isSafeRenderImageSrc(attrs.src, {
           allowRelative: true,
-          allowLoopbackHttp: options.allowLoopbackHttp,
-          allowedImageSchemes: options.allowedImageSchemes,
+          ...resolveImageSrcPolicy(options),
         });
         if (safeSrc) {
           resolved = {

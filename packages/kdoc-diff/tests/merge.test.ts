@@ -228,21 +228,38 @@ test("mergeKdocDiff normalizes Tiptap JSONContent (horizontalRule, strong, em) a
   const right: JSONContent[] = [];
   const diff = buildKdocDocumentDiff(left, right, { collapseUnchanged: false });
 
-  const kept = mergeKdocDiff(left, right, diff, {}, { defaultChoice: "left" });
+  const kept = mergeKdocDiff(left, right, diff, {});
   assert.equal(validateKdocDocument(kept).ok, true);
   assert.equal(kept.content[1]?.type, "divider");
   assert.equal(kept.content[0]?.content?.[0]?.marks?.[0]?.type, "bold");
   assert.equal(kept.content[0]?.content?.[1]?.marks?.[0]?.type, "italic");
 
-  const empty = mergeKdocDiff(
-    left,
-    right,
-    diff,
-    {},
-    { defaultChoice: "right" },
-  );
+  const allRight: KdocDiffMergeDecisions = {};
+  for (const blk of diff.blocks) {
+    if (blk.status !== "unchanged") allRight[blk.anchorId] = "right";
+  }
+  const empty = mergeKdocDiff(left, right, diff, allRight);
   assert.equal(validateKdocDocument(empty).ok, true);
   assert.equal(empty.content.length, 0);
+});
+
+test("mergeKdocDiff always enforces KDoc V1 validation and rejects external-only image attrs", () => {
+  const left: JSONContent[] = [
+    {
+      type: "image",
+      attrs: {
+        id: "img1",
+        src: "http://127.0.0.1:4321/local.png",
+        altText: "loopback",
+      },
+    },
+  ];
+  const right: JSONContent[] = [];
+  const diff = buildKdocDocumentDiff(left, right, { collapseUnchanged: false });
+  assert.throws(
+    () => mergeKdocDiff(left, right, diff, {}),
+    /mergeKdocDiff produced invalid KDoc V1 document/,
+  );
 });
 
 test("KdocDiffView review mode stays free of merge controls; merge mode exposes per-block and bulk decision UI", () => {
@@ -326,7 +343,7 @@ test("KdocDiffView review mode stays free of merge controls; merge mode exposes 
   ctrl.destroy();
 });
 
-test("safeImageSrc supports explicit allowedImageSchemes while blocking javascript/vbscript/file", () => {
+test("safeImageSrc enforces allowLoopbackHttp and allowedImageSchemes while blocking dangerous schemes", () => {
   assert.equal(safeImageSrc("mygo://asset/1.png"), null);
   assert.equal(
     safeImageSrc("mygo://asset/1.png", { allowedImageSchemes: ["mygo"] }),
@@ -345,5 +362,30 @@ test("safeImageSrc supports explicit allowedImageSchemes while blocking javascri
   assert.equal(
     safeImageSrc("file:///etc/passwd", { allowedImageSchemes: ["file"] }),
     null,
+  );
+  assert.equal(
+    safeImageSrc("http://cdn.example.com/a.png"),
+    null,
+    "remote http must be rejected by default",
+  );
+  assert.equal(
+    safeImageSrc("http://cdn.example.com/a.png", { allowLoopbackHttp: true }),
+    null,
+    "allowLoopbackHttp must never allow remote http",
+  );
+  assert.equal(
+    safeImageSrc("http://127.0.0.1:4310/a.png", { allowLoopbackHttp: true }),
+    "http://127.0.0.1:4310/a.png",
+  );
+  assert.equal(
+    safeImageSrc("http://127.0.0.1:4310/a.png", { allowLoopbackHttp: false }),
+    null,
+  );
+  assert.equal(
+    safeImageSrc("http://cdn.example.com/a.png", {
+      allowedImageSchemes: ["http"],
+    }),
+    "http://cdn.example.com/a.png",
+    "explicit http whitelist should be honored",
   );
 });

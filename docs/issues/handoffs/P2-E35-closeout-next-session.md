@@ -52,3 +52,9 @@ DocFabric 的 P2-E35（P2-T164～P2-T168，ADR-081）已在分支 codex/kdoc-sdk
 
 在获得我的明确授权前，请勿执行 git push、合并、打 tag、发布 npm 或启动新批次；先汇报当前分支提交历史与可选下一步（① 合并 codex/kdoc-sdk-extraction 至 main 并跑 CI / 发布 pkg/v0.1.0 或前端 SDK 包；② 立项 DocFabric v1.2-B 企业身份与细粒度安全；③ 在外部消费方 gota 仓库联调复用 pkg 与 @docfabric/kdoc-editor-bundle）。
 ```
+
+## 5. 代码审查整改（2026-12-21 追加）
+
+- 双轴审查发现已整改：`mergeKdocDiff` 无条件 KDoc V1 校验并移除规格外 options；`safeImageSrc` 复用 `isSafeRenderImageSrc` 策略；`allowedImageSchemes` 仅硬拦截 `javascript:`/`vbscript:`/`file:`；`<kdoc-diff>`/`<kdoc-editor>` 补齐 `allowed-image-schemes` 等观测属性；`pkg/kdoc` 重复逻辑收敛；`scripts/pack-editor-sdk.mjs` 拆分为 `scripts/editor-sdk/`；ADR-081/实施计划/registry/STATUS 状态漂移已修正。
+- 证据边界：Docker 构建、`pnpm core:integration`、仓库外 Vite+Playwright 冒烟历史仅有叙述性记录，现按**未验证**处理；本次整改实际执行的 lint/test/build 与打包复验见 [`P2-E35-review-fixes.md`](../evidence/P2-E35-review-fixes.md)。
+- 未改写历史：`P2-T164`/`P2-T165` 仍同处提交 `d9372c91`；下一候选 `v1.2-B` 尚未立项，仍待用户调度。

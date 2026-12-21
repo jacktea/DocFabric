@@ -165,6 +165,23 @@ describe("@docfabric/kdoc-diff/web-component <kdoc-diff> (happy-dom)", () => {
     (el as unknown as HTMLElement).remove();
   });
 
+  test("exposes allowed-image-schemes as an observed HTML attribute", async () => {
+    const el = win.document.createElement(
+      "kdoc-diff",
+    ) as unknown as KdocDiffElementType;
+    assert.ok(
+      (
+        el.constructor as typeof KdocDiffElementType
+      ).observedAttributes.includes("allowed-image-schemes"),
+    );
+    el.setAttribute("allow-loopback-http", "true");
+    el.setAttribute("allowed-image-schemes", "mygo, app-asset");
+    assert.equal(el.allowLoopbackHttp, true);
+    assert.deepEqual(el.allowedImageSchemes, ["mygo", "app-asset"]);
+    el.removeAttribute("allowed-image-schemes");
+    assert.equal(el.allowedImageSchemes, undefined);
+  });
+
   test("injects embedded KaTeX @font-face rules and shadow KaTeX layout CSS", async () => {
     const el = win.document.createElement(
       "kdoc-diff",

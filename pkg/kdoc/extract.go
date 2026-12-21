@@ -121,28 +121,13 @@ func (w *indexWalker) blocks(nodes []any, topLevelBlockID string) {
 				Level:   level,
 				Text:    text,
 			})
-			if strings.TrimSpace(text) != "" {
-				w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-					BlockID:         blockID,
-					TopLevelBlockID: topID,
-					BlockType:       blockType,
-					HeadingLevel:    level,
-					Text:            text,
-				})
-			}
+			w.recordTextBlock(blockID, topID, blockType, level, text)
 			w.plain.WriteString(text)
 			w.plain.WriteByte('\n')
 
 		case "paragraph":
 			text := w.inlines(nodeContent(block), blockID)
-			if strings.TrimSpace(text) != "" {
-				w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-					BlockID:         blockID,
-					TopLevelBlockID: topID,
-					BlockType:       blockType,
-					Text:            text,
-				})
-			}
+			w.recordTextBlock(blockID, topID, blockType, 0, text)
 			w.plain.WriteString(text)
 			w.plain.WriteByte('\n')
 
@@ -160,43 +145,21 @@ func (w *indexWalker) blocks(nodes []any, topLevelBlockID string) {
 				}
 			}
 			if len(parts) > 0 {
-				joined := strings.Join(parts, "\n")
-				if strings.TrimSpace(joined) != "" {
-					w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-						BlockID:         blockID,
-						TopLevelBlockID: topID,
-						BlockType:       blockType,
-						Text:            joined,
-					})
-				}
+				w.recordTextBlock(blockID, topID, blockType, 0, strings.Join(parts, "\n"))
 			}
 
 		case "mathBlock":
 			if latex := nodeAttrString(block, "latex"); latex != "" {
 				w.plain.WriteString(latex)
 				w.plain.WriteByte('\n')
-				if strings.TrimSpace(latex) != "" {
-					w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-						BlockID:         blockID,
-						TopLevelBlockID: topID,
-						BlockType:       blockType,
-						Text:            latex,
-					})
-				}
+				w.recordTextBlock(blockID, topID, blockType, 0, latex)
 			}
 
 		case "mermaidBlock":
 			if code := nodeAttrString(block, "code"); code != "" {
 				w.plain.WriteString(code)
 				w.plain.WriteByte('\n')
-				if strings.TrimSpace(code) != "" {
-					w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-						BlockID:         blockID,
-						TopLevelBlockID: topID,
-						BlockType:       blockType,
-						Text:            code,
-					})
-				}
+				w.recordTextBlock(blockID, topID, blockType, 0, code)
 			}
 
 		case "image":
@@ -204,14 +167,7 @@ func (w *indexWalker) blocks(nodes []any, topLevelBlockID string) {
 			if alt := nodeAttrString(block, "altText"); alt != "" {
 				w.plain.WriteString(alt)
 				w.plain.WriteByte('\n')
-				if strings.TrimSpace(alt) != "" {
-					w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-						BlockID:         blockID,
-						TopLevelBlockID: topID,
-						BlockType:       blockType,
-						Text:            alt,
-					})
-				}
+				w.recordTextBlock(blockID, topID, blockType, 0, alt)
 			}
 
 		case "attachment":
@@ -257,14 +213,7 @@ func (w *indexWalker) blocks(nodes []any, topLevelBlockID string) {
 			if label := nodeAttrString(block, "label"); label != "" {
 				w.plain.WriteString(label)
 				w.plain.WriteByte('\n')
-				if strings.TrimSpace(label) != "" {
-					w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-						BlockID:         blockID,
-						TopLevelBlockID: topID,
-						BlockType:       blockType,
-						Text:            label,
-					})
-				}
+				w.recordTextBlock(blockID, topID, blockType, 0, label)
 			}
 			w.blocks(nodeContent(block), topID)
 
@@ -272,14 +221,7 @@ func (w *indexWalker) blocks(nodes []any, topLevelBlockID string) {
 			if summary := nodeAttrString(block, "summary"); summary != "" {
 				w.plain.WriteString(summary)
 				w.plain.WriteByte('\n')
-				if strings.TrimSpace(summary) != "" {
-					w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
-						BlockID:         blockID,
-						TopLevelBlockID: topID,
-						BlockType:       blockType,
-						Text:            summary,
-					})
-				}
+				w.recordTextBlock(blockID, topID, blockType, 0, summary)
 			}
 			w.blocks(nodeContent(block), topID)
 
@@ -293,6 +235,19 @@ func (w *indexWalker) blocks(nodes []any, topLevelBlockID string) {
 			w.blocks(nodeContent(block), topID)
 		}
 	}
+}
+
+func (w *indexWalker) recordTextBlock(blockID, topLevelBlockID, blockType string, headingLevel int, text string) {
+	if strings.TrimSpace(text) == "" {
+		return
+	}
+	w.out.Blocks = append(w.out.Blocks, ExtractedBlock{
+		BlockID:         blockID,
+		TopLevelBlockID: topLevelBlockID,
+		BlockType:       blockType,
+		HeadingLevel:    headingLevel,
+		Text:            text,
+	})
 }
 
 func (w *indexWalker) inlines(nodes []any, sourceBlockID string) string {

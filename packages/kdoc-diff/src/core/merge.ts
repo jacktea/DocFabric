@@ -2,7 +2,6 @@
 // 仅依赖 @docfabric/kdoc-tiptap 的权威 nodeSpecs 与 validateKdocDocument，
 // 确保合并输出自动完成全局块 ID 去重、documentLink.occurrenceId 唯一性修复与 KDoc V1 强校验。
 
-import type { KdocImageSourceMode } from "@docfabric/kdoc-renderer";
 import {
   nodeSpecs,
   validateKdocDocument,
@@ -18,13 +17,6 @@ import type {
   KdocDiffMergeDecisions,
   KdocDiffSideInput,
 } from "./types.ts";
-
-export interface MergeKdocDiffOptions {
-  /** 当某变更块在 `decisions` 中未显式指定决策时的默认取舍，默认 `"left"`。 */
-  defaultChoice?: KdocDiffMergeChoice;
-  /** 图片来源策略；`"external-allowed"` 时跳过严格 KDoc V1 schema 校验以保留外部图片 `src`。 */
-  imageSourceMode?: KdocImageSourceMode;
-}
 
 const KDOC_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -280,16 +272,16 @@ function deduplicateTreeIdsAndOccurrences(nodes: KDocNode[]): KDocNode[] {
  * - `modified` 依决策取左/右；
  * - `moved` / `moved_and_modified` 选 `"right"` 保持右序、选 `"left"` 按 `leftIndex` 归位；
  * - 全树块 ID 与跨块 `documentLink.occurrenceId` 自动去重；
- * - 默认强制通过 `validateKdocDocument`（KDoc V1 Schema + 嵌套 + 引用语义校验）。
+ * - 始终强制通过 `validateKdocDocument`（KDoc V1 Schema + 嵌套 + 引用语义校验），
+ *   不提供任何跳过校验的选项。
  */
 export function mergeKdocDiff(
   left: KDocDocument | KdocDiffSideInput | readonly JSONContent[],
   right: KDocDocument | KdocDiffSideInput | readonly JSONContent[],
   diffResult: KdocDocumentDiffResult,
   decisions: KdocDiffMergeDecisions = {},
-  options: MergeKdocDiffOptions = {},
 ): KDocDocument {
-  const defaultChoice: KdocDiffMergeChoice = options.defaultChoice ?? "left";
+  const defaultChoice: KdocDiffMergeChoice = "left";
   const rawLeft = extractRawKdocBlocks(left);
   const rawRight = extractRawKdocBlocks(right);
 
@@ -388,19 +380,15 @@ export function mergeKdocDiff(
     content,
   };
 
-  if (options.imageSourceMode !== "external-allowed") {
-    const validated = validateKdocDocument(candidate);
-    if (!validated.ok) {
-      const summary = validated.issues
-        .slice(0, 8)
-        .map((i) => `${i.path || "/"} [${i.code}] ${i.message}`)
-        .join("; ");
-      throw new Error(
-        `mergeKdocDiff produced invalid KDoc V1 document: ${summary}`,
-      );
-    }
-    return validated.value;
+  const validated = validateKdocDocument(candidate);
+  if (!validated.ok) {
+    const summary = validated.issues
+      .slice(0, 8)
+      .map((i) => `${i.path || "/"} [${i.code}] ${i.message}`)
+      .join("; ");
+    throw new Error(
+      `mergeKdocDiff produced invalid KDoc V1 document: ${summary}`,
+    );
   }
-
-  return candidate;
+  return validated.value;
 }

@@ -85,9 +85,6 @@ test("allowedImageSchemes allows explicit custom schemes and strictly blocks dan
       "javascript",
       "vbscript",
       "file",
-      "data",
-      "about",
-      "filesystem",
     ],
   };
   assert.equal(
@@ -111,13 +108,47 @@ test("allowedImageSchemes allows explicit custom schemes and strictly blocks dan
     "JAVASCRIPT:alert(1)",
     "vbscript:msgbox(1)",
     "file:///etc/passwd",
-    "about:blank",
-    "filesystem:https://example.com/temp/a.png",
-    "data:text/html,<script>alert(1)</script>",
   ]) {
     assert.equal(isSafeRenderImageSrc(dangerous, opts), null, dangerous);
     assert.equal(isSafeExternalImageSrc(dangerous, opts), null, dangerous);
   }
+
+  // An explicit whitelist also works for standard schemes that are not
+  // javascript/vbscript/file; dangerous payloads remain filtered.
+  assert.equal(
+    isSafeRenderImageSrc("http://cdn.example.com/a.png", {
+      allowedImageSchemes: ["http"],
+    }),
+    "http://cdn.example.com/a.png",
+  );
+  assert.equal(
+    isSafeRenderImageSrc("data:image/png;base64,AAAA", {
+      allowedImageSchemes: ["data"],
+    }),
+    "data:image/png;base64,AAAA",
+  );
+  assert.equal(
+    isSafeRenderImageSrc("data:text/html,<script>alert(1)</script>", {
+      allowedImageSchemes: ["data"],
+    }),
+    null,
+  );
+  assert.equal(
+    isSafeRenderImageSrc("blob:https://example.com/123", {
+      allowedImageSchemes: ["blob"],
+    }),
+    "blob:https://example.com/123",
+  );
+  assert.equal(
+    isSafeRenderImageSrc("about:blank", { allowedImageSchemes: ["about"] }),
+    "about:blank",
+  );
+  assert.equal(
+    isSafeRenderImageSrc("filesystem:https://example.com/temp/a.png", {
+      allowedImageSchemes: ["filesystem"],
+    }),
+    "filesystem:https://example.com/temp/a.png",
+  );
 });
 
 test("policy propagates through kdocToHtml, kdocToHtmlDetailedAsync, kdocToMarkdown, htmlToKdoc, and adapters", async () => {

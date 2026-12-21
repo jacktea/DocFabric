@@ -8,13 +8,24 @@ import (
 	"strings"
 )
 
+// BlockPatchOpType enumerates the supported atomic block patch operations.
+type BlockPatchOpType string
+
+const (
+	PatchOpInsertAfter  BlockPatchOpType = "insert_after"
+	PatchOpInsertBefore BlockPatchOpType = "insert_before"
+	PatchOpReplace      BlockPatchOpType = "replace"
+	PatchOpDelete       BlockPatchOpType = "delete"
+	PatchOpMove         BlockPatchOpType = "move"
+)
+
 // BlockPatchOp describes one atomic block-level edit operation.
 type BlockPatchOp struct {
-	Op            string  `json:"op"`                       // "insert_after" | "insert_before" | "replace" | "delete" | "move"
-	TargetBlockID string  `json:"target_block_id"`          // Target block ID; empty with insert_after appends to end, empty with insert_before prepends to start.
-	AfterBlockID  string  `json:"after_block_id,omitempty"` // Only used by move; empty moves to start of document.
-	Markdown      string  `json:"markdown,omitempty"`       // Preferred mode: parsed via mdParser into KDoc blocks.
-	Blocks        []Block `json:"blocks,omitempty"`         // Exact mode: direct KDoc block maps (mutually exclusive with Markdown).
+	Op            BlockPatchOpType `json:"op"`                       // "insert_after" | "insert_before" | "replace" | "delete" | "move"
+	TargetBlockID string           `json:"target_block_id"`          // Target block ID; empty with insert_after appends to end, empty with insert_before prepends to start.
+	AfterBlockID  string           `json:"after_block_id,omitempty"` // Only used by move; empty moves to start of document.
+	Markdown      string           `json:"markdown,omitempty"`       // Preferred mode: parsed via mdParser into KDoc blocks.
+	Blocks        []Block          `json:"blocks,omitempty"`         // Exact mode: direct KDoc block maps (mutually exclusive with Markdown).
 }
 
 // PatchResult contains the validated copy-on-write document and touched IDs.
@@ -390,7 +401,7 @@ func resolveOpBlocks(opIndex int, op BlockPatchOp, mdParser func(string) ([]Bloc
 	if hasMD == hasBlocks {
 		return nil, &PatchError{
 			OpIndex:       opIndex,
-			Op:            op.Op,
+			Op:            string(op.Op),
 			Code:          PatchErrInvalidPayload,
 			TargetBlockID: op.TargetBlockID,
 			Message:       "operation requires exactly one of non-empty markdown or blocks",
@@ -401,7 +412,7 @@ func resolveOpBlocks(opIndex int, op BlockPatchOp, mdParser func(string) ([]Bloc
 		if mdParser == nil {
 			return nil, &PatchError{
 				OpIndex:       opIndex,
-				Op:            op.Op,
+				Op:            string(op.Op),
 				Code:          PatchErrInvalidPayload,
 				TargetBlockID: op.TargetBlockID,
 				Message:       "markdown payload provided but mdParser is nil",
@@ -411,7 +422,7 @@ func resolveOpBlocks(opIndex int, op BlockPatchOp, mdParser func(string) ([]Bloc
 		if err != nil {
 			return nil, &PatchError{
 				OpIndex:       opIndex,
-				Op:            op.Op,
+				Op:            string(op.Op),
 				Code:          PatchErrMarkdownParse,
 				TargetBlockID: op.TargetBlockID,
 				Message:       fmt.Sprintf("failed to parse markdown: %v", err),
@@ -421,7 +432,7 @@ func resolveOpBlocks(opIndex int, op BlockPatchOp, mdParser func(string) ([]Bloc
 		if len(parsed) == 0 {
 			return nil, &PatchError{
 				OpIndex:       opIndex,
-				Op:            op.Op,
+				Op:            string(op.Op),
 				Code:          PatchErrMarkdownParse,
 				TargetBlockID: op.TargetBlockID,
 				Message:       "markdown parsed into zero blocks",
@@ -436,7 +447,7 @@ func resolveOpBlocks(opIndex int, op BlockPatchOp, mdParser func(string) ([]Bloc
 		if blk == nil {
 			return nil, &PatchError{
 				OpIndex:       opIndex,
-				Op:            op.Op,
+				Op:            string(op.Op),
 				Code:          PatchErrInvalidPayload,
 				TargetBlockID: op.TargetBlockID,
 				Message:       fmt.Sprintf("blocks[%d] must not be nil", i),
@@ -446,7 +457,7 @@ func resolveOpBlocks(opIndex int, op BlockPatchOp, mdParser func(string) ([]Bloc
 		if !ok {
 			return nil, &PatchError{
 				OpIndex:       opIndex,
-				Op:            op.Op,
+				Op:            string(op.Op),
 				Code:          PatchErrInvalidPayload,
 				TargetBlockID: op.TargetBlockID,
 				Message:       fmt.Sprintf("blocks[%d] must be an object", i),
@@ -455,6 +466,33 @@ func resolveOpBlocks(opIndex int, op BlockPatchOp, mdParser func(string) ([]Bloc
 		cloned = append(cloned, norm)
 	}
 	return cloned, nil
+}
+
+// resolveEditableTarget locates a required target block and rejects structural
+// shell nodes before any operation-specific payload handling.
+func resolveEditableTarget(opIndex int, op BlockPatchOp, root map[string]any) (locatedBlock, error) {
+	if op.TargetBlockID == "" {
+		return locatedBlock{}, &PatchError{
+			OpIndex: opIndex,
+			Op:      string(op.Op),
+			Code:    PatchErrTargetNotFound,
+			Message: fmt.Sprintf("%s requires a non-empty target_block_id", op.Op),
+		}
+	}
+	loc, found := locateBlock(root, op.TargetBlockID)
+	if !found {
+		return locatedBlock{}, &PatchError{
+			OpIndex:       opIndex,
+			Op:            string(op.Op),
+			Code:          PatchErrTargetNotFound,
+			TargetBlockID: op.TargetBlockID,
+			Message:       fmt.Sprintf("target block '%s' not found", op.TargetBlockID),
+		}
+	}
+	if nodeType, _ := loc.node["type"].(string); protectedShellTypes[nodeType] {
+		return locatedBlock{}, protectedNodeError(opIndex, op, loc)
+	}
+	return loc, nil
 }
 
 func protectedNodeError(opIndex int, op BlockPatchOp, loc locatedBlock) *PatchError {
@@ -467,7 +505,7 @@ func protectedNodeError(opIndex int, op BlockPatchOp, loc locatedBlock) *PatchEr
 	}
 	return &PatchError{
 		OpIndex:            opIndex,
-		Op:                 op.Op,
+		Op:                 string(op.Op),
 		Code:               PatchErrProtectedNode,
 		TargetBlockID:      targetID,
 		EnclosingBlockID:   encID,
@@ -489,7 +527,7 @@ func emptyContainerError(opIndex int, op BlockPatchOp, loc locatedBlock) *PatchE
 	}
 	return &PatchError{
 		OpIndex:            opIndex,
-		Op:                 op.Op,
+		Op:                 string(op.Op),
 		Code:               PatchErrEmptyContainer,
 		TargetBlockID:      op.TargetBlockID,
 		EnclosingBlockID:   encID,
@@ -576,7 +614,7 @@ func ApplyBlockOps(
 
 	for i, op := range ops {
 		switch op.Op {
-		case "insert_after":
+		case PatchOpInsertAfter:
 			blocks, err := resolveOpBlocks(i, op, mdParser)
 			if err != nil {
 				return nil, err
@@ -588,23 +626,14 @@ func ApplyBlockOps(
 				cloned["content"] = insertAt(cur, len(cur), blocksToAny(blocks))
 				continue
 			}
-			loc, found := locateBlock(cloned, op.TargetBlockID)
-			if !found {
-				return nil, &PatchError{
-					OpIndex:       i,
-					Op:            op.Op,
-					Code:          PatchErrTargetNotFound,
-					TargetBlockID: op.TargetBlockID,
-					Message:       fmt.Sprintf("target block '%s' not found", op.TargetBlockID),
-				}
-			}
-			if nodeType, _ := loc.node["type"].(string); protectedShellTypes[nodeType] {
-				return nil, protectedNodeError(i, op, loc)
+			loc, err := resolveEditableTarget(i, op, cloned)
+			if err != nil {
+				return nil, err
 			}
 			parentContent, _ := loc.parent["content"].([]any)
 			loc.parent["content"] = insertAt(parentContent, loc.index+1, blocksToAny(blocks))
 
-		case "insert_before":
+		case PatchOpInsertBefore:
 			blocks, err := resolveOpBlocks(i, op, mdParser)
 			if err != nil {
 				return nil, err
@@ -616,43 +645,17 @@ func ApplyBlockOps(
 				cloned["content"] = insertAt(cur, 0, blocksToAny(blocks))
 				continue
 			}
-			loc, found := locateBlock(cloned, op.TargetBlockID)
-			if !found {
-				return nil, &PatchError{
-					OpIndex:       i,
-					Op:            op.Op,
-					Code:          PatchErrTargetNotFound,
-					TargetBlockID: op.TargetBlockID,
-					Message:       fmt.Sprintf("target block '%s' not found", op.TargetBlockID),
-				}
-			}
-			if nodeType, _ := loc.node["type"].(string); protectedShellTypes[nodeType] {
-				return nil, protectedNodeError(i, op, loc)
+			loc, err := resolveEditableTarget(i, op, cloned)
+			if err != nil {
+				return nil, err
 			}
 			parentContent, _ := loc.parent["content"].([]any)
 			loc.parent["content"] = insertAt(parentContent, loc.index, blocksToAny(blocks))
 
-		case "replace":
-			if op.TargetBlockID == "" {
-				return nil, &PatchError{
-					OpIndex: i,
-					Op:      op.Op,
-					Code:    PatchErrTargetNotFound,
-					Message: "replace requires a non-empty target_block_id",
-				}
-			}
-			loc, found := locateBlock(cloned, op.TargetBlockID)
-			if !found {
-				return nil, &PatchError{
-					OpIndex:       i,
-					Op:            op.Op,
-					Code:          PatchErrTargetNotFound,
-					TargetBlockID: op.TargetBlockID,
-					Message:       fmt.Sprintf("target block '%s' not found", op.TargetBlockID),
-				}
-			}
-			if nodeType, _ := loc.node["type"].(string); protectedShellTypes[nodeType] {
-				return nil, protectedNodeError(i, op, loc)
+		case PatchOpReplace:
+			loc, err := resolveEditableTarget(i, op, cloned)
+			if err != nil {
+				return nil, err
 			}
 			blocks, err := resolveOpBlocks(i, op, mdParser)
 			if err != nil {
@@ -663,27 +666,10 @@ func ApplyBlockOps(
 			parentContent, _ := loc.parent["content"].([]any)
 			loc.parent["content"] = replaceAt(parentContent, loc.index, blocksToAny(blocks))
 
-		case "delete":
-			if op.TargetBlockID == "" {
-				return nil, &PatchError{
-					OpIndex: i,
-					Op:      op.Op,
-					Code:    PatchErrTargetNotFound,
-					Message: "delete requires a non-empty target_block_id",
-				}
-			}
-			loc, found := locateBlock(cloned, op.TargetBlockID)
-			if !found {
-				return nil, &PatchError{
-					OpIndex:       i,
-					Op:            op.Op,
-					Code:          PatchErrTargetNotFound,
-					TargetBlockID: op.TargetBlockID,
-					Message:       fmt.Sprintf("target block '%s' not found", op.TargetBlockID),
-				}
-			}
-			if nodeType, _ := loc.node["type"].(string); protectedShellTypes[nodeType] {
-				return nil, protectedNodeError(i, op, loc)
+		case PatchOpDelete:
+			loc, err := resolveEditableTarget(i, op, cloned)
+			if err != nil {
+				return nil, err
 			}
 			parentContent, _ := loc.parent["content"].([]any)
 			if loc.parent["type"] != "document" && len(parentContent) <= 1 {
@@ -692,27 +678,10 @@ func ApplyBlockOps(
 			loc.parent["content"] = removeAt(parentContent, loc.index)
 			recordAffected(op.TargetBlockID)
 
-		case "move":
-			if op.TargetBlockID == "" {
-				return nil, &PatchError{
-					OpIndex: i,
-					Op:      op.Op,
-					Code:    PatchErrTargetNotFound,
-					Message: "move requires a non-empty target_block_id",
-				}
-			}
-			src, found := locateBlock(cloned, op.TargetBlockID)
-			if !found {
-				return nil, &PatchError{
-					OpIndex:       i,
-					Op:            op.Op,
-					Code:          PatchErrTargetNotFound,
-					TargetBlockID: op.TargetBlockID,
-					Message:       fmt.Sprintf("target block '%s' not found", op.TargetBlockID),
-				}
-			}
-			if nodeType, _ := src.node["type"].(string); protectedShellTypes[nodeType] {
-				return nil, protectedNodeError(i, op, src)
+		case PatchOpMove:
+			src, err := resolveEditableTarget(i, op, cloned)
+			if err != nil {
+				return nil, err
 			}
 			if op.AfterBlockID == op.TargetBlockID {
 				recordAffected(op.TargetBlockID)
@@ -728,7 +697,7 @@ func ApplyBlockOps(
 				if !found {
 					return nil, &PatchError{
 						OpIndex:       i,
-						Op:            op.Op,
+						Op:            string(op.Op),
 						Code:          PatchErrTargetNotFound,
 						TargetBlockID: op.AfterBlockID,
 						Message:       fmt.Sprintf("after_block_id '%s' not found", op.AfterBlockID),
@@ -740,7 +709,7 @@ func ApplyBlockOps(
 				if subtreeContains(src.node, op.AfterBlockID) {
 					return nil, &PatchError{
 						OpIndex:       i,
-						Op:            op.Op,
+						Op:            string(op.Op),
 						Code:          PatchErrMoveCycle,
 						TargetBlockID: op.TargetBlockID,
 						Path:          dst.path,
@@ -768,7 +737,7 @@ func ApplyBlockOps(
 		default:
 			return nil, &PatchError{
 				OpIndex:       i,
-				Op:            op.Op,
+				Op:            string(op.Op),
 				Code:          PatchErrInvalidOp,
 				TargetBlockID: op.TargetBlockID,
 				Message:       fmt.Sprintf("unsupported patch op '%s'", op.Op),

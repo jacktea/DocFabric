@@ -1,8 +1,8 @@
 # ADR-081 — 可复用 KDoc / Transfer Go 子模块与前端编辑器/Diff SDK 解耦及 Go 1.27.5 升级
 
-- Status: **Accepted**（2026-12-21 用户完成全部评审项确认并授权立项 `P2-E35`，分支 `codex/kdoc-sdk-extraction`，基线 `main@586f528c` / `v1.0.12`；先实施 `P2-T164` Go `1.27.5` 升级，`P2-T165`～`P2-T168` 保持 `Planned` 待调度）
+- Status: **Accepted / Implemented**（2026-12-21 用户完成全部评审项确认并授权立项 `P2-E35`，分支 `codex/kdoc-sdk-extraction`，基线 `main@586f528c` / `v1.0.12`；`P2-T164`～`P2-T168` 已全部完成并标记 `Done / self_review_passed`（自审），待分支集成与发布；执行偏差：`P2-T164`/`P2-T165` 实际合入同一本地提交 `d9372c91`，未改写既有提交历史）
 - Date: 2026-12-21
-- Scope: `.go-version`、`go.work`、`backend/go.mod`、`tools/codegen/go.mod`、`deploy/docker/backend.Dockerfile`、`pkg/`（planned）、`backend/internal/{kdoc,transfer,search,publicationcontract}`、`scripts/{toolchain,api-codegen,package-contract}.mjs`、`.github/workflows/ci.yml`、`packages/kdoc-{editor,tiptap,renderer,markdown,diff}`
+- Scope: `.go-version`、`go.work`、`backend/go.mod`、`tools/codegen/go.mod`、`deploy/docker/backend.Dockerfile`、`pkg/`、`backend/internal/{kdoc,transfer,search,publicationcontract}`、`scripts/{toolchain,api-codegen,package-contract}.mjs`、`.github/workflows/ci.yml`、`packages/kdoc-{editor,tiptap,renderer,markdown,diff}`
 - Extends: [ADR-001](ADR-001-kdoc-stable-contract.md)（KDoc 稳定正文契约）、[ADR-054](ADR-054-console-embedding-and-deployment-packaging.md)（部署镜像与构建隔离）、[ADR-061](ADR-061-document-import-export-and-typst-publishing.md)（Typst 离线 PDF 发布与导出领域模型）、[ADR-066](ADR-066-classic-editor-embeddable-components-and-standalone-diff.md)（可嵌入编辑器与独立 Diff 组件）、[ADR-078](ADR-078-native-lossless-package-format.md)（`.dfpkg` 原生无损包格式）
 - Spec: [reusable-kdoc-transfer-and-editor-sdk-spec.md](../design/reusable-kdoc-transfer-and-editor-sdk-spec.md)
 - Plan: [reusable-kdoc-transfer-and-editor-sdk-plan.md](../plans/reusable-kdoc-transfer-and-editor-sdk-plan.md)
