@@ -19,12 +19,15 @@ import {
   indentStyle,
   isContractColor,
   isContractFontSize,
+  isSafeRenderImageSrc,
   renderLatexToHtml,
   renderMermaidToHtml,
+  resolveImageSrcPolicy,
   safeHref,
   spannedAttribute,
   type KdocImageRef,
   type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
   type KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import {
@@ -119,7 +122,7 @@ export interface KdocDiffAssetRefs {
   documentIds: string[];
 }
 
-export interface KdocDiffRenderOptions {
+export interface KdocDiffRenderOptions extends KdocImageSrcPolicy {
   expandedTableRowGroups?: ReadonlySet<string>;
   expandedCodeLineGroups?: ReadonlySet<string>;
   selectedTabs?: ReadonlyMap<string, number> | Record<string, number>;
@@ -244,7 +247,10 @@ function lookupSelectedTab(
  * 校验可用于 `<img src>` 的 URL（允许 https/http/blob/受限光栅 data:image/同源相对路径），
  * 拒绝 javascript:、vbscript:、data:text/html 等危险协议。
  */
-export function safeImageSrc(value: unknown): string | null {
+export function safeImageSrc(
+  value: unknown,
+  policy?: KdocImageSrcPolicy,
+): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
@@ -257,6 +263,12 @@ export function safeImageSrc(value: unknown): string | null {
     )
   ) {
     return trimmed;
+  }
+  if (policy?.allowedImageSchemes?.length) {
+    return isSafeRenderImageSrc(trimmed, {
+      allowLoopbackHttp: policy.allowLoopbackHttp,
+      allowedImageSchemes: policy.allowedImageSchemes,
+    });
   }
   return null;
 }
@@ -1623,10 +1635,11 @@ function renderSingleImagePane(
         ) ?? lookupAsset(options.resolvedAssets?.images, info.src))
       : undefined);
 
+  const imagePolicy = resolveImageSrcPolicy(options, options.resourceAdapter);
   let src: string | null = null;
   if (resolved) {
     if (!resolved.status || resolved.status === "ready") {
-      src = safeImageSrc(resolved.src);
+      src = safeImageSrc(resolved.src, imagePolicy);
     }
   } else if (options.resourceAdapter) {
     try {
@@ -1643,7 +1656,7 @@ function renderSingleImagePane(
             name: adapterResult.name,
             status: "ready",
           };
-          src = safeImageSrc(adapterResult.src);
+          src = safeImageSrc(adapterResult.src, imagePolicy);
         } else {
           resolved = {
             src: "",
@@ -1656,7 +1669,7 @@ function renderSingleImagePane(
       // 不可用素材保持 honest placeholder
     }
   } else if (options.imageSourceMode !== "asset-only" && info.src) {
-    src = safeImageSrc(info.src);
+    src = safeImageSrc(info.src, imagePolicy);
   }
 
   const alt =

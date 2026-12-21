@@ -12,7 +12,13 @@ import type {
   KdocDiffResolvedAssets,
 } from "../core/diffRender.ts";
 import type { DiffPreviewHostInput } from "../core/resourceResolve.ts";
-import type { KdocDiffSideInput, KdocDiffTheme } from "../core/types.ts";
+import type {
+  KdocDiffInteractionMode,
+  KdocDiffMergeChoice,
+  KdocDiffMergeDecisions,
+  KdocDiffSideInput,
+  KdocDiffTheme,
+} from "../core/types.ts";
 import {
   mountKdocDiff,
   type KdocDiffHandle,
@@ -41,6 +47,7 @@ function parseBooleanAttr(
 export class KdocDiffElement extends BaseHTMLElement {
   static get observedAttributes(): string[] {
     return [
+      "mode",
       "view-mode",
       "locale",
       "theme",
@@ -50,6 +57,7 @@ export class KdocDiffElement extends BaseHTMLElement {
       "enable-similarity-match",
       "empty-copy",
       "image-source-mode",
+      "allow-loopback-http",
     ];
   }
 
@@ -68,6 +76,8 @@ export class KdocDiffElement extends BaseHTMLElement {
   private _headerExtraViews: readonly KdocDiffVanillaExtraView[] | undefined =
     undefined;
 
+  private _mode: KdocDiffInteractionMode | undefined = undefined;
+  private _decisions: KdocDiffMergeDecisions | undefined = undefined;
   private _viewMode: string | undefined = undefined;
   private _locale: string | undefined = undefined;
   private _theme: KdocDiffTheme | undefined = undefined;
@@ -77,6 +87,8 @@ export class KdocDiffElement extends BaseHTMLElement {
   private _enableSimilarityMatch: boolean | undefined = undefined;
   private _emptyCopy: string | undefined = undefined;
   private _imageSourceMode: KdocImageSourceMode | undefined = undefined;
+  private _allowLoopbackHttp: boolean | undefined = undefined;
+  private _allowedImageSchemes: readonly string[] | undefined = undefined;
 
   constructor() {
     super();
@@ -242,6 +254,41 @@ export class KdocDiffElement extends BaseHTMLElement {
     this.syncMount();
   }
 
+  get mode(): KdocDiffInteractionMode {
+    const attr = this.getAttribute("mode");
+    return this._mode ?? (attr === "merge" ? "merge" : "review");
+  }
+  set mode(value: KdocDiffInteractionMode | undefined) {
+    this._mode = value;
+    this.syncMount();
+  }
+
+  get decisions(): KdocDiffMergeDecisions | undefined {
+    return this._decisions;
+  }
+  set decisions(value: KdocDiffMergeDecisions | undefined) {
+    this._decisions = value;
+    this.syncMount();
+  }
+
+  get allowLoopbackHttp(): boolean | undefined {
+    if (this._allowLoopbackHttp !== undefined) return this._allowLoopbackHttp;
+    if (!this.hasAttribute("allow-loopback-http")) return undefined;
+    return parseBooleanAttr(this, "allow-loopback-http", false);
+  }
+  set allowLoopbackHttp(value: boolean | undefined) {
+    this._allowLoopbackHttp = value;
+    this.syncMount();
+  }
+
+  get allowedImageSchemes(): readonly string[] | undefined {
+    return this._allowedImageSchemes;
+  }
+  set allowedImageSchemes(value: readonly string[] | undefined) {
+    this._allowedImageSchemes = value;
+    this.syncMount();
+  }
+
   get imageSourceMode(): KdocImageSourceMode | undefined {
     const attr = this.getAttribute("image-source-mode");
     if (attr === "asset-only" || attr === "external-allowed") {
@@ -262,6 +309,21 @@ export class KdocDiffElement extends BaseHTMLElement {
   setFullscreen(open: boolean): void {
     this.ensureShadowMounted();
     this._handle?.setFullscreen(open);
+  }
+
+  setDecision(anchorId: string, choice: KdocDiffMergeChoice): void {
+    this.ensureShadowMounted();
+    this._handle?.setDecision(anchorId, choice);
+  }
+
+  setAllDecisions(choice: KdocDiffMergeChoice): void {
+    this.ensureShadowMounted();
+    this._handle?.setAllDecisions(choice);
+  }
+
+  getMergeDecisions(): KdocDiffMergeDecisions {
+    this.ensureShadowMounted();
+    return this._handle?.getMergeDecisions() ?? {};
   }
 
   getStats(): KdocDocumentDiffResult["stats"] {
@@ -295,6 +357,8 @@ export class KdocDiffElement extends BaseHTMLElement {
     return {
       left: this._left,
       right: this._right,
+      mode: this.mode,
+      ...(this._decisions !== undefined ? { decisions: this._decisions } : {}),
       viewMode: this.viewMode,
       locale: this.locale,
       theme: this.theme,
@@ -304,11 +368,24 @@ export class KdocDiffElement extends BaseHTMLElement {
       enableSimilarityMatch: this.enableSimilarityMatch,
       emptyCopy: this.emptyCopy,
       imageSourceMode: this.imageSourceMode,
+      ...(this.allowLoopbackHttp !== undefined
+        ? { allowLoopbackHttp: this.allowLoopbackHttp }
+        : {}),
+      ...(this._allowedImageSchemes !== undefined
+        ? { allowedImageSchemes: this._allowedImageSchemes }
+        : {}),
       resourceAdapter: this._resourceAdapter,
       resolveAssets: this._resolveAssets,
       previewHost: this._previewHost,
       highlightedBlockId: this._highlightedBlockId,
       headerExtraViews: this._headerExtraViews,
+      onDecisionChange: (decisions, change) => {
+        this.emitEvent("kdoc-diff-decision-change", {
+          decisions,
+          anchorId: change.anchorId,
+          choice: change.choice,
+        });
+      },
       onViewModeChange: (mode) => {
         this.emitEvent("kdoc-diff-mode-change", { viewMode: mode });
       },

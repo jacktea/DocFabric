@@ -28,7 +28,9 @@ import { renderKdocHtml } from "./render.ts";
 import {
   isSafeExternalImageSrc,
   isSafeRenderImageSrc,
+  resolveImageSrcPolicy,
   type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
   type KdocResourceAdapter,
 } from "./resourceAdapter.ts";
 import type { Json, KDocDocument, KDocMark, KDocNode } from "./types.ts";
@@ -53,7 +55,7 @@ export interface KdocHtmlImportWarning {
   count: number;
 }
 
-export interface HtmlToKdocOptions {
+export interface HtmlToKdocOptions extends KdocImageSrcPolicy {
   /** 默认 "asset-only"；传入 resourceAdapter 时默认取 resourceAdapter.imageSourceMode ?? "asset-only"。 */
   imageSourceMode?: KdocImageSourceMode;
   resourceAdapter?: KdocResourceAdapter | null;
@@ -988,6 +990,7 @@ export function htmlToKdoc(
             allowDataUrl: true,
             allowSvg: options.allowSvgImages,
             maxDataBytes: options.maxInlineImageBytes,
+            ...resolveImageSrcPolicy(options, options.resourceAdapter),
           })
         : null;
       if (rawSrc && !safeCandidate) {
@@ -1022,6 +1025,7 @@ export function htmlToKdoc(
             allowDataUrl: true,
             allowSvg: options.allowSvgImages,
             maxDataBytes: options.maxInlineImageBytes,
+            ...resolveImageSrcPolicy(options, options.resourceAdapter),
           })
         : null;
       return {
@@ -1048,6 +1052,7 @@ export function htmlToKdoc(
       allowDataUrl: true,
       allowSvg: options.allowSvgImages,
       maxDataBytes: options.maxInlineImageBytes,
+      ...resolveImageSrcPolicy(options, options.resourceAdapter),
     });
     if (!safeSrc) {
       warnings.add(
@@ -2301,7 +2306,10 @@ export function kdocToHtml(
           ...(altText !== undefined ? { altText } : {}),
         });
         if (!isPromiseLike(res) && res.status === "ready" && res.src) {
-          const safe = isSafeRenderImageSrc(res.src, { allowRelative: true });
+          const safe = isSafeRenderImageSrc(res.src, {
+            allowRelative: true,
+            ...resolveImageSrcPolicy(options, adapter),
+          });
           if (safe) {
             return { src: safe, alt: res.altText ?? altText ?? "" };
           }
@@ -2310,7 +2318,7 @@ export function kdocToHtml(
       }
 
       if (imageSourceMode === "external-allowed" && src) {
-        const safe = isSafeRenderImageSrc(src);
+        const safe = isSafeRenderImageSrc(src, resolveImageSrcPolicy(options));
         if (safe) {
           return { src: safe, alt: altText ?? "" };
         }
@@ -2332,6 +2340,7 @@ async function preResolveNodesContext(
   nodes: KDocNode[],
   adapter: KdocResourceAdapter,
   imageSourceMode: KdocImageSourceMode,
+  imageSrcPolicy: KdocImageSrcPolicy,
   signal: AbortSignal | undefined,
   cleanups: Array<() => void>,
   depth = 0,
@@ -2386,6 +2395,7 @@ async function preResolveNodesContext(
         if (resolved.status === "ready" && resolved.src) {
           const safe = isSafeRenderImageSrc(resolved.src, {
             allowRelative: true,
+            ...imageSrcPolicy,
           });
           if (safe) {
             images.set(blockId, {
@@ -2468,6 +2478,7 @@ async function preResolveNodesContext(
           snippetNodes,
           adapter,
           imageSourceMode,
+          imageSrcPolicy,
           signal,
           cleanups,
           depth + 1,
@@ -2556,11 +2567,13 @@ export async function kdocToHtmlDetailedAsync(
 
   try {
     const adapter = options.resourceAdapter ?? null;
+    const imageSrcPolicy = resolveImageSrcPolicy(options, adapter);
     const preResolved = adapter
       ? await preResolveNodesContext(
           nodes,
           adapter,
           imageSourceMode,
+          imageSrcPolicy,
           options.signal,
           cleanups,
         )
@@ -2597,6 +2610,7 @@ export async function kdocToHtmlDetailedAsync(
 
     const html = renderKdocHtml(nodes, {
       ...options,
+      ...imageSrcPolicy,
       imageSourceMode: adapter ? "asset-only" : imageSourceMode,
       context: mergedContext,
     });

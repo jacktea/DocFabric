@@ -2,6 +2,7 @@ import type {
   KDocDocument,
   KdocHtmlImportWarning,
   KdocImageSourceMode,
+  KdocImageSrcPolicy,
   KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import type { TiptapDocument } from "@docfabric/kdoc-tiptap";
@@ -29,6 +30,14 @@ export interface JSONContent {
 
 export type KdocDiffViewMode = "unified" | "split" | "source";
 
+export type KdocDiffInteractionMode = "review" | "merge";
+
+export type KdocDiffMergeChoice = "left" | "right";
+
+export type KdocDiffMergeDecisions = Readonly<
+  Record<string, KdocDiffMergeChoice>
+>;
+
 export type KdocDiffTheme = "light" | "dark" | "auto";
 
 export type KdocDiffSideInput =
@@ -45,7 +54,7 @@ export type KdocDiffSideInput =
   | { label: string; format: "html"; content: string }
   | { label: string; blocks: readonly JSONContent[] };
 
-export interface NormalizeDiffInputOptions {
+export interface NormalizeDiffInputOptions extends KdocImageSrcPolicy {
   side?: "left" | "right";
   resourceAdapter?: KdocResourceAdapter | null;
   imageSourceMode?: KdocImageSourceMode;

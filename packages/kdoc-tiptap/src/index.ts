@@ -274,6 +274,19 @@ function documentRefIssues(
   return issues;
 }
 
+/** Validate a candidate KDoc V1 document without converting to Tiptap JSON. */
+export function validateKdocDocument(
+  input: unknown,
+): AdapterResult<KDocDocument> {
+  const copied = snapshot(input);
+  if (!copied.ok) return copied;
+  const issues = validateKDoc(copied.value, (path) => path);
+  if (issues.length) return { ok: false, issues };
+  return { ok: true, value: copied.value as unknown as KDocDocument };
+}
+
+export { nodeSpecs };
+
 /** No I/O, ID generation, reference resolution, mutation or partial success. */
 export function kdocToTiptap(input: unknown): AdapterResult<TiptapDocument> {
   const copied = snapshot(input);

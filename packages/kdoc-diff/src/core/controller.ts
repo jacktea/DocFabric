@@ -1,7 +1,9 @@
-import type {
-  KdocHtmlImportWarning,
-  KdocImageSourceMode,
-  KdocResourceAdapter,
+import {
+  resolveImageSrcPolicy,
+  type KdocHtmlImportWarning,
+  type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
+  type KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import { KdocDiffBlockRenderCache } from "./blockRenderCache.ts";
 import {
@@ -28,6 +30,9 @@ import {
 } from "./resourceResolve.ts";
 import type {
   JSONContent,
+  KdocDiffInteractionMode,
+  KdocDiffMergeChoice,
+  KdocDiffMergeDecisions,
   KdocDiffSideInput,
   KdocDiffTheme,
   KdocDiffViewMode,
@@ -59,11 +64,27 @@ export interface DiffViewerBaseExtraView {
   label: string;
 }
 
+export interface DiffViewerMergeStats {
+  readonly total: number;
+  readonly leftCount: number;
+  readonly rightCount: number;
+  readonly undecidedCount: number;
+}
+
 export interface DiffViewerOptions<
   TExtraView extends DiffViewerBaseExtraView = DiffViewerBaseExtraView,
-> {
+> extends KdocImageSrcPolicy {
   left: KdocDiffSideInput;
   right: KdocDiffSideInput;
+  /** 交互模式：`"review"`（默认只读对比）或 `"merge"`（逐块保留左侧/采用右侧）。 */
+  mode?: KdocDiffInteractionMode;
+  /** 受控合并决策表（key 为 `block.anchorId`）。 */
+  decisions?: KdocDiffMergeDecisions;
+  /** 用户切换某块或批量合并决策时的回调。 */
+  onDecisionChange?: (
+    decisions: KdocDiffMergeDecisions,
+    change: { anchorId: string; choice: KdocDiffMergeChoice },
+  ) => void;
   emptyCopy?: string;
   defaultViewMode?: KdocDiffViewMode;
   viewMode?: string;
@@ -114,11 +135,15 @@ export type DiffViewerChange =
     }
   | { readonly kind: "outline" }
   | { readonly kind: "source" }
+  | { readonly kind: "merge"; readonly anchorId?: string }
   | { readonly kind: "full"; readonly scrollAnchorId?: string };
 
 export interface DiffViewerSnapshot<
   TExtraView extends DiffViewerBaseExtraView = DiffViewerBaseExtraView,
 > {
+  readonly mode: KdocDiffInteractionMode;
+  readonly decisions: KdocDiffMergeDecisions;
+  readonly mergeStats: DiffViewerMergeStats;
   readonly viewModeProp: string | undefined;
   readonly isFullscreenProp: boolean | undefined;
   readonly fullscreenMode: "internal" | "controlled";
@@ -203,6 +228,11 @@ export interface DiffViewerController<
   selectTab(blockAnchor: string, tabIndex: number): DiffViewerChange;
   toggleExpandAllTabs(blockAnchor: string): DiffViewerChange;
   toggleSnippet(blockAnchor: string): DiffViewerChange;
+  setMergeDecision(
+    anchorId: string,
+    choice: KdocDiffMergeChoice,
+  ): DiffViewerChange;
+  setAllMergeDecisions(choice: KdocDiffMergeChoice): DiffViewerChange;
   setContainerWidth(width: number): DiffViewerChange;
   destroy(): void;
 }
@@ -259,6 +289,7 @@ export function createDiffViewerController<
   // 14 interactive states + resolvedAssets
   let internalViewMode: string = opts.defaultViewMode ?? "unified";
   let internalFullscreen = false;
+  let internalDecisions: KdocDiffMergeDecisions = {};
   let expandAllContext = !(opts.collapseUnchanged ?? true);
   let expandedContextGroups = new Set<string>();
   let expandedTableRowGroups = new Set<string>();
@@ -281,9 +312,11 @@ export function createDiffViewerController<
   let prevLeftInput: KdocDiffSideInput | undefined = undefined;
   let prevLeftAdapter: KdocResourceAdapter | null | undefined = undefined;
   let prevLeftImageMode: KdocImageSourceMode | undefined = undefined;
+  let prevLeftPolicyKey: string | undefined = undefined;
   let prevRightInput: KdocDiffSideInput | undefined = undefined;
   let prevRightAdapter: KdocResourceAdapter | null | undefined = undefined;
   let prevRightImageMode: KdocImageSourceMode | undefined = undefined;
+  let prevRightPolicyKey: string | undefined = undefined;
 
   let normalizedLeft: NormalizedDiffSide = {
     label: "",
@@ -344,6 +377,42 @@ export function createDiffViewerController<
     );
   };
 
+  const computeEffectiveImageSrcPolicy = (): KdocImageSrcPolicy =>
+    resolveImageSrcPolicy(opts, opts.resourceAdapter);
+
+  const computeImagePolicyKey = (policy: KdocImageSrcPolicy): string =>
+    JSON.stringify({
+      allowLoopbackHttp: policy.allowLoopbackHttp ?? false,
+      allowedImageSchemes: policy.allowedImageSchemes ?? [],
+    });
+
+  const computeResolvedMode = (): KdocDiffInteractionMode =>
+    opts.mode === "merge" ? "merge" : "review";
+
+  const computeResolvedDecisions = (): KdocDiffMergeDecisions =>
+    opts.decisions ?? internalDecisions;
+
+  const computeMergeStats = (
+    decisions: KdocDiffMergeDecisions,
+  ): DiffViewerMergeStats => {
+    const changedIds = diffResult.changedBlockIds;
+    let leftCount = 0;
+    let rightCount = 0;
+    let undecidedCount = 0;
+    for (const id of changedIds) {
+      const choice = decisions[id];
+      if (choice === "left") leftCount += 1;
+      else if (choice === "right") rightCount += 1;
+      else undecidedCount += 1;
+    }
+    return {
+      total: changedIds.length,
+      leftCount,
+      rightCount,
+      undecidedCount,
+    };
+  };
+
   let currentRenderOptions: KdocDiffRenderOptions = {
     expandedTableRowGroups,
     expandedCodeLineGroups,
@@ -353,6 +422,7 @@ export function createDiffViewerController<
     resolvedAssets,
     resourceAdapter: opts.resourceAdapter,
     imageSourceMode: computeEffectiveImageSourceMode(),
+    ...computeEffectiveImageSrcPolicy(),
     locale: computeEffectiveLocale(),
   };
 
@@ -366,11 +436,15 @@ export function createDiffViewerController<
       resolvedAssets,
       resourceAdapter: opts.resourceAdapter,
       imageSourceMode: computeEffectiveImageSourceMode(),
+      ...computeEffectiveImageSrcPolicy(),
       locale: computeEffectiveLocale(),
     };
   };
 
   const buildSnapshot = (): DiffViewerSnapshot<TExtraView> => {
+    const mode = computeResolvedMode();
+    const decisions = computeResolvedDecisions();
+    const mergeStats = computeMergeStats(decisions);
     const effectiveLocale = computeEffectiveLocale();
     const effectiveImageSourceMode = computeEffectiveImageSourceMode();
     const labels = kdocDiffUiLabels(effectiveLocale);
@@ -437,6 +511,9 @@ export function createDiffViewerController<
         : [];
 
     return {
+      mode,
+      decisions,
+      mergeStats,
       viewModeProp: opts.viewMode,
       isFullscreenProp: opts.isFullscreen,
       fullscreenMode: opts.fullscreenMode ?? "internal",
@@ -491,6 +568,8 @@ export function createDiffViewerController<
     let structuralChange = false;
 
     if (
+      prevOpts.mode !== opts.mode ||
+      prevOpts.decisions !== opts.decisions ||
       prevOpts.viewMode !== opts.viewMode ||
       prevOpts.isFullscreen !== opts.isFullscreen ||
       prevOpts.fullscreenMode !== opts.fullscreenMode ||
@@ -515,18 +594,23 @@ export function createDiffViewerController<
     }
 
     const imageSourceMode = computeEffectiveImageSourceMode();
+    const imageSrcPolicy = computeEffectiveImageSrcPolicy();
+    const policyKey = computeImagePolicyKey(imageSrcPolicy);
     if (
       prevLeftInput !== opts.left ||
       prevLeftAdapter !== opts.resourceAdapter ||
-      prevLeftImageMode !== imageSourceMode
+      prevLeftImageMode !== imageSourceMode ||
+      prevLeftPolicyKey !== policyKey
     ) {
       prevLeftInput = opts.left;
       prevLeftAdapter = opts.resourceAdapter;
       prevLeftImageMode = imageSourceMode;
+      prevLeftPolicyKey = policyKey;
       normalizedLeft = normalizeDiffInput(opts.left, {
         side: "left",
         resourceAdapter: opts.resourceAdapter,
         imageSourceMode,
+        ...imageSrcPolicy,
       });
       structuralChange = true;
     }
@@ -534,15 +618,18 @@ export function createDiffViewerController<
     if (
       prevRightInput !== opts.right ||
       prevRightAdapter !== opts.resourceAdapter ||
-      prevRightImageMode !== imageSourceMode
+      prevRightImageMode !== imageSourceMode ||
+      prevRightPolicyKey !== policyKey
     ) {
       prevRightInput = opts.right;
       prevRightAdapter = opts.resourceAdapter;
       prevRightImageMode = imageSourceMode;
+      prevRightPolicyKey = policyKey;
       normalizedRight = normalizeDiffInput(opts.right, {
         side: "right",
         resourceAdapter: opts.resourceAdapter,
         imageSourceMode,
+        ...imageSrcPolicy,
       });
       structuralChange = true;
     }
@@ -555,6 +642,7 @@ export function createDiffViewerController<
       prevBlocksLeftRef = normalizedLeft.blocks;
       prevBlocksRightRef = normalizedRight.blocks;
 
+      internalDecisions = {};
       expandedContextGroups = new Set();
       expandedTableRowGroups = new Set();
       expandedCodeLineGroups = new Set();
@@ -630,6 +718,8 @@ export function createDiffViewerController<
       prevLeftImageMode !== prevRightImageMode ||
       computeEffectiveImageSourceMode() !==
         currentRenderOptions.imageSourceMode ||
+      computeImagePolicyKey(computeEffectiveImageSrcPolicy()) !==
+        computeImagePolicyKey(currentRenderOptions) ||
       computeEffectiveLocale() !== currentRenderOptions.locale ||
       blocksChanged;
 
@@ -1051,6 +1141,51 @@ export function createDiffViewerController<
       else next.add(blockAnchor);
       expandedSnippets = next;
       return commitBlockStateMutation("snippets");
+    },
+
+    setMergeDecision(anchorId, choice) {
+      if (destroyed || !anchorId) return { kind: "none" };
+      const current = computeResolvedDecisions();
+      const next: KdocDiffMergeDecisions = {
+        ...current,
+        [anchorId]: choice,
+      };
+      if (opts.decisions === undefined) {
+        internalDecisions = next;
+      }
+      opts.onDecisionChange?.(next, { anchorId, choice });
+      if (opts.decisions !== undefined) {
+        // Controlled mode: wait for host to pass updated `decisions`, unless unchanged.
+        return { kind: "none" };
+      }
+      snapshot = buildSnapshot();
+      const change: DiffViewerChange = { kind: "merge", anchorId };
+      notify(change);
+      return change;
+    },
+
+    setAllMergeDecisions(choice) {
+      if (destroyed) return { kind: "none" };
+      const changedIds = diffResult.changedBlockIds;
+      if (changedIds.length === 0) return { kind: "none" };
+      const nextMap: Record<string, KdocDiffMergeChoice> = {
+        ...computeResolvedDecisions(),
+      };
+      for (const id of changedIds) {
+        nextMap[id] = choice;
+      }
+      const next: KdocDiffMergeDecisions = nextMap;
+      if (opts.decisions === undefined) {
+        internalDecisions = next;
+      }
+      opts.onDecisionChange?.(next, { anchorId: "*", choice });
+      if (opts.decisions !== undefined) {
+        return { kind: "none" };
+      }
+      snapshot = buildSnapshot();
+      const change: DiffViewerChange = { kind: "merge" };
+      notify(change);
+      return change;
     },
 
     setContainerWidth(width) {

@@ -7899,13 +7899,16 @@
       "phase": 2,
       "epic": "P2-E35",
       "title": "PR 4：前端编辑器/Diff SDK 独立打包、桌面增强与 @docfabric/kdoc-diff 块级可视化合并",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T164"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "Antigravity",
+      "baseline": "codex/kdoc-sdk-extraction@80902713",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T168.md",
+      "handoff": "handoffs/P2-E35-closeout-next-session.md",
       "path": "phase-2/P2-T168.md"
     }
   ],

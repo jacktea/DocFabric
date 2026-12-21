@@ -5,8 +5,14 @@ import { ensureKdocKatexFonts } from "@docfabric/kdoc-renderer";
 import type {
   KdocHtmlImportWarning,
   KdocImageSourceMode,
+  KdocImageSrcPolicy,
   KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
+import type {
+  KdocHostShortcutHandler,
+  ReplaceDocumentOptions,
+  ScrollToBlockOptions,
+} from "../core/index.ts";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { JSONContent } from "@tiptap/core";
 import type { AttachmentDisplayRef } from "../core/attachmentDisplay.ts";
@@ -108,6 +114,10 @@ export class KdocEditorElement extends BaseHTMLElement {
   private _stickyHeader = true;
   private _toolbarWidth: number | undefined;
   private _imageSourceMode: KdocImageSourceMode | undefined;
+  private _allowLoopbackHttp: boolean | undefined;
+  private _allowedImageSchemes: readonly string[] | undefined;
+  private _ignoredShortcuts: readonly string[] | undefined;
+  private _onHostShortcut: KdocHostShortcutHandler | undefined;
   private _resourceAdapter: KdocResourceAdapter | undefined;
   private _restriction: EditorBlockRestriction | undefined;
   private _chrome: KdocEditorChrome | undefined;
@@ -302,6 +312,38 @@ export class KdocEditorElement extends BaseHTMLElement {
     this.syncMount();
   }
 
+  get allowLoopbackHttp(): boolean | undefined {
+    return this._allowLoopbackHttp;
+  }
+  set allowLoopbackHttp(val: boolean | undefined) {
+    this._allowLoopbackHttp = val;
+    this.syncMount();
+  }
+
+  get allowedImageSchemes(): readonly string[] | undefined {
+    return this._allowedImageSchemes;
+  }
+  set allowedImageSchemes(val: readonly string[] | undefined) {
+    this._allowedImageSchemes = val;
+    this.syncMount();
+  }
+
+  get ignoredShortcuts(): readonly string[] | undefined {
+    return this._ignoredShortcuts;
+  }
+  set ignoredShortcuts(val: readonly string[] | undefined) {
+    this._ignoredShortcuts = val;
+    this.syncMount();
+  }
+
+  get onHostShortcut(): KdocHostShortcutHandler | undefined {
+    return this._onHostShortcut;
+  }
+  set onHostShortcut(val: KdocHostShortcutHandler | undefined) {
+    this._onHostShortcut = val;
+    this.syncMount();
+  }
+
   get restriction(): EditorBlockRestriction | undefined {
     return this._restriction;
   }
@@ -448,6 +490,17 @@ export class KdocEditorElement extends BaseHTMLElement {
     this._instance?.insertExternalImage(src, altText, sizeHint);
   }
 
+  replaceDocument(
+    next: KDocDocument | unknown,
+    options?: ReplaceDocumentOptions,
+  ): boolean {
+    return this._instance?.replaceDocument(next, options) ?? false;
+  }
+
+  scrollToBlock(blockId: string, options?: ScrollToBlockOptions): boolean {
+    return this._instance?.scrollToBlock(blockId, options) ?? false;
+  }
+
   override focus(): void {
     this._instance?.focus();
   }
@@ -512,6 +565,18 @@ export class KdocEditorElement extends BaseHTMLElement {
         : {}),
       ...(this._resourceAdapter !== undefined
         ? { resourceAdapter: this._resourceAdapter }
+        : {}),
+      ...(this._allowLoopbackHttp !== undefined
+        ? { allowLoopbackHttp: this._allowLoopbackHttp }
+        : {}),
+      ...(this._allowedImageSchemes !== undefined
+        ? { allowedImageSchemes: this._allowedImageSchemes }
+        : {}),
+      ...(this._ignoredShortcuts !== undefined
+        ? { ignoredShortcuts: this._ignoredShortcuts }
+        : {}),
+      ...(this._onHostShortcut !== undefined
+        ? { onHostShortcut: this._onHostShortcut }
         : {}),
       ...(this._restriction !== undefined
         ? { restriction: this._restriction }
@@ -598,3 +663,9 @@ export type {
   KdocEditorInstance,
   KdocEditorVanillaOptions,
 } from "../vanilla/index.ts";
+export type {
+  KdocHostShortcutHandler,
+  KdocImageSrcPolicy,
+  ReplaceDocumentOptions,
+  ScrollToBlockOptions,
+};

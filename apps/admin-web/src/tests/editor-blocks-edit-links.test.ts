@@ -64,7 +64,7 @@ test("same-document anchor clicks scroll and flash in both modes", () => {
   // scrollToBlock（宿主定位入口）同样先展开隐藏页签。
   assert.match(
     editor,
-    /scrollToBlock\(blockId\) \{[\s\S]*?revealTabSection\(el\)/,
+    /scrollToBlock\(blockId(?:,\s*options)?\) \{[\s\S]*?revealTabSection\(el\)/,
   );
 });
 

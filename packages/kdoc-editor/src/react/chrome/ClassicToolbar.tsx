@@ -18,6 +18,11 @@ import {
   isEventInsideNode,
 } from "../../core/domRoot.ts";
 import {
+  dispatchHostShortcutOnce,
+  matchIgnoredShortcut,
+  type KdocHostShortcutHandler,
+} from "../../core/shortcuts.ts";
+import {
   applyTextStyle,
   blockAlignLabels,
   blockAligns,
@@ -82,6 +87,8 @@ export interface ClassicToolbarProps {
   preset?: KdocEditorPreset;
   stickyHeader?: boolean;
   readOnly?: boolean;
+  ignoredShortcuts?: readonly string[];
+  onHostShortcut?: KdocHostShortcutHandler;
   restriction?: EditorBlockRestriction;
   insertKinds?: readonly (readonly [string, string])[];
   capabilities?: ClassicHostCapabilities;
@@ -139,6 +146,8 @@ export function ClassicToolbar({
   preset = "classic-standard",
   stickyHeader = true,
   readOnly = false,
+  ignoredShortcuts,
+  onHostShortcut,
   restriction,
   insertKinds,
   capabilities,
@@ -414,6 +423,11 @@ export function ClassicToolbar({
       setOpenDropdown(null);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
+      const ignored = matchIgnoredShortcut(event, ignoredShortcuts);
+      if (ignored) {
+        dispatchHostShortcutOnce(ignored, event, onHostShortcut);
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -427,7 +441,7 @@ export function ClassicToolbar({
       document.removeEventListener(downEvent, handlePointerDown, true);
       document.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [openDropdown, closeDropdown]);
+  }, [openDropdown, closeDropdown, ignoredShortcuts, onHostShortcut]);
 
   const resolvedCaps = useMemo(
     () =>
@@ -458,6 +472,11 @@ export function ClassicToolbar({
     };
 
   const handleToolbarKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const ignored = matchIgnoredShortcut(event.nativeEvent, ignoredShortcuts);
+    if (ignored) {
+      dispatchHostShortcutOnce(ignored, event.nativeEvent, onHostShortcut);
+      return;
+    }
     if (
       event.key !== "ArrowLeft" &&
       event.key !== "ArrowRight" &&
@@ -494,6 +513,11 @@ export function ClassicToolbar({
   };
 
   const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const ignored = matchIgnoredShortcut(event.nativeEvent, ignoredShortcuts);
+    if (ignored) {
+      dispatchHostShortcutOnce(ignored, event.nativeEvent, onHostShortcut);
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();

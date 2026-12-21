@@ -25,6 +25,7 @@
     "verify:stack": "node scripts/db-stack-verify.mjs",
     "verify:changed": "node scripts/verify-changed.mjs",
     "console:embed": "node scripts/console-embed.mjs",
+    "pack:editor-sdk": "node scripts/pack-editor-sdk.mjs",
     "validate-contracts": "node scripts/toolchain.mjs validate-contracts"
   },
   "devDependencies": {

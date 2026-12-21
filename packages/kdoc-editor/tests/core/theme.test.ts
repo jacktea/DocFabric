@@ -16,7 +16,8 @@ const stylesCss = readFileSync(
 );
 
 test("package exposes standalone editor theme.css and styles.css imports it", () => {
-  assert.equal(pkg.exports["./theme.css"], "./src/core/theme.css");
+  assert.equal(pkg.exports["./theme.css"], "./dist/theme.css");
+  assert.equal(pkg.exports["./styles.css"], "./dist/styles.css");
   assert.match(stylesCss, /@import\s+"\.\/theme\.css";/);
 });
 

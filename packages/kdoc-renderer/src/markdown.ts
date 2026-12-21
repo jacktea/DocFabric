@@ -35,6 +35,7 @@ import { computeHeadingNumbers, normalizeHeadingLevel } from "./numbering.ts";
 import {
   isSafeRenderImageSrc,
   type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
 } from "./resourceAdapter.ts";
 import {
   EMBED_PROVIDER_LABELS,
@@ -43,7 +44,7 @@ import {
   type KDocNode,
 } from "./types.ts";
 
-export interface KdocMarkdownOptions {
+export interface KdocMarkdownOptions extends KdocImageSrcPolicy {
   context?: KdocRenderContext;
   /**
    * Map an authored local block link (`#blockId`) into a host-controlled
@@ -571,6 +572,8 @@ function renderBlock(
       if (!resolved && externalAllowed && typeof attrs.src === "string") {
         const safeSrc = isSafeRenderImageSrc(attrs.src, {
           allowRelative: true,
+          allowLoopbackHttp: options.allowLoopbackHttp,
+          allowedImageSchemes: options.allowedImageSchemes,
         });
         if (safeSrc) {
           resolved = {

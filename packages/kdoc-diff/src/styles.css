@@ -1359,3 +1359,65 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Block-level merge mode controls (P2-T168) */
+.kdoc-diff-merge-bulk {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-merge-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.6rem;
+  padding: 0.3rem 0.55rem;
+  margin-bottom: 0.3rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 6px;
+  background: var(--kdoc-diff-subtle);
+}
+
+.kdoc-diff-merge-btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-slot.is-merge-left {
+  box-shadow: inset 3px 0 0 var(--diff-move-fg);
+}
+
+.kdoc-diff-slot.is-merge-right {
+  box-shadow: inset 3px 0 0 var(--diff-add-fg);
+}
+
+.kdoc-diff-split-merge-span {
+  grid-column: 1 / -1;
+}
+
+.kdoc-diff-split-merge-span .kdoc-diff-merge-bar {
+  margin-bottom: 0;
+}
+
+.kdoc-diff-split-row.is-merge-left .kdoc-diff-split-left {
+  border-color: var(--diff-move-border);
+  box-shadow: inset 0 0 0 1px var(--diff-move-border);
+}
+
+.kdoc-diff-split-row.is-merge-left .kdoc-diff-split-right {
+  opacity: 0.58;
+}
+
+.kdoc-diff-split-row.is-merge-right .kdoc-diff-split-right {
+  border-color: var(--diff-add-border);
+  box-shadow: inset 0 0 0 1px var(--diff-add-border);
+}
+
+.kdoc-diff-split-row.is-merge-right .kdoc-diff-split-left {
+  opacity: 0.58;
+}

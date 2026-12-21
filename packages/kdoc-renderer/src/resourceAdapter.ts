@@ -63,7 +63,14 @@ export interface KdocResolvedAttachment {
   release?: () => void;
 }
 
-export interface KdocResourceAdapter {
+export interface KdocImageSrcPolicy {
+  /** 仅放行回环地址（127.0.0.1 / [::1] / localhost）的 http:// 图片地址，默认 false。 */
+  allowLoopbackHttp?: boolean;
+  /** 显式放行的自定义图片协议白名单（如 ["mygo"]，不含冒号、不区分大小写）；永远拦截 javascript/vbscript/file/about/filesystem。 */
+  allowedImageSchemes?: readonly string[];
+}
+
+export interface KdocResourceAdapter extends KdocImageSrcPolicy {
   /** 图片来源策略：DocFabric Core 强制 "asset-only"；外部集成可选 "external-allowed"。 */
   imageSourceMode?: KdocImageSourceMode;
   resolveImage(
@@ -103,7 +110,7 @@ export interface KdocResourceAdapter {
   ): KdocApiRefResolution | null | Promise<KdocApiRefResolution | null>;
 }
 
-export interface ExternalImageSrcValidationOptions {
+export interface ExternalImageSrcValidationOptions extends KdocImageSrcPolicy {
   allowHttp?: boolean;
   allowRelative?: boolean;
   allowDataUrl?: boolean;
@@ -299,9 +306,80 @@ export function isSafeInlineImageDataUrl(
   };
 }
 
+const FORBIDDEN_IMAGE_SCHEMES: ReadonlySet<string> = new Set([
+  "javascript",
+  "vbscript",
+  "file",
+  "data",
+  "blob",
+  "about",
+  "filesystem",
+  "http",
+  "https",
+]);
+
+const CUSTOM_SCHEME_RE = /^[a-z][a-z0-9+.-]*$/;
+
+/**
+ * 严格判定主机名是否为回环地址：仅匹配 `localhost`、`127.0.0.1`、`[::1]`、`::1`。
+ */
+export function isLoopbackHostname(hostname: string): boolean {
+  const lower = hostname.trim().toLowerCase();
+  return (
+    lower === "localhost" ||
+    lower === "127.0.0.1" ||
+    lower === "[::1]" ||
+    lower === "::1"
+  );
+}
+
+function normalizeAllowedImageSchemes(
+  schemes?: readonly string[],
+): ReadonlySet<string> {
+  const allowed = new Set<string>();
+  if (!schemes || schemes.length === 0) return allowed;
+  for (const raw of schemes) {
+    if (typeof raw !== "string") continue;
+    const normalized = raw.trim().replace(/:$/, "").toLowerCase();
+    if (!CUSTOM_SCHEME_RE.test(normalized)) continue;
+    if (FORBIDDEN_IMAGE_SCHEMES.has(normalized)) continue;
+    allowed.add(normalized);
+  }
+  return allowed;
+}
+
+/**
+ * 按优先级（靠前来源优先）合并图片协议白名单策略。
+ */
+export function resolveImageSrcPolicy(
+  ...sources: Array<KdocImageSrcPolicy | null | undefined>
+): KdocImageSrcPolicy {
+  let allowLoopbackHttp: boolean | undefined;
+  let allowedImageSchemes: readonly string[] | undefined;
+  for (const src of sources) {
+    if (!src) continue;
+    if (
+      allowLoopbackHttp === undefined &&
+      src.allowLoopbackHttp !== undefined
+    ) {
+      allowLoopbackHttp = src.allowLoopbackHttp;
+    }
+    if (
+      allowedImageSchemes === undefined &&
+      src.allowedImageSchemes !== undefined
+    ) {
+      allowedImageSchemes = src.allowedImageSchemes;
+    }
+  }
+  return {
+    ...(allowLoopbackHttp !== undefined ? { allowLoopbackHttp } : {}),
+    ...(allowedImageSchemes !== undefined ? { allowedImageSchemes } : {}),
+  };
+}
+
 /**
  * 校验外部图片 `src` 是否满足安全协议与 SVG 防护规则。
- * 拒绝 `javascript:`、`vbscript:`、`file:`、控制字符及未显式允许的 `http:`/相对路径/SVG。
+ * 拒绝 `javascript:`、`vbscript:`、`file:`、控制字符及未显式允许的 `http:`/相对路径/自定义协议/SVG。
  */
 export function isSafeExternalImageSrc(
   raw: unknown,
@@ -339,23 +417,66 @@ export function isSafeExternalImageSrc(
     prefix.toLowerCase(),
   );
   if (
-    !normalizedScheme.startsWith("https://") &&
-    !(options.allowHttp && normalizedScheme.startsWith("http://"))
+    normalizedScheme.startsWith("https://") ||
+    normalizedScheme.startsWith("http://")
   ) {
+    try {
+      const parsed = new URL(normalizedScheme);
+      if (parsed.protocol === "https:") {
+        if (!options.allowSvg && /\.svg$/i.test(parsed.pathname)) {
+          return null;
+        }
+        return normalizedScheme;
+      }
+      if (parsed.protocol === "http:") {
+        const allowPlainHttp = options.allowHttp === true;
+        const allowLoopback =
+          options.allowLoopbackHttp === true &&
+          isLoopbackHostname(parsed.hostname) &&
+          parsed.username === "" &&
+          parsed.password === "";
+        if (!allowPlainHttp && !allowLoopback) {
+          return null;
+        }
+        if (!options.allowSvg && /\.svg$/i.test(parsed.pathname)) {
+          return null;
+        }
+        return normalizedScheme;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):([\s\S]*)$/.exec(trimmed);
+  if (!schemeMatch) return null;
+  const scheme = schemeMatch[1].toLowerCase();
+  const rest = schemeMatch[2];
+  const allowedSchemes = normalizeAllowedImageSchemes(
+    options.allowedImageSchemes,
+  );
+  if (!allowedSchemes.has(scheme)) return null;
+  if (!rest || /^\/\/$/.test(rest)) return null;
+  if (/^(?:\/\/)?(?:javascript:|vbscript:|data:|file:)/i.test(rest)) {
     return null;
   }
+  const canonical = `${scheme}:${rest}`;
   try {
-    const parsed = new URL(normalizedScheme);
+    const parsed = new URL(canonical);
+    if (parsed.protocol !== `${scheme}:`) return null;
     if (
-      parsed.protocol !== "https:" &&
-      !(options.allowHttp && parsed.protocol === "http:")
+      parsed.pathname === "" &&
+      parsed.hostname === "" &&
+      parsed.search === "" &&
+      parsed.hash === ""
     ) {
       return null;
     }
-    if (!options.allowSvg && /\.svg$/i.test(parsed.pathname)) {
+    if (!options.allowSvg && /\.svg(?:[?#]|$)/i.test(parsed.pathname)) {
       return null;
     }
-    return normalizedScheme;
+    return canonical;
   } catch {
     return null;
   }
@@ -543,7 +664,7 @@ export interface HostAssetResolutionPayload {
   release?: () => void;
 }
 
-export interface HostUploadResourceAdapterOptions {
+export interface HostUploadResourceAdapterOptions extends KdocImageSrcPolicy {
   imageSourceMode?: KdocImageSourceMode;
   maxUploadBytes?: number;
   allowedMimeTypes?: ReadonlySet<string>;
@@ -601,8 +722,11 @@ export function createHostUploadResourceAdapter(
     height?: number;
   }>(urlFactory);
 
+  const hostImageSrcPolicy = resolveImageSrcPolicy(options);
+
   return {
     imageSourceMode,
+    ...hostImageSrcPolicy,
     async resolveImage(ref, signal) {
       throwIfAborted(signal);
       if (ref.assetId && options.resolveImageAsset) {
@@ -693,7 +817,7 @@ export function createHostUploadResourceAdapter(
       }
 
       if (imageSourceMode === "external-allowed" && ref.src) {
-        const safe = isSafeRenderImageSrc(ref.src);
+        const safe = isSafeRenderImageSrc(ref.src, hostImageSrcPolicy);
         if (!safe) return { status: "denied" };
         return {
           status: "ready",
@@ -762,7 +886,7 @@ export function createHostUploadResourceAdapter(
   };
 }
 
-export interface ExternalUrlResourceAdapterOptions {
+export interface ExternalUrlResourceAdapterOptions extends KdocImageSrcPolicy {
   allowHttp?: boolean;
   allowRelative?: boolean;
   allowSvg?: boolean;
@@ -777,15 +901,18 @@ export interface ExternalUrlResourceAdapterOptions {
 export function createExternalUrlResourceAdapter(
   options: ExternalUrlResourceAdapterOptions = {},
 ): KdocResourceAdapter {
+  const imageSrcPolicy = resolveImageSrcPolicy(options);
   const validationOpts: ExternalImageSrcValidationOptions = {
     allowHttp: options.allowHttp === true,
     allowRelative: options.allowRelative === true,
     allowSvg: options.allowSvg === true,
     allowDataUrl: options.allowDataUrl === true,
+    ...imageSrcPolicy,
   };
 
   return {
     imageSourceMode: "external-allowed",
+    ...imageSrcPolicy,
     resolveImage(ref, signal) {
       throwIfAborted(signal);
       if (!ref.src) {
@@ -826,7 +953,7 @@ export function createExternalUrlResourceAdapter(
   };
 }
 
-export interface InlineBase64ResourceAdapterOptions {
+export interface InlineBase64ResourceAdapterOptions extends KdocImageSrcPolicy {
   /** 单图体积上限（字节）；默认 2 MiB。 */
   maxBytes?: number;
   /** 是否允许 `image/svg+xml`；默认 false 防 XSS。 */
@@ -847,6 +974,7 @@ export function createInlineBase64ResourceAdapter(
   const maxBytes = options.maxBytes ?? DEFAULT_INLINE_BASE64_MAX_BYTES;
   const allowSvg = options.allowSvg === true;
   const allowExternalHttps = options.allowExternalHttps !== false;
+  const imageSrcPolicy = resolveImageSrcPolicy(options);
   const allowedMimes = options.allowedMimeTypes
     ? new Set(Array.from(options.allowedMimeTypes, normalizeImageMime))
     : new Set(ALLOWED_INLINE_IMAGE_MIME_TYPES);
@@ -854,6 +982,7 @@ export function createInlineBase64ResourceAdapter(
 
   return {
     imageSourceMode: "external-allowed",
+    ...imageSrcPolicy,
     resolveImage(ref, signal) {
       throwIfAborted(signal);
       if (!ref.src) {
@@ -876,12 +1005,20 @@ export function createInlineBase64ResourceAdapter(
           ...(ref.altText !== undefined ? { altText: ref.altText } : {}),
         };
       }
-      if (allowExternalHttps) {
+      if (
+        allowExternalHttps ||
+        imageSrcPolicy.allowLoopbackHttp === true ||
+        (imageSrcPolicy.allowedImageSchemes?.length ?? 0) > 0
+      ) {
         const safeUrl = isSafeExternalImageSrc(trimmed, {
           allowDataUrl: false,
           allowSvg,
+          ...imageSrcPolicy,
         });
-        if (safeUrl) {
+        if (
+          safeUrl &&
+          (allowExternalHttps || !safeUrl.startsWith("https://"))
+        ) {
           return {
             status: "ready",
             src: safeUrl,

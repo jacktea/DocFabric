@@ -6,7 +6,10 @@
 // therefore renders the same DOM for the same KDoc + resolution inputs.
 
 import type { KdocUiLabels } from "./labels.ts";
-import type { KdocImageSourceMode } from "./resourceAdapter.ts";
+import type {
+  KdocImageSourceMode,
+  KdocImageSrcPolicy,
+} from "./resourceAdapter.ts";
 import type { KDocNode } from "./types.ts";
 
 export interface KdocImageResolution {
@@ -128,7 +131,7 @@ export interface KdocRenderContext {
   ): KdocApiRefResolution | null;
 }
 
-export interface KdocRenderOptions {
+export interface KdocRenderOptions extends KdocImageSrcPolicy {
   context?: KdocRenderContext;
   /** Prefix for emitted DOM ids (the preview uses "preview-block-"). */
   idPrefix?: string;

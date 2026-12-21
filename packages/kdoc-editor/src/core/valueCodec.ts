@@ -13,6 +13,7 @@ import {
   type KDocNode,
   type KdocHtmlImportWarning,
   type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
   type KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import {
@@ -32,7 +33,7 @@ export interface KdocEditorValue {
   html: string;
 }
 
-export interface NormalizeEditorInputOptions {
+export interface NormalizeEditorInputOptions extends KdocImageSrcPolicy {
   format?: KdocEditorValueFormat;
   imageSourceMode?: KdocImageSourceMode;
   resourceAdapter?: KdocResourceAdapter | null;
@@ -120,6 +121,8 @@ export function normalizeEditorInputToTiptap(
     const imported = htmlToKdoc(htmlStr, {
       imageSourceMode,
       resourceAdapter: options.resourceAdapter,
+      allowLoopbackHttp: options.allowLoopbackHttp,
+      allowedImageSchemes: options.allowedImageSchemes,
       allocateId: newBlockId,
     });
     const converted = kdocToTiptap(imported.document);
@@ -245,6 +248,8 @@ export function tiptapJsonToHtml(
   options: {
     resourceAdapter?: KdocResourceAdapter | null;
     imageSourceMode?: KdocImageSourceMode;
+    allowLoopbackHttp?: boolean;
+    allowedImageSchemes?: readonly string[];
     locale?: string;
     normalized?: boolean;
   } = {},
@@ -259,6 +264,8 @@ export function kdocDocumentToHtml(
   options: {
     resourceAdapter?: KdocResourceAdapter | null;
     imageSourceMode?: KdocImageSourceMode;
+    allowLoopbackHttp?: boolean;
+    allowedImageSchemes?: readonly string[];
     locale?: string;
   } = {},
 ): string {
@@ -266,6 +273,8 @@ export function kdocDocumentToHtml(
   return kdocToHtml(kdoc as unknown as RendererKDocDocument, {
     resourceAdapter: options.resourceAdapter,
     imageSourceMode: options.imageSourceMode,
+    allowLoopbackHttp: options.allowLoopbackHttp,
+    allowedImageSchemes: options.allowedImageSchemes,
     labels,
   });
 }
@@ -275,6 +284,8 @@ export async function tiptapJsonToHtmlAsync(
   options: {
     resourceAdapter?: KdocResourceAdapter | null;
     imageSourceMode?: KdocImageSourceMode;
+    allowLoopbackHttp?: boolean;
+    allowedImageSchemes?: readonly string[];
     locale?: string;
     signal?: AbortSignal;
   } = {},
@@ -284,6 +295,8 @@ export async function tiptapJsonToHtmlAsync(
   return kdocToHtmlAsync(kdoc as unknown as RendererKDocDocument, {
     resourceAdapter: options.resourceAdapter,
     imageSourceMode: options.imageSourceMode,
+    allowLoopbackHttp: options.allowLoopbackHttp,
+    allowedImageSchemes: options.allowedImageSchemes,
     labels,
     signal: options.signal,
   });

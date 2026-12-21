@@ -110,10 +110,16 @@ import {
   KDOC_ZH_LABELS,
   isSafeRenderImageSrc,
   kdocUiLabels,
+  resolveImageSrcPolicy,
   type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
   type KdocResourceAdapter,
   type KdocUiLabels,
 } from "@docfabric/kdoc-renderer";
+import {
+  isRegisteredShortcutIgnored,
+  type KdocHostShortcutHandler,
+} from "./shortcuts.ts";
 
 const KDOC_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -1104,7 +1110,7 @@ export const editorStatePlugins = (
  * 编辑器扩展工厂参数（P2-T026 起聚合为 options 对象）：显示期解析上下文
  * 与宿主钩子均为可选——单测/离线路径全部缺省，叶子保持文本卡。
  */
-export interface EditorExtensionOptions {
+export interface EditorExtensionOptions extends KdocImageSrcPolicy {
   imageDisplay?: ImageDisplayRef;
   attachmentDisplay?: AttachmentDisplayRef;
   attachmentActions?: { current: AttachmentActions | null };
@@ -1121,6 +1127,16 @@ export interface EditorExtensionOptions {
   imageSourceMode?: KdocImageSourceMode;
   /** 统一外部资源适配器（P2-T132）；缺省保持原有 assetService / previewHost 口径。 */
   resourceAdapter?: KdocResourceAdapter | null;
+  /** 动态图片协议白名单引用（供宿主切换白名单时就地生效，无需重建编辑器）。 */
+  imageSrcPolicyRef?: { current: KdocImageSrcPolicy };
+  /** 交由宿主处理的快捷键列表（如 ["Mod-k", "Mod-p", "Mod-s"]）。 */
+  ignoredShortcuts?: readonly string[];
+  /** 动态 ignoredShortcuts 引用。 */
+  ignoredShortcutsRef?: { current: readonly string[] | undefined };
+  /** 命中 ignoredShortcuts 时的宿主回调。 */
+  onHostShortcut?: KdocHostShortcutHandler;
+  /** 动态 onHostShortcut 引用。 */
+  onHostShortcutRef?: { current: KdocHostShortcutHandler | undefined };
 }
 
 export const createEditorExtensions = (
@@ -1137,15 +1153,29 @@ export const createEditorExtensions = (
     uiLabelsRef,
     imageSourceMode,
     resourceAdapter,
+    allowLoopbackHttp,
+    allowedImageSchemes,
+    imageSrcPolicyRef,
+    ignoredShortcuts,
+    ignoredShortcutsRef,
   } = options;
   const effectiveImageSourceMode: KdocImageSourceMode =
     imageSourceMode ?? resourceAdapter?.imageSourceMode ?? "asset-only";
+  const staticImageSrcPolicy = resolveImageSrcPolicy(
+    { allowLoopbackHttp, allowedImageSchemes },
+    resourceAdapter,
+  );
+  const currentImageSrcPolicy = (): KdocImageSrcPolicy =>
+    resolveImageSrcPolicy(imageSrcPolicyRef?.current, staticImageSrcPolicy);
+  const currentIgnoredShortcuts = (): readonly string[] | undefined =>
+    ignoredShortcutsRef ? ignoredShortcutsRef.current : ignoredShortcuts;
   const effectiveImageDisplay =
     imageDisplay ??
     (resourceAdapter
       ? createImageDisplayRef(null, {
           resourceAdapter,
           imageSourceMode: effectiveImageSourceMode,
+          ...staticImageSrcPolicy,
         })
       : undefined);
   const effectiveLabelsRef: { current: KdocUiLabels } = uiLabelsRef ?? {
@@ -1885,7 +1915,10 @@ export const createEditorExtensions = (
             const safeSrc =
               effectiveImageSourceMode === "external-allowed" &&
               typeof node.attrs.src === "string"
-                ? isSafeRenderImageSrc(node.attrs.src, { allowRelative: true })
+                ? isSafeRenderImageSrc(node.attrs.src, {
+                    allowRelative: true,
+                    ...currentImageSrcPolicy(),
+                  })
                 : null;
             if (safeSrc) {
               const alt =
@@ -2285,7 +2318,7 @@ export const createEditorExtensions = (
               this.editor.state,
               this.editor.view.dispatch,
             ));
-        return {
+        const bindings: Record<string, () => boolean> = {
           "Mod-z": () => undo(this.editor.state, this.editor.view.dispatch),
           "Mod-Shift-z": () =>
             redo(this.editor.state, this.editor.view.dispatch),
@@ -2445,6 +2478,19 @@ export const createEditorExtensions = (
             return false;
           },
         };
+        return Object.fromEntries(
+          Object.entries(bindings).map(([shortcut, handler]) => [
+            shortcut,
+            () => {
+              if (
+                isRegisteredShortcutIgnored(shortcut, currentIgnoredShortcuts())
+              ) {
+                return false;
+              }
+              return handler();
+            },
+          ]),
+        );
       },
       addProseMirrorPlugins: () => editorStatePlugins(hostHooks, restriction),
     }),

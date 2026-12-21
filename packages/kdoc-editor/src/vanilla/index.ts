@@ -13,8 +13,14 @@ import type {
 import type {
   KdocHtmlImportWarning,
   KdocImageSourceMode,
+  KdocImageSrcPolicy,
   KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
+import type {
+  KdocHostShortcutHandler,
+  ReplaceDocumentOptions,
+  ScrollToBlockOptions,
+} from "../core/index.ts";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { JSONContent } from "@tiptap/core";
 import {
@@ -62,6 +68,11 @@ export interface KdocEditorInstance {
     altText?: string,
     sizeHint?: ImageAssetSizeHint,
   ): void;
+  replaceDocument(
+    next: KDocDocument | unknown,
+    options?: ReplaceDocumentOptions,
+  ): boolean;
+  scrollToBlock(blockId: string, options?: ScrollToBlockOptions): boolean;
   update(options: Partial<KdocEditorVanillaOptions>): void;
   focus(): void;
   undo(): void;
@@ -198,6 +209,12 @@ export function mountKdocEditor(
     insertExternalImage(src, altText, sizeHint) {
       handleRef.current?.insertExternalImage(src, altText, sizeHint);
     },
+    replaceDocument(next, options) {
+      return handleRef.current?.replaceDocument(next, options) ?? false;
+    },
+    scrollToBlock(blockId, options) {
+      return handleRef.current?.scrollToBlock(blockId, options) ?? false;
+    },
     update(patch) {
       const nextValue = patch.value;
       const nextFormat = patch.valueFormat ?? patch.inputFormat;
@@ -255,8 +272,12 @@ export type {
   KdocEditorValueFormat,
   KdocEditorVariant,
   KdocHtmlImportWarning,
+  KdocHostShortcutHandler,
   KdocImageSourceMode,
+  KdocImageSrcPolicy,
   KdocInsertKind,
   KdocPreviewHostRef,
   KdocResourceAdapter,
+  ReplaceDocumentOptions,
+  ScrollToBlockOptions,
 };

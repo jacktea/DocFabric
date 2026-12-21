@@ -22,7 +22,9 @@
 
 import {
   isSafeRenderImageSrc,
+  resolveImageSrcPolicy,
   type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
   type KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import { assetPreviews, isImageMediaType } from "./assetPreviewStore.ts";
@@ -94,7 +96,7 @@ export function createImageDisplayRecord(): ImageDisplayRecord {
  * onPreview 由 React 侧每渲染覆写：只读态点击图片时打开 lightbox（P2-T025）；
  * 未接线（测试/离线路径）时 NodeView 不响应点击预览。
  */
-export interface ImageDisplayContext {
+export interface ImageDisplayContext extends KdocImageSrcPolicy {
   assetService?: KdocAssetService | null;
   record: ImageDisplayRecord;
   resourceAdapter?: KdocResourceAdapter | null;
@@ -117,6 +119,8 @@ export function createImageDisplayRef(
   options?: {
     resourceAdapter?: KdocResourceAdapter | null;
     imageSourceMode?: KdocImageSourceMode;
+    allowLoopbackHttp?: boolean;
+    allowedImageSchemes?: readonly string[];
   },
 ): ImageDisplayRef {
   return {
@@ -128,6 +132,12 @@ export function createImageDisplayRef(
         : {}),
       ...(options?.imageSourceMode !== undefined
         ? { imageSourceMode: options.imageSourceMode }
+        : {}),
+      ...(options?.allowLoopbackHttp !== undefined
+        ? { allowLoopbackHttp: options.allowLoopbackHttp }
+        : {}),
+      ...(options?.allowedImageSchemes !== undefined
+        ? { allowedImageSchemes: options.allowedImageSchemes }
         : {}),
     },
   };
@@ -243,6 +253,10 @@ export async function resolveImageNodeDisplay(
     return resolveImageDisplay(context, attrs.assetId, attrs.altText, blockId);
   }
 
+  const imageSrcPolicy = resolveImageSrcPolicy(
+    context,
+    context.resourceAdapter,
+  );
   if (context.resourceAdapter) {
     if (mode === "asset-only" && !attrs.assetId) {
       return { kind: "placeholder", reason: "unavailable", pinned: false };
@@ -256,6 +270,7 @@ export async function resolveImageNodeDisplay(
       if (resolved.status === "ready" && resolved.src) {
         const safe = isSafeRenderImageSrc(resolved.src, {
           allowRelative: true,
+          ...imageSrcPolicy,
         });
         if (!safe) {
           resolved.release?.();
@@ -293,7 +308,10 @@ export async function resolveImageNodeDisplay(
   }
 
   if (mode === "external-allowed" && attrs.src) {
-    const safe = isSafeRenderImageSrc(attrs.src, { allowRelative: true });
+    const safe = isSafeRenderImageSrc(attrs.src, {
+      allowRelative: true,
+      ...imageSrcPolicy,
+    });
     if (!safe) {
       return { kind: "placeholder", reason: "denied", pinned: false };
     }

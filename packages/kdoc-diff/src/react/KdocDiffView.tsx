@@ -38,12 +38,23 @@ import {
 } from "../core/keyboardGuards.ts";
 import type { DiffPreviewHostInput } from "../core/resourceResolve.ts";
 import type {
+  KdocDiffInteractionMode,
+  KdocDiffMergeChoice,
+  KdocDiffMergeDecisions,
   KdocDiffSideInput,
   KdocDiffTheme,
   KdocDiffViewMode,
 } from "../core/types.ts";
+import type { KdocDiffUiLabels } from "../core/labels.ts";
 
-export type { KdocDiffSideInput, KdocDiffTheme, KdocDiffViewMode };
+export type {
+  KdocDiffInteractionMode,
+  KdocDiffMergeChoice,
+  KdocDiffMergeDecisions,
+  KdocDiffSideInput,
+  KdocDiffTheme,
+  KdocDiffViewMode,
+};
 
 export interface KdocDiffHeaderExtraView {
   id: string;
@@ -54,6 +65,15 @@ export interface KdocDiffHeaderExtraView {
 export interface KdocDiffViewProps {
   left: KdocDiffSideInput;
   right: KdocDiffSideInput;
+  /** 交互模式：`"review"`（默认只读对比）或 `"merge"`（逐块保留左侧/采用右侧）。 */
+  mode?: KdocDiffInteractionMode;
+  /** 受控合并决策表（key 为 `block.anchorId`）。 */
+  decisions?: KdocDiffMergeDecisions;
+  /** 用户切换某块或批量合并决策时的回调。 */
+  onDecisionChange?: (
+    decisions: KdocDiffMergeDecisions,
+    change: { anchorId: string; choice: KdocDiffMergeChoice },
+  ) => void;
   emptyCopy?: string;
   /** 默认视图模式，默认 "unified"。 */
   defaultViewMode?: KdocDiffViewMode;
@@ -75,6 +95,10 @@ export interface KdocDiffViewProps {
   resourceAdapter?: KdocResourceAdapter | null;
   /** 图片来源模式（缺省优先取 resourceAdapter.imageSourceMode，未提供适配器时支持外部直显）。 */
   imageSourceMode?: KdocImageSourceMode;
+  /** 仅放行回环地址（127.0.0.1 / [::1] / localhost）的 http:// 图片地址，默认 false。 */
+  allowLoopbackHttp?: boolean;
+  /** 显式放行的自定义图片协议白名单（如 ["mygo"]）；仍严格拦截 javascript:/vbscript:/file:。 */
+  allowedImageSchemes?: readonly string[];
   /** 兼容旧版宿主资源解析服务（支持 KdocPreviewHost 或 KdocPreviewHostRef）。 */
   previewHost?: DiffPreviewHostInput;
   /** 可选自定义异步资源解析器（与 resourceAdapter / previewHost 可单独或配合使用）。 */
@@ -356,6 +380,9 @@ export function KdocDiffView(props: KdocDiffViewProps) {
   );
 
   const {
+    mode,
+    decisions,
+    mergeStats,
     labels,
     normalizedLeft,
     normalizedRight,
@@ -476,6 +503,7 @@ export function KdocDiffView(props: KdocDiffViewProps) {
       ref={rootRef}
       className={rootClassName}
       data-kdoc-diff=""
+      data-diff-mode={mode}
       data-view-mode={effectiveViewMode}
       data-fullscreen={resolvedFullscreen ? "true" : "false"}
       {...(props.theme ? { "data-kdoc-diff-theme": props.theme } : {})}
@@ -626,6 +654,52 @@ export function KdocDiffView(props: KdocDiffViewProps) {
           </div>
 
           <div className="kdoc-diff-actions">
+            {mode === "merge" &&
+              changedIds.length > 0 &&
+              !activeExtraView &&
+              activeViewId !== "source" && (
+                <div
+                  className="kdoc-diff-merge-bulk"
+                  role="group"
+                  aria-label={labels.mergeToolbarLabel}
+                  data-diff-merge-toolbar=""
+                >
+                  <span
+                    className="kdoc-diff-stat-badge"
+                    data-variant={
+                      mergeStats.undecidedCount === 0 ? "success" : "outline"
+                    }
+                    aria-live="polite"
+                    data-diff-merge-progress=""
+                  >
+                    {labels.mergeProgress(
+                      mergeStats.leftCount + mergeStats.rightCount,
+                      mergeStats.total,
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="kdoc-diff-btn"
+                    data-variant="outline"
+                    data-size="xs"
+                    data-diff-merge-all="left"
+                    onClick={() => controller.setAllMergeDecisions("left")}
+                  >
+                    {labels.mergeKeepAllLeft}
+                  </button>
+                  <button
+                    type="button"
+                    className="kdoc-diff-btn"
+                    data-variant="outline"
+                    data-size="xs"
+                    data-diff-merge-all="right"
+                    onClick={() => controller.setAllMergeDecisions("right")}
+                  >
+                    {labels.mergeAcceptAllRight}
+                  </button>
+                </div>
+              )}
+
             {!activeExtraView && hasCollapsibleContext && (
               <button
                 type="button"
@@ -855,6 +929,12 @@ export function KdocDiffView(props: KdocDiffViewProps) {
                         isFocused={focusedAnchorId === block.anchorId}
                         options={renderOptions}
                         blockCache={controller.blockCache}
+                        mergeMode={mode === "merge"}
+                        mergeChoice={decisions[block.anchorId]}
+                        labels={labels}
+                        onPickMerge={(anchorId, choice) =>
+                          controller.setMergeDecision(anchorId, choice)
+                        }
                       />
                     ));
                   })}
@@ -908,6 +988,12 @@ export function KdocDiffView(props: KdocDiffViewProps) {
                           options={renderOptions}
                           missingInSideLabel={labels.missingInSide}
                           blockCache={controller.blockCache}
+                          mergeMode={mode === "merge"}
+                          mergeChoice={decisions[block.anchorId]}
+                          labels={labels}
+                          onPickMerge={(anchorId, choice) =>
+                            controller.setMergeDecision(anchorId, choice)
+                          }
                         />
                       ));
                     })}
@@ -922,29 +1008,120 @@ export function KdocDiffView(props: KdocDiffViewProps) {
   );
 }
 
+function BlockMergeBar({
+  anchorId,
+  choice,
+  labels,
+  onPick,
+}: {
+  anchorId: string;
+  choice: KdocDiffMergeChoice | undefined;
+  labels: KdocDiffUiLabels;
+  onPick: (anchorId: string, choice: KdocDiffMergeChoice) => void;
+}) {
+  const statusText =
+    choice === "left"
+      ? labels.mergeStatusLeft
+      : choice === "right"
+        ? labels.mergeStatusRight
+        : labels.mergeStatusPending;
+  const statusVariant =
+    choice === "left" ? "info" : choice === "right" ? "success" : "outline";
+
+  return (
+    <div
+      className="kdoc-diff-merge-bar"
+      role="group"
+      aria-label={labels.mergeBlockGroupAria}
+      data-diff-merge-bar={anchorId}
+      data-diff-merge-choice={choice ?? ""}
+    >
+      <span
+        className="kdoc-diff-stat-badge kdoc-diff-merge-status"
+        data-variant={statusVariant}
+      >
+        {statusText}
+      </span>
+      <div className="kdoc-diff-merge-btns">
+        <button
+          type="button"
+          className="kdoc-diff-btn"
+          data-variant={choice === "left" ? "secondary" : "outline"}
+          data-size="xs"
+          aria-pressed={choice === "left"}
+          aria-label={labels.mergeKeepLeftAria}
+          data-diff-merge-anchor={anchorId}
+          data-diff-merge-pick="left"
+          onClick={() => onPick(anchorId, "left")}
+        >
+          {labels.mergeKeepLeft}
+        </button>
+        <button
+          type="button"
+          className="kdoc-diff-btn"
+          data-variant={choice === "right" ? "default" : "outline"}
+          data-size="xs"
+          aria-pressed={choice === "right"}
+          aria-label={labels.mergeAcceptRightAria}
+          data-diff-merge-anchor={anchorId}
+          data-diff-merge-pick="right"
+          onClick={() => onPick(anchorId, "right")}
+        >
+          {labels.mergeAcceptRight}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function UnifiedBlockSlot({
   block,
   isFocused,
   options,
   blockCache,
+  mergeMode,
+  mergeChoice,
+  labels,
+  onPickMerge,
 }: {
   block: KdocBlockDiff;
   isFocused: boolean;
   options: KdocDiffRenderOptions;
   blockCache: KdocDiffBlockRenderCache;
+  mergeMode: boolean;
+  mergeChoice: KdocDiffMergeChoice | undefined;
+  labels: KdocDiffUiLabels;
+  onPickMerge: (anchorId: string, choice: KdocDiffMergeChoice) => void;
 }) {
   const htmlObj = useMemo(
     () => ({ __html: blockCache.renderUnified(block, options) }),
     [block, blockCache, options],
   );
+  const showMergeBar = mergeMode && block.status !== "unchanged";
+  const slotCls = [
+    "kdoc-diff-slot",
+    isFocused ? "is-diff-focused" : "",
+    showMergeBar && mergeChoice === "left" ? "is-merge-left" : "",
+    showMergeBar && mergeChoice === "right" ? "is-merge-right" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <div
       data-diff-anchor={block.anchorId}
-      className={
-        isFocused ? "kdoc-diff-slot is-diff-focused" : "kdoc-diff-slot"
-      }
-      dangerouslySetInnerHTML={htmlObj}
-    />
+      className={slotCls}
+      {...(showMergeBar ? { "data-diff-merge-state": mergeChoice ?? "" } : {})}
+    >
+      {showMergeBar && (
+        <BlockMergeBar
+          anchorId={block.anchorId}
+          choice={mergeChoice}
+          labels={labels}
+          onPick={onPickMerge}
+        />
+      )}
+      <div dangerouslySetInnerHTML={htmlObj} />
+    </div>
   );
 }
 
@@ -954,12 +1131,20 @@ function SplitBlockRow({
   options,
   missingInSideLabel,
   blockCache,
+  mergeMode,
+  mergeChoice,
+  labels,
+  onPickMerge,
 }: {
   block: KdocBlockDiff;
   isFocused: boolean;
   options: KdocDiffRenderOptions;
   missingInSideLabel: string;
   blockCache: KdocDiffBlockRenderCache;
+  mergeMode: boolean;
+  mergeChoice: KdocDiffMergeChoice | undefined;
+  labels: KdocDiffUiLabels;
+  onPickMerge: (anchorId: string, choice: KdocDiffMergeChoice) => void;
 }) {
   const { leftHtml, rightHtml } = useMemo(() => {
     const rendered = blockCache.renderSplit(block, options);
@@ -969,15 +1154,33 @@ function SplitBlockRow({
     };
   }, [block, blockCache, options]);
 
+  const showMergeBar = mergeMode && block.status !== "unchanged";
+  const rowCls = [
+    "kdoc-diff-split-row",
+    isFocused ? "is-diff-focused" : "",
+    showMergeBar ? "has-merge-bar" : "",
+    showMergeBar && mergeChoice === "left" ? "is-merge-left" : "",
+    showMergeBar && mergeChoice === "right" ? "is-merge-right" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div
       data-diff-anchor={block.anchorId}
-      className={
-        isFocused
-          ? "kdoc-diff-split-row is-diff-focused"
-          : "kdoc-diff-split-row"
-      }
+      className={rowCls}
+      {...(showMergeBar ? { "data-diff-merge-state": mergeChoice ?? "" } : {})}
     >
+      {showMergeBar && (
+        <div className="kdoc-diff-split-merge-span">
+          <BlockMergeBar
+            anchorId={block.anchorId}
+            choice={mergeChoice}
+            labels={labels}
+            onPick={onPickMerge}
+          />
+        </div>
+      )}
       {leftHtml ? (
         <div
           className="kdoc-diff-split-cell kdoc-diff-split-left"
@@ -1013,6 +1216,9 @@ const MemoUnifiedBlockSlot = memo(UnifiedBlockSlot, (prev, next) => {
     prev.block === next.block &&
     prev.blockCache === next.blockCache &&
     prev.isFocused === next.isFocused &&
+    prev.mergeMode === next.mergeMode &&
+    prev.mergeChoice === next.mergeChoice &&
+    prev.labels === next.labels &&
     prev.blockCache.isBlockOptionsPairEqual(
       prev.block,
       "unified",
@@ -1027,6 +1233,9 @@ const MemoSplitBlockRow = memo(SplitBlockRow, (prev, next) => {
     prev.block === next.block &&
     prev.blockCache === next.blockCache &&
     prev.isFocused === next.isFocused &&
+    prev.mergeMode === next.mergeMode &&
+    prev.mergeChoice === next.mergeChoice &&
+    prev.labels === next.labels &&
     prev.missingInSideLabel === next.missingInSideLabel &&
     prev.blockCache.isBlockOptionsPairEqual(
       prev.block,

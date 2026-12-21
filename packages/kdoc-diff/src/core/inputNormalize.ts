@@ -131,6 +131,8 @@ export function normalizeDiffInput(
         allowRelativeImages: options.allowRelativeImages,
         allowSvgImages: options.allowSvgImages,
         maxInlineImageBytes: options.maxInlineImageBytes,
+        allowLoopbackHttp: options.allowLoopbackHttp,
+        allowedImageSchemes: options.allowedImageSchemes,
       },
     );
     const warnings: KdocHtmlImportWarning[] = result.warnings;

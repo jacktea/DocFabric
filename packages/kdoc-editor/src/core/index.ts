@@ -65,6 +65,8 @@ export * from "./aiAuthoring.ts";
 export * from "./annotationAnchor.ts";
 export * from "./annotationHighlight.ts";
 export * from "./snippetCopy.ts";
+export * from "./shortcuts.ts";
+export * from "./documentReplace.ts";
 export {
   ALLOWED_INLINE_IMAGE_MIME_TYPES,
   DEFAULT_INLINE_BASE64_MAX_BYTES,
@@ -74,6 +76,7 @@ export {
   createInlineBase64ResourceAdapter,
   createResourceAdapterFromPreviewHost,
   htmlToKdoc,
+  isLoopbackHostname,
   isSafeExternalImageSrc,
   isSafeInlineImageDataUrl,
   isSafeRenderImageSrc,
@@ -81,6 +84,7 @@ export {
   kdocToHtmlAsync,
   kdocToHtmlDetailedAsync,
   normalizeKdocNesting,
+  resolveImageSrcPolicy,
 } from "@docfabric/kdoc-renderer";
 export type {
   ExternalImageSrcValidationOptions,
@@ -94,6 +98,7 @@ export type {
   InlineImageDataUrlValidationOptions,
   KdocHtmlImportWarning,
   KdocHtmlImportWarningCode,
+  KdocImageSrcPolicy,
   KdocPreviewHostLike,
   KdocToHtmlDetailedResult,
   KdocToHtmlOptions,

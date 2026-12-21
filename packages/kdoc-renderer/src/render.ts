@@ -596,6 +596,8 @@ function renderBlock(
       if (!resolved && externalAllowed && typeof attrs.src === "string") {
         const safeSrc = isSafeRenderImageSrc(attrs.src, {
           allowRelative: true,
+          allowLoopbackHttp: options.allowLoopbackHttp,
+          allowedImageSchemes: options.allowedImageSchemes,
         });
         if (safeSrc) {
           resolved = {

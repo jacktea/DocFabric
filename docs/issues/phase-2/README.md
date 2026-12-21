@@ -371,4 +371,4 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 - [P2-T165 — PR 1：`schema.gen.go` 职责拆分与 `backend/internal/transfer` 剥离 `coreapi` 依赖](P2-T165.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T165.md) · [交接](../handoffs/P2-T166-next-session.md)）
 - [P2-T166 — PR 2：独立 Go 子模块 `pkg/go.mod` 与工程链条适配、`pkg/kdoc` 迁移及 `ExtractIndex` / `ApplyBlockOps`](P2-T166.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T166.md) · [交接](../handoffs/P2-T167-next-session.md)）
 - [P2-T167 — PR 3：`pkg/transfer` 迁移、`kdoc://` Markdown 双向映射与跨平台 Typst 加固](P2-T167.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T167.md) · [交接](../handoffs/P2-T168-next-session.md)）
-- [P2-T168 — PR 4：前端编辑器/Diff SDK 独立打包、桌面增强与 `@docfabric/kdoc-diff` 块级可视化合并](P2-T168.md)（`Ready`）
+- [P2-T168 — PR 4：前端编辑器/Diff SDK 独立打包、桌面增强与 `@docfabric/kdoc-diff` 块级可视化合并](P2-T168.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T168.md) · [收口交接](../handoffs/P2-E35-closeout-next-session.md)）

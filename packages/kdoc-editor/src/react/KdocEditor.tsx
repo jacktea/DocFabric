@@ -29,6 +29,7 @@ import {
   KDOC_ZH_LABELS,
   kdocUiLabels,
   type KdocImageSourceMode,
+  type KdocImageSrcPolicy,
   type KdocResourceAdapter,
   type KdocUiLabels,
 } from "@docfabric/kdoc-renderer";
@@ -92,6 +93,8 @@ import {
   isContractOpacity,
   isConvertibleBlock,
   isSafeRenderImageSrc,
+  matchIgnoredShortcut,
+  dispatchHostShortcutOnce,
   moveBlockTransaction,
   newBlockId,
   normalizeEditorInputToTiptap,
@@ -100,9 +103,14 @@ import {
   planBlockConvert,
   planSnippetCopyInsertTransaction,
   planSnippetDetachTransaction,
+  replaceKdocDocumentInEditor,
   resolveDefaultInsertWidth,
   resolveImageInsertPos,
+  resolveImageSrcPolicy,
   resolvePortalContainer,
+  type KdocHostShortcutHandler,
+  type ReplaceDocumentOptions,
+  type ScrollToBlockOptions,
   resolvedAnnotationSignature,
   revealTabSection,
   safeNodeAt,
@@ -200,6 +208,12 @@ import { useKdocEditor } from "./useKdocEditor.ts";
 export type { DocumentLinkRequest } from "../core/documentLinks.ts";
 export type { SnippetCopyResult } from "../core/snippetCopy.ts";
 export type { KdocEditorPreset, KdocEditorVariant } from "../core/index.ts";
+export type {
+  KdocHostShortcutHandler,
+  KdocImageSrcPolicy,
+  ReplaceDocumentOptions,
+  ScrollToBlockOptions,
+};
 export type {
   AttachmentActions,
   EditorBlockRestriction,
@@ -327,6 +341,14 @@ export interface KdocEditorProps {
   resourceAdapter?: KdocResourceAdapter;
   /** 图片来源策略：DocFabric 宿主默认 "asset-only"，独立无宿主场景默认 "external-allowed"。 */
   imageSourceMode?: KdocImageSourceMode;
+  /** 仅放行回环地址（127.0.0.1 / [::1] / localhost）的 http:// 图片地址，默认 false。 */
+  allowLoopbackHttp?: boolean;
+  /** 显式放行的自定义图片协议白名单（如 ["mygo"]）；仍严格拦截 javascript:/vbscript:/file:。 */
+  allowedImageSchemes?: readonly string[];
+  /** 交由宿主窗口处理的快捷键列表（如 ["Mod-k", "Mod-p", "Mod-s"]）。 */
+  ignoredShortcuts?: readonly string[];
+  /** 编辑器内命中 ignoredShortcuts 时的宿主回调（同一原生 KeyboardEvent 最多触发一次）。 */
+  onHostShortcut?: KdocHostShortcutHandler;
 
   imageDisplay?: ImageDisplayRef;
   attachmentDisplay?: AttachmentDisplayRef;
@@ -443,11 +465,18 @@ export interface KdocEditorHandle {
     target?: { documentId: string; blockId: string },
   ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
-  scrollToBlock(blockId: string): boolean;
+  scrollToBlock(blockId: string, options?: ScrollToBlockOptions): boolean;
   scrollToAnnotation(threadId: string): boolean;
   scrollToDraftAnnotation(): boolean;
   setLiveStream(live: { text: string; streaming: boolean } | null): void;
-  replaceKdocDocument(kdocDoc: unknown): boolean;
+  replaceDocument(
+    next: KDocDocument | unknown,
+    options?: ReplaceDocumentOptions,
+  ): boolean;
+  replaceKdocDocument(
+    kdocDoc: unknown,
+    options?: ReplaceDocumentOptions,
+  ): boolean;
   appendKdocDocument(kdocDoc: unknown): boolean;
   getJSON(): JSONContent | null;
   getKdoc(): KDocDocument;
@@ -555,6 +584,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       locale,
       resourceAdapter,
       imageSourceMode,
+      allowLoopbackHttp,
+      allowedImageSchemes,
+      ignoredShortcuts,
+      onHostShortcut,
       imageDisplay: imageDisplayProp,
       attachmentDisplay: attachmentDisplayProp,
       attachmentActions,
@@ -650,22 +683,42 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const effectiveImageSourceMode: KdocImageSourceMode =
       imageSourceMode ??
       (imageDisplayProp || previewHost ? "asset-only" : "external-allowed");
+    const effectiveImageSrcPolicy = useMemo<KdocImageSrcPolicy>(
+      () =>
+        resolveImageSrcPolicy(
+          { allowLoopbackHttp, allowedImageSchemes },
+          resourceAdapter,
+        ),
+      [allowLoopbackHttp, allowedImageSchemes, resourceAdapter],
+    );
     const defaultStandaloneAdapterRef = useRef<KdocResourceAdapter | null>(
       null,
     );
+    const defaultStandalonePolicyRef = useRef<string>("");
     const effectiveResourceAdapter = useMemo<
       KdocResourceAdapter | undefined
     >(() => {
       if (resourceAdapter) return resourceAdapter;
       if (!imageDisplayProp && !attachmentDisplayProp && !previewHost) {
-        if (!defaultStandaloneAdapterRef.current) {
+        const policyKey = JSON.stringify({
+          allowLoopbackHttp: effectiveImageSrcPolicy.allowLoopbackHttp ?? false,
+          allowedImageSchemes:
+            effectiveImageSrcPolicy.allowedImageSchemes ?? [],
+        });
+        if (
+          !defaultStandaloneAdapterRef.current ||
+          defaultStandalonePolicyRef.current !== policyKey
+        ) {
+          defaultStandalonePolicyRef.current = policyKey;
           const urlOnly = createExternalUrlResourceAdapter({
             allowHttp: true,
             allowRelative: true,
             allowDataUrl: true,
+            ...effectiveImageSrcPolicy,
           });
           defaultStandaloneAdapterRef.current = {
             imageSourceMode: urlOnly.imageSourceMode,
+            ...effectiveImageSrcPolicy,
             resolveImage: urlOnly.resolveImage,
             importExternalImage: urlOnly.importExternalImage,
           };
@@ -673,12 +726,19 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         return defaultStandaloneAdapterRef.current;
       }
       return undefined;
-    }, [attachmentDisplayProp, imageDisplayProp, previewHost, resourceAdapter]);
+    }, [
+      attachmentDisplayProp,
+      effectiveImageSrcPolicy,
+      imageDisplayProp,
+      previewHost,
+      resourceAdapter,
+    ]);
     const fallbackImageDisplayRef = useRef<ImageDisplayRef | null>(null);
     if (!fallbackImageDisplayRef.current) {
       fallbackImageDisplayRef.current = createImageDisplayRef(undefined, {
         resourceAdapter: effectiveResourceAdapter ?? null,
         imageSourceMode: effectiveImageSourceMode,
+        ...effectiveImageSrcPolicy,
       });
     }
     const imageDisplay: ImageDisplayRef =
@@ -692,6 +752,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       imageSourceMode ??
       imageDisplay.current.imageSourceMode ??
       effectiveImageSourceMode;
+    imageDisplay.current.allowLoopbackHttp =
+      allowLoopbackHttp ??
+      effectiveResourceAdapter?.allowLoopbackHttp ??
+      (imageDisplayProp ? imageDisplay.current.allowLoopbackHttp : undefined);
+    imageDisplay.current.allowedImageSchemes =
+      allowedImageSchemes ??
+      effectiveResourceAdapter?.allowedImageSchemes ??
+      (imageDisplayProp ? imageDisplay.current.allowedImageSchemes : undefined);
 
     const fallbackAttachmentDisplayRef = useRef<AttachmentDisplayRef | null>(
       null,
@@ -834,6 +902,18 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     imageSourceModeRef.current = effectiveImageSourceMode;
     const resourceAdapterRef = useRef(effectiveResourceAdapter);
     resourceAdapterRef.current = effectiveResourceAdapter;
+    const imageSrcPolicyRef = useRef<KdocImageSrcPolicy>(
+      effectiveImageSrcPolicy,
+    );
+    imageSrcPolicyRef.current = effectiveImageSrcPolicy;
+    const ignoredShortcutsRef = useRef<readonly string[] | undefined>(
+      ignoredShortcuts,
+    );
+    ignoredShortcutsRef.current = ignoredShortcuts;
+    const onHostShortcutRef = useRef<KdocHostShortcutHandler | undefined>(
+      onHostShortcut,
+    );
+    onHostShortcutRef.current = onHostShortcut;
     const localeRef = useRef(locale);
     localeRef.current = locale;
 
@@ -974,6 +1054,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         format: resolvedInputFormat,
         imageSourceMode: effectiveImageSourceMode,
         resourceAdapter: effectiveResourceAdapter,
+        ...effectiveImageSrcPolicy,
       });
       return {
         content: contentForEditor(normalized.tiptap),
@@ -1021,6 +1102,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         restriction,
         imageSourceMode: effectiveImageSourceMode,
         resourceAdapter: effectiveResourceAdapter ?? null,
+        ...effectiveImageSrcPolicy,
+        imageSrcPolicyRef,
+        ignoredShortcuts,
+        ignoredShortcutsRef,
+        onHostShortcut,
+        onHostShortcutRef,
         hostHooks: {
           onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
           onExternalImages:
@@ -1045,6 +1132,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       role: "textbox",
       editorProps: {
         handleKeyDown: (view, event) => {
+          const ignored = matchIgnoredShortcut(
+            event,
+            ignoredShortcutsRef.current,
+          );
+          if (ignored) {
+            dispatchHostShortcutOnce(ignored, event, onHostShortcutRef.current);
+            return false;
+          }
           if (blockShellKeyHandlerRef.current(view, event)) return true;
           if (
             (event.metaKey || event.ctrlKey) &&
@@ -1133,6 +1228,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               const html = kdocDocumentToHtml(kdoc, {
                 resourceAdapter: resourceAdapterRef.current,
                 imageSourceMode: mode,
+                ...imageSrcPolicyRef.current,
                 locale: localeRef.current,
               });
               cbHtml?.(html);
@@ -1591,7 +1687,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       sizeHint?: ImageAssetSizeHint,
       placement: boolean | BlockInsertPlacement = false,
     ) => {
-      const safe = isSafeRenderImageSrc(src, { allowRelative: true });
+      const safe = isSafeRenderImageSrc(src, {
+        allowRelative: true,
+        ...imageSrcPolicyRef.current,
+      });
       if (!safe) return;
       const attrs: Record<string, unknown> = {
         id: newBlockId(),
@@ -1754,7 +1853,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         const imageType = editor.state.schema.nodes.image;
         if (!imageType) return;
         for (const item of items) {
-          const safe = isSafeRenderImageSrc(item.src, { allowRelative: true });
+          const safe = isSafeRenderImageSrc(item.src, {
+            allowRelative: true,
+            ...imageSrcPolicyRef.current,
+          });
           const slotPos = getImageImportSlotPos(editor.state, item.slotId);
           const tr = editor.state.tr;
           if (safe) {
@@ -2574,33 +2676,61 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             );
           }
         },
-        scrollToBlock(blockId) {
+        scrollToBlock(blockId, options) {
           if (!editor || editor.isDestroyed || !blockId) return false;
-          const selector = `[data-block-id="${CSS.escape(blockId)}"]`;
-          const el = editor.view.dom.querySelector<HTMLElement>(selector);
+          const escaped =
+            typeof CSS !== "undefined" && typeof CSS.escape === "function"
+              ? CSS.escape(blockId)
+              : blockId.replace(/["\\]/g, "\\$&");
+          const selector = `[data-block-id="${escaped}"]`;
+          let el = editor.view.dom.querySelector<HTMLElement>(selector);
+          if (!el) {
+            let foundPos: number | null = null;
+            editor.state.doc.descendants((node, pos) => {
+              if (foundPos !== null) return false;
+              if (node.attrs?.id === blockId) {
+                foundPos = pos;
+                return false;
+              }
+              return true;
+            });
+            if (foundPos !== null) {
+              const domNode = editor.view.nodeDOM(foundPos);
+              if (domNode instanceof HTMLElement) el = domNode;
+            }
+          }
           if (!el) return false;
           revealTabSection(el);
           if (scrollHighlightTimerRef.current) {
             window.clearTimeout(scrollHighlightTimerRef.current);
             scrollHighlightTimerRef.current = 0;
           }
-          editor.view.dispatch(
-            editor.view.state.tr.setMeta(blockHighlightKey, {
-              blockId,
-              inline: null,
-            }),
-          );
-          el.scrollIntoView({ block: "center" });
-          scrollHighlightTimerRef.current = window.setTimeout(() => {
-            if (editor.isDestroyed) return;
+          const highlightMs = options?.highlightMs ?? 2600;
+          if (highlightMs > 0) {
             editor.view.dispatch(
-              editor.view.state.tr.setMeta(blockHighlightKey, {
-                blockId: null,
-                inline: null,
-              }),
+              editor.view.state.tr
+                .setMeta(blockHighlightKey, {
+                  blockId,
+                  inline: null,
+                })
+                .setMeta("addToHistory", false),
             );
-            scrollHighlightTimerRef.current = 0;
-          }, 2600);
+          }
+          el.scrollIntoView?.({ block: "center" });
+          if (highlightMs > 0) {
+            scrollHighlightTimerRef.current = window.setTimeout(() => {
+              if (editor.isDestroyed) return;
+              editor.view.dispatch(
+                editor.view.state.tr
+                  .setMeta(blockHighlightKey, {
+                    blockId: null,
+                    inline: null,
+                  })
+                  .setMeta("addToHistory", false),
+              );
+              scrollHighlightTimerRef.current = 0;
+            }, highlightMs);
+          }
           return true;
         },
         scrollToAnnotation(threadId) {
@@ -2636,9 +2766,51 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             });
           }
         },
-        replaceKdocDocument(kdocDoc) {
+        replaceDocument(next, options) {
           if (!editor) return false;
-          return applyWholeDocumentKdocToEditor(editor, kdocDoc, "replace");
+          return replaceKdocDocumentInEditor(editor, next, options, {
+            imageSourceMode: imageSourceModeRef.current,
+            withSuppressedUpdate: (suppress, run) => {
+              if (!suppress) {
+                run();
+                return;
+              }
+              suppressUpdateEmitRef.current = true;
+              try {
+                run();
+              } finally {
+                suppressUpdateEmitRef.current = false;
+              }
+            },
+            getScrollContainer: () => findScrollParent(rootRef.current),
+            onAfterReplace: () => {
+              syncToc(editor);
+              syncContextual(editor);
+            },
+          });
+        },
+        replaceKdocDocument(kdocDoc, options) {
+          if (!editor) return false;
+          return replaceKdocDocumentInEditor(editor, kdocDoc, options, {
+            imageSourceMode: imageSourceModeRef.current,
+            withSuppressedUpdate: (suppress, run) => {
+              if (!suppress) {
+                run();
+                return;
+              }
+              suppressUpdateEmitRef.current = true;
+              try {
+                run();
+              } finally {
+                suppressUpdateEmitRef.current = false;
+              }
+            },
+            getScrollContainer: () => findScrollParent(rootRef.current),
+            onAfterReplace: () => {
+              syncToc(editor);
+              syncContextual(editor);
+            },
+          });
         },
         appendKdocDocument(kdocDoc) {
           if (!editor) return false;
@@ -2661,6 +2833,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           return tiptapJsonToHtml(json, {
             resourceAdapter: resourceAdapterRef.current,
             imageSourceMode: imageSourceModeRef.current,
+            ...imageSrcPolicyRef.current,
             locale: localeRef.current,
           });
         },
@@ -2670,6 +2843,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           return await tiptapJsonToHtmlAsync(json, {
             resourceAdapter: resourceAdapterRef.current,
             imageSourceMode: imageSourceModeRef.current,
+            ...imageSrcPolicyRef.current,
             locale: localeRef.current,
           });
         },
@@ -2683,6 +2857,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           const html = tiptapJsonToHtml(json, {
             resourceAdapter: resourceAdapterRef.current,
             imageSourceMode: mode,
+            ...imageSrcPolicyRef.current,
             locale: localeRef.current,
           });
           return { kdoc, tiptap: json, html };
@@ -2694,6 +2869,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             format: resolvedFormat,
             imageSourceMode: imageSourceModeRef.current,
             resourceAdapter: resourceAdapterRef.current,
+            ...imageSrcPolicyRef.current,
           });
           if (normalized.warnings.length > 0) {
             callbacksRef.current.onImportWarnings?.(normalized.warnings);
@@ -2725,6 +2901,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             format: "html",
             imageSourceMode: imageSourceModeRef.current,
             resourceAdapter: resourceAdapterRef.current,
+            ...imageSrcPolicyRef.current,
           });
           if (normalized.warnings.length > 0) {
             callbacksRef.current.onImportWarnings?.(normalized.warnings);
@@ -3983,6 +4160,19 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             data-preset={isClassic ? preset : undefined}
             data-editor-mode={mode}
             data-can-annotate={canAnnotate ? "true" : undefined}
+            onKeyDownCapture={(event) => {
+              const ignored = matchIgnoredShortcut(
+                event.nativeEvent,
+                ignoredShortcutsRef.current,
+              );
+              if (ignored) {
+                dispatchHostShortcutOnce(
+                  ignored,
+                  event.nativeEvent,
+                  onHostShortcutRef.current,
+                );
+              }
+            }}
           >
             {isClassic && (
               <ClassicEditorShell
@@ -3991,6 +4181,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 stickyHeader={stickyHeader}
                 mode={mode}
                 editable={editable}
+                ignoredShortcuts={ignoredShortcuts}
+                onHostShortcut={onHostShortcut}
                 restriction={restriction}
                 insertKinds={insertKinds}
                 capabilities={classicHostCapabilities}
@@ -4349,6 +4541,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     ).trim();
                     const safeSrc = isSafeRenderImageSrc(rawSrc, {
                       allowRelative: true,
+                      ...imageSrcPolicyRef.current,
                     });
                     if (!safeSrc) {
                       setExternalImageError(

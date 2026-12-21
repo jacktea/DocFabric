@@ -33,6 +33,18 @@ export interface KdocDiffUiLabels {
   expandContextBlocks: (count: number) => string;
   missingInSide: string;
   tocSidebarAria: string;
+  mergeToolbarLabel: string;
+  mergeProgress: (decided: number, total: number) => string;
+  mergeKeepAllLeft: string;
+  mergeAcceptAllRight: string;
+  mergeKeepLeft: string;
+  mergeAcceptRight: string;
+  mergeStatusLeft: string;
+  mergeStatusRight: string;
+  mergeStatusPending: string;
+  mergeBlockGroupAria: string;
+  mergeKeepLeftAria: string;
+  mergeAcceptRightAria: string;
 }
 
 export const KDOC_DIFF_ZH_LABELS: KdocDiffUiLabels = {
@@ -72,6 +84,18 @@ export const KDOC_DIFF_ZH_LABELS: KdocDiffUiLabels = {
   expandContextBlocks: (count) => `↕ 展开中间 ${count} 个未变更块`,
   missingInSide: "此版本无该块",
   tocSidebarAria: "章节变更目录",
+  mergeToolbarLabel: "合并决策操作",
+  mergeProgress: (decided, total) => `已决策 ${decided} / ${total}`,
+  mergeKeepAllLeft: "全部保留左侧",
+  mergeAcceptAllRight: "全部采用右侧",
+  mergeKeepLeft: "保留左侧",
+  mergeAcceptRight: "采用右侧",
+  mergeStatusLeft: "已选左侧",
+  mergeStatusRight: "已选右侧",
+  mergeStatusPending: "待选择",
+  mergeBlockGroupAria: "此变更块的合并选择",
+  mergeKeepLeftAria: "保留左侧版本",
+  mergeAcceptRightAria: "采用右侧版本",
 };
 
 export const KDOC_DIFF_EN_LABELS: KdocDiffUiLabels = {
@@ -113,6 +137,18 @@ export const KDOC_DIFF_EN_LABELS: KdocDiffUiLabels = {
     `↕ Expand ${count} unchanged block${count === 1 ? "" : "s"}`,
   missingInSide: "Not present in this version",
   tocSidebarAria: "Section change outline",
+  mergeToolbarLabel: "Merge actions",
+  mergeProgress: (decided, total) => `${decided} / ${total} decided`,
+  mergeKeepAllLeft: "Keep all left",
+  mergeAcceptAllRight: "Accept all right",
+  mergeKeepLeft: "Keep left",
+  mergeAcceptRight: "Accept right",
+  mergeStatusLeft: "Left kept",
+  mergeStatusRight: "Right accepted",
+  mergeStatusPending: "Pending",
+  mergeBlockGroupAria: "Merge decision for this changed block",
+  mergeKeepLeftAria: "Keep left version",
+  mergeAcceptRightAria: "Accept right version",
 };
 
 export function kdocDiffUiLabels(locale?: string): KdocDiffUiLabels {

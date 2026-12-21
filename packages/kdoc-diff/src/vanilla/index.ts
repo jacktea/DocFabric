@@ -27,6 +27,9 @@ import {
 } from "../core/keyboardGuards.ts";
 import type { DiffPreviewHostInput } from "../core/resourceResolve.ts";
 import type {
+  KdocDiffInteractionMode,
+  KdocDiffMergeChoice,
+  KdocDiffMergeDecisions,
   KdocDiffSideInput,
   KdocDiffTheme,
   KdocDiffViewMode,
@@ -41,6 +44,12 @@ export interface KdocDiffVanillaExtraView {
 export interface MountKdocDiffOptions {
   left: KdocDiffSideInput;
   right: KdocDiffSideInput;
+  mode?: KdocDiffInteractionMode;
+  decisions?: KdocDiffMergeDecisions;
+  onDecisionChange?: (
+    decisions: KdocDiffMergeDecisions,
+    change: { anchorId: string; choice: KdocDiffMergeChoice },
+  ) => void;
   emptyCopy?: string;
   defaultViewMode?: KdocDiffViewMode;
   viewMode?: string;
@@ -53,6 +62,8 @@ export interface MountKdocDiffOptions {
   onFullscreenChange?: (fullscreen: boolean) => void;
   resourceAdapter?: KdocResourceAdapter | null;
   imageSourceMode?: KdocImageSourceMode;
+  allowLoopbackHttp?: boolean;
+  allowedImageSchemes?: readonly string[];
   previewHost?: DiffPreviewHostInput;
   resolveAssets?: (refs: KdocDiffAssetRefs) => Promise<KdocDiffResolvedAssets>;
   highlightedBlockId?: string | null;
@@ -69,6 +80,9 @@ export interface KdocDiffHandle {
   update(nextOptions: Partial<MountKdocDiffOptions>): void;
   setViewMode(mode: string): void;
   setFullscreen(open: boolean): void;
+  setDecision(anchorId: string, choice: KdocDiffMergeChoice): void;
+  setAllDecisions(choice: KdocDiffMergeChoice): void;
+  getMergeDecisions(): KdocDiffMergeDecisions;
   getStats(): KdocDocumentDiffResult["stats"];
   destroy(): void;
 }
@@ -246,17 +260,47 @@ export function mountKdocDiff(
     return `<nav class="kdoc-diff-toc-nav" aria-label="${escapeHtml(labels.outlineNavLabel)}" data-diff-outline-panel=""><div class="kdoc-diff-toc-head"><span class="kdoc-diff-toc-title">${escapeHtml(labels.outlineTitle)}</span><button type="button" class="kdoc-diff-btn" data-variant="ghost" data-size="icon-xs" aria-label="${escapeHtml(labels.outlineCloseAria)}" data-diff-outline-close="">${renderDiffIconHtml("close", 14)}</button></div>${itemsHtml}</nav>`;
   };
 
+  const buildMergeBarHtml = (
+    anchorId: string,
+    choice: KdocDiffMergeChoice | undefined,
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+  ): string => {
+    const { labels } = snap;
+    const statusText =
+      choice === "left"
+        ? labels.mergeStatusLeft
+        : choice === "right"
+          ? labels.mergeStatusRight
+          : labels.mergeStatusPending;
+    const statusVariant =
+      choice === "left" ? "info" : choice === "right" ? "success" : "outline";
+    return `<div class="kdoc-diff-merge-bar" role="group" aria-label="${escapeHtml(labels.mergeBlockGroupAria)}" data-diff-merge-bar="${escapeHtml(anchorId)}" data-diff-merge-choice="${choice ?? ""}"><span class="kdoc-diff-stat-badge kdoc-diff-merge-status" data-variant="${statusVariant}">${escapeHtml(statusText)}</span><div class="kdoc-diff-merge-btns"><button type="button" class="kdoc-diff-btn" data-variant="${choice === "left" ? "secondary" : "outline"}" data-size="xs" aria-pressed="${choice === "left" ? "true" : "false"}" aria-label="${escapeHtml(labels.mergeKeepLeftAria)}" data-diff-merge-anchor="${escapeHtml(anchorId)}" data-diff-merge-pick="left">${escapeHtml(labels.mergeKeepLeft)}</button><button type="button" class="kdoc-diff-btn" data-variant="${choice === "right" ? "default" : "outline"}" data-size="xs" aria-pressed="${choice === "right" ? "true" : "false"}" aria-label="${escapeHtml(labels.mergeAcceptRightAria)}" data-diff-merge-anchor="${escapeHtml(anchorId)}" data-diff-merge-pick="right">${escapeHtml(labels.mergeAcceptRight)}</button></div></div>`;
+  };
+
   const renderUnifiedBlockSlotHtml = (
     block: KdocBlockDiff,
     snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
   ): string => {
-    const focusedCls =
-      snap.focusedAnchorId === block.anchorId ? " is-diff-focused" : "";
+    const showMerge = snap.mode === "merge" && block.status !== "unchanged";
+    const choice = showMerge ? snap.decisions[block.anchorId] : undefined;
+    const slotCls = [
+      "kdoc-diff-slot",
+      snap.focusedAnchorId === block.anchorId ? "is-diff-focused" : "",
+      showMerge && choice === "left" ? "is-merge-left" : "",
+      showMerge && choice === "right" ? "is-merge-right" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const mergeBar = showMerge
+      ? buildMergeBarHtml(block.anchorId, choice, snap)
+      : "";
     const inner = controller.blockCache.renderUnified(
       block,
       snap.renderOptions,
     );
-    return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="kdoc-diff-slot${focusedCls}">${inner}</div>`;
+    return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="${slotCls}"${
+      showMerge ? ` data-diff-merge-state="${choice ?? ""}"` : ""
+    }>${mergeBar}<div data-diff-slot-html="">${inner}</div></div>`;
   };
 
   const renderSplitBlockRowHtml = (
@@ -267,8 +311,20 @@ export function mountKdocDiff(
       block,
       snap.renderOptions,
     );
-    const focusedCls =
-      snap.focusedAnchorId === block.anchorId ? " is-diff-focused" : "";
+    const showMerge = snap.mode === "merge" && block.status !== "unchanged";
+    const choice = showMerge ? snap.decisions[block.anchorId] : undefined;
+    const rowCls = [
+      "kdoc-diff-split-row",
+      snap.focusedAnchorId === block.anchorId ? "is-diff-focused" : "",
+      showMerge ? "has-merge-bar" : "",
+      showMerge && choice === "left" ? "is-merge-left" : "",
+      showMerge && choice === "right" ? "is-merge-right" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const mergeBar = showMerge
+      ? `<div class="kdoc-diff-split-merge-span">${buildMergeBarHtml(block.anchorId, choice, snap)}</div>`
+      : "";
     const leftCell = renderSplitSideCellHtml(
       rendered.left,
       "left",
@@ -279,7 +335,9 @@ export function mountKdocDiff(
       "right",
       snap.labels.missingInSide,
     );
-    return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="kdoc-diff-split-row${focusedCls}">${leftCell}${rightCell}</div>`;
+    return `<div data-diff-anchor="${escapeHtml(block.anchorId)}" class="${rowCls}"${
+      showMerge ? ` data-diff-merge-state="${choice ?? ""}"` : ""
+    }>${mergeBar}${leftCell}${rightCell}</div>`;
   };
 
   const renderBlocksHtml = (
@@ -460,6 +518,7 @@ export function mountKdocDiff(
       .filter(Boolean)
       .join(" ");
     rootEl.className = rootClasses;
+    rootEl.setAttribute("data-diff-mode", snap.mode);
     rootEl.setAttribute("data-view-mode", effectiveViewMode);
     rootEl.setAttribute(
       "data-fullscreen",
@@ -519,6 +578,27 @@ export function mountKdocDiff(
           ]
             .filter(Boolean)
             .join("");
+
+    const mergeBulkHtml =
+      snap.mode === "merge" &&
+      changedIds.length > 0 &&
+      !activeExtraView &&
+      activeViewId !== "source"
+        ? `<div class="kdoc-diff-merge-bulk" role="group" aria-label="${escapeHtml(
+            labels.mergeToolbarLabel,
+          )}" data-diff-merge-toolbar=""><span class="kdoc-diff-stat-badge" data-variant="${
+            snap.mergeStats.undecidedCount === 0 ? "success" : "outline"
+          }" aria-live="polite" data-diff-merge-progress="">${escapeHtml(
+            labels.mergeProgress(
+              snap.mergeStats.leftCount + snap.mergeStats.rightCount,
+              snap.mergeStats.total,
+            ),
+          )}</span><button type="button" class="kdoc-diff-btn" data-variant="outline" data-size="xs" data-diff-merge-all="left">${escapeHtml(
+            labels.mergeKeepAllLeft,
+          )}</button><button type="button" class="kdoc-diff-btn" data-variant="outline" data-size="xs" data-diff-merge-all="right">${escapeHtml(
+            labels.mergeAcceptAllRight,
+          )}</button></div>`
+        : "";
 
     const collapseBtnHtml =
       !activeExtraView && hasCollapsibleContext
@@ -590,7 +670,7 @@ export function mountKdocDiff(
       labels.sourceView,
     )}</button>${extraTabsHtml}</div></div><div class="kdoc-diff-toolbar-row"><div class="kdoc-diff-stats" aria-label="${escapeHtml(
       labels.statsLabel,
-    )}">${statsHtml}</div><div class="kdoc-diff-actions">${collapseBtnHtml}${stepperHtml}${outlineToggleHtml}<button type="button" class="kdoc-diff-btn" data-variant="${fullscreenVariant}" data-size="xs" data-diff-fullscreen-toggle="" aria-pressed="${
+    )}">${statsHtml}</div><div class="kdoc-diff-actions">${mergeBulkHtml}${collapseBtnHtml}${stepperHtml}${outlineToggleHtml}<button type="button" class="kdoc-diff-btn" data-variant="${fullscreenVariant}" data-size="xs" data-diff-fullscreen-toggle="" aria-pressed="${
       resolvedFullscreen ? "true" : "false"
     }">${renderDiffIconHtml(
       resolvedFullscreen ? "close" : "open_in_full",
@@ -652,14 +732,17 @@ export function mountKdocDiff(
           snap.renderOptions,
         );
         if (!rendered.changed) continue;
-        slotEl.innerHTML = rendered.value;
-        attachMermaidOnSlot(slotEl, block.anchorId);
+        const innerTarget =
+          slotEl.querySelector<HTMLElement>("[data-diff-slot-html]") ?? slotEl;
+        innerTarget.innerHTML = rendered.value;
+        attachMermaidOnSlot(innerTarget, block.anchorId);
       } else {
         const rendered = controller.blockCache.renderSplitWithChange(
           block,
           snap.renderOptions,
         );
         if (!rendered.changed) continue;
+        const mergeSpan = slotEl.querySelector(".kdoc-diff-split-merge-span");
         const leftCell = renderSplitSideCellHtml(
           rendered.value.left,
           "left",
@@ -670,7 +753,7 @@ export function mountKdocDiff(
           "right",
           snap.labels.missingInSide,
         );
-        slotEl.innerHTML = `${leftCell}${rightCell}`;
+        slotEl.innerHTML = `${mergeSpan ? mergeSpan.outerHTML : ""}${leftCell}${rightCell}`;
         attachMermaidOnSlot(slotEl, block.anchorId);
       }
     }
@@ -777,6 +860,78 @@ export function mountKdocDiff(
     );
   };
 
+  const patchMerge = (
+    snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
+    targetAnchorId?: string,
+  ) => {
+    const progressEl = toolbarEl.querySelector<HTMLElement>(
+      "[data-diff-merge-progress]",
+    );
+    if (progressEl) {
+      progressEl.setAttribute(
+        "data-variant",
+        snap.mergeStats.undecidedCount === 0 ? "success" : "outline",
+      );
+      progressEl.textContent = snap.labels.mergeProgress(
+        snap.mergeStats.leftCount + snap.mergeStats.rightCount,
+        snap.mergeStats.total,
+      );
+    }
+
+    const updateOne = (slotEl: HTMLElement, anchorId: string) => {
+      const choice = snap.decisions[anchorId];
+      slotEl.setAttribute("data-diff-merge-state", choice ?? "");
+      slotEl.classList.toggle("is-merge-left", choice === "left");
+      slotEl.classList.toggle("is-merge-right", choice === "right");
+      const bar = slotEl.querySelector<HTMLElement>("[data-diff-merge-bar]");
+      if (bar) {
+        bar.setAttribute("data-diff-merge-choice", choice ?? "");
+        const statusEl = bar.querySelector<HTMLElement>(
+          ".kdoc-diff-merge-status",
+        );
+        if (statusEl) {
+          statusEl.setAttribute(
+            "data-variant",
+            choice === "left"
+              ? "info"
+              : choice === "right"
+                ? "success"
+                : "outline",
+          );
+          statusEl.textContent =
+            choice === "left"
+              ? snap.labels.mergeStatusLeft
+              : choice === "right"
+                ? snap.labels.mergeStatusRight
+                : snap.labels.mergeStatusPending;
+        }
+        for (const btn of bar.querySelectorAll<HTMLElement>(
+          "[data-diff-merge-pick]",
+        )) {
+          const pick = btn.getAttribute("data-diff-merge-pick");
+          const active = pick === choice;
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+          btn.setAttribute(
+            "data-variant",
+            active ? (pick === "left" ? "secondary" : "default") : "outline",
+          );
+        }
+      }
+    };
+
+    if (targetAnchorId) {
+      const slotEl = findAnchorElement(bodyEl, targetAnchorId);
+      if (slotEl) updateOne(slotEl, targetAnchorId);
+      return;
+    }
+    for (const slotEl of bodyEl.querySelectorAll<HTMLElement>(
+      "[data-diff-anchor][data-diff-merge-state]",
+    )) {
+      const anchorId = slotEl.getAttribute("data-diff-anchor");
+      if (anchorId) updateOne(slotEl, anchorId);
+    }
+  };
+
   const applyChange = (
     snap: DiffViewerSnapshot<KdocDiffVanillaExtraView>,
     change: DiffViewerChange,
@@ -800,6 +955,9 @@ export function mountKdocDiff(
       case "source":
         patchSource(snap);
         return;
+      case "merge":
+        patchMerge(snap, change.anchorId);
+        return;
       case "full":
         renderChromeAndBody(snap);
         return;
@@ -820,6 +978,25 @@ export function mountKdocDiff(
       return;
     }
     const el = rawTarget as HTMLElement;
+
+    const mergePickBtn = el.closest<HTMLElement>("[data-diff-merge-pick]");
+    if (mergePickBtn) {
+      const anchorId = mergePickBtn.getAttribute("data-diff-merge-anchor");
+      const pick = mergePickBtn.getAttribute("data-diff-merge-pick");
+      if (anchorId && (pick === "left" || pick === "right")) {
+        controller.setMergeDecision(anchorId, pick);
+      }
+      return;
+    }
+
+    const mergeAllBtn = el.closest<HTMLElement>("[data-diff-merge-all]");
+    if (mergeAllBtn) {
+      const pick = mergeAllBtn.getAttribute("data-diff-merge-all");
+      if (pick === "left" || pick === "right") {
+        controller.setAllMergeDecisions(pick);
+      }
+      return;
+    }
 
     const viewTabBtn = el.closest<HTMLElement>("[data-diff-view-tab]");
     if (viewTabBtn) {
@@ -1022,6 +1199,17 @@ export function mountKdocDiff(
       if (destroyed) return;
       controller.setFullscreen(open);
       measureWidth();
+    },
+    setDecision(anchorId, choice) {
+      if (destroyed) return;
+      controller.setMergeDecision(anchorId, choice);
+    },
+    setAllDecisions(choice) {
+      if (destroyed) return;
+      controller.setAllMergeDecisions(choice);
+    },
+    getMergeDecisions() {
+      return { ...controller.getSnapshot().decisions };
     },
     getStats() {
       return { ...controller.getSnapshot().diffResult.stats };

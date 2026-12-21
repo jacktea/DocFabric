@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -21,12 +25,12 @@
       "types": "./dist/web-component/index.d.ts",
       "import": "./dist/web-component/index.js"
     },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./dist/styles.css"
   },
   "scripts": {
     "lint": "prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
     "format": "prettier --write package.json tsconfig.json src tests README.md",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/build-kdoc-styles.mjs kdoc-diff",
     "test": "tsc && node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {

@@ -149,9 +149,11 @@ export {
   createHostUploadResourceAdapter,
   createInlineBase64ResourceAdapter,
   createResourceAdapterFromPreviewHost,
+  isLoopbackHostname,
   isSafeExternalImageSrc,
   isSafeInlineImageDataUrl,
   isSafeRenderImageSrc,
+  resolveImageSrcPolicy,
 } from "./resourceAdapter.ts";
 export type {
   ExternalImageSrcValidationOptions,
@@ -164,6 +166,7 @@ export type {
   KdocAttachmentRef,
   KdocImageRef,
   KdocImageSourceMode,
+  KdocImageSrcPolicy,
   KdocPreviewHostLike,
   KdocResolvedAttachment,
   KdocResolvedImage,
