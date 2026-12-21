@@ -223,6 +223,27 @@ INSERT INTO project_memberships VALUES('clop','cloadmin','administrator');`)
 				b: lockOrderRequest{"readPermissions", "GET", "/projects/clop/permissions?documentId=" + id, "", nil},
 			}
 		}},
+		// P8-E11 评审整改回归：组织级 Outbox DLQ 重放与项目归档均遵守
+		// Org -> Project -> Resource 锁序，两种先后都不应出现 40P01/500。
+		{"outboxDlqReplayVsProjectArchive", func(n int) lockOrderCase {
+			projID := fmt.Sprintf("clop_ops_%d", n)
+			dlqID := fmt.Sprintf("clodlq_%d", n)
+			exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES($1,'clo',$2,'en',$3)`,
+				projID, fmt.Sprintf("Lock Order Ops Project %d", n), fmt.Sprintf("clopopsv%d", n))
+			exec(`INSERT INTO project_memberships VALUES($1,'cloadmin','administrator')`, projID)
+			exec(`INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,occurred_at,attempts,last_error)
+VALUES($1,$2,'outbox.probe',$3,'{}'::jsonb,clock_timestamp()-interval '10 minutes',5,'err')`,
+				dlqID, projID, fmt.Sprintf("cloagg%d", n))
+			return lockOrderCase{
+				name: "outboxDlqReplayVsProjectArchive", holderSQL: "SELECT 1 FROM projects WHERE id=$1 FOR UPDATE", holderArgs: []any{projID},
+				a: lockOrderRequest{"outboxDlqReplay", "POST", "/organizations/clo/outbox-dlq/" + dlqID + "/replay", "", map[string]string{
+					"Idempotency-Key": fmt.Sprintf("lock-order-dlq-replay-%d-00", n),
+				}},
+				b: lockOrderRequest{"projectArchive", "POST", "/projects/" + projID + "/archive", "", map[string]string{
+					"Idempotency-Key": fmt.Sprintf("lock-order-proj-archive-%d-0", n),
+				}},
+			}
+		}},
 	}
 
 	// interleave 让 first 停在闸门锁上并确认它已持有先取的行锁，再让 second

@@ -902,13 +902,13 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Contract(api/openapi.yaml): %v", err)
 	}
-	// 318 operations as of OpenAPI 0.106.0: project document template
-	// categories (list/get/create/update/delete) on top of the 313-operation
-	// editorial productivity baseline (9 template operations,
-	// bulkOperateDocuments, 2 editorial-settings operations,
-	// listEditorialReviewerCandidates and assignEditorialReviewer).
-	if len(contract.Operations) != 318 {
-		t.Fatalf("operations=%d, want 318", len(contract.Operations))
+	// 330 operations as of OpenAPI 0.107.0: the v1.2-A observability/ops
+	// surface adds 12 additive operations (organization/project audit query
+	// and export, organization Outbox DLQ list/replay/bulk-replay/discard and
+	// organization/project webhook delivery single/bulk replay) on top of the
+	// 318-operation v1.2-C baseline.
+	if len(contract.Operations) != 330 {
+		t.Fatalf("operations=%d, want 330", len(contract.Operations))
 	}
 	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
 		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)

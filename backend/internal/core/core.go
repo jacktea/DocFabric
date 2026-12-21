@@ -106,12 +106,16 @@ type API struct {
 	// publicationMaxBytes optionally bounds publication ZIP archive size
 	// (0 means unlimited).
 	publicationMaxBytes int64
-	publicHeadOnce      sync.Once
-	publicHeadCache     *publicHeadLRU
-	publicHeadFlightMu  sync.Mutex
-	publicHeadFlights   map[string]*publicHeadFlight
-	cursorSecret        []byte
-	cursorTTL           atomic.Int64
+	// outboxMaxAttempts mirrors DOCFABRIC_WORKER_MAX_ATTEMPTS so the Outbox
+	// DLQ endpoints classify dead letters with the same attempt budget as the
+	// Worker (0 falls back to outboxDeadLetterAttempts = 5).
+	outboxMaxAttempts  int
+	publicHeadOnce     sync.Once
+	publicHeadCache    *publicHeadLRU
+	publicHeadFlightMu sync.Mutex
+	publicHeadFlights  map[string]*publicHeadFlight
+	cursorSecret       []byte
+	cursorTTL          atomic.Int64
 }
 
 // WithPublicationMaxBytes sets an optional maximum archive size in bytes for
@@ -122,6 +126,23 @@ func (a *API) WithPublicationMaxBytes(limit int64) *API {
 	}
 	a.publicationMaxBytes = limit
 	return a
+}
+
+// WithOutboxMaxAttempts aligns the Outbox DLQ dead-letter threshold with the
+// Worker's configured DOCFABRIC_WORKER_MAX_ATTEMPTS. Values < 1 fall back to
+// outboxDeadLetterAttempts (5).
+func (a *API) WithOutboxMaxAttempts(maxAttempts int) *API {
+	if maxAttempts >= 1 {
+		a.outboxMaxAttempts = maxAttempts
+	}
+	return a
+}
+
+func (a *API) outboxDeadLetterThreshold() int {
+	if a != nil && a.outboxMaxAttempts >= 1 {
+		return a.outboxMaxAttempts
+	}
+	return outboxDeadLetterAttempts
 }
 
 // WithCursorSecret sets an explicit HMAC-SHA256 signing key for stateless
@@ -308,6 +329,14 @@ func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient
 	}
 	api.authoringCtx = newCoreAuthoringContextProvider(api)
 	return api
+}
+
+// WithAIUsageWriter overrides the AI usage telemetry writer. The server wraps
+// the PostgreSQL writer with runtime Prometheus counters while preserving the
+// same persistence boundary.
+func (a *API) WithAIUsageWriter(writer ai.UsageWriter) *API {
+	a.aiUsage = writer
+	return a
 }
 
 // WithAI configures the deployment-level AI fallback, SSRF policy, and HTTP client.

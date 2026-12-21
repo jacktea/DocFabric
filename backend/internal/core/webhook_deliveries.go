@@ -1,7 +1,9 @@
 package core
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"slices"
@@ -115,6 +117,8 @@ type webhookDeliveryRow struct {
 	errorMessage   *string
 	durationMs     *int
 	isTest         bool
+	replayCount    int
+	lastReplayedAt *time.Time
 	createdAt      time.Time
 }
 
@@ -122,14 +126,15 @@ const selectWebhookDelivery = `
 SELECT d.id, d.subscription_id, d.organization_id, COALESCE(d.project_id, ''), d.event_type,
        COALESCE(d.event_kind, ''), d.state, d.attempts, d.max_attempts, d.available_at,
        d.last_attempt_at, d.completed_at, d.response_status, d.error_code, d.error_message,
-       d.duration_ms, d.is_test, d.created_at
+       d.duration_ms, d.is_test, d.replay_count, d.last_replayed_at, d.created_at
 FROM webhook_deliveries d JOIN webhook_subscriptions s ON s.id = d.subscription_id`
 
 func scanWebhookDelivery(row pgx.Row) (webhookDeliveryRow, error) {
 	var r webhookDeliveryRow
 	err := row.Scan(&r.id, &r.subscriptionID, &r.organizationID, &r.projectID, &r.eventType, &r.eventKind,
 		&r.state, &r.attempts, &r.maxAttempts, &r.availableAt, &r.lastAttemptAt, &r.completedAt,
-		&r.responseStatus, &r.errorCode, &r.errorMessage, &r.durationMs, &r.isTest, &r.createdAt)
+		&r.responseStatus, &r.errorCode, &r.errorMessage, &r.durationMs, &r.isTest,
+		&r.replayCount, &r.lastReplayedAt, &r.createdAt)
 	return r, err
 }
 
@@ -153,7 +158,10 @@ func (r webhookDeliveryRow) view() coreapi.WebhookDelivery {
 		ResponseStatus: nullableNotificationInt(r.responseStatus),
 		State:          coreapi.WebhookDeliveryState(r.state),
 		SubscriptionId: coreapi.Id(r.subscriptionID),
+		LastReplayedAt: nullableNotificationTime(r.lastReplayedAt),
 	}
+	replayCount := r.replayCount
+	out.ReplayCount = &replayCount
 	if r.eventKind != "" {
 		out.EventKind = nullable.NewNullableWithValue(coreapi.WebhookDeliveryEventKind(r.eventKind))
 	}
@@ -257,4 +265,253 @@ func (s *projectSession) listWebhookDeliveries(scope notificationScope, q url.Va
 		})))
 	}
 	return &projectResponse{status: 200, body: result}, nil
+}
+
+type webhookReplayInfo struct {
+	subscriptionID      string
+	subscriptionVersion string
+	projectID           string
+}
+
+// replayWebhookDeliveryOne resets one failed non-test delivery in place after
+// checking the owning project, subscription state and target policy. The
+// organization endpoint passes projectScope="" (any delivery of the
+// Organization); a Project endpoint passes its exact project id so both the
+// delivery and its subscription must belong to that Project.
+func (s *projectSession) replayWebhookDeliveryOne(orgID, projectScope, deliveryID string) (*projectResponse, webhookReplayInfo, error) {
+	var info webhookReplayInfo
+	var state, channel, targetURL, subscriptionVersion string
+	var projectID string
+	var isTest, enabled bool
+	var recipients []string
+	var err error
+	if projectScope == "" {
+		// Organization endpoint: organizations row is already locked. Lock any
+		// owning project row FOR SHARE before locking webhook_deliveries so the
+		// lock order stays Organization -> Project -> Resource (no LEFT JOIN
+		// FOR SHARE, which PostgreSQL rejects with 0A000).
+		var owningProjectID string
+		err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(project_id,'')
+FROM webhook_deliveries WHERE id = $1 AND organization_id = $2`, deliveryID, orgID).Scan(&owningProjectID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), info, nil
+		}
+		if err != nil {
+			return nil, info, err
+		}
+		if owningProjectID != "" {
+			var lifecycle string
+			err = s.tx.QueryRow(s.ctx, `SELECT lifecycle FROM projects WHERE id = $1 AND organization_id = $2 FOR SHARE`,
+				owningProjectID, orgID).Scan(&lifecycle)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return problem("NOT_FOUND"), info, nil
+			}
+			if err != nil {
+				return nil, info, err
+			}
+			if lifecycle == "archived" {
+				return problem("ARCHIVED"), info, nil
+			}
+		}
+		err = s.tx.QueryRow(s.ctx, `SELECT d.subscription_id, COALESCE(d.project_id,''), d.state, d.is_test,
+  s.enabled, s.channel, COALESCE(s.target_url,''), COALESCE(s.recipients, ARRAY[]::text[]),
+  s.metadata_version
+FROM webhook_deliveries d
+JOIN webhook_subscriptions s ON s.id = d.subscription_id
+WHERE d.id = $1 AND d.organization_id = $2
+FOR UPDATE OF d`, deliveryID, orgID).Scan(&info.subscriptionID, &projectID,
+			&state, &isTest, &enabled, &channel, &targetURL, &recipients,
+			&subscriptionVersion)
+	} else {
+		// Project endpoint: notificationProject(..., true) already locked
+		// organizations -> projects FOR UPDATE and rejected archived projects.
+		err = s.tx.QueryRow(s.ctx, `SELECT d.subscription_id, COALESCE(d.project_id,''), d.state, d.is_test,
+  s.enabled, s.channel, COALESCE(s.target_url,''), COALESCE(s.recipients, ARRAY[]::text[]),
+  s.metadata_version
+FROM webhook_deliveries d
+JOIN webhook_subscriptions s ON s.id = d.subscription_id
+WHERE d.id = $1 AND d.organization_id = $2
+  AND d.project_id = $3 AND s.project_id = $3
+FOR UPDATE OF d`, deliveryID, orgID, projectScope).Scan(&info.subscriptionID, &projectID,
+			&state, &isTest, &enabled, &channel, &targetURL, &recipients,
+			&subscriptionVersion)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), info, nil
+	}
+	if err != nil {
+		return nil, info, err
+	}
+	info.subscriptionVersion = subscriptionVersion
+	info.projectID = projectID
+	if !enabled {
+		return problem("SUBSCRIPTION_DISABLED"), info, nil
+	}
+	if state != "dead" || isTest {
+		return problem("WEBHOOK_DELIVERY_NOT_REPLAYABLE"), info, nil
+	}
+	if channel == "smtp" {
+		deliverable, err := s.smtpDeliverable(orgID)
+		if err != nil {
+			return nil, info, err
+		}
+		if !deliverable {
+			return invalid("/smtp"), info, nil
+		}
+	} else if reject := s.validateWebhookTarget(targetURL); reject != nil {
+		return reject, info, nil
+	}
+	var replayCount int
+	var lastReplayedAt *time.Time
+	err = s.tx.QueryRow(s.ctx, `UPDATE webhook_deliveries
+SET state = 'pending', attempts = 0, available_at = clock_timestamp(),
+    completed_at = NULL, error_code = NULL, error_message = NULL,
+    response_status = NULL, duration_ms = NULL,
+    replay_count = replay_count + 1, last_replayed_at = clock_timestamp(),
+    last_replayed_by_user_id = $2
+WHERE id = $1 AND state = 'dead' AND is_test = false
+RETURNING replay_count, last_replayed_at`, deliveryID, s.principal).Scan(&replayCount, &lastReplayedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("WEBHOOK_DELIVERY_NOT_REPLAYABLE"), info, nil
+	}
+	if err != nil {
+		return nil, info, err
+	}
+	return &projectResponse{status: 200, body: coreapi.WebhookDeliveryReplayResult{
+		DeliveryId:     coreapi.Id(deliveryID),
+		State:          coreapi.WebhookDeliveryStatePending,
+		ReplayCount:    replayCount,
+		LastReplayedAt: nullableNotificationTime(lastReplayedAt),
+	}}, info, nil
+}
+
+func (s *projectSession) replayOrganizationWebhookDelivery(orgID, deliveryID string) (*projectResponse, error) {
+	orgScope, reject, err := s.notificationOrganization(orgID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !idPattern.MatchString(deliveryID) {
+		return invalid("/deliveryId"), nil
+	}
+	guard, replay, err := s.beginOpsReplay("organization:"+orgScope.organizationID, "webhook-delivery-replay", deliveryID)
+	if err != nil || replay != nil {
+		return replay, err
+	}
+	response, _, err := s.replayWebhookDeliveryOne(orgScope.organizationID, "", deliveryID)
+	if err != nil || response.status >= 400 {
+		return response, err
+	}
+	if err := s.writeOrganizationOpsAudit(orgScope.organizationID, "webhook-delivery-replay"); err != nil {
+		return nil, err
+	}
+	return s.finishOpsReplay(guard, response)
+}
+
+func (s *projectSession) replayProjectWebhookDelivery(projectID, deliveryID string) (*projectResponse, error) {
+	scope, reject, err := s.notificationProject(projectID, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !idPattern.MatchString(deliveryID) {
+		return invalid("/deliveryId"), nil
+	}
+	guard, replay, err := s.beginOpsReplay("project:"+scope.projectID, "webhook-delivery-replay", deliveryID)
+	if err != nil || replay != nil {
+		return replay, err
+	}
+	response, info, err := s.replayWebhookDeliveryOne(scope.organizationID, scope.projectID, deliveryID)
+	if err != nil || response.status >= 400 {
+		return response, err
+	}
+	target := map[string]any{
+		"kind": "webhook_subscription", "id": info.subscriptionID, "relatedId": deliveryID,
+	}
+	versions := map[string]any{"metadataVersion": info.subscriptionVersion}
+	if err := s.writeProjectOpsAudit(scope.projectID, "webhook-delivery-replay", "updated",
+		info.subscriptionID, target, versions); err != nil {
+		return nil, err
+	}
+	return s.finishOpsReplay(guard, response)
+}
+
+func (a *API) bulkReplayOrganizationWebhookDeliveriesStandalone(ctx context.Context, orgID string) (*projectResponse, error) {
+	return a.runOpsBulkReplay(ctx, opsBulkReplayConfig{
+		operation: opBulkReplayOrganizationWebhook,
+		opsOp:     "webhook-delivery-bulk-replay",
+		idField:   "deliveryIds",
+		targetID:  orgID,
+		authorize: func(s *projectSession, targetID string) (string, string, string, *projectResponse, error) {
+			orgScope, reject, err := s.notificationOrganization(targetID)
+			if reject != nil || err != nil {
+				return "", "", "", reject, err
+			}
+			return orgScope.organizationID, "", "organization:" + orgScope.organizationID, nil, nil
+		},
+		execItem: func(s *projectSession, orgID, _, deliveryID string) (*projectResponse, error) {
+			resp, _, err := s.replayWebhookDeliveryOne(orgID, "", deliveryID)
+			return resp, err
+		},
+		writeAud: func(s *projectSession, orgID, _ string) error {
+			return s.writeOrganizationOpsAudit(orgID, "webhook-delivery-bulk-replay")
+		},
+	})
+}
+
+func (a *API) bulkReplayProjectWebhookDeliveriesStandalone(ctx context.Context, projectID string) (*projectResponse, error) {
+	return a.runOpsBulkReplay(ctx, opsBulkReplayConfig{
+		operation: opBulkReplayProjectWebhook,
+		opsOp:     "webhook-delivery-bulk-replay",
+		idField:   "deliveryIds",
+		targetID:  projectID,
+		authorize: func(s *projectSession, targetID string) (string, string, string, *projectResponse, error) {
+			scope, reject, err := s.notificationProject(targetID, true)
+			if reject != nil || err != nil {
+				return "", "", "", reject, err
+			}
+			return scope.organizationID, scope.projectID, "project:" + scope.projectID, nil, nil
+		},
+		execItem: func(s *projectSession, orgID, projectID, deliveryID string) (*projectResponse, error) {
+			resp, _, err := s.replayWebhookDeliveryOne(orgID, projectID, deliveryID)
+			return resp, err
+		},
+		writeAud: func(s *projectSession, _, projectID string) error {
+			version, err := s.projectMetadataVersion(projectID)
+			if err != nil {
+				return err
+			}
+			target := map[string]any{"kind": "project", "id": projectID}
+			versions := map[string]any{"metadataVersion": version}
+			return s.writeProjectOpsAudit(projectID, "webhook-delivery-bulk-replay", "updated",
+				projectID, target, versions)
+		},
+	})
+}
+
+func (a *API) ReplayOrganizationWebhookDelivery(ctx context.Context, r coreapi.ReplayOrganizationWebhookDeliveryRequestObject) (coreapi.ReplayOrganizationWebhookDeliveryResponseObject, error) {
+	return a.projectOperation(ctx, opReplayOrganizationWebhook, r.OrganizationId, string(r.DeliveryId))
+}
+
+func (a *API) BulkReplayOrganizationWebhookDeliveries(ctx context.Context, r coreapi.BulkReplayOrganizationWebhookDeliveriesRequestObject) (coreapi.BulkReplayOrganizationWebhookDeliveriesResponseObject, error) {
+	return a.projectOperation(ctx, opBulkReplayOrganizationWebhook, r.OrganizationId, nil)
+}
+
+func (a *API) ReplayProjectWebhookDelivery(ctx context.Context, r coreapi.ReplayProjectWebhookDeliveryRequestObject) (coreapi.ReplayProjectWebhookDeliveryResponseObject, error) {
+	return a.projectOperation(ctx, opReplayProjectWebhook, r.ProjectId, string(r.DeliveryId))
+}
+
+func (a *API) BulkReplayProjectWebhookDeliveries(ctx context.Context, r coreapi.BulkReplayProjectWebhookDeliveriesRequestObject) (coreapi.BulkReplayProjectWebhookDeliveriesResponseObject, error) {
+	return a.projectOperation(ctx, opBulkReplayProjectWebhook, r.ProjectId, nil)
+}
+
+func (p *projectResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+	return p.write(w)
 }

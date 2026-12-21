@@ -322,6 +322,27 @@ func (h *webhookHarness) projectScope() {
 	fresh := h.request(http.MethodPost, base, projadmin, rawBody, map[string]string{"Idempotency-Key": "wh-proj-create-raw-001"})
 	h.want(fresh, 201, "")
 	h.expect(fresh.body["subscription"].(map[string]any)["subscriptionId"] != rawID, "a replay after the delete is a fresh request: %s", fresh.raw)
+
+	// Exercise the three project-scoped observability operations on the primary
+	// integration database so core-integration.mjs validates all 121/121 live
+	// core.change.v1 operations against api/events/change.schema.json with zero exemptions.
+	freshSubID := fresh.body["subscription"].(map[string]any)["subscriptionId"].(string)
+	h.want(h.request(http.MethodGet, "/projects/wh_proj1/audit-logs/export?format=json", projadmin, nil, nil), 200, "")
+	h.exec(`INSERT INTO webhook_deliveries
+		(id,subscription_id,organization_id,project_id,event_id,event_type,event_kind,payload,state,attempts,max_attempts,
+		 available_at,last_attempt_at,completed_at,response_status,error_code,error_message,duration_ms,is_test,created_at)
+		VALUES
+		('whd_proj_ops_replay_1',$1,'wh_org1','wh_proj1',NULL,'core.change.v1',NULL,'{}'::jsonb,'dead',8,8,
+		 clock_timestamp(),clock_timestamp(),clock_timestamp(),500,'CHANNEL_UNAVAILABLE','prior failure',100,false,clock_timestamp()-interval '5 minutes'),
+		('whd_proj_ops_replay_2',$1,'wh_org1','wh_proj1',NULL,'core.change.v1',NULL,'{}'::jsonb,'dead',8,8,
+		 clock_timestamp(),clock_timestamp(),clock_timestamp(),500,'CHANNEL_UNAVAILABLE','prior failure',100,false,clock_timestamp()-interval '4 minutes')`,
+		freshSubID)
+	h.want(h.request(http.MethodPost, "/projects/wh_proj1/webhook-deliveries/whd_proj_ops_replay_1/replay", projadmin, nil,
+		map[string]string{"Idempotency-Key": "wh-proj-ops-replay-single-01"}), 200, "")
+	h.want(h.request(http.MethodPost, "/projects/wh_proj1/webhook-deliveries/bulk-replay", projadmin,
+		map[string]any{"deliveryIds": []string{"whd_proj_ops_replay_2"}},
+		map[string]string{"Idempotency-Key": "wh-proj-ops-replay-bulk-0001"}), 200, "")
+	h.wantScalar(auditRowsDelivered, "0", "project ops audit rows are never fanned out")
 }
 
 // wantScalar compares one database scalar with its expected value and reports

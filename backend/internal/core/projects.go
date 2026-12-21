@@ -82,6 +82,17 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == opBulkOperateDocuments {
 		return a.bulkOperateDocuments(ctx, id)
 	}
+	switch operation {
+	case opBulkReplayOrganizationOutbox:
+		resp, err := a.bulkReplayOrganizationOutboxDlqStandalone(ctx, id)
+		return ensureOpsResponseHeaders(operation, resp), err
+	case opBulkReplayOrganizationWebhook:
+		resp, err := a.bulkReplayOrganizationWebhookDeliveriesStandalone(ctx, id)
+		return ensureOpsResponseHeaders(operation, resp), err
+	case opBulkReplayProjectWebhook:
+		resp, err := a.bulkReplayProjectWebhookDeliveriesStandalone(ctx, id)
+		return ensureOpsResponseHeaders(operation, resp), err
+	}
 	if ok {
 		if resp, handled, err := a.dispatchDomainOperation(ctx, wire, operation, id, request); handled {
 			return resp, err
@@ -178,13 +189,13 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		setSessionConfig: true,
 	})
 	if reject != nil || err != nil {
-		return reject, err
+		return ensureOpsResponseHeaders(operation, reject), err
 	}
 	s.auth = auth
 	s.principal = auth.UserID
 	query, qReject := validateAllowedQuery(operation, wire.request)
 	if qReject != nil {
-		return qReject, nil
+		return ensureOpsResponseHeaders(operation, qReject), nil
 	}
 	var response *projectResponse
 	switch operation {
@@ -193,6 +204,24 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		opNotificationSubscriptionTest, opNotificationDeliveryList, opNotificationSmtpSettingsGet,
 		opNotificationSmtpSettingsUpdate:
 		response, err = s.notificationSession(operation, request.(notificationScope), query)
+	case opListOrganizationAuditLogs:
+		response, err = s.listOrganizationAuditLogs(id, query)
+	case opExportOrganizationAuditLogs:
+		response, err = s.exportOrganizationAuditLogs(id, query)
+	case opListProjectAuditLogs:
+		response, err = s.listProjectAuditLogs(id, query)
+	case opExportProjectAuditLogs:
+		response, err = s.exportProjectAuditLogs(id, query)
+	case opListOrganizationOutboxDlq:
+		response, err = s.listOrganizationOutboxDlq(id, query)
+	case opReplayOrganizationOutboxDlq:
+		response, err = s.replayOrganizationOutboxDlqEvent(id, request.(string))
+	case opDiscardOrganizationOutboxDlq:
+		response, err = s.discardOrganizationOutboxDlqEvent(id, request.(string))
+	case opReplayOrganizationWebhook:
+		response, err = s.replayOrganizationWebhookDelivery(id, request.(string))
+	case opReplayProjectWebhook:
+		response, err = s.replayProjectWebhookDelivery(id, request.(string))
 	case "team-list":
 		response, err = s.listTeams(id, query)
 	case "team-create":
@@ -732,6 +761,7 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 	default:
 		response, err = s.project(id, operation == "update")
 	}
+	response = ensureOpsResponseHeaders(operation, response)
 	// A conditional read whose caller already holds the representation keeps
 	// its validators only; authorization and every other answer are unchanged.
 	if err == nil && response != nil && response.status == http.StatusOK && response.deferred == nil &&

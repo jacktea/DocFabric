@@ -30,6 +30,10 @@ type Event struct {
 	Attempts    int
 }
 
+// errOutboxEventFenced reports that this worker lost the row to another worker
+// (already processed/dead/cancelled); the caller records lease_fenced_total.
+var errOutboxEventFenced = errors.New("outbox event lease lost")
+
 // OutboxStore holds the outbox storage operations. All of them run inside
 // the caller's claim transaction so the row lock spans the whole processing
 // attempt: the outcome commits together with the claim, or both roll back.
@@ -58,7 +62,7 @@ func (s *OutboxStore) ClaimNextFiltered(ctx context.Context, tx pgx.Tx, maxAttem
 	err := tx.QueryRow(ctx, `
 SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
 FROM outbox_events
-WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1`+extraWhere+`
+WHERE processed_at IS NULL AND discarded_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1`+extraWhere+`
 ORDER BY available_at, id
 LIMIT 1
 FOR UPDATE SKIP LOCKED`, maxAttempts).
@@ -92,7 +96,7 @@ func (s *OutboxStore) ClaimNextWithLeaseFiltered(ctx context.Context, tx pgx.Tx,
 	if _, err := tx.Exec(ctx, `
 UPDATE outbox_events
 SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond')
-WHERE id = $1 AND processed_at IS NULL`, event.ID, lease.Microseconds()); err != nil {
+WHERE id = $1 AND processed_at IS NULL AND discarded_at IS NULL`, event.ID, lease.Microseconds()); err != nil {
 		return nil, fmt.Errorf("lease claimed outbox event: %w", err)
 	}
 	return event, nil
@@ -104,7 +108,7 @@ func (s *OutboxStore) ReleaseLease(ctx context.Context, tx pgx.Tx, id string) er
 	if _, err := tx.Exec(ctx, `
 UPDATE outbox_events
 SET available_at = clock_timestamp()
-WHERE id = $1 AND processed_at IS NULL`, id); err != nil {
+WHERE id = $1 AND processed_at IS NULL AND discarded_at IS NULL`, id); err != nil {
 		return fmt.Errorf("release outbox event lease: %w", err)
 	}
 	return nil
@@ -116,12 +120,12 @@ WHERE id = $1 AND processed_at IS NULL`, id); err != nil {
 func (s *OutboxStore) MarkProcessed(ctx context.Context, tx pgx.Tx, id string) error {
 	tag, err := tx.Exec(ctx,
 		`UPDATE outbox_events SET processed_at = clock_timestamp(), last_error = NULL
-WHERE id = $1 AND processed_at IS NULL`, id)
+WHERE id = $1 AND processed_at IS NULL AND discarded_at IS NULL`, id)
 	if err != nil {
 		return fmt.Errorf("mark outbox event processed: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
-		return fmt.Errorf("mark outbox event processed: event %s no longer pending", id)
+		return fmt.Errorf("%w: event %s no longer pending", errOutboxEventFenced, id)
 	}
 	return nil
 }
@@ -134,12 +138,12 @@ func (s *OutboxStore) MarkFailed(ctx context.Context, tx pgx.Tx, id, failure str
 	tag, err := tx.Exec(ctx,
 		`UPDATE outbox_events
 SET attempts = attempts + 1, last_error = $2, available_at = $3
-WHERE id = $1 AND processed_at IS NULL`, id, failure, retryAt)
+WHERE id = $1 AND processed_at IS NULL AND discarded_at IS NULL`, id, failure, retryAt)
 	if err != nil {
 		return fmt.Errorf("mark outbox event failed: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
-		return fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
+		return fmt.Errorf("%w: event %s no longer pending", errOutboxEventFenced, id)
 	}
 	return nil
 }
@@ -153,7 +157,7 @@ func (s *OutboxStore) MarkFailedAfter(ctx context.Context, tx pgx.Tx, id, failur
 		return 0, err
 	}
 	if !updated {
-		return 0, fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
+		return 0, fmt.Errorf("%w: event %s no longer pending", errOutboxEventFenced, id)
 	}
 	return attempts, nil
 }
@@ -170,7 +174,7 @@ func (s *OutboxStore) MarkFailedAfterIfPending(ctx context.Context, tx pgx.Tx, i
 	err := tx.QueryRow(ctx,
 		`UPDATE outbox_events
 SET attempts = attempts + 1, last_error = $2, available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond')
-WHERE id = $1 AND processed_at IS NULL
+WHERE id = $1 AND processed_at IS NULL AND discarded_at IS NULL
 RETURNING attempts`, id, failure, backoff.Microseconds()).Scan(&attempts)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -204,7 +208,7 @@ func (s *OutboxStore) ClaimBatchWithLeaseFiltered(ctx context.Context, tx pgx.Tx
 WITH claimed AS (
 	SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
 	FROM outbox_events
-	WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1`+extraWhere+`
+	WHERE processed_at IS NULL AND discarded_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1`+extraWhere+`
 	ORDER BY available_at, id
 	LIMIT $2
 	FOR UPDATE SKIP LOCKED
@@ -212,7 +216,7 @@ WITH claimed AS (
 	UPDATE outbox_events o
 	SET available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond')
 	FROM claimed c
-	WHERE o.id = c.id AND o.processed_at IS NULL
+	WHERE o.id = c.id AND o.processed_at IS NULL AND o.discarded_at IS NULL
 	RETURNING o.id
 )
 SELECT c.id, c.project_id, c.event_type, c.aggregate_id, c.payload, c.occurred_at, c.available_at, c.attempts
@@ -248,7 +252,7 @@ func (s *OutboxStore) MarkProcessedBatch(ctx context.Context, tx pgx.Tx, ids []s
 	rows, err := tx.Query(ctx, `
 UPDATE outbox_events
 SET processed_at = clock_timestamp(), last_error = NULL
-WHERE id = ANY($1::text[]) AND processed_at IS NULL
+WHERE id = ANY($1::text[]) AND processed_at IS NULL AND discarded_at IS NULL
 RETURNING id`, unique)
 	if err != nil {
 		return nil, fmt.Errorf("mark outbox batch processed: %w", err)

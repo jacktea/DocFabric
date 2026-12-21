@@ -267,6 +267,7 @@ type WebhookRuntime struct {
 	pool         *pgxpool.Pool
 	store        *WebhookStore
 	dispatcher   *webhookDispatcher
+	metrics      *WorkerMetrics
 	logger       *slog.Logger
 	pollInterval time.Duration
 	backoff      func(int) time.Duration
@@ -297,6 +298,12 @@ func NewWebhookRuntime(pool *pgxpool.Pool, cfg Config, logger *slog.Logger) *Web
 		backoff:      WebhookBackoff,
 		maxAttempts:  maxAttempts,
 	}
+}
+
+// WithMetrics attaches the optional worker metrics recorder.
+func (r *WebhookRuntime) WithMetrics(metrics *WorkerMetrics) *WebhookRuntime {
+	r.metrics = metrics
+	return r
 }
 
 // Run starts the configured number of claim slots and returns when ctx ends.
@@ -414,6 +421,9 @@ WHERE id = $1 AND state = 'pending' AND attempts = $2 AND available_at = $3`,
 		if err := recordTx.Commit(recordCtx); err != nil {
 			return false, fmt.Errorf("commit webhook lease release: %w", err)
 		}
+		if r.metrics != nil {
+			r.metrics.RecordWebhookDelivery(delivery.Subscription.Channel, "cancelled", duration)
+		}
 		return false, nil
 	}
 
@@ -421,6 +431,9 @@ WHERE id = $1 AND state = 'pending' AND attempts = $2 AND available_at = $3`,
 		if errors.Is(err, errWebhookDeliveryFenced) {
 			r.logger.Warn("webhook delivery lease lost to another worker",
 				"delivery_id", delivery.ID, "attempts", delivery.Attempts)
+			if r.metrics != nil {
+				r.metrics.RecordLeaseFenced("webhook")
+			}
 			return false, nil
 		}
 		return false, err
@@ -442,6 +455,9 @@ WHERE id = $1 AND state = 'pending' AND attempts = $2 AND available_at = $3`,
 	}
 	if outcome.Succeeded {
 		r.logger.Info("webhook delivery succeeded", attributes...)
+		if r.metrics != nil {
+			r.metrics.RecordWebhookDelivery(delivery.Subscription.Channel, "succeeded", duration)
+		}
 		return true, nil
 	}
 	dead := delivery.Attempts+1 >= delivery.MaxAttempts || !webhookRetryable(outcomeCode(outcome))
@@ -454,6 +470,13 @@ WHERE id = $1 AND state = 'pending' AND attempts = $2 AND available_at = $3`,
 			time.Now().Add(r.backoffFor(delivery.Attempts+1)).UTC().Format(time.RFC3339))
 	}
 	r.logger.Warn("webhook delivery failed", attributes...)
+	if r.metrics != nil {
+		outcomeLabel := "retried"
+		if dead {
+			outcomeLabel = "dead_lettered"
+		}
+		r.metrics.RecordWebhookDelivery(delivery.Subscription.Channel, outcomeLabel, duration)
+	}
 	return true, nil
 }
 
@@ -474,11 +497,16 @@ func outcomeCode(outcome webhookOutcome) string {
 // RunWebhookDeliveries is the cmd/worker entry point: it returns immediately
 // when the loop is disabled and otherwise runs until ctx is cancelled.
 func RunWebhookDeliveries(ctx context.Context, pool *pgxpool.Pool, cfg Config, logger *slog.Logger) {
+	RunWebhookDeliveriesWithMetrics(ctx, pool, cfg, logger, nil)
+}
+
+// RunWebhookDeliveriesWithMetrics runs the delivery loop with optional metrics.
+func RunWebhookDeliveriesWithMetrics(ctx context.Context, pool *pgxpool.Pool, cfg Config, logger *slog.Logger, metrics *WorkerMetrics) {
 	if !cfg.WebhookEnabled {
 		logger.Info("webhook delivery loop disabled")
 		return
 	}
-	NewWebhookRuntime(pool, cfg, logger).Run(ctx, cfg.WebhookConcurrency)
+	NewWebhookRuntime(pool, cfg, logger).WithMetrics(metrics).Run(ctx, cfg.WebhookConcurrency)
 }
 
 // CleanupWebhookDeliveries drains terminal rows older than the retention

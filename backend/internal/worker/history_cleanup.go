@@ -202,6 +202,7 @@ DELETE FROM auth_login_throttles t USING expired e WHERE t.ctid=e.ctid`,
 		`WITH expired AS (
   SELECT ctid FROM outbox_events
   WHERE processed_at IS NOT NULL AND processed_at < $1
+    AND NOT EXISTS (SELECT 1 FROM public.core_change_audit a WHERE a.event_id = outbox_events.id)
   LIMIT $2
 )
 DELETE FROM outbox_events o USING expired e WHERE o.ctid=e.ctid`,

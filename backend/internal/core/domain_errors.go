@@ -198,6 +198,12 @@ var domainProblemCatalog = map[string]problemDef{
 	"UNSUPPORTED_PACKAGE_VERSION": {422, "Unsupported native package version", "unsupported-package-version"},
 	"INVALID_PACKAGE_KIND":        {422, "Invalid native package kind for target", "invalid-package-kind"},
 	"TRANSFER_LIMIT_EXCEEDED":     {422, "Transfer limit exceeded", "transfer-limit-exceeded"},
+	// P8-T037 observability operations (ADR-080 D2/D3).
+	"AUDIT_EXPORT_LIMIT_EXCEEDED":     {422, "Audit export limit exceeded", "audit-export-limit-exceeded"},
+	"OUTBOX_REPLAY_UNSUPPORTED_EVENT": {409, "Outbox event cannot be replayed", "outbox-replay-unsupported"},
+	"OUTBOX_EVENT_NOT_DEAD":           {409, "Outbox event is not a dead letter", "outbox-event-not-dead"},
+	"SUBSCRIPTION_DISABLED":           {409, "Subscription is disabled", "subscription-disabled"},
+	"WEBHOOK_DELIVERY_NOT_REPLAYABLE": {409, "Webhook delivery is not replayable", "webhook-delivery-not-replayable"},
 }
 
 func domainProblem(code string) *DomainError {

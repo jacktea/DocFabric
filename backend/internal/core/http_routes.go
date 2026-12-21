@@ -34,6 +34,11 @@ var allowedQueryByOp = func() map[string]map[string]bool {
 		"site-list":                    {"cursor", "limit", "q", "lifecycle", "summary"},
 		opSiteRedirectList:             {"q", "cursor", "limit"},
 		"organization-api-tokens":      {"cursor", "limit"},
+		opListOrganizationAuditLogs:    {"scope", "projectId", "actorId", "operation", "targetKind", "targetId", "mutationId", "from", "to", "cursor", "limit"},
+		opExportOrganizationAuditLogs:  {"scope", "projectId", "actorId", "operation", "targetKind", "targetId", "mutationId", "from", "to", "format"},
+		opListProjectAuditLogs:         {"actorId", "operation", "targetKind", "targetId", "mutationId", "from", "to", "cursor", "limit"},
+		opExportProjectAuditLogs:       {"actorId", "operation", "targetKind", "targetId", "mutationId", "from", "to", "format"},
+		opListOrganizationOutboxDlq:    {"state", "projectId", "eventType", "targetKind", "replayable", "from", "to", "cursor", "limit"},
 		opNotificationSubscriptionList: {"cursor", "limit"},
 		opNotificationDeliveryList:     {"cursor", "limit", "state", "channel", "subscriptionId"},
 		"publication-build-list":       {"cursor", "limit", "summary"},
@@ -458,6 +463,19 @@ func (a *API) projectRouteSpecs() []routeSpec {
 		{http.MethodPost, "/api/v1/projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations", bodyEmpty, 0, false, opRouteHandler(a, opNotificationSubscriptionRotate, "projectId", projNotifyExtra)},
 		{http.MethodPost, "/api/v1/projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests", bodyEmpty, 0, false, opRouteHandler(a, opNotificationSubscriptionTest, "projectId", projNotifyExtra)},
 		{http.MethodGet, "/api/v1/projects/{projectId}/webhook-deliveries", bodyNone, 0, false, opRouteHandler(a, opNotificationDeliveryList, "projectId", projNotifyExtra)},
+		// P8-T037 observability operations: audit query/export, Outbox DLQ and webhook replay.
+		{http.MethodGet, "/api/v1/organizations/{organizationId}/audit-logs", bodyNone, 0, false, opRouteHandler(a, opListOrganizationAuditLogs, "organizationId", nil)},
+		{http.MethodGet, "/api/v1/organizations/{organizationId}/audit-logs/export", bodyNone, 0, false, opRouteHandler(a, opExportOrganizationAuditLogs, "organizationId", nil)},
+		{http.MethodGet, "/api/v1/projects/{projectId}/audit-logs", bodyNone, 0, false, opRouteHandler(a, opListProjectAuditLogs, "projectId", nil)},
+		{http.MethodGet, "/api/v1/projects/{projectId}/audit-logs/export", bodyNone, 0, false, opRouteHandler(a, opExportProjectAuditLogs, "projectId", nil)},
+		{http.MethodGet, "/api/v1/organizations/{organizationId}/outbox-dlq", bodyNone, 0, false, opRouteHandler(a, opListOrganizationOutboxDlq, "organizationId", nil)},
+		{http.MethodPost, "/api/v1/organizations/{organizationId}/outbox-dlq/bulk-replay", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, opBulkReplayOrganizationOutbox, "organizationId", nil)},
+		{http.MethodPost, "/api/v1/organizations/{organizationId}/outbox-dlq/{eventId}/replay", bodyEmpty, 0, false, opRouteHandler(a, opReplayOrganizationOutboxDlq, "organizationId", pathExtra("eventId"))},
+		{http.MethodPost, "/api/v1/organizations/{organizationId}/outbox-dlq/{eventId}/discard", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, opDiscardOrganizationOutboxDlq, "organizationId", pathExtra("eventId"))},
+		{http.MethodPost, "/api/v1/organizations/{organizationId}/webhook-deliveries/bulk-replay", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, opBulkReplayOrganizationWebhook, "organizationId", nil)},
+		{http.MethodPost, "/api/v1/organizations/{organizationId}/webhook-deliveries/{deliveryId}/replay", bodyEmpty, 0, false, opRouteHandler(a, opReplayOrganizationWebhook, "organizationId", pathExtra("deliveryId"))},
+		{http.MethodPost, "/api/v1/projects/{projectId}/webhook-deliveries/bulk-replay", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, opBulkReplayProjectWebhook, "projectId", nil)},
+		{http.MethodPost, "/api/v1/projects/{projectId}/webhook-deliveries/{deliveryId}/replay", bodyEmpty, 0, false, opRouteHandler(a, opReplayProjectWebhook, "projectId", pathExtra("deliveryId"))},
 		{http.MethodGet, "/api/v1/organizations/{organizationId}/identity-provider", bodyNone, 0, false, opRouteHandler(a, "identity-provider-get", "organizationId", nil)},
 		{http.MethodPut, "/api/v1/organizations/{organizationId}/identity-provider", bodyJSON, defaultJSONBodyLimit, false, opRouteHandler(a, "identity-provider-put", "organizationId", nil)},
 		{http.MethodDelete, "/api/v1/organizations/{organizationId}/identity-provider", bodyNone, 0, false, opRouteHandler(a, "identity-provider-delete", "organizationId", nil)},
@@ -1338,8 +1356,19 @@ func isCLIDownloadTraversal(r *http.Request) bool {
 	return false
 }
 
+func isObservabilityOpsRoute(method, pattern string) bool {
+	if strings.Contains(pattern, "/audit-logs") || strings.Contains(pattern, "/outbox-dlq") {
+		return true
+	}
+	return method == http.MethodPost && strings.Contains(pattern, "/webhook-deliveries/") &&
+		(strings.HasSuffix(pattern, "/replay") || strings.HasSuffix(pattern, "/bulk-replay"))
+}
+
 func wrapRouteSpec(spec routeSpec) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if isObservabilityOpsRoute(spec.method, spec.pattern) {
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+		}
 		if spec.bodyMode == bodyRaw {
 			if err := spec.handle(r.Context(), w, r, nil); err != nil {
 				slog.Error("core project handler failed", "method", r.Method, "path", r.URL.Path, "error", err.Error())
