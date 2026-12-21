@@ -1427,16 +1427,16 @@ func (e ApiDefinitionSlugProblemType) Valid() bool {
 
 // Defines values for ApiDefinitionSourceFormat.
 const (
-	Json ApiDefinitionSourceFormat = "json"
-	Yaml ApiDefinitionSourceFormat = "yaml"
+	ApiDefinitionSourceFormatJson ApiDefinitionSourceFormat = "json"
+	ApiDefinitionSourceFormatYaml ApiDefinitionSourceFormat = "yaml"
 )
 
 // Valid indicates whether the value is a known member of the ApiDefinitionSourceFormat enum.
 func (e ApiDefinitionSourceFormat) Valid() bool {
 	switch e {
-	case Json:
+	case ApiDefinitionSourceFormatJson:
 		return true
-	case Yaml:
+	case ApiDefinitionSourceFormatYaml:
 		return true
 	default:
 		return false
@@ -2142,6 +2142,144 @@ func (e Audience) Valid() bool {
 	case AudiencePrivate:
 		return true
 	case AudiencePublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditExportLimitProblemCode.
+const (
+	AUDITEXPORTLIMITEXCEEDED AuditExportLimitProblemCode = "AUDIT_EXPORT_LIMIT_EXCEEDED"
+)
+
+// Valid indicates whether the value is a known member of the AuditExportLimitProblemCode enum.
+func (e AuditExportLimitProblemCode) Valid() bool {
+	switch e {
+	case AUDITEXPORTLIMITEXCEEDED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditExportLimitProblemStatus.
+const (
+	AuditExportLimitProblemStatusN422 AuditExportLimitProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the AuditExportLimitProblemStatus enum.
+func (e AuditExportLimitProblemStatus) Valid() bool {
+	switch e {
+	case AuditExportLimitProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditExportLimitProblemTitle.
+const (
+	AuditExportLimitExceeded AuditExportLimitProblemTitle = "Audit export limit exceeded"
+)
+
+// Valid indicates whether the value is a known member of the AuditExportLimitProblemTitle enum.
+func (e AuditExportLimitProblemTitle) Valid() bool {
+	switch e {
+	case AuditExportLimitExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditExportLimitProblemType.
+const (
+	UrnDocfabricProblemAuditExportLimitExceeded AuditExportLimitProblemType = "urn:docfabric:problem:audit-export-limit-exceeded"
+)
+
+// Valid indicates whether the value is a known member of the AuditExportLimitProblemType enum.
+func (e AuditExportLimitProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAuditExportLimitExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEntryChange.
+const (
+	AuditLogEntryChangeCreated AuditLogEntryChange = "created"
+	AuditLogEntryChangeDeleted AuditLogEntryChange = "deleted"
+	AuditLogEntryChangeUpdated AuditLogEntryChange = "updated"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEntryChange enum.
+func (e AuditLogEntryChange) Valid() bool {
+	switch e {
+	case AuditLogEntryChangeCreated:
+		return true
+	case AuditLogEntryChangeDeleted:
+		return true
+	case AuditLogEntryChangeUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEntryScope.
+const (
+	AuditLogEntryScopeOrganization AuditLogEntryScope = "organization"
+	AuditLogEntryScopeProject      AuditLogEntryScope = "project"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEntryScope enum.
+func (e AuditLogEntryScope) Valid() bool {
+	switch e {
+	case AuditLogEntryScopeOrganization:
+		return true
+	case AuditLogEntryScopeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogExportFormat.
+const (
+	AuditLogExportFormatCsv  AuditLogExportFormat = "csv"
+	AuditLogExportFormatJson AuditLogExportFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogExportFormat enum.
+func (e AuditLogExportFormat) Valid() bool {
+	switch e {
+	case AuditLogExportFormatCsv:
+		return true
+	case AuditLogExportFormatJson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogScope.
+const (
+	AuditLogScopeAll          AuditLogScope = "all"
+	AuditLogScopeOrganization AuditLogScope = "organization"
+	AuditLogScopeProject      AuditLogScope = "project"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogScope enum.
+func (e AuditLogScope) Valid() bool {
+	switch e {
+	case AuditLogScopeAll:
+		return true
+	case AuditLogScopeOrganization:
+		return true
+	case AuditLogScopeProject:
 		return true
 	default:
 		return false
@@ -6420,6 +6558,21 @@ func (e OidcTokenInvalidProblemType) Valid() bool {
 	}
 }
 
+// Defines values for OpsBulkResultAction.
+const (
+	OpsBulkResultActionReplay OpsBulkResultAction = "replay"
+)
+
+// Valid indicates whether the value is a known member of the OpsBulkResultAction enum.
+func (e OpsBulkResultAction) Valid() bool {
+	switch e {
+	case OpsBulkResultActionReplay:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrganizationAccessDeniedProblemCode.
 const (
 	ORGANIZATIONACCESSDENIED OrganizationAccessDeniedProblemCode = "ORGANIZATION_ACCESS_DENIED"
@@ -6492,6 +6645,228 @@ func (e OrganizationMemberStatus) Valid() bool {
 	case OrganizationMemberStatusActive:
 		return true
 	case OrganizationMemberStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxDlqEventChange.
+const (
+	OutboxDlqEventChangeCreated OutboxDlqEventChange = "created"
+	OutboxDlqEventChangeDeleted OutboxDlqEventChange = "deleted"
+	OutboxDlqEventChangeUpdated OutboxDlqEventChange = "updated"
+)
+
+// Valid indicates whether the value is a known member of the OutboxDlqEventChange enum.
+func (e OutboxDlqEventChange) Valid() bool {
+	switch e {
+	case OutboxDlqEventChangeCreated:
+		return true
+	case OutboxDlqEventChangeDeleted:
+		return true
+	case OutboxDlqEventChangeUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxDlqEventState.
+const (
+	OutboxDlqEventStateDead      OutboxDlqEventState = "dead"
+	OutboxDlqEventStateDiscarded OutboxDlqEventState = "discarded"
+)
+
+// Valid indicates whether the value is a known member of the OutboxDlqEventState enum.
+func (e OutboxDlqEventState) Valid() bool {
+	switch e {
+	case OutboxDlqEventStateDead:
+		return true
+	case OutboxDlqEventStateDiscarded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxDlqNonReplayableReason.
+const (
+	AIJOBTERMINAL            OutboxDlqNonReplayableReason = "AI_JOB_TERMINAL"
+	PUBLICATIONBUILDTERMINAL OutboxDlqNonReplayableReason = "PUBLICATION_BUILD_TERMINAL"
+	TRANSFERJOBTERMINAL      OutboxDlqNonReplayableReason = "TRANSFER_JOB_TERMINAL"
+	UNKNOWNEVENTTYPE         OutboxDlqNonReplayableReason = "UNKNOWN_EVENT_TYPE"
+)
+
+// Valid indicates whether the value is a known member of the OutboxDlqNonReplayableReason enum.
+func (e OutboxDlqNonReplayableReason) Valid() bool {
+	switch e {
+	case AIJOBTERMINAL:
+		return true
+	case PUBLICATIONBUILDTERMINAL:
+		return true
+	case TRANSFERJOBTERMINAL:
+		return true
+	case UNKNOWNEVENTTYPE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxDlqReplayAction.
+const (
+	OutboxDlqReplayActionDiscard OutboxDlqReplayAction = "discard"
+	OutboxDlqReplayActionReplay  OutboxDlqReplayAction = "replay"
+)
+
+// Valid indicates whether the value is a known member of the OutboxDlqReplayAction enum.
+func (e OutboxDlqReplayAction) Valid() bool {
+	switch e {
+	case OutboxDlqReplayActionDiscard:
+		return true
+	case OutboxDlqReplayActionReplay:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxDlqState.
+const (
+	OutboxDlqStateAll       OutboxDlqState = "all"
+	OutboxDlqStateDead      OutboxDlqState = "dead"
+	OutboxDlqStateDiscarded OutboxDlqState = "discarded"
+)
+
+// Valid indicates whether the value is a known member of the OutboxDlqState enum.
+func (e OutboxDlqState) Valid() bool {
+	switch e {
+	case OutboxDlqStateAll:
+		return true
+	case OutboxDlqStateDead:
+		return true
+	case OutboxDlqStateDiscarded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxEventNotDeadProblemCode.
+const (
+	OUTBOXEVENTNOTDEAD OutboxEventNotDeadProblemCode = "OUTBOX_EVENT_NOT_DEAD"
+)
+
+// Valid indicates whether the value is a known member of the OutboxEventNotDeadProblemCode enum.
+func (e OutboxEventNotDeadProblemCode) Valid() bool {
+	switch e {
+	case OUTBOXEVENTNOTDEAD:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxEventNotDeadProblemStatus.
+const (
+	OutboxEventNotDeadProblemStatusN409 OutboxEventNotDeadProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the OutboxEventNotDeadProblemStatus enum.
+func (e OutboxEventNotDeadProblemStatus) Valid() bool {
+	switch e {
+	case OutboxEventNotDeadProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxEventNotDeadProblemTitle.
+const (
+	OutboxEventIsNotADeadLetter OutboxEventNotDeadProblemTitle = "Outbox event is not a dead letter"
+)
+
+// Valid indicates whether the value is a known member of the OutboxEventNotDeadProblemTitle enum.
+func (e OutboxEventNotDeadProblemTitle) Valid() bool {
+	switch e {
+	case OutboxEventIsNotADeadLetter:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxEventNotDeadProblemType.
+const (
+	UrnDocfabricProblemOutboxEventNotDead OutboxEventNotDeadProblemType = "urn:docfabric:problem:outbox-event-not-dead"
+)
+
+// Valid indicates whether the value is a known member of the OutboxEventNotDeadProblemType enum.
+func (e OutboxEventNotDeadProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemOutboxEventNotDead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxReplayUnsupportedProblemCode.
+const (
+	OUTBOXREPLAYUNSUPPORTEDEVENT OutboxReplayUnsupportedProblemCode = "OUTBOX_REPLAY_UNSUPPORTED_EVENT"
+)
+
+// Valid indicates whether the value is a known member of the OutboxReplayUnsupportedProblemCode enum.
+func (e OutboxReplayUnsupportedProblemCode) Valid() bool {
+	switch e {
+	case OUTBOXREPLAYUNSUPPORTEDEVENT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxReplayUnsupportedProblemStatus.
+const (
+	OutboxReplayUnsupportedProblemStatusN409 OutboxReplayUnsupportedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the OutboxReplayUnsupportedProblemStatus enum.
+func (e OutboxReplayUnsupportedProblemStatus) Valid() bool {
+	switch e {
+	case OutboxReplayUnsupportedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxReplayUnsupportedProblemTitle.
+const (
+	OutboxEventCannotBeReplayed OutboxReplayUnsupportedProblemTitle = "Outbox event cannot be replayed"
+)
+
+// Valid indicates whether the value is a known member of the OutboxReplayUnsupportedProblemTitle enum.
+func (e OutboxReplayUnsupportedProblemTitle) Valid() bool {
+	switch e {
+	case OutboxEventCannotBeReplayed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OutboxReplayUnsupportedProblemType.
+const (
+	UrnDocfabricProblemOutboxReplayUnsupported OutboxReplayUnsupportedProblemType = "urn:docfabric:problem:outbox-replay-unsupported"
+)
+
+// Valid indicates whether the value is a known member of the OutboxReplayUnsupportedProblemType enum.
+func (e OutboxReplayUnsupportedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemOutboxReplayUnsupported:
 		return true
 	default:
 		return false
@@ -9144,6 +9519,66 @@ func (e SubjectAlreadyLinkedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for SubscriptionDisabledProblemCode.
+const (
+	SUBSCRIPTIONDISABLED SubscriptionDisabledProblemCode = "SUBSCRIPTION_DISABLED"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionDisabledProblemCode enum.
+func (e SubscriptionDisabledProblemCode) Valid() bool {
+	switch e {
+	case SUBSCRIPTIONDISABLED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionDisabledProblemStatus.
+const (
+	SubscriptionDisabledProblemStatusN409 SubscriptionDisabledProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionDisabledProblemStatus enum.
+func (e SubscriptionDisabledProblemStatus) Valid() bool {
+	switch e {
+	case SubscriptionDisabledProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionDisabledProblemTitle.
+const (
+	SubscriptionIsDisabled SubscriptionDisabledProblemTitle = "Subscription is disabled"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionDisabledProblemTitle enum.
+func (e SubscriptionDisabledProblemTitle) Valid() bool {
+	switch e {
+	case SubscriptionIsDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubscriptionDisabledProblemType.
+const (
+	UrnDocfabricProblemSubscriptionDisabled SubscriptionDisabledProblemType = "urn:docfabric:problem:subscription-disabled"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionDisabledProblemType enum.
+func (e SubscriptionDisabledProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSubscriptionDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TemplateCategoryNameConflictProblemCode.
 const (
 	TEMPLATECATEGORYNAMECONFLICT TemplateCategoryNameConflictProblemCode = "TEMPLATE_CATEGORY_NAME_CONFLICT"
@@ -10164,6 +10599,66 @@ func (e WebhookDeliveryEventKind) Valid() bool {
 	case WebhookDeliveryEventKindSiteBuildFailed:
 		return true
 	case WebhookDeliveryEventKindSubscriptionTest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryNotReplayableProblemCode.
+const (
+	WEBHOOKDELIVERYNOTREPLAYABLE WebhookDeliveryNotReplayableProblemCode = "WEBHOOK_DELIVERY_NOT_REPLAYABLE"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryNotReplayableProblemCode enum.
+func (e WebhookDeliveryNotReplayableProblemCode) Valid() bool {
+	switch e {
+	case WEBHOOKDELIVERYNOTREPLAYABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryNotReplayableProblemStatus.
+const (
+	WebhookDeliveryNotReplayableProblemStatusN409 WebhookDeliveryNotReplayableProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryNotReplayableProblemStatus enum.
+func (e WebhookDeliveryNotReplayableProblemStatus) Valid() bool {
+	switch e {
+	case WebhookDeliveryNotReplayableProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryNotReplayableProblemTitle.
+const (
+	WebhookDeliveryIsNotReplayable WebhookDeliveryNotReplayableProblemTitle = "Webhook delivery is not replayable"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryNotReplayableProblemTitle enum.
+func (e WebhookDeliveryNotReplayableProblemTitle) Valid() bool {
+	switch e {
+	case WebhookDeliveryIsNotReplayable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryNotReplayableProblemType.
+const (
+	UrnDocfabricProblemWebhookDeliveryNotReplayable WebhookDeliveryNotReplayableProblemType = "urn:docfabric:problem:webhook-delivery-not-replayable"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryNotReplayableProblemType enum.
+func (e WebhookDeliveryNotReplayableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemWebhookDeliveryNotReplayable:
 		return true
 	default:
 		return false
@@ -12666,6 +13161,91 @@ type AssignEditorialReviewer struct {
 // Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 type Audience string
 
+// AuditExportLimitProblem The synchronous audit export matched more than the hard 10,000-record ceiling; narrow the time window or filters instead of truncating.
+type AuditExportLimitProblem struct {
+	Code   AuditExportLimitProblemCode   `json:"code"`
+	Status AuditExportLimitProblemStatus `json:"status"`
+	Title  AuditExportLimitProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                          `json:"traceId"`
+	Type    AuditExportLimitProblemType `json:"type"`
+}
+
+// AuditExportLimitProblemCode defines model for AuditExportLimitProblem.Code.
+type AuditExportLimitProblemCode string
+
+// AuditExportLimitProblemStatus defines model for AuditExportLimitProblem.Status.
+type AuditExportLimitProblemStatus int
+
+// AuditExportLimitProblemTitle defines model for AuditExportLimitProblem.Title.
+type AuditExportLimitProblemTitle string
+
+// AuditExportLimitProblemType defines model for AuditExportLimitProblem.Type.
+type AuditExportLimitProblemType string
+
+// AuditExportRejectedProblem defines model for AuditExportRejectedProblem.
+type AuditExportRejectedProblem struct {
+	union json.RawMessage
+}
+
+// AuditLogEntry defines model for AuditLogEntry.
+type AuditLogEntry struct {
+	// ActorDisplayName Current display name, or null when the member was removed.
+	ActorDisplayName nullable.Nullable[string] `json:"actorDisplayName"`
+
+	// ActorId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ActorId Id                                     `json:"actorId"`
+	Change  nullable.Nullable[AuditLogEntryChange] `json:"change"`
+
+	// Id Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	Id         Id        `json:"id"`
+	MutationId string    `json:"mutationId"`
+	OccurredAt time.Time `json:"occurredAt"`
+	Operation  string    `json:"operation"`
+
+	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	OrganizationId Id `json:"organizationId"`
+
+	// ProjectId Owning Project for Project audit rows; null for Organization rows.
+	ProjectId nullable.Nullable[Id] `json:"projectId"`
+
+	// Scope Ledger this record came from.
+	Scope      AuditLogEntryScope        `json:"scope"`
+	TargetId   nullable.Nullable[Id]     `json:"targetId"`
+	TargetKind nullable.Nullable[string] `json:"targetKind"`
+
+	// Versions Safe version metadata from the immutable envelope; never body or secret data.
+	Versions nullable.Nullable[map[string]interface{}] `json:"versions"`
+}
+
+// AuditLogEntryChange defines model for AuditLogEntry.Change.
+type AuditLogEntryChange string
+
+// AuditLogEntryScope Ledger this record came from.
+type AuditLogEntryScope string
+
+// AuditLogExportFormat Synchronous audit export representation.
+type AuditLogExportFormat string
+
+// AuditLogList defines model for AuditLogList.
+type AuditLogList struct {
+	Items      []AuditLogEntry                `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
+}
+
+// AuditLogScope Organization audit merge scope: both ledgers, the Organization ledger only, or Project ledger records only.
+type AuditLogScope string
+
 // AuthOrganization defines model for AuthOrganization.
 type AuthOrganization struct {
 	// Current The Organization of the current session or scoped token.
@@ -12886,6 +13466,16 @@ type BulkDocumentOperationResult struct {
 	Items     []BulkDocumentOperationItem `json:"items"`
 	Succeeded int                         `json:"succeeded"`
 	Total     int                         `json:"total"`
+}
+
+// BulkReplayOutboxDlqRequest defines model for BulkReplayOutboxDlqRequest.
+type BulkReplayOutboxDlqRequest struct {
+	EventIds []Id `json:"eventIds"`
+}
+
+// BulkReplayWebhookDeliveriesRequest defines model for BulkReplayWebhookDeliveriesRequest.
+type BulkReplayWebhookDeliveriesRequest struct {
+	DeliveryIds []Id `json:"deliveryIds"`
 }
 
 // BusinessDate Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
@@ -13723,6 +14313,12 @@ type DeletedFaqVariantSummary struct {
 
 	// Question Non-empty human-readable display name.
 	Question Name `json:"question"`
+}
+
+// DiscardOutboxDlqRequest defines model for DiscardOutboxDlqRequest.
+type DiscardOutboxDlqRequest struct {
+	// Reason Explicit non-blank reason recorded on the discarded event.
+	Reason string `json:"reason"`
 }
 
 // Document Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale.
@@ -17233,6 +17829,31 @@ type OidcTokenInvalidProblemTitle string
 // OidcTokenInvalidProblemType defines model for OidcTokenInvalidProblem.Type.
 type OidcTokenInvalidProblemType string
 
+// OpsBulkItemResult defines model for OpsBulkItemResult.
+type OpsBulkItemResult struct {
+	// Code Closed per-item error code on failure; null on success.
+	Code nullable.Nullable[string] `json:"code"`
+
+	// Id Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	Id     Id   `json:"id"`
+	Ok     bool `json:"ok"`
+	Status int  `json:"status"`
+}
+
+// OpsBulkResult defines model for OpsBulkResult.
+type OpsBulkResult struct {
+	Action    OpsBulkResultAction `json:"action"`
+	Failed    int                 `json:"failed"`
+	Items     []OpsBulkItemResult `json:"items"`
+	Succeeded int                 `json:"succeeded"`
+	Total     int                 `json:"total"`
+}
+
+// OpsBulkResultAction defines model for OpsBulkResult.Action.
+type OpsBulkResultAction string
+
 // OrganizationAccessDeniedProblem defines model for OrganizationAccessDeniedProblem.
 type OrganizationAccessDeniedProblem struct {
 	Code   OrganizationAccessDeniedProblemCode   `json:"code"`
@@ -17415,6 +18036,141 @@ type OrganizationProfile struct {
 	// Examples: prj_01J9EXAMPLE
 	OrganizationId Id `json:"organizationId"`
 }
+
+// OutboxDlqConflictProblem defines model for OutboxDlqConflictProblem.
+type OutboxDlqConflictProblem struct {
+	union json.RawMessage
+}
+
+// OutboxDlqEvent defines model for OutboxDlqEvent.
+type OutboxDlqEvent struct {
+	// AggregateId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	AggregateId       Id                                      `json:"aggregateId"`
+	Attempts          int                                     `json:"attempts"`
+	Change            nullable.Nullable[OutboxDlqEventChange] `json:"change"`
+	DiscardReason     nullable.Nullable[string]               `json:"discardReason"`
+	DiscardedAt       nullable.Nullable[time.Time]            `json:"discardedAt"`
+	DiscardedByUserId nullable.Nullable[Id]                   `json:"discardedByUserId"`
+
+	// EventId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	EventId   Id     `json:"eventId"`
+	EventType string `json:"eventType"`
+
+	// LastError Redacted failure summary; never the raw payload body.
+	LastError            nullable.Nullable[string]                       `json:"lastError"`
+	LastReplayedAt       nullable.Nullable[time.Time]                    `json:"lastReplayedAt"`
+	LastReplayedByUserId nullable.Nullable[Id]                           `json:"lastReplayedByUserId"`
+	NonReplayableReason  nullable.Nullable[OutboxDlqNonReplayableReason] `json:"nonReplayableReason"`
+	OccurredAt           time.Time                                       `json:"occurredAt"`
+	Operation            nullable.Nullable[string]                       `json:"operation"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId   Id   `json:"projectId"`
+	ReplayCount int  `json:"replayCount"`
+	Replayable  bool `json:"replayable"`
+
+	// State Effective dead-letter row state.
+	State      OutboxDlqEventState       `json:"state"`
+	TargetId   nullable.Nullable[Id]     `json:"targetId"`
+	TargetKind nullable.Nullable[string] `json:"targetKind"`
+}
+
+// OutboxDlqEventChange defines model for OutboxDlqEvent.Change.
+type OutboxDlqEventChange string
+
+// OutboxDlqEventState Effective dead-letter row state.
+type OutboxDlqEventState string
+
+// OutboxDlqList defines model for OutboxDlqList.
+type OutboxDlqList struct {
+	Items      []OutboxDlqEvent               `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
+}
+
+// OutboxDlqNonReplayableReason Closed fail-closed explanation for an event that cannot be replayed in place.
+type OutboxDlqNonReplayableReason string
+
+// OutboxDlqReplayAction Resulting dead-letter action.
+type OutboxDlqReplayAction string
+
+// OutboxDlqReplayResult defines model for OutboxDlqReplayResult.
+type OutboxDlqReplayResult struct {
+	// Action Resulting dead-letter action.
+	Action        OutboxDlqReplayAction        `json:"action"`
+	Attempts      int                          `json:"attempts"`
+	DiscardReason nullable.Nullable[string]    `json:"discardReason"`
+	DiscardedAt   nullable.Nullable[time.Time] `json:"discardedAt"`
+
+	// EventId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	EventId        Id                           `json:"eventId"`
+	LastReplayedAt nullable.Nullable[time.Time] `json:"lastReplayedAt"`
+	ReplayCount    int                          `json:"replayCount"`
+}
+
+// OutboxDlqState Dead-letter listing state filter.
+type OutboxDlqState string
+
+// OutboxEventNotDeadProblem defines model for OutboxEventNotDeadProblem.
+type OutboxEventNotDeadProblem struct {
+	Code   OutboxEventNotDeadProblemCode   `json:"code"`
+	Status OutboxEventNotDeadProblemStatus `json:"status"`
+	Title  OutboxEventNotDeadProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                            `json:"traceId"`
+	Type    OutboxEventNotDeadProblemType `json:"type"`
+}
+
+// OutboxEventNotDeadProblemCode defines model for OutboxEventNotDeadProblem.Code.
+type OutboxEventNotDeadProblemCode string
+
+// OutboxEventNotDeadProblemStatus defines model for OutboxEventNotDeadProblem.Status.
+type OutboxEventNotDeadProblemStatus int
+
+// OutboxEventNotDeadProblemTitle defines model for OutboxEventNotDeadProblem.Title.
+type OutboxEventNotDeadProblemTitle string
+
+// OutboxEventNotDeadProblemType defines model for OutboxEventNotDeadProblem.Type.
+type OutboxEventNotDeadProblemType string
+
+// OutboxReplayUnsupportedProblem defines model for OutboxReplayUnsupportedProblem.
+type OutboxReplayUnsupportedProblem struct {
+	Code OutboxReplayUnsupportedProblemCode `json:"code"`
+
+	// NonReplayableReason Closed fail-closed explanation for an event that cannot be replayed in place.
+	NonReplayableReason OutboxDlqNonReplayableReason         `json:"nonReplayableReason"`
+	Status              OutboxReplayUnsupportedProblemStatus `json:"status"`
+	Title               OutboxReplayUnsupportedProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                 `json:"traceId"`
+	Type    OutboxReplayUnsupportedProblemType `json:"type"`
+}
+
+// OutboxReplayUnsupportedProblemCode defines model for OutboxReplayUnsupportedProblem.Code.
+type OutboxReplayUnsupportedProblemCode string
+
+// OutboxReplayUnsupportedProblemStatus defines model for OutboxReplayUnsupportedProblem.Status.
+type OutboxReplayUnsupportedProblemStatus int
+
+// OutboxReplayUnsupportedProblemTitle defines model for OutboxReplayUnsupportedProblem.Title.
+type OutboxReplayUnsupportedProblemTitle string
+
+// OutboxReplayUnsupportedProblemType defines model for OutboxReplayUnsupportedProblem.Type.
+type OutboxReplayUnsupportedProblemType string
 
 // PackageIntegrityFailedProblem defines model for PackageIntegrityFailedProblem.
 type PackageIntegrityFailedProblem struct {
@@ -20945,6 +21701,31 @@ type SubjectAlreadyLinkedProblemTitle string
 // SubjectAlreadyLinkedProblemType defines model for SubjectAlreadyLinkedProblem.Type.
 type SubjectAlreadyLinkedProblemType string
 
+// SubscriptionDisabledProblem defines model for SubscriptionDisabledProblem.
+type SubscriptionDisabledProblem struct {
+	Code   SubscriptionDisabledProblemCode   `json:"code"`
+	Status SubscriptionDisabledProblemStatus `json:"status"`
+	Title  SubscriptionDisabledProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                              `json:"traceId"`
+	Type    SubscriptionDisabledProblemType `json:"type"`
+}
+
+// SubscriptionDisabledProblemCode defines model for SubscriptionDisabledProblem.Code.
+type SubscriptionDisabledProblemCode string
+
+// SubscriptionDisabledProblemStatus defines model for SubscriptionDisabledProblem.Status.
+type SubscriptionDisabledProblemStatus int
+
+// SubscriptionDisabledProblemTitle defines model for SubscriptionDisabledProblem.Title.
+type SubscriptionDisabledProblemTitle string
+
+// SubscriptionDisabledProblemType defines model for SubscriptionDisabledProblem.Type.
+type SubscriptionDisabledProblemType string
+
 // SwitchAuthOrganizationRequest defines model for SwitchAuthOrganizationRequest.
 type SwitchAuthOrganizationRequest struct {
 	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
@@ -21914,7 +22695,10 @@ type WebhookDelivery struct {
 	// IsTest True for a synthetic test delivery; it is never retried.
 	IsTest        bool                         `json:"isTest"`
 	LastAttemptAt nullable.Nullable[time.Time] `json:"lastAttemptAt,omitempty"`
-	MaxAttempts   int                          `json:"maxAttempts"`
+
+	// LastReplayedAt Timestamp of the most recent in-place replay, or null.
+	LastReplayedAt nullable.Nullable[time.Time] `json:"lastReplayedAt,omitempty"`
+	MaxAttempts    int                          `json:"maxAttempts"`
 
 	// OrganizationId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
@@ -21923,6 +22707,9 @@ type WebhookDelivery struct {
 
 	// ProjectId Owning Project of the event; null for an Organization event.
 	ProjectId nullable.Nullable[Id] `json:"projectId,omitempty"`
+
+	// ReplayCount Number of times this dead delivery was reset in place for replay; absent or 0 for never-replayed deliveries.
+	ReplayCount *int `json:"replayCount,omitempty"`
 
 	// ResponseStatus Channel HTTP status of the last attempt, when there was one.
 	ResponseStatus nullable.Nullable[int] `json:"responseStatus,omitempty"`
@@ -21936,6 +22723,11 @@ type WebhookDelivery struct {
 	SubscriptionId Id `json:"subscriptionId"`
 }
 
+// WebhookDeliveryConflictProblem defines model for WebhookDeliveryConflictProblem.
+type WebhookDeliveryConflictProblem struct {
+	union json.RawMessage
+}
+
 // WebhookDeliveryEventKind Business kind of a delivery, or `subscription.test` for the synthetic event that `POST .../tests` enqueues. The test kind is never produced by a business event source and cannot be selected in `eventFilters.business`.
 type WebhookDeliveryEventKind string
 
@@ -21944,6 +22736,44 @@ type WebhookDeliveryList struct {
 	Items      []WebhookDelivery              `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor,omitempty"`
 	Total      *int                           `json:"total,omitempty"`
+}
+
+// WebhookDeliveryNotReplayableProblem defines model for WebhookDeliveryNotReplayableProblem.
+type WebhookDeliveryNotReplayableProblem struct {
+	Code   WebhookDeliveryNotReplayableProblemCode   `json:"code"`
+	Status WebhookDeliveryNotReplayableProblemStatus `json:"status"`
+	Title  WebhookDeliveryNotReplayableProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                                      `json:"traceId"`
+	Type    WebhookDeliveryNotReplayableProblemType `json:"type"`
+}
+
+// WebhookDeliveryNotReplayableProblemCode defines model for WebhookDeliveryNotReplayableProblem.Code.
+type WebhookDeliveryNotReplayableProblemCode string
+
+// WebhookDeliveryNotReplayableProblemStatus defines model for WebhookDeliveryNotReplayableProblem.Status.
+type WebhookDeliveryNotReplayableProblemStatus int
+
+// WebhookDeliveryNotReplayableProblemTitle defines model for WebhookDeliveryNotReplayableProblem.Title.
+type WebhookDeliveryNotReplayableProblemTitle string
+
+// WebhookDeliveryNotReplayableProblemType defines model for WebhookDeliveryNotReplayableProblem.Type.
+type WebhookDeliveryNotReplayableProblemType string
+
+// WebhookDeliveryReplayResult defines model for WebhookDeliveryReplayResult.
+type WebhookDeliveryReplayResult struct {
+	// DeliveryId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DeliveryId     Id                           `json:"deliveryId"`
+	LastReplayedAt nullable.Nullable[time.Time] `json:"lastReplayedAt"`
+	ReplayCount    int                          `json:"replayCount"`
+
+	// State Asynchronous webhook delivery attempt state (`pending`, `succeeded`, or `dead`).
+	State WebhookDeliveryState `json:"state"`
 }
 
 // WebhookDeliveryState Asynchronous webhook delivery attempt state (`pending`, `succeeded`, or `dead`).
@@ -22197,6 +23027,11 @@ type NodeId = Id
 // Examples: prj_01J9EXAMPLE
 type OrganizationId = Id
 
+// OutboxEventId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
+type OutboxEventId = Id
+
 // ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 //
 // Examples: prj_01J9EXAMPLE
@@ -22245,6 +23080,11 @@ type TransferJobId = Id
 // Examples: prj_01J9EXAMPLE
 type UserId = Id
 
+// WebhookDeliveryId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+//
+// Examples: prj_01J9EXAMPLE
+type WebhookDeliveryId = Id
+
 // AiCommitConflict defines model for AiCommitConflict.
 type AiCommitConflict = AiCommitConflictProblem
 
@@ -22283,6 +23123,9 @@ type ArchiveRejected = ArchivedProblem
 
 // AssetCleanupStatus defines model for AssetCleanupStatus.
 type AssetCleanupStatus = AssetCleanupJob
+
+// AuditExportRejected defines model for AuditExportRejected.
+type AuditExportRejected = AuditExportRejectedProblem
 
 // BadRequest defines model for BadRequest.
 type BadRequest = BadRequestProblem
@@ -22353,8 +23196,26 @@ type MetadataPreconditionFailed = ResourcePreconditionProblem
 // NotFound defines model for NotFound.
 type NotFound = NotFoundProblem
 
+// OpsBadRequest defines model for OpsBadRequest.
+type OpsBadRequest = BadRequestProblem
+
+// OpsForbidden Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged.
+type OpsForbidden = ForbiddenProblem
+
+// OpsInvalid defines model for OpsInvalid.
+type OpsInvalid = InvalidProblem
+
+// OpsNotFound defines model for OpsNotFound.
+type OpsNotFound = NotFoundProblem
+
+// OpsUnauthenticated defines model for OpsUnauthenticated.
+type OpsUnauthenticated = UnauthenticatedProblem
+
 // OrganizationProfileResult defines model for OrganizationProfileResult.
 type OrganizationProfileResult = OrganizationProfile
+
+// OutboxDlqConflict defines model for OutboxDlqConflict.
+type OutboxDlqConflict = OutboxDlqConflictProblem
 
 // PreconditionRequired defines model for PreconditionRequired.
 type PreconditionRequired = PreconditionRequiredProblem
@@ -22430,6 +23291,9 @@ type TranslateDocumentVariantConflict = TranslateDocumentVariantConflictProblem
 
 // Unauthenticated defines model for Unauthenticated.
 type Unauthenticated = UnauthenticatedProblem
+
+// WebhookReplayConflict defines model for WebhookReplayConflict.
+type WebhookReplayConflict = WebhookDeliveryConflictProblem
 
 // ApplyAiJobParams defines parameters for ApplyAiJob.
 type ApplyAiJobParams struct {
@@ -23159,6 +24023,73 @@ type CreateOrganizationApiTokenParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListOrganizationAuditLogsParams defines parameters for ListOrganizationAuditLogs.
+type ListOrganizationAuditLogsParams struct {
+	// Scope Ledger scope to merge.
+	Scope *AuditLogScope `form:"scope,omitempty" json:"scope,omitempty"`
+
+	// ProjectId Only records belonging to this Project of the Organization.
+	ProjectId *Id `form:"projectId,omitempty" json:"projectId,omitempty"`
+
+	// ActorId Only records performed by this user.
+	ActorId *Id `form:"actorId,omitempty" json:"actorId,omitempty"`
+
+	// Operation Only records with this exact operation name.
+	Operation *string `form:"operation,omitempty" json:"operation,omitempty"`
+
+	// TargetKind Only records whose safe target kind matches.
+	TargetKind *string `form:"targetKind,omitempty" json:"targetKind,omitempty"`
+
+	// TargetId Only records whose safe target id matches.
+	TargetId *Id `form:"targetId,omitempty" json:"targetId,omitempty"`
+
+	// MutationId Only records from this mutation id.
+	MutationId *string `form:"mutationId,omitempty" json:"mutationId,omitempty"`
+
+	// From Inclusive lower bound on occurredAt.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Exclusive upper bound on occurredAt.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ExportOrganizationAuditLogsParams defines parameters for ExportOrganizationAuditLogs.
+type ExportOrganizationAuditLogsParams struct {
+	// Scope Ledger scope to merge.
+	Scope *AuditLogScope `form:"scope,omitempty" json:"scope,omitempty"`
+
+	// ProjectId Only records belonging to this Project of the Organization.
+	ProjectId *Id `form:"projectId,omitempty" json:"projectId,omitempty"`
+
+	// ActorId Only records performed by this user.
+	ActorId *Id `form:"actorId,omitempty" json:"actorId,omitempty"`
+
+	// Operation Only records with this exact operation name.
+	Operation *string `form:"operation,omitempty" json:"operation,omitempty"`
+
+	// TargetKind Only records whose safe target kind matches.
+	TargetKind *string `form:"targetKind,omitempty" json:"targetKind,omitempty"`
+
+	// TargetId Only records whose safe target id matches.
+	TargetId *Id `form:"targetId,omitempty" json:"targetId,omitempty"`
+
+	// MutationId Only records from this mutation id.
+	MutationId *string `form:"mutationId,omitempty" json:"mutationId,omitempty"`
+
+	// From Inclusive lower bound on occurredAt.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Exclusive upper bound on occurredAt.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Format Export representation.
+	Format AuditLogExportFormat `form:"format" json:"format"`
+}
+
 // DeleteOrganizationIdentityProviderParams defines parameters for DeleteOrganizationIdentityProvider.
 type DeleteOrganizationIdentityProviderParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -23217,6 +24148,52 @@ type GetOrganizationNotificationSmtpSettingsParams struct {
 	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
+// ListOrganizationOutboxDlqParams defines parameters for ListOrganizationOutboxDlq.
+type ListOrganizationOutboxDlqParams struct {
+	// State Dead/discarded state filter (default dead).
+	State *OutboxDlqState `form:"state,omitempty" json:"state,omitempty"`
+
+	// ProjectId Only events of this Project of the Organization.
+	ProjectId *Id `form:"projectId,omitempty" json:"projectId,omitempty"`
+
+	// EventType Only events with this event type.
+	EventType *string `form:"eventType,omitempty" json:"eventType,omitempty"`
+
+	// TargetKind Only events whose safe target kind matches.
+	TargetKind *string `form:"targetKind,omitempty" json:"targetKind,omitempty"`
+
+	// Replayable Only events with this replayability classification.
+	Replayable *bool `form:"replayable,omitempty" json:"replayable,omitempty"`
+
+	// From Inclusive lower bound on occurredAt.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Exclusive upper bound on occurredAt.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// BulkReplayOrganizationOutboxDlqParams defines parameters for BulkReplayOrganizationOutboxDlq.
+type BulkReplayOrganizationOutboxDlqParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DiscardOrganizationOutboxDlqEventParams defines parameters for DiscardOrganizationOutboxDlqEvent.
+type DiscardOrganizationOutboxDlqEventParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ReplayOrganizationOutboxDlqEventParams defines parameters for ReplayOrganizationOutboxDlqEvent.
+type ReplayOrganizationOutboxDlqEventParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CreateOrganizationSiteRuntimeParams defines parameters for CreateOrganizationSiteRuntime.
 type CreateOrganizationSiteRuntimeParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
@@ -23262,6 +24239,18 @@ type ListOrganizationWebhookDeliveriesParams struct {
 
 	// SubscriptionId Only records of this subscription; an unknown or foreign id is an empty page, never another scope.
 	SubscriptionId *Id `form:"subscriptionId,omitempty" json:"subscriptionId,omitempty"`
+}
+
+// BulkReplayOrganizationWebhookDeliveriesParams defines parameters for BulkReplayOrganizationWebhookDeliveries.
+type BulkReplayOrganizationWebhookDeliveriesParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ReplayOrganizationWebhookDeliveryParams defines parameters for ReplayOrganizationWebhookDelivery.
+type ReplayOrganizationWebhookDeliveryParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ListOrganizationWebhookSubscriptionsParams defines parameters for ListOrganizationWebhookSubscriptions.
@@ -23482,6 +24471,61 @@ type QueryAssetsParams struct {
 
 // QueryAssetsParamsScope defines parameters for QueryAssets.
 type QueryAssetsParamsScope string
+
+// ListProjectAuditLogsParams defines parameters for ListProjectAuditLogs.
+type ListProjectAuditLogsParams struct {
+	// ActorId Only records performed by this user.
+	ActorId *Id `form:"actorId,omitempty" json:"actorId,omitempty"`
+
+	// Operation Only records with this exact operation name.
+	Operation *string `form:"operation,omitempty" json:"operation,omitempty"`
+
+	// TargetKind Only records whose safe target kind matches.
+	TargetKind *string `form:"targetKind,omitempty" json:"targetKind,omitempty"`
+
+	// TargetId Only records whose safe target id matches.
+	TargetId *Id `form:"targetId,omitempty" json:"targetId,omitempty"`
+
+	// MutationId Only records from this mutation id.
+	MutationId *string `form:"mutationId,omitempty" json:"mutationId,omitempty"`
+
+	// From Inclusive lower bound on occurredAt.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Exclusive upper bound on occurredAt.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ExportProjectAuditLogsParams defines parameters for ExportProjectAuditLogs.
+type ExportProjectAuditLogsParams struct {
+	// ActorId Only records performed by this user.
+	ActorId *Id `form:"actorId,omitempty" json:"actorId,omitempty"`
+
+	// Operation Only records with this exact operation name.
+	Operation *string `form:"operation,omitempty" json:"operation,omitempty"`
+
+	// TargetKind Only records whose safe target kind matches.
+	TargetKind *string `form:"targetKind,omitempty" json:"targetKind,omitempty"`
+
+	// TargetId Only records whose safe target id matches.
+	TargetId *Id `form:"targetId,omitempty" json:"targetId,omitempty"`
+
+	// MutationId Only records from this mutation id.
+	MutationId *string `form:"mutationId,omitempty" json:"mutationId,omitempty"`
+
+	// From Inclusive lower bound on occurredAt.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Exclusive upper bound on occurredAt.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Format Export representation.
+	Format AuditLogExportFormat `form:"format" json:"format"`
+}
 
 // DeleteDocumentTemplateCategoryParams defines parameters for DeleteDocumentTemplateCategory.
 type DeleteDocumentTemplateCategoryParams struct {
@@ -23896,6 +24940,18 @@ type ListProjectWebhookDeliveriesParams struct {
 
 	// SubscriptionId Only records of this subscription; an unknown or foreign id is an empty page, never another scope.
 	SubscriptionId *Id `form:"subscriptionId,omitempty" json:"subscriptionId,omitempty"`
+}
+
+// BulkReplayProjectWebhookDeliveriesParams defines parameters for BulkReplayProjectWebhookDeliveries.
+type BulkReplayProjectWebhookDeliveriesParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ReplayProjectWebhookDeliveryParams defines parameters for ReplayProjectWebhookDelivery.
+type ReplayProjectWebhookDeliveryParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ListProjectWebhookSubscriptionsParams defines parameters for ListProjectWebhookSubscriptions.
@@ -24593,6 +25649,12 @@ type ResetOrganizationMemberPasswordJSONRequestBody = ResetOrganizationMemberPas
 // UpdateOrganizationNotificationSmtpSettingsJSONRequestBody defines body for UpdateOrganizationNotificationSmtpSettings for application/json ContentType.
 type UpdateOrganizationNotificationSmtpSettingsJSONRequestBody = NotificationSmtpSettingsUpdateRequest
 
+// BulkReplayOrganizationOutboxDlqJSONRequestBody defines body for BulkReplayOrganizationOutboxDlq for application/json ContentType.
+type BulkReplayOrganizationOutboxDlqJSONRequestBody = BulkReplayOutboxDlqRequest
+
+// DiscardOrganizationOutboxDlqEventJSONRequestBody defines body for DiscardOrganizationOutboxDlqEvent for application/json ContentType.
+type DiscardOrganizationOutboxDlqEventJSONRequestBody = DiscardOutboxDlqRequest
+
 // CreateOrganizationSiteRuntimeJSONRequestBody defines body for CreateOrganizationSiteRuntime for application/json ContentType.
 type CreateOrganizationSiteRuntimeJSONRequestBody = CreateSiteRuntime
 
@@ -24601,6 +25663,9 @@ type UpdateOrganizationSiteRuntimeJSONRequestBody = UpdateSiteRuntime
 
 // CreateTeamJSONRequestBody defines body for CreateTeam for application/json ContentType.
 type CreateTeamJSONRequestBody = CreateTeam
+
+// BulkReplayOrganizationWebhookDeliveriesJSONRequestBody defines body for BulkReplayOrganizationWebhookDeliveries for application/json ContentType.
+type BulkReplayOrganizationWebhookDeliveriesJSONRequestBody = BulkReplayWebhookDeliveriesRequest
 
 // CreateOrganizationWebhookSubscriptionJSONRequestBody defines body for CreateOrganizationWebhookSubscription for application/json ContentType.
 type CreateOrganizationWebhookSubscriptionJSONRequestBody = WebhookSubscriptionCreateRequest
@@ -24715,6 +25780,9 @@ type CommitProjectSpaceImportJSONRequestBody = ProjectSpaceImportCommitRequest
 
 // PreviewProjectSpaceImportMultipartRequestBody defines body for PreviewProjectSpaceImport for multipart/form-data ContentType.
 type PreviewProjectSpaceImportMultipartRequestBody = SpaceImportPreviewRequest
+
+// BulkReplayProjectWebhookDeliveriesJSONRequestBody defines body for BulkReplayProjectWebhookDeliveries for application/json ContentType.
+type BulkReplayProjectWebhookDeliveriesJSONRequestBody = BulkReplayWebhookDeliveriesRequest
 
 // CreateProjectWebhookSubscriptionJSONRequestBody defines body for CreateProjectWebhookSubscription for application/json ContentType.
 type CreateProjectWebhookSubscriptionJSONRequestBody = WebhookSubscriptionCreateRequest
@@ -25734,6 +26802,68 @@ func (t AssetMoveProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *AssetMoveProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the AuditExportRejectedProblem as a InvalidProblem
+func (t AuditExportRejectedProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the AuditExportRejectedProblem as the provided InvalidProblem
+func (t *AuditExportRejectedProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the AuditExportRejectedProblem, using the provided InvalidProblem
+func (t *AuditExportRejectedProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditExportLimitProblem returns the union data inside the AuditExportRejectedProblem as a AuditExportLimitProblem
+func (t AuditExportRejectedProblem) AsAuditExportLimitProblem() (AuditExportLimitProblem, error) {
+	var body AuditExportLimitProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditExportLimitProblem overwrites any union data inside the AuditExportRejectedProblem as the provided AuditExportLimitProblem
+func (t *AuditExportRejectedProblem) FromAuditExportLimitProblem(v AuditExportLimitProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditExportLimitProblem performs a merge with any union data inside the AuditExportRejectedProblem, using the provided AuditExportLimitProblem
+func (t *AuditExportRejectedProblem) MergeAuditExportLimitProblem(v AuditExportLimitProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AuditExportRejectedProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AuditExportRejectedProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -28164,6 +29294,146 @@ func (t *KDocTableRow_Content_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the OutboxDlqConflictProblem as a ArchivedProblem
+func (t OutboxDlqConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the OutboxDlqConflictProblem as the provided ArchivedProblem
+func (t *OutboxDlqConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the OutboxDlqConflictProblem, using the provided ArchivedProblem
+func (t *OutboxDlqConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the OutboxDlqConflictProblem as a KeyReusedProblem
+func (t OutboxDlqConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the OutboxDlqConflictProblem as the provided KeyReusedProblem
+func (t *OutboxDlqConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the OutboxDlqConflictProblem, using the provided KeyReusedProblem
+func (t *OutboxDlqConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the OutboxDlqConflictProblem as a KeyPendingProblem
+func (t OutboxDlqConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the OutboxDlqConflictProblem as the provided KeyPendingProblem
+func (t *OutboxDlqConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the OutboxDlqConflictProblem, using the provided KeyPendingProblem
+func (t *OutboxDlqConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOutboxReplayUnsupportedProblem returns the union data inside the OutboxDlqConflictProblem as a OutboxReplayUnsupportedProblem
+func (t OutboxDlqConflictProblem) AsOutboxReplayUnsupportedProblem() (OutboxReplayUnsupportedProblem, error) {
+	var body OutboxReplayUnsupportedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOutboxReplayUnsupportedProblem overwrites any union data inside the OutboxDlqConflictProblem as the provided OutboxReplayUnsupportedProblem
+func (t *OutboxDlqConflictProblem) FromOutboxReplayUnsupportedProblem(v OutboxReplayUnsupportedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOutboxReplayUnsupportedProblem performs a merge with any union data inside the OutboxDlqConflictProblem, using the provided OutboxReplayUnsupportedProblem
+func (t *OutboxDlqConflictProblem) MergeOutboxReplayUnsupportedProblem(v OutboxReplayUnsupportedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOutboxEventNotDeadProblem returns the union data inside the OutboxDlqConflictProblem as a OutboxEventNotDeadProblem
+func (t OutboxDlqConflictProblem) AsOutboxEventNotDeadProblem() (OutboxEventNotDeadProblem, error) {
+	var body OutboxEventNotDeadProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOutboxEventNotDeadProblem overwrites any union data inside the OutboxDlqConflictProblem as the provided OutboxEventNotDeadProblem
+func (t *OutboxDlqConflictProblem) FromOutboxEventNotDeadProblem(v OutboxEventNotDeadProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOutboxEventNotDeadProblem performs a merge with any union data inside the OutboxDlqConflictProblem, using the provided OutboxEventNotDeadProblem
+func (t *OutboxDlqConflictProblem) MergeOutboxEventNotDeadProblem(v OutboxEventNotDeadProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t OutboxDlqConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *OutboxDlqConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPermissionUpdate0 returns the union data inside the PermissionUpdate as a PermissionUpdate0
 func (t PermissionUpdate) AsPermissionUpdate0() (PermissionUpdate0, error) {
 	var body PermissionUpdate0
@@ -30581,6 +31851,146 @@ func (t TranslateDocumentVariantConflictProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *TranslateDocumentVariantConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the WebhookDeliveryConflictProblem as a ArchivedProblem
+func (t WebhookDeliveryConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the WebhookDeliveryConflictProblem as the provided ArchivedProblem
+func (t *WebhookDeliveryConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the WebhookDeliveryConflictProblem, using the provided ArchivedProblem
+func (t *WebhookDeliveryConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the WebhookDeliveryConflictProblem as a KeyReusedProblem
+func (t WebhookDeliveryConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the WebhookDeliveryConflictProblem as the provided KeyReusedProblem
+func (t *WebhookDeliveryConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the WebhookDeliveryConflictProblem, using the provided KeyReusedProblem
+func (t *WebhookDeliveryConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the WebhookDeliveryConflictProblem as a KeyPendingProblem
+func (t WebhookDeliveryConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the WebhookDeliveryConflictProblem as the provided KeyPendingProblem
+func (t *WebhookDeliveryConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the WebhookDeliveryConflictProblem, using the provided KeyPendingProblem
+func (t *WebhookDeliveryConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSubscriptionDisabledProblem returns the union data inside the WebhookDeliveryConflictProblem as a SubscriptionDisabledProblem
+func (t WebhookDeliveryConflictProblem) AsSubscriptionDisabledProblem() (SubscriptionDisabledProblem, error) {
+	var body SubscriptionDisabledProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSubscriptionDisabledProblem overwrites any union data inside the WebhookDeliveryConflictProblem as the provided SubscriptionDisabledProblem
+func (t *WebhookDeliveryConflictProblem) FromSubscriptionDisabledProblem(v SubscriptionDisabledProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSubscriptionDisabledProblem performs a merge with any union data inside the WebhookDeliveryConflictProblem, using the provided SubscriptionDisabledProblem
+func (t *WebhookDeliveryConflictProblem) MergeSubscriptionDisabledProblem(v SubscriptionDisabledProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsWebhookDeliveryNotReplayableProblem returns the union data inside the WebhookDeliveryConflictProblem as a WebhookDeliveryNotReplayableProblem
+func (t WebhookDeliveryConflictProblem) AsWebhookDeliveryNotReplayableProblem() (WebhookDeliveryNotReplayableProblem, error) {
+	var body WebhookDeliveryNotReplayableProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromWebhookDeliveryNotReplayableProblem overwrites any union data inside the WebhookDeliveryConflictProblem as the provided WebhookDeliveryNotReplayableProblem
+func (t *WebhookDeliveryConflictProblem) FromWebhookDeliveryNotReplayableProblem(v WebhookDeliveryNotReplayableProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeWebhookDeliveryNotReplayableProblem performs a merge with any union data inside the WebhookDeliveryConflictProblem, using the provided WebhookDeliveryNotReplayableProblem
+func (t *WebhookDeliveryConflictProblem) MergeWebhookDeliveryNotReplayableProblem(v WebhookDeliveryNotReplayableProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t WebhookDeliveryConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *WebhookDeliveryConflictProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -34428,6 +35838,12 @@ type ServerInterface interface {
 	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
 	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
 	RevokeOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, tokenId ApiTokenId)
+	// ListOrganizationAuditLogs List Organization and Project audit ledger records
+	// (GET /organizations/{organizationId}/audit-logs)
+	ListOrganizationAuditLogs(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationAuditLogsParams)
+	// ExportOrganizationAuditLogs Export merged Organization audit ledger synchronously
+	// (GET /organizations/{organizationId}/audit-logs/export)
+	ExportOrganizationAuditLogs(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ExportOrganizationAuditLogsParams)
 	// GetOrganizationCounts Read permission-filtered aggregate counts for an Organization
 	// (GET /organizations/{organizationId}/counts)
 	GetOrganizationCounts(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
@@ -34470,6 +35886,18 @@ type ServerInterface interface {
 	// UpdateOrganizationNotificationSmtpSettings Replace the Organization notification SMTP settings
 	// (PUT /organizations/{organizationId}/notification-smtp-settings)
 	UpdateOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
+	// ListOrganizationOutboxDlq List Organization Outbox dead-letter queue events
+	// (GET /organizations/{organizationId}/outbox-dlq)
+	ListOrganizationOutboxDlq(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationOutboxDlqParams)
+	// BulkReplayOrganizationOutboxDlq Replay up to 50 Organization Outbox dead-letter events
+	// (POST /organizations/{organizationId}/outbox-dlq/bulk-replay)
+	BulkReplayOrganizationOutboxDlq(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params BulkReplayOrganizationOutboxDlqParams)
+	// DiscardOrganizationOutboxDlqEvent Explicitly discard one Organization Outbox dead-letter event
+	// (POST /organizations/{organizationId}/outbox-dlq/{eventId}/discard)
+	DiscardOrganizationOutboxDlqEvent(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, eventId OutboxEventId, params DiscardOrganizationOutboxDlqEventParams)
+	// ReplayOrganizationOutboxDlqEvent Replay one replayable Organization Outbox dead-letter event
+	// (POST /organizations/{organizationId}/outbox-dlq/{eventId}/replay)
+	ReplayOrganizationOutboxDlqEvent(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, eventId OutboxEventId, params ReplayOrganizationOutboxDlqEventParams)
 	// ListOrganizationSiteRuntimes List SiteRuntimes configured for an Organization
 	// (GET /organizations/{organizationId}/site-runtimes)
 	ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
@@ -34494,6 +35922,12 @@ type ServerInterface interface {
 	// ListOrganizationWebhookDeliveries List Organization webhook delivery records
 	// (GET /organizations/{organizationId}/webhook-deliveries)
 	ListOrganizationWebhookDeliveries(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationWebhookDeliveriesParams)
+	// BulkReplayOrganizationWebhookDeliveries Replay up to 50 failed Organization webhook deliveries in place
+	// (POST /organizations/{organizationId}/webhook-deliveries/bulk-replay)
+	BulkReplayOrganizationWebhookDeliveries(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params BulkReplayOrganizationWebhookDeliveriesParams)
+	// ReplayOrganizationWebhookDelivery Replay one failed Organization-scoped webhook delivery in place
+	// (POST /organizations/{organizationId}/webhook-deliveries/{deliveryId}/replay)
+	ReplayOrganizationWebhookDelivery(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, deliveryId WebhookDeliveryId, params ReplayOrganizationWebhookDeliveryParams)
 	// ListOrganizationWebhookSubscriptions List Organization-scoped webhook subscriptions
 	// (GET /organizations/{organizationId}/webhook-subscriptions)
 	ListOrganizationWebhookSubscriptions(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationWebhookSubscriptionsParams)
@@ -34605,6 +36039,12 @@ type ServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params QueryAssetsParams)
+	// ListProjectAuditLogs List one Project audit ledger records
+	// (GET /projects/{projectId}/audit-logs)
+	ListProjectAuditLogs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAuditLogsParams)
+	// ExportProjectAuditLogs Export one Project audit ledger synchronously
+	// (GET /projects/{projectId}/audit-logs/export)
+	ExportProjectAuditLogs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ExportProjectAuditLogsParams)
 	// GetProjectCounts Read permission-filtered aggregate counts for a Project
 	// (GET /projects/{projectId}/counts)
 	GetProjectCounts(w http.ResponseWriter, r *http.Request, projectId ProjectId)
@@ -34755,6 +36195,12 @@ type ServerInterface interface {
 	// ListProjectWebhookDeliveries List Project webhook delivery records
 	// (GET /projects/{projectId}/webhook-deliveries)
 	ListProjectWebhookDeliveries(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectWebhookDeliveriesParams)
+	// BulkReplayProjectWebhookDeliveries Replay up to 50 failed Project webhook deliveries in place
+	// (POST /projects/{projectId}/webhook-deliveries/bulk-replay)
+	BulkReplayProjectWebhookDeliveries(w http.ResponseWriter, r *http.Request, projectId ProjectId, params BulkReplayProjectWebhookDeliveriesParams)
+	// ReplayProjectWebhookDelivery Replay one failed Project-scoped webhook delivery in place
+	// (POST /projects/{projectId}/webhook-deliveries/{deliveryId}/replay)
+	ReplayProjectWebhookDelivery(w http.ResponseWriter, r *http.Request, projectId ProjectId, deliveryId WebhookDeliveryId, params ReplayProjectWebhookDeliveryParams)
 	// ListProjectWebhookSubscriptions List Project-scoped webhook subscriptions
 	// (GET /projects/{projectId}/webhook-subscriptions)
 	ListProjectWebhookSubscriptions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectWebhookSubscriptionsParams)
@@ -40650,6 +42096,337 @@ func (siw *ServerInterfaceWrapper) RevokeOrganizationApiToken(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// ListOrganizationAuditLogs operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganizationAuditLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganizationAuditLogsParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "projectId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "projectId", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "projectId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "actorId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "actorId", r.URL.Query(), &params.ActorId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "actorId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "actorId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "operation" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "operation", r.URL.Query(), &params.Operation, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "operation"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetKind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetKind", r.URL.Query(), &params.TargetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetKind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetKind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetId", r.URL.Query(), &params.TargetId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "mutationId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "mutationId", r.URL.Query(), &params.MutationId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "mutationId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mutationId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganizationAuditLogs(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportOrganizationAuditLogs operation middleware
+func (siw *ServerInterfaceWrapper) ExportOrganizationAuditLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportOrganizationAuditLogsParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "projectId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "projectId", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "projectId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "actorId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "actorId", r.URL.Query(), &params.ActorId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "actorId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "actorId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "operation" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "operation", r.URL.Query(), &params.Operation, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "operation"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetKind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetKind", r.URL.Query(), &params.TargetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetKind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetKind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetId", r.URL.Query(), &params.TargetId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "mutationId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "mutationId", r.URL.Query(), &params.MutationId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "mutationId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mutationId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportOrganizationAuditLogs(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetOrganizationCounts operation middleware
 func (siw *ServerInterfaceWrapper) GetOrganizationCounts(w http.ResponseWriter, r *http.Request) {
 
@@ -41318,6 +43095,332 @@ func (siw *ServerInterfaceWrapper) UpdateOrganizationNotificationSmtpSettings(w 
 	handler.ServeHTTP(w, r)
 }
 
+// ListOrganizationOutboxDlq operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganizationOutboxDlq(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganizationOutboxDlqParams
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "projectId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "projectId", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "projectId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "eventType" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "eventType", r.URL.Query(), &params.EventType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "eventType"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "eventType", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetKind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetKind", r.URL.Query(), &params.TargetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetKind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetKind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "replayable" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "replayable", r.URL.Query(), &params.Replayable, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "replayable"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "replayable", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganizationOutboxDlq(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BulkReplayOrganizationOutboxDlq operation middleware
+func (siw *ServerInterfaceWrapper) BulkReplayOrganizationOutboxDlq(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params BulkReplayOrganizationOutboxDlqParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BulkReplayOrganizationOutboxDlq(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiscardOrganizationOutboxDlqEvent operation middleware
+func (siw *ServerInterfaceWrapper) DiscardOrganizationOutboxDlqEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "eventId" -------------
+	var eventId OutboxEventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "eventId", r.PathValue("eventId"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "eventId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiscardOrganizationOutboxDlqEventParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiscardOrganizationOutboxDlqEvent(w, r, organizationId, eventId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplayOrganizationOutboxDlqEvent operation middleware
+func (siw *ServerInterfaceWrapper) ReplayOrganizationOutboxDlqEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "eventId" -------------
+	var eventId OutboxEventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "eventId", r.PathValue("eventId"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "eventId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReplayOrganizationOutboxDlqEventParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplayOrganizationOutboxDlqEvent(w, r, organizationId, eventId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListOrganizationSiteRuntimes operation middleware
 func (siw *ServerInterfaceWrapper) ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request) {
 
@@ -41749,6 +43852,123 @@ func (siw *ServerInterfaceWrapper) ListOrganizationWebhookDeliveries(w http.Resp
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListOrganizationWebhookDeliveries(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BulkReplayOrganizationWebhookDeliveries operation middleware
+func (siw *ServerInterfaceWrapper) BulkReplayOrganizationWebhookDeliveries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params BulkReplayOrganizationWebhookDeliveriesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BulkReplayOrganizationWebhookDeliveries(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplayOrganizationWebhookDelivery operation middleware
+func (siw *ServerInterfaceWrapper) ReplayOrganizationWebhookDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deliveryId" -------------
+	var deliveryId WebhookDeliveryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deliveryId", r.PathValue("deliveryId"), &deliveryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deliveryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReplayOrganizationWebhookDeliveryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplayOrganizationWebhookDelivery(w, r, organizationId, deliveryId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -43677,6 +45897,285 @@ func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.QueryAssets(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectAuditLogs operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectAuditLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectAuditLogsParams
+
+	// ------------- Optional query parameter "actorId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "actorId", r.URL.Query(), &params.ActorId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "actorId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "actorId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "operation" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "operation", r.URL.Query(), &params.Operation, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "operation"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetKind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetKind", r.URL.Query(), &params.TargetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetKind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetKind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetId", r.URL.Query(), &params.TargetId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "mutationId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "mutationId", r.URL.Query(), &params.MutationId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "mutationId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mutationId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectAuditLogs(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportProjectAuditLogs operation middleware
+func (siw *ServerInterfaceWrapper) ExportProjectAuditLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportProjectAuditLogsParams
+
+	// ------------- Optional query parameter "actorId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "actorId", r.URL.Query(), &params.ActorId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "actorId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "actorId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "operation" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "operation", r.URL.Query(), &params.Operation, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "operation"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetKind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetKind", r.URL.Query(), &params.TargetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetKind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetKind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetId", r.URL.Query(), &params.TargetId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "mutationId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "mutationId", r.URL.Query(), &params.MutationId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "mutationId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mutationId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportProjectAuditLogs(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -47046,6 +49545,123 @@ func (siw *ServerInterfaceWrapper) ListProjectWebhookDeliveries(w http.ResponseW
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListProjectWebhookDeliveries(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BulkReplayProjectWebhookDeliveries operation middleware
+func (siw *ServerInterfaceWrapper) BulkReplayProjectWebhookDeliveries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params BulkReplayProjectWebhookDeliveriesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BulkReplayProjectWebhookDeliveries(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplayProjectWebhookDelivery operation middleware
+func (siw *ServerInterfaceWrapper) ReplayProjectWebhookDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deliveryId" -------------
+	var deliveryId WebhookDeliveryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deliveryId", r.PathValue("deliveryId"), &deliveryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deliveryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReplayProjectWebhookDeliveryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplayProjectWebhookDelivery(w, r, projectId, deliveryId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -52310,6 +54926,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.ListOrganizationApiTokens)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.CreateOrganizationApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens/{tokenId}", wrapper.RevokeOrganizationApiToken)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/audit-logs", wrapper.ListOrganizationAuditLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/audit-logs/export", wrapper.ExportOrganizationAuditLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/counts", wrapper.GetOrganizationCounts)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.DeleteOrganizationIdentityProvider)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.GetOrganizationIdentityProvider)
@@ -52324,6 +54942,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}/password-reset", wrapper.ResetOrganizationMemberPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/notification-smtp-settings", wrapper.GetOrganizationNotificationSmtpSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/notification-smtp-settings", wrapper.UpdateOrganizationNotificationSmtpSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/outbox-dlq", wrapper.ListOrganizationOutboxDlq)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/outbox-dlq/bulk-replay", wrapper.BulkReplayOrganizationOutboxDlq)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/outbox-dlq/{eventId}/discard", wrapper.DiscardOrganizationOutboxDlqEvent)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/outbox-dlq/{eventId}/replay", wrapper.ReplayOrganizationOutboxDlqEvent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes", wrapper.ListOrganizationSiteRuntimes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes", wrapper.CreateOrganizationSiteRuntime)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes/{runtimeId}", wrapper.GetOrganizationSiteRuntime)
@@ -52332,6 +54954,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.ListTeams)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.CreateTeam)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/webhook-deliveries", wrapper.ListOrganizationWebhookDeliveries)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/webhook-deliveries/bulk-replay", wrapper.BulkReplayOrganizationWebhookDeliveries)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/webhook-deliveries/{deliveryId}/replay", wrapper.ReplayOrganizationWebhookDelivery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions", wrapper.ListOrganizationWebhookSubscriptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions", wrapper.CreateOrganizationWebhookSubscription)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}", wrapper.DeleteOrganizationWebhookSubscription)
@@ -52369,6 +54993,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/import-url", wrapper.ImportAssetFromUrl)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/audit-logs", wrapper.ListProjectAuditLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/audit-logs/export", wrapper.ExportProjectAuditLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/counts", wrapper.GetProjectCounts)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/document-template-categories", wrapper.ListDocumentTemplateCategories)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/document-template-categories", wrapper.CreateDocumentTemplateCategory)
@@ -52419,6 +55045,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces/import/preview", wrapper.PreviewProjectSpaceImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/transfer-jobs", wrapper.ListProjectTransferJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/webhook-deliveries", wrapper.ListProjectWebhookDeliveries)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/webhook-deliveries/bulk-replay", wrapper.BulkReplayProjectWebhookDeliveries)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/webhook-deliveries/{deliveryId}/replay", wrapper.ReplayProjectWebhookDelivery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions", wrapper.ListProjectWebhookSubscriptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions", wrapper.CreateProjectWebhookSubscription)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions/{subscriptionId}", wrapper.DeleteProjectWebhookSubscription)
@@ -52644,6 +55272,16 @@ type AssetCleanupStatusJSONResponse struct {
 	Headers AssetCleanupStatusResponseHeaders
 }
 
+type AuditExportRejectedResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+type AuditExportRejectedApplicationProblemPlusJSONResponse struct {
+	Body AuditExportRejectedProblem
+
+	Headers AuditExportRejectedResponseHeaders
+}
+
 type BadRequestResponseHeaders struct {
 	CacheControl string
 }
@@ -52867,6 +55505,57 @@ type NotModifiedImmutableResponse struct {
 	Headers NotModifiedImmutableResponseHeaders
 }
 
+type OpsBadRequestResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+type OpsBadRequestApplicationProblemPlusJSONResponse struct {
+	Body BadRequestProblem
+
+	Headers OpsBadRequestResponseHeaders
+}
+
+type OpsForbiddenResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+type OpsForbiddenApplicationProblemPlusJSONResponse struct {
+	Body ForbiddenProblem
+
+	Headers OpsForbiddenResponseHeaders
+}
+
+type OpsInvalidResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+type OpsInvalidApplicationProblemPlusJSONResponse struct {
+	Body InvalidProblem
+
+	Headers OpsInvalidResponseHeaders
+}
+
+type OpsNotFoundResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+type OpsNotFoundApplicationProblemPlusJSONResponse struct {
+	Body NotFoundProblem
+
+	Headers OpsNotFoundResponseHeaders
+}
+
+type OpsUnauthenticatedResponseHeaders struct {
+	CacheControl        string
+	WWWAuthenticate     string
+	XContentTypeOptions string
+}
+type OpsUnauthenticatedApplicationProblemPlusJSONResponse struct {
+	Body UnauthenticatedProblem
+
+	Headers OpsUnauthenticatedResponseHeaders
+}
+
 type OrganizationProfileResultResponseHeaders struct {
 	CacheControl string
 	ETag         StrongETag
@@ -52875,6 +55564,16 @@ type OrganizationProfileResultJSONResponse struct {
 	Body OrganizationProfile
 
 	Headers OrganizationProfileResultResponseHeaders
+}
+
+type OutboxDlqConflictResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+type OutboxDlqConflictApplicationProblemPlusJSONResponse struct {
+	Body OutboxDlqConflictProblem
+
+	Headers OutboxDlqConflictResponseHeaders
 }
 
 type PreconditionRequiredResponseHeaders struct {
@@ -53102,6 +55801,16 @@ type UnauthenticatedApplicationProblemPlusJSONResponse struct {
 	Body UnauthenticatedProblem
 
 	Headers UnauthenticatedResponseHeaders
+}
+
+type WebhookReplayConflictResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+type WebhookReplayConflictApplicationProblemPlusJSONResponse struct {
+	Body WebhookDeliveryConflictProblem
+
+	Headers WebhookReplayConflictResponseHeaders
 }
 
 type GetAiJobRequestObject struct {
@@ -68134,6 +70843,262 @@ func (response RevokeOrganizationApiToken422ApplicationProblemPlusJSONResponse) 
 	return err
 }
 
+type ListOrganizationAuditLogsRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ListOrganizationAuditLogsParams
+}
+
+type ListOrganizationAuditLogsResponseObject interface {
+	VisitListOrganizationAuditLogsResponse(w http.ResponseWriter) error
+}
+
+type ListOrganizationAuditLogs200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type ListOrganizationAuditLogs200JSONResponse struct {
+	Body    AuditLogList
+	Headers ListOrganizationAuditLogs200ResponseHeaders
+}
+
+func (response ListOrganizationAuditLogs200JSONResponse) VisitListOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationAuditLogs400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationAuditLogs400ApplicationProblemPlusJSONResponse) VisitListOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationAuditLogs401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationAuditLogs401ApplicationProblemPlusJSONResponse) VisitListOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationAuditLogs403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationAuditLogs403ApplicationProblemPlusJSONResponse) VisitListOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationAuditLogs404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationAuditLogs404ApplicationProblemPlusJSONResponse) VisitListOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOrganizationAuditLogsRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ExportOrganizationAuditLogsParams
+}
+
+type ExportOrganizationAuditLogsResponseObject interface {
+	VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error
+}
+
+type ExportOrganizationAuditLogs200ResponseHeaders struct {
+	CacheControl        string
+	ContentDisposition  string
+	XContentTypeOptions string
+}
+
+type ExportOrganizationAuditLogs200JSONResponse struct {
+	Body    AuditLogList
+	Headers ExportOrganizationAuditLogs200ResponseHeaders
+}
+
+func (response ExportOrganizationAuditLogs200JSONResponse) VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOrganizationAuditLogs200TextcsvResponse struct {
+	Body          io.Reader
+	Headers       ExportOrganizationAuditLogs200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportOrganizationAuditLogs200TextcsvResponse) VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportOrganizationAuditLogs400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ExportOrganizationAuditLogs400ApplicationProblemPlusJSONResponse) VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOrganizationAuditLogs401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ExportOrganizationAuditLogs401ApplicationProblemPlusJSONResponse) VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOrganizationAuditLogs403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ExportOrganizationAuditLogs403ApplicationProblemPlusJSONResponse) VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOrganizationAuditLogs404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ExportOrganizationAuditLogs404ApplicationProblemPlusJSONResponse) VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportOrganizationAuditLogs422ApplicationProblemPlusJSONResponse struct {
+	AuditExportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ExportOrganizationAuditLogs422ApplicationProblemPlusJSONResponse) VisitExportOrganizationAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOrganizationCountsRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 }
@@ -69963,6 +72928,542 @@ func (response UpdateOrganizationNotificationSmtpSettings422ApplicationProblemPl
 	return err
 }
 
+type ListOrganizationOutboxDlqRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ListOrganizationOutboxDlqParams
+}
+
+type ListOrganizationOutboxDlqResponseObject interface {
+	VisitListOrganizationOutboxDlqResponse(w http.ResponseWriter) error
+}
+
+type ListOrganizationOutboxDlq200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type ListOrganizationOutboxDlq200JSONResponse struct {
+	Body    OutboxDlqList
+	Headers ListOrganizationOutboxDlq200ResponseHeaders
+}
+
+func (response ListOrganizationOutboxDlq200JSONResponse) VisitListOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationOutboxDlq400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationOutboxDlq400ApplicationProblemPlusJSONResponse) VisitListOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationOutboxDlq401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationOutboxDlq401ApplicationProblemPlusJSONResponse) VisitListOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationOutboxDlq403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationOutboxDlq403ApplicationProblemPlusJSONResponse) VisitListOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationOutboxDlq404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationOutboxDlq404ApplicationProblemPlusJSONResponse) VisitListOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationOutboxDlqRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         BulkReplayOrganizationOutboxDlqParams
+	Body           *BulkReplayOrganizationOutboxDlqJSONRequestBody
+}
+
+type BulkReplayOrganizationOutboxDlqResponseObject interface {
+	VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error
+}
+
+type BulkReplayOrganizationOutboxDlq200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type BulkReplayOrganizationOutboxDlq200JSONResponse struct {
+	Body    OpsBulkResult
+	Headers BulkReplayOrganizationOutboxDlq200ResponseHeaders
+}
+
+func (response BulkReplayOrganizationOutboxDlq200JSONResponse) VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationOutboxDlq400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationOutboxDlq400ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationOutboxDlq401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationOutboxDlq401ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationOutboxDlq403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationOutboxDlq403ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationOutboxDlq404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationOutboxDlq404ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationOutboxDlq409ApplicationProblemPlusJSONResponse struct {
+	OutboxDlqConflictApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationOutboxDlq409ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationOutboxDlq422ApplicationProblemPlusJSONResponse struct {
+	OpsInvalidApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationOutboxDlq422ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationOutboxDlqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardOrganizationOutboxDlqEventRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	EventId        OutboxEventId  `json:"eventId"`
+	Params         DiscardOrganizationOutboxDlqEventParams
+	Body           *DiscardOrganizationOutboxDlqEventJSONRequestBody
+}
+
+type DiscardOrganizationOutboxDlqEventResponseObject interface {
+	VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error
+}
+
+type DiscardOrganizationOutboxDlqEvent200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type DiscardOrganizationOutboxDlqEvent200JSONResponse struct {
+	Body    OutboxDlqReplayResult
+	Headers DiscardOrganizationOutboxDlqEvent200ResponseHeaders
+}
+
+func (response DiscardOrganizationOutboxDlqEvent200JSONResponse) VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardOrganizationOutboxDlqEvent400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DiscardOrganizationOutboxDlqEvent400ApplicationProblemPlusJSONResponse) VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardOrganizationOutboxDlqEvent401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DiscardOrganizationOutboxDlqEvent401ApplicationProblemPlusJSONResponse) VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardOrganizationOutboxDlqEvent403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DiscardOrganizationOutboxDlqEvent403ApplicationProblemPlusJSONResponse) VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardOrganizationOutboxDlqEvent404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DiscardOrganizationOutboxDlqEvent404ApplicationProblemPlusJSONResponse) VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardOrganizationOutboxDlqEvent409ApplicationProblemPlusJSONResponse struct {
+	OutboxDlqConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DiscardOrganizationOutboxDlqEvent409ApplicationProblemPlusJSONResponse) VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardOrganizationOutboxDlqEvent422ApplicationProblemPlusJSONResponse struct {
+	OpsInvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DiscardOrganizationOutboxDlqEvent422ApplicationProblemPlusJSONResponse) VisitDiscardOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationOutboxDlqEventRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	EventId        OutboxEventId  `json:"eventId"`
+	Params         ReplayOrganizationOutboxDlqEventParams
+}
+
+type ReplayOrganizationOutboxDlqEventResponseObject interface {
+	VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error
+}
+
+type ReplayOrganizationOutboxDlqEvent200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type ReplayOrganizationOutboxDlqEvent200JSONResponse struct {
+	Body    OutboxDlqReplayResult
+	Headers ReplayOrganizationOutboxDlqEvent200ResponseHeaders
+}
+
+func (response ReplayOrganizationOutboxDlqEvent200JSONResponse) VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationOutboxDlqEvent400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationOutboxDlqEvent400ApplicationProblemPlusJSONResponse) VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationOutboxDlqEvent401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationOutboxDlqEvent401ApplicationProblemPlusJSONResponse) VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationOutboxDlqEvent403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationOutboxDlqEvent403ApplicationProblemPlusJSONResponse) VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationOutboxDlqEvent404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationOutboxDlqEvent404ApplicationProblemPlusJSONResponse) VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationOutboxDlqEvent409ApplicationProblemPlusJSONResponse struct {
+	OutboxDlqConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationOutboxDlqEvent409ApplicationProblemPlusJSONResponse) VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationOutboxDlqEvent422ApplicationProblemPlusJSONResponse struct {
+	OpsInvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationOutboxDlqEvent422ApplicationProblemPlusJSONResponse) VisitReplayOrganizationOutboxDlqEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListOrganizationSiteRuntimesRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 }
@@ -70967,6 +74468,292 @@ func (response ListOrganizationWebhookDeliveries404ApplicationProblemPlusJSONRes
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationWebhookDeliveriesRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         BulkReplayOrganizationWebhookDeliveriesParams
+	Body           *BulkReplayOrganizationWebhookDeliveriesJSONRequestBody
+}
+
+type BulkReplayOrganizationWebhookDeliveriesResponseObject interface {
+	VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error
+}
+
+type BulkReplayOrganizationWebhookDeliveries200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type BulkReplayOrganizationWebhookDeliveries200JSONResponse struct {
+	Body    OpsBulkResult
+	Headers BulkReplayOrganizationWebhookDeliveries200ResponseHeaders
+}
+
+func (response BulkReplayOrganizationWebhookDeliveries200JSONResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationWebhookDeliveries400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationWebhookDeliveries400ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationWebhookDeliveries401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationWebhookDeliveries401ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationWebhookDeliveries403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationWebhookDeliveries403ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationWebhookDeliveries404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationWebhookDeliveries404ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationWebhookDeliveries409ApplicationProblemPlusJSONResponse struct {
+	WebhookReplayConflictApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationWebhookDeliveries409ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayOrganizationWebhookDeliveries422ApplicationProblemPlusJSONResponse struct {
+	OpsInvalidApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayOrganizationWebhookDeliveries422ApplicationProblemPlusJSONResponse) VisitBulkReplayOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationWebhookDeliveryRequestObject struct {
+	OrganizationId OrganizationId    `json:"organizationId"`
+	DeliveryId     WebhookDeliveryId `json:"deliveryId"`
+	Params         ReplayOrganizationWebhookDeliveryParams
+}
+
+type ReplayOrganizationWebhookDeliveryResponseObject interface {
+	VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error
+}
+
+type ReplayOrganizationWebhookDelivery200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type ReplayOrganizationWebhookDelivery200JSONResponse struct {
+	Body    WebhookDeliveryReplayResult
+	Headers ReplayOrganizationWebhookDelivery200ResponseHeaders
+}
+
+func (response ReplayOrganizationWebhookDelivery200JSONResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationWebhookDelivery400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationWebhookDelivery400ApplicationProblemPlusJSONResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationWebhookDelivery401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationWebhookDelivery401ApplicationProblemPlusJSONResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationWebhookDelivery403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationWebhookDelivery403ApplicationProblemPlusJSONResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationWebhookDelivery404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationWebhookDelivery404ApplicationProblemPlusJSONResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationWebhookDelivery409ApplicationProblemPlusJSONResponse struct {
+	WebhookReplayConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationWebhookDelivery409ApplicationProblemPlusJSONResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayOrganizationWebhookDelivery422ApplicationProblemPlusJSONResponse struct {
+	OpsInvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayOrganizationWebhookDelivery422ApplicationProblemPlusJSONResponse) VisitReplayOrganizationWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -75850,6 +79637,262 @@ func (response QueryAssets422ApplicationProblemPlusJSONResponse) VisitQueryAsset
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAuditLogsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectAuditLogsParams
+}
+
+type ListProjectAuditLogsResponseObject interface {
+	VisitListProjectAuditLogsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectAuditLogs200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type ListProjectAuditLogs200JSONResponse struct {
+	Body    AuditLogList
+	Headers ListProjectAuditLogs200ResponseHeaders
+}
+
+func (response ListProjectAuditLogs200JSONResponse) VisitListProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAuditLogs400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAuditLogs400ApplicationProblemPlusJSONResponse) VisitListProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAuditLogs401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAuditLogs401ApplicationProblemPlusJSONResponse) VisitListProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAuditLogs403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAuditLogs403ApplicationProblemPlusJSONResponse) VisitListProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAuditLogs404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAuditLogs404ApplicationProblemPlusJSONResponse) VisitListProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportProjectAuditLogsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ExportProjectAuditLogsParams
+}
+
+type ExportProjectAuditLogsResponseObject interface {
+	VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error
+}
+
+type ExportProjectAuditLogs200ResponseHeaders struct {
+	CacheControl        string
+	ContentDisposition  string
+	XContentTypeOptions string
+}
+
+type ExportProjectAuditLogs200JSONResponse struct {
+	Body    AuditLogList
+	Headers ExportProjectAuditLogs200ResponseHeaders
+}
+
+func (response ExportProjectAuditLogs200JSONResponse) VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportProjectAuditLogs200TextcsvResponse struct {
+	Body          io.Reader
+	Headers       ExportProjectAuditLogs200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportProjectAuditLogs200TextcsvResponse) VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportProjectAuditLogs400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ExportProjectAuditLogs400ApplicationProblemPlusJSONResponse) VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportProjectAuditLogs401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ExportProjectAuditLogs401ApplicationProblemPlusJSONResponse) VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportProjectAuditLogs403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ExportProjectAuditLogs403ApplicationProblemPlusJSONResponse) VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportProjectAuditLogs404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ExportProjectAuditLogs404ApplicationProblemPlusJSONResponse) VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportProjectAuditLogs422ApplicationProblemPlusJSONResponse struct {
+	AuditExportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ExportProjectAuditLogs422ApplicationProblemPlusJSONResponse) VisitExportProjectAuditLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
 	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
@@ -82604,6 +86647,292 @@ func (response ListProjectWebhookDeliveries404ApplicationProblemPlusJSONResponse
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayProjectWebhookDeliveriesRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    BulkReplayProjectWebhookDeliveriesParams
+	Body      *BulkReplayProjectWebhookDeliveriesJSONRequestBody
+}
+
+type BulkReplayProjectWebhookDeliveriesResponseObject interface {
+	VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error
+}
+
+type BulkReplayProjectWebhookDeliveries200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type BulkReplayProjectWebhookDeliveries200JSONResponse struct {
+	Body    OpsBulkResult
+	Headers BulkReplayProjectWebhookDeliveries200ResponseHeaders
+}
+
+func (response BulkReplayProjectWebhookDeliveries200JSONResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayProjectWebhookDeliveries400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayProjectWebhookDeliveries400ApplicationProblemPlusJSONResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayProjectWebhookDeliveries401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayProjectWebhookDeliveries401ApplicationProblemPlusJSONResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayProjectWebhookDeliveries403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayProjectWebhookDeliveries403ApplicationProblemPlusJSONResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayProjectWebhookDeliveries404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayProjectWebhookDeliveries404ApplicationProblemPlusJSONResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayProjectWebhookDeliveries409ApplicationProblemPlusJSONResponse struct {
+	WebhookReplayConflictApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayProjectWebhookDeliveries409ApplicationProblemPlusJSONResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkReplayProjectWebhookDeliveries422ApplicationProblemPlusJSONResponse struct {
+	OpsInvalidApplicationProblemPlusJSONResponse
+}
+
+func (response BulkReplayProjectWebhookDeliveries422ApplicationProblemPlusJSONResponse) VisitBulkReplayProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayProjectWebhookDeliveryRequestObject struct {
+	ProjectId  ProjectId         `json:"projectId"`
+	DeliveryId WebhookDeliveryId `json:"deliveryId"`
+	Params     ReplayProjectWebhookDeliveryParams
+}
+
+type ReplayProjectWebhookDeliveryResponseObject interface {
+	VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error
+}
+
+type ReplayProjectWebhookDelivery200ResponseHeaders struct {
+	CacheControl        string
+	XContentTypeOptions string
+}
+
+type ReplayProjectWebhookDelivery200JSONResponse struct {
+	Body    WebhookDeliveryReplayResult
+	Headers ReplayProjectWebhookDelivery200ResponseHeaders
+}
+
+func (response ReplayProjectWebhookDelivery200JSONResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayProjectWebhookDelivery400ApplicationProblemPlusJSONResponse struct {
+	OpsBadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayProjectWebhookDelivery400ApplicationProblemPlusJSONResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayProjectWebhookDelivery401ApplicationProblemPlusJSONResponse struct {
+	OpsUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayProjectWebhookDelivery401ApplicationProblemPlusJSONResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayProjectWebhookDelivery403ApplicationProblemPlusJSONResponse struct {
+	OpsForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayProjectWebhookDelivery403ApplicationProblemPlusJSONResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayProjectWebhookDelivery404ApplicationProblemPlusJSONResponse struct {
+	OpsNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayProjectWebhookDelivery404ApplicationProblemPlusJSONResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayProjectWebhookDelivery409ApplicationProblemPlusJSONResponse struct {
+	WebhookReplayConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayProjectWebhookDelivery409ApplicationProblemPlusJSONResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplayProjectWebhookDelivery422ApplicationProblemPlusJSONResponse struct {
+	OpsInvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReplayProjectWebhookDelivery422ApplicationProblemPlusJSONResponse) VisitReplayProjectWebhookDeliveryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -96895,6 +101224,12 @@ type StrictServerInterface interface {
 	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
 	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
 	RevokeOrganizationApiToken(ctx context.Context, request RevokeOrganizationApiTokenRequestObject) (RevokeOrganizationApiTokenResponseObject, error)
+	// ListOrganizationAuditLogs List Organization and Project audit ledger records
+	// (GET /organizations/{organizationId}/audit-logs)
+	ListOrganizationAuditLogs(ctx context.Context, request ListOrganizationAuditLogsRequestObject) (ListOrganizationAuditLogsResponseObject, error)
+	// ExportOrganizationAuditLogs Export merged Organization audit ledger synchronously
+	// (GET /organizations/{organizationId}/audit-logs/export)
+	ExportOrganizationAuditLogs(ctx context.Context, request ExportOrganizationAuditLogsRequestObject) (ExportOrganizationAuditLogsResponseObject, error)
 	// GetOrganizationCounts Read permission-filtered aggregate counts for an Organization
 	// (GET /organizations/{organizationId}/counts)
 	GetOrganizationCounts(ctx context.Context, request GetOrganizationCountsRequestObject) (GetOrganizationCountsResponseObject, error)
@@ -96937,6 +101272,18 @@ type StrictServerInterface interface {
 	// UpdateOrganizationNotificationSmtpSettings Replace the Organization notification SMTP settings
 	// (PUT /organizations/{organizationId}/notification-smtp-settings)
 	UpdateOrganizationNotificationSmtpSettings(ctx context.Context, request UpdateOrganizationNotificationSmtpSettingsRequestObject) (UpdateOrganizationNotificationSmtpSettingsResponseObject, error)
+	// ListOrganizationOutboxDlq List Organization Outbox dead-letter queue events
+	// (GET /organizations/{organizationId}/outbox-dlq)
+	ListOrganizationOutboxDlq(ctx context.Context, request ListOrganizationOutboxDlqRequestObject) (ListOrganizationOutboxDlqResponseObject, error)
+	// BulkReplayOrganizationOutboxDlq Replay up to 50 Organization Outbox dead-letter events
+	// (POST /organizations/{organizationId}/outbox-dlq/bulk-replay)
+	BulkReplayOrganizationOutboxDlq(ctx context.Context, request BulkReplayOrganizationOutboxDlqRequestObject) (BulkReplayOrganizationOutboxDlqResponseObject, error)
+	// DiscardOrganizationOutboxDlqEvent Explicitly discard one Organization Outbox dead-letter event
+	// (POST /organizations/{organizationId}/outbox-dlq/{eventId}/discard)
+	DiscardOrganizationOutboxDlqEvent(ctx context.Context, request DiscardOrganizationOutboxDlqEventRequestObject) (DiscardOrganizationOutboxDlqEventResponseObject, error)
+	// ReplayOrganizationOutboxDlqEvent Replay one replayable Organization Outbox dead-letter event
+	// (POST /organizations/{organizationId}/outbox-dlq/{eventId}/replay)
+	ReplayOrganizationOutboxDlqEvent(ctx context.Context, request ReplayOrganizationOutboxDlqEventRequestObject) (ReplayOrganizationOutboxDlqEventResponseObject, error)
 	// ListOrganizationSiteRuntimes List SiteRuntimes configured for an Organization
 	// (GET /organizations/{organizationId}/site-runtimes)
 	ListOrganizationSiteRuntimes(ctx context.Context, request ListOrganizationSiteRuntimesRequestObject) (ListOrganizationSiteRuntimesResponseObject, error)
@@ -96961,6 +101308,12 @@ type StrictServerInterface interface {
 	// ListOrganizationWebhookDeliveries List Organization webhook delivery records
 	// (GET /organizations/{organizationId}/webhook-deliveries)
 	ListOrganizationWebhookDeliveries(ctx context.Context, request ListOrganizationWebhookDeliveriesRequestObject) (ListOrganizationWebhookDeliveriesResponseObject, error)
+	// BulkReplayOrganizationWebhookDeliveries Replay up to 50 failed Organization webhook deliveries in place
+	// (POST /organizations/{organizationId}/webhook-deliveries/bulk-replay)
+	BulkReplayOrganizationWebhookDeliveries(ctx context.Context, request BulkReplayOrganizationWebhookDeliveriesRequestObject) (BulkReplayOrganizationWebhookDeliveriesResponseObject, error)
+	// ReplayOrganizationWebhookDelivery Replay one failed Organization-scoped webhook delivery in place
+	// (POST /organizations/{organizationId}/webhook-deliveries/{deliveryId}/replay)
+	ReplayOrganizationWebhookDelivery(ctx context.Context, request ReplayOrganizationWebhookDeliveryRequestObject) (ReplayOrganizationWebhookDeliveryResponseObject, error)
 	// ListOrganizationWebhookSubscriptions List Organization-scoped webhook subscriptions
 	// (GET /organizations/{organizationId}/webhook-subscriptions)
 	ListOrganizationWebhookSubscriptions(ctx context.Context, request ListOrganizationWebhookSubscriptionsRequestObject) (ListOrganizationWebhookSubscriptionsResponseObject, error)
@@ -97072,6 +101425,12 @@ type StrictServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(ctx context.Context, request QueryAssetsRequestObject) (QueryAssetsResponseObject, error)
+	// ListProjectAuditLogs List one Project audit ledger records
+	// (GET /projects/{projectId}/audit-logs)
+	ListProjectAuditLogs(ctx context.Context, request ListProjectAuditLogsRequestObject) (ListProjectAuditLogsResponseObject, error)
+	// ExportProjectAuditLogs Export one Project audit ledger synchronously
+	// (GET /projects/{projectId}/audit-logs/export)
+	ExportProjectAuditLogs(ctx context.Context, request ExportProjectAuditLogsRequestObject) (ExportProjectAuditLogsResponseObject, error)
 	// GetProjectCounts Read permission-filtered aggregate counts for a Project
 	// (GET /projects/{projectId}/counts)
 	GetProjectCounts(ctx context.Context, request GetProjectCountsRequestObject) (GetProjectCountsResponseObject, error)
@@ -97222,6 +101581,12 @@ type StrictServerInterface interface {
 	// ListProjectWebhookDeliveries List Project webhook delivery records
 	// (GET /projects/{projectId}/webhook-deliveries)
 	ListProjectWebhookDeliveries(ctx context.Context, request ListProjectWebhookDeliveriesRequestObject) (ListProjectWebhookDeliveriesResponseObject, error)
+	// BulkReplayProjectWebhookDeliveries Replay up to 50 failed Project webhook deliveries in place
+	// (POST /projects/{projectId}/webhook-deliveries/bulk-replay)
+	BulkReplayProjectWebhookDeliveries(ctx context.Context, request BulkReplayProjectWebhookDeliveriesRequestObject) (BulkReplayProjectWebhookDeliveriesResponseObject, error)
+	// ReplayProjectWebhookDelivery Replay one failed Project-scoped webhook delivery in place
+	// (POST /projects/{projectId}/webhook-deliveries/{deliveryId}/replay)
+	ReplayProjectWebhookDelivery(ctx context.Context, request ReplayProjectWebhookDeliveryRequestObject) (ReplayProjectWebhookDeliveryResponseObject, error)
 	// ListProjectWebhookSubscriptions List Project-scoped webhook subscriptions
 	// (GET /projects/{projectId}/webhook-subscriptions)
 	ListProjectWebhookSubscriptions(ctx context.Context, request ListProjectWebhookSubscriptionsRequestObject) (ListProjectWebhookSubscriptionsResponseObject, error)
@@ -100853,6 +105218,60 @@ func (sh *strictHandler) RevokeOrganizationApiToken(w http.ResponseWriter, r *ht
 	}
 }
 
+// ListOrganizationAuditLogs operation middleware
+func (sh *strictHandler) ListOrganizationAuditLogs(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationAuditLogsParams) {
+	var request ListOrganizationAuditLogsRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganizationAuditLogs(ctx, request.(ListOrganizationAuditLogsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganizationAuditLogs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganizationAuditLogsResponseObject); ok {
+		if err := validResponse.VisitListOrganizationAuditLogsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportOrganizationAuditLogs operation middleware
+func (sh *strictHandler) ExportOrganizationAuditLogs(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ExportOrganizationAuditLogsParams) {
+	var request ExportOrganizationAuditLogsRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportOrganizationAuditLogs(ctx, request.(ExportOrganizationAuditLogsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportOrganizationAuditLogs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportOrganizationAuditLogsResponseObject); ok {
+		if err := validResponse.VisitExportOrganizationAuditLogsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetOrganizationCounts operation middleware
 func (sh *strictHandler) GetOrganizationCounts(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
 	var request GetOrganizationCountsRequestObject
@@ -101272,6 +105691,130 @@ func (sh *strictHandler) UpdateOrganizationNotificationSmtpSettings(w http.Respo
 	}
 }
 
+// ListOrganizationOutboxDlq operation middleware
+func (sh *strictHandler) ListOrganizationOutboxDlq(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationOutboxDlqParams) {
+	var request ListOrganizationOutboxDlqRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganizationOutboxDlq(ctx, request.(ListOrganizationOutboxDlqRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganizationOutboxDlq")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganizationOutboxDlqResponseObject); ok {
+		if err := validResponse.VisitListOrganizationOutboxDlqResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BulkReplayOrganizationOutboxDlq operation middleware
+func (sh *strictHandler) BulkReplayOrganizationOutboxDlq(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params BulkReplayOrganizationOutboxDlqParams) {
+	var request BulkReplayOrganizationOutboxDlqRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body BulkReplayOrganizationOutboxDlqJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BulkReplayOrganizationOutboxDlq(ctx, request.(BulkReplayOrganizationOutboxDlqRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BulkReplayOrganizationOutboxDlq")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BulkReplayOrganizationOutboxDlqResponseObject); ok {
+		if err := validResponse.VisitBulkReplayOrganizationOutboxDlqResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiscardOrganizationOutboxDlqEvent operation middleware
+func (sh *strictHandler) DiscardOrganizationOutboxDlqEvent(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, eventId OutboxEventId, params DiscardOrganizationOutboxDlqEventParams) {
+	var request DiscardOrganizationOutboxDlqEventRequestObject
+
+	request.OrganizationId = organizationId
+	request.EventId = eventId
+	request.Params = params
+
+	var body DiscardOrganizationOutboxDlqEventJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DiscardOrganizationOutboxDlqEvent(ctx, request.(DiscardOrganizationOutboxDlqEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiscardOrganizationOutboxDlqEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiscardOrganizationOutboxDlqEventResponseObject); ok {
+		if err := validResponse.VisitDiscardOrganizationOutboxDlqEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplayOrganizationOutboxDlqEvent operation middleware
+func (sh *strictHandler) ReplayOrganizationOutboxDlqEvent(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, eventId OutboxEventId, params ReplayOrganizationOutboxDlqEventParams) {
+	var request ReplayOrganizationOutboxDlqEventRequestObject
+
+	request.OrganizationId = organizationId
+	request.EventId = eventId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplayOrganizationOutboxDlqEvent(ctx, request.(ReplayOrganizationOutboxDlqEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplayOrganizationOutboxDlqEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplayOrganizationOutboxDlqEventResponseObject); ok {
+		if err := validResponse.VisitReplayOrganizationOutboxDlqEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListOrganizationSiteRuntimes operation middleware
 func (sh *strictHandler) ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
 	var request ListOrganizationSiteRuntimesRequestObject
@@ -101503,6 +106046,68 @@ func (sh *strictHandler) ListOrganizationWebhookDeliveries(w http.ResponseWriter
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListOrganizationWebhookDeliveriesResponseObject); ok {
 		if err := validResponse.VisitListOrganizationWebhookDeliveriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BulkReplayOrganizationWebhookDeliveries operation middleware
+func (sh *strictHandler) BulkReplayOrganizationWebhookDeliveries(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params BulkReplayOrganizationWebhookDeliveriesParams) {
+	var request BulkReplayOrganizationWebhookDeliveriesRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body BulkReplayOrganizationWebhookDeliveriesJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BulkReplayOrganizationWebhookDeliveries(ctx, request.(BulkReplayOrganizationWebhookDeliveriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BulkReplayOrganizationWebhookDeliveries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BulkReplayOrganizationWebhookDeliveriesResponseObject); ok {
+		if err := validResponse.VisitBulkReplayOrganizationWebhookDeliveriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplayOrganizationWebhookDelivery operation middleware
+func (sh *strictHandler) ReplayOrganizationWebhookDelivery(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, deliveryId WebhookDeliveryId, params ReplayOrganizationWebhookDeliveryParams) {
+	var request ReplayOrganizationWebhookDeliveryRequestObject
+
+	request.OrganizationId = organizationId
+	request.DeliveryId = deliveryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplayOrganizationWebhookDelivery(ctx, request.(ReplayOrganizationWebhookDeliveryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplayOrganizationWebhookDelivery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplayOrganizationWebhookDeliveryResponseObject); ok {
+		if err := validResponse.VisitReplayOrganizationWebhookDeliveryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -102608,6 +107213,60 @@ func (sh *strictHandler) QueryAssets(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(QueryAssetsResponseObject); ok {
 		if err := validResponse.VisitQueryAssetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectAuditLogs operation middleware
+func (sh *strictHandler) ListProjectAuditLogs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAuditLogsParams) {
+	var request ListProjectAuditLogsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectAuditLogs(ctx, request.(ListProjectAuditLogsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectAuditLogs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectAuditLogsResponseObject); ok {
+		if err := validResponse.VisitListProjectAuditLogsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportProjectAuditLogs operation middleware
+func (sh *strictHandler) ExportProjectAuditLogs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ExportProjectAuditLogsParams) {
+	var request ExportProjectAuditLogsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportProjectAuditLogs(ctx, request.(ExportProjectAuditLogsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportProjectAuditLogs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportProjectAuditLogsResponseObject); ok {
+		if err := validResponse.VisitExportProjectAuditLogsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -104115,6 +108774,68 @@ func (sh *strictHandler) ListProjectWebhookDeliveries(w http.ResponseWriter, r *
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListProjectWebhookDeliveriesResponseObject); ok {
 		if err := validResponse.VisitListProjectWebhookDeliveriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BulkReplayProjectWebhookDeliveries operation middleware
+func (sh *strictHandler) BulkReplayProjectWebhookDeliveries(w http.ResponseWriter, r *http.Request, projectId ProjectId, params BulkReplayProjectWebhookDeliveriesParams) {
+	var request BulkReplayProjectWebhookDeliveriesRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body BulkReplayProjectWebhookDeliveriesJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BulkReplayProjectWebhookDeliveries(ctx, request.(BulkReplayProjectWebhookDeliveriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BulkReplayProjectWebhookDeliveries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BulkReplayProjectWebhookDeliveriesResponseObject); ok {
+		if err := validResponse.VisitBulkReplayProjectWebhookDeliveriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplayProjectWebhookDelivery operation middleware
+func (sh *strictHandler) ReplayProjectWebhookDelivery(w http.ResponseWriter, r *http.Request, projectId ProjectId, deliveryId WebhookDeliveryId, params ReplayProjectWebhookDeliveryParams) {
+	var request ReplayProjectWebhookDeliveryRequestObject
+
+	request.ProjectId = projectId
+	request.DeliveryId = deliveryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplayProjectWebhookDelivery(ctx, request.(ReplayProjectWebhookDeliveryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplayProjectWebhookDelivery")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplayProjectWebhookDeliveryResponseObject); ok {
+		if err := validResponse.VisitReplayProjectWebhookDeliveryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

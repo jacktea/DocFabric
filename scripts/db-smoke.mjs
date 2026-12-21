@@ -95,7 +95,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "135");
+  assert.equal(tableCount, "136");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
@@ -115,6 +115,7 @@ try {
     "webhook_subscriptions",
     "webhook_deliveries",
     "webhook_subscription_create_requests",
+    "ops_replay_requests",
     "document_annotation_threads",
     "document_annotation_comments",
     "document_annotation_mentions",
@@ -574,7 +575,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004..0017 -> 0018 editorial productivity (135 tables / 45 z_core_change) -> synthetic next version.
+  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004..0018 -> 0019 observability audit/DLQ (136 tables / 45 z_core_change) -> synthetic next version.
   if (!ownsContainer) {
     docker([
       "exec",
@@ -665,7 +666,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "135",
+    "136",
   );
   assert.equal(
     forwardQuery(
@@ -723,6 +724,29 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     ),
     "t",
   );
+  forwardQuery(
+    `INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload)
+       VALUES (gen_random_uuid()::text,'fwd_proj','outbox.probe','fwd_probe','{}'::jsonb);`,
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT replay_count || '|' || (last_replayed_at IS NULL) || '|' || (discarded_at IS NULL) || '|' || (discard_reason IS NULL) FROM outbox_events WHERE project_id='fwd_proj' AND event_type='outbox.probe';",
+    ),
+    "0|true|true|true",
+  );
+  forwardQuery(
+    `INSERT INTO ops_replay_requests(principal_id,scope_key,operation,request_key,fingerprint,response_status,response_body)
+       VALUES ('fwd_u','organization:fwd_org','outbox-dlq-replay','fwd_req_1','fp','200','{}'::jsonb);`,
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT count(*) FROM ops_replay_requests WHERE request_key='fwd_req_1' AND completed_at IS NOT NULL;",
+    ),
+    "1",
+  );
+  const outboxBeforeNextProbe = forwardQuery(
+    "SELECT count(*) FROM outbox_events;",
+  );
   const nextMigration = [
     ...migrations,
     {
@@ -740,7 +764,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM outbox_events;"),
-    outboxBeforeFwd,
+    outboxBeforeNextProbe,
   );
   assert.equal(
     forwardQuery(

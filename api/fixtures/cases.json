@@ -27374,6 +27374,607 @@
         "body": null
       },
       "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-request",
+      "operationId": "listOrganizationAuditLogs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-response",
+      "operationId": "listOrganizationAuditLogs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "items": [
+            {
+              "id": "evt_01J9AUDITLOG1",
+              "scope": "project",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "actorId": "user-1",
+              "actorDisplayName": "Admin User",
+              "operation": "draft-save",
+              "targetKind": "document",
+              "targetId": "doc-1",
+              "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+              "occurredAt": "2026-12-20T12:00:00Z",
+              "change": "updated",
+              "versions": {
+                "metadataVersion": "m1"
+              }
+            },
+            {
+              "id": "evt_01J9AUDITLOG2",
+              "scope": "organization",
+              "organizationId": "org-1",
+              "projectId": null,
+              "actorId": "user-1",
+              "actorDisplayName": "Admin User",
+              "operation": "organization-profile-update",
+              "targetKind": null,
+              "targetId": null,
+              "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+              "occurredAt": "2026-12-20T11:59:00Z",
+              "change": "updated",
+              "versions": {
+                "metadataVersion": "org_m1"
+              }
+            }
+          ],
+          "nextCursor": null,
+          "total": 2
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-request",
+      "operationId": "exportOrganizationAuditLogs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-response",
+      "operationId": "exportOrganizationAuditLogs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "content-disposition": "attachment; filename=\"docfabric-audit-organization-20261220.json\""
+        },
+        "body": {
+          "items": [
+            {
+              "id": "evt_01J9AUDITLOG1",
+              "scope": "project",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "actorId": "user-1",
+              "actorDisplayName": "Admin User",
+              "operation": "draft-save",
+              "targetKind": "document",
+              "targetId": "doc-1",
+              "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+              "occurredAt": "2026-12-20T12:00:00Z",
+              "change": "updated",
+              "versions": {
+                "metadataVersion": "m1"
+              }
+            },
+            {
+              "id": "evt_01J9AUDITLOG2",
+              "scope": "organization",
+              "organizationId": "org-1",
+              "projectId": null,
+              "actorId": "user-1",
+              "actorDisplayName": "Admin User",
+              "operation": "organization-profile-update",
+              "targetKind": null,
+              "targetId": null,
+              "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+              "occurredAt": "2026-12-20T11:59:00Z",
+              "change": "updated",
+              "versions": {
+                "metadataVersion": "org_m1"
+              }
+            }
+          ],
+          "nextCursor": null,
+          "total": 2
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-request",
+      "operationId": "listProjectAuditLogs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-response",
+      "operationId": "listProjectAuditLogs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "items": [
+            {
+              "id": "evt_01J9AUDITLOG1",
+              "scope": "project",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "actorId": "user-1",
+              "actorDisplayName": "Admin User",
+              "operation": "draft-save",
+              "targetKind": "document",
+              "targetId": "doc-1",
+              "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+              "occurredAt": "2026-12-20T12:00:00Z",
+              "change": "updated",
+              "versions": {
+                "metadataVersion": "m1"
+              }
+            }
+          ],
+          "nextCursor": null,
+          "total": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-request",
+      "operationId": "exportProjectAuditLogs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-response",
+      "operationId": "exportProjectAuditLogs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "content-disposition": "attachment; filename=\"docfabric-audit-project-20261220.json\""
+        },
+        "body": {
+          "items": [
+            {
+              "id": "evt_01J9AUDITLOG1",
+              "scope": "project",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "actorId": "user-1",
+              "actorDisplayName": "Admin User",
+              "operation": "draft-save",
+              "targetKind": "document",
+              "targetId": "doc-1",
+              "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+              "occurredAt": "2026-12-20T12:00:00Z",
+              "change": "updated",
+              "versions": {
+                "metadataVersion": "m1"
+              }
+            }
+          ],
+          "nextCursor": null,
+          "total": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-request",
+      "operationId": "listOrganizationOutboxDlq",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "state": "dead",
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-response",
+      "operationId": "listOrganizationOutboxDlq",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "items": [
+            {
+              "eventId": "evt_01J9DLQ1",
+              "projectId": "project-1",
+              "eventType": "core.change.v1",
+              "aggregateId": "doc-1",
+              "state": "dead",
+              "attempts": 5,
+              "replayCount": 0,
+              "lastReplayedAt": null,
+              "lastReplayedByUserId": null,
+              "discardedAt": null,
+              "discardedByUserId": null,
+              "discardReason": null,
+              "lastError": "Handler failed after 5 attempts",
+              "replayable": true,
+              "nonReplayableReason": null,
+              "occurredAt": "2026-12-20T12:00:00Z",
+              "targetKind": "document",
+              "targetId": "doc-1",
+              "operation": "draft-save",
+              "change": "updated"
+            }
+          ],
+          "nextCursor": null,
+          "total": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-request",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-response",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "eventId": "evt_01J9DLQ1",
+          "action": "replay",
+          "attempts": 0,
+          "replayCount": 1,
+          "lastReplayedAt": "2026-12-20T12:05:00Z",
+          "discardedAt": null,
+          "discardReason": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-request",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-response",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "action": "replay",
+          "total": 2,
+          "succeeded": 1,
+          "failed": 1,
+          "items": [
+            {
+              "id": "evt_01J9DLQ1",
+              "ok": true,
+              "status": 200,
+              "code": null
+            },
+            {
+              "id": "evt_01J9DLQ2",
+              "ok": false,
+              "status": 409,
+              "code": "OUTBOX_REPLAY_UNSUPPORTED_EVENT"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-request",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-response",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "eventId": "evt_01J9DLQ1",
+          "action": "discard",
+          "attempts": 5,
+          "replayCount": 0,
+          "lastReplayedAt": null,
+          "discardedAt": "2026-12-20T12:05:00Z",
+          "discardReason": "Duplicate delivery after manual repair"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-request",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-response",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "deliveryId": "whd_org_1",
+          "state": "pending",
+          "replayCount": 1,
+          "lastReplayedAt": "2026-12-20T12:05:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-request",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-response",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "action": "replay",
+          "total": 2,
+          "succeeded": 1,
+          "failed": 1,
+          "items": [
+            {
+              "id": "whd_org_1",
+              "ok": true,
+              "status": 200,
+              "code": null
+            },
+            {
+              "id": "whd_org_2",
+              "ok": false,
+              "status": 409,
+              "code": "SUBSCRIPTION_DISABLED"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-request",
+      "operationId": "replayProjectWebhookDelivery",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-response",
+      "operationId": "replayProjectWebhookDelivery",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "deliveryId": "whd_proj_1",
+          "state": "pending",
+          "replayCount": 1,
+          "lastReplayedAt": "2026-12-20T12:05:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-request",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-response",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        },
+        "body": {
+          "action": "replay",
+          "total": 2,
+          "succeeded": 1,
+          "failed": 1,
+          "items": [
+            {
+              "id": "whd_proj_1",
+              "ok": true,
+              "status": 200,
+              "code": null
+            },
+            {
+              "id": "whd_proj_2",
+              "ok": false,
+              "status": 409,
+              "code": "WEBHOOK_DELIVERY_NOT_REPLAYABLE"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

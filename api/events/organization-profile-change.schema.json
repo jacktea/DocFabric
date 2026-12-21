@@ -27,7 +27,9 @@
         "core.notification-settings.change.v1"
       ]
     },
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": {
+      "const": 1
+    },
     "organizationId": {
       "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/$defs/id"
     },
@@ -53,7 +55,12 @@
         "notification-subscription-delete",
         "notification-subscription-rotate",
         "notification-subscription-test",
-        "notification-smtp-settings-update"
+        "notification-smtp-settings-update",
+        "audit-log-export",
+        "outbox-dlq-replay",
+        "outbox-dlq-discard",
+        "webhook-delivery-replay",
+        "webhook-delivery-bulk-replay"
       ]
     },
     "occurredAt": {
@@ -62,27 +69,64 @@
     "change": {
       "enum": ["created", "updated", "deleted"]
     },
-    "metadataVersion": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" }
+    "metadataVersion": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    }
   },
   "allOf": [
     {
       "if": {
         "properties": {
-          "eventType": { "const": "core.organization-profile.change.v1" }
+          "eventType": {
+            "const": "core.organization-profile.change.v1"
+          }
         }
       },
       "then": {
         "maxProperties": 10,
         "properties": {
-          "operation": { "const": "organization-profile-update" },
-          "change": { "const": "updated" }
-        }
+          "operation": {
+            "enum": [
+              "organization-profile-update",
+              "audit-log-export",
+              "outbox-dlq-replay",
+              "outbox-dlq-discard",
+              "webhook-delivery-replay",
+              "webhook-delivery-bulk-replay"
+            ]
+          },
+          "change": {
+            "enum": ["created", "updated"]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "const": "organization-profile-update"
+                }
+              },
+              "required": ["operation"]
+            },
+            "then": {
+              "properties": {
+                "change": {
+                  "const": "updated"
+                }
+              }
+            }
+          }
+        ]
       }
     },
     {
       "if": {
         "properties": {
-          "eventType": { "const": "core.site-runtime.change.v1" }
+          "eventType": {
+            "const": "core.site-runtime.change.v1"
+          }
         }
       },
       "then": {
@@ -91,18 +135,24 @@
           "operation": {
             "enum": ["site-runtime-create", "site-runtime-update"]
           },
-          "change": { "enum": ["created", "updated"] }
+          "change": {
+            "enum": ["created", "updated"]
+          }
         }
       }
     },
     {
       "if": {
         "properties": {
-          "eventType": { "const": "core.notification-settings.change.v1" }
+          "eventType": {
+            "const": "core.notification-settings.change.v1"
+          }
         }
       },
       "then": {
-        "not": { "required": ["runtimeId"] },
+        "not": {
+          "required": ["runtimeId"]
+        },
         "properties": {
           "operation": {
             "enum": [
@@ -120,7 +170,9 @@
     {
       "if": {
         "properties": {
-          "eventType": { "const": "core.notification-settings.change.v1" },
+          "eventType": {
+            "const": "core.notification-settings.change.v1"
+          },
           "operation": {
             "enum": [
               "notification-subscription-create",
@@ -132,7 +184,9 @@
           }
         }
       },
-      "then": { "required": ["subscriptionId"] }
+      "then": {
+        "required": ["subscriptionId"]
+      }
     }
   ]
 }

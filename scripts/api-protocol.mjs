@@ -18,6 +18,10 @@ function listIdentity(item) {
     return `${item.documentId}|${item.locale}|${item.source}|${String(item.revision ?? 0).padStart(16, "0")}|${item.pointer}`;
   if (item.deliveryId || item.subscriptionId)
     return item.deliveryId ?? item.subscriptionId;
+  if (item.eventId) return item.eventId;
+  // AuditLogEntry carries a stable event id plus scope/mutationId; its
+  // projectId is a filterable foreign key and must not be used as list identity.
+  if (item.mutationId && item.scope && item.id) return item.id;
   return (
     item.build?.buildId ??
     item.buildId ??
@@ -234,6 +238,11 @@ export function checkResponseSemantics(operation, status, input) {
         operation !== "listProjectTransferJobs" &&
         operation !== "listProjectAnnotationInbox" &&
         operation !== "listSiteRedirects" &&
+        operation !== "listOrganizationAuditLogs" &&
+        operation !== "exportOrganizationAuditLogs" &&
+        operation !== "listProjectAuditLogs" &&
+        operation !== "exportProjectAuditLogs" &&
+        operation !== "listOrganizationOutboxDlq" &&
         operation !== "listProjectDocuments" &&
         operation !== "listSpaceDocuments" &&
         operation !== "listFaqs" &&
@@ -545,7 +554,15 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "generateApiDefinitionGuide" ||
         operation === "commitAiApiGuideJob" ||
         // P2-T158: reviewer assignment uses revision_action_requests replay.
-        operation === "assignEditorialReviewer",
+        operation === "assignEditorialReviewer" ||
+        // P8-T035: audit/DLQ/webhook replay commands use ops_replay_requests.
+        operation === "replayOrganizationOutboxDlqEvent" ||
+        operation === "bulkReplayOrganizationOutboxDlq" ||
+        operation === "discardOrganizationOutboxDlqEvent" ||
+        operation === "replayOrganizationWebhookDelivery" ||
+        operation === "bulkReplayOrganizationWebhookDeliveries" ||
+        operation === "replayProjectWebhookDelivery" ||
+        operation === "bulkReplayProjectWebhookDeliveries",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")

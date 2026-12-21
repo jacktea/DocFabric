@@ -8,6 +8,15 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0019 — Observability audit export, Outbox DLQ and webhook replay (`0019_observability_audit_dlq.sql`)
+
+Forward `0019_observability_audit_dlq.sql` (`P8-T035` / `ADR-080`) preserves `0001_core.sql` through `0018_editorial_productivity.sql` byte-for-byte and brings the manifest to **19 migrations / 136 public tables including `schema_migrations` / 45 `z_core_change` triggers** (no triggers added). It adds:
+
+- `outbox_events`: `replay_count`, `last_replayed_at`, `last_replayed_by_user_id` (`ON DELETE SET NULL`), `discarded_at`, `discarded_by_user_id` (`ON DELETE SET NULL`), `discard_reason`; checks for replay/discard state, trimmed reason 1..500 and discard-only-while-unprocessed; `outbox_events_dlq_idx` and `outbox_events_core_audit_target_idx`.
+- `webhook_deliveries`: `replay_count`, `last_replayed_at`, `last_replayed_by_user_id` (`ON DELETE SET NULL`), replay count/state checks, and `webhook_deliveries_org_state_created_idx` / `webhook_deliveries_project_state_created_idx`.
+- Audit query indexes on `core_change_audit` (4) and `organization_change_audit` (3), plus `organization_change_audit_operation_check` extended to the 9 existing + 5 new observability operations (14 total).
+- `ops_replay_requests`: `(principal_id, scope_key, operation, request_key)` idempotency ledger with 5-operation enum, 2xx status and JSON-object response checks plus `completed_at` index for the automatic `*_requests` 30-day cleanup discovery.
+
 ## 0013 — WorkingCopy/Revision body_sha256 digests and lightweight triggers (`0013_working_copy_digest_and_light_triggers.sql`)
 
 Forward `0013_working_copy_digest_and_light_triggers.sql` (`P8-T032`) preserves `0001_core.sql` through `0012_admin_chunk_projection_queue.sql` byte-for-byte and brings the manifest to **13 migrations / 149 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables or `z_core_change` triggers added). It adds:

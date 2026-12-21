@@ -157,7 +157,10 @@
         "document-bulk-set-audience",
         "document-bulk-move-to-node",
         "document-bulk-submit-review",
-        "document-bulk-move-to-trash"
+        "document-bulk-move-to-trash",
+        "audit-log-export",
+        "webhook-delivery-replay",
+        "webhook-delivery-bulk-replay"
       ]
     },
     "occurredAt": {

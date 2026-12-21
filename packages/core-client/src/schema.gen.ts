@@ -5308,6 +5308,278 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/audit-logs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Organization and Project audit ledger records
+     * @description Requires Organization administrator; every other member receives `403` and a cross-Organization identity is masked as `404`. Combines the Organization audit ledger with the audit records of every Project in the Organization according to `scope=all|organization|project` and the optional `projectId` filter. Returns safe metadata only (identity, actor display name, operation, target kind/id, mutationId, change and versions) joined from the immutable ledgers; document bodies, comments, secrets, Webhook URLs, recipients and tokens are never returned. Archived Projects remain readable. Uses a stateless signed Keyset cursor bound to principal, scope, filters, limit and permission generation; a tampered, expired or cross-scope cursor is `400 INVALID_CURSOR`.
+     */
+    get: operations["listOrganizationAuditLogs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/audit-logs/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Export merged Organization audit ledger synchronously
+     * @description Requires Organization administrator. Applies the same filters as listOrganizationAuditLogs and streams at most 10,000 records; a larger result is rejected with `422 AUDIT_EXPORT_LIMIT_EXCEEDED` instead of silently truncating (narrow the time window or filters). `format=csv` returns `text/csv; charset=utf-8` with formula-injection escaping for cells beginning with `=`, `+`, `-`, `@`, tab or carriage return; `format=json` returns `application/json; charset=utf-8`. Archived Projects remain exportable. Every export writes an `audit-log-export` audit record. The export never contains bodies, comments, secrets, Webhook URLs, recipients or tokens.
+     */
+    get: operations["exportOrganizationAuditLogs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/audit-logs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List one Project audit ledger records
+     * @description Requires Project administrator or Organization administrator; other members receive `403` and a cross-Organization Project is masked as `404`. Returns only this Project's `core_change_audit` records joined with the immutable Outbox envelope's safe metadata (target kind/id, change and versions); archived Projects remain readable. Never returns document bodies, comments, secrets, Webhook URLs, recipients or tokens. Uses a stateless signed Keyset cursor; tampering, expiry or filter/scope change is `400 INVALID_CURSOR`.
+     */
+    get: operations["listProjectAuditLogs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/audit-logs/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Export one Project audit ledger synchronously
+     * @description Requires Project administrator or Organization administrator. Applies the same filters as listProjectAuditLogs and streams at most 10,000 records; a larger result is rejected with `422 AUDIT_EXPORT_LIMIT_EXCEEDED` instead of silently truncating. `format=csv` returns `text/csv; charset=utf-8` with formula-injection escaping for cells beginning with `=`, `+`, `-`, `@`, tab or carriage return; `format=json` returns `application/json; charset=utf-8`. Archived Projects remain exportable. Every export writes an `audit-log-export` audit record. The export never contains bodies, comments, secrets, Webhook URLs, recipients or tokens.
+     */
+    get: operations["exportProjectAuditLogs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/outbox-dlq": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Organization Outbox dead-letter queue events
+     * @description Requires Organization administrator; every other member receives `403` and cross-Organization scopes are masked as `404`. Lists dead-letter Outbox events across the Organization's Projects (`processed_at IS NULL AND attempts >= max_attempts`), excluding discarded rows by default (`state=dead`; `discarded` or `all` select the other views). Returns redacted `lastError`, safe target metadata, `replayable` and `nonReplayableReason`, never the raw payload body. Supports stateless signed Keyset pagination; invalid cursors are `400 INVALID_CURSOR`.
+     */
+    get: operations["listOrganizationOutboxDlq"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/outbox-dlq/{eventId}/replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        /** @description Outbox dead-letter event identity. */
+        eventId: components["parameters"]["OutboxEventId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replay one replayable Organization Outbox dead-letter event
+     * @description Requires Organization administrator and an `Idempotency-Key` (24h replay stored in `ops_replay_requests`). Only an unprocessed, non-discarded dead-letter event whose type is classified replayable (`outbox.probe`, `notification.event.v1`, or a non-publication-build `core.change.v1`) may be replayed: resets `attempts=0`, sets `available_at` to the database clock, increments `replay_count` and writes `last_replayed_at`/`last_replayed_by_user_id` without touching immutable envelope columns. Non-replayable events (`ai.job.v1`, `transfer.job.v1`, `publication_build` creation and unknown types) return `409 OUTBOX_REPLAY_UNSUPPORTED_EVENT`; processed, discarded or non-dead events return `409 OUTBOX_EVENT_NOT_DEAD`; archived Projects return `409 ARCHIVED`. Writes an `outbox-dlq-replay` audit record.
+     */
+    post: operations["replayOrganizationOutboxDlqEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/outbox-dlq/bulk-replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replay up to 50 Organization Outbox dead-letter events
+     * @description Requires Organization administrator and an `Idempotency-Key` (24h replay stored in `ops_replay_requests`). Accepts 1..50 unique `eventIds` and processes each in an independent short transaction so partial success is reported faithfully in `items[]` (`succeeded`, `failed`, `total`) and never rolled back as one batch. Non-replayable, archived-Project and non-dead items carry their own numeric `code` (for example `OUTBOX_REPLAY_UNSUPPORTED_EVENT`, `OUTBOX_EVENT_NOT_DEAD`, `ARCHIVED`) while the response stays `200`; only top-level request, authorization, archive or Idempotency-Key reuse conflicts reject the request. Writes an `outbox-dlq-replay` audit record.
+     */
+    post: operations["bulkReplayOrganizationOutboxDlq"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/outbox-dlq/{eventId}/discard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        /** @description Outbox dead-letter event identity. */
+        eventId: components["parameters"]["OutboxEventId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Explicitly discard one Organization Outbox dead-letter event
+     * @description Requires Organization administrator and an `Idempotency-Key` (24h replay stored in `ops_replay_requests`). Marks a dead-letter event with `discarded_at`, `discarded_by_user_id` and trimmed `discard_reason` (1..500) without deleting the immutable `outbox_events` row or touching business tables. Processed, already-discarded or non-dead events return `409 OUTBOX_EVENT_NOT_DEAD`; archived Projects return `409 ARCHIVED`. Writes an `outbox-dlq-discard` audit record.
+     */
+    post: operations["discardOrganizationOutboxDlqEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/webhook-deliveries/{deliveryId}/replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        /** @description Webhook delivery record identity. */
+        deliveryId: components["parameters"]["WebhookDeliveryId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replay one failed Organization-scoped webhook delivery in place
+     * @description Requires Organization administrator and an `Idempotency-Key` (24h replay stored in `ops_replay_requests`). Resets a failed non-test delivery (`state='dead' AND is_test=false`) in place to `pending`, clearing attempt/error fields, setting `available_at` to the database clock, incrementing `replay_count` and writing `last_replayed_at` and `last_replayed_by_user_id`; the existing `UNIQUE (subscription_id, event_id)` invariant and 8 ADR-071 business notification kinds stay unchanged. A disabled subscription returns `409 SUBSCRIPTION_DISABLED`; a non-dead or `is_test=true` delivery returns `409 WEBHOOK_DELIVERY_NOT_REPLAYABLE`; an archived Project returns `409 ARCHIVED`. Re-validates the target URL SSRF policy / SMTP availability. Writes a `webhook-delivery-replay` audit record.
+     */
+    post: operations["replayOrganizationWebhookDelivery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/webhook-deliveries/bulk-replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replay up to 50 failed Organization webhook deliveries in place
+     * @description Requires Organization administrator and an `Idempotency-Key` (24h replay stored in `ops_replay_requests`). Accepts 1..50 unique `deliveryIds` and resets each failed non-test delivery in an independent short transaction, reporting per-item outcomes in `items[]` (`succeeded`, `failed`, `total`). Disabled subscriptions, non-dead or test deliveries and archived Projects are reported per item with their own code while the response stays `200` for partial success. Writes a `webhook-delivery-bulk-replay` audit record.
+     */
+    post: operations["bulkReplayOrganizationWebhookDeliveries"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/webhook-deliveries/{deliveryId}/replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Webhook delivery record identity. */
+        deliveryId: components["parameters"]["WebhookDeliveryId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replay one failed Project-scoped webhook delivery in place
+     * @description Requires Project administrator or Organization administrator and an `Idempotency-Key` (24h replay stored in `ops_replay_requests`). Replays a failed non-test delivery of a subscription scoped to this exact Project; an Organization-scoped subscription or another Project's delivery is masked as `404`. Semantics and error codes match replayOrganizationWebhookDelivery (`409 SUBSCRIPTION_DISABLED`, `409 WEBHOOK_DELIVERY_NOT_REPLAYABLE`, `409 ARCHIVED`). Writes a `webhook-delivery-replay` audit record.
+     */
+    post: operations["replayProjectWebhookDelivery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/webhook-deliveries/bulk-replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replay up to 50 failed Project webhook deliveries in place
+     * @description Requires Project administrator or Organization administrator and an `Idempotency-Key` (24h replay stored in `ops_replay_requests`). Accepts 1..50 unique `deliveryIds` scoped only to subscriptions of this exact Project; foreign or Organization-scoped deliveries are reported as per-item `404` outcomes and never expose another scope. Each item runs in an independent short transaction with partial-success details in `items[]`; the response stays `200` when some items fail. Writes a `webhook-delivery-bulk-replay` audit record.
+     */
+    post: operations["bulkReplayProjectWebhookDeliveries"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11423,6 +11695,10 @@ export interface components {
       durationMs?: number | null;
       /** @description True for a synthetic test delivery; it is never retried. */
       isTest: boolean;
+      /** @description Number of times this dead delivery was reset in place for replay; absent or 0 for never-replayed deliveries. */
+      replayCount?: number;
+      /** @description Timestamp of the most recent in-place replay, or null. */
+      lastReplayedAt?: string | null;
       /** Format: date-time */
       createdAt: string;
     };
@@ -11814,6 +12090,214 @@ export interface components {
       traceId: components["schemas"]["Id"];
       unresolvedCount: number;
     };
+    /**
+     * @description Organization audit merge scope: both ledgers, the Organization ledger only, or Project ledger records only.
+     * @default all
+     * @enum {string}
+     */
+    AuditLogScope: "all" | "organization" | "project";
+    /**
+     * @description Synchronous audit export representation.
+     * @enum {string}
+     */
+    AuditLogExportFormat: "csv" | "json";
+    AuditLogEntry: {
+      id: components["schemas"]["Id"];
+      /**
+       * @description Ledger this record came from.
+       * @enum {string}
+       */
+      scope: "organization" | "project";
+      organizationId: components["schemas"]["Id"];
+      /** @description Owning Project for Project audit rows; null for Organization rows. */
+      projectId: components["schemas"]["Id"] | null;
+      actorId: components["schemas"]["Id"];
+      /** @description Current display name, or null when the member was removed. */
+      actorDisplayName: string | null;
+      operation: string;
+      targetKind: string | null;
+      targetId: components["schemas"]["Id"] | null;
+      mutationId: string;
+      /** Format: date-time */
+      occurredAt: string;
+      change: ("created" | "updated" | "deleted") | null;
+      /** @description Safe version metadata from the immutable envelope; never body or secret data. */
+      versions: {
+        [key: string]: unknown;
+      } | null;
+    };
+    AuditLogList: {
+      items: components["schemas"]["AuditLogEntry"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
+    };
+    /**
+     * @description Dead-letter listing state filter.
+     * @default dead
+     * @enum {string}
+     */
+    OutboxDlqState: "dead" | "discarded" | "all";
+    /**
+     * @description Effective dead-letter row state.
+     * @enum {string}
+     */
+    OutboxDlqEventState: "dead" | "discarded";
+    /**
+     * @description Closed fail-closed explanation for an event that cannot be replayed in place.
+     * @enum {string}
+     */
+    OutboxDlqNonReplayableReason:
+      | "AI_JOB_TERMINAL"
+      | "TRANSFER_JOB_TERMINAL"
+      | "PUBLICATION_BUILD_TERMINAL"
+      | "UNKNOWN_EVENT_TYPE";
+    OutboxDlqEvent: {
+      eventId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      eventType: string;
+      aggregateId: components["schemas"]["Id"];
+      state: components["schemas"]["OutboxDlqEventState"];
+      attempts: number;
+      replayCount: number;
+      lastReplayedAt: string | null;
+      lastReplayedByUserId: components["schemas"]["Id"] | null;
+      discardedAt: string | null;
+      discardedByUserId: components["schemas"]["Id"] | null;
+      discardReason: string | null;
+      /** @description Redacted failure summary; never the raw payload body. */
+      lastError: string | null;
+      replayable: boolean;
+      nonReplayableReason:
+        components["schemas"]["OutboxDlqNonReplayableReason"] | null;
+      /** Format: date-time */
+      occurredAt: string;
+      targetKind: string | null;
+      targetId: components["schemas"]["Id"] | null;
+      operation: string | null;
+      change: ("created" | "updated" | "deleted") | null;
+    };
+    OutboxDlqList: {
+      items: components["schemas"]["OutboxDlqEvent"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
+    };
+    /**
+     * @description Resulting dead-letter action.
+     * @enum {string}
+     */
+    OutboxDlqReplayAction: "replay" | "discard";
+    OutboxDlqReplayResult: {
+      eventId: components["schemas"]["Id"];
+      action: components["schemas"]["OutboxDlqReplayAction"];
+      attempts: number;
+      replayCount: number;
+      lastReplayedAt: string | null;
+      discardedAt: string | null;
+      discardReason: string | null;
+    };
+    DiscardOutboxDlqRequest: {
+      /** @description Explicit non-blank reason recorded on the discarded event. */
+      reason: string;
+    };
+    BulkReplayOutboxDlqRequest: {
+      eventIds: components["schemas"]["Id"][];
+    };
+    BulkReplayWebhookDeliveriesRequest: {
+      deliveryIds: components["schemas"]["Id"][];
+    };
+    OpsBulkItemResult: {
+      id: components["schemas"]["Id"];
+      ok: boolean;
+      status: number;
+      /** @description Closed per-item error code on failure; null on success. */
+      code: string | null;
+    };
+    OpsBulkResult: {
+      /** @enum {string} */
+      action: "replay";
+      total: number;
+      succeeded: number;
+      failed: number;
+      items: components["schemas"]["OpsBulkItemResult"][];
+    };
+    WebhookDeliveryReplayResult: {
+      deliveryId: components["schemas"]["Id"];
+      state: components["schemas"]["WebhookDeliveryState"];
+      replayCount: number;
+      lastReplayedAt: string | null;
+    };
+    /** @description The synchronous audit export matched more than the hard 10,000-record ceiling; narrow the time window or filters instead of truncating. */
+    AuditExportLimitProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:audit-export-limit-exceeded";
+      /** @constant */
+      title: "Audit export limit exceeded";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "AUDIT_EXPORT_LIMIT_EXCEEDED";
+      traceId: components["schemas"]["Id"];
+    };
+    AuditExportRejectedProblem:
+      | components["schemas"]["InvalidProblem"]
+      | components["schemas"]["AuditExportLimitProblem"];
+    OutboxReplayUnsupportedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:outbox-replay-unsupported";
+      /** @constant */
+      title: "Outbox event cannot be replayed";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "OUTBOX_REPLAY_UNSUPPORTED_EVENT";
+      traceId: components["schemas"]["Id"];
+      nonReplayableReason: components["schemas"]["OutboxDlqNonReplayableReason"];
+    };
+    OutboxEventNotDeadProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:outbox-event-not-dead";
+      /** @constant */
+      title: "Outbox event is not a dead letter";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "OUTBOX_EVENT_NOT_DEAD";
+      traceId: components["schemas"]["Id"];
+    };
+    SubscriptionDisabledProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:subscription-disabled";
+      /** @constant */
+      title: "Subscription is disabled";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "SUBSCRIPTION_DISABLED";
+      traceId: components["schemas"]["Id"];
+    };
+    WebhookDeliveryNotReplayableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:webhook-delivery-not-replayable";
+      /** @constant */
+      title: "Webhook delivery is not replayable";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "WEBHOOK_DELIVERY_NOT_REPLAYABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    OutboxDlqConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["OutboxReplayUnsupportedProblem"]
+      | components["schemas"]["OutboxEventNotDeadProblem"];
+    WebhookDeliveryConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["SubscriptionDisabledProblem"]
+      | components["schemas"]["WebhookDeliveryNotReplayableProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -12937,6 +13421,95 @@ export interface components {
         "application/problem+json": components["schemas"]["SiteRedirectUpdateRejectedProblem"];
       };
     };
+    /** @description Malformed request, missing key or invalid/expired/cross-scope cursor; no mutation. */
+    OpsBadRequest: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["BadRequestProblem"];
+      };
+    };
+    /** @description Authentication missing or invalid; no object information. */
+    OpsUnauthenticated: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "WWW-Authenticate": components["headers"]["Authenticate"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["UnauthenticatedProblem"];
+      };
+    };
+    /** @description Visible resource but action denied; no content or conflict context. */
+    OpsForbidden: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ForbiddenProblem"];
+      };
+    };
+    /** @description Absent or invisible resource; identical masked response. */
+    OpsNotFound: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["NotFoundProblem"];
+      };
+    };
+    /** @description Semantically invalid input; diagnostics contain no rejected values or hidden references. */
+    OpsInvalid: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["InvalidProblem"];
+      };
+    };
+    /** @description Export validation failure or the 10,000-row synchronous ceiling (`AUDIT_EXPORT_LIMIT_EXCEEDED`); narrow the time window or filters. */
+    AuditExportRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AuditExportRejectedProblem"];
+      };
+    };
+    /** @description Outbox DLQ replay/discard conflict: archived Project, idempotency key reuse/in-progress, unsupported event type or event is not a dead letter. */
+    OutboxDlqConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["OutboxDlqConflictProblem"];
+      };
+    };
+    /** @description Webhook delivery replay conflict: archived Project, idempotency key reuse/in-progress, disabled subscription or non-replayable delivery. */
+    WebhookReplayConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["WebhookDeliveryConflictProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -12957,6 +13530,10 @@ export interface components {
     ProjectId: components["schemas"]["Id"];
     SubscriptionId: components["schemas"]["Id"];
     OrganizationId: components["schemas"]["Id"];
+    /** @description Outbox dead-letter event identity. */
+    OutboxEventId: components["schemas"]["Id"];
+    /** @description Webhook delivery record identity. */
+    WebhookDeliveryId: components["schemas"]["Id"];
     JobId: components["schemas"]["Id"];
     RuntimeId: components["schemas"]["Id"];
     EntrypointId: components["schemas"]["Id"];
@@ -24826,6 +25403,503 @@ export interface operations {
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listOrganizationAuditLogs: {
+    parameters: {
+      query?: {
+        /** @description Ledger scope to merge. */
+        scope?: components["schemas"]["AuditLogScope"];
+        /** @description Only records belonging to this Project of the Organization. */
+        projectId?: components["schemas"]["Id"];
+        /** @description Only records performed by this user. */
+        actorId?: components["schemas"]["Id"];
+        /** @description Only records with this exact operation name. */
+        operation?: string;
+        /** @description Only records whose safe target kind matches. */
+        targetKind?: string;
+        /** @description Only records whose safe target id matches. */
+        targetId?: components["schemas"]["Id"];
+        /** @description Only records from this mutation id. */
+        mutationId?: string;
+        /** @description Inclusive lower bound on occurredAt. */
+        from?: string;
+        /** @description Exclusive upper bound on occurredAt. */
+        to?: string;
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of merged audit ledger records, newest first */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditLogList"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+    };
+  };
+  exportOrganizationAuditLogs: {
+    parameters: {
+      query: {
+        /** @description Ledger scope to merge. */
+        scope?: components["schemas"]["AuditLogScope"];
+        /** @description Only records belonging to this Project of the Organization. */
+        projectId?: components["schemas"]["Id"];
+        /** @description Only records performed by this user. */
+        actorId?: components["schemas"]["Id"];
+        /** @description Only records with this exact operation name. */
+        operation?: string;
+        /** @description Only records whose safe target kind matches. */
+        targetKind?: string;
+        /** @description Only records whose safe target id matches. */
+        targetId?: components["schemas"]["Id"];
+        /** @description Only records from this mutation id. */
+        mutationId?: string;
+        /** @description Inclusive lower bound on occurredAt. */
+        from?: string;
+        /** @description Exclusive upper bound on occurredAt. */
+        to?: string;
+        /** @description Export representation. */
+        format: components["schemas"]["AuditLogExportFormat"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Synchronous audit export stream (CSV or JSON) */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditLogList"];
+          "text/csv": string;
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      422: components["responses"]["AuditExportRejected"];
+    };
+  };
+  listProjectAuditLogs: {
+    parameters: {
+      query?: {
+        /** @description Only records performed by this user. */
+        actorId?: components["schemas"]["Id"];
+        /** @description Only records with this exact operation name. */
+        operation?: string;
+        /** @description Only records whose safe target kind matches. */
+        targetKind?: string;
+        /** @description Only records whose safe target id matches. */
+        targetId?: components["schemas"]["Id"];
+        /** @description Only records from this mutation id. */
+        mutationId?: string;
+        /** @description Inclusive lower bound on occurredAt. */
+        from?: string;
+        /** @description Exclusive upper bound on occurredAt. */
+        to?: string;
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of Project audit ledger records, newest first */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditLogList"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+    };
+  };
+  exportProjectAuditLogs: {
+    parameters: {
+      query: {
+        /** @description Only records performed by this user. */
+        actorId?: components["schemas"]["Id"];
+        /** @description Only records with this exact operation name. */
+        operation?: string;
+        /** @description Only records whose safe target kind matches. */
+        targetKind?: string;
+        /** @description Only records whose safe target id matches. */
+        targetId?: components["schemas"]["Id"];
+        /** @description Only records from this mutation id. */
+        mutationId?: string;
+        /** @description Inclusive lower bound on occurredAt. */
+        from?: string;
+        /** @description Exclusive upper bound on occurredAt. */
+        to?: string;
+        /** @description Export representation. */
+        format: components["schemas"]["AuditLogExportFormat"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Synchronous audit export stream (CSV or JSON) */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditLogList"];
+          "text/csv": string;
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      422: components["responses"]["AuditExportRejected"];
+    };
+  };
+  listOrganizationOutboxDlq: {
+    parameters: {
+      query?: {
+        /** @description Dead/discarded state filter (default dead). */
+        state?: components["schemas"]["OutboxDlqState"];
+        /** @description Only events of this Project of the Organization. */
+        projectId?: components["schemas"]["Id"];
+        /** @description Only events with this event type. */
+        eventType?: string;
+        /** @description Only events whose safe target kind matches. */
+        targetKind?: string;
+        /** @description Only events with this replayability classification. */
+        replayable?: boolean;
+        /** @description Inclusive lower bound on occurredAt. */
+        from?: string;
+        /** @description Exclusive upper bound on occurredAt. */
+        to?: string;
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of redacted Outbox DLQ events, newest first */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OutboxDlqList"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+    };
+  };
+  replayOrganizationOutboxDlqEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        /** @description Outbox dead-letter event identity. */
+        eventId: components["parameters"]["OutboxEventId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Dead-letter event replayed and reset for Worker claim */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OutboxDlqReplayResult"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      409: components["responses"]["OutboxDlqConflict"];
+      422: components["responses"]["OpsInvalid"];
+    };
+  };
+  bulkReplayOrganizationOutboxDlq: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BulkReplayOutboxDlqRequest"];
+      };
+    };
+    responses: {
+      /** @description Per-event replay outcome details; some items may have failed */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OpsBulkResult"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      409: components["responses"]["OutboxDlqConflict"];
+      422: components["responses"]["OpsInvalid"];
+    };
+  };
+  discardOrganizationOutboxDlqEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        /** @description Outbox dead-letter event identity. */
+        eventId: components["parameters"]["OutboxEventId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscardOutboxDlqRequest"];
+      };
+    };
+    responses: {
+      /** @description Dead-letter event discarded in place */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OutboxDlqReplayResult"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      409: components["responses"]["OutboxDlqConflict"];
+      422: components["responses"]["OpsInvalid"];
+    };
+  };
+  replayOrganizationWebhookDelivery: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        /** @description Webhook delivery record identity. */
+        deliveryId: components["parameters"]["WebhookDeliveryId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delivery reset to pending with replay counters updated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookDeliveryReplayResult"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      409: components["responses"]["WebhookReplayConflict"];
+      422: components["responses"]["OpsInvalid"];
+    };
+  };
+  bulkReplayOrganizationWebhookDeliveries: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BulkReplayWebhookDeliveriesRequest"];
+      };
+    };
+    responses: {
+      /** @description Per-delivery replay outcome details; some items may have failed */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OpsBulkResult"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      409: components["responses"]["WebhookReplayConflict"];
+      422: components["responses"]["OpsInvalid"];
+    };
+  };
+  replayProjectWebhookDelivery: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Webhook delivery record identity. */
+        deliveryId: components["parameters"]["WebhookDeliveryId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delivery reset to pending with replay counters updated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookDeliveryReplayResult"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      409: components["responses"]["WebhookReplayConflict"];
+      422: components["responses"]["OpsInvalid"];
+    };
+  };
+  bulkReplayProjectWebhookDeliveries: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BulkReplayWebhookDeliveriesRequest"];
+      };
+    };
+    responses: {
+      /** @description Per-delivery replay outcome details; some items may have failed */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OpsBulkResult"];
+        };
+      };
+      400: components["responses"]["OpsBadRequest"];
+      401: components["responses"]["OpsUnauthenticated"];
+      403: components["responses"]["OpsForbidden"];
+      404: components["responses"]["OpsNotFound"];
+      409: components["responses"]["WebhookReplayConflict"];
+      422: components["responses"]["OpsInvalid"];
     };
   };
 }

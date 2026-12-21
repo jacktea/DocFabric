@@ -82319,6 +82319,3542 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-200",
+      "operationId": "listOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "items": [
+              {
+                "id": "evt_01J9AUDITLOG1",
+                "scope": "project",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "actorId": "user-1",
+                "actorDisplayName": "Admin User",
+                "operation": "draft-save",
+                "targetKind": "document",
+                "targetId": "doc-1",
+                "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+                "occurredAt": "2026-12-20T12:00:00Z",
+                "change": "updated",
+                "versions": {
+                  "metadataVersion": "m1"
+                }
+              },
+              {
+                "id": "evt_01J9AUDITLOG2",
+                "scope": "organization",
+                "organizationId": "org-1",
+                "projectId": null,
+                "actorId": "user-1",
+                "actorDisplayName": "Admin User",
+                "operation": "organization-profile-update",
+                "targetKind": null,
+                "targetId": null,
+                "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+                "occurredAt": "2026-12-20T11:59:00Z",
+                "change": "updated",
+                "versions": {
+                  "metadataVersion": "org_m1"
+                }
+              }
+            ],
+            "nextCursor": null,
+            "total": 2
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-400",
+      "operationId": "listOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-400-invalid-cursor",
+      "operationId": "listOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-401",
+      "operationId": "listOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-403",
+      "operationId": "listOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationAuditLogs-404",
+      "operationId": "listOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-200",
+      "operationId": "exportOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "content-disposition": "attachment; filename=\"docfabric-audit-organization-20261220.json\""
+          },
+          "body": {
+            "items": [
+              {
+                "id": "evt_01J9AUDITLOG1",
+                "scope": "project",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "actorId": "user-1",
+                "actorDisplayName": "Admin User",
+                "operation": "draft-save",
+                "targetKind": "document",
+                "targetId": "doc-1",
+                "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+                "occurredAt": "2026-12-20T12:00:00Z",
+                "change": "updated",
+                "versions": {
+                  "metadataVersion": "m1"
+                }
+              },
+              {
+                "id": "evt_01J9AUDITLOG2",
+                "scope": "organization",
+                "organizationId": "org-1",
+                "projectId": null,
+                "actorId": "user-1",
+                "actorDisplayName": "Admin User",
+                "operation": "organization-profile-update",
+                "targetKind": null,
+                "targetId": null,
+                "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+                "occurredAt": "2026-12-20T11:59:00Z",
+                "change": "updated",
+                "versions": {
+                  "metadataVersion": "org_m1"
+                }
+              }
+            ],
+            "nextCursor": null,
+            "total": 2
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-400",
+      "operationId": "exportOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-401",
+      "operationId": "exportOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-403",
+      "operationId": "exportOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-404",
+      "operationId": "exportOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-422",
+      "operationId": "exportOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:audit-export-limit-exceeded",
+            "title": "Audit export limit exceeded",
+            "status": 422,
+            "code": "AUDIT_EXPORT_LIMIT_EXCEEDED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportOrganizationAuditLogs-422-validation",
+      "operationId": "exportOrganizationAuditLogs",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "scope": "all",
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-200",
+      "operationId": "listProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "items": [
+              {
+                "id": "evt_01J9AUDITLOG1",
+                "scope": "project",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "actorId": "user-1",
+                "actorDisplayName": "Admin User",
+                "operation": "draft-save",
+                "targetKind": "document",
+                "targetId": "doc-1",
+                "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+                "occurredAt": "2026-12-20T12:00:00Z",
+                "change": "updated",
+                "versions": {
+                  "metadataVersion": "m1"
+                }
+              }
+            ],
+            "nextCursor": null,
+            "total": 1
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-400",
+      "operationId": "listProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-400-invalid-cursor",
+      "operationId": "listProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-401",
+      "operationId": "listProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-403",
+      "operationId": "listProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAuditLogs-404",
+      "operationId": "listProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-200",
+      "operationId": "exportProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "content-disposition": "attachment; filename=\"docfabric-audit-project-20261220.json\""
+          },
+          "body": {
+            "items": [
+              {
+                "id": "evt_01J9AUDITLOG1",
+                "scope": "project",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "actorId": "user-1",
+                "actorDisplayName": "Admin User",
+                "operation": "draft-save",
+                "targetKind": "document",
+                "targetId": "doc-1",
+                "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+                "occurredAt": "2026-12-20T12:00:00Z",
+                "change": "updated",
+                "versions": {
+                  "metadataVersion": "m1"
+                }
+              }
+            ],
+            "nextCursor": null,
+            "total": 1
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-400",
+      "operationId": "exportProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-401",
+      "operationId": "exportProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-403",
+      "operationId": "exportProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-404",
+      "operationId": "exportProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-422",
+      "operationId": "exportProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:audit-export-limit-exceeded",
+            "title": "Audit export limit exceeded",
+            "status": 422,
+            "code": "AUDIT_EXPORT_LIMIT_EXCEEDED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportProjectAuditLogs-422-validation",
+      "operationId": "exportProjectAuditLogs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "format": "json"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-200",
+      "operationId": "listOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "state": "dead",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "items": [
+              {
+                "eventId": "evt_01J9DLQ1",
+                "projectId": "project-1",
+                "eventType": "core.change.v1",
+                "aggregateId": "doc-1",
+                "state": "dead",
+                "attempts": 5,
+                "replayCount": 0,
+                "lastReplayedAt": null,
+                "lastReplayedByUserId": null,
+                "discardedAt": null,
+                "discardedByUserId": null,
+                "discardReason": null,
+                "lastError": "Handler failed after 5 attempts",
+                "replayable": true,
+                "nonReplayableReason": null,
+                "occurredAt": "2026-12-20T12:00:00Z",
+                "targetKind": "document",
+                "targetId": "doc-1",
+                "operation": "draft-save",
+                "change": "updated"
+              }
+            ],
+            "nextCursor": null,
+            "total": 1
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-400",
+      "operationId": "listOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "state": "dead",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-400-invalid-cursor",
+      "operationId": "listOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "state": "dead",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-401",
+      "operationId": "listOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "state": "dead",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-403",
+      "operationId": "listOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "state": "dead",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationOutboxDlq-404",
+      "operationId": "listOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "state": "dead",
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-200",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "eventId": "evt_01J9DLQ1",
+            "action": "replay",
+            "attempts": 0,
+            "replayCount": 1,
+            "lastReplayedAt": "2026-12-20T12:05:00Z",
+            "discardedAt": null,
+            "discardReason": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-400",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-401",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-403",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-404",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-409",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:outbox-replay-unsupported",
+            "title": "Outbox event cannot be replayed",
+            "status": 409,
+            "code": "OUTBOX_REPLAY_UNSUPPORTED_EVENT",
+            "traceId": "trace-1",
+            "nonReplayableReason": "AI_JOB_TERMINAL"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-409-archived",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-409-idempotency-key-reused",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-409-outbox-event-not-dead",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:outbox-event-not-dead",
+            "title": "Outbox event is not a dead letter",
+            "status": 409,
+            "code": "OUTBOX_EVENT_NOT_DEAD",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationOutboxDlqEvent-422",
+      "operationId": "replayOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0001"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-200",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "action": "replay",
+            "total": 2,
+            "succeeded": 1,
+            "failed": 1,
+            "items": [
+              {
+                "id": "evt_01J9DLQ1",
+                "ok": true,
+                "status": 200,
+                "code": null
+              },
+              {
+                "id": "evt_01J9DLQ2",
+                "ok": false,
+                "status": 409,
+                "code": "OUTBOX_REPLAY_UNSUPPORTED_EVENT"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-400",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-401",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-403",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-404",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-409",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-409-archived",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-409-idempotency-in-progress",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-409-outbox-event-not-dead",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:outbox-event-not-dead",
+            "title": "Outbox event is not a dead letter",
+            "status": 409,
+            "code": "OUTBOX_EVENT_NOT_DEAD",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-409-outbox-replay-unsupported-event",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:outbox-replay-unsupported",
+            "title": "Outbox event cannot be replayed",
+            "status": 409,
+            "code": "OUTBOX_REPLAY_UNSUPPORTED_EVENT",
+            "traceId": "trace-1",
+            "nonReplayableReason": "AI_JOB_TERMINAL"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationOutboxDlq-422",
+      "operationId": "bulkReplayOrganizationOutboxDlq",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0002"
+        },
+        "body": {
+          "eventIds": ["evt_01J9DLQ1", "evt_01J9DLQ2"]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-200",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "eventId": "evt_01J9DLQ1",
+            "action": "discard",
+            "attempts": 5,
+            "replayCount": 0,
+            "lastReplayedAt": null,
+            "discardedAt": "2026-12-20T12:05:00Z",
+            "discardReason": "Duplicate delivery after manual repair"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-400",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-401",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-403",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-404",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-409",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:outbox-event-not-dead",
+            "title": "Outbox event is not a dead letter",
+            "status": 409,
+            "code": "OUTBOX_EVENT_NOT_DEAD",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-409-archived",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-409-idempotency-key-reused",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-409-outbox-replay-unsupported-event",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:outbox-replay-unsupported",
+            "title": "Outbox event cannot be replayed",
+            "status": 409,
+            "code": "OUTBOX_REPLAY_UNSUPPORTED_EVENT",
+            "traceId": "trace-1",
+            "nonReplayableReason": "AI_JOB_TERMINAL"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "discardOrganizationOutboxDlqEvent-422",
+      "operationId": "discardOrganizationOutboxDlqEvent",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "eventId": "evt_01J9DLQ1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0003"
+        },
+        "body": {
+          "reason": "Duplicate delivery after manual repair"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/reason",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-200",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "deliveryId": "whd_org_1",
+            "state": "pending",
+            "replayCount": 1,
+            "lastReplayedAt": "2026-12-20T12:05:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-400",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-401",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-403",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-404",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-409",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:webhook-delivery-not-replayable",
+            "title": "Webhook delivery is not replayable",
+            "status": 409,
+            "code": "WEBHOOK_DELIVERY_NOT_REPLAYABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-409-archived",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-409-idempotency-key-reused",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-409-subscription-disabled",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:subscription-disabled",
+            "title": "Subscription is disabled",
+            "status": 409,
+            "code": "SUBSCRIPTION_DISABLED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayOrganizationWebhookDelivery-422",
+      "operationId": "replayOrganizationWebhookDelivery",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "deliveryId": "whd_org_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0004"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-200",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "action": "replay",
+            "total": 2,
+            "succeeded": 1,
+            "failed": 1,
+            "items": [
+              {
+                "id": "whd_org_1",
+                "ok": true,
+                "status": 200,
+                "code": null
+              },
+              {
+                "id": "whd_org_2",
+                "ok": false,
+                "status": 409,
+                "code": "SUBSCRIPTION_DISABLED"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-400",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-401",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-403",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-404",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-409",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-409-archived",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-409-idempotency-in-progress",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-409-subscription-disabled",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:subscription-disabled",
+            "title": "Subscription is disabled",
+            "status": 409,
+            "code": "SUBSCRIPTION_DISABLED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-409-webhook-delivery-not-replayable",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:webhook-delivery-not-replayable",
+            "title": "Webhook delivery is not replayable",
+            "status": 409,
+            "code": "WEBHOOK_DELIVERY_NOT_REPLAYABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayOrganizationWebhookDeliveries-422",
+      "operationId": "bulkReplayOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0005"
+        },
+        "body": {
+          "deliveryIds": ["whd_org_1", "whd_org_2"]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-200",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "deliveryId": "whd_proj_1",
+            "state": "pending",
+            "replayCount": 1,
+            "lastReplayedAt": "2026-12-20T12:05:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-400",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-401",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-403",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-404",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-409",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:subscription-disabled",
+            "title": "Subscription is disabled",
+            "status": 409,
+            "code": "SUBSCRIPTION_DISABLED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-409-archived",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-409-idempotency-key-reused",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-409-webhook-delivery-not-replayable",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:webhook-delivery-not-replayable",
+            "title": "Webhook delivery is not replayable",
+            "status": 409,
+            "code": "WEBHOOK_DELIVERY_NOT_REPLAYABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replayProjectWebhookDelivery-422",
+      "operationId": "replayProjectWebhookDelivery",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "deliveryId": "whd_proj_1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0006"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-200",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "action": "replay",
+            "total": 2,
+            "succeeded": 1,
+            "failed": 1,
+            "items": [
+              {
+                "id": "whd_proj_1",
+                "ok": true,
+                "status": 200,
+                "code": null
+              },
+              {
+                "id": "whd_proj_2",
+                "ok": false,
+                "status": 409,
+                "code": "WEBHOOK_DELIVERY_NOT_REPLAYABLE"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-400",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-401",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-403",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-404",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-409",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-409-idempotency-in-progress",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-409-subscription-disabled",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:subscription-disabled",
+            "title": "Subscription is disabled",
+            "status": 409,
+            "code": "SUBSCRIPTION_DISABLED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-409-webhook-delivery-not-replayable",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:webhook-delivery-not-replayable",
+            "title": "Webhook delivery is not replayable",
+            "status": 409,
+            "code": "WEBHOOK_DELIVERY_NOT_REPLAYABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "bulkReplayProjectWebhookDeliveries-422",
+      "operationId": "bulkReplayProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "idem-p8t035-audit-0007"
+        },
+        "body": {
+          "deliveryIds": ["whd_proj_1", "whd_proj_2"]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/eventIds",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

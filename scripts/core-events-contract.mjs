@@ -128,6 +128,44 @@ export function validateCoreEventFixtures() {
     validate.organizationProfileAudit(fixture.notificationSettingsAudit),
     JSON.stringify(validate.organizationProfileAudit.errors),
   );
+  // P8-T035 (ADR-080): five organization-level operations audit operations.
+  assert(
+    validate.organizationProfileEvent?.(fixture.operationsAuditExportEvent),
+    JSON.stringify(validate.organizationProfileEvent?.errors),
+  );
+  assert(
+    validate.organizationProfileAudit(fixture.operationsAuditExportAudit),
+    JSON.stringify(validate.organizationProfileAudit.errors),
+  );
+  for (const operation of [
+    "audit-log-export",
+    "outbox-dlq-replay",
+    "outbox-dlq-discard",
+    "webhook-delivery-replay",
+    "webhook-delivery-bulk-replay",
+  ]) {
+    const event = structuredClone(fixture.operationsAuditExportEvent);
+    event.operation = operation;
+    assert(
+      validate.organizationProfileEvent?.(event),
+      `${operation}: ${JSON.stringify(validate.organizationProfileEvent?.errors)}`,
+    );
+  }
+  // Project-level operations audit envelopes (core.change.v1, pre-processed).
+  for (const [eventKey, auditKey] of [
+    ["projectAuditLogExportEvent", "projectAuditLogExportAudit"],
+    ["projectWebhookReplayEvent", "projectWebhookReplayAudit"],
+    ["projectWebhookBulkReplayEvent", "projectWebhookBulkReplayAudit"],
+  ]) {
+    assert(
+      validate.event?.(fixture[eventKey]),
+      `${eventKey}: ${JSON.stringify(validate.event?.errors)}`,
+    );
+    assert(
+      validate.audit(fixture[auditKey]),
+      `${auditKey}: ${JSON.stringify(validate.audit.errors)}`,
+    );
+  }
   // P3-T065 (ADR-071): business notification envelopes. One written by the
   // emission triggers, one by the Worker build-failure emitter, one by the
   // Worker expiry scan (no display name, no locale or revision).

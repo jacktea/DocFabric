@@ -1659,14 +1659,14 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: apply 0001..0017 first (132 tables), seed a document/variant,
-  // then upgrade 0017->0018 (135 tables) and replay idempotently.
+  // Upgrade path: apply 0001..0018 first (135 tables), seed a document/variant,
+  // then upgrade 0018->0019 (136 tables) and replay idempotently.
   console.log(
-    `Upgrade 0001..0017 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 17)))}`,
+    `Upgrade 0001..0018 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 18)))}`,
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "132",
+    "135",
   );
   query(
     UPGRADE,
@@ -1680,7 +1680,7 @@ try {
      INSERT INTO document_variants(document_id,locale) VALUES ('upg18_doc','en-US');`,
   );
   console.log(
-    `Upgrade 0017->0018 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
+    `Upgrade 0018->0019 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
   );
   console.log(
     `Upgrade replay history:\n${query(UPGRADE, migrationSQL(migrations))}`,
@@ -1694,9 +1694,10 @@ try {
            || '|' || (SELECT count(*) FROM document_variants WHERE document_id='upg18_doc' AND assigned_reviewer_user_id IS NULL AND assigned_at IS NULL)
            || '|' || (SELECT count(*) FROM document_templates WHERE false)
            || '|' || (SELECT count(*) FROM document_template_categories WHERE false)
-           || '|' || (SELECT count(*) FROM project_editorial_settings WHERE false);`,
+           || '|' || (SELECT count(*) FROM project_editorial_settings WHERE false)
+           || '|' || (SELECT count(*) FROM ops_replay_requests WHERE false);`,
     ),
-    "135|45|1|1|0|0|0",
+    "136|45|1|1|0|0|0|0",
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
@@ -1753,7 +1754,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b135\b/, // 0012 baseline 149; 0013..0016 add 0; 0017 drops 17 to 132; 0018 adds 3 to 135.
+      /\b136\b/, // 0012 baseline 149; 0013..0016 add 0; 0017 drops 17 to 132; 0018 adds 3 to 135; 0019 adds ops_replay_requests to 136.
     );
     assert.equal(
       query(
@@ -4389,6 +4390,260 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0018_editorial_productivity enforces template composite FKs/immutable identity/case-insensitive scope names/asset+drawing reference tracking, editorial settings defaults+policy+templates<=20, assigned reviewer pairing/state+DELETE SET NULL assigned_at clearing+editorial context rotation, immutable decision reviewer_user_id FK without SET NULL, and revision_action_requests operation vocabulary.",
+    );
+
+    // P8-T035 / 0019_observability_audit_dlq: outbox DLQ replay/discard columns,
+    // webhook delivery replay counters, audit indexes, 14-op audit whitelist,
+    // ops_replay_requests idempotency table and SET NULL actor discipline.
+    query(
+      db,
+      `INSERT INTO organizations(id,name) VALUES ('p8t035_org','P8T035 Org');
+       INSERT INTO users(id,display_name) VALUES
+         ('p8t035_user','P8T035 User'),('p8t035_actor','P8T035 Actor');
+       INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+         VALUES ('p8t035_proj','p8t035_org','P8T035 Project','en-US','p8t035_pm');
+       INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,event_filters,created_by_user_id,metadata_version)
+         VALUES ('p8t035_sub','p8t035_org','p8t035_proj','P8T035 Hook','webhook','https://example.test/hook','{"business":[],"raw":true}'::jsonb,'p8t035_user','p8t035_sm');
+       INSERT INTO webhook_deliveries(id,subscription_id,organization_id,project_id,event_type,payload,state,attempts,max_attempts,is_test)
+         VALUES ('p8t035_del','p8t035_sub','p8t035_org','p8t035_proj','core.change.v1','{}'::jsonb,'dead',8,8,false);
+       INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,attempts,last_error)
+         VALUES ('p8t035_ev','p8t035_proj','core.change.v1','p8t035_agg',
+                 '{"id":"p8t035_ev","eventType":"core.change.v1","target":{"kind":"document","id":"p8t035_doc"},"operation":"draft-save","change":"updated","versions":{"metadataVersion":"m1"}}'::jsonb,
+                 5,'redacted failure summary');
+       INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,processed_at)
+         VALUES ('p8t035_ev_proc','p8t035_proj','outbox.probe','p8t035_agg2','{}'::jsonb,clock_timestamp());`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT to_regclass('public.outbox_events_dlq_idx') IS NOT NULL
+            AND to_regclass('public.outbox_events_core_audit_target_idx') IS NOT NULL
+            AND to_regclass('public.webhook_deliveries_org_state_created_idx') IS NOT NULL
+            AND to_regclass('public.webhook_deliveries_project_state_created_idx') IS NOT NULL
+            AND to_regclass('public.core_change_audit_project_time_desc_idx') IS NOT NULL
+            AND to_regclass('public.core_change_audit_project_actor_time_idx') IS NOT NULL
+            AND to_regclass('public.core_change_audit_project_op_time_idx') IS NOT NULL
+            AND to_regclass('public.core_change_audit_project_mutation_idx') IS NOT NULL
+            AND to_regclass('public.organization_change_audit_org_time_desc_idx') IS NOT NULL
+            AND to_regclass('public.organization_change_audit_org_actor_time_idx') IS NOT NULL
+            AND to_regclass('public.organization_change_audit_org_op_time_idx') IS NOT NULL
+            AND to_regclass('public.ops_replay_requests_completed_idx') IS NOT NULL;`,
+      ),
+      "t",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_constraint
+          WHERE conname IN ('outbox_events_last_replayed_by_user_id_fkey','outbox_events_discarded_by_user_id_fkey','webhook_deliveries_last_replayed_by_user_id_fkey')
+            AND confdeltype='n';`,
+      ),
+      "3",
+    );
+    // Replay/discard state CHECKs on outbox_events.
+    query(
+      db,
+      `UPDATE outbox_events
+          SET replay_count=1,last_replayed_at=clock_timestamp(),last_replayed_by_user_id='p8t035_actor'
+        WHERE id='p8t035_ev';`,
+    );
+    query(
+      db,
+      `UPDATE outbox_events
+          SET discarded_at=clock_timestamp(),discarded_by_user_id='p8t035_actor',discard_reason='obsolete'
+        WHERE id='p8t035_ev';`,
+    );
+    assert.equal(
+      query(
+        db,
+        "SELECT replay_count || '|' || (last_replayed_at IS NOT NULL) || '|' || (discarded_at IS NOT NULL) || '|' || (discard_reason='obsolete') FROM outbox_events WHERE id='p8t035_ev';",
+      ),
+      "1|true|true|true",
+    );
+    for (const [sql, pattern] of [
+      [
+        "UPDATE outbox_events SET replay_count=-1 WHERE id='p8t035_ev'",
+        /outbox_events_replay_count_check/,
+      ],
+      [
+        "UPDATE outbox_events SET replay_count=0 WHERE id='p8t035_ev'",
+        /outbox_events_replay_state_check/,
+      ],
+      [
+        "UPDATE outbox_events SET last_replayed_at=NULL WHERE id='p8t035_ev'",
+        /outbox_events_replay_state_check/,
+      ],
+      [
+        "UPDATE outbox_events SET discard_reason='   ' WHERE id='p8t035_ev'",
+        /outbox_events_discard_reason_check/,
+      ],
+      [
+        `UPDATE outbox_events SET discard_reason=repeat('x',501) WHERE id='p8t035_ev'`,
+        /outbox_events_discard_reason_check/,
+      ],
+      [
+        "UPDATE outbox_events SET discarded_at=NULL WHERE id='p8t035_ev'",
+        /outbox_events_discard_state_check/,
+      ],
+      [
+        "UPDATE outbox_events SET discard_reason=NULL WHERE id='p8t035_ev'",
+        /outbox_events_discard_state_check/,
+      ],
+      [
+        "UPDATE outbox_events SET discarded_at=clock_timestamp(),discard_reason='x' WHERE id='p8t035_ev_proc'",
+        /outbox_events_discard_unprocessed_check/,
+      ],
+      [
+        `UPDATE outbox_events SET payload='{"tampered":true}'::jsonb WHERE id='p8t035_ev'`,
+        /core change envelope is immutable/,
+      ],
+      [
+        `UPDATE outbox_events SET event_type='outbox.probe' WHERE id='p8t035_ev'`,
+        /core change envelope is immutable/,
+      ],
+    ]) {
+      assert.match(
+        query(db, String(sql), false),
+        /** @type {RegExp} */ (pattern),
+      );
+    }
+    // Replay state CHECKs on webhook_deliveries.
+    query(
+      db,
+      `UPDATE webhook_deliveries
+          SET replay_count=1,last_replayed_at=clock_timestamp(),last_replayed_by_user_id='p8t035_actor'
+        WHERE id='p8t035_del';`,
+    );
+    for (const [sql, pattern] of [
+      [
+        "UPDATE webhook_deliveries SET replay_count=-1 WHERE id='p8t035_del'",
+        /webhook_deliveries_replay_count_check/,
+      ],
+      [
+        "UPDATE webhook_deliveries SET replay_count=0 WHERE id='p8t035_del'",
+        /webhook_deliveries_replay_state_check/,
+      ],
+      [
+        "UPDATE webhook_deliveries SET last_replayed_at=NULL WHERE id='p8t035_del'",
+        /webhook_deliveries_replay_state_check/,
+      ],
+    ]) {
+      assert.match(
+        query(db, String(sql), false),
+        /** @type {RegExp} */ (pattern),
+      );
+    }
+    // Deleting the actor triggers ON DELETE SET NULL without violating any CHECK.
+    query(db, "DELETE FROM users WHERE id='p8t035_actor';");
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT last_replayed_by_user_id IS NULL AND discarded_by_user_id IS NULL AND replay_count=1 AND last_replayed_at IS NOT NULL AND discarded_at IS NOT NULL FROM outbox_events WHERE id='p8t035_ev')
+            AND (SELECT last_replayed_by_user_id IS NULL AND replay_count=1 AND last_replayed_at IS NOT NULL FROM webhook_deliveries WHERE id='p8t035_del');`,
+      ),
+      "t",
+    );
+    // ops_replay_requests PK, operation/status/body checks and principal cascade.
+    query(
+      db,
+      `INSERT INTO ops_replay_requests(principal_id,scope_key,operation,request_key,fingerprint,response_status,response_body)
+       VALUES ('p8t035_user','organization:p8t035_org','outbox-dlq-replay','p8t035_req','fp','200','{}'::jsonb);`,
+    );
+    assert.equal(
+      query(
+        db,
+        "SELECT count(*) FROM ops_replay_requests WHERE request_key='p8t035_req' AND completed_at IS NOT NULL;",
+      ),
+      "1",
+    );
+    for (const [sql, pattern] of [
+      [
+        `INSERT INTO ops_replay_requests(principal_id,scope_key,operation,request_key,fingerprint,response_status,response_body)
+         VALUES ('p8t035_user','organization:p8t035_org','outbox-dlq-replay','p8t035_req','fp','200','{}'::jsonb);`,
+        /ops_replay_requests_pkey/,
+      ],
+      [
+        `INSERT INTO ops_replay_requests(principal_id,scope_key,operation,request_key,fingerprint,response_status,response_body)
+         VALUES ('p8t035_user','organization:p8t035_org','replay-bogus','p8t035_req2','fp','200','{}'::jsonb);`,
+        /ops_replay_requests_operation_check/,
+      ],
+      [
+        `INSERT INTO ops_replay_requests(principal_id,scope_key,operation,request_key,fingerprint,response_status,response_body)
+         VALUES ('p8t035_user','organization:p8t035_org','outbox-dlq-discard','p8t035_req3','fp','199','{}'::jsonb);`,
+        /ops_replay_requests_status_check/,
+      ],
+      [
+        `INSERT INTO ops_replay_requests(principal_id,scope_key,operation,request_key,fingerprint,response_status,response_body)
+         VALUES ('p8t035_user','organization:p8t035_org','outbox-dlq-discard','p8t035_req4','fp','300','{}'::jsonb);`,
+        /ops_replay_requests_status_check/,
+      ],
+      [
+        `INSERT INTO ops_replay_requests(principal_id,scope_key,operation,request_key,fingerprint,response_status,response_body)
+         VALUES ('p8t035_user','organization:p8t035_org','outbox-dlq-discard','p8t035_req5','fp','204','[]'::jsonb);`,
+        /ops_replay_requests_body_check/,
+      ],
+    ]) {
+      assert.match(
+        query(db, String(sql), false),
+        /** @type {RegExp} */ (pattern),
+      );
+    }
+    assert.equal(
+      query(
+        db,
+        "SELECT confdeltype FROM pg_constraint WHERE conname='ops_replay_requests_principal_id_fkey';",
+      ),
+      "c",
+    );
+    // organization_change_audit accepts all 14 operations (9 existing + 5 new).
+    const orgAuditOps = [
+      "organization-profile-update",
+      "site-runtime-create",
+      "site-runtime-update",
+      "notification-subscription-create",
+      "notification-subscription-update",
+      "notification-subscription-delete",
+      "notification-subscription-rotate",
+      "notification-subscription-test",
+      "notification-smtp-settings-update",
+      "audit-log-export",
+      "outbox-dlq-replay",
+      "outbox-dlq-discard",
+      "webhook-delivery-replay",
+      "webhook-delivery-bulk-replay",
+    ];
+    query(
+      db,
+      orgAuditOps
+        .map((op, index) => {
+          const eventId = `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
+          return `INSERT INTO organization_change_outbox(id,organization_id,payload,occurred_at)
+                    VALUES ('${eventId}','p8t035_org','{}'::jsonb,clock_timestamp());
+                  INSERT INTO organization_change_audit(event_id,organization_id,actor_id,operation,mutation_id,occurred_at)
+                    VALUES ('${eventId}','p8t035_org','p8t035_user','${op}','abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF',clock_timestamp());`;
+        })
+        .join("\n"),
+    );
+    assert.equal(
+      query(
+        db,
+        "SELECT count(*) || '|' || count(DISTINCT operation) FROM organization_change_audit WHERE organization_id='p8t035_org';",
+      ),
+      "14|14",
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO organization_change_outbox(id,organization_id,payload,occurred_at)
+         VALUES ('00000000-0000-4000-8000-000000000099','p8t035_org','{}'::jsonb,clock_timestamp());
+         INSERT INTO organization_change_audit(event_id,organization_id,actor_id,operation,mutation_id,occurred_at)
+         VALUES ('00000000-0000-4000-8000-000000000099','p8t035_org','p8t035_user','bogus-operation','abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF',clock_timestamp());`,
+        false,
+      ),
+      /organization_change_audit_operation_check/,
+    );
+    console.log(
+      "PASS: 0019_observability_audit_dlq enforces outbox/webhook replay and discard checks, ON DELETE SET NULL actor clearing without CHECK violations, immutable core change envelope protection, ops_replay_requests PK/operation/status/body constraints and the 14-operation organization audit whitelist.",
     );
 
     console.log(

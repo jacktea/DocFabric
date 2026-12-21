@@ -714,6 +714,49 @@ export const routes = {
     "/documents/{documentId}/editorial/reviewer",
     "put",
   ],
+  // P8-T035 (0.107.0) v1.2-A audit logs, Outbox DLQ and webhook delivery replay.
+  listOrganizationAuditLogs: [
+    "/organizations/{organizationId}/audit-logs",
+    "get",
+  ],
+  exportOrganizationAuditLogs: [
+    "/organizations/{organizationId}/audit-logs/export",
+    "get",
+  ],
+  listProjectAuditLogs: ["/projects/{projectId}/audit-logs", "get"],
+  exportProjectAuditLogs: ["/projects/{projectId}/audit-logs/export", "get"],
+  listOrganizationOutboxDlq: [
+    "/organizations/{organizationId}/outbox-dlq",
+    "get",
+  ],
+  replayOrganizationOutboxDlqEvent: [
+    "/organizations/{organizationId}/outbox-dlq/{eventId}/replay",
+    "post",
+  ],
+  bulkReplayOrganizationOutboxDlq: [
+    "/organizations/{organizationId}/outbox-dlq/bulk-replay",
+    "post",
+  ],
+  discardOrganizationOutboxDlqEvent: [
+    "/organizations/{organizationId}/outbox-dlq/{eventId}/discard",
+    "post",
+  ],
+  replayOrganizationWebhookDelivery: [
+    "/organizations/{organizationId}/webhook-deliveries/{deliveryId}/replay",
+    "post",
+  ],
+  bulkReplayOrganizationWebhookDeliveries: [
+    "/organizations/{organizationId}/webhook-deliveries/bulk-replay",
+    "post",
+  ],
+  replayProjectWebhookDelivery: [
+    "/projects/{projectId}/webhook-deliveries/{deliveryId}/replay",
+    "post",
+  ],
+  bulkReplayProjectWebhookDeliveries: [
+    "/projects/{projectId}/webhook-deliveries/bulk-replay",
+    "post",
+  ],
 };
 
 // Anonymous login/session operations and the management operations that may
@@ -1115,12 +1158,12 @@ export function compileAPI(api) {
         ? null
         : Number(status) >= 400
           ? "application/problem+json"
-          : declared.includes("text/event-stream")
-            ? "text/event-stream"
-            : declared.includes("application/json")
-              ? "application/json"
-              : declared.includes(recordedMedia)
-                ? recordedMedia
+          : recordedMedia && declared.includes(recordedMedia)
+            ? recordedMedia
+            : declared.includes("text/event-stream")
+              ? "text/event-stream"
+              : declared.includes("application/json")
+                ? "application/json"
                 : null;
       assert(
         !hasContent || media !== null,
@@ -1132,16 +1175,16 @@ export function compileAPI(api) {
         const properties = {
           ...(hasContent
             ? {
-                // SSE keeps its optional charset parameter; every other declared
-                // representation is matched by its bare media type.
+                // SSE, CSV and JSON responses may include an explicit UTF-8
+                // charset parameter; every other declared representation is
+                // matched by its bare media type.
                 "content-type":
-                  media === "text/event-stream"
+                  media === "text/event-stream" ||
+                  media === "text/csv" ||
+                  media === "application/json"
                     ? {
                         type: "string",
-                        enum: [
-                          "text/event-stream",
-                          "text/event-stream; charset=utf-8",
-                        ],
+                        enum: [media, `${media}; charset=utf-8`],
                       }
                     : { type: "string", const: media },
               }

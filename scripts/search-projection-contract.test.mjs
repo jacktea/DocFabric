@@ -386,7 +386,7 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P2-T159 adds the three template mutation operations (create/update/delete).
   // P2-T160 adds one settings kind and eight reviewer/bulk operations.
   // P2-T163 adds the three template-category CRUD operations.
-  assert.equal(report.coreOperations, 118);
+  assert.equal(report.coreOperations, 121);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -486,7 +486,7 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   // P2-T159 adds the three template mutation operations (create/update/delete).
   // P2-T160 adds one settings kind and eight reviewer/bulk operations.
   // P2-T163 adds the three template-category CRUD operations.
-  assert.equal(first.coreOperations, 118);
+  assert.equal(first.coreOperations, 121);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,

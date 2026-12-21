@@ -299,5 +299,104 @@
     "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
     "operation": "project-editorial-settings-update",
     "occurredAt": "2026-12-20T12:00:00.123456Z"
+  },
+  "operationsAuditExportEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac5",
+    "eventType": "core.organization-profile.change.v1",
+    "schemaVersion": 1,
+    "organizationId": "org-1",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "audit-log-export",
+    "occurredAt": "2026-12-20T12:00:00.123456Z",
+    "change": "created",
+    "metadataVersion": "2921b973-6b46-440e-9991-65f53421b4dc"
+  },
+  "operationsAuditExportAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac5",
+    "organizationId": "org-1",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "audit-log-export",
+    "occurredAt": "2026-12-20T12:00:00.123456Z"
+  },
+  "projectAuditLogExportEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac6",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "audit-log-export",
+    "occurredAt": "2026-12-21T02:00:00.123456Z",
+    "change": "created",
+    "target": {
+      "kind": "project",
+      "id": "project"
+    },
+    "versions": {
+      "metadataVersion": "project_ver_1"
+    }
+  },
+  "projectAuditLogExportAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac6",
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "audit-log-export",
+    "occurredAt": "2026-12-21T02:00:00.123456Z"
+  },
+  "projectWebhookReplayEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac7",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "webhook-delivery-replay",
+    "occurredAt": "2026-12-21T02:00:00.123456Z",
+    "change": "updated",
+    "target": {
+      "kind": "webhook_subscription",
+      "id": "whs_0123456789abcdef",
+      "relatedId": "whd_0123456789abcdef"
+    },
+    "versions": {
+      "metadataVersion": "subscription_ver_1"
+    }
+  },
+  "projectWebhookReplayAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac7",
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "webhook-delivery-replay",
+    "occurredAt": "2026-12-21T02:00:00.123456Z"
+  },
+  "projectWebhookBulkReplayEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac8",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "webhook-delivery-bulk-replay",
+    "occurredAt": "2026-12-21T02:00:00.123456Z",
+    "change": "updated",
+    "target": {
+      "kind": "project",
+      "id": "project"
+    },
+    "versions": {
+      "metadataVersion": "project_ver_1"
+    }
+  },
+  "projectWebhookBulkReplayAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac8",
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "webhook-delivery-bulk-replay",
+    "occurredAt": "2026-12-21T02:00:00.123456Z"
   }
 }

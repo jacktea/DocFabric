@@ -109,7 +109,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // 0.106.0 (P2-T158) adds 87 editorial productivity error exchanges across 14 operations,
   // plus getDocumentTemplate-304 for conditional GET.
   // 0.106.0 follow-up adds 33 template category protocol exchanges across 5 operations.
-  assert.equal(report.cases, 2333);
+  // 0.107.0 (P8-T035) adds 104 audit/DLQ/webhook-replay protocol exchanges across 12 operations.
+  assert.equal(report.cases, 2437);
   assert.equal(report.sequences, 55);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

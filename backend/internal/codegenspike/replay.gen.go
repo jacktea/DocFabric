@@ -9629,3 +9629,353 @@ func (s *Server) UpdateProjectEditorialSettings(ctx context.Context, request cor
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
 }
+func (s *Server) ListOrganizationAuditLogs(ctx context.Context, request coreapi.ListOrganizationAuditLogsRequestObject) (coreapi.ListOrganizationAuditLogsResponseObject, error) {
+	e, err := prepare(ctx, "listOrganizationAuditLogs", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListOrganizationAuditLogs200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListOrganizationAuditLogs400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListOrganizationAuditLogs401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListOrganizationAuditLogs403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListOrganizationAuditLogs404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ExportOrganizationAuditLogs(ctx context.Context, request coreapi.ExportOrganizationAuditLogsRequestObject) (coreapi.ExportOrganizationAuditLogsResponseObject, error) {
+	e, err := prepare(ctx, "exportOrganizationAuditLogs", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		switch responseContentType(e) {
+		case "application/json":
+			var response coreapi.ExportOrganizationAuditLogs200JSONResponse
+			return response, populate(&response, e)
+		case "text/csv":
+			var response coreapi.ExportOrganizationAuditLogs200TextcsvResponse
+			return response, populate(&response, e)
+		}
+		return nil, fmt.Errorf("unhandled fixture content type %q for exportOrganizationAuditLogs", responseContentType(e))
+	case 400:
+		var response coreapi.ExportOrganizationAuditLogs400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ExportOrganizationAuditLogs401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ExportOrganizationAuditLogs403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ExportOrganizationAuditLogs404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ExportOrganizationAuditLogs422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ListProjectAuditLogs(ctx context.Context, request coreapi.ListProjectAuditLogsRequestObject) (coreapi.ListProjectAuditLogsResponseObject, error) {
+	e, err := prepare(ctx, "listProjectAuditLogs", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectAuditLogs200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectAuditLogs400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectAuditLogs401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectAuditLogs403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectAuditLogs404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ExportProjectAuditLogs(ctx context.Context, request coreapi.ExportProjectAuditLogsRequestObject) (coreapi.ExportProjectAuditLogsResponseObject, error) {
+	e, err := prepare(ctx, "exportProjectAuditLogs", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		switch responseContentType(e) {
+		case "application/json":
+			var response coreapi.ExportProjectAuditLogs200JSONResponse
+			return response, populate(&response, e)
+		case "text/csv":
+			var response coreapi.ExportProjectAuditLogs200TextcsvResponse
+			return response, populate(&response, e)
+		}
+		return nil, fmt.Errorf("unhandled fixture content type %q for exportProjectAuditLogs", responseContentType(e))
+	case 400:
+		var response coreapi.ExportProjectAuditLogs400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ExportProjectAuditLogs401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ExportProjectAuditLogs403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ExportProjectAuditLogs404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ExportProjectAuditLogs422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ListOrganizationOutboxDlq(ctx context.Context, request coreapi.ListOrganizationOutboxDlqRequestObject) (coreapi.ListOrganizationOutboxDlqResponseObject, error) {
+	e, err := prepare(ctx, "listOrganizationOutboxDlq", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListOrganizationOutboxDlq200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListOrganizationOutboxDlq400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListOrganizationOutboxDlq401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListOrganizationOutboxDlq403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListOrganizationOutboxDlq404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ReplayOrganizationOutboxDlqEvent(ctx context.Context, request coreapi.ReplayOrganizationOutboxDlqEventRequestObject) (coreapi.ReplayOrganizationOutboxDlqEventResponseObject, error) {
+	e, err := prepare(ctx, "replayOrganizationOutboxDlqEvent", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplayOrganizationOutboxDlqEvent200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplayOrganizationOutboxDlqEvent400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplayOrganizationOutboxDlqEvent401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplayOrganizationOutboxDlqEvent403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplayOrganizationOutboxDlqEvent404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplayOrganizationOutboxDlqEvent409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplayOrganizationOutboxDlqEvent422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) BulkReplayOrganizationOutboxDlq(ctx context.Context, request coreapi.BulkReplayOrganizationOutboxDlqRequestObject) (coreapi.BulkReplayOrganizationOutboxDlqResponseObject, error) {
+	e, err := prepare(ctx, "bulkReplayOrganizationOutboxDlq", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.BulkReplayOrganizationOutboxDlq200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.BulkReplayOrganizationOutboxDlq400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.BulkReplayOrganizationOutboxDlq401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.BulkReplayOrganizationOutboxDlq403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.BulkReplayOrganizationOutboxDlq404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.BulkReplayOrganizationOutboxDlq409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.BulkReplayOrganizationOutboxDlq422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) DiscardOrganizationOutboxDlqEvent(ctx context.Context, request coreapi.DiscardOrganizationOutboxDlqEventRequestObject) (coreapi.DiscardOrganizationOutboxDlqEventResponseObject, error) {
+	e, err := prepare(ctx, "discardOrganizationOutboxDlqEvent", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DiscardOrganizationOutboxDlqEvent200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DiscardOrganizationOutboxDlqEvent400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DiscardOrganizationOutboxDlqEvent401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DiscardOrganizationOutboxDlqEvent403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DiscardOrganizationOutboxDlqEvent404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DiscardOrganizationOutboxDlqEvent409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DiscardOrganizationOutboxDlqEvent422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ReplayOrganizationWebhookDelivery(ctx context.Context, request coreapi.ReplayOrganizationWebhookDeliveryRequestObject) (coreapi.ReplayOrganizationWebhookDeliveryResponseObject, error) {
+	e, err := prepare(ctx, "replayOrganizationWebhookDelivery", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplayOrganizationWebhookDelivery200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplayOrganizationWebhookDelivery400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplayOrganizationWebhookDelivery401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplayOrganizationWebhookDelivery403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplayOrganizationWebhookDelivery404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplayOrganizationWebhookDelivery409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplayOrganizationWebhookDelivery422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) BulkReplayOrganizationWebhookDeliveries(ctx context.Context, request coreapi.BulkReplayOrganizationWebhookDeliveriesRequestObject) (coreapi.BulkReplayOrganizationWebhookDeliveriesResponseObject, error) {
+	e, err := prepare(ctx, "bulkReplayOrganizationWebhookDeliveries", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.BulkReplayOrganizationWebhookDeliveries200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.BulkReplayOrganizationWebhookDeliveries400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.BulkReplayOrganizationWebhookDeliveries401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.BulkReplayOrganizationWebhookDeliveries403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.BulkReplayOrganizationWebhookDeliveries404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.BulkReplayOrganizationWebhookDeliveries409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.BulkReplayOrganizationWebhookDeliveries422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ReplayProjectWebhookDelivery(ctx context.Context, request coreapi.ReplayProjectWebhookDeliveryRequestObject) (coreapi.ReplayProjectWebhookDeliveryResponseObject, error) {
+	e, err := prepare(ctx, "replayProjectWebhookDelivery", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplayProjectWebhookDelivery200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplayProjectWebhookDelivery400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplayProjectWebhookDelivery401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplayProjectWebhookDelivery403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplayProjectWebhookDelivery404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplayProjectWebhookDelivery409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplayProjectWebhookDelivery422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) BulkReplayProjectWebhookDeliveries(ctx context.Context, request coreapi.BulkReplayProjectWebhookDeliveriesRequestObject) (coreapi.BulkReplayProjectWebhookDeliveriesResponseObject, error) {
+	e, err := prepare(ctx, "bulkReplayProjectWebhookDeliveries", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.BulkReplayProjectWebhookDeliveries200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.BulkReplayProjectWebhookDeliveries400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.BulkReplayProjectWebhookDeliveries401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.BulkReplayProjectWebhookDeliveries403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.BulkReplayProjectWebhookDeliveries404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.BulkReplayProjectWebhookDeliveries409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.BulkReplayProjectWebhookDeliveries422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
