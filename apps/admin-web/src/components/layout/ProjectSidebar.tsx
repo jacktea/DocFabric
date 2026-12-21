@@ -26,6 +26,7 @@ interface ProjectSidebarProps {
   projects: Project[];
   currentOrg: Organization;
   user: OperatorUser;
+  organizationAdministrator?: boolean;
   activeRoute: string;
   /** 项目计数（文档/FAQ/成员/空间/站点）；缺失的键不渲染徽标。 */
   counts?: Readonly<Record<string, number | undefined>>;
@@ -46,6 +47,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   projects,
   currentOrg,
   user: _user,
+  organizationAdministrator = false,
   activeRoute,
   counts,
   initialSwitcherOpen = false,
@@ -72,7 +74,15 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
     ),
     ...PROJECT_NAV_ITEMS.filter((i) => i.section === "operations"),
   ];
-  const mgmtItems = PROJECT_NAV_ITEMS.filter((i) => i.section === "management");
+  const canViewAuditLogs =
+    currentProject.role === "administrator" ||
+    organizationAdministrator ||
+    _user.role === "admin";
+  const mgmtItems = PROJECT_NAV_ITEMS.filter(
+    (item) =>
+      item.section === "management" &&
+      (canViewAuditLogs || item.id !== "audit-logs"),
+  );
 
   const renderNavItem = (item: ProjectNavItem, isActiveOverride?: boolean) => {
     // 计数以真实或演示服务的读取结果为准，缺失时省略。

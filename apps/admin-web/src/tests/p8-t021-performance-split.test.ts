@@ -59,6 +59,8 @@ const DATATABLE_CALLERS = [
   "components/members/MembersPermissionsView.tsx",
   "components/spaces/SpaceDocumentTreeTable.tsx",
   "components/notifications/OrganizationNotificationsView.tsx",
+  "components/audit/AuditLogsView.tsx",
+  "components/ops/OutboxDlqView.tsx",
 ] as const;
 
 test("P8-T021: every DataTable column set is useMemo-stable and rows are memoized", () => {
@@ -99,6 +101,8 @@ test("P8-T021: route/view/editor splitting and fixture isolation stay wired", ()
         "OrganizationSettings",
         "OrganizationSiteRuntimesView",
         "OrganizationNotificationsView",
+        "AuditLogsView",
+        "OutboxDlqView",
         "IdentityIntegration",
         "ApiTokensView",
         "TeamsHub",
@@ -115,6 +119,7 @@ test("P8-T021: route/view/editor splitting and fixture isolation stay wired", ()
         "SpaceWorkspaceView",
         "AssetManagementView",
         "DocumentDeepLinkResolver",
+        "AuditLogsView",
       ],
     ],
   ] as const) {

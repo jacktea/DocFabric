@@ -19,6 +19,9 @@ import type {
   WebhookTestDelivery,
   WebhookDeliveryFilter,
   WebhookDeliveryList,
+  WebhookDeliveryReplayResult,
+  OpsBulkItemResult,
+  OpsBulkResult,
   TaggedSmtpSettings,
   NotificationSmtpSettingsUpdateRequest,
 } from "../../services/webhookService.ts";
@@ -42,6 +45,13 @@ export class FixtureWebhookService implements WebhookService {
   private readonly rows: Map<string, FixtureSubscriptionRow>;
   private readonly deliveries: WebhookDelivery[];
   private readonly idempotency: Map<string, FixtureIdempotencyEntry>;
+  private readonly replayIdempotency = new Map<
+    string,
+    {
+      fingerprint: string;
+      response: WebhookDeliveryReplayResult | OpsBulkResult;
+    }
+  >();
   private smtpRow: FixtureSmtpRow;
   private readonly testDelayMs: number;
   private sequence = 1;
@@ -477,6 +487,120 @@ export class FixtureWebhookService implements WebhookService {
     return { items: page, nextCursor: next };
   }
 
+  private replayDeliveryOne(deliveryId: string): WebhookDeliveryReplayResult {
+    const delivery = this.deliveries.find(
+      (item) => item.deliveryId === deliveryId,
+    );
+    if (!delivery) this.fail(404, this.problem(404, "NOT_FOUND"));
+    const subRow = this.rows.get(delivery.subscriptionId);
+    if (!subRow) this.fail(404, this.problem(404, "NOT_FOUND"));
+    if (!subRow.subscription.enabled) {
+      this.fail(409, this.problem(409, "SUBSCRIPTION_DISABLED"));
+    }
+    if (delivery.state !== "dead" || delivery.isTest) {
+      this.fail(409, this.problem(409, "WEBHOOK_DELIVERY_NOT_REPLAYABLE"));
+    }
+    if (subRow.subscription.channel === "smtp") {
+      this.assertSmtpConfigured();
+    }
+    const now = new Date().toISOString();
+    delivery.state = "pending";
+    delivery.attempts = 0;
+    delivery.availableAt = now;
+    delivery.completedAt = null;
+    delivery.errorCode = null;
+    delivery.errorMessage = null;
+    delivery.responseStatus = null;
+    delivery.durationMs = null;
+    delivery.replayCount = (delivery.replayCount ?? 0) + 1;
+    delivery.lastReplayedAt = now;
+    return {
+      deliveryId: delivery.deliveryId,
+      state: delivery.state,
+      replayCount: delivery.replayCount,
+      lastReplayedAt: delivery.lastReplayedAt,
+    };
+  }
+
+  async replayDelivery(
+    _scope: WebhookScope,
+    deliveryId: string,
+    idempotencyKey: string,
+  ): Promise<WebhookDeliveryReplayResult> {
+    this.requireWritable();
+    if (!idempotencyKey) this.fail(400, this.problem(400, "MALFORMED_REQUEST"));
+    const key = `replay:${deliveryId}:${idempotencyKey}`;
+    const existing = this.replayIdempotency.get(key);
+    if (existing) {
+      if (existing.fingerprint !== deliveryId) {
+        this.fail(409, this.problem(409, "IDEMPOTENCY_KEY_REUSED"));
+      }
+      return structuredClone(existing.response as WebhookDeliveryReplayResult);
+    }
+    const result = this.replayDeliveryOne(deliveryId);
+    this.replayIdempotency.set(key, {
+      fingerprint: deliveryId,
+      response: result,
+    });
+    return structuredClone(result);
+  }
+
+  async bulkReplayDeliveries(
+    _scope: WebhookScope,
+    deliveryIds: readonly string[],
+    idempotencyKey: string,
+  ): Promise<OpsBulkResult> {
+    this.requireWritable();
+    if (!idempotencyKey) this.fail(400, this.problem(400, "MALFORMED_REQUEST"));
+    if (
+      deliveryIds.length === 0 ||
+      deliveryIds.length > 50 ||
+      new Set(deliveryIds).size !== deliveryIds.length
+    ) {
+      this.invalid("/deliveryIds");
+    }
+    const key = `bulk:${idempotencyKey}`;
+    const fingerprint = JSON.stringify(deliveryIds);
+    const existing = this.replayIdempotency.get(key);
+    if (existing) {
+      if (existing.fingerprint !== fingerprint) {
+        this.fail(409, this.problem(409, "IDEMPOTENCY_KEY_REUSED"));
+      }
+      return structuredClone(existing.response as OpsBulkResult);
+    }
+    const items: OpsBulkItemResult[] = [];
+    let succeeded = 0;
+    let failed = 0;
+    for (const id of deliveryIds) {
+      try {
+        this.replayDeliveryOne(id);
+        succeeded += 1;
+        items.push({ id, ok: true, status: 200, code: null });
+      } catch (err) {
+        failed += 1;
+        if (err instanceof WebhookError) {
+          items.push({
+            id,
+            ok: false,
+            status: err.status,
+            code: err.code ?? "INTERNAL_ERROR",
+          });
+        } else {
+          items.push({ id, ok: false, status: 500, code: "INTERNAL_ERROR" });
+        }
+      }
+    }
+    const result: OpsBulkResult = {
+      action: "replay",
+      total: deliveryIds.length,
+      succeeded,
+      failed,
+      items,
+    };
+    this.replayIdempotency.set(key, { fingerprint, response: result });
+    return structuredClone(result);
+  }
+
   async getSmtpSettings(organizationId: string): Promise<TaggedSmtpSettings> {
     this.requireSmtpScope(organizationId);
     return { settings: this.smtpView(), etag: this.smtpEtag() };
@@ -620,7 +744,31 @@ export const FIXTURE_WEBHOOK_DELIVERIES: WebhookDelivery[] = [
     errorMessage: "SMTP 服务未启用。",
     durationMs: 4,
     isTest: false,
+    replayCount: 0,
+    lastReplayedAt: null,
     createdAt: "2026-12-09T07:00:00Z",
+  },
+  {
+    deliveryId: "whd-fixture-prj-dead",
+    subscriptionId: "wh-prj-airplm-review",
+    organizationId: FIXTURE_ORG_ID,
+    projectId: FIXTURE_PROJECT_ID,
+    eventType: "notification.event.v1",
+    eventKind: "revision.returned",
+    state: "dead",
+    attempts: 8,
+    maxAttempts: 8,
+    availableAt: "2026-12-10T11:00:00Z",
+    lastAttemptAt: "2026-12-10T11:05:00Z",
+    completedAt: "2026-12-10T11:05:00Z",
+    responseStatus: 502,
+    errorCode: "CHANNEL_UNAVAILABLE",
+    errorMessage: "目标网关响应 502 Bad Gateway。",
+    durationMs: 312,
+    isTest: false,
+    replayCount: 1,
+    lastReplayedAt: "2026-12-10T12:00:00Z",
+    createdAt: "2026-12-10T11:00:00Z",
   },
   {
     deliveryId: "whd-fixture-prj-1",

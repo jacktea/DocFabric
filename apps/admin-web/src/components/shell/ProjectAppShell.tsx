@@ -944,13 +944,15 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                                 ? "成员与权限"
                                 : activeRoute === "notifications"
                                   ? "通知"
-                                  : activeRoute === "search"
-                                    ? "搜索"
-                                    : activeRoute === "analytics"
-                                      ? "访问分析"
-                                      : activeRoute === "settings"
-                                        ? "项目设置"
-                                        : activeRoute
+                                  : activeRoute === "audit-logs"
+                                    ? "审计日志"
+                                    : activeRoute === "search"
+                                      ? "搜索"
+                                      : activeRoute === "analytics"
+                                        ? "访问分析"
+                                        : activeRoute === "settings"
+                                          ? "项目设置"
+                                          : activeRoute
           }
           onNavigateToHub={onNavigateToHub}
         />
@@ -965,6 +967,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             projects={projects}
             currentOrg={currentOrg}
             user={user}
+            organizationAdministrator={organizationAdministrator}
             activeRoute={activeRoute}
             initialSwitcherOpen={initialSwitcherOpen}
             collapsed={desktopSidebarCollapsed}
@@ -989,6 +992,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
               projects={projects}
               currentOrg={currentOrg}
               user={user}
+              organizationAdministrator={organizationAdministrator}
               activeRoute={activeRoute}
               collapsed={false}
               onSelectRoute={openRoute}
@@ -1074,6 +1078,11 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           spaces={spacesList}
           demo={demo}
           knowledgeAssistantEnabled={knowledgeAssistantEnabled}
+          canViewAuditLogs={
+            demo ||
+            currentProject.role === "administrator" ||
+            organizationAdministrator
+          }
           triggerRef={commandPaletteTriggerRef}
           onSelectRoute={(routeId) => {
             setCommandPaletteOpen(false);

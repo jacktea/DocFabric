@@ -91,6 +91,13 @@ export const PROJECT_NAV_ITEMS: ProjectNavItem[] = [
     path: "notifications",
   },
   {
+    id: "audit-logs",
+    label: "审计日志",
+    icon: "history",
+    section: "management",
+    path: "audit-logs",
+  },
+  {
     id: "settings",
     label: "项目设置",
     icon: "tune",
@@ -148,6 +155,20 @@ export const ORG_NAV_ITEMS: OrgNavItem[] = [
     icon: "notifications",
     section: "settings",
     path: "notifications",
+  },
+  {
+    id: "audit-logs",
+    label: "审计日志",
+    icon: "history",
+    section: "settings",
+    path: "audit-logs",
+  },
+  {
+    id: "outbox-dlq",
+    label: "后台队列",
+    icon: "hourglass",
+    section: "settings",
+    path: "outbox-dlq",
   },
   {
     id: "settings",

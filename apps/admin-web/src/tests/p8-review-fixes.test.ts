@@ -473,10 +473,29 @@ test("P8 评审 P2: 通知页两个列定义 memo 的依赖覆盖闭包读取的
     depsOf("subscriptionColumns"),
     "[archivedReadOnly, busySubscriptionId, deliveries]",
   );
-  assert.equal(depsOf("deliveryColumns"), "[subscriptions]");
+  const deliveryDeps = depsOf("deliveryColumns");
+  for (const dep of [
+    "allEligibleDeliveriesSelected",
+    "archivedReadOnly",
+    "bulkReplayBusy",
+    "busyDeliveryId",
+    "eligibleDeliveryIds.length",
+    "selectedDeliverySet",
+    "someEligibleDeliveriesSelected",
+    "subscriptions",
+  ]) {
+    assert.ok(
+      deliveryDeps.includes(dep),
+      `deliveryColumns deps must include ${dep}`,
+    );
+  }
   assert.match(
     source,
     /subscriptionActions\.current\.toggleEnabled\(subscription\)/,
   );
   assert.match(source, /subscriptionActions\.current\.runTest\(subscription\)/);
+  assert.match(
+    source,
+    /deliveryActions\.current\.replayOneDelivery\(delivery\)/,
+  );
 });

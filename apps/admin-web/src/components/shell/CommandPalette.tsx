@@ -34,6 +34,7 @@ export interface CommandPaletteProps {
   spaces: SpaceItem[];
   demo: boolean;
   knowledgeAssistantEnabled: boolean;
+  canViewAuditLogs?: boolean;
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
   onSelectSpace: (spaceId: string) => void;
@@ -98,6 +99,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   spaces,
   demo,
   knowledgeAssistantEnabled,
+  canViewAuditLogs = false,
   onSelectRoute,
   onSelectProject,
   onSelectSpace,
@@ -220,8 +222,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       });
     }
 
-    const navItems: PaletteItem[] = PROJECT_NAV_ITEMS.filter((item) =>
-      matches(item.label, item.id),
+    const navItems: PaletteItem[] = PROJECT_NAV_ITEMS.filter(
+      (item) =>
+        (canViewAuditLogs || item.id !== "audit-logs") &&
+        matches(item.label, item.id),
     ).map((item) => ({
       id: `nav:${item.id}`,
       group: "nav",
@@ -315,6 +319,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     projects,
     project.id,
     spaces,
+    canViewAuditLogs,
     normalizedQuery,
     trimmedQuery,
     docSearch,

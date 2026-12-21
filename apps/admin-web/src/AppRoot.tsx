@@ -74,6 +74,16 @@ const OrganizationNotificationsView = lazy(() =>
     (mod) => ({ default: mod.OrganizationNotificationsView }),
   ),
 );
+const AuditLogsView = lazy(() =>
+  import("./components/audit/AuditLogsView.tsx").then((mod) => ({
+    default: mod.AuditLogsView,
+  })),
+);
+const OutboxDlqView = lazy(() =>
+  import("./components/ops/OutboxDlqView.tsx").then((mod) => ({
+    default: mod.OutboxDlqView,
+  })),
+);
 const IdentityIntegration = lazy(() =>
   import("./components/identity/IdentityIntegration.tsx").then((mod) => ({
     default: mod.IdentityIntegration,
@@ -529,6 +539,7 @@ export const AppRoot: React.FC = () => {
       currentOrg: shellOrg,
       organizations: organizations.length ? organizations : [shellOrg],
       user: auth.user,
+      isOrganizationAdmin: demo || auth.session?.role === "administrator",
       activeNav: activeOrgNav,
       canSwitchOrganization: activeOrgNav === "projects",
       counts: {
@@ -603,6 +614,21 @@ export const AppRoot: React.FC = () => {
             ) : activeOrgNav === "notifications" ? (
               <OrganizationNotificationsView
                 currentOrg={shellOrg}
+                demo={demo}
+                canManage={demo || auth.session?.role === "administrator"}
+              />
+            ) : activeOrgNav === "audit-logs" ? (
+              <AuditLogsView
+                scopeKind="organization"
+                currentOrg={shellOrg}
+                projects={orgFilteredHub}
+                demo={demo}
+                canManage={demo || auth.session?.role === "administrator"}
+              />
+            ) : activeOrgNav === "outbox-dlq" ? (
+              <OutboxDlqView
+                currentOrg={shellOrg}
+                projects={orgFilteredHub}
                 demo={demo}
                 canManage={demo || auth.session?.role === "administrator"}
               />

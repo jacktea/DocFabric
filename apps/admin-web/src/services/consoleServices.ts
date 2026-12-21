@@ -25,6 +25,10 @@ import {
 } from "./apiTokenService.ts";
 import { HttpAssetService, type AssetService } from "./assetService.ts";
 import {
+  httpAuditLogService,
+  type AuditLogService,
+} from "./auditLogService.ts";
+import {
   HttpCliDownloadService,
   type CliDownloadService,
 } from "./cliDownloadService.ts";
@@ -59,6 +63,10 @@ import {
   HttpOrganizationMemberService,
   type OrganizationMemberService,
 } from "./organizationMemberService.ts";
+import {
+  httpOutboxDlqService,
+  type OutboxDlqService,
+} from "./outboxDlqService.ts";
 import {
   organizationProfileService,
   type OrganizationProfileService,
@@ -112,6 +120,7 @@ export interface ConsoleServices {
   readonly apiDefinition: ApiDefinitionService;
   readonly apiToken: ApiTokenService;
   readonly asset: AssetService;
+  readonly auditLog: AuditLogService;
   readonly cliDownload: CliDownloadService;
   readonly document: DocumentService;
   readonly documentTemplate: DocumentTemplateService;
@@ -123,6 +132,7 @@ export interface ConsoleServices {
   readonly onboarding: OnboardingService;
   readonly organizationMember: OrganizationMemberService;
   readonly organizationProfile: OrganizationProfileService;
+  readonly outboxDlq: OutboxDlqService;
   readonly overview: OverviewService;
   readonly permission: PermissionService;
   readonly project: ProjectService;
@@ -169,6 +179,7 @@ interface LiveBag {
   apiDefinition?: ApiDefinitionService;
   apiToken?: ApiTokenService;
   asset?: AssetService;
+  auditLog?: AuditLogService;
   cliDownload?: CliDownloadService;
   document?: DocumentService;
   documentTemplate?: DocumentTemplateService;
@@ -180,6 +191,7 @@ interface LiveBag {
   onboarding?: OnboardingService;
   organizationMember?: OrganizationMemberService;
   organizationProfile?: OrganizationProfileService;
+  outboxDlq?: OutboxDlqService;
   overview?: OverviewService;
   permission?: PermissionService;
   project?: ProjectService;
@@ -273,6 +285,13 @@ export function createConsoleServices(demo: boolean): ConsoleServices {
           : (live.asset ??= new HttpAssetService(DEFAULT_API_BASE_URL)),
       );
     },
+    get auditLog() {
+      return singleton("auditLog", () =>
+        demo
+          ? demoServices().auditLog()
+          : (live.auditLog ??= httpAuditLogService),
+      );
+    },
     get cliDownload() {
       return singleton("cliDownload", () =>
         demo
@@ -355,6 +374,13 @@ export function createConsoleServices(demo: boolean): ConsoleServices {
       return singleton(
         "organizationProfile",
         () => (live.organizationProfile ??= organizationProfileService),
+      );
+    },
+    get outboxDlq() {
+      return singleton("outboxDlq", () =>
+        demo
+          ? demoServices().outboxDlq()
+          : (live.outboxDlq ??= httpOutboxDlqService),
       );
     },
     get overview() {

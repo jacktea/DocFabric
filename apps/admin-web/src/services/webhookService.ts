@@ -51,6 +51,14 @@ export type NotificationSmtpSettingsUpdateRequest =
   components["schemas"]["NotificationSmtpSettingsUpdateRequest"];
 export type NotificationSmtpSecurity =
   components["schemas"]["NotificationSmtpSecurity"];
+export type WebhookDeliveryReplayResult =
+  components["schemas"]["WebhookDeliveryReplayResult"];
+export type OpsBulkItemResult = components["schemas"]["OpsBulkItemResult"];
+export type OpsBulkResult = components["schemas"]["OpsBulkResult"];
+export type BulkReplayWebhookDeliveriesRequest =
+  components["schemas"]["BulkReplayWebhookDeliveriesRequest"];
+
+export const WEBHOOK_REPLAY_BULK_MAX = 50;
 
 export type WebhookProblem = components["schemas"]["Problem"] &
   Partial<Pick<components["schemas"]["InvalidProblem"], "errors">>;
@@ -176,6 +184,18 @@ export interface WebhookService {
     filter?: WebhookDeliveryFilter,
     signal?: AbortSignal,
   ): Promise<WebhookDeliveryList>;
+  replayDelivery(
+    scope: WebhookScope,
+    deliveryId: string,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<WebhookDeliveryReplayResult>;
+  bulkReplayDeliveries(
+    scope: WebhookScope,
+    deliveryIds: readonly string[],
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<OpsBulkResult>;
   getSmtpSettings(
     organizationId: string,
     signal?: AbortSignal,
@@ -529,6 +549,86 @@ export class HttpWebhookService implements WebhookService {
       },
     );
     return this.deliveryList(data, error, response);
+  }
+
+  async replayDelivery(
+    scope: WebhookScope,
+    deliveryId: string,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<WebhookDeliveryReplayResult> {
+    if (scope.kind === "organization") {
+      const { data, error, response } = await this.client.POST(
+        "/organizations/{organizationId}/webhook-deliveries/{deliveryId}/replay",
+        {
+          params: {
+            path: { organizationId: scope.organizationId, deliveryId },
+            header: { "Idempotency-Key": idempotencyKey },
+          },
+          signal,
+        },
+      );
+      if (!response.ok)
+        throw new WebhookError(response.status, problemOf(error));
+      if (!data?.deliveryId)
+        throw new Error("Invalid Webhook delivery replay response");
+      return data;
+    }
+    const { data, error, response } = await this.client.POST(
+      "/projects/{projectId}/webhook-deliveries/{deliveryId}/replay",
+      {
+        params: {
+          path: { projectId: scope.projectId, deliveryId },
+          header: { "Idempotency-Key": idempotencyKey },
+        },
+        signal,
+      },
+    );
+    if (!response.ok) throw new WebhookError(response.status, problemOf(error));
+    if (!data?.deliveryId)
+      throw new Error("Invalid Webhook delivery replay response");
+    return data;
+  }
+
+  async bulkReplayDeliveries(
+    scope: WebhookScope,
+    deliveryIds: readonly string[],
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<OpsBulkResult> {
+    if (scope.kind === "organization") {
+      const { data, error, response } = await this.client.POST(
+        "/organizations/{organizationId}/webhook-deliveries/bulk-replay",
+        {
+          params: {
+            path: { organizationId: scope.organizationId },
+            header: { "Idempotency-Key": idempotencyKey },
+          },
+          body: { deliveryIds: [...deliveryIds] },
+          signal,
+        },
+      );
+      if (!response.ok)
+        throw new WebhookError(response.status, problemOf(error));
+      if (!data || !Array.isArray(data.items))
+        throw new Error("Invalid Webhook delivery bulk replay response");
+      return data;
+    }
+    const { data, error, response } = await this.client.POST(
+      "/projects/{projectId}/webhook-deliveries/bulk-replay",
+      {
+        params: {
+          path: { projectId: scope.projectId },
+          header: { "Idempotency-Key": idempotencyKey },
+        },
+        body: { deliveryIds: [...deliveryIds] },
+        signal,
+      },
+    );
+    if (!response.ok) throw new WebhookError(response.status, problemOf(error));
+    if (!data || !Array.isArray(data.items))
+      throw new Error("Invalid Webhook delivery bulk replay response");
+    return data;
   }
 
   private smtpTagged(
@@ -1074,6 +1174,45 @@ export function describeDeliveryEvent(delivery: WebhookDelivery): string {
   return EVENT_KIND_LABELS[delivery.eventKind] ?? delivery.eventKind;
 }
 
+export function isWebhookDeliveryReplayable(
+  delivery: Pick<WebhookDelivery, "state" | "isTest">,
+): boolean {
+  return delivery.state === "dead" && !delivery.isTest;
+}
+
+export function validateWebhookBulkReplaySelection(
+  deliveryIds: readonly string[],
+): string | null {
+  const unique = new Set(deliveryIds);
+  if (deliveryIds.length === 0) return "请先勾选至少 1 条可重放的投递记录。";
+  if (unique.size !== deliveryIds.length) {
+    return "所选投递包含重复项，请刷新列表后重试。";
+  }
+  if (deliveryIds.length > WEBHOOK_REPLAY_BULK_MAX) {
+    return `单次最多批量重放 ${WEBHOOK_REPLAY_BULK_MAX} 条投递（当前已选 ${deliveryIds.length} 条）。`;
+  }
+  return null;
+}
+
+export function describeWebhookBulkItemCode(
+  code: string | null | undefined,
+): string {
+  switch (code) {
+    case "SUBSCRIPTION_DISABLED":
+      return "关联订阅已停用，请先启用订阅";
+    case "WEBHOOK_DELIVERY_NOT_REPLAYABLE":
+      return "非「已终止」非测试投递，不支持重放";
+    case "ARCHIVED":
+      return "所属项目已归档，写操作被冻结";
+    case "NOT_FOUND":
+      return "投递记录不存在或无权访问";
+    case "VALIDATION_FAILED":
+      return "目标地址或邮件服务配置校验未通过";
+    default:
+      return code ? `重放失败（${code}）` : "重放失败";
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 /* Problem copy                                                               */
 /* ------------------------------------------------------------------------- */
@@ -1096,6 +1235,10 @@ export function describeWebhookProblem(
       return "订阅或通知资源不可见（同形 404）。";
     case "ARCHIVED":
       return "项目已归档：写操作被冻结，订阅与投递记录仍可只读查看（409）。";
+    case "SUBSCRIPTION_DISABLED":
+      return "关联的通知订阅已停用，请先启用订阅后再重放投递（409）。";
+    case "WEBHOOK_DELIVERY_NOT_REPLAYABLE":
+      return "仅「已终止」且非测试的投递记录支持重放（409）。";
     case "IDEMPOTENCY_KEY_REUSED":
       return "该幂等键已用于另一次创建请求。请修改输入后重新提交（409）。";
     case "IDEMPOTENCY_IN_PROGRESS":

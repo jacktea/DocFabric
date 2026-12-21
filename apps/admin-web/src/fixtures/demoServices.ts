@@ -14,6 +14,7 @@ import { fixtureAnnotationService } from "./services/annotationServiceFixture.ts
 import { FixtureApiDefinitionService } from "./services/apiDefinitionServiceFixture.ts";
 import { FixtureApiTokenService } from "./services/apiTokenServiceFixture.ts";
 import { FixtureAssetService } from "./services/assetServiceFixture.ts";
+import { FixtureAuditLogService } from "./services/auditLogServiceFixture.ts";
 import { FixtureCliDownloadService } from "./services/cliDownloadServiceFixture.ts";
 import { DefaultDocumentService } from "./services/documentServiceFixture.ts";
 import { FixtureDocumentTemplateService } from "./services/documentTemplateServiceFixture.ts";
@@ -24,6 +25,7 @@ import { FixtureGovernanceService } from "./services/governanceServiceFixture.ts
 import { FixtureIdentityService } from "./services/identityServiceFixture.ts";
 import { FixtureOnboardingService } from "./services/onboardingServiceFixture.ts";
 import { FixtureOrganizationMemberService } from "./services/organizationMemberServiceFixture.ts";
+import { FixtureOutboxDlqService } from "./services/outboxDlqServiceFixture.ts";
 import { FixtureOverviewService } from "./services/overviewServiceFixture.ts";
 import { FixturePermissionService } from "./services/permissionServiceFixture.ts";
 import { FixtureProjectAdminService } from "./services/projectAdminServiceFixture.ts";
@@ -68,6 +70,8 @@ export function createDemoServices() {
       new FixtureApiTokenService(...args),
     asset: (...args: ConstructorParameters<typeof FixtureAssetService>) =>
       new FixtureAssetService(...args),
+    auditLog: (...args: ConstructorParameters<typeof FixtureAuditLogService>) =>
+      new FixtureAuditLogService(...args),
     cliDownload: (
       ...args: ConstructorParameters<typeof FixtureCliDownloadService>
     ) => new FixtureCliDownloadService(...args),
@@ -92,6 +96,9 @@ export function createDemoServices() {
     organizationMember: (
       ...args: ConstructorParameters<typeof FixtureOrganizationMemberService>
     ) => new FixtureOrganizationMemberService(...args),
+    outboxDlq: (
+      ...args: ConstructorParameters<typeof FixtureOutboxDlqService>
+    ) => new FixtureOutboxDlqService(...args),
     overview: (...args: ConstructorParameters<typeof FixtureOverviewService>) =>
       new FixtureOverviewService(...args),
     permission: (

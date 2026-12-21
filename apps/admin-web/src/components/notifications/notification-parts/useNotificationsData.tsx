@@ -1,15 +1,20 @@
 import {
   CHANNEL_LABELS,
   DELIVERY_STATE_LABELS,
+  WEBHOOK_REPLAY_BULK_MAX,
   channelCapabilities,
   deliveryChannel,
   describeDeliveryEvent,
   describeEventFilters,
+  describeWebhookBulkItemCode,
   describeWebhookProblem,
+  isWebhookDeliveryReplayable,
   mergeLatestDelivery,
+  validateWebhookBulkReplaySelection,
 } from "../../../services/webhookService.ts";
 import {
   CreatedSubscription,
+  OpsBulkResult,
   TaggedSubscription,
   WebhookDelivery,
   WebhookDeliveryState,
@@ -19,6 +24,7 @@ import {
   WebhookSubscriptionChannel,
 } from "../../../services/webhookService.ts";
 import { WebhookError } from "../../../services/webhookService.ts";
+import { randomId } from "../../../utils/randomId.ts";
 import { viewErrorFrom } from "../../common/listStates.ts";
 import type { ViewError } from "../../common/listStates.ts";
 import {
@@ -29,7 +35,7 @@ import {
   subscriptionName,
   SUBSCRIPTIONS_PAGE_SIZE,
 } from "./notificationShared.ts";
-import { Switch } from "@docfabric/ui";
+import { Button, Checkbox, Switch } from "@docfabric/ui";
 import { useConsoleServices } from "../../../services/consoleServices.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -119,6 +125,11 @@ export function useNotificationsData({
   const [busySubscriptionId, setBusySubscriptionId] = useState<string | null>(
     null,
   );
+  const [selectedDeliveryIds, setSelectedDeliveryIds] = useState<string[]>([]);
+  const [busyDeliveryId, setBusyDeliveryId] = useState<string | null>(null);
+  const [bulkReplayBusy, setBulkReplayBusy] = useState(false);
+  const [bulkReplayReceipt, setBulkReplayReceipt] =
+    useState<OpsBulkResult | null>(null);
   const [restricted, setRestricted] = useState(false);
 
   const cancelPolling = useCallback(() => {
@@ -140,6 +151,8 @@ export function useNotificationsData({
     setDeliveriesLoading(false);
     setOneTimeSecret(null);
     setEditor(null);
+    setSelectedDeliveryIds([]);
+    setBulkReplayReceipt(null);
     setNotice("");
     setActionError("");
     setAnnouncement("");
@@ -236,6 +249,8 @@ export function useNotificationsData({
     setDeliveryCursors([null]);
     setDeliveryPageIndex(0);
     setNextDeliveryCursor(null);
+    setSelectedDeliveryIds([]);
+    setBulkReplayReceipt(null);
     cancelPolling();
     void refreshSubscriptions();
     void fetchDeliveries({ state: "", channel: "", subscriptionId: "" }, null);
@@ -264,6 +279,8 @@ export function useNotificationsData({
     setDeliveryCursors([null]);
     setDeliveryPageIndex(0);
     setNextDeliveryCursor(null);
+    setSelectedDeliveryIds([]);
+    setBulkReplayReceipt(null);
     void fetchDeliveries(next, null);
   }
 
@@ -273,6 +290,7 @@ export function useNotificationsData({
     const index = deliveryPageIndex + 1;
     setDeliveryCursors(cursors);
     setDeliveryPageIndex(index);
+    setSelectedDeliveryIds([]);
     void fetchDeliveries(deliveryFilter, cursors[index] ?? null);
   }
 
@@ -280,6 +298,7 @@ export function useNotificationsData({
     if (deliveryPageIndex === 0) return;
     const index = deliveryPageIndex - 1;
     setDeliveryPageIndex(index);
+    setSelectedDeliveryIds([]);
     void fetchDeliveries(deliveryFilter, deliveryCursors[index] ?? null);
   }
 
@@ -512,6 +531,167 @@ export function useNotificationsData({
     setAnnouncement(copied ? "已复制签名密钥" : "无法访问剪贴板，请手动复制");
   }
 
+  const eligibleDeliveryIds = useMemo(
+    () =>
+      deliveries
+        .filter(isWebhookDeliveryReplayable)
+        .map((delivery) => delivery.deliveryId),
+    [deliveries],
+  );
+  const selectedDeliverySet = useMemo(
+    () => new Set(selectedDeliveryIds),
+    [selectedDeliveryIds],
+  );
+  const allEligibleDeliveriesSelected =
+    eligibleDeliveryIds.length > 0 &&
+    eligibleDeliveryIds.every((id) => selectedDeliverySet.has(id));
+  const someEligibleDeliveriesSelected =
+    !allEligibleDeliveriesSelected &&
+    eligibleDeliveryIds.some((id) => selectedDeliverySet.has(id));
+
+  const toggleDeliverySelection = useCallback(
+    (deliveryId: string, checked: boolean) => {
+      if (archivedReadOnly) return;
+      setActionError("");
+      setSelectedDeliveryIds((prev) => {
+        if (checked) {
+          if (prev.includes(deliveryId)) return prev;
+          if (prev.length >= WEBHOOK_REPLAY_BULK_MAX) {
+            setActionError(
+              `单次最多勾选 ${WEBHOOK_REPLAY_BULK_MAX} 条可重放投递，请先完成当前批次。`,
+            );
+            return prev;
+          }
+          return [...prev, deliveryId];
+        }
+        return prev.filter((id) => id !== deliveryId);
+      });
+    },
+    [archivedReadOnly],
+  );
+
+  const toggleAllDeliveries = useCallback(
+    (checked: boolean) => {
+      if (archivedReadOnly) return;
+      setActionError("");
+      if (!checked) {
+        const pageSet = new Set(eligibleDeliveryIds);
+        setSelectedDeliveryIds((prev) => prev.filter((id) => !pageSet.has(id)));
+        return;
+      }
+      setSelectedDeliveryIds((prev) => {
+        const merged = [...prev];
+        for (const id of eligibleDeliveryIds) {
+          if (merged.includes(id)) continue;
+          if (merged.length >= WEBHOOK_REPLAY_BULK_MAX) {
+            setActionError(
+              `已自动截取前 ${WEBHOOK_REPLAY_BULK_MAX} 条可重放投递（单次上限 ${WEBHOOK_REPLAY_BULK_MAX}）。`,
+            );
+            break;
+          }
+          merged.push(id);
+        }
+        return merged;
+      });
+    },
+    [archivedReadOnly, eligibleDeliveryIds],
+  );
+
+  async function replayOneDelivery(delivery: WebhookDelivery) {
+    if (
+      archivedReadOnly ||
+      !isWebhookDeliveryReplayable(delivery) ||
+      busyDeliveryId ||
+      bulkReplayBusy
+    ) {
+      return;
+    }
+    setBusyDeliveryId(delivery.deliveryId);
+    setActionError("");
+    setNotice("");
+    setBulkReplayReceipt(null);
+    try {
+      const result = await activeService.replayDelivery(
+        scope,
+        delivery.deliveryId,
+        randomId(),
+      );
+      setDeliveries((current) =>
+        current.map((item) =>
+          item.deliveryId === delivery.deliveryId
+            ? {
+                ...item,
+                state: result.state,
+                attempts: 0,
+                completedAt: null,
+                errorCode: null,
+                errorMessage: null,
+                responseStatus: null,
+                durationMs: null,
+                replayCount: result.replayCount,
+                lastReplayedAt: result.lastReplayedAt,
+              }
+            : item,
+        ),
+      );
+      setSelectedDeliveryIds((prev) =>
+        prev.filter((id) => id !== delivery.deliveryId),
+      );
+      const message = `已将投递 ${result.deliveryId} 重置为待投递（累计重放 ${result.replayCount} 次）。`;
+      setNotice(message);
+      setAnnouncement(message);
+      refreshCurrentDeliveries();
+    } catch (failure) {
+      if (failure instanceof WebhookError && failure.status === 404) {
+        setSelectedDeliveryIds((prev) =>
+          prev.filter((id) => id !== delivery.deliveryId),
+        );
+        setActionError("该投递记录不存在或已移出当前作用域，已刷新列表。");
+        refreshCurrentDeliveries();
+        return;
+      }
+      handleActionFailure(failure);
+    } finally {
+      setBusyDeliveryId(null);
+    }
+  }
+
+  async function replaySelectedDeliveries() {
+    if (archivedReadOnly || bulkReplayBusy || busyDeliveryId) return;
+    const validation = validateWebhookBulkReplaySelection(selectedDeliveryIds);
+    if (validation) {
+      setActionError(validation);
+      return;
+    }
+    setBulkReplayBusy(true);
+    setActionError("");
+    setNotice("");
+    setBulkReplayReceipt(null);
+    try {
+      const result = await activeService.bulkReplayDeliveries(
+        scope,
+        selectedDeliveryIds,
+        randomId(),
+      );
+      setBulkReplayReceipt(result);
+      const failedIds = result.items
+        .filter((item) => !item.ok)
+        .map((item) => item.id);
+      setSelectedDeliveryIds(failedIds);
+      const message =
+        result.failed === 0
+          ? `批量重放完成：全部 ${result.succeeded} 条投递已重置为待投递。`
+          : `批量重放部分完成：成功 ${result.succeeded} 条，失败 ${result.failed} 条（失败项已保留勾选）。`;
+      setNotice(message);
+      setAnnouncement(message);
+      refreshCurrentDeliveries();
+    } catch (failure) {
+      handleActionFailure(failure);
+    } finally {
+      setBulkReplayBusy(false);
+    }
+  }
+
   const enabledCount = subscriptions.filter((item) => item.enabled).length;
   const latestDelivery = deliveries[0] ?? null;
   const deliveriesFiltered = Boolean(
@@ -681,10 +861,66 @@ export function useNotificationsData({
     [subscriptions, safeSubscriptionPage],
   );
 
+  const deliveryActions = useRef({
+    toggleDeliverySelection,
+    toggleAllDeliveries,
+    replayOneDelivery,
+  });
+  deliveryActions.current = {
+    toggleDeliverySelection,
+    toggleAllDeliveries,
+    replayOneDelivery,
+  };
+
   const deliveryColumns: DataTableColumn<WebhookDelivery>[] = useMemo<
     DataTableColumn<WebhookDelivery>[]
   >(
     () => [
+      {
+        id: "select",
+        header: (
+          <Checkbox
+            aria-label="全选本页可重放投递"
+            checked={
+              allEligibleDeliveriesSelected
+                ? true
+                : someEligibleDeliveriesSelected
+                  ? "indeterminate"
+                  : false
+            }
+            disabled={
+              archivedReadOnly ||
+              eligibleDeliveryIds.length === 0 ||
+              bulkReplayBusy
+            }
+            onCheckedChange={(value) =>
+              deliveryActions.current.toggleAllDeliveries(value === true)
+            }
+          />
+        ),
+        cell: (delivery) => {
+          const replayable = isWebhookDeliveryReplayable(delivery);
+          return (
+            <Checkbox
+              aria-label={
+                replayable
+                  ? `选择投递 ${delivery.deliveryId}`
+                  : delivery.isTest
+                    ? `测试投递 ${delivery.deliveryId} 不可重放`
+                    : `投递 ${delivery.deliveryId} 状态非已终止，不可重放`
+              }
+              checked={selectedDeliverySet.has(delivery.deliveryId)}
+              disabled={archivedReadOnly || !replayable || bulkReplayBusy}
+              onCheckedChange={(value) =>
+                deliveryActions.current.toggleDeliverySelection(
+                  delivery.deliveryId,
+                  value === true,
+                )
+              }
+            />
+          );
+        },
+      },
       {
         id: "createdAt",
         header: "时间",
@@ -791,8 +1027,79 @@ export function useNotificationsData({
             <span className="text-muted-foreground">—</span>
           ),
       },
+      {
+        id: "replay",
+        header: "重放次数 / 最近时间",
+        cell: (delivery) => {
+          const count = delivery.replayCount ?? 0;
+          if (count === 0 && !delivery.lastReplayedAt) {
+            return <span className="text-xs text-muted-foreground">—</span>;
+          }
+          return (
+            <div className="space-y-0.5 text-xs tabular-nums">
+              <span className="font-medium text-foreground">{count} 次</span>
+              {delivery.lastReplayedAt && (
+                <span className="block whitespace-nowrap text-[11px] text-muted-foreground">
+                  {formatTime(delivery.lastReplayedAt)}
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (delivery) => {
+          if (!isWebhookDeliveryReplayable(delivery)) {
+            return (
+              <span className="text-xs text-muted-foreground">
+                {delivery.isTest ? "测试不可重放" : "—"}
+              </span>
+            );
+          }
+          if (archivedReadOnly) {
+            return <span className="text-xs text-muted-foreground">只读</span>;
+          }
+          const sub = subscriptions.find(
+            (item) => item.subscriptionId === delivery.subscriptionId,
+          );
+          const subDisabled = sub ? !sub.enabled : false;
+          return (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              data-testid={`webhook-delivery-replay-${delivery.deliveryId}`}
+              disabled={
+                busyDeliveryId === delivery.deliveryId || bulkReplayBusy
+              }
+              title={
+                subDisabled
+                  ? "关联订阅已停用（点击重放将提示启用订阅）"
+                  : "原地重置为待投递并重新尝试"
+              }
+              onClick={() =>
+                void deliveryActions.current.replayOneDelivery(delivery)
+              }
+            >
+              {busyDeliveryId === delivery.deliveryId ? "重放中…" : "重放"}
+            </Button>
+          );
+        },
+      },
     ],
-    [subscriptions],
+    [
+      allEligibleDeliveriesSelected,
+      archivedReadOnly,
+      bulkReplayBusy,
+      busyDeliveryId,
+      eligibleDeliveryIds.length,
+      selectedDeliverySet,
+      someEligibleDeliveriesSelected,
+      subscriptions,
+    ],
   );
 
   return {
@@ -801,6 +1108,9 @@ export function useNotificationsData({
     actionError,
     activeService,
     announcement,
+    bulkReplayBusy,
+    bulkReplayReceipt,
+    busyDeliveryId,
     busySubscriptionId,
     cancelPolling,
     changeFilter,
@@ -818,6 +1128,7 @@ export function useNotificationsData({
     deliveryFilter,
     deliveryFilterRef,
     deliveryPageIndex,
+    describeWebhookBulkItemCode,
     describeWebhookFailure,
     editor,
     enabledCount,
@@ -838,14 +1149,17 @@ export function useNotificationsData({
     refreshCurrentDeliveries,
     refreshSubscriptions,
     removeConfirmed,
+    replaySelectedDeliveries,
     replaceSubscription,
     restrict,
     restricted,
     rotateConfirmed,
     runTest,
     safeSubscriptionPage,
+    selectedDeliveryIds,
     setActionError,
     setAnnouncement,
+    setBulkReplayReceipt,
     setBusySubscriptionId,
     setConfirmBusy,
     setConfirmDelete,
@@ -861,6 +1175,7 @@ export function useNotificationsData({
     setNotice,
     setOneTimeSecret,
     setRestricted,
+    setSelectedDeliveryIds,
     setSubscriptionPageIndex,
     setSubscriptions,
     setSubscriptionsError,

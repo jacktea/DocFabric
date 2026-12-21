@@ -1,9 +1,12 @@
 import { SmtpSettingsSection } from "./SmtpSettingsSection.tsx";
 import { SubscriptionEditor } from "./SubscriptionEditor.tsx";
+import { OpsBulkReplayReceiptAlert } from "../../ops/OpsBulkReplayReceiptAlert.tsx";
 import {
   CHANNELS,
   CHANNEL_LABELS,
   DELIVERY_STATE_LABELS,
+  WEBHOOK_REPLAY_BULK_MAX,
+  describeWebhookBulkItemCode,
 } from "../../../services/webhookService.ts";
 import {
   WebhookScope,
@@ -59,6 +62,9 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
     actionError,
     activeService,
     announcement,
+    bulkReplayBusy,
+    bulkReplayReceipt,
+    busyDeliveryId,
     changeFilter,
     confirmBusy,
     confirmDelete,
@@ -85,9 +91,11 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
     refreshCurrentDeliveries,
     refreshSubscriptions,
     removeConfirmed,
+    replaySelectedDeliveries,
     restricted,
     rotateConfirmed,
     safeSubscriptionPage,
+    selectedDeliveryIds,
     setActionError,
     setAnnouncement,
     setConfirmDelete,
@@ -95,6 +103,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
     setEditor,
     setNotice,
     setOneTimeSecret,
+    setSelectedDeliveryIds,
     setSubscriptionPageIndex,
     subscriptionColumns,
     subscriptionPageCount,
@@ -384,13 +393,56 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
 
         <Section
           title="投递记录"
-          description="按状态、渠道与订阅筛选；测试投递带「测试」标识且不重试。"
+          description="按状态、渠道与订阅筛选；仅「已终止」且非测试的投递支持单条或批量（≤50）原地重放。"
           actions={
             <span className="text-xs text-muted-foreground">
               第 {deliveryPageIndex + 1} 页
             </span>
           }
         >
+          {bulkReplayReceipt && (
+            <div className="px-4 pt-3">
+              <OpsBulkReplayReceiptAlert
+                receipt={bulkReplayReceipt}
+                testId="webhook-bulk-replay-receipt"
+                describeCode={describeWebhookBulkItemCode}
+              />
+            </div>
+          )}
+          {selectedDeliveryIds.length > 0 && !archivedReadOnly && (
+            <div
+              data-testid="webhook-deliveries-bulk-bar"
+              className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-accent/60 px-4 py-2 text-xs"
+            >
+              <span className="font-medium text-foreground">
+                已勾选 {selectedDeliveryIds.length} 条可重放投递（单次最多{" "}
+                {WEBHOOK_REPLAY_BULK_MAX} 条）
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="webhook-bulk-replay-btn"
+                  disabled={bulkReplayBusy || busyDeliveryId !== null}
+                  onClick={() => void replaySelectedDeliveries()}
+                >
+                  <ConsoleIcon name="refresh" size={14} />
+                  {bulkReplayBusy
+                    ? "批量重放中…"
+                    : `批量重放 (${selectedDeliveryIds.length})`}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={bulkReplayBusy}
+                  onClick={() => setSelectedDeliveryIds([])}
+                >
+                  清空勾选
+                </Button>
+              </div>
+            </div>
+          )}
           <FilterToolbar
             variant="flush"
             filters={[
@@ -444,7 +496,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
             columns={deliveryColumns}
             rows={deliveries}
             getRowKey={(delivery) => delivery.deliveryId}
-            minWidthClassName="min-w-[1120px]"
+            minWidthClassName="min-w-[1260px]"
             loading={deliveriesLoading}
             loadingLabel="正在加载投递记录…"
             error={deliveriesError}

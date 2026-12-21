@@ -74,6 +74,11 @@ const ProjectNotificationsView = React.lazy(() =>
     (module) => ({ default: module.ProjectNotificationsView }),
   ),
 );
+const AuditLogsView = React.lazy(() =>
+  import("../audit/AuditLogsView.tsx").then((module) => ({
+    default: module.AuditLogsView,
+  })),
+);
 const MembersPermissionsView = React.lazy(() =>
   import("../members/MembersPermissionsView.tsx").then((module) => ({
     default: module.MembersPermissionsView,
@@ -694,6 +699,26 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           demo={notificationsDemo}
           canManage={
             notificationsDemo ||
+            currentProject.role === "administrator" ||
+            organizationAdministrator
+          }
+        />
+      </React.Suspense>
+    );
+  }
+
+  // P8-T038 项目「审计日志」：仅项目管理员或组织管理员可读可导出，归档项目只读保留。
+  if (activeRoute === "audit-logs") {
+    const auditDemo = pageDemo;
+    return (
+      <React.Suspense fallback={slotLoadingFallback("正在加载审计日志…")}>
+        <AuditLogsView
+          key={`${currentProject.id}/${auditDemo}`}
+          scopeKind="project"
+          currentProject={currentProject}
+          demo={auditDemo}
+          canManage={
+            auditDemo ||
             currentProject.role === "administrator" ||
             organizationAdministrator
           }

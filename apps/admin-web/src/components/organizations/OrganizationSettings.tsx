@@ -383,7 +383,10 @@ export function OrganizationSettings({
         <Section id="org-management-heading" title="管理入口">
           <ul className="space-y-1">
             {ORG_NAV_ITEMS.filter(
-              ({ id }) => id !== "projects" && id !== "settings",
+              ({ id }) =>
+                id !== "projects" &&
+                id !== "settings" &&
+                (canWrite || (id !== "audit-logs" && id !== "outbox-dlq")),
             ).map(({ id, label, icon }) => (
               <li key={id}>
                 <a

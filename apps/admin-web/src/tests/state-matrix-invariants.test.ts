@@ -32,11 +32,11 @@ test("Design Freeze & State Acceptance Matrix Invariants", () => {
     }
   }
 
-  // 3. Exactly 13 Project Nav items across 5 canonical sections (product versions retired in ADR-057; P3-T068 adds 通知; 模板库 replaces retired 全部文档)
+  // 3. Exactly 14 Project Nav items across 5 canonical sections (product versions retired in ADR-057; P3-T068 adds 通知; 模板库 replaces retired 全部文档; P8-T038 adds 审计日志)
   assert.equal(
     PROJECT_NAV_ITEMS.length,
-    13,
-    "Must have exactly 13 Project Nav items",
+    14,
+    "Must have exactly 14 Project Nav items",
   );
   const sections = new Set(PROJECT_NAV_ITEMS.map((item) => item.section));
   assert.deepEqual(

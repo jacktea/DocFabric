@@ -2090,6 +2090,48 @@
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T055.md",
       "baseline_sha256": "90a6bcf6e2d40f46b459b17efddc79d320e7e541cfe4645fdb29c1ba35ae1b60"
+    },
+    {
+      "path": "apps/admin-web/src/components/audit/AuditLogDetailDrawer.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "07e3c5fc78626bdf2e20bff87a74c0ea880e850ef96c0ea799f1364e18eb8372"
+    },
+    {
+      "path": "apps/admin-web/src/components/audit/AuditLogsView.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "3955da52e4b760d9e664117b7c3f8ec4e98360b2565c7104120fd2910b224575"
+    },
+    {
+      "path": "apps/admin-web/src/components/ops/OpsBulkReplayReceiptAlert.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "58ed2587f0322a658ecfcbf256f197aaf0481b61db537d8eb3482dbef96c3598"
+    },
+    {
+      "path": "apps/admin-web/src/components/ops/OutboxDlqDetailDialog.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "cd6059cf5e43b0b7bf2d0ea92a8dfd070e774babaea9838a479cc99ec3a39ea4"
+    },
+    {
+      "path": "apps/admin-web/src/components/ops/OutboxDlqDiscardDialog.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "6af851348e9ce4ea3545a916035c8eedead72412ca773290da7695c03f88e1f7"
+    },
+    {
+      "path": "apps/admin-web/src/components/ops/OutboxDlqView.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "11294fc04fffebf025a616a9a68b77a11f4dc226efd12852ba6a52568735e3ea"
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",
@@ -2224,10 +2266,7 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "p2_t064_editors": {
@@ -2245,10 +2284,7 @@
       "peers": "pass",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "p2_t065_review_recovery": {
@@ -2266,10 +2302,7 @@
       "real_stack": "pass (11 groups: disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159.0.8154.6 + @axe-core/playwright)",
       "webkit": "pass (27.2 representative chain, 0 pageerrors)",
       "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "retired_shims": [
@@ -2407,9 +2440,7 @@
       "react_single_instance": "pass (react@19.3.1, react-dom@19.3.1)",
       "ui_showcase_chromium": "pass (4 themes pine/slate/warm/midnight + system + 1440/390px 0 overflow + @axe-core/playwright 0 violations + Section 7 SelectControl/DatePicker/nested ModalDialog Esc)",
       "kdoc_render_consistency": "pass (9/9 groups)",
-      "deferred": [
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T067"]
     }
   },
   "p2_t067_exit": {

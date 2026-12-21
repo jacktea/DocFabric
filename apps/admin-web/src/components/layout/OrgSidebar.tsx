@@ -33,6 +33,7 @@ interface OrgSidebarProps {
   currentOrg: Organization;
   organizations: Organization[];
   user: OperatorUser;
+  isOrganizationAdmin?: boolean;
   activeNav: string;
   counts?: OrgNavCounts;
   canSwitchOrganization: boolean;
@@ -66,6 +67,7 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
   currentOrg,
   organizations,
   user,
+  isOrganizationAdmin,
   activeNav,
   counts,
   canSwitchOrganization,
@@ -83,6 +85,12 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
   React.useEffect(() => {
     setOrgSwitcherOpen(canSwitchOrganization && initialOrgSwitcherOpen);
   }, [canSwitchOrganization, initialOrgSwitcherOpen]);
+
+  const canViewOrgOps = isOrganizationAdmin ?? user.role === "admin";
+  const visibleNavItems = ORG_NAV_ITEMS.filter(
+    (item) =>
+      canViewOrgOps || (item.id !== "audit-logs" && item.id !== "outbox-dlq"),
+  );
 
   const orgInitials = currentOrg.name.slice(0, 2);
 
@@ -248,7 +256,7 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
             </div>
           )}
 
-          {ORG_NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = activeNav === item.id;
             const badge = navBadge(item.id, counts);
             const navButton = (
