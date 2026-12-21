@@ -23,6 +23,7 @@ import type {
 } from "../types";
 import type { ReaderSource } from "./loader.ts";
 import { publicationManifestProblem } from "./loader.ts";
+import { getRendererMetrics } from "./metrics.ts";
 import { clearManifestIndexes } from "./manifestIndex.ts";
 import { mountAssetPrefix, normalizeMountPrefix } from "./routes.ts";
 import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
@@ -311,12 +312,22 @@ export class RuntimeResolver {
   }
 
   async resolve(host: string, requestPath: string): Promise<RuntimeResolution> {
+    const metrics = getRendererMetrics();
     const key = `${host}\u0000${requestPath}`;
     const nowMs = this.now();
+    const hadPositive = this.positiveEntries.has(key);
     const cachedPos = this.getLru(this.positiveEntries, key, nowMs);
-    if (cachedPos) return cachedPos;
+    if (cachedPos) {
+      metrics.recordResolverCache("hit");
+      return cachedPos;
+    }
+    const hadNegative = this.negativeEntries.has(key);
     const cachedNeg = this.getLru(this.negativeEntries, key, nowMs);
-    if (cachedNeg) return cachedNeg;
+    if (cachedNeg) {
+      metrics.recordResolverCache("hit");
+      return cachedNeg;
+    }
+    metrics.recordResolverCache(hadPositive || hadNegative ? "stale" : "miss");
 
     let value: RuntimeResolution = { available: false };
     try {
@@ -332,12 +343,17 @@ export class RuntimeResolver {
         redirect: "error",
         signal: AbortSignal.timeout(this.requestTimeoutMs),
       });
+      if (response.status >= 500) {
+        metrics.recordCoreProxyError("resolve");
+      }
       if (response.status === 200) {
         value = parseResolution(await response.json());
       }
     } catch {
       // Fail closed: an unreachable/invalid Core never leaks a Site or serves
       // stale routing. The request answers the same generic 404.
+      metrics.recordResolverCache("error");
+      metrics.recordCoreProxyError("resolve");
       value = { available: false };
     }
     const storeNow = this.now();
@@ -732,15 +748,22 @@ export class PublicationMaterializer {
     publicationId: string,
     buildId: string,
   ): Promise<MaterializedPublication> {
+    const metrics = getRendererMetrics();
+    const started = process.hrtime.bigint();
+    const elapsedSeconds = (): number =>
+      Number(process.hrtime.bigint() - started) / 1_000_000_000;
     const memory = this.memory.get(buildId);
     if (
       memory &&
       memory.siteId === siteId &&
       memory.publicationId === publicationId
     ) {
+      metrics.recordMaterializerCache("hit");
+      metrics.observeMaterializerDuration(elapsedSeconds());
       this.rememberMemory(buildId, memory);
       return memory;
     }
+    metrics.recordMaterializerCache("miss");
     const key = `${siteId}\u0000${publicationId}\u0000${buildId}`;
     let flight = this.inflight.get(key);
     if (!flight) {
@@ -749,7 +772,15 @@ export class PublicationMaterializer {
       );
       this.inflight.set(key, flight);
     }
-    return flight;
+    try {
+      const loaded = await flight;
+      metrics.observeMaterializerDuration(elapsedSeconds());
+      return loaded;
+    } catch (error) {
+      metrics.recordMaterializerCache("error");
+      metrics.observeMaterializerDuration(elapsedSeconds());
+      throw error;
+    }
   }
 
   private async loadUncached(

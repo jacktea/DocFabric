@@ -25,6 +25,7 @@ type RuntimeDeps struct {
 	Executable           string
 	Logger               *slog.Logger
 	BuildHandlerOverride Handler
+	Metrics              *WorkerMetrics
 }
 
 type namedLoop struct {
@@ -40,6 +41,7 @@ type Runtime struct {
 
 	roles       RoleSet
 	logger      *slog.Logger
+	metrics     *WorkerMetrics
 	mu          sync.Mutex
 	outbox      *Worker
 	cancelRun   context.CancelFunc
@@ -62,13 +64,26 @@ func NewRuntime(pool *pgxpool.Pool, cfg Config, deps RuntimeDeps) *Runtime {
 	if cfg.ShutdownWait <= 0 {
 		cfg.ShutdownWait = DefaultShutdownWait
 	}
-	return &Runtime{
-		pool:   pool,
-		cfg:    cfg,
-		deps:   deps,
-		roles:  roles,
-		logger: logger,
+	metrics := deps.Metrics
+	if metrics == nil {
+		metrics = NewWorkerMetrics(nil, cfg, pool)
 	}
+	return &Runtime{
+		pool:    pool,
+		cfg:     cfg,
+		deps:    deps,
+		roles:   roles,
+		logger:  logger,
+		metrics: metrics,
+	}
+}
+
+// Metrics returns the worker metrics set registered for this runtime.
+func (r *Runtime) Metrics() *WorkerMetrics {
+	if r == nil {
+		return nil
+	}
+	return r.metrics
 }
 
 // Start launches all goroutines owned by the configured roles and returns at once.
@@ -102,6 +117,7 @@ func (r *Runtime) Start(parent context.Context) {
 				Concurrency:  r.cfg.AIConcurrency,
 				PollInterval: r.cfg.PollInterval,
 				Logger:       r.logger,
+				Metrics:      r.metrics,
 			}
 			aiScheduler = NewAIJobScheduler(r.pool, aiJobCfg)
 			aiJobCfg.Scheduler = aiScheduler
@@ -122,6 +138,7 @@ func (r *Runtime) Start(parent context.Context) {
 				ExportMaxDocuments:                r.cfg.ExportMaxDocuments,
 				ImportMaxDocuments:                r.cfg.ImportMaxDocuments,
 				ImportMaxFiles:                    r.cfg.ImportMaxFiles,
+				Metrics:                           r.metrics,
 			}
 			transferScheduler = NewTransferScheduler(r.pool, transferCfg)
 		}
@@ -183,7 +200,7 @@ func (r *Runtime) Start(parent context.Context) {
 		}
 		if r.roles.Webhook {
 			enqueueLoop("webhook-delivery", func(ctx context.Context) {
-				RunWebhookDeliveries(ctx, r.pool, r.cfg, r.logger)
+				RunWebhookDeliveriesWithMetrics(ctx, r.pool, r.cfg, r.logger, r.metrics)
 			})
 			enqueueLoop("webhook-cleanup", func(ctx context.Context) {
 				RunWebhookDeliveryCleanup(ctx, r.pool, r.logger, r.cfg.WebhookRetentionDays, r.cfg.WebhookCleanupInterval)
@@ -231,7 +248,7 @@ func (r *Runtime) Start(parent context.Context) {
 					if r.deps.BuildHandlerOverride != nil {
 						buildHandler = r.deps.BuildHandlerOverride
 					} else {
-						buildHandler = PublicationBuildHandlerWithMaxBytes(r.pool, r.deps.Store, r.cfg.PublicationMaxBytes)
+						buildHandler = PublicationBuildHandlerWithMetrics(r.pool, r.deps.Store, r.cfg.PublicationMaxBytes, r.metrics)
 					}
 				}
 				var adminSearchBatch BatchHandler
@@ -278,6 +295,7 @@ func (r *Runtime) Start(parent context.Context) {
 			}
 
 			outboxWorker = New(r.pool, r.cfg, r.logger, handlers).
+				WithMetrics(r.metrics).
 				WithClaimFilter(r.roles.OutboxFilter()).
 				WithDeadLetter(deadLetters...)
 			if batchHandler != nil {

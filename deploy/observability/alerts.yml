@@ -1,0 +1,169 @@
+# DocFabric Prometheus Alerting Rules template (P8-T036 / v1.2-A).
+# Thresholds are starting points for a self-hosted installation; tune them to
+# the deployment's traffic and SLOs before routing to paging.
+groups:
+  - name: docfabric-observability
+    rules:
+      - alert: DocFabricOutboxBacklogHigh
+        expr: max by (partition) (docfabric_worker_outbox_events_pending) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric outbox backlog is high ({{ $labels.partition }})
+          description: "Pending outbox events for partition {{ $labels.partition }} exceeded 1000 for 10m."
+
+      - alert: DocFabricOutboxOldestPendingLag
+        expr: max by (partition) (docfabric_worker_outbox_oldest_pending_age_seconds) > 300
+        for: 5m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric outbox projection lag exceeds 5 minutes ({{ $labels.partition }})
+          description: "Oldest pending event age in partition {{ $labels.partition }} is above 300s."
+
+      - alert: DocFabricOutboxDLQNonZero
+        expr: max by (partition) (docfabric_worker_outbox_dlq_events) > 0
+        for: 0m
+        labels:
+          severity: critical
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric outbox has dead-letter events ({{ $labels.partition }})
+          description: "Outbox DLQ rows (processed_at IS NULL AND discarded_at IS NULL AND attempts >= max_attempts) exist in partition {{ $labels.partition }}."
+
+      - alert: DocFabricOutboxDeadLetterGrowth
+        expr: sum by (event_type) (increase(docfabric_worker_outbox_events_processed_total{outcome="dead_lettered"}[15m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric outbox dead-lettered new events ({{ $labels.event_type }})
+          description: "Worker moved {{ $labels.event_type }} events into the dead-letter state in the last 15m."
+
+      - alert: DocFabricWebhookDeadGrowth
+        expr: |
+          max(docfabric_worker_webhook_deliveries_dead) > 0
+          or sum(increase(docfabric_worker_webhook_deliveries_total{outcome="dead_lettered"}[15m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric webhook dead deliveries detected
+          description: "Webhook deliveries are dead or transitioned to dead in the last 15m; inspect subscriptions and replay/retry policies."
+
+      - alert: DocFabricWorkerLeaseFenced
+        expr: sum by (loop) (increase(docfabric_worker_lease_fenced_total[10m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric worker lease fencing events ({{ $labels.loop }})
+          description: "A worker lost a lease/logical ownership on loop {{ $labels.loop }} in the last 10m."
+
+      - alert: DocFabricPostgresLockWaitersHigh
+        expr: max(docfabric_worker_db_lock_waiters) > 5
+        for: 2m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric PostgreSQL lock waiters are elevated
+          description: "More than 5 sessions are waiting on locks in pg_stat_activity for 2m."
+
+      - alert: DocFabricDBCollectorErrors
+        expr: sum by (collector) (increase(docfabric_worker_db_collector_errors_total[10m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric DB metrics collector degraded ({{ $labels.collector }})
+          description: "The worker DB snapshot collector {{ $labels.collector }} failed and degraded gracefully; check DB permissions or pooler compatibility."
+
+      - alert: DocFabricPublicationBuildFailed
+        expr: sum(increase(docfabric_worker_publication_builds_total{outcome="failed"}[15m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric publication build failed
+          description: "At least one publication build reached a failed terminal state in the last 15m."
+
+      - alert: DocFabricPublicationBuildDurationHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(docfabric_worker_publication_build_duration_seconds_bucket[10m]))
+          ) > 120
+        for: 10m
+        labels:
+          severity: warning
+          service: docfabric-worker
+        annotations:
+          summary: DocFabric publication build P95 duration exceeds 2 minutes
+          description: "Publication build P95 duration is above 120s for 10m."
+
+      - alert: DocFabricAI429RatioHigh
+        expr: |
+          sum(rate(docfabric_server_ai_requests_total{status="rate_limited"}[10m]))
+          /
+          clamp_min(sum(rate(docfabric_server_ai_requests_total[10m])), 1e-9)
+          > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          service: docfabric-server
+        annotations:
+          summary: DocFabric AI 429 rate-limit ratio is high
+          description: "More than 20% of AI requests were rate limited (HTTP 429 / rate_limited) over the last 10m."
+
+      - alert: DocFabricServerHTTP5xxRatio
+        expr: |
+          sum(rate(docfabric_server_http_requests_total{status_class="5xx"}[5m]))
+          /
+          clamp_min(sum(rate(docfabric_server_http_requests_total[5m])), 1e-9)
+          > 0.05
+        for: 10m
+        labels:
+          severity: critical
+          service: docfabric-server
+        annotations:
+          summary: DocFabric Core HTTP 5xx ratio is high
+          description: "More than 5% of Core HTTP responses were 5xx over the last 5m."
+
+      - alert: DocFabricServerLockOrDeadlockSQLState
+        expr: sum by (sqlstate) (increase(docfabric_server_db_errors_total{sqlstate=~"55P03|40P01"}[10m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: docfabric-server
+        annotations:
+          summary: DocFabric Core saw PostgreSQL lock timeout or deadlock
+          description: "PostgreSQL SQLSTATE {{ $labels.sqlstate }} occurred in the last 10m."
+
+      - alert: DocFabricRendererMaterializerFailures
+        expr: sum(increase(docfabric_renderer_materializer_cache_total{result="error"}[10m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: docfabric-site-renderer
+        annotations:
+          summary: DocFabric renderer publication materialization failed
+          description: "The renderer recorded materializer cache errors in the last 10m; check publication integrity and Core availability."
+
+      - alert: DocFabricRendererCoreProxyErrors
+        expr: sum by (target) (increase(docfabric_renderer_core_proxy_errors_total[10m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: docfabric-site-renderer
+        annotations:
+          summary: DocFabric renderer Core proxy error ({{ $labels.target }})
+          description: "The renderer recorded Core proxy errors for target {{ $labels.target }} in the last 10m."

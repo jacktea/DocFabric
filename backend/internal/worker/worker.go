@@ -63,10 +63,17 @@ type Worker struct {
 	batchHandlers map[string]BatchHandler
 	deadLetter    []DeadLetterHook
 	claimFilter   OutboxClaimFilter
+	metrics       *WorkerMetrics
 	gatherMu      sync.Mutex
 
 	stop     chan struct{}
 	stopOnce sync.Once
+}
+
+// WithMetrics attaches the optional worker metrics recorder.
+func (w *Worker) WithMetrics(metrics *WorkerMetrics) *Worker {
+	w.metrics = metrics
+	return w
 }
 
 // WithClaimFilter restricts which outbox_events rows this worker claims.
@@ -217,11 +224,13 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 
 	handler := w.handlers[event.Type]
 	var handleErr error
+	handlerStarted := time.Now()
 	if handler == nil {
 		handleErr = fmt.Errorf("no handler registered for event type %q", event.Type)
 	} else {
 		handleErr = handler(ctx, *event)
 	}
+	handlerDuration := time.Since(handlerStarted)
 
 	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
@@ -235,6 +244,9 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 		if err := w.store.MarkProcessed(recordCtx, recordTx, event.ID); err != nil {
 			_ = recordTx.Rollback(recordCtx)
 			w.releaseLeaseBestEffort(recordCtx, event.ID)
+			if errors.Is(err, errOutboxEventFenced) && w.metrics != nil {
+				w.metrics.RecordLeaseFenced("outbox")
+			}
 			return false, err
 		}
 		if err := recordTx.Commit(recordCtx); err != nil {
@@ -242,6 +254,9 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 			return false, fmt.Errorf("commit processed event: %w", err)
 		}
 		w.logger.Info("event processed", "id", event.ID, "type", event.Type)
+		if w.metrics != nil {
+			w.metrics.RecordOutboxOutcome(event.Type, "succeeded", handlerDuration)
+		}
 		return true, nil
 	}
 
@@ -253,6 +268,9 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 		if err := recordTx.Commit(recordCtx); err != nil {
 			return false, fmt.Errorf("commit released lease: %w", err)
 		}
+		if w.metrics != nil {
+			w.metrics.RecordOutboxOutcome(event.Type, "cancelled", handlerDuration)
+		}
 		return false, nil
 	}
 
@@ -263,6 +281,9 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 	if err != nil {
 		_ = recordTx.Rollback(recordCtx)
 		w.releaseLeaseBestEffort(recordCtx, event.ID)
+		if errors.Is(err, errOutboxEventFenced) && w.metrics != nil {
+			w.metrics.RecordLeaseFenced("outbox")
+		}
 		return false, err
 	}
 	if persistedAttempts > 0 {
@@ -286,6 +307,13 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 		"retry_at", retryAt.UTC().Format(time.RFC3339Nano),
 		"dead_lettered", attempts >= w.cfg.MaxAttempts,
 		"error", handleErr.Error())
+	if w.metrics != nil {
+		outcome := "retried"
+		if attempts >= w.cfg.MaxAttempts {
+			outcome = "dead_lettered"
+		}
+		w.metrics.RecordOutboxOutcome(event.Type, outcome, handlerDuration)
+	}
 	return true, nil
 }
 
@@ -393,6 +421,7 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 	var cancelledIDs []string
 	var failedEvents []Event
 	errByID := make(map[string]error, len(events))
+	durations := make(map[string]time.Duration, len(events))
 
 	for _, eventType := range typeOrder {
 		group := grouped[eventType]
@@ -403,8 +432,11 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 			continue
 		}
 		if bh := w.batchHandlers[eventType]; bh != nil {
+			groupStarted := time.Now()
 			groupErrs := bh(ctx, group)
+			groupDuration := time.Since(groupStarted)
 			for _, ev := range group {
+				durations[ev.ID] = groupDuration
 				handleErr := groupErrs[ev.ID]
 				if handleErr == nil {
 					succeededEvents = append(succeededEvents, ev)
@@ -424,11 +456,13 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 				continue
 			}
 			var handleErr error
+			eventStarted := time.Now()
 			if h == nil {
 				handleErr = fmt.Errorf("no handler registered for event type %q", ev.Type)
 			} else {
 				handleErr = h(ctx, ev)
 			}
+			durations[ev.ID] = time.Since(eventStarted)
 			if handleErr == nil {
 				succeededEvents = append(succeededEvents, ev)
 			} else if ctx.Err() != nil {
@@ -502,6 +536,9 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 				return 0, err
 			}
 			if !updated {
+				if w.metrics != nil {
+					w.metrics.RecordLeaseFenced("outbox")
+				}
 				continue
 			}
 			if persistedAttempts > 0 {
@@ -527,6 +564,23 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 		for _, ev := range succeededEvents {
 			if markedSet[ev.ID] {
 				w.logger.Info("event processed", "id", ev.ID, "type", ev.Type)
+				if w.metrics != nil {
+					w.metrics.RecordOutboxOutcome(ev.Type, "succeeded", durations[ev.ID])
+				}
+			} else if w.metrics != nil {
+				w.metrics.RecordLeaseFenced("outbox")
+			}
+		}
+		if w.metrics != nil {
+			for _, id := range cancelledIDs {
+				eventType := ""
+				for _, ev := range events {
+					if ev.ID == id {
+						eventType = ev.Type
+						break
+					}
+				}
+				w.metrics.RecordOutboxOutcome(eventType, "cancelled", durations[id])
 			}
 		}
 		for _, out := range outcomes {
@@ -535,6 +589,13 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 				"retry_at", out.retryAt.UTC().Format(time.RFC3339Nano),
 				"dead_lettered", w.cfg.MaxAttempts > 0 && out.attempts >= w.cfg.MaxAttempts,
 				"error", out.err.Error())
+			if w.metrics != nil {
+				outcome := "retried"
+				if w.cfg.MaxAttempts > 0 && out.attempts >= w.cfg.MaxAttempts {
+					outcome = "dead_lettered"
+				}
+				w.metrics.RecordOutboxOutcome(out.event.Type, outcome, durations[out.event.ID])
+			}
 		}
 	}
 
@@ -596,6 +657,13 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 			"retry_at", retryAt.UTC().Format(time.RFC3339Nano),
 			"dead_lettered", w.cfg.MaxAttempts > 0 && attempts >= w.cfg.MaxAttempts,
 			"error", handleErr.Error())
+		if w.metrics != nil {
+			outcome := "retried"
+			if w.cfg.MaxAttempts > 0 && attempts >= w.cfg.MaxAttempts {
+				outcome = "dead_lettered"
+			}
+			w.metrics.RecordOutboxOutcome(ev.Type, outcome, durations[ev.ID])
+		}
 	}
 
 	if firstDeadErr != nil && !committedBatch && deadRecorded == 0 {

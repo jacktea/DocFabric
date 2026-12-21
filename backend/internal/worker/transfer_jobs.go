@@ -87,6 +87,8 @@ type TransferJobConfig struct {
 	// BeforeNativeImportCommitTx is an optional test fault-injection hook invoked
 	// at the tail of the native package import DB transaction, before Commit.
 	BeforeNativeImportCommitTx func(ctx context.Context, tx pgx.Tx) error
+	// Metrics optionally records transfer job outcomes.
+	Metrics *WorkerMetrics
 }
 
 // TransferScheduler claims and executes export jobs directly from PostgreSQL.
@@ -277,6 +279,9 @@ func (s *TransferScheduler) claim(ctx context.Context) (*transferJobRecord, bool
 		if err := tx.Commit(ctx); err != nil {
 			return nil, false, err
 		}
+		if s.cfg.Metrics != nil {
+			s.cfg.Metrics.RecordTransferJob(rec.direction, "failed")
+		}
 		return nil, true, nil
 	}
 	if err := tx.QueryRow(ctx, `UPDATE document_transfer_jobs
@@ -355,6 +360,9 @@ func (s *TransferScheduler) execute(ctx context.Context, job transferJobRecord) 
 	}
 	if errors.Is(err, errTransferFenced) {
 		s.logger.Warn("transfer job lease lost to another worker", "job_id", job.id, "attempt", job.attempts)
+		if s.cfg.Metrics != nil {
+			s.cfg.Metrics.RecordLeaseFenced("transfer_job")
+		}
 		return nil
 	}
 	return err
@@ -848,6 +856,9 @@ func (s *TransferScheduler) finishSucceeded(ctx context.Context, job transferJob
 	s.logger.Info("transfer job succeeded",
 		"job_id", job.id, "job_type", job.jobType, "documents", progressTotal,
 		"bytes", size, "warnings", len(warnings))
+	if s.cfg.Metrics != nil {
+		s.cfg.Metrics.RecordTransferJob(job.direction, "succeeded")
+	}
 	return nil
 }
 
@@ -878,6 +889,9 @@ func (s *TransferScheduler) finishFailed(ctx context.Context, job transferJobRec
 		}
 		s.logger.Warn("transfer job retryable failure",
 			"job_id", job.id, "job_type", job.jobType, "attempts", job.attempts, "code", code)
+		if s.cfg.Metrics != nil {
+			s.cfg.Metrics.RecordTransferJob(job.direction, "retried")
+		}
 		return nil
 	}
 	tag, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
@@ -890,6 +904,9 @@ func (s *TransferScheduler) finishFailed(ctx context.Context, job transferJobRec
 		return errTransferFenced
 	}
 	s.logger.Warn("transfer job failed", "job_id", job.id, "job_type", job.jobType, "code", code, "error", message)
+	if s.cfg.Metrics != nil {
+		s.cfg.Metrics.RecordTransferJob(job.direction, "failed")
+	}
 	return nil
 }
 

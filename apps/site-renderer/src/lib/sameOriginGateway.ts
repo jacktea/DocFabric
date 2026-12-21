@@ -15,6 +15,7 @@ import {
   readRequestBodyWithinLimit,
   resolveForwardedClientIp,
 } from "./requestBody.ts";
+import { getRendererMetrics } from "./metrics.ts";
 import { withMountPrefix } from "./routes.ts";
 
 export type ReaderAccessMode = "public" | "restricted";
@@ -149,7 +150,11 @@ export async function proxyReaderSearch(
       },
     });
   } catch {
+    getRendererMetrics().recordCoreProxyError("search");
     return genericGatewayUnavailable();
+  }
+  if (response.status >= 500) {
+    getRendererMetrics().recordCoreProxyError("search");
   }
   return new Response(responseBody(response), {
     status: response.status,
@@ -222,7 +227,11 @@ export async function proxyReaderAnalytics(
       body,
     });
   } catch {
+    getRendererMetrics().recordCoreProxyError("analytics");
     return genericGatewayUnavailable();
+  }
+  if (response.status >= 500) {
+    getRendererMetrics().recordCoreProxyError("analytics");
   }
   return new Response(response.status === 204 ? null : responseBody(response), {
     status: response.status,
@@ -303,12 +312,16 @@ export async function proxyReaderAiAsk(
       signal: context.request.signal,
     });
   } catch {
+    getRendererMetrics().recordCoreProxyError("ai_ask");
     const unavailable = genericGatewayUnavailable();
     if (context.accessMode === "restricted") {
       unavailable.headers.set("cache-control", "no-store, private");
       unavailable.headers.set("vary", "Cookie, Authorization");
     }
     return unavailable;
+  }
+  if (response.status >= 500) {
+    getRendererMetrics().recordCoreProxyError("ai_ask");
   }
 
   const mediaType =

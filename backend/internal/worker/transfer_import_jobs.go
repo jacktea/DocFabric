@@ -365,6 +365,9 @@ func (s *TransferScheduler) runNativeImportJob(ctx context.Context, job transfer
 		"assets_reused", commitRes.AssetsReused, "drawings_created", commitRes.DrawingsCreated,
 		"drawings_reused", commitRes.DrawingsReused, "snippets_created", commitRes.SnippetsCreated,
 		"snippets_reused", commitRes.SnippetsReused, "warnings", len(commitRes.Warnings))
+	if s.cfg.Metrics != nil {
+		s.cfg.Metrics.RecordTransferJob(job.direction, "succeeded")
+	}
 	return nil
 }
 
@@ -518,6 +521,9 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 		"job_id", job.id, "documents", output.DocumentsCreated, "folders", output.FoldersCreated,
 		"assets_uploaded", output.AssetsUploaded, "assets_reused", output.AssetsReused,
 		"warnings", len(output.Warnings))
+	if s.cfg.Metrics != nil {
+		s.cfg.Metrics.RecordTransferJob(job.direction, "succeeded")
+	}
 	return output, nil
 }
 

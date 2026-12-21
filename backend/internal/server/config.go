@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/ai"
+	"github.com/jacktea/DocFabric/backend/internal/observability"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
@@ -164,6 +165,12 @@ type Config struct {
 	// TrustedProxies holds CIDR prefixes of reverse proxies whose
 	// X-Forwarded-For / X-Real-IP headers may be trusted.
 	TrustedProxies []netip.Prefix
+	// Metrics configures the optional isolated /metrics listener. Its Addr is
+	// empty by default (disabled) and is never mounted on Addr (8080).
+	Metrics observability.Config
+	// OutboxMaxAttempts mirrors DOCFABRIC_WORKER_MAX_ATTEMPTS so Core's Outbox
+	// DLQ endpoints classify dead letters with the same attempt budget as Worker.
+	OutboxMaxAttempts int
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -618,7 +625,42 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		cfg.ImportArchiveMaxUncompressedBytes = maxBytes
 	}
 
+	cfg.OutboxMaxAttempts = serverDefaultOutboxMaxAttempts
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_WORKER_MAX_ATTEMPTS"); ok {
+		maxAttempts, parseErr := strconv.Atoi(raw)
+		if parseErr != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_WORKER_MAX_ATTEMPTS %q is not a number: %w", raw, parseErr)
+		}
+		if maxAttempts < 1 {
+			return cfg, fmt.Errorf("DOCFABRIC_WORKER_MAX_ATTEMPTS %d must be at least 1", maxAttempts)
+		}
+		cfg.OutboxMaxAttempts = maxAttempts
+	}
+
+	metricsCfg, err := observability.LoadConfig(getenv)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.Metrics = metricsCfg
+	if cfg.Metrics.Enabled() && sameListenPort(cfg.Metrics.Addr, cfg.Addr) {
+		return cfg, fmt.Errorf("DOCFABRIC_METRICS_ADDR %q must not reuse the main DOCFABRIC_SERVER_ADDR port %q", cfg.Metrics.Addr, cfg.Addr)
+	}
+
 	return cfg, nil
+}
+
+func sameListenPort(left, right string) bool {
+	_, leftPort, leftErr := net.SplitHostPort(strings.TrimSpace(left))
+	_, rightPort, rightErr := net.SplitHostPort(strings.TrimSpace(right))
+	if leftErr != nil || rightErr != nil {
+		return false
+	}
+	leftNumber, leftNumErr := strconv.Atoi(leftPort)
+	rightNumber, rightNumErr := strconv.Atoi(rightPort)
+	if leftNumErr != nil || rightNumErr != nil {
+		return false
+	}
+	return leftNumber != 0 && leftNumber == rightNumber
 }
 
 const (
@@ -629,6 +671,7 @@ const (
 	serverDefaultWebhookTimeout         = 10 * time.Second
 	serverDefaultApiTryItTimeout        = 15 * time.Second
 	serverDefaultExportTimeout          = 5 * time.Minute
+	serverDefaultOutboxMaxAttempts      = 5
 	serverDefaultCliDistDir             = "/opt/docfabric/cli"
 )
 

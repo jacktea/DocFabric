@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
+import {
+  getRendererMetrics,
+  maybeStartRendererMetricsServer,
+  normalizeRendererMethod,
+  rendererStatusClass,
+  type RendererRequestMode,
+} from "./lib/metrics";
 import { PublicationMaterializer, RuntimeResolver } from "./lib/multiSiteCache";
 import {
   createLegacyPrivateAdapter,
@@ -57,16 +64,52 @@ function safeClientAddress(context: APIContext): string | null {
   }
 }
 
-export const onRequest = defineMiddleware((context, next: MiddlewareNext) => {
-  if (!pipeline) {
-    return next();
+function requestMode(
+  context: APIContext,
+  pathname: string,
+): RendererRequestMode {
+  if (pathname === "/_healthz" || pathname.startsWith("/_internal/")) {
+    return "control";
   }
-  return pipeline.handle({
-    request: context.request,
-    url: context.url,
-    clientAddress: safeClientAddress(context),
-    locals: context.locals,
-    next: (rewriteTarget) =>
-      rewriteTarget !== undefined ? next(rewriteTarget) : next(),
-  });
-});
+  if (context.locals.privateMode) return "restricted";
+  const accessMode =
+    context.locals.resolvedMode ?? context.locals.multiSite?.accessMode;
+  if (accessMode === "public") return "public";
+  if (accessMode === "restricted") return "restricted";
+  return "other";
+}
+
+maybeStartRendererMetricsServer();
+
+export const onRequest = defineMiddleware(
+  async (context, next: MiddlewareNext) => {
+    const started = process.hrtime.bigint();
+    const pathname = context.url.pathname;
+    const record = (status: number, responseMode?: RendererRequestMode) => {
+      const seconds = Number(process.hrtime.bigint() - started) / 1_000_000_000;
+      getRendererMetrics().observeHttp(
+        responseMode ?? requestMode(context, pathname),
+        normalizeRendererMethod(context.request.method),
+        rendererStatusClass(status),
+        seconds,
+      );
+    };
+    try {
+      const response = pipeline
+        ? await pipeline.handle({
+            request: context.request,
+            url: context.url,
+            clientAddress: safeClientAddress(context),
+            locals: context.locals,
+            next: (rewriteTarget) =>
+              rewriteTarget !== undefined ? next(rewriteTarget) : next(),
+          })
+        : await next();
+      record(response.status);
+      return response;
+    } catch (error) {
+      record(500);
+      throw error;
+    }
+  },
+);

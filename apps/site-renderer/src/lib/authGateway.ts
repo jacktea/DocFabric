@@ -7,6 +7,7 @@
 // mention the Site name, a route, a count or a restricted group.
 import type { CoreTransportResponse } from "./coreTransport.ts";
 import { coreApiUrl, coreRequest } from "./coreTransport.ts";
+import { getRendererMetrics } from "./metrics.ts";
 import { readRequestBodyWithinLimit } from "./requestBody.ts";
 import { withMountPrefix } from "./routes.ts";
 import type { ReaderGatewayContext } from "./sameOriginGateway.ts";
@@ -345,12 +346,21 @@ async function coreAuthRequest(
   const cookie = context.request.headers.get("cookie");
   if (cookie) headers.cookie = cookie;
   if (body !== undefined) headers["content-type"] = "application/json";
-  return coreRequest({
-    url: coreApiUrl(context.coreBaseUrl, path),
-    method: "POST",
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  try {
+    const response = await coreRequest({
+      url: coreApiUrl(context.coreBaseUrl, path),
+      method: "POST",
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status >= 500) {
+      getRendererMetrics().recordCoreProxyError("auth");
+    }
+    return response;
+  } catch (error) {
+    getRendererMetrics().recordCoreProxyError("auth");
+    throw error;
+  }
 }
 
 function redirectToSite(
@@ -684,12 +694,16 @@ async function handleOidcAuthorize(
       headers: { accept: "application/json" },
     });
   } catch {
+    getRendererMetrics().recordCoreProxyError("auth");
     return authUnavailable();
   }
   if (response.status === 303) {
     const location = responseHeader(response, "location");
     if (!location) return authUnavailable();
     return redirectToSite(location, []);
+  }
+  if (response.status >= 500) {
+    getRendererMetrics().recordCoreProxyError("auth");
   }
   return problemPassthrough(response);
 }
@@ -709,6 +723,7 @@ async function handleOidcCallback(
       headers: { accept: "application/json" },
     });
   } catch {
+    getRendererMetrics().recordCoreProxyError("auth");
     return authUnavailable();
   }
   if (response.status === 303) {
@@ -718,6 +733,9 @@ async function handleOidcCallback(
       rewriteSessionSetCookie(cookie, context.mountPrefix),
     );
     return redirectToSite(location, cookies);
+  }
+  if (response.status >= 500) {
+    getRendererMetrics().recordCoreProxyError("auth");
   }
   return problemPassthrough(response);
 }

@@ -20,6 +20,7 @@ import { buildLlmsTxt, renderMarkdownPageDetails } from "./aiDistribution.ts";
 import { coreApiUrl, coreRequest } from "./coreTransport.ts";
 import { snippetSummaryContext } from "./kdoc.ts";
 import { loadApiPayload, loadFaqPayload, type ReaderSource } from "./loader.ts";
+import { getRendererMetrics } from "./metrics.ts";
 import { effectiveSiteDistribution } from "./multiSiteCache.ts";
 import { readerMessages } from "./readerI18n.ts";
 import { readerRouteProps, readerRoutes } from "./routes.ts";
@@ -43,7 +44,7 @@ export const READER_MCP_SERVER_INFO = {
   // Synchronized with the OpenAPI contract version; the reader-mcp fixture test
   // compares this value with tools/codegen/manifest.json so a contract bump
   // cannot silently leave the reader surface advertising an old version.
-  version: "0.106.0",
+  version: "0.107.0",
 } as const;
 
 export const READER_MCP_CAPABILITIES = {
@@ -1163,11 +1164,15 @@ export function createCoreSiteSearch(options: {
         headers,
       });
     } catch {
+      getRendererMetrics().recordCoreProxyError("search");
       throw new ReaderMcpToolError(
         "SEARCH_UNAVAILABLE",
         "Search service is temporarily unavailable",
         true,
       );
+    }
+    if (response.status >= 500) {
+      getRendererMetrics().recordCoreProxyError("search");
     }
 
     if (response.status === 401) {

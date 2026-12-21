@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/ai"
+	"github.com/jacktea/DocFabric/backend/internal/observability"
 )
 
 // Defaults for optional settings. As in the server, the database target has
@@ -190,29 +191,106 @@ type Config struct {
 	DBMaxConnLifetimeJitter time.Duration
 	DBMaxConnIdleTime       time.Duration
 	DBHealthCheckPeriod     time.Duration
+	// Metrics configures the optional isolated /metrics listener (disabled by default).
+	Metrics observability.Config
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
 // offending variable and the reason so a bad deployment is diagnosable from
 // the exit log alone. getenv is injected for testing.
-func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
-	var cfg Config
-
+func loadDBEnvSettings(getenv func(string) (string, bool), checkPoolCompat bool) (host, user, name, port, poolMode, queryExecMode string, connectTimeout time.Duration, err error) {
 	var missing []string
-	for _, name := range []string{"PGHOST", "PGUSER", "PGDATABASE"} {
-		value, ok := getenv(name)
+	for _, key := range []string{"PGHOST", "PGUSER", "PGDATABASE"} {
+		value, ok := getenv(key)
 		if !ok || strings.TrimSpace(value) == "" {
-			missing = append(missing, name)
+			missing = append(missing, key)
 		}
 	}
 	if len(missing) > 0 {
-		return cfg, fmt.Errorf(
-			"required database variable(s) unset or empty: %s", strings.Join(missing, ", "),
-		)
+		err = fmt.Errorf("required database variable(s) unset or empty: %s", strings.Join(missing, ", "))
+		return
 	}
-	cfg.DatabaseHost = strings.TrimSpace(mustEnv(getenv, "PGHOST"))
-	cfg.DatabaseUser = strings.TrimSpace(mustEnv(getenv, "PGUSER"))
-	cfg.DatabaseName = strings.TrimSpace(mustEnv(getenv, "PGDATABASE"))
+	host = strings.TrimSpace(mustEnv(getenv, "PGHOST"))
+	user = strings.TrimSpace(mustEnv(getenv, "PGUSER"))
+	name = strings.TrimSpace(mustEnv(getenv, "PGDATABASE"))
+
+	poolMode = DefaultDBPoolMode
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_POOL_MODE"); ok {
+		mode := strings.ToLower(raw)
+		switch mode {
+		case DBPoolModeSession, DBPoolModeTransaction:
+			poolMode = mode
+		default:
+			err = fmt.Errorf("DOCFABRIC_DB_POOL_MODE %q is invalid: want session or transaction", raw)
+			return
+		}
+	}
+	queryExecMode = defaultWorkerQueryExecModeForPool(poolMode)
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_QUERY_EXEC_MODE"); ok {
+		mode := strings.ToLower(raw)
+		switch mode {
+		case DBQueryExecModeAuto:
+			queryExecMode = defaultWorkerQueryExecModeForPool(poolMode)
+		case DBQueryExecModeCacheStatement, DBQueryExecModeCacheDescribe, DBQueryExecModeDescribeExec, DBQueryExecModeExec, DBQueryExecModeSimpleProtocol:
+			queryExecMode = mode
+		default:
+			err = fmt.Errorf("DOCFABRIC_DB_QUERY_EXEC_MODE %q is invalid: want auto, cache_statement, cache_describe, describe_exec, exec or simple_protocol", raw)
+			return
+		}
+	}
+	if checkPoolCompat && poolMode == DBPoolModeTransaction &&
+		(queryExecMode == DBQueryExecModeCacheStatement || queryExecMode == DBQueryExecModeDescribeExec) {
+		err = fmt.Errorf(
+			"DOCFABRIC_DB_QUERY_EXEC_MODE %q is incompatible with DOCFABRIC_DB_POOL_MODE=transaction; use cache_describe, exec or simple_protocol",
+			queryExecMode,
+		)
+		return
+	}
+
+	port = DefaultDatabasePort
+	if raw, ok := optionalEnv(getenv, "PGPORT"); ok {
+		parsed, parseErr := strconv.Atoi(raw)
+		if parseErr != nil {
+			err = fmt.Errorf("PGPORT %q is not a port number: %w", raw, parseErr)
+			return
+		}
+		if parsed < 1 || parsed > 65535 {
+			err = fmt.Errorf("PGPORT %d is outside 1..65535", parsed)
+			return
+		}
+		port = raw
+	}
+
+	connectTimeout = DefaultConnectTimeout
+	if raw, ok := optionalEnv(getenv, "PGCONNECT_TIMEOUT"); ok {
+		seconds, parseErr := strconv.Atoi(raw)
+		if parseErr != nil {
+			err = fmt.Errorf("PGCONNECT_TIMEOUT %q is not a number of seconds: %w", raw, parseErr)
+			return
+		}
+		if seconds < 0 {
+			err = fmt.Errorf("PGCONNECT_TIMEOUT %d is negative", seconds)
+			return
+		}
+		connectTimeout = time.Duration(seconds) * time.Second
+	}
+	return
+}
+
+func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
+	var cfg Config
+
+	host, user, name, port, poolMode, queryExecMode, connectTimeout, err := loadDBEnvSettings(getenv, true)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.DatabaseHost = host
+	cfg.DatabaseUser = user
+	cfg.DatabaseName = name
+	cfg.DatabasePort = port
+	cfg.DBPoolMode = poolMode
+	cfg.DBQueryExecMode = queryExecMode
+	cfg.ConnectTimeout = connectTimeout
 
 	rolesRaw, _ := optionalEnv(getenv, "DOCFABRIC_WORKER_ROLES")
 	roles, rolesErr := ParseRoles(rolesRaw)
@@ -247,40 +325,10 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 	}
 
-	cfg.DBPoolMode = DefaultDBPoolMode
-	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_POOL_MODE"); ok {
-		mode := strings.ToLower(raw)
-		switch mode {
-		case DBPoolModeSession, DBPoolModeTransaction:
-			cfg.DBPoolMode = mode
-		default:
-			return cfg, fmt.Errorf("DOCFABRIC_DB_POOL_MODE %q is invalid: want session or transaction", raw)
-		}
-	}
 	if cfg.DBPoolMode == DBPoolModeTransaction && cfg.Roles.UsesSessionAdvisoryLocks() {
 		return cfg, fmt.Errorf(
 			"DOCFABRIC_DB_POOL_MODE=transaction is incompatible with DOCFABRIC_WORKER_ROLES=%s because publication and retention use session-level pg_advisory_lock; use session mode (direct PostgreSQL) for publication/maintenance/heavy roles",
 			strings.Join(cfg.Roles.Strings(), ","),
-		)
-	}
-
-	cfg.DBQueryExecMode = defaultWorkerQueryExecModeForPool(cfg.DBPoolMode)
-	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_QUERY_EXEC_MODE"); ok {
-		mode := strings.ToLower(raw)
-		switch mode {
-		case DBQueryExecModeAuto:
-			cfg.DBQueryExecMode = defaultWorkerQueryExecModeForPool(cfg.DBPoolMode)
-		case DBQueryExecModeCacheStatement, DBQueryExecModeCacheDescribe, DBQueryExecModeDescribeExec, DBQueryExecModeExec, DBQueryExecModeSimpleProtocol:
-			cfg.DBQueryExecMode = mode
-		default:
-			return cfg, fmt.Errorf("DOCFABRIC_DB_QUERY_EXEC_MODE %q is invalid: want auto, cache_statement, cache_describe, describe_exec, exec or simple_protocol", raw)
-		}
-	}
-	if cfg.DBPoolMode == DBPoolModeTransaction &&
-		(cfg.DBQueryExecMode == DBQueryExecModeCacheStatement || cfg.DBQueryExecMode == DBQueryExecModeDescribeExec) {
-		return cfg, fmt.Errorf(
-			"DOCFABRIC_DB_QUERY_EXEC_MODE %q is incompatible with DOCFABRIC_DB_POOL_MODE=transaction; use cache_describe, exec or simple_protocol",
-			cfg.DBQueryExecMode,
 		)
 	}
 
@@ -318,30 +366,6 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 	cfg.DBHealthCheckPeriod = dbHealth
-
-	cfg.DatabasePort = DefaultDatabasePort
-	if raw, ok := optionalEnv(getenv, "PGPORT"); ok {
-		port, err := strconv.Atoi(raw)
-		if err != nil {
-			return cfg, fmt.Errorf("PGPORT %q is not a port number: %w", raw, err)
-		}
-		if port < 1 || port > 65535 {
-			return cfg, fmt.Errorf("PGPORT %d is outside 1..65535", port)
-		}
-		cfg.DatabasePort = raw
-	}
-
-	cfg.ConnectTimeout = DefaultConnectTimeout
-	if raw, ok := optionalEnv(getenv, "PGCONNECT_TIMEOUT"); ok {
-		seconds, err := strconv.Atoi(raw)
-		if err != nil {
-			return cfg, fmt.Errorf("PGCONNECT_TIMEOUT %q is not a number of seconds: %w", raw, err)
-		}
-		if seconds < 0 {
-			return cfg, fmt.Errorf("PGCONNECT_TIMEOUT %d is negative", seconds)
-		}
-		cfg.ConnectTimeout = time.Duration(seconds) * time.Second
-	}
 
 	pollInterval, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_POLL_INTERVAL", DefaultPollInterval)
 	if err != nil {
@@ -588,6 +612,12 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	if cfg.DBMinConns > effectiveMax {
 		return cfg, fmt.Errorf("DOCFABRIC_DB_MIN_CONNS %q must be between 0 and effective DOCFABRIC_DB_MAX_CONNS (%d)", strconv.Itoa(int(cfg.DBMinConns)), effectiveMax)
 	}
+
+	metricsCfg, err := observability.LoadConfig(getenv)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.Metrics = metricsCfg
 
 	return cfg, nil
 }

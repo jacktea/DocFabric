@@ -70,11 +70,21 @@ func executeGenerateFaqDraftsJob(
 		logger = slog.Default()
 	}
 	jobID := job.id
+	metrics := cfg.Metrics
+	recordAIStatus := func(status string) {
+		if metrics != nil {
+			metrics.RecordAIJob(status)
+		}
+	}
 	var input faqDraftsJobInput
 	if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
 		len(input.SourceDocumentIDs) < 1 || len(input.SourceDocumentIDs) > ai.CrossEntityMaxSourceDocuments ||
 		strings.TrimSpace(input.Locale) == "" {
-		return markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed generate_faq_drafts job input")
+		if err := markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed generate_faq_drafts job input"); err != nil {
+			return err
+		}
+		recordAIStatus("failed")
+		return nil
 	}
 	if input.Basis == "" {
 		input.Basis = "working_copy"
@@ -89,6 +99,7 @@ func executeGenerateFaqDraftsJob(
 			return err
 		}
 		recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
+		recordAIStatus("failed")
 		return nil
 	}
 
@@ -119,6 +130,7 @@ func executeGenerateFaqDraftsJob(
 	if cancelled {
 		cancelCode := "JOB_CANCELLED"
 		recordUsage(ep.Model, result.Usage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+		recordAIStatus("cancelled")
 		return nil
 	}
 	if err != nil {
@@ -126,7 +138,7 @@ func executeGenerateFaqDraftsJob(
 			requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 			return err
 		}
-		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, recordUsage, failPermanent)
+		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, cfg.Metrics, recordUsage, failPermanent)
 	}
 	if len(result.Items) == 0 {
 		return failPermanent("AI_NO_CANDIDATES", "the chat model returned no usable FAQ candidates", ep.Model, result.Usage, elapsedMs(started))
@@ -154,9 +166,11 @@ func executeGenerateFaqDraftsJob(
 	if !applied {
 		cancelCode := "JOB_CANCELLED"
 		recordUsage(ep.Model, result.Usage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+		recordAIStatus("cancelled")
 		return nil
 	}
 	recordUsage(usedModelOr(result.Model, ep.Model), result.Usage, elapsedMs(started), ai.UsageStatusSucceeded, nil)
+	recordAIStatus("succeeded")
 	logger.Info("ai generate_faq_drafts completed",
 		"jobId", jobID,
 		"organizationId", job.organizationID,
@@ -185,10 +199,20 @@ func executeGenerateApiGuideJob(
 		logger = slog.Default()
 	}
 	jobID := job.id
+	metrics := cfg.Metrics
+	recordAIStatus := func(status string) {
+		if metrics != nil {
+			metrics.RecordAIJob(status)
+		}
+	}
 	var input apiGuideJobInput
 	if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
 		input.Revision < 1 || strings.TrimSpace(input.Locale) == "" || strings.TrimSpace(input.TargetSpaceID) == "" {
-		return markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed generate_api_guide job input")
+		if err := markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed generate_api_guide job input"); err != nil {
+			return err
+		}
+		recordAIStatus("failed")
+		return nil
 	}
 	if input.GuideStyle == "" {
 		input.GuideStyle = "quickstart"
@@ -200,6 +224,7 @@ func executeGenerateApiGuideJob(
 			return err
 		}
 		recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
+		recordAIStatus("failed")
 		return nil
 	}
 
@@ -235,6 +260,7 @@ func executeGenerateApiGuideJob(
 	if cancelled {
 		cancelCode := "JOB_CANCELLED"
 		recordUsage(ep.Model, result.Usage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+		recordAIStatus("cancelled")
 		return nil
 	}
 	if err != nil {
@@ -242,7 +268,7 @@ func executeGenerateApiGuideJob(
 			requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 			return err
 		}
-		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, recordUsage, failPermanent)
+		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, cfg.Metrics, recordUsage, failPermanent)
 	}
 
 	payload := map[string]any{
@@ -269,9 +295,11 @@ func executeGenerateApiGuideJob(
 	if !applied {
 		cancelCode := "JOB_CANCELLED"
 		recordUsage(ep.Model, result.Usage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+		recordAIStatus("cancelled")
 		return nil
 	}
 	recordUsage(usedModelOr(result.Model, ep.Model), result.Usage, elapsedMs(started), ai.UsageStatusSucceeded, nil)
+	recordAIStatus("succeeded")
 	logger.Info("ai generate_api_guide completed",
 		"jobId", jobID,
 		"organizationId", job.organizationID,
@@ -319,6 +347,7 @@ func retryOrFailCrossEntity(
 	retryBase time.Duration,
 	inlineOutboxMode bool,
 	logger *slog.Logger,
+	metrics *WorkerMetrics,
 	recordUsage func(string, ai.TokenUsage, int, ai.UsageStatus, *string),
 	failPermanent func(string, string, string, ai.TokenUsage, int) error,
 ) error {
@@ -339,6 +368,9 @@ func retryOrFailCrossEntity(
 		}
 		if tag.RowsAffected() == 0 {
 			return errTransferFenced
+		}
+		if metrics != nil {
+			metrics.RecordAIJob("retried")
 		}
 		if inlineOutboxMode {
 			return callErr

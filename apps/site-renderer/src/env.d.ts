@@ -5,6 +5,7 @@ declare namespace App {
     /** P7-T004/P3-T021 request-scoped Active Publication resolved by middleware. */
     source?: import("./lib/loader").ReaderSource;
     privateMode?: boolean;
+    resolvedMode?: "public" | "restricted";
     /** P3-T021 resolved multi-site context (public or restricted). */
     multiSite?: {
       siteId: string;

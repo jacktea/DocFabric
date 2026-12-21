@@ -137,7 +137,24 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 // PublicationBuildHandlerWithMaxBytes constructs the build handler with an
 // optional maximum archive size in bytes (0 means unlimited).
 func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectStore, maxBytes int64) Handler {
-	return func(ctx context.Context, event Event) error {
+	return publicationBuildHandlerWithMaxBytes(pool, store, maxBytes, nil)
+}
+
+// PublicationBuildHandlerWithMetrics builds the handler with optional
+// publication_builds_total and publication_build_duration_seconds recording.
+func PublicationBuildHandlerWithMetrics(pool *pgxpool.Pool, store core.ObjectStore, maxBytes int64, metrics *WorkerMetrics) Handler {
+	return publicationBuildHandlerWithMaxBytes(pool, store, maxBytes, metrics)
+}
+
+func publicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectStore, maxBytes int64, metrics *WorkerMetrics) Handler {
+	return func(ctx context.Context, event Event) (retErr error) {
+		started := time.Now()
+		outcome := "error"
+		defer func() {
+			if metrics != nil {
+				metrics.RecordPublicationBuild(outcome, time.Since(started))
+			}
+		}()
 		envelope, ok := parseBuildCommand(event)
 		if !ok {
 			return errors.New("no business consumer for this Core event")
@@ -163,6 +180,7 @@ func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 			return err
 		}
 		if done {
+			outcome = "succeeded"
 			return nil
 		}
 		var publication, site, project, actor, token, state string
@@ -185,7 +203,7 @@ func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 		// Completed business failures are persisted and acknowledged; explicit retry
 		// creates a new linked candidate. Database/claim failures use Outbox backoff.
 		finish := func(code, key, sha string, size int64) error {
-			return core.FinalizePublicationBuild(ctx, pool, conn, store, core.FinalizePublicationBuildInput{
+			err := core.FinalizePublicationBuild(ctx, pool, conn, store, core.FinalizePublicationBuildInput{
 				BuildID:       id,
 				PublicationID: publication,
 				SiteID:        site,
@@ -208,6 +226,14 @@ func PublicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 					return e
 				},
 			})
+			if err == nil {
+				if code == "" {
+					outcome = "succeeded"
+				} else {
+					outcome = "failed"
+				}
+			}
+			return err
 		}
 		tx, err := conn.Begin(ctx)
 		if err != nil {

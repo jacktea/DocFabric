@@ -79,6 +79,7 @@ import type {
 export interface ReaderPipelineLocals {
   source?: ReaderSource;
   privateMode?: boolean;
+  resolvedMode?: "public" | "restricted";
   multiSite?: {
     siteId: string;
     mountPrefix: string;
@@ -339,6 +340,7 @@ export class ReaderRequestPipeline {
     const resolution = await this.adapter.resolveSite(req);
     if (!resolution.matched) return resolution.response;
     const site = resolution.site;
+    req.locals.resolvedMode = site.accessMode;
 
     // Precedence step 1: same-origin search / analytics / AI ask gateways.
     if (isSameOriginGatewayPath(site.innerPath)) {

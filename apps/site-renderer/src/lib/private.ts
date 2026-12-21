@@ -9,6 +9,7 @@ import type {
 import { AUTH_OIDC_AUTHORIZE_PATH, safeReaderReturnTo } from "./authGateway.ts";
 import { publicationManifestProblem, type ReaderSource } from "./loader.ts";
 import { manifestIndexFor } from "./manifestIndex.ts";
+import { getRendererMetrics } from "./metrics.ts";
 import { readRequestBodyWithinLimit } from "./requestBody.ts";
 import { mountAssetPrefix, withMountPrefix } from "./routes.ts";
 import type { Bindings } from "../types";
@@ -139,16 +140,26 @@ export async function fetchPrivatePublication(
   headers: Record<string, string>,
   fetchImpl: typeof fetch = fetch,
 ): Promise<PublicationEnvelope> {
-  const response = await fetchImpl(
-    `${config.coreBaseUrl}/public/sites/${config.siteId}/publication`,
-    {
-      headers,
-      cache: "no-store",
-      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
-    },
-  );
-  if (!response.ok)
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `${config.coreBaseUrl}/public/sites/${config.siteId}/publication`,
+      {
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+      },
+    );
+  } catch (error) {
+    getRendererMetrics().recordCoreProxyError("publication");
+    throw error;
+  }
+  if (!response.ok) {
+    if (response.status >= 500) {
+      getRendererMetrics().recordCoreProxyError("publication");
+    }
     throw new PrivateAccessError(normalizeStatus(response.status));
+  }
   return (await response.json()) as PublicationEnvelope;
 }
 
@@ -186,16 +197,26 @@ export async function fetchPrivatePayload(
   pinned: { path: string; sha256: string },
   fetchImpl: typeof fetch = fetch,
 ): Promise<Buffer> {
-  const response = await fetchImpl(
-    `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(pinned.path)}`,
-    {
-      headers: mergePrivateResourceHeaders(headers),
-      cache: "no-store",
-      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
-    },
-  );
-  if (!response.ok)
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(pinned.path)}`,
+      {
+        headers: mergePrivateResourceHeaders(headers),
+        cache: "no-store",
+        signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+      },
+    );
+  } catch (error) {
+    getRendererMetrics().recordCoreProxyError("payload");
+    throw error;
+  }
+  if (!response.ok) {
+    if (response.status >= 500) {
+      getRendererMetrics().recordCoreProxyError("payload");
+    }
     throw new PrivateAccessError(normalizeStatus(response.status));
+  }
   if (isLegacyPrivateJsonResponse(response)) {
     const content = (await response.json()) as {
       sha256: string;
@@ -654,14 +675,23 @@ export async function fetchPrivateSearch(
   search: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<PrivateSearchResult> {
-  const response = await fetchImpl(
-    `${config.coreBaseUrl}/public/sites/${config.siteId}/search${search}`,
-    {
-      headers,
-      cache: "no-store",
-      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
-    },
-  );
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `${config.coreBaseUrl}/public/sites/${config.siteId}/search${search}`,
+      {
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+      },
+    );
+  } catch (error) {
+    getRendererMetrics().recordCoreProxyError("search");
+    throw error;
+  }
+  if (response.status >= 500) {
+    getRendererMetrics().recordCoreProxyError("search");
+  }
   return {
     status: response.status,
     mediaType:
@@ -725,16 +755,25 @@ export async function fetchPrivateAnalytics(
   const contentType = request.headers.get("content-type");
   if (body !== undefined && contentType)
     forwardHeaders["content-type"] = contentType;
-  const response = await fetchImpl(
-    `${config.coreBaseUrl}/public/sites/${config.siteId}${suffix}${url.search}`,
-    {
-      method: request.method,
-      headers: forwardHeaders,
-      body,
-      cache: "no-store",
-      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
-    },
-  );
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `${config.coreBaseUrl}/public/sites/${config.siteId}${suffix}${url.search}`,
+      {
+        method: request.method,
+        headers: forwardHeaders,
+        body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+      },
+    );
+  } catch (error) {
+    getRendererMetrics().recordCoreProxyError("analytics");
+    throw error;
+  }
+  if (response.status >= 500) {
+    getRendererMetrics().recordCoreProxyError("analytics");
+  }
   return {
     status: response.status,
     mediaType: response.headers.get("content-type") || "",
@@ -767,15 +806,24 @@ export async function fetchPrivateResource(
   path: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ status: number; mediaType: string; bytes: Buffer }> {
-  const response = await fetchImpl(
-    `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(path)}`,
-    {
-      headers: mergePrivateResourceHeaders(headers),
-      cache: "no-store",
-      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
-    },
-  );
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(path)}`,
+      {
+        headers: mergePrivateResourceHeaders(headers),
+        cache: "no-store",
+        signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+      },
+    );
+  } catch (error) {
+    getRendererMetrics().recordCoreProxyError("resource");
+    throw error;
+  }
   if (!response.ok) {
+    if (response.status >= 500) {
+      getRendererMetrics().recordCoreProxyError("resource");
+    }
     return {
       status: normalizeStatus(response.status),
       mediaType: "",

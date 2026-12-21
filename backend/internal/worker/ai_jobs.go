@@ -37,6 +37,7 @@ type AIJobConfig struct {
 	LeaseDuration time.Duration
 	Scheduler     *AIJobScheduler
 	Logger        *slog.Logger
+	Metrics       *WorkerMetrics
 }
 
 type aiDB interface {
@@ -240,7 +241,7 @@ func (s *AIJobScheduler) wait(ctx context.Context, d time.Duration) bool {
 // ProcessOne claims at most one due ai_jobs row (queued or expired running lease)
 // in a short transaction, then executes it outside the claim transaction.
 func (s *AIJobScheduler) ProcessOne(ctx context.Context) (bool, error) {
-	job, claimed, err := claimNextAIJob(ctx, s.pool, s.lease)
+	job, claimed, err := claimNextAIJob(ctx, s.pool, s.lease, s.cfg.Metrics)
 	if err != nil || !claimed {
 		return claimed, err
 	}
@@ -250,6 +251,9 @@ func (s *AIJobScheduler) ProcessOne(ctx context.Context) (bool, error) {
 		return true, nil
 	}
 	if err := executeClaimedAIJob(ctx, s.pool, s.client, s.usageWriter, s.cfg, s.batchSize, s.retryBase, s.lease, *job, false); err != nil {
+		if errors.Is(err, errTransferFenced) && s.cfg.Metrics != nil {
+			s.cfg.Metrics.RecordLeaseFenced("ai_job")
+		}
 		return true, err
 	}
 	return true, nil
@@ -286,7 +290,7 @@ func resolveAIJobRuntime(pool *pgxpool.Pool, cfg AIJobConfig) (*ai.Client, ai.Us
 	return client, usageWriter, logger, batchSize, retryBase, lease
 }
 
-func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration) (*aiJobRecord, bool, error) {
+func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration, metrics *WorkerMetrics) (*aiJobRecord, bool, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return nil, false, err
@@ -329,6 +333,9 @@ func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration
 		}
 		if err := tx.Commit(ctx); err != nil {
 			return nil, false, err
+		}
+		if metrics != nil {
+			metrics.RecordAIJob("failed")
 		}
 		return nil, true, nil
 	}
@@ -414,7 +421,13 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 			return nil
 		}
 		if !supportedAIJobType(job.jobType, job.targetKind) || job.projectID == nil {
-			return markAIJobFailed(ctx, conn, jobID, job.attempts, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
+			if err := markAIJobFailed(ctx, conn, jobID, job.attempts, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target"); err != nil {
+				return err
+			}
+			if cfg.Metrics != nil {
+				cfg.Metrics.RecordAIJob("failed")
+			}
+			return nil
 		}
 
 		err = conn.QueryRow(ctx, `
@@ -437,13 +450,18 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 		}
 		job.status = "running"
 
-		return executeClaimedAIJob(ctx, pool, client, usageWriter, AIJobConfig{
+		err = executeClaimedAIJob(ctx, pool, client, usageWriter, AIJobConfig{
 			EnvAI:        cfg.EnvAI,
 			SecretKey:    cfg.SecretKey,
 			RetryBackoff: retryBase,
 			BatchSize:    batchSize,
 			Logger:       logger,
+			Metrics:      cfg.Metrics,
 		}, batchSize, retryBase, lease, job, true)
+		if errors.Is(err, errTransferFenced) && cfg.Metrics != nil {
+			cfg.Metrics.RecordLeaseFenced("ai_job")
+		}
+		return err
 	}
 }
 
@@ -463,6 +481,12 @@ func executeClaimedAIJob(
 	if logger == nil {
 		logger = slog.Default()
 	}
+	metrics := cfg.Metrics
+	recordAIStatus := func(status string) {
+		if metrics != nil {
+			metrics.RecordAIJob(status)
+		}
+	}
 	jobID := job.id
 	if job.projectID != nil {
 		switch job.jobType {
@@ -476,15 +500,22 @@ func executeClaimedAIJob(
 			}
 		}
 	}
+	failed := func(code, msg string) error {
+		if err := markAIJobFailed(ctx, pool, jobID, job.attempts, code, msg); err != nil {
+			return err
+		}
+		recordAIStatus("failed")
+		return nil
+	}
 	if job.jobType != "translate_variant" || job.targetKind != "document_variant" || job.projectID == nil {
-		return markAIJobFailed(ctx, pool, jobID, job.attempts, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
+		return failed("UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
 	}
 
 	var input translateJobInput
 	if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
 		strings.TrimSpace(input.SourceLocale) == "" ||
 		strings.TrimSpace(input.TargetLocale) == "" {
-		return markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed translate_variant job input")
+		return failed("INVALID_JOB_INPUT", "malformed translate_variant job input")
 	}
 	if input.Basis == "" {
 		input.Basis = "working_copy"
@@ -512,7 +543,7 @@ func executeClaimedAIJob(
 	}
 
 	failPermanent := func(code, msg, model string, usage ai.TokenUsage, latencyMs int) error {
-		if err := markAIJobFailed(ctx, pool, jobID, job.attempts, code, msg); err != nil {
+		if err := failed(code, msg); err != nil {
 			return err
 		}
 		recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
@@ -552,6 +583,7 @@ func executeClaimedAIJob(
 	if tag.RowsAffected() == 0 {
 		cancelCode := "JOB_CANCELLED"
 		recordUsage(ep.Model, ai.TokenUsage{}, 0, ai.UsageStatusCancelled, &cancelCode)
+		recordAIStatus("cancelled")
 		return nil
 	}
 
@@ -587,6 +619,7 @@ func executeClaimedAIJob(
 	if tag.RowsAffected() == 0 {
 		cancelCode := "JOB_CANCELLED"
 		recordUsage(ep.Model, ai.TokenUsage{}, 0, ai.UsageStatusCancelled, &cancelCode)
+		recordAIStatus("cancelled")
 		return nil
 	}
 
@@ -609,6 +642,7 @@ func executeClaimedAIJob(
 			// Token usage for completed batches was already billed; the status
 			// event must not double-count it.
 			recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+			recordAIStatus("cancelled")
 			return nil
 		}
 
@@ -625,6 +659,7 @@ func executeClaimedAIJob(
 			if cancelled, checkErr := isAIJobCancelled(context.Background(), pool, jobID, job.attempts); checkErr == nil && cancelled {
 				cancelCode := "JOB_CANCELLED"
 				recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+				recordAIStatus("cancelled")
 				return nil
 			}
 			if ctx.Err() != nil {
@@ -649,6 +684,7 @@ func executeClaimedAIJob(
 				if tag.RowsAffected() == 0 {
 					return errTransferFenced
 				}
+				recordAIStatus("retried")
 				if inlineOutboxMode {
 					return batchErr
 				}
@@ -673,8 +709,12 @@ func executeClaimedAIJob(
 			if errors.Is(persistErr, errTransferFenced) {
 				// Cancelled or reclaimed while the batch was in flight. Completed
 				// batches were already billed; the job keeps its terminal state.
+				if metrics != nil {
+					metrics.RecordLeaseFenced("ai_job")
+				}
 				cancelCode := "JOB_CANCELLED"
 				recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+				recordAIStatus("cancelled")
 				return nil
 			}
 			if ctx.Err() != nil {
@@ -700,7 +740,7 @@ func executeClaimedAIJob(
 	}
 
 	outcomeCode, outcomeMsg, cancelledInTx, err := commitTranslationOutcome(
-		ctx, pool, job, src, input, totalSteps, translatedTitle, translatedBody,
+		ctx, pool, job, src, input, totalSteps, translatedTitle, translatedBody, metrics,
 	)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -711,16 +751,19 @@ func executeClaimedAIJob(
 	if cancelledInTx {
 		cancelCode := "JOB_CANCELLED"
 		recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+		recordAIStatus("cancelled")
 		return nil
 	}
 	if outcomeCode != "" {
 		recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusFailed, &outcomeCode)
 		logger.Warn("ai translate_variant failed in commit", "jobId", jobID, "code", outcomeCode, "message", outcomeMsg)
+		recordAIStatus("failed")
 		return nil
 	}
 
 	// Batches were billed individually as they completed; do not record the
 	// same tokens again for the terminal success.
+	recordAIStatus("succeeded")
 	logger.Info("ai translate_variant completed",
 		"jobId", jobID,
 		"organizationId", job.organizationID,
@@ -969,6 +1012,7 @@ func commitTranslationOutcome(
 	totalSteps int,
 	translatedTitle string,
 	translatedBody map[string]any,
+	metrics *WorkerMetrics,
 ) (failCode, failMsg string, cancelled bool, err error) {
 	projID := ""
 	if job.projectID != nil {
@@ -997,7 +1041,13 @@ func commitTranslationOutcome(
 			return true, nil
 		},
 		OnRejectTx: func(ctx context.Context, tx pgx.Tx, code, msg string) error {
-			return markAIJobFailedTx(ctx, tx, job.id, job.attempts, code, msg)
+			if err := markAIJobFailedTx(ctx, tx, job.id, job.attempts, code, msg); err != nil {
+				return err
+			}
+			if metrics != nil {
+				metrics.RecordAIJob("failed")
+			}
+			return nil
 		},
 		OnSucceededTx: func(ctx context.Context, tx pgx.Tx, effectiveTargetLocale string, applied bool) error {
 			preview := map[string]any{

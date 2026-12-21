@@ -18,12 +18,15 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/console"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/migrate"
+	"github.com/jacktea/DocFabric/backend/internal/observability"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
@@ -126,9 +129,16 @@ func buildPoolConfig(cfg Config) (*pgxpool.Config, error) {
 // migration tooling uses. An empty connection string makes pgx read that
 // environment directly, so no secret is duplicated here.
 func newPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
+	return newPoolWithTracer(ctx, cfg, nil)
+}
+
+func newPoolWithTracer(ctx context.Context, cfg Config, tracer pgx.QueryTracer) (*pgxpool.Pool, error) {
 	poolConfig, err := buildPoolConfig(cfg)
 	if err != nil {
 		return nil, err
+	}
+	if tracer != nil {
+		poolConfig.ConnConfig.Tracer = tracer
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
@@ -154,6 +164,13 @@ func newPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 // Core strict handler under /api/v1 (the OpenAPI server base path). An
 // optional object store pinger joins the readiness probe.
 func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger) http.Handler {
+	return NewRouterWithMetrics(DefaultServerMetrics(), db, coreAPI, store...)
+}
+
+// NewRouterWithMetrics builds the application router instrumented with the
+// supplied metrics set. /metrics is deliberately never mounted on this mux:
+// it exists only on the independent observability listener.
+func NewRouterWithMetrics(metrics *ServerMetrics, db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger) http.Handler {
 	coreHandler := coreapi.HandlerWithOptions(
 		coreapi.NewStrictHandlerWithOptions(coreAPI, nil, coreapi.StrictHTTPServerOptions{
 			// Only the business-gap sentinel is mapped here. Binding failures
@@ -182,7 +199,12 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 				})
 			},
 		}),
-		coreapi.StdHTTPServerOptions{BaseURL: "/api/v1"},
+		coreapi.StdHTTPServerOptions{
+			BaseURL: "/api/v1",
+			Middlewares: []coreapi.MiddlewareFunc{
+				coreRouteCaptureMiddleware,
+			},
+		},
 	)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealthz)
@@ -213,7 +235,7 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	// of the routes above without changing any of them.
 	mux.Handle("GET /admin", http.RedirectHandler(console.Prefix, http.StatusSeeOther))
 	mux.Handle("GET /admin/", console.Handler())
-	return gunzipRequestMiddleware(gzipMiddleware(mux))
+	return metricsMiddleware(metrics, gunzipRequestMiddleware(gzipMiddleware(mux)))
 }
 
 const (
@@ -511,10 +533,12 @@ func ensureDatabaseSchema(ctx context.Context, pool *pgxpool.Pool, autoMigrate b
 func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	// Module code (core) logs through the default logger; keep one JSON stream.
 	slog.SetDefault(logger)
-	pool, err := newPool(ctx, cfg)
+	metrics := NewServerMetrics(observability.NewRegistry())
+	pool, err := newPoolWithTracer(ctx, cfg, observability.NewSQLStateTracer(metrics.RecordDBError))
 	if err != nil {
 		return err
 	}
+	metrics.RegisterDBPool(pool)
 	logger.Info("database connection established",
 		"host", cfg.DatabaseHost, "port", cfg.DatabasePort,
 		"database", cfg.DatabaseName, "user", cfg.DatabaseUser,
@@ -541,6 +565,20 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		pool.Close()
 		return fmt.Errorf("listen on %s: %w", cfg.Addr, err)
 	}
+	metricsServer, err := observability.StartMetricsServer(cfg.Metrics, metrics.Registry(), logger)
+	if err != nil {
+		_ = listener.Close()
+		pool.Close()
+		return fmt.Errorf("start metrics listener on %s: %w", cfg.Metrics.Addr, err)
+	}
+	defer func() {
+		if metricsServer == nil {
+			return
+		}
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = metricsServer.Shutdown(shutdownCtx)
+	}()
 	var searchClient *search.Meili
 	if cfg.MeiliEndpoint != "" {
 		m, err := search.NewMeili(search.MeiliConfig{
@@ -592,14 +630,16 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		AllowLoopback: cfg.ApiTryItAllowLoopback,
 		AllowPrivate:  cfg.ApiTryItAllowPrivate,
 		Timeout:       cfg.ApiTryItTimeout,
-	}).WithCliDist(cfg.CliDistDir).WithAI(cfg.AI)
+	}).WithCliDist(cfg.CliDistDir).WithAI(cfg.AI).
+		WithOutboxMaxAttempts(cfg.OutboxMaxAttempts).
+		WithAIUsageWriter(NewAIUsageRecorder(ai.NewPostgresUsageWriter(pool), metrics))
 	if err := coreInstance.SyncBootstrapSiteRuntimes(ctx); err != nil {
 		_ = listener.Close()
 		pool.Close()
 		return fmt.Errorf("sync bootstrap site runtimes: %w", err)
 	}
 	httpServer := &http.Server{
-		Handler:           NewRouter(pool, coreInstance, store),
+		Handler:           NewRouterWithMetrics(metrics, pool, coreInstance, store),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
 		MaxHeaderBytes:    cfg.MaxHeaderBytes,

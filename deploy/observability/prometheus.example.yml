@@ -1,0 +1,70 @@
+# DocFabric Prometheus scrape template (P8-T036 / v1.2-A).
+#
+# The three application units expose metrics ONLY when DOCFABRIC_METRICS_ADDR
+# is non-empty. Keep that listener on the container/private network (Compose
+# `expose`, never a public `ports:` mapping). Optional authentication uses
+# DOCFABRIC_METRICS_TOKEN as a Bearer token; point Prometheus at the same
+# secret mounted as a file (do not commit real tokens).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: docfabric-server
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["server:9090"]
+        labels:
+          service: docfabric-server
+    # auth token is optional; enable when DOCFABRIC_METRICS_TOKEN is set:
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/docfabric-metrics-token
+
+  - job_name: docfabric-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["worker:9091"]
+        labels:
+          service: docfabric-worker
+          role: all
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/docfabric-metrics-token
+
+  # Scale profile (deploy/compose.scale.yaml): each replica exposes :9091 on
+  # the internal network; add one target per running replica.
+  - job_name: docfabric-worker-projection
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["worker-projection:9091"]
+        labels:
+          service: docfabric-worker
+          role: projection
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/docfabric-metrics-token
+
+  - job_name: docfabric-worker-heavy
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["worker-heavy:9091"]
+        labels:
+          service: docfabric-worker
+          role: heavy
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/docfabric-metrics-token
+
+  - job_name: docfabric-renderer
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["renderer:9464"]
+        labels:
+          service: docfabric-site-renderer
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/docfabric-metrics-token
