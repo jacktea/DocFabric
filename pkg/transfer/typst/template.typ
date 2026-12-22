@@ -83,7 +83,7 @@
   }
 }
 
-#let df-codeblock(lang, code) = {
+#let df-codeblock(lang, code, title: "") = {
   context {
     let th = df-theme.get()
     let is-compact = th.template == "compact_print"
@@ -96,9 +96,21 @@
       radius: if is-compact { 2pt } else { 4pt },
       inset: if is-compact { (x: 8pt, y: 6pt) } else { (x: 10pt, y: 8pt) },
       [
-        #if lang != "" [
-          #align(right, text(size: 7.5pt, weight: "semibold", fill: rgb("#64748B"), font: mono)[#lang])
-          #v(2pt)
+        #if title != "" or lang != "" [
+          #grid(
+            columns: (1fr, auto),
+            column-gutter: 8pt,
+            align: (left + horizon, right + horizon),
+            if title != "" {
+              text(size: 8pt, weight: "semibold", fill: rgb("#334155"))[#title]
+            } else [],
+            if lang != "" {
+              text(size: 7.5pt, weight: "semibold", fill: rgb("#64748B"), font: mono)[#lang]
+            } else [],
+          )
+          #v(3pt)
+          #line(length: 100%, stroke: 0.4pt + rgb("#E2E8F0"))
+          #v(3pt)
         ]
         #set text(font: mono, size: if is-compact { 8pt } else { 8.5pt }, fill: rgb("#0F172A"))
         #set par(leading: if is-compact { 0.48em } else { 0.55em })

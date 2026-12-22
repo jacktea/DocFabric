@@ -1224,3 +1224,72 @@ func TestDocxMathBlockAlignmentOMMLParaPrAndRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestDocxCodeBlockTitleCollapsedAndHeightExportFullContentAndRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "codeBlock",
+				"id":   "cb-full",
+				"attrs": map[string]any{
+					"language":  "java",
+					"title":     "需求测试",
+					"collapsed": true,
+					"height":    float64(120),
+				},
+				"content": []any{
+					map[string]any{
+						"type": "text",
+						"text": "line 1\nline 2\nline 3\nline 4\nline 5",
+					},
+				},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-code-full",
+		Locale:     "zh-CN",
+		Title:      "CodeBlock Full DOCX",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	entries := validateAllXMLParts(t, res.Data)
+	docXML := string(entries["word/document.xml"])
+	for _, want := range []string{"需求测试", "java", "line 1", "line 5"} {
+		if !strings.Contains(docXML, want) {
+			t.Fatalf("expected %q in exported docx codeBlock:\n%s", want, docXML)
+		}
+	}
+
+	parsed, err := docx.Parse(res.Data, docx.ParseOptions{FileName: "code-full.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+	blocks, _ := parsed.Body["content"].([]any)
+	if len(blocks) != 1 {
+		t.Fatalf("expected 1 codeBlock after round-trip, got %d", len(blocks))
+	}
+	blk, _ := blocks[0].(map[string]any)
+	attrs, _ := blk["attrs"].(map[string]any)
+	if attrs["title"] != "需求测试" || attrs["language"] != "java" {
+		t.Fatalf("round-trip codeBlock expected title=需求测试 language=java, got %+v", attrs)
+	}
+	if _, hasCollapsed := attrs["collapsed"]; hasCollapsed {
+		t.Fatalf("round-trip codeBlock should not persist collapsed from DOCX, got %+v", attrs)
+	}
+	if _, hasHeight := attrs["height"]; hasHeight {
+		t.Fatalf("round-trip codeBlock should not persist height from DOCX, got %+v", attrs)
+	}
+}

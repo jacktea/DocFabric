@@ -1924,16 +1924,24 @@ func (p *docxParser) tryParseSpecialSingleCellTable(tbl *xmlNode) map[string]any
 		if len(paras) > 0 && allParagraphsMonospace(paras) {
 			var lines []string
 			lang := ""
+			title := ""
 			for idx, para := range paras {
-				txt, isHeaderLang := extractCodeTableParagraph(para)
-				if idx == 0 && isHeaderLang && len(paras) > 1 && transfer.IsValidKDocCodeLanguage(txt) {
-					lang = txt
-					continue
+				txt, headerTitle, headerLang, isHeader := extractCodeTableParagraph(para)
+				if idx == 0 && isHeader && len(paras) > 1 {
+					if headerTitle != "" {
+						title = headerTitle
+					}
+					if headerLang != "" && transfer.IsValidKDocCodeLanguage(headerLang) {
+						lang = headerLang
+					}
+					if title != "" || lang != "" {
+						continue
+					}
 				}
 				lines = append(lines, txt)
 			}
 			joined := strings.Join(lines, "\n")
-			if strings.EqualFold(lang, "mermaid") {
+			if strings.EqualFold(lang, "mermaid") && title == "" {
 				return map[string]any{
 					"type": "mermaidBlock",
 					"id":   p.ids.NextBlockID(),
@@ -1945,6 +1953,13 @@ func (p *docxParser) tryParseSpecialSingleCellTable(tbl *xmlNode) map[string]any
 			attrs := map[string]any{}
 			if transfer.IsValidKDocCodeLanguage(lang) {
 				attrs["language"] = lang
+			}
+			if title != "" {
+				runes := []rune(title)
+				if len(runes) > 200 {
+					title = string(runes[:200])
+				}
+				attrs["title"] = title
 			}
 			content := []any{}
 			if joined != "" {
@@ -1980,19 +1995,28 @@ func allParagraphsMonospace(paras []*xmlNode) bool {
 	return sawAnyRun
 }
 
-func extractCodeTableParagraph(para *xmlNode) (text string, isLangHeader bool) {
-	var b strings.Builder
+func extractCodeTableParagraph(para *xmlNode) (text string, headerTitle string, headerLang string, isHeader bool) {
+	var all, titleBuf, langBuf strings.Builder
 	for _, r := range para.children("r") {
-		if rPr := r.child("rPr"); rPr != nil {
-			if c := rPr.child("color"); c != nil && strings.EqualFold(c.attr("val"), "64748B") && rPr.child("b") != nil {
-				isLangHeader = true
+		var rText strings.Builder
+		for _, t := range r.children("t") {
+			rText.WriteString(t.Text)
+		}
+		seg := rText.String()
+		all.WriteString(seg)
+		if rPr := r.child("rPr"); rPr != nil && rPr.child("b") != nil {
+			if c := rPr.child("color"); c != nil {
+				if strings.EqualFold(c.attr("val"), "64748B") {
+					isHeader = true
+					langBuf.WriteString(seg)
+				} else if strings.EqualFold(c.attr("val"), "334155") {
+					isHeader = true
+					titleBuf.WriteString(seg)
+				}
 			}
 		}
-		for _, t := range r.children("t") {
-			b.WriteString(t.Text)
-		}
 	}
-	return b.String(), isLangHeader
+	return all.String(), strings.TrimSpace(titleBuf.String()), strings.TrimSpace(langBuf.String()), isHeader
 }
 
 // --- OMML (<m:oMath>) -> LaTeX/text extractor ---

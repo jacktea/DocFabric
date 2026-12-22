@@ -3611,3 +3611,57 @@ func TestCompilerExitErrorReturnsErrRenderFailed(t *testing.T) {
 		t.Fatalf("expected ErrRenderFailed on invalid PDF output, got %v", err)
 	}
 }
+
+func TestTypstCodeBlockTitleCollapsedAndHeightExportFullContent(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "codeBlock",
+				"id":   "cb-typst-full",
+				"attrs": map[string]any{
+					"language":  "java",
+					"title":     "需求测试",
+					"collapsed": true,
+					"height":    float64(100),
+				},
+				"content": []any{
+					map[string]any{
+						"type": "text",
+						"text": "class Demo {\n  void run() {}\n  void finish() {}\n}",
+					},
+				},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-typst-code-full",
+		Locale:     "zh-CN",
+		Title:      "CodeBlock Full PDF",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	var allTypst strings.Builder
+	allTypst.WriteString(pkg.MainTypst)
+	for _, f := range pkg.Files {
+		allTypst.WriteString("\n")
+		allTypst.Write(f.Data)
+	}
+	rendered := allTypst.String()
+	for _, want := range []string{`#df-codeblock("java"`, `title: "需求测试"`, `void finish() {}`} {
+		if !strings.Contains(rendered, want) {
+			t.Fatalf("expected %q in generated Typst:\n%s", want, rendered)
+		}
+	}
+	compileTestPackageWithRealTypst(t, pkg)
+}

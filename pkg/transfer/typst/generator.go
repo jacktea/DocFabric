@@ -1197,14 +1197,21 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		lang, _ := blk.Attrs["language"].(string)
 		lang = sanitizeLang(lang)
+		title, _ := blk.Attrs["title"].(string)
+		title = strings.TrimSpace(title)
 		var lines []string
 		for _, inl := range blk.Inlines {
 			if inl.Text != "" {
 				lines = append(lines, inl.Text)
 			}
 		}
+		// PDF export always expands code blocks and ignores viewport height so full content renders with no scrollbar.
 		code := wrapCodeLines(strings.Join(lines, "\n"), 88)
-		fmt.Fprintf(b, "#df-codeblock(%s, %s)\n\n", typstString(lang), typstString(code))
+		if title != "" {
+			fmt.Fprintf(b, "#df-codeblock(%s, %s, title: %s)\n\n", typstString(lang), typstString(code), typstString(title))
+		} else {
+			fmt.Fprintf(b, "#df-codeblock(%s, %s)\n\n", typstString(lang), typstString(code))
+		}
 
 	case "divider":
 		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)

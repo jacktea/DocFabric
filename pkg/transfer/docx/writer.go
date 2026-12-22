@@ -462,6 +462,8 @@ func (w *docWriter) writeBlockquote(b *strings.Builder, children []transfer.Reso
 
 func (w *docWriter) writeCodeBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	lang, _ := blk.Attrs["language"].(string)
+	title, _ := blk.Attrs["title"].(string)
+	title = strings.TrimSpace(title)
 	var rawLines []string
 	for _, inl := range blk.Inlines {
 		if inl.Text != "" {
@@ -483,9 +485,25 @@ func (w *docWriter) writeCodeBlock(b *strings.Builder, blk transfer.ResolvedBloc
 	b.WriteString(`<w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="160" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tblCellMar>`)
 	fmt.Fprintf(b, `</w:tblPr><w:tblGrid><w:gridCol w:w="%d"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F8FAFC"/></w:tcPr>`, cellWidth, cellWidth)
 
-	if lang != "" {
-		fmt.Fprintf(b, `<w:p><w:pPr><w:spacing w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:color w:val="64748B"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`,
-			xmlEscapeText(lang))
+	// Export always expands code blocks and ignores viewport height so Word shows full content with no scrollbar.
+	if title != "" || lang != "" {
+		b.WriteString(`<w:p><w:pPr><w:spacing w:after="60"/>`)
+		if title != "" && lang != "" {
+			fmt.Fprintf(b, `<w:tabs><w:tab w:val="right" w:pos="%d"/></w:tabs>`, max(1000, cellWidth-320))
+		}
+		b.WriteString(`<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="E2E8F0"/></w:pBdr></w:pPr>`)
+		if title != "" {
+			fmt.Fprintf(b, `<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:eastAsia="Noto Sans Mono CJK SC" w:cs="Consolas"/><w:b/><w:color w:val="334155"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r>`,
+				xmlEscapeText(title))
+		}
+		if title != "" && lang != "" {
+			b.WriteString(`<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/></w:rPr><w:tab/></w:r>`)
+		}
+		if lang != "" {
+			fmt.Fprintf(b, `<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:color w:val="64748B"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r>`,
+				xmlEscapeText(lang))
+		}
+		b.WriteString(`</w:p>`)
 	}
 	for idx, line := range rawLines {
 		after := 0
