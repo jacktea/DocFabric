@@ -15,7 +15,7 @@
 | 位置 | 职责 | 类型 |
 | --- | --- | --- |
 | `../AGENTS.md` | 执行边界、授权红线与交付协议 | living |
-| `../README.md` | 产品概览与自托管快速开始（面向使用者，中英双语，英文版 `README.en.md`） | living |
+| `../README.md` | 产品概览与自托管快速开始（面向使用者，英文主文件，中文版 `README.zh-CN.md`） | living |
 | `../PLAN.md` | 总体计划：领域模型、阶段划分、合同优先级 | living |
 | `../STATUS.md` | 当前状态快照与未编码运维守卫（不收流水账） | living |
 | `./adr/` | 架构决策记录，决策及理由 | living（Accepted 后不改写） |
