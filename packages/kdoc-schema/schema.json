@@ -242,6 +242,18 @@
             },
             "wrap": {
               "type": "boolean"
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "collapsed": {
+              "type": "boolean"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 80,
+              "maximum": 2000
             }
           },
           "required": [],

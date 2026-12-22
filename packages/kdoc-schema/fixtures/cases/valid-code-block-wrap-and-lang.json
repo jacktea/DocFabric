@@ -30,6 +30,22 @@
           "text": "rule allow_all -> true;"
         }
       ]
+    },
+    {
+      "type": "codeBlock",
+      "id": "cb-named-collapsed-height",
+      "attrs": {
+        "language": "java",
+        "title": "需求测试",
+        "collapsed": true,
+        "height": 240
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "class Demo {}"
+        }
+      ]
     }
   ]
 }

@@ -12392,6 +12392,9 @@ export interface components {
       attrs: {
         language?: string;
         wrap?: boolean;
+        title?: string;
+        collapsed?: boolean;
+        height?: number;
       };
       content: components["schemas"]["KDoc_codeText"][];
     };

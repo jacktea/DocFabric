@@ -146,6 +146,9 @@ const schema31 = {
           properties: {
             language: { type: "string", pattern: "^[A-Za-z0-9_+.#-]{1,64}$" },
             wrap: { type: "boolean" },
+            title: { type: "string", maxLength: 200 },
+            collapsed: { type: "boolean" },
+            height: { type: "integer", minimum: 80, maximum: 2000 },
           },
           required: [],
           additionalProperties: false,
@@ -4446,6 +4449,9 @@ const schema58 = {
       properties: {
         language: { type: "string", pattern: "^[A-Za-z0-9_+.#-]{1,64}$" },
         wrap: { type: "boolean" },
+        title: { type: "string", maxLength: 200 },
+        collapsed: { type: "boolean" },
+        height: { type: "integer", minimum: 80, maximum: 2000 },
       },
       required: [],
       additionalProperties: false,
@@ -4629,7 +4635,13 @@ function validate36(
       let data2 = data.attrs;
       if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
         for (const key1 of Object.keys(data2)) {
-          if (!(key1 === "language" || key1 === "wrap")) {
+          if (!(
+            key1 === "language" ||
+            key1 === "wrap" ||
+            key1 === "title" ||
+            key1 === "collapsed" ||
+            key1 === "height"
+          )) {
             const err8 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -4697,8 +4709,114 @@ function validate36(
             errors++;
           }
         }
+        if (data2.title !== undefined && func0.call(data2, "title")) {
+          let data5 = data2.title;
+          if (typeof data5 === "string") {
+            if (func86(data5) > 200) {
+              const err12 = {
+                instancePath: instancePath + "/attrs/title",
+                schemaPath: "#/properties/attrs/properties/title/maxLength",
+                keyword: "maxLength",
+                params: { limit: 200 },
+                message: "must NOT have more than 200 characters",
+              };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+          } else {
+            const err13 = {
+              instancePath: instancePath + "/attrs/title",
+              schemaPath: "#/properties/attrs/properties/title/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err13];
+            } else {
+              vErrors.push(err13);
+            }
+            errors++;
+          }
+        }
+        if (data2.collapsed !== undefined && func0.call(data2, "collapsed")) {
+          if (typeof data2.collapsed !== "boolean") {
+            const err14 = {
+              instancePath: instancePath + "/attrs/collapsed",
+              schemaPath: "#/properties/attrs/properties/collapsed/type",
+              keyword: "type",
+              params: { type: "boolean" },
+              message: "must be boolean",
+            };
+            if (vErrors === null) {
+              vErrors = [err14];
+            } else {
+              vErrors.push(err14);
+            }
+            errors++;
+          }
+        }
+        if (data2.height !== undefined && func0.call(data2, "height")) {
+          let data7 = data2.height;
+          if (!(
+            typeof data7 == "number" &&
+            !(data7 % 1) &&
+            !isNaN(data7) &&
+            isFinite(data7)
+          )) {
+            const err15 = {
+              instancePath: instancePath + "/attrs/height",
+              schemaPath: "#/properties/attrs/properties/height/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err15];
+            } else {
+              vErrors.push(err15);
+            }
+            errors++;
+          }
+          if (typeof data7 == "number" && isFinite(data7)) {
+            if (data7 > 2000 || isNaN(data7)) {
+              const err16 = {
+                instancePath: instancePath + "/attrs/height",
+                schemaPath: "#/properties/attrs/properties/height/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 2000 },
+                message: "must be <= 2000",
+              };
+              if (vErrors === null) {
+                vErrors = [err16];
+              } else {
+                vErrors.push(err16);
+              }
+              errors++;
+            }
+            if (data7 < 80 || isNaN(data7)) {
+              const err17 = {
+                instancePath: instancePath + "/attrs/height",
+                schemaPath: "#/properties/attrs/properties/height/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 80 },
+                message: "must be >= 80",
+              };
+              if (vErrors === null) {
+                vErrors = [err17];
+              } else {
+                vErrors.push(err17);
+              }
+              errors++;
+            }
+          }
+        }
       } else {
-        const err12 = {
+        const err18 = {
           instancePath: instancePath + "/attrs",
           schemaPath: "#/properties/attrs/type",
           keyword: "type",
@@ -4706,18 +4824,18 @@ function validate36(
           message: "must be object",
         };
         if (vErrors === null) {
-          vErrors = [err12];
+          vErrors = [err18];
         } else {
-          vErrors.push(err12);
+          vErrors.push(err18);
         }
         errors++;
       }
     }
     if (data.content !== undefined && func0.call(data, "content")) {
-      let data5 = data.content;
-      if (Array.isArray(data5)) {
-        if (data5.length < 0) {
-          const err13 = {
+      let data8 = data.content;
+      if (Array.isArray(data8)) {
+        if (data8.length < 0) {
+          const err19 = {
             instancePath: instancePath + "/content",
             schemaPath: "#/properties/content/minItems",
             keyword: "minItems",
@@ -4725,18 +4843,18 @@ function validate36(
             message: "must NOT have fewer than 0 items",
           };
           if (vErrors === null) {
-            vErrors = [err13];
+            vErrors = [err19];
           } else {
-            vErrors.push(err13);
+            vErrors.push(err19);
           }
           errors++;
         }
-        const len0 = data5.length;
+        const len0 = data8.length;
         for (let i0 = 0; i0 < len0; i0++) {
-          let data6 = data5[i0];
-          if (data6 && typeof data6 == "object" && !Array.isArray(data6)) {
-            if (data6.type === undefined || !func0.call(data6, "type")) {
-              const err14 = {
+          let data9 = data8[i0];
+          if (data9 && typeof data9 == "object" && !Array.isArray(data9)) {
+            if (data9.type === undefined || !func0.call(data9, "type")) {
+              const err20 = {
                 instancePath: instancePath + "/content/" + i0,
                 schemaPath: "#/$defs/codeText/required",
                 keyword: "required",
@@ -4744,14 +4862,14 @@ function validate36(
                 message: "must have required property '" + "type" + "'",
               };
               if (vErrors === null) {
-                vErrors = [err14];
+                vErrors = [err20];
               } else {
-                vErrors.push(err14);
+                vErrors.push(err20);
               }
               errors++;
             }
-            if (data6.text === undefined || !func0.call(data6, "text")) {
-              const err15 = {
+            if (data9.text === undefined || !func0.call(data9, "text")) {
+              const err21 = {
                 instancePath: instancePath + "/content/" + i0,
                 schemaPath: "#/$defs/codeText/required",
                 keyword: "required",
@@ -4759,15 +4877,15 @@ function validate36(
                 message: "must have required property '" + "text" + "'",
               };
               if (vErrors === null) {
-                vErrors = [err15];
+                vErrors = [err21];
               } else {
-                vErrors.push(err15);
+                vErrors.push(err21);
               }
               errors++;
             }
-            for (const key2 of Object.keys(data6)) {
+            for (const key2 of Object.keys(data9)) {
               if (!(key2 === "type" || key2 === "text")) {
-                const err16 = {
+                const err22 = {
                   instancePath: instancePath + "/content/" + i0,
                   schemaPath: "#/$defs/codeText/additionalProperties",
                   keyword: "additionalProperties",
@@ -4775,16 +4893,16 @@ function validate36(
                   message: "must NOT have additional properties",
                 };
                 if (vErrors === null) {
-                  vErrors = [err16];
+                  vErrors = [err22];
                 } else {
-                  vErrors.push(err16);
+                  vErrors.push(err22);
                 }
                 errors++;
               }
             }
-            if (data6.type !== undefined && func0.call(data6, "type")) {
-              if ("text" !== data6.type) {
-                const err17 = {
+            if (data9.type !== undefined && func0.call(data9, "type")) {
+              if ("text" !== data9.type) {
+                const err23 = {
                   instancePath: instancePath + "/content/" + i0 + "/type",
                   schemaPath: "#/$defs/codeText/properties/type/const",
                   keyword: "const",
@@ -4792,18 +4910,18 @@ function validate36(
                   message: "must be equal to constant",
                 };
                 if (vErrors === null) {
-                  vErrors = [err17];
+                  vErrors = [err23];
                 } else {
-                  vErrors.push(err17);
+                  vErrors.push(err23);
                 }
                 errors++;
               }
             }
-            if (data6.text !== undefined && func0.call(data6, "text")) {
-              let data8 = data6.text;
-              if (typeof data8 === "string") {
-                if (func86(data8) < 1) {
-                  const err18 = {
+            if (data9.text !== undefined && func0.call(data9, "text")) {
+              let data11 = data9.text;
+              if (typeof data11 === "string") {
+                if (func86(data11) < 1) {
+                  const err24 = {
                     instancePath: instancePath + "/content/" + i0 + "/text",
                     schemaPath: "#/$defs/codeText/properties/text/minLength",
                     keyword: "minLength",
@@ -4811,14 +4929,14 @@ function validate36(
                     message: "must NOT have fewer than 1 characters",
                   };
                   if (vErrors === null) {
-                    vErrors = [err18];
+                    vErrors = [err24];
                   } else {
-                    vErrors.push(err18);
+                    vErrors.push(err24);
                   }
                   errors++;
                 }
               } else {
-                const err19 = {
+                const err25 = {
                   instancePath: instancePath + "/content/" + i0 + "/text",
                   schemaPath: "#/$defs/codeText/properties/text/type",
                   keyword: "type",
@@ -4826,15 +4944,15 @@ function validate36(
                   message: "must be string",
                 };
                 if (vErrors === null) {
-                  vErrors = [err19];
+                  vErrors = [err25];
                 } else {
-                  vErrors.push(err19);
+                  vErrors.push(err25);
                 }
                 errors++;
               }
             }
           } else {
-            const err20 = {
+            const err26 = {
               instancePath: instancePath + "/content/" + i0,
               schemaPath: "#/$defs/codeText/type",
               keyword: "type",
@@ -4842,15 +4960,15 @@ function validate36(
               message: "must be object",
             };
             if (vErrors === null) {
-              vErrors = [err20];
+              vErrors = [err26];
             } else {
-              vErrors.push(err20);
+              vErrors.push(err26);
             }
             errors++;
           }
         }
       } else {
-        const err21 = {
+        const err27 = {
           instancePath: instancePath + "/content",
           schemaPath: "#/properties/content/type",
           keyword: "type",
@@ -4858,15 +4976,15 @@ function validate36(
           message: "must be array",
         };
         if (vErrors === null) {
-          vErrors = [err21];
+          vErrors = [err27];
         } else {
-          vErrors.push(err21);
+          vErrors.push(err27);
         }
         errors++;
       }
     }
   } else {
-    const err22 = {
+    const err28 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -4874,9 +4992,9 @@ function validate36(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err22];
+      vErrors = [err28];
     } else {
-      vErrors.push(err22);
+      vErrors.push(err28);
     }
     errors++;
   }

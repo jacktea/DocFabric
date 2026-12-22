@@ -16733,8 +16733,11 @@ type KDocCode struct {
 // KDocCodeBlock defines model for KDoc_codeBlock.
 type KDocCodeBlock struct {
 	Attrs struct {
-		Language *string `json:"language,omitempty"`
-		Wrap     *bool   `json:"wrap,omitempty"`
+		Collapsed *bool   `json:"collapsed,omitempty"`
+		Height    *int    `json:"height,omitempty"`
+		Language  *string `json:"language,omitempty"`
+		Title     *string `json:"title,omitempty"`
+		Wrap      *bool   `json:"wrap,omitempty"`
 	} `json:"attrs"`
 	Content []KDocCodeText `json:"content"`
 

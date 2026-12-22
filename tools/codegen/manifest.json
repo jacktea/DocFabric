@@ -19,7 +19,7 @@
     "packages/package-schema/variant.schema.json": "9c7fa1b350644231c3533d36040373b8b570e945963c9739ae1de674fd56e25d",
     "packages/package-schema/resources.schema.json": "0dea08209228864f78a4eb432f3aa9acb49646951a0d47c487d1d89818d8762e",
     "api/openapi.yaml": "365f786d666178dc774ccd6615b1c170bbc1658e5e0e41962074639989890583",
-    "packages/kdoc-schema/schema.json": "3641493758a19210a3270ea0f5e0a359e4e484fa25d32a5b1f786a6ad6d4d6a6",
+    "packages/kdoc-schema/schema.json": "a118811894178c77e2bc859d9a5efc13d7172c4e47229d372c6d408f58837612",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "d3e6b12af747d03ddd0362cb69acd069c5aa0a2d5d8981c6e18e1730a2158c4b",
     "tools/codegen/go.sum": "a7d735a736538478c64c990e3d15e11115654b0e5fb0f022f29e37c78e14996a",
