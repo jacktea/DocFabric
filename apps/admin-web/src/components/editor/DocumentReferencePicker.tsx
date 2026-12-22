@@ -639,7 +639,11 @@ export function DocumentReferencePicker({
     event.preventDefault();
     if (confirming) return;
     const target = event.target as Element | null;
-    if (!target || target.closest("[data-copy-code], [data-wrap-code]")) return;
+    if (
+      !target ||
+      target.closest("[data-copy-code], [data-wrap-code], [data-collapse-code]")
+    )
+      return;
     const blockId = resolveSelectableBlockId(
       previewBlockChain(target),
       selectableBlockIds,

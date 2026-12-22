@@ -1,8 +1,10 @@
 // CodeBlock 节点视图（codeBlock）：
-// 1. 顶部工具条（kdoc-code-bar）：左侧支持搜索主流语言或输入任意语言名（无对应高亮器自动回退纯文本）；
-//    右侧提供纯图标的「自动换行」切换按钮与「复制代码」按钮（复制后图标切换为对勾）。
-// 2. 正文区仍由 ProseMirror contentDOM 接管，配合 codeHighlightPlugin 实时渲染语法高亮，
-//    保留原生光标、IME、撤销重做与选区复制粘贴体验。
+// 1. 顶部工具条（kdoc-code-bar）：
+//    - 左侧：折叠三角按钮 + 可直接编辑的代码块名称（仅读态只显示已有名称）；
+//    - 右侧：语言选择/搜索下拉（支持任意语言名，无高亮器自动回退纯文本）、
+//      可选批注按钮、「自动换行」切换与「复制」按钮。
+// 2. 正文区由 ProseMirror contentDOM 接管，配合 codeHighlightPlugin 实时高亮。
+// 3. 底部居中拖拽手柄可调整高度，超出后显示内部纵向滚动条（PDF/DOCX 导出始终展开显示全部内容）。
 // eslint-disable-next-line import/no-internal-modules
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 // eslint-disable-next-line import/no-internal-modules
@@ -11,6 +13,8 @@ import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView, NodeView, ViewMutationRecord } from "@tiptap/pm/view";
 import {
   CODE_CHECK_ICON_SVG,
+  CODE_CHEVRON_ICON_SVG,
+  CODE_COLLAPSE_ICON_SVG,
   CODE_COPY_ICON_SVG,
   CODE_WRAP_ICON_SVG,
   SUPPORTED_CODE_LANGUAGES,
@@ -31,6 +35,11 @@ interface NodeViewConstructorProps {
 
 const CODE_ANNOTATE_ICON_SVG =
   '<svg data-icon="comment" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v14l4-4h12a2 2 0 0 0 2-2v-2"/><path d="M18 3v6"/><path d="M15 6h6"/><path d="M7 8h6"/><path d="M7 12h4"/></svg>';
+
+const MIN_CODE_HEIGHT = 80;
+const MAX_CODE_HEIGHT = 2000;
+const KEYBOARD_RESIZE_STEP = 24;
+const MAX_TITLE_LENGTH = 200;
 
 interface LanguageSuggestion {
   id: string;
@@ -67,6 +76,28 @@ export function sanitizeCodeLanguageInput(raw: string): string | undefined {
     return undefined;
   }
   return cleaned;
+}
+
+export function clampCodeBlockHeight(value: number): number {
+  if (!Number.isFinite(value)) return MIN_CODE_HEIGHT;
+  return Math.max(
+    MIN_CODE_HEIGHT,
+    Math.min(MAX_CODE_HEIGHT, Math.round(value)),
+  );
+}
+
+function findScrollAncestor(el: HTMLElement): HTMLElement | null {
+  if (typeof window === "undefined") return null;
+  let cur: HTMLElement | null = el.parentElement;
+  while (cur) {
+    const style = window.getComputedStyle(cur);
+    const oy = style.overflowY;
+    if (oy === "auto" || oy === "scroll" || oy === "overlay") {
+      return cur;
+    }
+    cur = cur.parentElement;
+  }
+  return null;
 }
 
 function copyViaFallback(text: string): boolean {
@@ -108,6 +139,10 @@ export class CodeBlockNodeView implements NodeView {
   private view: EditorView;
   private getPos: () => number | undefined;
   private bar: HTMLElement;
+  private collapseBtn: HTMLButtonElement;
+  private titleWrap: HTMLElement;
+  private titleInput: HTMLInputElement | null = null;
+  private titleSpan: HTMLElement | null = null;
   private langControlWrap: HTMLElement;
   private langInput: HTMLInputElement | null = null;
   private langBadge: HTMLElement | null = null;
@@ -115,14 +150,20 @@ export class CodeBlockNodeView implements NodeView {
   private mermaidConvertBtn: HTMLButtonElement | null = null;
   private wrapBtn: HTMLButtonElement;
   private copyBtn: HTMLButtonElement;
+  private scrollEl: HTMLPreElement;
+  private resizeHandle: HTMLElement;
   private onRequestBlockAnnotation?: (blockId: string) => void;
   private localWrap: boolean;
+  private localCollapsed: boolean;
   private menuOpen = false;
   private suppressBlurCommit = false;
+  private titleComposing = false;
   private activeOptionIndex = -1;
   private filteredOptions: LanguageSuggestion[] = [];
   private copyTimer: number | null = null;
   private blurTimer: number | null = null;
+  private titleCommitTimer: number | null = null;
+  private resizeCleanup: (() => void) | null = null;
   private onDocPointerDown: ((e: PointerEvent) => void) | null = null;
   private onVisibilitySync: (() => void) | null = null;
 
@@ -137,6 +178,7 @@ export class CodeBlockNodeView implements NodeView {
     this.getPos = getPos;
     this.onRequestBlockAnnotation = onRequestBlockAnnotation;
     this.localWrap = node.attrs.wrap === true;
+    this.localCollapsed = node.attrs.collapsed === true;
 
     const figure = document.createElement("figure");
     figure.className = "kdoc-code";
@@ -147,12 +189,41 @@ export class CodeBlockNodeView implements NodeView {
     bar.contentEditable = "false";
     this.bar = bar;
 
+    const barLeft = document.createElement("div");
+    barLeft.className = "kdoc-code-bar-left";
+
+    const collapseBtn = document.createElement("button");
+    collapseBtn.type = "button";
+    collapseBtn.className = "kdoc-code-btn kdoc-code-collapse-btn";
+    collapseBtn.setAttribute("data-collapse-code", "");
+    collapseBtn.innerHTML = CODE_COLLAPSE_ICON_SVG;
+    collapseBtn.addEventListener("mousedown", (e) => e.preventDefault());
+    collapseBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.toggleCollapse();
+    });
+    this.collapseBtn = collapseBtn;
+
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "kdoc-code-title-control";
+    this.titleWrap = titleWrap;
+
+    barLeft.append(collapseBtn, titleWrap);
+
+    const actions = document.createElement("div");
+    actions.className = "kdoc-code-actions";
+
     const langWrap = document.createElement("div");
     langWrap.className = "kdoc-code-lang-control";
     this.langControlWrap = langWrap;
 
-    const actions = document.createElement("div");
-    actions.className = "kdoc-code-actions";
+    const makeSep = () => {
+      const sep = document.createElement("span");
+      sep.className = "kdoc-code-sep";
+      sep.setAttribute("aria-hidden", "true");
+      return sep;
+    };
 
     const wrapBtn = document.createElement("button");
     wrapBtn.type = "button";
@@ -182,6 +253,7 @@ export class CodeBlockNodeView implements NodeView {
     });
     this.copyBtn = copyBtn;
 
+    actions.append(langWrap, makeSep());
     if (onRequestBlockAnnotation) {
       const annotateBtn = document.createElement("button");
       annotateBtn.type = "button";
@@ -201,19 +273,45 @@ export class CodeBlockNodeView implements NodeView {
       actions.append(annotateBtn);
     }
     actions.append(wrapBtn, copyBtn);
-    bar.append(langWrap, actions);
+    bar.append(barLeft, actions);
 
     const pre = document.createElement("pre");
     pre.className = "kdoc-code-scroll";
     pre.tabIndex = 0;
+    this.scrollEl = pre;
 
     const code = document.createElement("code");
     code.className = "kdoc-code-text";
     pre.appendChild(code);
 
-    figure.append(bar, pre);
+    const resizeHandle = document.createElement("div");
+    resizeHandle.className = "kdoc-code-resize-handle";
+    resizeHandle.setAttribute("role", "separator");
+    resizeHandle.setAttribute("aria-orientation", "horizontal");
+    resizeHandle.setAttribute("aria-label", "调整代码块高度");
+    resizeHandle.setAttribute("data-resize-code", "");
+    resizeHandle.title = "拖动调整高度，双击恢复自适应";
+    resizeHandle.tabIndex = 0;
+    resizeHandle.contentEditable = "false";
+    const pill = document.createElement("span");
+    pill.className = "kdoc-code-resize-pill";
+    pill.setAttribute("aria-hidden", "true");
+    resizeHandle.appendChild(pill);
+    resizeHandle.addEventListener("pointerdown", (e) => this.startResize(e));
+    resizeHandle.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.commitHeight(undefined);
+    });
+    resizeHandle.addEventListener("keydown", (e) =>
+      this.handleResizeKeyDown(e),
+    );
+    this.resizeHandle = resizeHandle;
+
+    figure.append(bar, pre, resizeHandle);
     this.contentDOM = code;
 
+    this.buildTitleControl();
     this.buildLanguageControl();
     this.syncDomState();
 
@@ -243,11 +341,140 @@ export class CodeBlockNodeView implements NodeView {
       : "";
   }
 
+  private currentTitle(): string {
+    return typeof this.node.attrs.title === "string"
+      ? this.node.attrs.title.slice(0, MAX_TITLE_LENGTH)
+      : "";
+  }
+
+  private currentHeight(): number | undefined {
+    const h = this.node.attrs.height;
+    return typeof h === "number" &&
+      Number.isInteger(h) &&
+      h >= MIN_CODE_HEIGHT &&
+      h <= MAX_CODE_HEIGHT
+      ? h
+      : undefined;
+  }
+
   private effectiveWrap(): boolean {
     if (this.view.editable) {
       return this.node.attrs.wrap === true;
     }
     return this.localWrap;
+  }
+
+  private effectiveCollapsed(): boolean {
+    if (this.view.editable) {
+      return this.node.attrs.collapsed === true;
+    }
+    return this.localCollapsed;
+  }
+
+  private buildTitleControl(): void {
+    this.titleWrap.innerHTML = "";
+    this.titleInput = null;
+    this.titleSpan = null;
+
+    if (!this.view.editable) {
+      const span = document.createElement("span");
+      span.className = "kdoc-code-title";
+      this.titleSpan = span;
+      this.titleWrap.appendChild(span);
+      return;
+    }
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "kdoc-code-title-input";
+    input.setAttribute("data-code-title-input", "");
+    input.setAttribute("aria-label", "代码块名称");
+    input.placeholder = "代码块名称";
+    input.maxLength = MAX_TITLE_LENGTH;
+    input.autocomplete = "off";
+    input.spellcheck = false;
+
+    input.addEventListener("compositionstart", () => {
+      this.titleComposing = true;
+      if (this.titleCommitTimer !== null) {
+        window.clearTimeout(this.titleCommitTimer);
+        this.titleCommitTimer = null;
+      }
+    });
+    input.addEventListener("compositionend", () => {
+      this.titleComposing = false;
+      this.scheduleTitleCommit(input.value);
+    });
+    input.addEventListener("input", () => {
+      if (this.titleComposing) return;
+      this.scheduleTitleCommit(input.value);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (this.titleComposing || e.isComposing) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this.flushTitleCommit(input.value);
+        input.blur();
+        if (!this.effectiveCollapsed()) {
+          this.focusCodeEnd();
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (this.titleCommitTimer !== null) {
+          window.clearTimeout(this.titleCommitTimer);
+          this.titleCommitTimer = null;
+        }
+        input.value = this.currentTitle();
+        input.blur();
+        this.view.focus();
+        return;
+      }
+      if (e.key === "Tab") {
+        this.flushTitleCommit(input.value);
+      }
+    });
+    input.addEventListener("blur", () => {
+      if (this.titleComposing) return;
+      this.flushTitleCommit(input.value);
+    });
+
+    this.titleInput = input;
+    this.titleWrap.appendChild(input);
+  }
+
+  private scheduleTitleCommit(raw: string): void {
+    if (this.titleCommitTimer !== null) {
+      window.clearTimeout(this.titleCommitTimer);
+    }
+    this.titleCommitTimer = window.setTimeout(() => {
+      this.titleCommitTimer = null;
+      this.commitTitle(raw);
+    }, 250);
+  }
+
+  private flushTitleCommit(raw: string): void {
+    if (this.titleCommitTimer !== null) {
+      window.clearTimeout(this.titleCommitTimer);
+      this.titleCommitTimer = null;
+    }
+    this.commitTitle(raw);
+  }
+
+  private commitTitle(raw: string): void {
+    const pos = this.getPos();
+    if (pos === undefined || !this.view.editable) return;
+    const cleaned = raw.trim().slice(0, MAX_TITLE_LENGTH);
+    const nextTitle = cleaned === "" ? undefined : cleaned;
+    const current = this.currentTitle() || undefined;
+    if (current === nextTitle) return;
+    const { tr } = this.view.state;
+    tr.setNodeMarkup(pos, undefined, {
+      ...this.node.attrs,
+      title: nextTitle,
+    });
+    this.view.dispatch(tr);
   }
 
   private buildLanguageControl(): void {
@@ -265,6 +492,9 @@ export class CodeBlockNodeView implements NodeView {
       return;
     }
 
+    const field = document.createElement("div");
+    field.className = "kdoc-code-lang-field";
+
     const input = document.createElement("input");
     input.type = "text";
     input.className = "kdoc-code-lang-input";
@@ -275,6 +505,13 @@ export class CodeBlockNodeView implements NodeView {
     input.placeholder = "纯文本";
     input.autocomplete = "off";
     input.spellcheck = false;
+
+    const chevron = document.createElement("span");
+    chevron.className = "kdoc-code-lang-chevron";
+    chevron.setAttribute("aria-hidden", "true");
+    chevron.innerHTML = CODE_CHEVRON_ICON_SVG;
+
+    field.append(input, chevron);
 
     const menu = document.createElement("div");
     menu.className = "kdoc-code-lang-menu";
@@ -392,7 +629,7 @@ export class CodeBlockNodeView implements NodeView {
     this.langInput = input;
     this.langMenu = menu;
     this.mermaidConvertBtn = convertBtn;
-    this.langControlWrap.append(input, convertBtn, menu);
+    this.langControlWrap.append(convertBtn, field, menu);
 
     if (!this.onDocPointerDown && typeof document !== "undefined") {
       this.onDocPointerDown = (e: PointerEvent) => {
@@ -421,7 +658,9 @@ export class CodeBlockNodeView implements NodeView {
     this.commitLanguage(nextLang);
     this.closeMenu();
     this.langInput?.blur();
-    this.focusCodeEnd();
+    if (!this.effectiveCollapsed()) {
+      this.focusCodeEnd();
+    }
     window.setTimeout(() => {
       this.suppressBlurCommit = false;
     }, 0);
@@ -437,7 +676,6 @@ export class CodeBlockNodeView implements NodeView {
     }
     const q = query.trim().toLowerCase();
     const cur = this.currentLanguage().toLowerCase();
-    // If input equals current language on initial focus, show full list so user can pick easily.
     const filterTerm = q === cur ? "" : q;
     this.filteredOptions = LANGUAGE_SUGGESTIONS.filter((item) => {
       if (!filterTerm) return true;
@@ -491,6 +729,7 @@ export class CodeBlockNodeView implements NodeView {
         this.applySelectedLanguage(typed);
       });
       this.langMenu.appendChild(empty);
+      this.syncLangMenuPadding();
       return;
     }
 
@@ -516,7 +755,6 @@ export class CodeBlockNodeView implements NodeView {
       btn.append(nameSpan, idSpan);
 
       btn.addEventListener("mousedown", (e) => {
-        // Keep input focus intact until click fires so blur does not race selection.
         e.preventDefault();
         e.stopPropagation();
       });
@@ -527,6 +765,21 @@ export class CodeBlockNodeView implements NodeView {
       });
       this.langMenu.appendChild(btn);
     }
+
+    this.syncLangMenuPadding();
+  }
+
+  private syncLangMenuPadding(): void {
+    const menu = this.langMenu;
+    if (!menu || menu.hidden) return;
+    if (typeof window === "undefined") return;
+    const cs = window.getComputedStyle(menu);
+    const borderX =
+      (parseFloat(cs.borderLeftWidth) || 0) +
+      (parseFloat(cs.borderRightWidth) || 0);
+    const sbWidth = Math.max(0, menu.offsetWidth - menu.clientWidth - borderX);
+    menu.style.paddingLeft = "6px";
+    menu.style.paddingRight = `${Math.max(0, 6 - sbWidth)}px`;
   }
 
   private commitLanguage(nextLang: string | undefined): void {
@@ -550,6 +803,23 @@ export class CodeBlockNodeView implements NodeView {
     this.view.dispatch(tr);
   }
 
+  private toggleCollapse(): void {
+    if (!this.view.editable) {
+      this.localCollapsed = !this.localCollapsed;
+      this.syncDomState();
+      return;
+    }
+    const pos = this.getPos();
+    if (pos === undefined) return;
+    const nextCollapsed = !(this.node.attrs.collapsed === true);
+    const { tr } = this.view.state;
+    tr.setNodeMarkup(pos, undefined, {
+      ...this.node.attrs,
+      collapsed: nextCollapsed,
+    });
+    this.view.dispatch(tr);
+  }
+
   private toggleWrap(): void {
     if (!this.view.editable) {
       this.localWrap = !this.localWrap;
@@ -563,6 +833,168 @@ export class CodeBlockNodeView implements NodeView {
     tr.setNodeMarkup(pos, undefined, {
       ...this.node.attrs,
       wrap: nextWrap,
+    });
+    this.view.dispatch(tr);
+  }
+
+  private startResize(event: PointerEvent): void {
+    if (!this.view.editable || this.effectiveCollapsed()) return;
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.resizeCleanup?.();
+
+    const startY = event.clientY;
+    const startRect = this.scrollEl.getBoundingClientRect();
+    const rawScale =
+      this.scrollEl.offsetHeight > 0
+        ? startRect.height / this.scrollEl.offsetHeight
+        : 1;
+    const safeScale = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
+    const rawStartHeight =
+      startRect.height > 0
+        ? startRect.height / safeScale
+        : (this.currentHeight() ?? 160);
+    let latestHeight = clampCodeBlockHeight(rawStartHeight);
+
+    const scrollContainer = findScrollAncestor(this.dom);
+    const getScrollTop = () =>
+      scrollContainer ? scrollContainer.scrollTop : window.scrollY;
+    const startScrollTop = getScrollTop();
+
+    // Reserve temporary margin-bottom equal to any shrink delta so shrinking near
+    // the bottom of the scroll container never clamps scrollTop and shifts the handle.
+    const prevMarginBottom = this.dom.style.marginBottom;
+    const baseMarginPx =
+      typeof window !== "undefined"
+        ? parseFloat(window.getComputedStyle(this.dom).marginBottom) || 0
+        : 0;
+    const prevScrollAnchor = scrollContainer?.style.overflowAnchor ?? "";
+    const prevRootCursor = document.documentElement.style.cursor;
+    const prevRootUserSelect = document.documentElement.style.userSelect;
+
+    if (scrollContainer) {
+      scrollContainer.style.overflowAnchor = "none";
+    }
+    document.documentElement.style.cursor = "ns-resize";
+    document.documentElement.style.userSelect = "none";
+    this.dom.classList.add("is-resizing");
+    this.dom.setAttribute("data-height", String(latestHeight));
+
+    const pointerId = event.pointerId;
+    try {
+      this.resizeHandle.setPointerCapture?.(pointerId);
+    } catch {
+      // Ignore capture errors in synthetic DOM environments.
+    }
+
+    let lastClientY = startY;
+
+    const applyPreviewHeight = () => {
+      const scrollDelta = getScrollTop() - startScrollTop;
+      const deltaY = lastClientY - startY + scrollDelta;
+      const nextHeight = clampCodeBlockHeight(
+        rawStartHeight + deltaY / safeScale,
+      );
+      if (nextHeight === latestHeight && this.scrollEl.style.height) return;
+      latestHeight = nextHeight;
+      this.scrollEl.style.height = `${nextHeight}px`;
+      const slack = Math.max(0, rawStartHeight - nextHeight);
+      this.dom.style.marginBottom =
+        slack > 0 ? `${baseMarginPx + slack}px` : prevMarginBottom;
+    };
+
+    const onMove = (e: PointerEvent) => {
+      lastClientY = e.clientY;
+      applyPreviewHeight();
+    };
+
+    const onScroll = () => {
+      applyPreviewHeight();
+    };
+
+    const scrollTarget: EventTarget = scrollContainer ?? window;
+
+    const restoreStyles = () => {
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onCancel, true);
+      scrollTarget.removeEventListener("scroll", onScroll, true);
+      try {
+        this.resizeHandle.releasePointerCapture?.(pointerId);
+      } catch {
+        // Ignore release errors.
+      }
+      this.dom.style.marginBottom = prevMarginBottom;
+      if (scrollContainer) {
+        scrollContainer.style.overflowAnchor = prevScrollAnchor;
+      }
+      document.documentElement.style.cursor = prevRootCursor;
+      document.documentElement.style.userSelect = prevRootUserSelect;
+      this.dom.classList.remove("is-resizing");
+    };
+
+    const finish = (commit: boolean) => {
+      restoreStyles();
+      this.resizeCleanup = null;
+      if (commit) {
+        this.commitHeight(latestHeight);
+      } else {
+        this.syncDomState();
+      }
+    };
+
+    const onUp = () => finish(true);
+    const onCancel = () => finish(false);
+
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onCancel, true);
+    scrollTarget.addEventListener("scroll", onScroll, {
+      capture: true,
+      passive: true,
+    });
+
+    this.resizeCleanup = () => {
+      restoreStyles();
+    };
+  }
+
+  private handleResizeKeyDown(e: KeyboardEvent): void {
+    if (!this.view.editable || this.effectiveCollapsed()) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      e.stopPropagation();
+      const base =
+        this.currentHeight() ??
+        Math.round(this.scrollEl.getBoundingClientRect().height || 160);
+      this.commitHeight(clampCodeBlockHeight(base + KEYBOARD_RESIZE_STEP));
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      e.stopPropagation();
+      const base =
+        this.currentHeight() ??
+        Math.round(this.scrollEl.getBoundingClientRect().height || 160);
+      this.commitHeight(clampCodeBlockHeight(base - KEYBOARD_RESIZE_STEP));
+    }
+  }
+
+  private commitHeight(nextHeight: number | undefined): void {
+    const pos = this.getPos();
+    if (pos === undefined || !this.view.editable) return;
+    const normalized =
+      nextHeight === undefined ? undefined : clampCodeBlockHeight(nextHeight);
+    if (this.currentHeight() === normalized) {
+      this.syncDomState();
+      return;
+    }
+    const { tr } = this.view.state;
+    tr.setNodeMarkup(pos, undefined, {
+      ...this.node.attrs,
+      height: normalized,
     });
     this.view.dispatch(tr);
   }
@@ -625,12 +1057,21 @@ export class CodeBlockNodeView implements NodeView {
 
   private syncDomState(): void {
     const language = this.currentLanguage();
+    const title = this.currentTitle();
     const wrap = this.effectiveWrap();
+    const collapsed = this.effectiveCollapsed();
+    const height = this.currentHeight();
 
     if (language) {
       this.dom.setAttribute("data-language", language);
     } else {
       this.dom.removeAttribute("data-language");
+    }
+
+    if (title) {
+      this.dom.setAttribute("data-title", title);
+    } else {
+      this.dom.removeAttribute("data-title");
     }
 
     if (wrap) {
@@ -639,10 +1080,47 @@ export class CodeBlockNodeView implements NodeView {
       this.dom.removeAttribute("data-wrap");
     }
 
+    if (collapsed) {
+      this.dom.setAttribute("data-collapsed", "true");
+    } else {
+      this.dom.removeAttribute("data-collapsed");
+    }
+
+    if (!this.dom.classList.contains("is-resizing")) {
+      if (height !== undefined) {
+        this.dom.setAttribute("data-height", String(height));
+        this.scrollEl.style.height = `${height}px`;
+      } else {
+        this.dom.removeAttribute("data-height");
+        this.scrollEl.style.height = "";
+      }
+    }
+
+    const collapseLabel = collapsed ? "展开代码块" : "折叠代码块";
+    this.collapseBtn.setAttribute(
+      "aria-expanded",
+      collapsed ? "false" : "true",
+    );
+    this.collapseBtn.setAttribute("aria-label", collapseLabel);
+    this.collapseBtn.title = collapseLabel;
+
     const wrapLabel = wrap ? "取消自动换行" : "自动换行";
     this.wrapBtn.setAttribute("aria-pressed", wrap ? "true" : "false");
     this.wrapBtn.setAttribute("aria-label", wrapLabel);
     this.wrapBtn.title = wrapLabel;
+
+    if (this.titleInput) {
+      if (
+        !this.titleComposing &&
+        getActiveElementInRoot(this.titleInput) !== this.titleInput
+      ) {
+        this.titleInput.value = title;
+      }
+    }
+    if (this.titleSpan) {
+      this.titleSpan.textContent = title;
+      this.titleSpan.hidden = !title;
+    }
 
     if (this.langInput) {
       if (getActiveElementInRoot(this.langInput) !== this.langInput) {
@@ -663,6 +1141,8 @@ export class CodeBlockNodeView implements NodeView {
     if (this.mermaidConvertBtn) {
       this.mermaidConvertBtn.hidden = language.toLowerCase() !== "mermaid";
     }
+
+    this.resizeHandle.hidden = !this.view.editable || collapsed;
   }
 
   update(node: ProseMirrorNode): boolean {
@@ -670,9 +1150,13 @@ export class CodeBlockNodeView implements NodeView {
     this.node = node;
     if (this.view.editable) {
       this.localWrap = node.attrs.wrap === true;
+      this.localCollapsed = node.attrs.collapsed === true;
     }
-    const wantsInput = this.view.editable;
-    if (wantsInput !== Boolean(this.langInput)) {
+    const wantsEditable = this.view.editable;
+    if (wantsEditable !== Boolean(this.titleInput)) {
+      this.buildTitleControl();
+    }
+    if (wantsEditable !== Boolean(this.langInput)) {
       this.buildLanguageControl();
     }
     this.syncDomState();
@@ -681,19 +1165,29 @@ export class CodeBlockNodeView implements NodeView {
 
   stopEvent(event: Event): boolean {
     const target = event.target as Node | null;
-    return Boolean(target && this.bar.contains(target));
+    if (!target) return false;
+    return this.bar.contains(target) || this.resizeHandle.contains(target);
   }
 
   ignoreMutation(mutation: ViewMutationRecord): boolean {
     if (mutation.type === "selection") return false;
-    if (this.bar.contains(mutation.target)) return true;
-    if (mutation.target === this.dom && mutation.type === "attributes") {
+    if (
+      this.bar.contains(mutation.target) ||
+      this.resizeHandle.contains(mutation.target)
+    ) {
+      return true;
+    }
+    if (
+      (mutation.target === this.dom || mutation.target === this.scrollEl) &&
+      mutation.type === "attributes"
+    ) {
       return true;
     }
     return false;
   }
 
   destroy(): void {
+    this.resizeCleanup?.();
     if (this.copyTimer !== null) {
       window.clearTimeout(this.copyTimer);
       this.copyTimer = null;
@@ -701,6 +1195,10 @@ export class CodeBlockNodeView implements NodeView {
     if (this.blurTimer !== null) {
       window.clearTimeout(this.blurTimer);
       this.blurTimer = null;
+    }
+    if (this.titleCommitTimer !== null) {
+      window.clearTimeout(this.titleCommitTimer);
+      this.titleCommitTimer = null;
     }
     if (this.onDocPointerDown && typeof document !== "undefined") {
       document.removeEventListener("pointerdown", this.onDocPointerDown, true);

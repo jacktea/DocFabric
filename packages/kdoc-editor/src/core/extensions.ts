@@ -291,8 +291,8 @@ const containers: Record<
   codeBlock: {
     content: "text*",
     tag: "pre",
-    attrs: ["language", "wrap"],
-    defaults: { wrap: false },
+    attrs: ["language", "wrap", "title", "collapsed", "height"],
+    defaults: { wrap: false, collapsed: false },
   },
   bulletList: { content: "listItem+", tag: "ul" },
   orderedList: {
@@ -470,9 +470,37 @@ const parseRulesFor = (name: string): TagParseRule[] => {
             const wrap =
               html.getAttribute("data-wrap") === "true" ||
               figure?.getAttribute("data-wrap") === "true";
+            const collapsed =
+              html.getAttribute("data-collapsed") === "true" ||
+              figure?.getAttribute("data-collapsed") === "true";
+            const rawTitle =
+              figure?.getAttribute("data-title") ??
+              figure?.querySelector(".kdoc-code-title")?.textContent ??
+              "";
+            const title = rawTitle.trim().slice(0, 200);
+            const rawHeightAttr =
+              figure?.getAttribute("data-height") ??
+              html.getAttribute("data-height") ??
+              "";
+            const rawStyleHeight = /(?:^|;)\s*height\s*:\s*(\d+)\s*px/i.exec(
+              html.getAttribute("style") ?? "",
+            )?.[1];
+            const parsedHeight = Number.parseInt(
+              rawHeightAttr || rawStyleHeight || "",
+              10,
+            );
+            const height =
+              Number.isInteger(parsedHeight) &&
+              parsedHeight >= 80 &&
+              parsedHeight <= 2000
+                ? parsedHeight
+                : undefined;
             return {
               ...(language ? { language } : {}),
               ...(wrap ? { wrap: true } : {}),
+              ...(title ? { title } : {}),
+              ...(collapsed ? { collapsed: true } : {}),
+              ...(height !== undefined ? { height } : {}),
             };
           },
         },
@@ -1512,25 +1540,63 @@ export const createEditorExtensions = (
                 ? node.attrs.language
                 : "";
             const wrap = node.attrs.wrap === true;
+            const collapsed = node.attrs.collapsed === true;
+            const title =
+              typeof node.attrs.title === "string"
+                ? node.attrs.title.slice(0, 200)
+                : "";
+            const height =
+              typeof node.attrs.height === "number" &&
+              Number.isInteger(node.attrs.height) &&
+              node.attrs.height >= 80 &&
+              node.attrs.height <= 2000
+                ? node.attrs.height
+                : undefined;
             const uiLabels = effectiveLabelsRef.current;
+            const wrapLabel = wrap ? uiLabels.unwrapCode : uiLabels.wrapCode;
+            const collapseLabel = collapsed
+              ? uiLabels.expandCode
+              : uiLabels.collapseCode;
+            const leftChildren: DOMOutputSpec[] = [
+              [
+                "button",
+                {
+                  type: "button",
+                  class: "kdoc-code-btn kdoc-code-collapse-btn",
+                  "data-collapse-code": "",
+                  "aria-expanded": collapsed ? "false" : "true",
+                  "aria-label": collapseLabel,
+                },
+              ],
+            ];
+            if (title) {
+              leftChildren.push(["span", { class: "kdoc-code-title" }, title]);
+            }
             return [
               "figure",
               {
                 ...html,
                 ...(language ? { "data-language": language } : {}),
                 ...(wrap ? { "data-wrap": "true" } : {}),
+                ...(collapsed ? { "data-collapsed": "true" } : {}),
+                ...(title ? { "data-title": title } : {}),
+                ...(height !== undefined
+                  ? { "data-height": String(height) }
+                  : {}),
               },
               [
                 "figcaption",
                 { class: "kdoc-code-bar", contenteditable: "false" },
-                [
-                  "span",
-                  { class: "kdoc-code-lang" },
-                  language || uiLabels.codeFallback,
-                ],
+                ["div", { class: "kdoc-code-bar-left" }, ...leftChildren],
                 [
                   "div",
                   { class: "kdoc-code-actions" },
+                  [
+                    "span",
+                    { class: "kdoc-code-lang" },
+                    language || uiLabels.codeFallback,
+                  ],
+                  ["span", { class: "kdoc-code-sep", "aria-hidden": "true" }],
                   [
                     "button",
                     {
@@ -1538,9 +1604,7 @@ export const createEditorExtensions = (
                       class: "kdoc-code-btn kdoc-wrap",
                       "data-wrap-code": "",
                       "aria-pressed": wrap ? "true" : "false",
-                      "aria-label": wrap
-                        ? uiLabels.unwrapCode
-                        : uiLabels.wrapCode,
+                      "aria-label": wrapLabel,
                     },
                   ],
                   [
@@ -1556,7 +1620,13 @@ export const createEditorExtensions = (
               ],
               [
                 "pre",
-                { class: "kdoc-code-scroll", tabindex: "0" },
+                {
+                  class: "kdoc-code-scroll",
+                  tabindex: "0",
+                  ...(height !== undefined
+                    ? { style: `height: ${height}px` }
+                    : {}),
+                },
                 ["code", { class: "kdoc-code-text" }, 0],
               ],
             ];
@@ -2775,6 +2845,21 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
       delete attrs.language;
     if (attrs.wrap === false || attrs.wrap === null || attrs.wrap === undefined)
       delete attrs.wrap;
+    if (typeof attrs.title !== "string" || attrs.title.trim() === "")
+      delete attrs.title;
+    if (
+      attrs.collapsed === false ||
+      attrs.collapsed === null ||
+      attrs.collapsed === undefined
+    )
+      delete attrs.collapsed;
+    if (
+      typeof attrs.height !== "number" ||
+      !Number.isInteger(attrs.height) ||
+      attrs.height < 80 ||
+      attrs.height > 2000
+    )
+      delete attrs.height;
     value.attrs = attrs;
   }
   if (value.type === "columns" && value.attrs) {
@@ -2992,6 +3077,21 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
       delete attrs.language;
     if (attrs.wrap === false || attrs.wrap === null || attrs.wrap === undefined)
       delete attrs.wrap;
+    if (typeof attrs.title !== "string" || attrs.title.trim() === "")
+      delete attrs.title;
+    if (
+      attrs.collapsed === false ||
+      attrs.collapsed === null ||
+      attrs.collapsed === undefined
+    )
+      delete attrs.collapsed;
+    if (
+      typeof attrs.height !== "number" ||
+      !Number.isInteger(attrs.height) ||
+      attrs.height < 80 ||
+      attrs.height > 2000
+    )
+      delete attrs.height;
     value.attrs = attrs;
     copiedAttrs = true;
   }

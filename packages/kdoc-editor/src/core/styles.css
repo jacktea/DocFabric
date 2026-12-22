@@ -2569,31 +2569,32 @@
   margin: 0;
 }
 
-/* 编辑器内 CodeBlock 语言输入控件与下拉联想菜单 */
+/* 编辑器内 CodeBlock 名称输入、右侧语言下拉联想菜单与底部拖拽调高 */
 .kdoc-code.is-lang-open {
   position: relative;
   z-index: 25;
 }
 
-.kdoc-code-lang-control {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+.kdoc-code-title-control {
+  flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  align-items: center;
 }
 
-.kdoc-code-lang-input {
-  width: 10.5rem;
-  max-width: 100%;
-  height: 24px;
-  padding: 0 0.5rem;
+.kdoc-code-title-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 4rem;
+  max-width: 24rem;
+  height: 26px;
+  padding: 0 0.35rem;
   border: 1px solid transparent;
   border-radius: 5px;
-  background: var(--kdoc-code-badge-bg);
+  background: transparent;
   color: var(--kdoc-code-text);
-  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, monospace);
-  font-size: 0.6875rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
   font-weight: 500;
   line-height: 24px;
   outline: none;
@@ -2602,33 +2603,114 @@
     border-color 120ms ease;
 }
 
+.kdoc-code-title-input::placeholder {
+  color: var(--kdoc-code-muted);
+  font-weight: 400;
+}
+
+.kdoc-code-title-input:hover {
+  background: var(--kdoc-code-btn-hover);
+}
+
+.kdoc-code-title-input:focus,
+.kdoc-code-title-input:focus-visible {
+  background: var(--kdoc-editor-surface);
+  border-color: var(--kdoc-editor-accent);
+  box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.14);
+  outline: none;
+}
+
+.kdoc-code-lang-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.kdoc-code-lang-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kdoc-code-lang-input {
+  box-sizing: border-box;
+  width: 6.25rem;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 1.45rem 0 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--kdoc-code-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 24px;
+  text-align: right;
+  outline: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
 .kdoc-code-lang-input::placeholder {
   color: var(--kdoc-code-muted);
 }
 
 .kdoc-code-lang-input:hover {
-  border-color: var(--kdoc-code-border);
+  background: var(--kdoc-code-btn-hover);
+  color: var(--kdoc-code-text);
 }
 
-.kdoc-code-lang-input:focus {
+.kdoc-code-lang-input:focus,
+.kdoc-code-lang-input:focus-visible {
+  width: 8.5rem;
+  text-align: left;
   background: var(--kdoc-editor-surface);
   border-color: var(--kdoc-editor-accent);
+  color: var(--kdoc-code-text);
   box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.16);
+  outline: none;
 }
 
 .kdoc-code-lang-input[data-unknown-lang] {
   color: var(--kdoc-code-muted);
 }
 
+.kdoc-code-lang-chevron {
+  position: absolute;
+  right: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--kdoc-code-muted);
+  pointer-events: none;
+}
+
+.kdoc-code-lang-chevron svg {
+  width: 13px;
+  height: 13px;
+}
+
 .kdoc-code-lang-menu {
+  box-sizing: border-box;
   position: absolute;
   top: calc(100% + 4px);
-  left: 0;
+  right: 0;
+  left: auto;
   z-index: 30;
-  width: 228px;
+  width: 236px;
   max-height: 240px;
   overflow-y: auto;
-  padding: 4px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kdoc-editor-control-border) transparent;
+  padding: 6px;
   border: 1px solid var(--kdoc-editor-border);
   border-radius: 8px;
   background: var(--kdoc-editor-surface);
@@ -2636,8 +2718,87 @@
   box-shadow: var(--kdoc-editor-shadow-md);
 }
 
+.kdoc-code-lang-menu::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.kdoc-code-lang-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kdoc-code-lang-menu::-webkit-scrollbar-thumb {
+  background-color: var(--kdoc-editor-control-border);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+.kdoc-code-lang-menu::-webkit-scrollbar-thumb:hover {
+  background-color: var(--kdoc-editor-muted);
+}
+
 .kdoc-code-lang-menu[hidden] {
   display: none;
+}
+
+.kdoc-code-resize-handle {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 12px;
+  cursor: ns-resize;
+  touch-action: none;
+  z-index: 4;
+  border-radius: 999px;
+}
+
+.kdoc-code-resize-handle[hidden] {
+  display: none;
+}
+
+.kdoc-code-resize-pill {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kdoc-code-muted) 62%, transparent);
+  opacity: 0;
+  transition:
+    background-color 140ms ease,
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.kdoc-code:hover .kdoc-code-resize-pill,
+.kdoc-code:focus-within .kdoc-code-resize-pill,
+.kdoc-code.is-resizing .kdoc-code-resize-pill,
+.kdoc-code-resize-handle:focus-visible .kdoc-code-resize-pill {
+  opacity: 1;
+}
+
+.kdoc-code.is-resizing .kdoc-code-resize-pill {
+  background: var(--kdoc-editor-accent);
+  transform: scaleX(1.12);
+}
+
+.kdoc-code-resize-handle:focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: 1px;
+}
+
+.kdoc-code.is-resizing {
+  user-select: none;
+  overflow-anchor: none;
+}
+
+.kdoc-code.is-resizing .kdoc-code-scroll {
+  transition: none !important;
+  overflow-anchor: none;
 }
 
 .kdoc-code-lang-option {
@@ -2649,7 +2810,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   width: 100%;
-  padding: 5px 8px;
+  padding: 5px 10px;
   border: 0;
   border-radius: 5px;
   background: transparent;
