@@ -17,6 +17,11 @@ export interface KdocUiLabels {
   copiedCode: string;
   wrapCode: string;
   unwrapCode: string;
+  collapseCode: string;
+  expandCode: string;
+  codeTitlePlaceholder: string;
+  codeTitleAria: string;
+  codeResizeAria: string;
   taskDone: string;
   taskOpen: string;
   attachment: string;
@@ -56,6 +61,11 @@ export const KDOC_ZH_LABELS: KdocUiLabels = {
   copiedCode: "已复制",
   wrapCode: "自动换行",
   unwrapCode: "取消自动换行",
+  collapseCode: "折叠代码块",
+  expandCode: "展开代码块",
+  codeTitlePlaceholder: "代码块名称",
+  codeTitleAria: "代码块名称",
+  codeResizeAria: "调整代码块高度",
   taskDone: "已完成",
   taskOpen: "未完成",
   attachment: "附件",
@@ -99,6 +109,11 @@ export const KDOC_EN_LABELS: KdocUiLabels = {
   copiedCode: "Copied",
   wrapCode: "Wrap lines",
   unwrapCode: "Disable line wrap",
+  collapseCode: "Collapse code block",
+  expandCode: "Expand code block",
+  codeTitlePlaceholder: "Code block name",
+  codeTitleAria: "Code block name",
+  codeResizeAria: "Resize code block height",
   taskDone: "Done",
   taskOpen: "Not done",
   attachment: "Attachment",

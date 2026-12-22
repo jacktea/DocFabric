@@ -1051,6 +1051,29 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
           );
           return;
         }
+        const collapseBtn = target.closest<HTMLElement>("[data-collapse-code]");
+        if (collapseBtn) {
+          const figure = collapseBtn.closest<HTMLElement>(".kdoc-code");
+          if (figure) {
+            const next = figure.getAttribute("data-collapsed") !== "true";
+            if (next) {
+              figure.setAttribute("data-collapsed", "true");
+            } else {
+              figure.removeAttribute("data-collapsed");
+            }
+            const collapseLabel =
+              collapseBtn.getAttribute("data-collapse-label") ?? "";
+            const expandLabel =
+              collapseBtn.getAttribute("data-expand-label") ?? collapseLabel;
+            const label = next ? expandLabel : collapseLabel;
+            collapseBtn.setAttribute("aria-expanded", next ? "false" : "true");
+            if (label) {
+              collapseBtn.setAttribute("aria-label", label);
+              collapseBtn.title = label;
+            }
+          }
+          return;
+        }
         const wrapBtn = target.closest<HTMLElement>("[data-wrap-code]");
         if (wrapBtn) {
           const figure = wrapBtn.closest<HTMLElement>(".kdoc-code");

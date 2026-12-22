@@ -413,17 +413,33 @@ test("code block supports additional mainstream languages, wrap attr, icon butto
     {
       type: "codeBlock",
       id: "code-wrap",
-      attrs: { language: "my-custom-dsl", wrap: true },
+      attrs: {
+        language: "my-custom-dsl",
+        wrap: true,
+        title: "需求测试",
+        collapsed: true,
+        height: 240,
+      },
       content: [text("let very_long_line = 123;")],
     },
   ]);
   assert.match(wrapped, /data-language="my-custom-dsl"/);
   assert.match(wrapped, /data-wrap="true"/);
-  assert.match(wrapped, /data-wrap-code[^>]*aria-pressed="true"/);
-  assert.match(wrapped, /<button[^>]*data-wrap-code[^>]*><svg/);
-  assert.match(wrapped, /<button[^>]*data-copy-code[^>]*><svg/);
+  assert.match(wrapped, /data-collapsed="true"/);
+  assert.match(wrapped, /data-title="需求测试"/);
+  assert.match(wrapped, /data-height="240"/);
+  assert.match(wrapped, /style="height: 240px"/);
+  assert.match(
+    wrapped,
+    /kdoc-code-bar-left[\s\S]*data-collapse-code[^>]*aria-expanded="false"[\s\S]*class="kdoc-code-title">需求测试<\/span>/,
+  );
+  assert.match(
+    wrapped,
+    /kdoc-code-actions[\s\S]*class="kdoc-code-lang">my-custom-dsl<\/span>[\s\S]*<button[^>]*data-wrap-code[^>]*aria-pressed="true"[^>]*><svg[\s\S]*<button[^>]*data-copy-code[^>]*><svg/,
+  );
   assert.doesNotMatch(wrapped, />复制<\/button>/);
   assert.doesNotMatch(wrapped, />自动换行<\/button>/);
+  assert.doesNotMatch(wrapped, />取消自动换行<\/button>/);
   assert.doesNotMatch(wrapped, /class="tok-/);
 });
 

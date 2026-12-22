@@ -55,6 +55,12 @@ export const CODE_COPY_ICON_SVG =
 export const CODE_CHECK_ICON_SVG =
   '<svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 
+export const CODE_COLLAPSE_ICON_SVG =
+  '<svg data-icon="collapse" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 6l3.5 4 3.5-4z"/></svg>';
+
+export const CODE_CHEVRON_ICON_SVG =
+  '<svg data-icon="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -491,13 +497,39 @@ function renderBlock(
           ? attrs.language
           : "";
       const wrap = attrs.wrap === true;
+      const collapsed = attrs.collapsed === true;
+      const title =
+        typeof attrs.title === "string" ? attrs.title.slice(0, 200) : "";
+      const height =
+        typeof attrs.height === "number" &&
+        Number.isInteger(attrs.height) &&
+        attrs.height >= 80 &&
+        attrs.height <= 2000
+          ? attrs.height
+          : undefined;
       const labels = labelsOf(options);
       const wrapLabel = wrap ? labels.unwrapCode : labels.wrapCode;
+      const collapseLabel = collapsed ? labels.expandCode : labels.collapseCode;
+      const titleHtml = title
+        ? `<span class="kdoc-code-title">${escapeHtml(title)}</span>`
+        : "";
       return `<figure${idAttr(node, options)} class="kdoc-code"${
         language ? ` data-language="${escapeHtml(language)}"` : ""
-      }${wrap ? ' data-wrap="true"' : ""}><figcaption class="kdoc-code-bar"><span class="kdoc-code-lang">${escapeHtml(
+      }${wrap ? ' data-wrap="true"' : ""}${
+        collapsed ? ' data-collapsed="true"' : ""
+      }${title ? ` data-title="${escapeHtml(title)}"` : ""}${
+        height !== undefined ? ` data-height="${height}"` : ""
+      }><figcaption class="kdoc-code-bar"><div class="kdoc-code-bar-left"><button type="button" class="kdoc-code-btn kdoc-code-collapse-btn" data-collapse-code aria-expanded="${
+        collapsed ? "false" : "true"
+      }" aria-label="${escapeHtml(collapseLabel)}" title="${escapeHtml(
+        collapseLabel,
+      )}" data-collapse-label="${escapeHtml(
+        labels.collapseCode,
+      )}" data-expand-label="${escapeHtml(
+        labels.expandCode,
+      )}">${CODE_COLLAPSE_ICON_SVG}</button>${titleHtml}</div><div class="kdoc-code-actions"><span class="kdoc-code-lang">${escapeHtml(
         language || labels.codeFallback,
-      )}</span><div class="kdoc-code-actions"><button type="button" class="kdoc-code-btn kdoc-wrap" data-wrap-code aria-pressed="${
+      )}</span><span class="kdoc-code-sep" aria-hidden="true"></span><button type="button" class="kdoc-code-btn kdoc-wrap" data-wrap-code aria-pressed="${
         wrap ? "true" : "false"
       }" aria-label="${escapeHtml(wrapLabel)}" title="${escapeHtml(
         wrapLabel,
@@ -511,7 +543,9 @@ function renderBlock(
         labels.copyCode,
       )}" data-copied-label="${escapeHtml(
         labels.copiedCode,
-      )}">${CODE_COPY_ICON_SVG}${CODE_CHECK_ICON_SVG}</button></div></figcaption><pre class="kdoc-code-scroll" tabindex="0"><code class="kdoc-code-text">${highlightCode(
+      )}">${CODE_COPY_ICON_SVG}${CODE_CHECK_ICON_SVG}</button></div></figcaption><pre class="kdoc-code-scroll" tabindex="0"${
+        height !== undefined ? ` style="height: ${height}px"` : ""
+      }><code class="kdoc-code-text">${highlightCode(
         codeText(node),
         language,
       )}</code></pre></figure>`;

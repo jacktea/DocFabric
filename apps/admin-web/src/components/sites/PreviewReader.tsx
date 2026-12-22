@@ -43,6 +43,26 @@ function copyCode(button: HTMLElement) {
   });
 }
 
+/** Toggle collapsed state for one code block in preview mode. */
+function toggleCodeCollapse(button: HTMLElement) {
+  const figure = button.closest<HTMLElement>(".kdoc-code");
+  if (!figure) return;
+  const collapsed = figure.getAttribute("data-collapsed") === "true";
+  const next = !collapsed;
+  if (next) {
+    figure.setAttribute("data-collapsed", "true");
+  } else {
+    figure.removeAttribute("data-collapsed");
+  }
+  const collapseLabel =
+    button.getAttribute("data-collapse-label") ?? "折叠代码块";
+  const expandLabel = button.getAttribute("data-expand-label") ?? "展开代码块";
+  const label = next ? expandLabel : collapseLabel;
+  button.setAttribute("aria-expanded", next ? "false" : "true");
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
 /** Toggle line wrapping for one code block in preview mode. */
 function toggleCodeWrap(button: HTMLElement) {
   const figure = button.closest<HTMLElement>(".kdoc-code");
@@ -334,6 +354,11 @@ export function PreviewReader({
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
+    const collapseBtn = target.closest<HTMLElement>("[data-collapse-code]");
+    if (collapseBtn) {
+      toggleCodeCollapse(collapseBtn);
+      return;
+    }
     const wrapBtn = target.closest<HTMLElement>("[data-wrap-code]");
     if (wrapBtn) {
       toggleCodeWrap(wrapBtn);

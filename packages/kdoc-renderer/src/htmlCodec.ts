@@ -2002,6 +2002,37 @@ export function htmlToKdoc(
         const rawLang = langAttr || langClass;
         const language = CODE_LANG_RE.test(rawLang) ? rawLang : undefined;
         const wrap = el.attrs["data-wrap"] === "true";
+        const collapsed = el.attrs["data-collapsed"] === "true";
+        const rawTitle = el.attrs["data-title"] ?? "";
+        const captionEl = el.children.find(
+          (c): c is HtmlElementNode =>
+            c.kind === "element" && c.tag === "figcaption",
+        );
+        const titleEl = captionEl?.children
+          .flatMap((c) => (c.kind === "element" ? [c, ...c.children] : []))
+          .find(
+            (c): c is HtmlElementNode =>
+              c.kind === "element" && hasClass(c, "kdoc-code-title"),
+          );
+        const titleText = (rawTitle || (titleEl ? plainTextOfAst(titleEl) : ""))
+          .trim()
+          .slice(0, 200);
+        const rawHeight = Number.parseInt(el.attrs["data-height"] ?? "", 10);
+        const styleHeightMatch = /(?:^|;)\s*height\s*:\s*(\d+)\s*px/i.exec(
+          preEl?.attrs.style ?? "",
+        );
+        const styleHeight = styleHeightMatch
+          ? Number.parseInt(styleHeightMatch[1], 10)
+          : Number.NaN;
+        const parsedHeight = Number.isInteger(rawHeight)
+          ? rawHeight
+          : styleHeight;
+        const height =
+          Number.isInteger(parsedHeight) &&
+          parsedHeight >= 80 &&
+          parsedHeight <= 2000
+            ? parsedHeight
+            : undefined;
         const codeText = plainTextOfAst(codeEl ?? preEl ?? el).replace(
           /\r\n/g,
           "\n",
@@ -2013,6 +2044,9 @@ export function htmlToKdoc(
             attrs: {
               ...(language ? { language } : {}),
               ...(wrap ? { wrap: true } : {}),
+              ...(titleText ? { title: titleText } : {}),
+              ...(collapsed ? { collapsed: true } : {}),
+              ...(height !== undefined ? { height } : {}),
             },
             content: codeText ? [{ type: "text", text: codeText }] : [],
           },

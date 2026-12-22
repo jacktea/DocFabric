@@ -90,6 +90,8 @@ export type {
 } from "./highlight.ts";
 export {
   CODE_CHECK_ICON_SVG,
+  CODE_CHEVRON_ICON_SVG,
+  CODE_COLLAPSE_ICON_SVG,
   CODE_COPY_ICON_SVG,
   CODE_WRAP_ICON_SVG,
 } from "./render.ts";
