@@ -6,6 +6,34 @@ import {
   resolveReaderPdfJsPaths,
 } from "../lib/readerPdfViewer";
 
+function patchReaderPdfPageInputA11y(
+  viewer: PdfViewerElement,
+  isDark: boolean,
+  locale: string,
+): void {
+  const input = viewer.shadowRoot?.querySelector<HTMLInputElement>(
+    ".page-indicator-input",
+  );
+  if (!input) return;
+  if (!input.getAttribute("aria-label")) {
+    input.setAttribute(
+      "aria-label",
+      locale.startsWith("zh") ? "当前页码" : "Current page number",
+    );
+  }
+  input.style.setProperty("color", isDark ? "#f9fafb" : "#1f2937", "important");
+  input.style.setProperty(
+    "background-color",
+    isDark ? "#1f2937" : "#ffffff",
+    "important",
+  );
+  input.style.setProperty(
+    "border-color",
+    isDark ? "#4b5563" : "#9ca3af",
+    "important",
+  );
+}
+
 export async function mountReaderPdfViewers(): Promise<void> {
   const hosts = Array.from(
     document.querySelectorAll<HTMLElement>("[data-reader-pdf-viewer]"),
@@ -54,8 +82,17 @@ export async function mountReaderPdfViewers(): Promise<void> {
         }),
       );
       mountEl.appendChild(viewer);
+      // Patch upstream 0.1.29 shadow DOM page input for WCAG label + contrast.
+      patchReaderPdfPageInputA11y(viewer, isDark, locale);
+      if (viewer.shadowRoot) {
+        const observer = new MutationObserver(() =>
+          patchReaderPdfPageInputA11y(viewer, isDark, locale),
+        );
+        observer.observe(viewer.shadowRoot, { childList: true, subtree: true });
+      }
 
       await viewer.loadDocument({ type: "url", url: src });
+      patchReaderPdfPageInputA11y(viewer, isDark, locale);
       if (statusEl) statusEl.hidden = true;
     } catch {
       if (statusEl) statusEl.hidden = true;

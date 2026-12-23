@@ -802,6 +802,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
 
       {submitOpen && (
         <ModalDialog
+          layout="panel"
           label={`提交 v${file.currentVersion} 进入审核`}
           onClose={() => {
             if (!editorialActing) setSubmitOpen(false);

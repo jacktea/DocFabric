@@ -47,6 +47,10 @@ RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/st
     pnpm install --frozen-lockfile
 COPY apps ./apps
 COPY packages ./packages
+# P2-T177: workspace package builds (build-kdoc-styles.mjs) and site-renderer
+# (sync-pdfjs-runtime-assets.mjs) invoke scripts/ during the build stage
+# (.dockerignore excludes host apps/site-renderer/public).
+COPY scripts ./scripts
 # Build workspace package dependencies (including @docfabric/kdoc-markdown,
 # @docfabric/kdoc-renderer, and @docfabric/api-contract-model) before bundling.
 RUN pnpm -r --filter "{./apps/site-renderer}^..." run build

@@ -130,6 +130,7 @@ export const FileNewVersionDialog: React.FC<FileNewVersionDialogProps> = ({
 
   return (
     <ModalDialog
+      layout="panel"
       label={`上传新版本（当前 v${currentFile.currentVersion}）`}
       onClose={handleClose}
       title={`上传新版本（当前 v${currentFile.currentVersion}）`}

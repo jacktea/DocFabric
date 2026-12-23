@@ -19,6 +19,30 @@ export interface PdfPreviewHostProps {
   filename: string;
 }
 
+function patchPdfViewerPageInputA11y(
+  viewer: PdfViewerElement,
+  isDark: boolean,
+): void {
+  const input = viewer.shadowRoot?.querySelector<HTMLInputElement>(
+    ".page-indicator-input",
+  );
+  if (!input) return;
+  if (!input.getAttribute("aria-label")) {
+    input.setAttribute("aria-label", "当前页码");
+  }
+  input.style.setProperty("color", isDark ? "#f9fafb" : "#1f2937", "important");
+  input.style.setProperty(
+    "background-color",
+    isDark ? "#1f2937" : "#ffffff",
+    "important",
+  );
+  input.style.setProperty(
+    "border-color",
+    isDark ? "#4b5563" : "#9ca3af",
+    "important",
+  );
+}
+
 /**
  * Lazy-loaded pure preview host for @jacktea/pdf-viewer-component.
  *
@@ -63,6 +87,7 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
   useEffect(() => {
     let cancelled = false;
     let mountedViewer: PdfViewerElement | null = null;
+    let shadowObserver: MutationObserver | null = null;
 
     const mount = async () => {
       setStatus("loading");
@@ -79,6 +104,7 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         const container = containerRef.current;
         if (!container) return;
 
+        const isDark = appearanceMode === "dark";
         container.replaceChildren();
         const viewer = document.createElement("pdf-viewer") as PdfViewerElement;
         viewer.style.display = "block";
@@ -87,7 +113,7 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         viewer.setAttribute("data-testid", "docfabric-pdf-viewer");
         viewer.setConfig(
           buildPurePreviewPdfConfig({
-            theme: appearanceMode === "dark" ? "dark" : "light",
+            theme: isDark ? "dark" : "light",
             locale: "zh-CN",
             // Upstream already leaves keydown events unmodified (no
             // preventDefault/stopPropagation), so global listeners receive them.
@@ -97,9 +123,22 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         container.appendChild(viewer);
         mountedViewer = viewer;
         viewerRef.current = viewer;
+        // Patch upstream 0.1.29 shadow DOM page input for WCAG label + contrast
+        // without modifying the external pdf-viewer repository.
+        patchPdfViewerPageInputA11y(viewer, isDark);
+        if (viewer.shadowRoot) {
+          shadowObserver = new MutationObserver(() =>
+            patchPdfViewerPageInputA11y(viewer, isDark),
+          );
+          shadowObserver.observe(viewer.shadowRoot, {
+            childList: true,
+            subtree: true,
+          });
+        }
 
         await viewer.loadDocument({ type: "url", url: src });
         if (cancelled) return;
+        patchPdfViewerPageInputA11y(viewer, isDark);
         setStatus("ready");
       } catch (err) {
         if (cancelled) return;
@@ -116,6 +155,7 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
 
     return () => {
       cancelled = true;
+      shadowObserver?.disconnect();
       try {
         mountedViewer?.unloadDocument();
       } catch {

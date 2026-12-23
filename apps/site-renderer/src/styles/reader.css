@@ -4386,8 +4386,8 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   height: 2.25rem;
   padding: 0 0.5rem;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--reader-primary) 12%, transparent);
-  color: var(--reader-primary);
+  background: color-mix(in srgb, var(--reader-primary) 10%, var(--reader-bg));
+  color: color-mix(in srgb, var(--reader-primary) 80%, var(--reader-text));
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -4396,8 +4396,8 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 }
 
 .board-type-badge {
-  background: color-mix(in srgb, var(--reader-link) 12%, transparent);
-  color: var(--reader-link);
+  background: color-mix(in srgb, var(--reader-link) 10%, var(--reader-bg));
+  color: color-mix(in srgb, var(--reader-link) 80%, var(--reader-text));
 }
 
 .file-landing-desc {

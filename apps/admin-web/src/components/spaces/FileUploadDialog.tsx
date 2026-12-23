@@ -154,6 +154,7 @@ export const FileUploadDialog: React.FC<FileUploadDialogProps> = ({
 
   return (
     <ModalDialog
+      layout="panel"
       label="上传文件"
       onClose={handleClose}
       title="上传文件"

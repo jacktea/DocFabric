@@ -50,6 +50,9 @@ var contentTypes = map[string]string{
 	".ttf":         "font/ttf",
 	".otf":         "font/otf",
 	".eot":         "application/vnd.ms-fontobject",
+	".wasm":        "application/wasm",
+	".bcmap":       "application/octet-stream",
+	".pfb":         "application/octet-stream",
 	".txt":         "text/plain; charset=utf-8",
 	".webmanifest": "application/manifest+json",
 }

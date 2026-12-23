@@ -1,0 +1,170 @@
+{
+  "task": "P2-T177",
+  "runId": "26460-mxzrnx3z",
+  "startedAt": "2026-12-23T06:43:28.991Z",
+  "finishedAt": "2026-12-23T06:44:41.761Z",
+  "isolation": {
+    "pgContainer": "docfabric-dev-postgres-1",
+    "upgradeDb": "p2t177_upg_26460_mxzrnx3z",
+    "mainDb": "p2t177_main_26460_mxzrnx3z",
+    "s3Endpoint": "http://127.0.0.1:9000",
+    "s3Bucket": "p2t177-26460-mxzrnx3z",
+    "s3Prefix": "p2t177/26460-mxzrnx3z/",
+    "meiliContainer": "docfabric-p2t177-meili-26460-mxzrnx3z"
+  },
+  "passes": [
+    "MODULE A: 0001..0019 seeded -> 0020 lossless upgrade (136->142 tables, 45 triggers, zero drift, DB immutability/leaf/kind triggers verified)",
+    "MODULE B: fresh 0001..0020 DB (142 tables), isolated RustFS + Meilisearch, real server/worker/renderer/CLI and embedded /admin/pdfjs MIME verified",
+    "MODULE C: file uploads, blocked extensions, slug avoidance, spoofed/sandbox headers, Range 206/416, leaf guard, immutable versions, 4-state editorial, RBAC & archive 409 verified",
+    "MODULE D: standalone board autosave (zero version bump, zero metadata_version drift, 428/412), snapshots, approval & post-approval draft isolation verified",
+    "MODULE E: Publication V3, Audience risk gate, trash-purge zero disruption, restricted auth zero-leak, SEO/AI distribution & static export verified",
+    "MODULE G: dual search physical isolation, RBAC zero-leak, draft-only exclusion & AI/RAG 422 / zero-chunks verified",
+    "MODULE F: .dfpkg v1/v2 roundtrip, CLI v2 export/import, cross-kind reject & cross-format export skip counts verified",
+    "MODULE H: browser acceptance (desktop 1440 & mobile 390, axe 0 critical/serious, zero pageerrors, lazy PDF & zero PDF/designer JS guards, toggle-off & rollback) verified"
+  ],
+  "failures": [],
+  "unverified": [],
+  "pageerrors": [],
+  "axe": [
+    {
+      "label": "admin-space-tree-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "admin-pdf-preview-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "admin-docx-landing-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "admin-board-editor-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "admin-docx-mobile-390",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "admin-board-viewer-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "reader-board-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "reader-docx-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "reader-pdf-1440",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "reader-board-mobile-390",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    },
+    {
+      "label": "reader-pdf-mobile-390",
+      "totalViolations": 0,
+      "criticalOrSerious": []
+    }
+  ],
+  "details": {
+    "upgradeDrill": {
+      "preSnap": {
+        "wc": "7611d32c2380df48d44d8747f210c126",
+        "rev": "5b1b402c6cf14fad44299a306941d7c9",
+        "drw": "4daac62e6adba06f7a8405d260fbee19",
+        "site": "3b8d2a07e2dfae6903b53fae8d218f08",
+        "active": "upgpub"
+      },
+      "postSnap": {
+        "wc": "7611d32c2380df48d44d8747f210c126",
+        "rev": "5b1b402c6cf14fad44299a306941d7c9",
+        "drw": "4daac62e6adba06f7a8405d260fbee19",
+        "site": "3b8d2a07e2dfae6903b53fae8d218f08",
+        "active": "upgpub"
+      }
+    },
+    "pdfBytes": {
+      "v1": 124951,
+      "v2": 56654
+    },
+    "audienceExposureCount": 1,
+    "crossFormatExport": {
+      "pdf": {
+        "status": "succeeded",
+        "skippedNonKdocCount": 13,
+        "warnings": [
+          {
+            "code": "non_kdoc_skipped",
+            "message": "skipped file document (not supported for this export format)"
+          },
+          {
+            "code": "link_target_outside_scope",
+            "message": "document link target is outside the current export scope and degraded to plain text"
+          }
+        ]
+      },
+      "docx": {
+        "status": "succeeded",
+        "skippedNonKdocCount": 13,
+        "warnings": [
+          {
+            "code": "non_kdoc_skipped",
+            "message": "skipped file document (not supported for this export format)"
+          },
+          {
+            "code": "link_target_outside_scope",
+            "message": "document link target is outside the current export scope and degraded to plain text"
+          }
+        ]
+      },
+      "markdown_zip": {
+        "status": "succeeded",
+        "skippedNonKdocCount": 13,
+        "warnings": [
+          {
+            "code": "non_kdoc_skipped",
+            "message": "skipped file document (not supported for this export format)"
+          },
+          {
+            "code": "link_target_outside_scope",
+            "message": "document link target is outside the current export scope and degraded to plain text"
+          }
+        ]
+      },
+      "epub": {
+        "status": "succeeded",
+        "skippedNonKdocCount": 13,
+        "warnings": [
+          {
+            "code": "non_kdoc_skipped",
+            "message": "skipped file document (not supported for this export format)"
+          },
+          {
+            "code": "link_target_outside_scope",
+            "message": "document link target is outside the current export scope and degraded to plain text"
+          }
+        ]
+      }
+    },
+    "emptyKdocExport": {
+      "httpStatus": 422,
+      "code": "EXPORT_EMPTY_SCOPE"
+    }
+  }
+}
