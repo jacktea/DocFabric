@@ -8014,15 +8014,17 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "发布站点（site-renderer）多类型发布、快照冻结与三模式读者端体验",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T171",
         "P2-T172",
         "P2-T173"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T174)",
+      "baseline": "codex/p2-e36-multi-type-documents@4fda7838",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T174.md",
       "path": "phase-2/P2-T174.md"
     },
     {
@@ -8047,7 +8049,7 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "双端全文搜索投影与 AI / RAG 隔离边界",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T174"
