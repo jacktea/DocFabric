@@ -149,6 +149,11 @@ func documentETag(d coreapi.Document, version string) string {
 		}
 		stable.Variants = variants
 	}
+	if d.Board != nil {
+		board := *d.Board
+		board.AssignedReviewerDisplayName = nullable.NewNullNullable[string]()
+		stable.Board = &board
+	}
 	return `"` + etagFromJSON(version, stable) + `"`
 }
 
@@ -235,6 +240,15 @@ func (s *projectSession) documentRepresentation(r documentRow, organization stri
 	doc := documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants)
 	if err = applyNonKdocMetaTx(s.ctx, s.tx, []documentRow{r}, []*coreapi.Document{&doc}); err != nil {
 		return coreapi.Document{}, err
+	}
+	if r.documentKind == "board" {
+		summaries, bErr := s.loadBoardSummariesTx([]string{r.id}, organization)
+		if bErr != nil {
+			return coreapi.Document{}, bErr
+		}
+		if summary, ok := summaries[r.id]; ok {
+			doc.Board = summary
+		}
 	}
 	if len(deleted) > 0 {
 		deletedCopy := append([]coreapi.DeletedDocumentVariantSummary(nil), deleted...)
@@ -509,6 +523,23 @@ func (s *projectSession) documentRepresentationsWithPlacements(rows []documentRo
 	}
 	if err = applyNonKdocMetaTx(s.ctx, s.tx, rows, ptrs); err != nil {
 		return nil, err
+	}
+	var boardIDs []string
+	for _, r := range rows {
+		if r.documentKind == "board" {
+			boardIDs = append(boardIDs, r.id)
+		}
+	}
+	if len(boardIDs) > 0 {
+		summaries, bErr := s.loadBoardSummariesTx(boardIDs, organization)
+		if bErr != nil {
+			return nil, bErr
+		}
+		for i, r := range rows {
+			if summary, ok := summaries[r.id]; ok {
+				items[i].Board = summary
+			}
+		}
 	}
 	return items, nil
 }
@@ -956,7 +987,14 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	        ($12 AND EXISTS(SELECT 1 FROM document_annotation_threads t WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL))
 	        OR (NOT $12 AND NOT EXISTS(SELECT 1 FROM document_annotation_threads t WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL))
 	      ))
-	  ))`
+	  ) OR ($8='' AND NOT $11 AND $10<>'' AND EXISTS(
+	    SELECT 1 FROM document_board_states bs
+	    WHERE bs.document_id=d.id
+	      AND (
+	        ($10='unassigned' AND bs.editorial_state='in_review' AND bs.assigned_reviewer_user_id IS NULL)
+	        OR ($10<>'unassigned' AND bs.assigned_reviewer_user_id=$10::public.core_id)
+	      )
+	  )))`
 
 	baseArgs := []any{project, s.principal, space, subtreeRoot, keyword, editorialState, audience, locale, ownerUserID, assignedReviewerFilter, hasOpenAnnotationsPresent, hasOpenAnnotations}
 	var total int

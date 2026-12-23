@@ -79,6 +79,8 @@ import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
 import { FileDocumentView } from "./FileDocumentView.tsx";
 import { FileUploadDialog } from "./FileUploadDialog.tsx";
+import { BoardDocumentView } from "./BoardDocumentView.tsx";
+import { CreateBoardDialog } from "./CreateBoardDialog.tsx";
 import { nodeLabel } from "./spaceTreeModel.ts";
 import { invalidateHttpCache } from "../../services/http.ts";
 import type { ProjectAiSettings } from "../../services/aiService.ts";
@@ -356,6 +358,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     parentNodeId: string | null;
   } | null>(null);
   const [uploadFilesState, setUploadFilesState] = useState<{
+    parentNodeId: string | null;
+  } | null>(null);
+  const [createBoardState, setCreateBoardState] = useState<{
     parentNodeId: string | null;
   } | null>(null);
   const [trashCount, setTrashCount] = useState(0);
@@ -1139,6 +1144,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         setMobileTreeOpen(false);
         setUploadFilesState({ parentNodeId });
       }}
+      onCreateBoard={(parentNodeId) => {
+        if (!canAuthor) return;
+        setMobileTreeOpen(false);
+        setCreateBoardState({ parentNodeId });
+      }}
       onExportSubtree={(node) => {
         setMobileTreeOpen(false);
         setExportScope({ rootNode: node });
@@ -1629,28 +1639,40 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
               />
             ) : selectedDocumentId &&
               selectedTreeNode?.documentKind === "board" ? (
-              <div className="flex h-full flex-col">
-                {treeToggleControl && (
-                  <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
-                    {treeToggleControl}
-                  </div>
-                )}
-                <div className="flex flex-1 items-center justify-center p-6">
-                  <Card className="max-w-md space-y-2 p-6 text-center">
-                    <ConsoleIcon
-                      name="drawing"
-                      size={28}
-                      className="mx-auto text-primary"
-                    />
-                    <h2 className="text-base font-semibold text-foreground">
-                      {nodeLabel(selectedTreeNode)}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      独立画板文档视图将在下一阶段开放编辑与预览。
-                    </p>
-                  </Card>
-                </div>
-              </div>
+              <BoardDocumentView
+                key={`${selectedDocumentId}:${reviewMode ? "review" : "view"}:${docMetaVersion}`}
+                documentId={selectedDocumentId}
+                space={space}
+                canEdit={canAuthor}
+                canReview={
+                  !projectArchived &&
+                  !isArchived &&
+                  (currentProject.role === "administrator" ||
+                    currentProject.role === "reviewer")
+                }
+                projectArchived={projectArchived}
+                initialReviewMode={reviewMode}
+                leftToolbarSlot={treeToggleControl}
+                onMetadataUpdated={() => {
+                  setDocMetaVersion((v) => v + 1);
+                  void refreshTreeOnly();
+                }}
+                onOpenMoveModal={
+                  canAuthor && selectedTreeNode
+                    ? () => setMoveNodeTarget(selectedTreeNode)
+                    : undefined
+                }
+                onDuplicateBoard={
+                  canAuthor && selectedTreeNode
+                    ? () => setDuplicateDocTarget(selectedTreeNode)
+                    : undefined
+                }
+                onDeleteBoard={
+                  canAuthor && selectedTreeNode
+                    ? () => setDeleteDocTarget(selectedTreeNode)
+                    : undefined
+                }
+              />
             ) : selectedDocumentId ? (
               <React.Suspense
                 fallback={
@@ -1749,6 +1771,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 }
                 onUploadFilesToFolder={(folderId) =>
                   setUploadFilesState({ parentNodeId: folderId })
+                }
+                onCreateBoardInFolder={(folderId) =>
+                  setCreateBoardState({ parentNodeId: folderId })
                 }
                 onCreateSubfolder={(folderId) =>
                   setCreateFolderParentId(folderId)
@@ -2282,6 +2307,26 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 locale: effectiveSpaceLocale,
               });
             }
+          }}
+        />
+      )}
+
+      {createBoardState && canAuthor && (
+        <CreateBoardDialog
+          space={space}
+          parentNodeId={createBoardState.parentNodeId}
+          parentNode={
+            createBoardState.parentNodeId
+              ? (treeNodes.find(
+                  (n) => n.nodeId === createBoardState.parentNodeId,
+                ) ?? null)
+              : null
+          }
+          onClose={() => setCreateBoardState(null)}
+          onCreated={(newDocId) => {
+            setCreateBoardState(null);
+            void refreshTreeOnly();
+            onSelectDocument(newDocId, { locale: effectiveSpaceLocale });
           }}
         />
       )}

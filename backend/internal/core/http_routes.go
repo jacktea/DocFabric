@@ -70,6 +70,7 @@ var allowedQueryByOp = func() map[string]map[string]bool {
 		"space-document-list":          {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order"},
 		"document-get":                 {"projectId"},
 		opGetDocumentFileContent:       {"version", "download"},
+		opGetBoardVersionContent:       {"format", "download"},
 		"document-delete-preflight":    {"childrenStrategy"},
 		projectAnalyticsOperation:      {"siteId", "startDate", "endDate"},
 		opOrgAiUsage:                   {"startDate", "endDate"},
@@ -910,6 +911,82 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			a.fileContentHTTP(w, r)
 			return nil
 		}},
+		{http.MethodPost, "/api/v1/spaces/{spaceId}/boards", bodyJSON, drawingJSONBodyLimit, true, strictRouteHandler(
+			func(r *http.Request) coreapi.CreateSpaceBoardRequestObject {
+				return coreapi.CreateSpaceBoardRequestObject{SpaceId: r.PathValue("spaceId")}
+			},
+			a.CreateSpaceBoard,
+			coreapi.CreateSpaceBoardResponseObject.VisitCreateSpaceBoardResponse,
+		)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/board", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetBoardDraftRequestObject {
+				return coreapi.GetBoardDraftRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.GetBoardDraft,
+			coreapi.GetBoardDraftResponseObject.VisitGetBoardDraftResponse,
+		)},
+		{http.MethodPut, "/api/v1/documents/{documentId}/board/draft", bodyJSON, drawingJSONBodyLimit, true, strictRouteHandler(
+			func(r *http.Request) coreapi.SaveBoardDraftRequestObject {
+				return coreapi.SaveBoardDraftRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.SaveBoardDraft,
+			coreapi.SaveBoardDraftResponseObject.VisitSaveBoardDraftResponse,
+		)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/board/draft/svg", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetBoardDraftSvgRequestObject {
+				return coreapi.GetBoardDraftSvgRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.GetBoardDraftSvg,
+			coreapi.GetBoardDraftSvgResponseObject.VisitGetBoardDraftSvgResponse,
+		)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/board/versions", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ListBoardVersionsRequestObject {
+				return coreapi.ListBoardVersionsRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.ListBoardVersions,
+			coreapi.ListBoardVersionsResponseObject.VisitListBoardVersionsResponse,
+		)},
+		{http.MethodPost, "/api/v1/documents/{documentId}/board/versions", bodyJSON, drawingJSONBodyLimit, true, strictRouteHandler(
+			func(r *http.Request) coreapi.CreateBoardVersionRequestObject {
+				return coreapi.CreateBoardVersionRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.CreateBoardVersion,
+			coreapi.CreateBoardVersionResponseObject.VisitCreateBoardVersionResponse,
+		)},
+		{http.MethodPost, "/api/v1/documents/{documentId}/board/versions/{version}/restore", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.RestoreBoardVersionRequestObject {
+				return coreapi.RestoreBoardVersionRequestObject{
+					DocumentId: r.PathValue("documentId"),
+					Version:    assetVersionNumber(r.PathValue("version")),
+				}
+			},
+			a.RestoreBoardVersion,
+			coreapi.RestoreBoardVersionResponseObject.VisitRestoreBoardVersionResponse,
+		)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/board/versions/{version}/content", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetBoardVersionContentRequestObject {
+				return coreapi.GetBoardVersionContentRequestObject{
+					DocumentId: r.PathValue("documentId"),
+					Version:    assetVersionNumber(r.PathValue("version")),
+				}
+			},
+			a.GetBoardVersionContent,
+			coreapi.GetBoardVersionContentResponseObject.VisitGetBoardVersionContentResponse,
+		)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/board/editorial", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetBoardEditorialRequestObject {
+				return coreapi.GetBoardEditorialRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.GetBoardEditorial,
+			coreapi.GetBoardEditorialResponseObject.VisitGetBoardEditorialResponse,
+		)},
+		{http.MethodPost, "/api/v1/documents/{documentId}/board/editorial", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ActOnBoardEditorialRequestObject {
+				return coreapi.ActOnBoardEditorialRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.ActOnBoardEditorial,
+			coreapi.ActOnBoardEditorialResponseObject.VisitActOnBoardEditorialResponse,
+		)},
 		{http.MethodGet, "/api/v1/projects/{projectId}/documents", bodyNone, 0, false, strictRouteHandler(
 			func(r *http.Request) coreapi.ListProjectDocumentsRequestObject {
 				return coreapi.ListProjectDocumentsRequestObject{ProjectId: r.PathValue("projectId")}

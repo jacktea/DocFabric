@@ -47,6 +47,7 @@ interface SpaceFolderViewProps {
   onCreateDocumentInFolder: (folderId: string) => void;
   onCreateSubfolder: (folderId: string) => void;
   onUploadFilesToFolder?: (folderId: string) => void;
+  onCreateBoardInFolder?: (folderId: string) => void;
   onRenameFolder: (folder: SpaceTreeNodeItem) => void;
   onMoveFolder: (folder: SpaceTreeNodeItem) => void;
   onDeleteFolder: (folder: SpaceTreeNodeItem) => void;
@@ -66,6 +67,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
   onCreateDocumentInFolder,
   onCreateSubfolder,
   onUploadFilesToFolder,
+  onCreateBoardInFolder,
   onRenameFolder,
   onMoveFolder,
   onDeleteFolder,
@@ -359,6 +361,18 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                           上传文件
                         </Button>
                       )}
+                      {onCreateBoardInFolder && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          data-testid="folder-create-board-btn"
+                          onClick={() => onCreateBoardInFolder(folder.nodeId)}
+                        >
+                          <ConsoleIcon name="drawing" size={14} />
+                          新建画板
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         size="sm"
@@ -449,6 +463,17 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                       >
                         <ConsoleIcon name="file_upload" size={14} />
                         上传文件
+                      </Button>
+                    )}
+                    {onCreateBoardInFolder && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onCreateBoardInFolder(folder.nodeId)}
+                      >
+                        <ConsoleIcon name="drawing" size={14} />
+                        新建画板
                       </Button>
                     )}
                     <Button

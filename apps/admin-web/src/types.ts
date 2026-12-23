@@ -142,12 +142,31 @@ export interface DocumentFileSummary {
   canConvertToKdoc: boolean;
 }
 
+export interface DocumentBoardSummary {
+  title: string;
+  draftVersion: string;
+  draftWidthPx: number;
+  draftHeightPx: number;
+  draftUpdatedAt: string;
+  draftUpdatedByUserId: string | null;
+  hasUnapprovedChanges: boolean;
+  currentVersion: number | null;
+  editorialState: EditorialState;
+  reviewVersion: number | null;
+  approvedVersion: number | null;
+  editorialVersion: string;
+  assignedReviewerUserId: string | null;
+  assignedReviewerDisplayName: string | null;
+  assignedAt: string | null;
+}
+
 export interface SpaceTreeNodeItem {
   nodeId: string;
   kind: SpaceNodeKind;
   documentKind?: DocumentKind;
   description?: string;
   file?: DocumentFileSummary;
+  board?: DocumentBoardSummary;
   parentNodeId: string | null;
   position: number;
   etag: string;

@@ -676,6 +676,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/spaces/{spaceId}/boards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a standalone leaf board document in the path Space
+     * @description Creates a language-independent leaf `board` document with its initial mutable draft (`draft_schema` and sanitized `draft_svg`, defaulting to an empty canvas when omitted) under the isolated `boards/<projectId>/<documentId>/` prefix. Never creates a milestone snapshot or triggers editorial review. Rejects mounting under a `file` or `board` document (`422`), unsafe SVGs (`422`), and payloads exceeding the 4 MiB drawing limit (`413`).
+     */
+    post: operations["createSpaceBoard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/spaces/{spaceId}/tree": {
     parameters: {
       query?: never;
@@ -1345,6 +1367,166 @@ export interface paths {
     get: operations["getDocumentFileContent"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/board": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read standalone board metadata, state, and current mutable draft
+     * @description Returns the language-independent metadata, editorial summary, and current mutable drawing JSON for a `board` document. Supports strong `ETag` validation (`304 Not Modified`). Non-board or unreadable documents return masked `404`.
+     */
+    get: operations["getBoardDraft"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/board/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save mutable draft content or metadata of a standalone board
+     * @description High-frequency mutable draft update guarded by strong `If-Match` (`428` when missing, `412` when stale). Updates only the draft JSON, sanitized preview SVG, extracted text, and optional title/description/slug. Never increments milestone version numbers, never uploads PNGs, never triggers review, and never mutates the approved version pointer.
+     */
+    put: operations["saveBoardDraft"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/board/draft/svg": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Stream the sanitized preview SVG of a standalone board draft
+     * @description Returns the current mutable draft preview SVG with strict sandbox isolation headers (`Content-Type: image/svg+xml`, `Content-Security-Policy: sandbox`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`). Supports `If-None-Match` (`304`).
+     */
+    get: operations["getBoardDraftSvg"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/board/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /** List immutable milestone snapshot versions of a standalone board */
+    get: operations["listBoardVersions"];
+    put?: never;
+    /**
+     * Freeze an immutable milestone snapshot of a standalone board
+     * @description Atomically freezes the current board draft (or the supplied drawing payload and optional PNG raster fallback) into project-level `drawings`/`drawing_revisions` and appends an immutable `document_board_versions` row. Never triggers editorial review.
+     */
+    post: operations["createBoardVersion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/board/versions/{version}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restore a historical board snapshot as a new latest milestone version
+     * @description Appends a new immutable milestone snapshot referencing the same frozen drawing artifacts with `restoredFromVersion` set, and syncs the mutable draft pointers to that snapshot without rewriting history or triggering editorial review.
+     */
+    post: operations["restoreBoardVersion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/board/versions/{version}/content": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read or download SVG/PNG bytes of a board milestone snapshot
+     * @description Streams the frozen sanitized SVG (default) or optional PNG bytes for a board milestone version under live read authorization. SVG responses always enforce `Content-Security-Policy: sandbox` and `X-Content-Type-Options: nosniff`.
+     */
+    get: operations["getBoardVersionContent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/board/editorial": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /** Read editorial state and immutable decision history of a standalone board */
+    get: operations["getBoardEditorial"];
+    put?: never;
+    /**
+     * Transition a standalone board editorial state or assign a reviewer
+     * @description Low-frequency four-state editorial lifecycle (`draft`, `in_review`, `approved`, `archived`) plus reviewer assignment, guarded by strong `If-Match` on the editorial ETag. `submit` locks an exact immutable milestone snapshot version; `approve` updates `approvedVersion`; `return` requires a non-empty reason; `archive` freezes writes.
+     */
+    post: operations["actOnBoardEditorial"];
     delete?: never;
     options?: never;
     head?: never;
@@ -6621,6 +6803,139 @@ export interface components {
       createdByUserId: components["schemas"]["NullableId"];
       canConvertToKdoc: boolean;
     };
+    DocumentBoardSummary: {
+      title: string;
+      draftVersion: string;
+      draftWidthPx: number;
+      draftHeightPx: number;
+      /** Format: date-time */
+      draftUpdatedAt: string;
+      draftUpdatedByUserId: components["schemas"]["NullableId"];
+      hasUnapprovedChanges: boolean;
+      currentVersion: components["schemas"]["NullableRevisionNumber"];
+      editorialState: components["schemas"]["EditorialState"];
+      reviewVersion: components["schemas"]["NullableRevisionNumber"];
+      approvedVersion: components["schemas"]["NullableRevisionNumber"];
+      editorialVersion: string;
+      assignedReviewerUserId: components["schemas"]["NullableId"];
+      assignedReviewerDisplayName: string | null;
+      assignedAt: string | null;
+    };
+    CreateSpaceBoardRequest: {
+      title: string;
+      description?: string;
+      parentNodeId?: components["schemas"]["NullableId"];
+      position?: number;
+      slug?: components["schemas"]["ContentSlug"];
+      schemaJson?: string;
+      svgContent?: string;
+      widthPx?: number;
+      heightPx?: number;
+    };
+    BoardDraftDetail: {
+      documentId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      title: string;
+      description: string;
+      slug: components["schemas"]["ContentSlug"] | null;
+      draftVersion: string;
+      schemaJson: string;
+      schemaSha256: components["schemas"]["Sha256"];
+      svgSha256: components["schemas"]["Sha256"];
+      widthPx: number;
+      heightPx: number;
+      extractedText: string;
+      hasUnapprovedChanges: boolean;
+      currentVersion: components["schemas"]["NullableRevisionNumber"];
+      editorialState: components["schemas"]["EditorialState"];
+      reviewVersion: components["schemas"]["NullableRevisionNumber"];
+      approvedVersion: components["schemas"]["NullableRevisionNumber"];
+      editorialVersion: string;
+      /** Format: date-time */
+      updatedAt: string;
+      updatedByUserId: components["schemas"]["NullableId"];
+      spaceLifecycle: components["schemas"]["Lifecycle"];
+    };
+    SaveBoardDraftRequest: {
+      title?: string;
+      description?: string;
+      slug?: components["schemas"]["ContentSlug"];
+      schemaJson?: string;
+      svgContent?: string;
+      widthPx?: number;
+      heightPx?: number;
+    };
+    BoardVersionItem: {
+      documentId: components["schemas"]["Id"];
+      version: components["schemas"]["RevisionNumber"];
+      drawingId: components["schemas"]["Id"];
+      drawingVersion: components["schemas"]["RevisionNumber"];
+      title: string;
+      widthPx: number;
+      heightPx: number;
+      svgSha256: components["schemas"]["Sha256"];
+      hasPng: boolean;
+      note: string;
+      restoredFromVersion: components["schemas"]["NullableRevisionNumber"];
+      createdByUserId: components["schemas"]["NullableId"];
+      createdByDisplayName: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    BoardVersionList: {
+      documentId: components["schemas"]["Id"];
+      currentVersion: components["schemas"]["NullableRevisionNumber"];
+      approvedVersion: components["schemas"]["NullableRevisionNumber"];
+      reviewVersion: components["schemas"]["NullableRevisionNumber"];
+      items: components["schemas"]["BoardVersionItem"][];
+    };
+    CreateBoardVersionRequest: {
+      note?: string;
+      title?: string;
+      schemaJson?: string;
+      svgContent?: string;
+      pngBase64?: string | null;
+      widthPx?: number;
+      heightPx?: number;
+    };
+    RestoreBoardVersionRequest: {
+      note?: string;
+    };
+    BoardEditorialDecisionItem: {
+      id: components["schemas"]["Id"];
+      sequenceNo: components["schemas"]["RevisionNumber"];
+      /** @enum {string} */
+      action: "submit" | "approve" | "return" | "archive" | "assign_reviewer";
+      version: components["schemas"]["NullableRevisionNumber"];
+      actorId: components["schemas"]["Id"];
+      actorDisplayName: string | null;
+      reviewerUserId: components["schemas"]["NullableId"];
+      reviewerDisplayName: string | null;
+      reason: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    BoardEditorialDetail: {
+      documentId: components["schemas"]["Id"];
+      editorialState: components["schemas"]["EditorialState"];
+      editorialVersion: string;
+      currentVersion: components["schemas"]["NullableRevisionNumber"];
+      reviewVersion: components["schemas"]["NullableRevisionNumber"];
+      approvedVersion: components["schemas"]["NullableRevisionNumber"];
+      assignedReviewerUserId: components["schemas"]["NullableId"];
+      assignedReviewerDisplayName: string | null;
+      assignedAt: string | null;
+      hasUnapprovedChanges: boolean;
+      decisions: components["schemas"]["BoardEditorialDecisionItem"][];
+    };
+    BoardEditorialActionRequest: {
+      /** @enum {string} */
+      action: "submit" | "approve" | "return" | "archive" | "assign_reviewer";
+      version?: components["schemas"]["NullableRevisionNumber"];
+      reviewerUserId?: components["schemas"]["NullableId"];
+      reason?: string;
+    };
     UploadSpaceFileRequest: {
       /** Format: binary */
       file: string;
@@ -6690,6 +7005,7 @@ export interface components {
       documentKind?: components["schemas"]["DocumentKind"];
       description?: string;
       file?: components["schemas"]["DocumentFileSummary"];
+      board?: components["schemas"]["DocumentBoardSummary"];
       ownerUserId: components["schemas"]["NullableId"];
       displayTitle: components["schemas"]["Name"] | null;
       missingRequestedLocale: boolean;
@@ -6800,6 +7116,7 @@ export interface components {
       description?: string;
       title?: string;
       file?: components["schemas"]["DocumentFileSummary"];
+      board?: components["schemas"]["DocumentBoardSummary"];
       /** @description Optional metadata label only; confers no permissions */
       ownerUserId?: components["schemas"]["NullableId"];
       documentId: components["schemas"]["Id"];
@@ -15553,6 +15870,45 @@ export interface operations {
       503: components["responses"]["StorageUnavailable"];
     };
   };
+  createSpaceBoard: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSpaceBoardRequest"];
+      };
+    };
+    responses: {
+      /** @description Standalone board document created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      413: components["responses"]["DrawingPayloadTooLarge"];
+      422: components["responses"]["DrawingRejected"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
   getSpaceTree: {
     parameters: {
       query?: {
@@ -17031,6 +17387,346 @@ export interface operations {
       416: components["responses"]["RangeNotSatisfiable"];
       422: components["responses"]["Invalid"];
       503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getBoardDraft: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Standalone board state and draft JSON */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardDraftDetail"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  saveBoardDraft: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveBoardDraftRequest"];
+      };
+    };
+    responses: {
+      /** @description Mutable board draft updated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardDraftDetail"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      413: components["responses"]["DrawingPayloadTooLarge"];
+      422: components["responses"]["DrawingRejected"];
+      428: components["responses"]["PreconditionRequired"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getBoardDraftSvg: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sanitized draft SVG bytes */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
+          [name: string]: unknown;
+        };
+        content: {
+          "image/svg+xml": string;
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  listBoardVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Milestone snapshot history ordered newest first */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardVersionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createBoardVersion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateBoardVersionRequest"];
+      };
+    };
+    responses: {
+      /** @description Immutable milestone snapshot created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardVersionItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      413: components["responses"]["DrawingPayloadTooLarge"];
+      422: components["responses"]["DrawingRejected"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  restoreBoardVersion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestoreBoardVersionRequest"];
+      };
+    };
+    responses: {
+      /** @description New milestone snapshot appended from historical version */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardVersionItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getBoardVersionContent: {
+    parameters: {
+      query?: {
+        format?: "svg" | "png";
+        download?: boolean;
+      };
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Board milestone SVG or PNG bytes */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          /** @description Present as an RFC 6266 `attachment` header when `download=true`. */
+          "Content-Disposition"?: string;
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
+          [name: string]: unknown;
+        };
+        content: {
+          "image/svg+xml": string;
+          "image/png": string;
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getBoardEditorial: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Standalone board editorial state and decision history */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardEditorialDetail"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  actOnBoardEditorial: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BoardEditorialActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Editorial transition recorded */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardEditorialDetail"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived context or invalid editorial state transition */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["EditorialProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   getWorkingCopy: {

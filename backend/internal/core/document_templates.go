@@ -1484,6 +1484,9 @@ func (s *projectSession) saveDocumentAsTemplate(documentID string) (*projectResp
 	if doc.role() == "" || !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
 		return problem("NOT_FOUND"), nil
 	}
+	if doc.documentKind != "kdoc" {
+		return problem("NOT_FOUND"), nil
+	}
 	in, reject := parseSaveDocumentAsTemplateBody(s.wire.body)
 	if reject != nil {
 		return reject, nil

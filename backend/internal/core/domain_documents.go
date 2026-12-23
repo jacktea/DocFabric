@@ -486,6 +486,15 @@ func documentRepresentationTx(ctx context.Context, tx pgx.Tx, principal string, 
 	if err = applyNonKdocMetaTx(ctx, tx, []documentRow{r}, []*coreapi.Document{&doc}); err != nil {
 		return coreapi.Document{}, err
 	}
+	if r.documentKind == "board" {
+		summaries, bErr := loadBoardSummariesQueryTx(ctx, tx, []string{r.id}, organization)
+		if bErr != nil {
+			return coreapi.Document{}, bErr
+		}
+		if summary, ok := summaries[r.id]; ok {
+			doc.Board = summary
+		}
+	}
 	if len(deleted) > 0 {
 		deletedCopy := append([]coreapi.DeletedDocumentVariantSummary(nil), deleted...)
 		doc.DeletedVariants = &deletedCopy
@@ -1031,6 +1040,9 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 		}
 
 		if err := validateInlineDocumentTargetIDsTx(d.Context(), d.Tx(), d.Principal().UserID, doc.Project.ProjectId, preparedBody.InlineDocIDs, ptr); err != nil {
+			return zero, err
+		}
+		if err := validateDocumentRefTargetsTx(d.Context(), d.Tx(), doc.Project.ProjectId, preparedBody.DocumentRefIDs, ptr); err != nil {
 			return zero, err
 		}
 		if err := validateSnippetRefsListTx(d.Context(), d.Tx(), doc.Project.ProjectId, targetLocale, preparedBody.SnippetRefs, ptr); err != nil {

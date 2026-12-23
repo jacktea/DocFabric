@@ -44,7 +44,7 @@ export const READER_MCP_SERVER_INFO = {
   // Synchronized with the OpenAPI contract version; the reader-mcp fixture test
   // compares this value with tools/codegen/manifest.json so a contract bump
   // cannot silently leave the reader surface advertising an old version.
-  version: "0.109.0",
+  version: "0.110.0",
 } as const;
 
 export const READER_MCP_CAPABILITIES = {

@@ -1,0 +1,132 @@
+import type { EditorialState } from "../../types.ts";
+
+export type BoardSaveStatus =
+  "idle" | "dirty" | "saving" | "saved" | "conflict" | "error";
+
+export const BOARD_AUTO_SAVE_DEBOUNCE_MS = 1200;
+export const BOARD_MAX_MODEL_BYTES = 4 * 1024 * 1024;
+export const BOARD_MAX_NOTE_LENGTH = 500;
+export const BOARD_MIN_ZOOM = 0.25;
+export const BOARD_MAX_ZOOM = 4;
+export const BOARD_ZOOM_STEP = 0.25;
+
+export const BOARD_EDITORIAL_META: Record<
+  EditorialState,
+  { label: string; tone: "warning" | "info" | "success" | "neutral" }
+> = {
+  draft: { label: "草稿", tone: "warning" },
+  in_review: { label: "审核中", tone: "info" },
+  approved: { label: "已批准", tone: "success" },
+  archived: { label: "已归档", tone: "neutral" },
+};
+
+export const BOARD_DECISION_LABEL: Record<string, string> = {
+  submit: "提交审核",
+  approve: "批准",
+  return: "退回修改",
+  archive: "归档",
+  assign_reviewer: "指派审阅人",
+};
+
+export function clampBoardZoom(next: number): number {
+  if (!Number.isFinite(next)) return 1;
+  return Math.min(
+    BOARD_MAX_ZOOM,
+    Math.max(BOARD_MIN_ZOOM, Math.round(next * 100) / 100),
+  );
+}
+
+export function boardSaveStatusLabel(status: BoardSaveStatus): string {
+  switch (status) {
+    case "dirty":
+      return "有未保存更改";
+    case "saving":
+      return "正在保存草稿…";
+    case "saved":
+      return "草稿已保存";
+    case "conflict":
+      return "存在并发修改冲突";
+    case "error":
+      return "保存失败";
+    default:
+      return "就绪";
+  }
+}
+
+export function shouldLoadBoardDesigner(params: {
+  canEdit: boolean;
+  isArchived: boolean;
+  reviewMode: boolean;
+}): boolean {
+  return params.canEdit && !params.isArchived && !params.reviewMode;
+}
+
+export function buildStandaloneBoardDesignerConfig(
+  appearanceMode: "light" | "dark",
+) {
+  return {
+    initialViewport: {
+      fit: "content" as const,
+      maxScale: 1,
+    },
+    theme: { mode: appearanceMode },
+    features: {
+      saveCommand: false,
+      modeSwitch: false,
+      themeToggle: false,
+      decorationPalette: true,
+      inspector: true,
+      contextualToolbar: true,
+      undoRedo: true,
+      svgExport: false,
+      pngExport: false,
+      schemaExport: false,
+      sourceEditor: true,
+      svgImport: true,
+      minimap: true,
+    },
+  };
+}
+
+export function safeBoardExportFilename(
+  title: string,
+  version: number | null,
+  format: "svg" | "png",
+): string {
+  const cleaned = title
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, "_")
+    .replace(/\s+/g, "-")
+    .slice(0, 80);
+  const base = cleaned || "board";
+  return version && version > 0
+    ? `${base}-v${version}.${format}`
+    : `${base}-draft.${format}`;
+}
+
+export const BOARD_STANDALONE_CHROME_CSS = `
+  .shell {
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .command-bar {
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--drawing-board-designer-toolbar-background, var(--db-surface));
+  }
+  .command-bar [aria-label="History commands"],
+  .command-bar .command-title,
+  .command-bar [data-command="save-template"],
+  .command-bar [data-role="command-download"] {
+    display: none !important;
+  }
+`;
+
+export function encodeBytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}

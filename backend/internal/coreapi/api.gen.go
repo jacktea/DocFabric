@@ -2328,6 +2328,60 @@ func (e AuthorizationContextRole) Valid() bool {
 	}
 }
 
+// Defines values for BoardEditorialActionRequestAction.
+const (
+	BoardEditorialActionRequestActionApprove        BoardEditorialActionRequestAction = "approve"
+	BoardEditorialActionRequestActionArchive        BoardEditorialActionRequestAction = "archive"
+	BoardEditorialActionRequestActionAssignReviewer BoardEditorialActionRequestAction = "assign_reviewer"
+	BoardEditorialActionRequestActionReturn         BoardEditorialActionRequestAction = "return"
+	BoardEditorialActionRequestActionSubmit         BoardEditorialActionRequestAction = "submit"
+)
+
+// Valid indicates whether the value is a known member of the BoardEditorialActionRequestAction enum.
+func (e BoardEditorialActionRequestAction) Valid() bool {
+	switch e {
+	case BoardEditorialActionRequestActionApprove:
+		return true
+	case BoardEditorialActionRequestActionArchive:
+		return true
+	case BoardEditorialActionRequestActionAssignReviewer:
+		return true
+	case BoardEditorialActionRequestActionReturn:
+		return true
+	case BoardEditorialActionRequestActionSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BoardEditorialDecisionItemAction.
+const (
+	BoardEditorialDecisionItemActionApprove        BoardEditorialDecisionItemAction = "approve"
+	BoardEditorialDecisionItemActionArchive        BoardEditorialDecisionItemAction = "archive"
+	BoardEditorialDecisionItemActionAssignReviewer BoardEditorialDecisionItemAction = "assign_reviewer"
+	BoardEditorialDecisionItemActionReturn         BoardEditorialDecisionItemAction = "return"
+	BoardEditorialDecisionItemActionSubmit         BoardEditorialDecisionItemAction = "submit"
+)
+
+// Valid indicates whether the value is a known member of the BoardEditorialDecisionItemAction enum.
+func (e BoardEditorialDecisionItemAction) Valid() bool {
+	switch e {
+	case BoardEditorialDecisionItemActionApprove:
+		return true
+	case BoardEditorialDecisionItemActionArchive:
+		return true
+	case BoardEditorialDecisionItemActionAssignReviewer:
+		return true
+	case BoardEditorialDecisionItemActionReturn:
+		return true
+	case BoardEditorialDecisionItemActionSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BuildNotReadyProblemCode.
 const (
 	BUILDNOTREADY BuildNotReadyProblemCode = "BUILD_NOT_READY"
@@ -10815,6 +10869,24 @@ func (e IfNoneMatch) Valid() bool {
 	}
 }
 
+// Defines values for GetBoardVersionContentParamsFormat.
+const (
+	Png GetBoardVersionContentParamsFormat = "png"
+	Svg GetBoardVersionContentParamsFormat = "svg"
+)
+
+// Valid indicates whether the value is a known member of the GetBoardVersionContentParamsFormat enum.
+func (e GetBoardVersionContentParamsFormat) Valid() bool {
+	switch e {
+	case Png:
+		return true
+	case Svg:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PutOrganizationIdentityProviderParamsIfNoneMatch.
 const (
 	PutOrganizationIdentityProviderParamsIfNoneMatchAsterisk PutOrganizationIdentityProviderParamsIfNoneMatch = "*"
@@ -13412,6 +13484,187 @@ type BadRequestProblem struct {
 // Base64Content Complete content as standard padded base64 without whitespace. The decoded size must be 1..8388608 bytes (8 MiB) in this contract; oversized or undecodable content is invalid input at /content.
 type Base64Content = string
 
+// BoardDraftDetail defines model for BoardDraftDetail.
+type BoardDraftDetail struct {
+	// ApprovedVersion Exact revision for this Document/Locale, or null when none
+	ApprovedVersion nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+
+	// CurrentVersion Exact revision for this Document/Locale, or null when none
+	CurrentVersion nullable.Nullable[NullableRevisionNumber] `json:"currentVersion"`
+	Description    string                                    `json:"description"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId   Id     `json:"documentId"`
+	DraftVersion string `json:"draftVersion"`
+
+	// EditorialState Editorial display only; no global published state and no API-definition review state
+	EditorialState       EditorialState `json:"editorialState"`
+	EditorialVersion     string         `json:"editorialVersion"`
+	ExtractedText        string         `json:"extractedText"`
+	HasUnapprovedChanges bool           `json:"hasUnapprovedChanges"`
+	HeightPx             int            `json:"heightPx"`
+
+	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ProjectId Id `json:"projectId"`
+
+	// ReviewVersion Exact revision for this Document/Locale, or null when none
+	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
+	SchemaJson    string                                    `json:"schemaJson"`
+
+	// SchemaSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SchemaSha256 Sha256                         `json:"schemaSha256"`
+	Slug         nullable.Nullable[ContentSlug] `json:"slug"`
+
+	// SpaceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	SpaceId Id `json:"spaceId"`
+
+	// SpaceLifecycle Project or Space lifecycle state. `archived` freezes creation, editing, and new Publication builds while preserving existing live Sites.
+	SpaceLifecycle Lifecycle `json:"spaceLifecycle"`
+
+	// SvgSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SvgSha256 Sha256    `json:"svgSha256"`
+	Title     string    `json:"title"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// UpdatedByUserId Optional entity identifier (`Id`) or `null` when unset.
+	UpdatedByUserId nullable.Nullable[NullableId] `json:"updatedByUserId"`
+	WidthPx         int                           `json:"widthPx"`
+}
+
+// BoardEditorialActionRequest defines model for BoardEditorialActionRequest.
+type BoardEditorialActionRequest struct {
+	Action BoardEditorialActionRequestAction `json:"action"`
+	Reason *string                           `json:"reason,omitempty"`
+
+	// ReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	ReviewerUserId nullable.Nullable[NullableId] `json:"reviewerUserId,omitempty"`
+
+	// Version Exact revision for this Document/Locale, or null when none
+	Version nullable.Nullable[NullableRevisionNumber] `json:"version,omitempty"`
+}
+
+// BoardEditorialActionRequestAction defines model for BoardEditorialActionRequest.Action.
+type BoardEditorialActionRequestAction string
+
+// BoardEditorialDecisionItem defines model for BoardEditorialDecisionItem.
+type BoardEditorialDecisionItem struct {
+	Action           BoardEditorialDecisionItemAction `json:"action"`
+	ActorDisplayName nullable.Nullable[string]        `json:"actorDisplayName"`
+
+	// ActorId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	ActorId   Id        `json:"actorId"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Id Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	Id                  Id                        `json:"id"`
+	Reason              nullable.Nullable[string] `json:"reason"`
+	ReviewerDisplayName nullable.Nullable[string] `json:"reviewerDisplayName"`
+
+	// ReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	ReviewerUserId nullable.Nullable[NullableId] `json:"reviewerUserId"`
+
+	// SequenceNo 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	SequenceNo RevisionNumber `json:"sequenceNo"`
+
+	// Version Exact revision for this Document/Locale, or null when none
+	Version nullable.Nullable[NullableRevisionNumber] `json:"version"`
+}
+
+// BoardEditorialDecisionItemAction defines model for BoardEditorialDecisionItem.Action.
+type BoardEditorialDecisionItemAction string
+
+// BoardEditorialDetail defines model for BoardEditorialDetail.
+type BoardEditorialDetail struct {
+	// ApprovedVersion Exact revision for this Document/Locale, or null when none
+	ApprovedVersion             nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+	AssignedAt                  nullable.Nullable[time.Time]              `json:"assignedAt"`
+	AssignedReviewerDisplayName nullable.Nullable[string]                 `json:"assignedReviewerDisplayName"`
+
+	// AssignedReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	AssignedReviewerUserId nullable.Nullable[NullableId] `json:"assignedReviewerUserId"`
+
+	// CurrentVersion Exact revision for this Document/Locale, or null when none
+	CurrentVersion nullable.Nullable[NullableRevisionNumber] `json:"currentVersion"`
+	Decisions      []BoardEditorialDecisionItem              `json:"decisions"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// EditorialState Editorial display only; no global published state and no API-definition review state
+	EditorialState       EditorialState `json:"editorialState"`
+	EditorialVersion     string         `json:"editorialVersion"`
+	HasUnapprovedChanges bool           `json:"hasUnapprovedChanges"`
+
+	// ReviewVersion Exact revision for this Document/Locale, or null when none
+	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
+}
+
+// BoardVersionItem defines model for BoardVersionItem.
+type BoardVersionItem struct {
+	CreatedAt            time.Time                 `json:"createdAt"`
+	CreatedByDisplayName nullable.Nullable[string] `json:"createdByDisplayName"`
+
+	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
+	CreatedByUserId nullable.Nullable[NullableId] `json:"createdByUserId"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// DrawingId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DrawingId Id `json:"drawingId"`
+
+	// DrawingVersion 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	DrawingVersion RevisionNumber `json:"drawingVersion"`
+	HasPng         bool           `json:"hasPng"`
+	HeightPx       int            `json:"heightPx"`
+	Note           string         `json:"note"`
+
+	// RestoredFromVersion Exact revision for this Document/Locale, or null when none
+	RestoredFromVersion nullable.Nullable[NullableRevisionNumber] `json:"restoredFromVersion"`
+
+	// SvgSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SvgSha256 Sha256 `json:"svgSha256"`
+	Title     string `json:"title"`
+
+	// Version 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
+	Version RevisionNumber `json:"version"`
+	WidthPx int            `json:"widthPx"`
+}
+
+// BoardVersionList defines model for BoardVersionList.
+type BoardVersionList struct {
+	// ApprovedVersion Exact revision for this Document/Locale, or null when none
+	ApprovedVersion nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+
+	// CurrentVersion Exact revision for this Document/Locale, or null when none
+	CurrentVersion nullable.Nullable[NullableRevisionNumber] `json:"currentVersion"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id                 `json:"documentId"`
+	Items      []BoardVersionItem `json:"items"`
+
+	// ReviewVersion Exact revision for this Document/Locale, or null when none
+	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
+}
+
 // BuildNotReadyProblem defines model for BuildNotReadyProblem.
 type BuildNotReadyProblem struct {
 	Code   BuildNotReadyProblemCode   `json:"code"`
@@ -13842,6 +14095,17 @@ type CreateAssetFolder struct {
 	Name AssetFolderName `json:"name"`
 }
 
+// CreateBoardVersionRequest defines model for CreateBoardVersionRequest.
+type CreateBoardVersionRequest struct {
+	HeightPx   *int                      `json:"heightPx,omitempty"`
+	Note       *string                   `json:"note,omitempty"`
+	PngBase64  nullable.Nullable[string] `json:"pngBase64,omitempty"`
+	SchemaJson *string                   `json:"schemaJson,omitempty"`
+	SvgContent *string                   `json:"svgContent,omitempty"`
+	Title      *string                   `json:"title,omitempty"`
+	WidthPx    *int                      `json:"widthPx,omitempty"`
+}
+
 // CreateDocument defines model for CreateDocument.
 type CreateDocument struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -14213,6 +14477,23 @@ type CreateSpace struct {
 	Slug *string `json:"slug,omitempty"`
 }
 
+// CreateSpaceBoardRequest defines model for CreateSpaceBoardRequest.
+type CreateSpaceBoardRequest struct {
+	Description *string `json:"description,omitempty"`
+	HeightPx    *int    `json:"heightPx,omitempty"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+	Position     *int                          `json:"position,omitempty"`
+	SchemaJson   *string                       `json:"schemaJson,omitempty"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug       *ContentSlug `json:"slug,omitempty"`
+	SvgContent *string      `json:"svgContent,omitempty"`
+	Title      string       `json:"title"`
+	WidthPx    *int         `json:"widthPx,omitempty"`
+}
+
 // CreateSpaceFolder New folder in the path Space. Omitted or null parentNodeId creates at the Space root; a present parentNodeId must reference an existing folder in the same Space (folders may not be placed under documents).
 type CreateSpaceFolder struct {
 	// Labels Optional per-locale display names keyed by BCP-47 locale.
@@ -14411,8 +14692,9 @@ type Document struct {
 	AncestorPath []SpaceNodeAncestor `json:"ancestorPath"`
 
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization AuthorizationContext `json:"authorization"`
-	CreatedAt     *time.Time           `json:"createdAt,omitempty"`
+	Authorization AuthorizationContext  `json:"authorization"`
+	Board         *DocumentBoardSummary `json:"board,omitempty"`
+	CreatedAt     *time.Time            `json:"createdAt,omitempty"`
 
 	// DeletedVariants Soft-deleted locale variants available for restore/purge while the Document remains active
 	DeletedVariants *[]DeletedDocumentVariantSummary `json:"deletedVariants,omitempty"`
@@ -14651,6 +14933,36 @@ type DocumentAnnotationUserSummary struct {
 	// Examples: prj_01J9EXAMPLE
 	UserId   Id                          `json:"userId"`
 	Username nullable.Nullable[Username] `json:"username"`
+}
+
+// DocumentBoardSummary defines model for DocumentBoardSummary.
+type DocumentBoardSummary struct {
+	// ApprovedVersion Exact revision for this Document/Locale, or null when none
+	ApprovedVersion             nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+	AssignedAt                  nullable.Nullable[time.Time]              `json:"assignedAt"`
+	AssignedReviewerDisplayName nullable.Nullable[string]                 `json:"assignedReviewerDisplayName"`
+
+	// AssignedReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	AssignedReviewerUserId nullable.Nullable[NullableId] `json:"assignedReviewerUserId"`
+
+	// CurrentVersion Exact revision for this Document/Locale, or null when none
+	CurrentVersion nullable.Nullable[NullableRevisionNumber] `json:"currentVersion"`
+	DraftHeightPx  int                                       `json:"draftHeightPx"`
+	DraftUpdatedAt time.Time                                 `json:"draftUpdatedAt"`
+
+	// DraftUpdatedByUserId Optional entity identifier (`Id`) or `null` when unset.
+	DraftUpdatedByUserId nullable.Nullable[NullableId] `json:"draftUpdatedByUserId"`
+	DraftVersion         string                        `json:"draftVersion"`
+	DraftWidthPx         int                           `json:"draftWidthPx"`
+
+	// EditorialState Editorial display only; no global published state and no API-definition review state
+	EditorialState       EditorialState `json:"editorialState"`
+	EditorialVersion     string         `json:"editorialVersion"`
+	HasUnapprovedChanges bool           `json:"hasUnapprovedChanges"`
+
+	// ReviewVersion Exact revision for this Document/Locale, or null when none
+	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
+	Title         string                                    `json:"title"`
 }
 
 // DocumentConflict defines model for DocumentConflict.
@@ -19793,6 +20105,11 @@ type ResourcePreconditionProblemTitle string
 // ResourcePreconditionProblemType defines model for ResourcePreconditionProblem.Type.
 type ResourcePreconditionProblemType string
 
+// RestoreBoardVersionRequest defines model for RestoreBoardVersionRequest.
+type RestoreBoardVersionRequest struct {
+	Note *string `json:"note,omitempty"`
+}
+
 // RestoreDocumentRequest defines model for RestoreDocumentRequest.
 type RestoreDocumentRequest struct {
 	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
@@ -19971,6 +20288,19 @@ type RuntimeSiteDistribution struct {
 	McpEnabled               bool   `json:"mcpEnabled"`
 	RobotsDisallowAll        bool   `json:"robotsDisallowAll"`
 	RobotsExtraRules         string `json:"robotsExtraRules"`
+}
+
+// SaveBoardDraftRequest defines model for SaveBoardDraftRequest.
+type SaveBoardDraftRequest struct {
+	Description *string `json:"description,omitempty"`
+	HeightPx    *int    `json:"heightPx,omitempty"`
+	SchemaJson  *string `json:"schemaJson,omitempty"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug       *ContentSlug `json:"slug,omitempty"`
+	SvgContent *string      `json:"svgContent,omitempty"`
+	Title      *string      `json:"title,omitempty"`
+	WidthPx    *int         `json:"widthPx,omitempty"`
 }
 
 // SaveDocumentAsTemplate defines model for SaveDocumentAsTemplate.
@@ -21734,6 +22064,7 @@ type SpaceTrashList struct {
 
 // SpaceTreeNode Permission-masked node entry returned by GET /spaces/{spaceId}/tree. Carries strong ETag for If-Match operations and optional locale-projected summary metadata for document nodes.
 type SpaceTreeNode struct {
+	Board        *DocumentBoardSummary   `json:"board,omitempty"`
 	Description  *string                 `json:"description,omitempty"`
 	DisplayTitle nullable.Nullable[Name] `json:"displayTitle"`
 
@@ -23731,6 +24062,65 @@ type ResolveDocumentAnnotationThreadParams struct {
 	IfMatch *IfMatchOptionalAnnotation `json:"If-Match,omitempty"`
 }
 
+// GetBoardDraftParams defines parameters for GetBoardDraft.
+type GetBoardDraftParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// SaveBoardDraftParams defines parameters for SaveBoardDraft.
+type SaveBoardDraftParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetBoardDraftSvgParams defines parameters for GetBoardDraftSvg.
+type GetBoardDraftSvgParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// GetBoardEditorialParams defines parameters for GetBoardEditorial.
+type GetBoardEditorialParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// ActOnBoardEditorialParams defines parameters for ActOnBoardEditorial.
+type ActOnBoardEditorialParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody defines parameters for ActOnBoardEditorial.
+type ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// CreateBoardVersionParams defines parameters for CreateBoardVersion.
+type CreateBoardVersionParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetBoardVersionContentParams defines parameters for GetBoardVersionContent.
+type GetBoardVersionContentParams struct {
+	Format   *GetBoardVersionContentParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+	Download *bool                               `form:"download,omitempty" json:"download,omitempty"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// GetBoardVersionContentParamsFormat defines parameters for GetBoardVersionContent.
+type GetBoardVersionContentParamsFormat string
+
+// RestoreBoardVersionParams defines parameters for RestoreBoardVersion.
+type RestoreBoardVersionParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // GetDocumentDeletePreflightParams defines parameters for GetDocumentDeletePreflight.
 type GetDocumentDeletePreflightParams struct {
 	ChildrenStrategy *ChildrenDeletionStrategy `form:"childrenStrategy,omitempty" json:"childrenStrategy,omitempty"`
@@ -25585,6 +25975,12 @@ type ArchiveSpace409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// CreateSpaceBoardParams defines parameters for CreateSpaceBoard.
+type CreateSpaceBoardParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListSpaceDocumentsParams defines parameters for ListSpaceDocuments.
 type ListSpaceDocumentsParams struct {
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
@@ -25752,6 +26148,18 @@ type CreateDocumentAnnotationCommentJSONRequestBody = CreateDocumentAnnotationCo
 
 // UpdateDocumentAnnotationCommentJSONRequestBody defines body for UpdateDocumentAnnotationComment for application/json ContentType.
 type UpdateDocumentAnnotationCommentJSONRequestBody = UpdateDocumentAnnotationCommentRequest
+
+// SaveBoardDraftJSONRequestBody defines body for SaveBoardDraft for application/json ContentType.
+type SaveBoardDraftJSONRequestBody = SaveBoardDraftRequest
+
+// ActOnBoardEditorialJSONRequestBody defines body for ActOnBoardEditorial for application/json ContentType.
+type ActOnBoardEditorialJSONRequestBody = BoardEditorialActionRequest
+
+// CreateBoardVersionJSONRequestBody defines body for CreateBoardVersion for application/json ContentType.
+type CreateBoardVersionJSONRequestBody = CreateBoardVersionRequest
+
+// RestoreBoardVersionJSONRequestBody defines body for RestoreBoardVersion for application/json ContentType.
+type RestoreBoardVersionJSONRequestBody = RestoreBoardVersionRequest
 
 // SaveWorkingCopyJSONRequestBody defines body for SaveWorkingCopy for application/json ContentType.
 type SaveWorkingCopyJSONRequestBody = SaveWorkingCopy
@@ -26097,6 +26505,9 @@ type DeleteSpaceJSONRequestBody = DeleteSpaceRequest
 
 // UpdateSpaceJSONRequestBody defines body for UpdateSpace for application/json ContentType.
 type UpdateSpaceJSONRequestBody = UpdateSpace
+
+// CreateSpaceBoardJSONRequestBody defines body for CreateSpaceBoard for application/json ContentType.
+type CreateSpaceBoardJSONRequestBody = CreateSpaceBoardRequest
 
 // CreateDocumentJSONRequestBody defines body for CreateDocument for application/json ContentType.
 type CreateDocumentJSONRequestBody = CreateDocument
@@ -32693,6 +33104,68 @@ func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -35885,6 +36358,33 @@ type ServerInterface interface {
 	// ResolveDocumentAnnotationThread Resolve an annotation thread (idempotent)
 	// (POST /documents/{documentId}/annotation-threads/{threadId}/resolve)
 	ResolveDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params ResolveDocumentAnnotationThreadParams)
+	// GetBoardDraft Read standalone board metadata, state, and current mutable draft
+	// (GET /documents/{documentId}/board)
+	GetBoardDraft(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetBoardDraftParams)
+	// SaveBoardDraft Save mutable draft content or metadata of a standalone board
+	// (PUT /documents/{documentId}/board/draft)
+	SaveBoardDraft(w http.ResponseWriter, r *http.Request, documentId DocumentId, params SaveBoardDraftParams)
+	// GetBoardDraftSvg Stream the sanitized preview SVG of a standalone board draft
+	// (GET /documents/{documentId}/board/draft/svg)
+	GetBoardDraftSvg(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetBoardDraftSvgParams)
+	// GetBoardEditorial Read editorial state and immutable decision history of a standalone board
+	// (GET /documents/{documentId}/board/editorial)
+	GetBoardEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetBoardEditorialParams)
+	// ActOnBoardEditorial Transition a standalone board editorial state or assign a reviewer
+	// (POST /documents/{documentId}/board/editorial)
+	ActOnBoardEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ActOnBoardEditorialParams)
+	// ListBoardVersions List immutable milestone snapshot versions of a standalone board
+	// (GET /documents/{documentId}/board/versions)
+	ListBoardVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// CreateBoardVersion Freeze an immutable milestone snapshot of a standalone board
+	// (POST /documents/{documentId}/board/versions)
+	CreateBoardVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateBoardVersionParams)
+	// GetBoardVersionContent Read or download SVG/PNG bytes of a board milestone snapshot
+	// (GET /documents/{documentId}/board/versions/{version}/content)
+	GetBoardVersionContent(w http.ResponseWriter, r *http.Request, documentId DocumentId, version DrawingVersion, params GetBoardVersionContentParams)
+	// RestoreBoardVersion Restore a historical board snapshot as a new latest milestone version
+	// (POST /documents/{documentId}/board/versions/{version}/restore)
+	RestoreBoardVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version DrawingVersion, params RestoreBoardVersionParams)
 	// GetDocumentDeletePreflight Inspect child documents, soft references, and active Site bindings before deletion
 	// (GET /documents/{documentId}/delete-preflight)
 	GetDocumentDeletePreflight(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentDeletePreflightParams)
@@ -36665,6 +37165,9 @@ type ServerInterface interface {
 	// ArchiveSpace Archive the Space explicitly
 	// (POST /spaces/{spaceId}/archive)
 	ArchiveSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ArchiveSpaceParams)
+	// CreateSpaceBoard Create a standalone leaf board document in the path Space
+	// (POST /spaces/{spaceId}/boards)
+	CreateSpaceBoard(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceBoardParams)
 	// GetSpaceDeletePreflight Inspect Space contents, soft references, and active Site bindings before permanent deletion
 	// (GET /spaces/{spaceId}/delete-preflight)
 	GetSpaceDeletePreflight(w http.ResponseWriter, r *http.Request, spaceId SpaceId)
@@ -39121,6 +39624,492 @@ func (siw *ServerInterfaceWrapper) ResolveDocumentAnnotationThread(w http.Respon
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ResolveDocumentAnnotationThread(w, r, documentId, threadId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBoardDraft operation middleware
+func (siw *ServerInterfaceWrapper) GetBoardDraft(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBoardDraftParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBoardDraft(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveBoardDraft operation middleware
+func (siw *ServerInterfaceWrapper) SaveBoardDraft(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SaveBoardDraftParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveBoardDraft(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBoardDraftSvg operation middleware
+func (siw *ServerInterfaceWrapper) GetBoardDraftSvg(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBoardDraftSvgParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBoardDraftSvg(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBoardEditorial operation middleware
+func (siw *ServerInterfaceWrapper) GetBoardEditorial(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBoardEditorialParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBoardEditorial(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActOnBoardEditorial operation middleware
+func (siw *ServerInterfaceWrapper) ActOnBoardEditorial(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ActOnBoardEditorialParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActOnBoardEditorial(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBoardVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListBoardVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBoardVersions(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateBoardVersion operation middleware
+func (siw *ServerInterfaceWrapper) CreateBoardVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateBoardVersionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateBoardVersion(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBoardVersionContent operation middleware
+func (siw *ServerInterfaceWrapper) GetBoardVersionContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version DrawingVersion
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBoardVersionContentParams
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "download" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "download", r.URL.Query(), &params.Download, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "download"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "download", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBoardVersionContent(w, r, documentId, version, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreBoardVersion operation middleware
+func (siw *ServerInterfaceWrapper) RestoreBoardVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version DrawingVersion
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreBoardVersionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreBoardVersion(w, r, documentId, version, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -54168,6 +55157,60 @@ func (siw *ServerInterfaceWrapper) ArchiveSpace(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// CreateSpaceBoard operation middleware
+func (siw *ServerInterfaceWrapper) CreateSpaceBoard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSpaceBoardParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSpaceBoard(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSpaceDeletePreflight operation middleware
 func (siw *ServerInterfaceWrapper) GetSpaceDeletePreflight(w http.ResponseWriter, r *http.Request) {
 
@@ -55333,6 +56376,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}", wrapper.UpdateDocumentAnnotationComment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/reopen", wrapper.ReopenDocumentAnnotationThread)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/resolve", wrapper.ResolveDocumentAnnotationThread)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/board", wrapper.GetBoardDraft)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/board/draft", wrapper.SaveBoardDraft)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/board/draft/svg", wrapper.GetBoardDraftSvg)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/board/editorial", wrapper.GetBoardEditorial)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/board/editorial", wrapper.ActOnBoardEditorial)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/board/versions", wrapper.ListBoardVersions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/board/versions", wrapper.CreateBoardVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/board/versions/{version}/content", wrapper.GetBoardVersionContent)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/board/versions/{version}/restore", wrapper.RestoreBoardVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/delete-preflight", wrapper.GetDocumentDeletePreflight)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.GetWorkingCopy)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
@@ -55593,6 +56645,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.GetSpace)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.UpdateSpace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/archive", wrapper.ArchiveSpace)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/boards", wrapper.CreateSpaceBoard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/delete-preflight", wrapper.GetSpaceDeletePreflight)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.ListSpaceDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.CreateDocument)
@@ -63249,6 +64302,1356 @@ type ResolveDocumentAnnotationThread422ApplicationProblemPlusJSONResponse struct
 }
 
 func (response ResolveDocumentAnnotationThread422ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraftRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     GetBoardDraftParams
+}
+
+type GetBoardDraftResponseObject interface {
+	VisitGetBoardDraftResponse(w http.ResponseWriter) error
+}
+
+type GetBoardDraft200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetBoardDraft200JSONResponse struct {
+	Body    BoardDraftDetail
+	Headers GetBoardDraft200ResponseHeaders
+}
+
+func (response GetBoardDraft200JSONResponse) VisitGetBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraft304Response = NotModifiedResponse
+
+func (response GetBoardDraft304Response) VisitGetBoardDraftResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetBoardDraft400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraft400ApplicationProblemPlusJSONResponse) VisitGetBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraft401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraft401ApplicationProblemPlusJSONResponse) VisitGetBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraft403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraft403ApplicationProblemPlusJSONResponse) VisitGetBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraft404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraft404ApplicationProblemPlusJSONResponse) VisitGetBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraft503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraft503ApplicationProblemPlusJSONResponse) VisitGetBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraftRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     SaveBoardDraftParams
+	Body       *SaveBoardDraftJSONRequestBody
+}
+
+type SaveBoardDraftResponseObject interface {
+	VisitSaveBoardDraftResponse(w http.ResponseWriter) error
+}
+
+type SaveBoardDraft200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type SaveBoardDraft200JSONResponse struct {
+	Body    BoardDraftDetail
+	Headers SaveBoardDraft200ResponseHeaders
+}
+
+func (response SaveBoardDraft200JSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft400ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft401ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft403ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft404ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft409ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft412ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft413ApplicationProblemPlusJSONResponse struct {
+	DrawingPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft413ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft422ApplicationProblemPlusJSONResponse struct {
+	DrawingRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft422ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft428ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveBoardDraft503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response SaveBoardDraft503ApplicationProblemPlusJSONResponse) VisitSaveBoardDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraftSvgRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     GetBoardDraftSvgParams
+}
+
+type GetBoardDraftSvgResponseObject interface {
+	VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error
+}
+
+type GetBoardDraftSvg200ResponseHeaders struct {
+	CacheControl          string
+	ContentSecurityPolicy string
+	ETag                  StrongETag
+	XContentTypeOptions   string
+}
+
+type GetBoardDraftSvg200ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetBoardDraftSvg200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBoardDraftSvg200ImagesvgXmlResponse) VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBoardDraftSvg304Response = NotModifiedResponse
+
+func (response GetBoardDraftSvg304Response) VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetBoardDraftSvg400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraftSvg400ApplicationProblemPlusJSONResponse) VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraftSvg401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraftSvg401ApplicationProblemPlusJSONResponse) VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraftSvg403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraftSvg403ApplicationProblemPlusJSONResponse) VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraftSvg404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraftSvg404ApplicationProblemPlusJSONResponse) VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardDraftSvg503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardDraftSvg503ApplicationProblemPlusJSONResponse) VisitGetBoardDraftSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardEditorialRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     GetBoardEditorialParams
+}
+
+type GetBoardEditorialResponseObject interface {
+	VisitGetBoardEditorialResponse(w http.ResponseWriter) error
+}
+
+type GetBoardEditorial200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetBoardEditorial200JSONResponse struct {
+	Body    BoardEditorialDetail
+	Headers GetBoardEditorial200ResponseHeaders
+}
+
+func (response GetBoardEditorial200JSONResponse) VisitGetBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardEditorial304Response = NotModifiedResponse
+
+func (response GetBoardEditorial304Response) VisitGetBoardEditorialResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetBoardEditorial400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardEditorial400ApplicationProblemPlusJSONResponse) VisitGetBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardEditorial401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardEditorial401ApplicationProblemPlusJSONResponse) VisitGetBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardEditorial403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardEditorial403ApplicationProblemPlusJSONResponse) VisitGetBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardEditorial404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardEditorial404ApplicationProblemPlusJSONResponse) VisitGetBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorialRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ActOnBoardEditorialParams
+	Body       *ActOnBoardEditorialJSONRequestBody
+}
+
+type ActOnBoardEditorialResponseObject interface {
+	VisitActOnBoardEditorialResponse(w http.ResponseWriter) error
+}
+
+type ActOnBoardEditorial200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ActOnBoardEditorial200JSONResponse struct {
+	Body    BoardEditorialDetail
+	Headers ActOnBoardEditorial200ResponseHeaders
+}
+
+func (response ActOnBoardEditorial200JSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnBoardEditorial400ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnBoardEditorial401ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnBoardEditorial403ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnBoardEditorial404ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ActOnBoardEditorial409ApplicationProblemPlusJSONResponse struct {
+	Body    ActOnBoardEditorial409ApplicationProblemPlusJSONResponseBody
+	Headers ActOnBoardEditorial409ResponseHeaders
+}
+
+func (response ActOnBoardEditorial409ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnBoardEditorial412ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnBoardEditorial422ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnBoardEditorial428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnBoardEditorial428ApplicationProblemPlusJSONResponse) VisitActOnBoardEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBoardVersionsRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type ListBoardVersionsResponseObject interface {
+	VisitListBoardVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListBoardVersions200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListBoardVersions200JSONResponse struct {
+	Body    BoardVersionList
+	Headers ListBoardVersions200ResponseHeaders
+}
+
+func (response ListBoardVersions200JSONResponse) VisitListBoardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBoardVersions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListBoardVersions400ApplicationProblemPlusJSONResponse) VisitListBoardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBoardVersions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListBoardVersions401ApplicationProblemPlusJSONResponse) VisitListBoardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBoardVersions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListBoardVersions403ApplicationProblemPlusJSONResponse) VisitListBoardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBoardVersions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListBoardVersions404ApplicationProblemPlusJSONResponse) VisitListBoardVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersionRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     CreateBoardVersionParams
+	Body       *CreateBoardVersionJSONRequestBody
+}
+
+type CreateBoardVersionResponseObject interface {
+	VisitCreateBoardVersionResponse(w http.ResponseWriter) error
+}
+
+type CreateBoardVersion201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateBoardVersion201JSONResponse struct {
+	Body    BoardVersionItem
+	Headers CreateBoardVersion201ResponseHeaders
+}
+
+func (response CreateBoardVersion201JSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion400ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion401ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion403ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion404ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion409ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion413ApplicationProblemPlusJSONResponse struct {
+	DrawingPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion413ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion422ApplicationProblemPlusJSONResponse struct {
+	DrawingRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion422ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBoardVersion503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBoardVersion503ApplicationProblemPlusJSONResponse) VisitCreateBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardVersionContentRequestObject struct {
+	DocumentId DocumentId     `json:"documentId"`
+	Version    DrawingVersion `json:"version"`
+	Params     GetBoardVersionContentParams
+}
+
+type GetBoardVersionContentResponseObject interface {
+	VisitGetBoardVersionContentResponse(w http.ResponseWriter) error
+}
+
+type GetBoardVersionContent200ResponseHeaders struct {
+	CacheControl          string
+	ContentDisposition    *string
+	ContentSecurityPolicy string
+	ETag                  StrongETag
+	XContentTypeOptions   string
+}
+
+type GetBoardVersionContent200ImagepngResponse struct {
+	Body          io.Reader
+	Headers       GetBoardVersionContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBoardVersionContent200ImagepngResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	if response.Headers.ContentDisposition != nil {
+		w.Header().Set("Content-Disposition", fmt.Sprint(*response.Headers.ContentDisposition))
+	}
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBoardVersionContent200ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetBoardVersionContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBoardVersionContent200ImagesvgXmlResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	if response.Headers.ContentDisposition != nil {
+		w.Header().Set("Content-Disposition", fmt.Sprint(*response.Headers.ContentDisposition))
+	}
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBoardVersionContent304Response = NotModifiedResponse
+
+func (response GetBoardVersionContent304Response) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetBoardVersionContent400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardVersionContent400ApplicationProblemPlusJSONResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardVersionContent401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardVersionContent401ApplicationProblemPlusJSONResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardVersionContent403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardVersionContent403ApplicationProblemPlusJSONResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardVersionContent404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardVersionContent404ApplicationProblemPlusJSONResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardVersionContent422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardVersionContent422ApplicationProblemPlusJSONResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardVersionContent503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetBoardVersionContent503ApplicationProblemPlusJSONResponse) VisitGetBoardVersionContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardVersionRequestObject struct {
+	DocumentId DocumentId     `json:"documentId"`
+	Version    DrawingVersion `json:"version"`
+	Params     RestoreBoardVersionParams
+	Body       *RestoreBoardVersionJSONRequestBody
+}
+
+type RestoreBoardVersionResponseObject interface {
+	VisitRestoreBoardVersionResponse(w http.ResponseWriter) error
+}
+
+type RestoreBoardVersion201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreBoardVersion201JSONResponse struct {
+	Body    BoardVersionItem
+	Headers RestoreBoardVersion201ResponseHeaders
+}
+
+func (response RestoreBoardVersion201JSONResponse) VisitRestoreBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardVersion400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreBoardVersion400ApplicationProblemPlusJSONResponse) VisitRestoreBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardVersion401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreBoardVersion401ApplicationProblemPlusJSONResponse) VisitRestoreBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardVersion403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreBoardVersion403ApplicationProblemPlusJSONResponse) VisitRestoreBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardVersion404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreBoardVersion404ApplicationProblemPlusJSONResponse) VisitRestoreBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardVersion409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreBoardVersion409ApplicationProblemPlusJSONResponse) VisitRestoreBoardVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardVersion422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreBoardVersion422ApplicationProblemPlusJSONResponse) VisitRestoreBoardVersionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -99219,6 +101622,177 @@ func (response ArchiveSpace422ApplicationProblemPlusJSONResponse) VisitArchiveSp
 	return err
 }
 
+type CreateSpaceBoardRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  CreateSpaceBoardParams
+	Body    *CreateSpaceBoardJSONRequestBody
+}
+
+type CreateSpaceBoardResponseObject interface {
+	VisitCreateSpaceBoardResponse(w http.ResponseWriter) error
+}
+
+type CreateSpaceBoard201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateSpaceBoard201JSONResponse struct {
+	Body    Document
+	Headers CreateSpaceBoard201ResponseHeaders
+}
+
+func (response CreateSpaceBoard201JSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard400ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard401ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard403ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard404ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard409ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard413ApplicationProblemPlusJSONResponse struct {
+	DrawingPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard413ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard422ApplicationProblemPlusJSONResponse struct {
+	DrawingRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard422ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceBoard503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceBoard503ApplicationProblemPlusJSONResponse) VisitCreateSpaceBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSpaceDeletePreflightRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 }
@@ -102230,6 +104804,33 @@ type StrictServerInterface interface {
 	// ResolveDocumentAnnotationThread Resolve an annotation thread (idempotent)
 	// (POST /documents/{documentId}/annotation-threads/{threadId}/resolve)
 	ResolveDocumentAnnotationThread(ctx context.Context, request ResolveDocumentAnnotationThreadRequestObject) (ResolveDocumentAnnotationThreadResponseObject, error)
+	// GetBoardDraft Read standalone board metadata, state, and current mutable draft
+	// (GET /documents/{documentId}/board)
+	GetBoardDraft(ctx context.Context, request GetBoardDraftRequestObject) (GetBoardDraftResponseObject, error)
+	// SaveBoardDraft Save mutable draft content or metadata of a standalone board
+	// (PUT /documents/{documentId}/board/draft)
+	SaveBoardDraft(ctx context.Context, request SaveBoardDraftRequestObject) (SaveBoardDraftResponseObject, error)
+	// GetBoardDraftSvg Stream the sanitized preview SVG of a standalone board draft
+	// (GET /documents/{documentId}/board/draft/svg)
+	GetBoardDraftSvg(ctx context.Context, request GetBoardDraftSvgRequestObject) (GetBoardDraftSvgResponseObject, error)
+	// GetBoardEditorial Read editorial state and immutable decision history of a standalone board
+	// (GET /documents/{documentId}/board/editorial)
+	GetBoardEditorial(ctx context.Context, request GetBoardEditorialRequestObject) (GetBoardEditorialResponseObject, error)
+	// ActOnBoardEditorial Transition a standalone board editorial state or assign a reviewer
+	// (POST /documents/{documentId}/board/editorial)
+	ActOnBoardEditorial(ctx context.Context, request ActOnBoardEditorialRequestObject) (ActOnBoardEditorialResponseObject, error)
+	// ListBoardVersions List immutable milestone snapshot versions of a standalone board
+	// (GET /documents/{documentId}/board/versions)
+	ListBoardVersions(ctx context.Context, request ListBoardVersionsRequestObject) (ListBoardVersionsResponseObject, error)
+	// CreateBoardVersion Freeze an immutable milestone snapshot of a standalone board
+	// (POST /documents/{documentId}/board/versions)
+	CreateBoardVersion(ctx context.Context, request CreateBoardVersionRequestObject) (CreateBoardVersionResponseObject, error)
+	// GetBoardVersionContent Read or download SVG/PNG bytes of a board milestone snapshot
+	// (GET /documents/{documentId}/board/versions/{version}/content)
+	GetBoardVersionContent(ctx context.Context, request GetBoardVersionContentRequestObject) (GetBoardVersionContentResponseObject, error)
+	// RestoreBoardVersion Restore a historical board snapshot as a new latest milestone version
+	// (POST /documents/{documentId}/board/versions/{version}/restore)
+	RestoreBoardVersion(ctx context.Context, request RestoreBoardVersionRequestObject) (RestoreBoardVersionResponseObject, error)
 	// GetDocumentDeletePreflight Inspect child documents, soft references, and active Site bindings before deletion
 	// (GET /documents/{documentId}/delete-preflight)
 	GetDocumentDeletePreflight(ctx context.Context, request GetDocumentDeletePreflightRequestObject) (GetDocumentDeletePreflightResponseObject, error)
@@ -103010,6 +105611,9 @@ type StrictServerInterface interface {
 	// ArchiveSpace Archive the Space explicitly
 	// (POST /spaces/{spaceId}/archive)
 	ArchiveSpace(ctx context.Context, request ArchiveSpaceRequestObject) (ArchiveSpaceResponseObject, error)
+	// CreateSpaceBoard Create a standalone leaf board document in the path Space
+	// (POST /spaces/{spaceId}/boards)
+	CreateSpaceBoard(ctx context.Context, request CreateSpaceBoardRequestObject) (CreateSpaceBoardResponseObject, error)
 	// GetSpaceDeletePreflight Inspect Space contents, soft references, and active Site bindings before permanent deletion
 	// (GET /spaces/{spaceId}/delete-preflight)
 	GetSpaceDeletePreflight(ctx context.Context, request GetSpaceDeletePreflightRequestObject) (GetSpaceDeletePreflightResponseObject, error)
@@ -104710,6 +107314,278 @@ func (sh *strictHandler) ResolveDocumentAnnotationThread(w http.ResponseWriter, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResolveDocumentAnnotationThreadResponseObject); ok {
 		if err := validResponse.VisitResolveDocumentAnnotationThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBoardDraft operation middleware
+func (sh *strictHandler) GetBoardDraft(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetBoardDraftParams) {
+	var request GetBoardDraftRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBoardDraft(ctx, request.(GetBoardDraftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBoardDraft")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBoardDraftResponseObject); ok {
+		if err := validResponse.VisitGetBoardDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveBoardDraft operation middleware
+func (sh *strictHandler) SaveBoardDraft(w http.ResponseWriter, r *http.Request, documentId DocumentId, params SaveBoardDraftParams) {
+	var request SaveBoardDraftRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body SaveBoardDraftJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SaveBoardDraft(ctx, request.(SaveBoardDraftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveBoardDraft")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveBoardDraftResponseObject); ok {
+		if err := validResponse.VisitSaveBoardDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBoardDraftSvg operation middleware
+func (sh *strictHandler) GetBoardDraftSvg(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetBoardDraftSvgParams) {
+	var request GetBoardDraftSvgRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBoardDraftSvg(ctx, request.(GetBoardDraftSvgRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBoardDraftSvg")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBoardDraftSvgResponseObject); ok {
+		if err := validResponse.VisitGetBoardDraftSvgResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBoardEditorial operation middleware
+func (sh *strictHandler) GetBoardEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetBoardEditorialParams) {
+	var request GetBoardEditorialRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBoardEditorial(ctx, request.(GetBoardEditorialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBoardEditorial")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBoardEditorialResponseObject); ok {
+		if err := validResponse.VisitGetBoardEditorialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ActOnBoardEditorial operation middleware
+func (sh *strictHandler) ActOnBoardEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ActOnBoardEditorialParams) {
+	var request ActOnBoardEditorialRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body ActOnBoardEditorialJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ActOnBoardEditorial(ctx, request.(ActOnBoardEditorialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ActOnBoardEditorial")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ActOnBoardEditorialResponseObject); ok {
+		if err := validResponse.VisitActOnBoardEditorialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBoardVersions operation middleware
+func (sh *strictHandler) ListBoardVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ListBoardVersionsRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBoardVersions(ctx, request.(ListBoardVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBoardVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBoardVersionsResponseObject); ok {
+		if err := validResponse.VisitListBoardVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateBoardVersion operation middleware
+func (sh *strictHandler) CreateBoardVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateBoardVersionParams) {
+	var request CreateBoardVersionRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body CreateBoardVersionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateBoardVersion(ctx, request.(CreateBoardVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateBoardVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateBoardVersionResponseObject); ok {
+		if err := validResponse.VisitCreateBoardVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBoardVersionContent operation middleware
+func (sh *strictHandler) GetBoardVersionContent(w http.ResponseWriter, r *http.Request, documentId DocumentId, version DrawingVersion, params GetBoardVersionContentParams) {
+	var request GetBoardVersionContentRequestObject
+
+	request.DocumentId = documentId
+	request.Version = version
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBoardVersionContent(ctx, request.(GetBoardVersionContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBoardVersionContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBoardVersionContentResponseObject); ok {
+		if err := validResponse.VisitGetBoardVersionContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreBoardVersion operation middleware
+func (sh *strictHandler) RestoreBoardVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version DrawingVersion, params RestoreBoardVersionParams) {
+	var request RestoreBoardVersionRequestObject
+
+	request.DocumentId = documentId
+	request.Version = version
+	request.Params = params
+
+	var body RestoreBoardVersionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreBoardVersion(ctx, request.(RestoreBoardVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreBoardVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreBoardVersionResponseObject); ok {
+		if err := validResponse.VisitRestoreBoardVersionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -112544,6 +115420,40 @@ func (sh *strictHandler) ArchiveSpace(w http.ResponseWriter, r *http.Request, sp
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ArchiveSpaceResponseObject); ok {
 		if err := validResponse.VisitArchiveSpaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSpaceBoard operation middleware
+func (sh *strictHandler) CreateSpaceBoard(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceBoardParams) {
+	var request CreateSpaceBoardRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	var body CreateSpaceBoardJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSpaceBoard(ctx, request.(CreateSpaceBoardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSpaceBoard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSpaceBoardResponseObject); ok {
+		if err := validResponse.VisitCreateSpaceBoardResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

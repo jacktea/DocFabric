@@ -240,9 +240,6 @@ func parseBulkDocumentRequest(body map[string]json.RawMessage) (bulkDocumentRequ
 		if len(out.clearFields) > 0 {
 			return out, invalid("/clearFields")
 		}
-		if !out.hasLocale {
-			return out, invalid("/locale")
-		}
 	}
 	return out, nil
 }
@@ -396,6 +393,9 @@ func (s *projectSession) bulkSetAudience(projectID string, req bulkDocumentReque
 	}
 	if doc.projectArchived || doc.spaceArchived {
 		return problem("ARCHIVED"), "", nil
+	}
+	if doc.documentKind != "kdoc" {
+		return invalid("/documentIds"), "", nil
 	}
 	if req.applyAllVariants {
 		var archived bool
@@ -590,6 +590,10 @@ func (s *projectSession) bulkMoveToTrash(projectID string, docID string) (*proje
  WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL`, docID); err != nil {
 		return nil, "", err
 	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE document_board_states SET assigned_reviewer_user_id=NULL
+ WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL`, docID); err != nil {
+		return nil, "", err
+	}
 	var deletedAt time.Time
 	if err = s.tx.QueryRow(s.ctx, `SELECT clock_timestamp()`).Scan(&deletedAt); err != nil {
 		return nil, "", err
@@ -621,6 +625,12 @@ func (s *projectSession) bulkSubmitReview(projectID, docID, requestKey, fingerpr
 	}
 	if doc.projectArchived || doc.spaceArchived {
 		return problem("ARCHIVED"), "", nil
+	}
+	if doc.documentKind == "board" {
+		return s.bulkSubmitBoardReview(doc, req)
+	}
+	if !req.hasLocale {
+		return invalid("/locale"), "", nil
 	}
 	var locale string
 	err = s.tx.QueryRow(s.ctx, `SELECT locale FROM document_variants

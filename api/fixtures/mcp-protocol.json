@@ -1,5 +1,5 @@
 {
-  "version": "0.109.0",
+  "version": "0.110.0",
   "spec": "docs/design/mcp-server-spec.md",
   "supportedProtocolVersions": ["2025-06-18", "2025-03-26"],
   "preferredProtocolVersion": "2025-06-18",
@@ -12,7 +12,7 @@
       "endpoint": "/mcp/v1",
       "serverInfo": {
         "name": "docfabric-admin-mcp",
-        "version": "0.109.0"
+        "version": "0.110.0"
       },
       "capabilities": {
         "tools": {
@@ -25,7 +25,7 @@
       "endpoint": "/_mcp",
       "serverInfo": {
         "name": "docfabric-reader-mcp",
-        "version": "0.109.0"
+        "version": "0.110.0"
       },
       "capabilities": {
         "tools": {

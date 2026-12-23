@@ -460,6 +460,7 @@ type rawTreeDocumentMeta struct {
 	title             string
 	editorialState    coreapi.EditorialState
 	file              *coreapi.DocumentFileSummary
+	board             *coreapi.DocumentBoardSummary
 	variants          []coreapi.VariantSummary
 }
 
@@ -662,6 +663,7 @@ func projectVisibleSpaceTree(
 				DocumentKind:           &docKind,
 				Description:            &desc,
 				File:                   meta.file,
+				Board:                  meta.board,
 				ParentNodeId:           nullableIDOf(visibleParent),
 				Position:               pos,
 				Etag:                   spaceNodeETag(n, auth),
@@ -992,6 +994,27 @@ func (s *projectSession) loadSpaceTreeInputsForSpaces(spaceIDs []string) ([]spac
 		}
 		if err = loadNonKdocTreeMetaTx(s.ctx, s.tx, visibleDocs); err != nil {
 			return nil, nil, err
+		}
+		var boardIDs []string
+		for docID, meta := range visibleDocs {
+			if meta.documentKind == "board" {
+				boardIDs = append(boardIDs, docID)
+			}
+		}
+		if len(boardIDs) > 0 {
+			var orgID string
+			if err = s.tx.QueryRow(s.ctx, `SELECT p.organization_id FROM projects p JOIN spaces s ON s.project_id=p.id WHERE s.id=$1`, spaceIDs[0]).Scan(&orgID); err != nil {
+				return nil, nil, err
+			}
+			boardMap, bErr := s.loadBoardSummariesTx(boardIDs, orgID)
+			if bErr != nil {
+				return nil, nil, bErr
+			}
+			for docID, summary := range boardMap {
+				meta := visibleDocs[docID]
+				meta.board = summary
+				visibleDocs[docID] = meta
+			}
 		}
 	}
 	return nodes, visibleDocs, nil

@@ -172,6 +172,12 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 		}
 		return nil, err
 	}
+	if err = validateDocumentRefTargetsTx(s.ctx, s.tx, project, prepped.Body.DocumentRefIDs, "/body"); err != nil {
+		if dErr, ok := asDomainError(err); ok {
+			return domainErrToProjectResponse(dErr), nil
+		}
+		return nil, err
+	}
 	if err = validateSnippetRefsListTx(s.ctx, s.tx, project, locale, prepped.Body.SnippetRefs, "/body"); err != nil {
 		if dErr, ok := asDomainError(err); ok {
 			return domainErrToProjectResponse(dErr), nil
