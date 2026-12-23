@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-23",
   "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158～P2-T163 已全部 Done / self_review_passed 自审，v1.2-C 批次收口并交接至下一优先批次 v1.2-A 可观测性与企业生产运维已立项登记 P8-E11（P8-T035～P8-T040），P8-T035～P8-T040 已全部 Done / self_review_passed（自审），v1.2-A（P8-E11）批次已完成全闭环隔离栈验收与批次收口，并生成 P8-E11 收口交接指向下一优先批次 v1.2-B 企业身份与细粒度安全（尚未立项，待用户调度）；2026-12-21 新增 P2-E35（P2-T164～P2-T168，可复用 KDoc/Transfer Go 子模块与前端 SDK 解耦及 Go 1.27.5 升级），P2-T164～P2-T168 已全部 Done / self_review_passed（自审），2026-12-21 代码审查整改完成（见 docs/issues/evidence/P2-E35-review-fixes.md；Docker 构建/core:integration/外部 Vite 与 Playwright 冒烟按未验证处理；P2-T164/P2-T165 同处提交 d9372c91 的偏差已登记，不改写历史）。",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
@@ -1122,6 +1122,23 @@
         "P2-T168"
       ],
       "path": "phase-2/README.md#p2-e35"
+    },
+    {
+      "id": "P2-E36",
+      "phase": 2,
+      "title": "企业多类型文档与独立画板支持（PDF/Office/通用文件版本管理、自研 pdf-viewer 预览、独立画板高频草稿、site-renderer 发布冻结与 .dfpkg v2，2026-12-23 立项规格）",
+      "issue_ids": [
+        "P2-T169",
+        "P2-T170",
+        "P2-T171",
+        "P2-T172",
+        "P2-T173",
+        "P2-T174",
+        "P2-T175",
+        "P2-T176",
+        "P2-T177"
+      ],
+      "path": "phase-2/README.md#p2-e36"
     }
   ],
   "issues": [
@@ -7910,6 +7927,142 @@
       "evidence": "evidence/P2-T168.md",
       "handoff": "handoffs/P2-E35-closeout-next-session.md",
       "path": "phase-2/P2-T168.md"
+    },
+    {
+      "id": "P2-T169",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "企业多类型文档与独立画板支持：功能规格与实施拆解入口",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-T126",
+        "P2-T157",
+        "P2-T168"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T169.md"
+    },
+    {
+      "id": "P2-T170",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "文件文档基础闭环：目录树叶子扩展、流式上传与安全友好下载页",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T126",
+        "P2-T157",
+        "P2-T168"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T170.md"
+    },
+    {
+      "id": "P2-T171",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "文档中心在线预览：自研 pdf-viewer 纯预览接入与图片/纯文本安全预览",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T170"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T171.md"
+    },
+    {
+      "id": "P2-T172",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "文件不可变版本链、轻量编校审阅工作台与权限治理联动",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T170",
+        "P2-T171"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T172.md"
+    },
+    {
+      "id": "P2-T173",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "独立画板（board）完整闭环：高频可变草稿、里程碑快照与低频审校",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T170"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T173.md"
+    },
+    {
+      "id": "P2-T174",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "发布站点（site-renderer）多类型发布、快照冻结与三模式读者端体验",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T171",
+        "P2-T172",
+        "P2-T173"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T174.md"
+    },
+    {
+      "id": "P2-T175",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": ".dfpkg v2 原生无损迁移、跨格式导出忽略与 CLI 适配",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T172",
+        "P2-T173"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T175.md"
+    },
+    {
+      "id": "P2-T176",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "双端全文搜索投影与 AI / RAG 隔离边界",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T174"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T176.md"
+    },
+    {
+      "id": "P2-T177",
+      "phase": 2,
+      "epic": "P2-E36",
+      "title": "全闭环真实隔离栈端到端联合验收、存量升级演练与容器构建验证",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T174",
+        "P2-T175",
+        "P2-T176"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T177.md"
     }
   ],
   "gates": [

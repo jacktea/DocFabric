@@ -372,3 +372,17 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 - [P2-T166 — PR 2：独立 Go 子模块 `pkg/go.mod` 与工程链条适配、`pkg/kdoc` 迁移及 `ExtractIndex` / `ApplyBlockOps`](P2-T166.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T166.md) · [交接](../handoffs/P2-T167-next-session.md)）
 - [P2-T167 — PR 3：`pkg/transfer` 迁移、`kdoc://` Markdown 双向映射与跨平台 Typst 加固](P2-T167.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T167.md) · [交接](../handoffs/P2-T168-next-session.md)）
 - [P2-T168 — PR 4：前端编辑器/Diff SDK 独立打包、桌面增强与 `@docfabric/kdoc-diff` 块级可视化合并](P2-T168.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T168.md) · [收口交接](../handoffs/P2-E35-closeout-next-session.md)）
+
+## P2-E36
+
+企业多类型文档与独立画板支持（2026-12-23 经 `/grill-me` 三轮共 18 项决策对齐与 `/to-spec` 发布功能规格，不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`；当前 `Planned` 待用户调度后编制正式 ADR、实施计划并拆解可执行子任务）。功能规格见 [multi-type-documents-spec.md](../../design/multi-type-documents-spec.md)。涵盖：统一扩展 `documents.document_kind`（`kdoc | file | board`）并保持 `file`/`board` 严格叶子节点与语言无关单版本链；流式上传/HTTP `Range` 下载与 100 MiB 上限、四重文件安全防线、不可变版本链与轻量编校审校；文档中心自研 `@jacktea/pdf-viewer-component` 纯预览（Vendored 离线 Tarball 懒加载）、图片/文本安全预览与 Office 友好下载引导（`.docx`/`.md` 一键转化在线文档）；独立画板高频可变草稿自动保存、手动里程碑快照与定稿低频提审；`site-renderer` 默认纳入非 KDoc（提供站点级忽略开关）并 `zip.Store` 冻结发布；`.dfpkg` 按需升级 `formatVersion: 2` 无损迁移及 PDF/Word/MD/EPUB 空间导出统一忽略。
+
+- [P2-T169 — 企业多类型文档与独立画板支持：功能规格与实施拆解入口](P2-T169.md)（`Planned` / triage: `ready-for-agent` · [Spec](../../design/multi-type-documents-spec.md)）
+- [P2-T170 — 文件文档基础闭环：目录树叶子扩展、流式上传与安全友好下载页](P2-T170.md)（`Planned` / triage: `ready-for-agent` · 前线可率先调度 · 依赖 `P2-T126`/`P2-T157`/`P2-T168`）
+- [P2-T171 — 文档中心在线预览：自研 `pdf-viewer` 纯预览接入与图片/纯文本安全预览](P2-T171.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T170`）
+- [P2-T172 — 文件不可变版本链、轻量编校审阅工作台与权限治理联动](P2-T172.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T170`/`P2-T171`）
+- [P2-T173 — 独立画板（`board`）完整闭环：高频可变草稿、里程碑快照与低频审校](P2-T173.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T170`）
+- [P2-T174 — 发布站点（`site-renderer`）多类型发布、快照冻结与三模式读者端体验](P2-T174.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T171`/`P2-T172`/`P2-T173`）
+- [P2-T175 — `.dfpkg` v2 原生无损迁移、跨格式导出忽略与 CLI 适配](P2-T175.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T172`/`P2-T173`）
+- [P2-T176 — 双端全文搜索投影与 AI / RAG 隔离边界](P2-T176.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T174`）
+- [P2-T177 — 全闭环真实隔离栈端到端联合验收、存量升级演练与容器构建验证](P2-T177.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T174`/`P2-T175`/`P2-T176`）

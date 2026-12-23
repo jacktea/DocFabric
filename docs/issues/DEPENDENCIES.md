@@ -576,3 +576,19 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P2-T166](phase-2/P2-T166.md) | [P2-T165](phase-2/P2-T165.md) → **Planned** |
 | [P2-T167](phase-2/P2-T167.md) | [P2-T166](phase-2/P2-T166.md) → **Planned** |
 | [P2-T168](phase-2/P2-T168.md) | [P2-T164](phase-2/P2-T164.md) → **Planned** |
+
+## 2026-12-23 P2-E36 企业多类型文档与独立画板支持
+
+经 `/grill-me` 三轮共 18 项决策对齐与 `/to-spec` 完成规格发布与本地登记（Phase 2 退出后扩展，不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`；当前 `Planned`，待用户调度后立正式 ADR 与实施计划并拆分子任务）。[Spec](../design/multi-type-documents-spec.md)。
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T169](phase-2/P2-T169.md) | [P2-T126](phase-2/P2-T126.md)（`Done`）, [P2-T157](phase-2/P2-T157.md)（`Done`）, [P2-T168](phase-2/P2-T168.md)（`Done`）→ **Planned**（triage: `ready-for-agent`） |
+| [P2-T170](phase-2/P2-T170.md) | [P2-T126](phase-2/P2-T126.md)（`Done`）, [P2-T157](phase-2/P2-T157.md)（`Done`）, [P2-T168](phase-2/P2-T168.md)（`Done`）→ **Planned**（triage: `ready-for-agent`，前线可率先调度） |
+| [P2-T171](phase-2/P2-T171.md) | [P2-T170](phase-2/P2-T170.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T172](phase-2/P2-T172.md) | [P2-T170](phase-2/P2-T170.md), [P2-T171](phase-2/P2-T171.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T173](phase-2/P2-T173.md) | [P2-T170](phase-2/P2-T170.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T174](phase-2/P2-T174.md) | [P2-T171](phase-2/P2-T171.md), [P2-T172](phase-2/P2-T172.md), [P2-T173](phase-2/P2-T173.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T175](phase-2/P2-T175.md) | [P2-T172](phase-2/P2-T172.md), [P2-T173](phase-2/P2-T173.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T176](phase-2/P2-T176.md) | [P2-T174](phase-2/P2-T174.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T177](phase-2/P2-T177.md) | [P2-T174](phase-2/P2-T174.md), [P2-T175](phase-2/P2-T175.md), [P2-T176](phase-2/P2-T176.md) → **Planned**（triage: `ready-for-agent`） |
