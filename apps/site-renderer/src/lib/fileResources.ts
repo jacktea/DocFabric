@@ -125,7 +125,15 @@ export function attachmentContentDisposition(filename: string): string {
       ascii += "_";
     }
   }
-  const fallback = ascii.trim().replace(/^[_.\s]+$/, "") || "download";
+  const safeExt = normalizeExtension(undefined, safe);
+  const safeFallbackExt = /^\.[a-z0-9]{1,31}$/.test(safeExt) ? safeExt : "";
+  const rawFallback = ascii.trim();
+  const asciiBase = safeFallbackExt
+    ? rawFallback.slice(0, rawFallback.length - safeFallbackExt.length)
+    : rawFallback;
+  const fallback = asciiBase.replace(/^[_.\s]+$/, "")
+    ? rawFallback
+    : `download${safeFallbackExt}`;
   const encoded = encodeURIComponent(safe);
   return `attachment; filename="${fallback.slice(0, 200)}"; filename*=UTF-8''${encoded}`;
 }

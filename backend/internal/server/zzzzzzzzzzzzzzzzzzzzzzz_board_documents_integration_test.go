@@ -450,12 +450,20 @@ func TestBoardDocumentsIntegration(t *testing.T) {
 		map[string]string{"Idempotency-Key": "board-var-deny-0001"}, map[string]any{"locale": "zh-CN", "mode": "blank", "title": "x", "audience": "Internal"}); r.StatusCode != 404 {
 		t.Fatalf("expected 404 creating variant on board, got %d", r.StatusCode)
 	}
-	if r, _, _ := doJSON("", http.MethodPost, "/api/v1/documents/"+boardID+"/save-as-template", "mbde",
-		map[string]string{"Idempotency-Key": "board-tpl-deny-0001"}, map[string]any{"name": "Bad", "category": "custom", "locale": "en", "scope": "project"}); r.StatusCode != 404 {
-		t.Fatalf("expected 404 saving board as template, got %d", r.StatusCode)
+	if r, raw, _ := doJSON("", http.MethodPost, "/api/v1/documents/"+boardID+"/save-as-template", "mbde",
+		map[string]string{"Idempotency-Key": "board-tpl-deny-0001"}, map[string]any{"name": "Bad", "category": "custom", "locale": "en", "scope": "project"}); r.StatusCode != 422 || !bytes.Contains(raw, []byte("document_kind_not_supported")) {
+		t.Fatalf("expected 422 document_kind_not_supported saving board as template, got %d %s", r.StatusCode, raw)
 	}
-	if r, _, _ := doJSON("", http.MethodGet, "/api/v1/documents/"+boardID+"/annotation-threads?locale=en", "mbde", nil, nil); r.StatusCode != 404 {
-		t.Fatalf("expected 404 listing annotation threads on board, got %d", r.StatusCode)
+	if r, raw, _ := doJSON("", http.MethodGet, "/api/v1/documents/"+boardID+"/annotation-threads?locale=en", "mbde", nil, nil); r.StatusCode != 400 {
+		t.Fatalf("expected 400 listing annotation threads on board, got %d %s", r.StatusCode, raw)
+	}
+	if r, raw, _ := doJSON("", http.MethodPost, "/api/v1/documents/"+boardID+"/annotation-threads", "mbde",
+		map[string]string{"Idempotency-Key": "board-annot-deny-0001"}, map[string]any{
+			"locale": "en",
+			"anchor": map[string]any{"kind": "block", "blockId": "b_1", "blockType": "paragraph", "excerpt": "hello"},
+			"body":   "Annotations are not supported on board documents",
+		}); r.StatusCode != 422 || !bytes.Contains(raw, []byte("document_kind_not_supported")) {
+		t.Fatalf("expected 422 document_kind_not_supported creating annotation on board, got %d %s", r.StatusCode, raw)
 	}
 
 	// KDoc inline documentLink to board succeeds; block-level documentRef to board is rejected (422).

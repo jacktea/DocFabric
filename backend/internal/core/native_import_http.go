@@ -1629,7 +1629,7 @@ func (s *projectSession) applyNativeFileOverwrite(scope documentImportScope, exp
 			if !ok {
 				return problem("INVALID_PACKAGE_STRUCTURE"), nil
 			}
-			if policy.isBlockedExtension(fe.OriginalFilename) {
+			if policy.isBlockedExtension(fe.OriginalFilename) || policy.isBlockedExtension(sanitizeOriginalFilename(fe.OriginalFilename)) || (strings.TrimSpace(fe.Extension) != "" && policy.isBlockedExtension("file"+strings.TrimSpace(fe.Extension))) {
 				return fileExtensionBlockedProblem(), nil
 			}
 			if fe.ByteSize > policy.maxBytes {
@@ -1649,11 +1649,12 @@ func (s *projectSession) applyNativeFileOverwrite(scope documentImportScope, exp
 				}
 				return problem("PACKAGE_INTEGRITY_FAILED"), nil
 			}
-			objKey := store.Key(fileStorageObjectKey(scope.project, scope.document, nextVersion))
-			mediaType := normalizeTransferMediaType(fe.MediaType)
-			if mediaType == "" {
-				mediaType = "application/octet-stream"
+			safeName, safeExt, inspection, blocked := prepareImportedFileBlob(tmpBinPath, fe.OriginalFilename, fe.Extension, written, policy)
+			if blocked {
+				return fileExtensionBlockedProblem(), nil
 			}
+			objKey := store.Key(fileStorageObjectKey(scope.project, scope.document, nextVersion))
+			mediaType := inspection.mediaType
 			if putErr := storage.PutFile(ctx, store, objKey, tmpBinPath, written, fe.SHA256, mediaType); putErr != nil {
 				return problem("STORAGE_UNAVAILABLE"), nil
 			}
@@ -1698,6 +1699,9 @@ func (s *projectSession) applyNativeFileOverwrite(scope documentImportScope, exp
 			}
 			declaredMedia := normalizeTransferMediaType(fe.DeclaredMediaType)
 			if declaredMedia == "" {
+				declaredMedia = normalizeTransferMediaType(fe.MediaType)
+			}
+			if declaredMedia == "" {
 				declaredMedia = mediaType
 			}
 			var actorPtr *string
@@ -1708,8 +1712,8 @@ func (s *projectSession) applyNativeFileOverwrite(scope documentImportScope, exp
  document_id, version, project_id, object_key, original_filename, extension,
  declared_media_type, media_type, byte_size, sha256, note, restored_from_version, created_by_user_id)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULL,$12)`,
-				scope.document, nextVersion, scope.project, objKey, sanitizeOriginalFilename(fe.OriginalFilename),
-				fe.Extension, declaredMedia, mediaType, written, fe.SHA256, note, actorPtr); err != nil {
+				scope.document, nextVersion, scope.project, objKey, safeName,
+				safeExt, declaredMedia, mediaType, written, fe.SHA256, note, actorPtr); err != nil {
 				return nil, err
 			}
 			if _, err := tx.Exec(ctx, `UPDATE document_file_states SET current_version=$2 WHERE document_id=$1`, scope.document, nextVersion); err != nil {

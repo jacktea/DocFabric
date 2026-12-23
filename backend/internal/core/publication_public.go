@@ -157,34 +157,27 @@ func (r publicResource304Response) VisitGetPublicSitePublicationResourceResponse
 }
 
 type publicResourceRawResponse struct {
-	MediaType    string
-	SHA256       string
-	ETag         string
-	CacheControl string
-	Length       int64
-	Body         []byte
-	Stream       io.ReadCloser
+	Headers map[string]string
+	Length  int64
+	Body    []byte
+	Stream  io.ReadCloser
 }
 
 func (r publicResourceRawResponse) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
 	if r.Stream != nil {
 		defer func() { _ = r.Stream.Close() }()
 	}
-	if r.MediaType != "" {
-		w.Header().Set("Content-Type", r.MediaType)
-	} else {
+	for k, v := range r.Headers {
+		if v != "" {
+			w.Header().Set(k, v)
+		}
+	}
+	if w.Header().Get("Content-Type") == "" {
 		w.Header().Set("Content-Type", "application/octet-stream")
 	}
-	if r.ETag != "" {
-		w.Header().Set("ETag", r.ETag)
+	if w.Header().Get("X-Content-Type-Options") == "" {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 	}
-	if r.CacheControl != "" {
-		w.Header().Set("Cache-Control", r.CacheControl)
-	}
-	if r.SHA256 != "" {
-		w.Header().Set("X-DocFabric-Sha256", r.SHA256)
-	}
-	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if r.Length >= 0 {
 		w.Header().Set("Content-Length", strconv.FormatInt(r.Length, 10))
 	}
@@ -712,26 +705,30 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 				CacheControl: cacheControl,
 			}, nil
 		}
-		entry, hasEntry := head.archiveIndex.entries[pin.Path]
-		if prefersBinaryStream(ctx) && hasEntry && entry.method == zip.Store {
-			// Direct O(1) memory byte-range read from S3/RustFS for zip.Store entries.
-			req := publicResourceRequestFrom(ctx)
-			if req == nil {
-				req, _ = http.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
-				if rangeHeader != "" {
-					req.Header.Set("Range", rangeHeader)
-				}
-			}
+		var headers map[string]string
+		if prefersBinaryStream(ctx) {
 			filename := pin.Filename
 			if filename == "" {
 				filename = filepath.Base(pin.Path)
 			}
-			headers := publicResourceSecurityHeaders(
+			headers = publicResourceSecurityHeaders(
 				pin.MediaType, filename, pin.Extension, pin.PreviewKind,
 				pin.SHA, etag, cacheControl, forceDownload, pin.IsFile, pin.IsBoardAsset,
 			)
 			if head.restricted {
 				headers["Vary"] = "Cookie, Authorization"
+			}
+		}
+		entry, hasEntry := head.archiveIndex.entries[pin.Path]
+		if prefersBinaryStream(ctx) && hasEntry && entry.method == zip.Store {
+			// Direct O(1) memory byte-range read from S3/RustFS for zip.Store entries.
+			method := publicResourceMethodFrom(ctx)
+			if method == "" {
+				method = http.MethodGet
+			}
+			req, _ := http.NewRequestWithContext(ctx, method, "/", nil)
+			if rangeHeader != "" {
+				req.Header.Set("Range", rangeHeader)
 			}
 			return publicResourceRangeResponse{
 				Req:     req,
@@ -754,21 +751,15 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 			if inlineBytes != nil {
 				_ = rc.Close()
 				return publicResourceRawResponse{
-					MediaType:    pin.MediaType,
-					SHA256:       pin.SHA,
-					ETag:         etag,
-					CacheControl: cacheControl,
-					Length:       int64(len(inlineBytes)),
-					Body:         inlineBytes,
+					Headers: headers,
+					Length:  int64(len(inlineBytes)),
+					Body:    inlineBytes,
 				}, nil
 			}
 			return publicResourceRawResponse{
-				MediaType:    pin.MediaType,
-				SHA256:       pin.SHA,
-				ETag:         etag,
-				CacheControl: cacheControl,
-				Length:       bodyLen,
-				Stream:       rc,
+				Headers: headers,
+				Length:  bodyLen,
+				Stream:  rc,
 			}, nil
 		}
 		body := inlineBytes

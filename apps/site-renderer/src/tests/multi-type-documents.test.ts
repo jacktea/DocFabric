@@ -14,6 +14,7 @@ import {
   renderMarkdownPage,
 } from "../lib/aiDistribution.ts";
 import {
+  attachmentContentDisposition,
   buildResourceSecurityHeaders,
   formatFileByteSize,
   parseSingleByteRangeHeader,
@@ -581,5 +582,24 @@ test("static search index and managed quick search surface file and board hits w
       ["board", "/en/arch-board"],
       ["document", "/en/doc-1"],
     ],
+  );
+});
+
+test("attachmentContentDisposition preserves safe extension on fallback filename", () => {
+  assert.match(
+    attachmentContentDisposition("中文报告.pdf"),
+    /^attachment; filename="download\.pdf"; filename\*=UTF-8''/,
+  );
+  assert.match(
+    attachmentContentDisposition("中文"),
+    /^attachment; filename="download"; filename\*=UTF-8''/,
+  );
+  assert.match(
+    attachmentContentDisposition("中文.___"),
+    /^attachment; filename="download"; filename\*=UTF-8''/,
+  );
+  assert.match(
+    attachmentContentDisposition("report.pdf"),
+    /^attachment; filename="report\.pdf"; filename\*=UTF-8''report\.pdf$/,
   );
 });

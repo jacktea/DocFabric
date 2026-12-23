@@ -44,7 +44,7 @@ func TestTransferNativeV2MixedRoundtripApprovedFilterRollbackAndCrossFormatSkip(
 		},
 	})
 
-	fileApprovedBytes := []byte("%PDF-1.4\napproved-manual-v2-bytes")
+	fileApprovedBytes := []byte("%PDF-1.4\napproved-manual-v2-bytes\n%%EOF\n")
 	fileDraftBytes := []byte("plain-draft-notes-v1")
 	boardSchemaV1 := []byte(`{"schemaVersion":1,"elements":[{"id":"b1","type":"rectangle","text":"Flow V1"}],"edges":[]}`)
 	boardSVGV1 := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60"/></svg>`)
@@ -335,5 +335,147 @@ func TestTransferNativeV2MixedRoundtripApprovedFilterRollbackAndCrossFormatSkip(
 	mu.Unlock()
 	if uploadedOnFail == 0 || deletedOnFail < uploadedOnFail {
 		t.Fatalf("expected all %d orphan uploaded blobs cleaned up on rollback, deleted=%d", uploadedOnFail, deletedOnFail)
+	}
+}
+
+func TestTransferNativeV2ImportValidatesFileMagicBytesAndSVG(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	org, proj, _, admin, _ := seedNativeImportDBFixture(t, pool, "nv2sec")
+	store := storage.NewMemoryStore()
+
+	buildPkg := func(files []struct {
+		docID, name, ext, mediaType string
+		data                        []byte
+	}) *nativepkg.Archive {
+		t.Helper()
+		var buf bytes.Buffer
+		sw, err := nativepkg.NewStreamWriter(&buf, nativepkg.WriterConfig{
+			Kind:        nativepkg.KindSpace,
+			Scope:       nativepkg.ScopeFull,
+			ContentMode: nativepkg.ContentModeWorkingCopy,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var nodes []nativepkg.SpaceNode
+		var entries []nativepkg.FileDocumentEntry
+		for i, f := range files {
+			sum := sha256Hex(f.data)
+			ref, err := sw.WriteStoredBlob(sum, bytes.NewReader(f.data), nativepkg.DefaultMaxFileBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			docID := f.docID
+			nodes = append(nodes, nativepkg.SpaceNode{
+				OriginalID: docID, Kind: nativepkg.NodeKindDocument, Position: i + 1, DocumentID: &docID, DocumentKind: nativepkg.DocumentKindFile,
+			})
+			if err := sw.WriteDocument(nativepkg.DocumentMetadata{OriginalID: docID, DocumentKind: nativepkg.DocumentKindFile}); err != nil {
+				t.Fatal(err)
+			}
+			entries = append(entries, nativepkg.FileDocumentEntry{
+				DocumentID:        docID,
+				Title:             f.name,
+				OriginalFilename:  f.name,
+				Extension:         f.ext,
+				DeclaredMediaType: f.mediaType,
+				MediaType:         f.mediaType,
+				ByteSize:          ref.Bytes,
+				SHA256:            ref.SHA256,
+				BlobPath:          ref.Path,
+				SourceState:       nativepkg.ContentModeWorkingCopy,
+				SourceVersion:     1,
+			})
+		}
+		if err := sw.WriteSpace(nativepkg.SpaceSnapshot{
+			Space: nativepkg.SpaceMetadata{OriginalID: "sp_nv2sec", Name: "Sec Space", Slug: "sec-space", DefaultAudience: "Internal"},
+			Nodes: nodes,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if err := sw.WriteFiles(entries); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := sw.Close(); err != nil {
+			t.Fatal(err)
+		}
+		arch, err := nativepkg.OpenArchiveBytes(buf.Bytes(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return arch
+	}
+
+	arch := buildPkg([]struct {
+		docID, name, ext, mediaType string
+		data                        []byte
+	}{
+		{"nv2sec-spoof-pdf", "spoof.pdf", ".pdf", "application/pdf", []byte("<!doctype html><script>alert(1)</script>")},
+		{"nv2sec-evil-svg", "evil.svg", ".svg", "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)},
+		{"nv2sec-valid-pdf", "valid.pdf", ".pdf", "application/pdf", []byte("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n")},
+	})
+
+	nameOverride := "Imported Sec V2"
+	slugOverride := "imported-sec-v2"
+	res, err := core.CommitNativePackageImport(ctx, pool, store, core.NativeImportCommitInput{
+		OrganizationID:      org,
+		ProjectID:           proj,
+		ActorID:             admin,
+		Mode:                core.NativeImportModeNewSpace,
+		SpaceNameOverride:   &nameOverride,
+		SpaceSlugOverride:   &slugOverride,
+		SnippetFallbackMode: "strict",
+		Archive:             arch,
+	})
+	if err != nil {
+		t.Fatalf("CommitNativePackageImport(nv2sec): %v", err)
+	}
+	got := map[string][2]string{}
+	rows, err := pool.Query(ctx, `SELECT fv.original_filename, fv.media_type, fv.declared_media_type
+ FROM document_file_versions fv
+ JOIN documents d ON d.id=fv.document_id
+ WHERE d.space_id=$1`, res.CreatedSpaceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name, mt, declared string
+		if err := rows.Scan(&name, &mt, &declared); err != nil {
+			t.Fatal(err)
+		}
+		got[name] = [2]string{mt, declared}
+	}
+	if got["spoof.pdf"] != [2]string{"application/octet-stream", "application/pdf"} {
+		t.Fatalf("spoof.pdf not downgraded: got %v", got["spoof.pdf"])
+	}
+	if got["evil.svg"] != [2]string{"application/octet-stream", "image/svg+xml"} {
+		t.Fatalf("evil.svg not downgraded: got %v", got["evil.svg"])
+	}
+	if got["valid.pdf"] != [2]string{"application/pdf", "application/pdf"} {
+		t.Fatalf("valid.pdf should stay application/pdf: got %v", got["valid.pdf"])
+	}
+
+	// Blocked extension disguised via raw Extension field must be rejected.
+	badArch := buildPkg([]struct {
+		docID, name, ext, mediaType string
+		data                        []byte
+	}{
+		{"nv2sec-exe", "notes.txt", ".exe", "application/octet-stream", []byte("MZ")},
+	})
+	badName := "Imported Bad Ext"
+	badSlug := "imported-bad-ext"
+	_, badErr := core.CommitNativePackageImport(ctx, pool, store, core.NativeImportCommitInput{
+		OrganizationID:      org,
+		ProjectID:           proj,
+		ActorID:             admin,
+		Mode:                core.NativeImportModeNewSpace,
+		SpaceNameOverride:   &badName,
+		SpaceSlugOverride:   &badSlug,
+		SnippetFallbackMode: "strict",
+		Archive:             badArch,
+	})
+	if !errors.Is(badErr, core.ErrImportBodyInvalid) {
+		t.Fatalf("expected ErrImportBodyInvalid for blocked extension, got %v", badErr)
 	}
 }

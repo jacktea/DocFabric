@@ -208,13 +208,10 @@ func (s *projectSession) authorizeAnnotationDocument(docID string, write, allow4
 		return p, doc, problem("NOT_FOUND"), nil
 	}
 	if doc.documentKind != "kdoc" {
-		if doc.documentKind == "file" {
-			if allow422 {
-				return p, doc, documentKindNotSupportedProblem("/documentId"), nil
-			}
-			return p, doc, problem("MALFORMED_REQUEST"), nil
+		if allow422 {
+			return p, doc, documentKindNotSupportedProblem("/documentId"), nil
 		}
-		return p, doc, problem("NOT_FOUND"), nil
+		return p, doc, problem("MALFORMED_REQUEST"), nil
 	}
 	return p, doc, nil, nil
 }

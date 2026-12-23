@@ -1485,10 +1485,7 @@ func (s *projectSession) saveDocumentAsTemplate(documentID string) (*projectResp
 		return problem("NOT_FOUND"), nil
 	}
 	if doc.documentKind != "kdoc" {
-		if doc.documentKind == "file" {
-			return documentKindNotSupportedProblem("/documentId"), nil
-		}
-		return problem("NOT_FOUND"), nil
+		return documentKindNotSupportedProblem("/documentId"), nil
 	}
 	in, reject := parseSaveDocumentAsTemplateBody(s.wire.body)
 	if reject != nil {

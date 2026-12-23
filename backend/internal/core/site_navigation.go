@@ -52,11 +52,6 @@ func folderRouteSlug(folderID string, slug *string) string {
 	return "folder-" + digest(folderID)[:10]
 }
 
-type documentSlugRow struct {
-	Document string
-	Slug     *string
-}
-
 type subtreeSpaceNode struct {
 	ID           string
 	Kind         string // "folder" | "document"
@@ -967,6 +962,7 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	for document := range needed {
 		ids = append(ids, document)
 	}
+	includeNonKdoc := siteIncludesNonKdocFiles(r.site.Draft)
 	type variantFact struct {
 		state    string
 		approved bool
@@ -974,67 +970,161 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	}
 	variants := map[string]map[string]variantFact{}
 	draftTitles := map[string]map[string]string{}
+	nonKdocKinds := map[string]string{}
+	nonKdocStates := map[string]variantFact{}
 	slugs := map[string]*string{}
 	if len(ids) > 0 {
-		rows, err := s.tx.Query(s.ctx, "SELECT id,slug FROM documents WHERE id = ANY($1) AND deleted_at IS NULL", ids)
+		rows, err := s.tx.Query(s.ctx, "SELECT id,slug,document_kind FROM documents WHERE id = ANY($1) AND deleted_at IS NULL", ids)
 		if err != nil {
 			return nil, err
 		}
-		facts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[documentSlugRow])
-		if err != nil {
-			return nil, err
+		kdocIDs := make([]string, 0, len(ids))
+		fileIDs := []string{}
+		boardIDs := []string{}
+		for rows.Next() {
+			var docID, kind string
+			var slug *string
+			if e := rows.Scan(&docID, &slug, &kind); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			slugs[docID] = slug
+			switch kind {
+			case "file":
+				nonKdocKinds[docID] = "file"
+				if includeNonKdoc {
+					fileIDs = append(fileIDs, docID)
+				}
+			case "board":
+				nonKdocKinds[docID] = "board"
+				if includeNonKdoc {
+					boardIDs = append(boardIDs, docID)
+				}
+			default:
+				kdocIDs = append(kdocIDs, docID)
+			}
 		}
-		for _, fact := range facts {
-			slugs[fact.Document] = fact.Slug
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
 		}
+		rows.Close()
 
-		rows, err = s.tx.Query(s.ctx, `SELECT dv.document_id,dv.locale,dv.editorial_state,dv.approved_revision,coalesce(dr.title,'') FROM document_variants dv
+		if len(kdocIDs) > 0 {
+			rows, err = s.tx.Query(s.ctx, `SELECT dv.document_id,dv.locale,dv.editorial_state,dv.approved_revision,coalesce(dr.title,'') FROM document_variants dv
  LEFT JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision
- WHERE dv.document_id = ANY($1) AND dv.deleted_at IS NULL ORDER BY dv.document_id,dv.locale`, ids)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var document, locale, state, title string
-			var approved *int64
-			if e := rows.Scan(&document, &locale, &state, &approved, &title); e != nil {
+ WHERE dv.document_id = ANY($1) AND dv.deleted_at IS NULL ORDER BY dv.document_id,dv.locale`, kdocIDs)
+			if err != nil {
+				return nil, err
+			}
+			for rows.Next() {
+				var document, locale, state, title string
+				var approved *int64
+				if e := rows.Scan(&document, &locale, &state, &approved, &title); e != nil {
+					rows.Close()
+					return nil, e
+				}
+				key := normalizeLocale(locale)
+				if variants[key] == nil {
+					variants[key] = map[string]variantFact{}
+				}
+				variants[key][document] = variantFact{state: state, approved: approved != nil, title: title}
+			}
+			if e := rows.Err(); e != nil {
 				rows.Close()
 				return nil, e
 			}
-			key := normalizeLocale(locale)
-			if variants[key] == nil {
-				variants[key] = map[string]variantFact{}
-			}
-			variants[key][document] = variantFact{state: state, approved: approved != nil, title: title}
-		}
-		if e := rows.Err(); e != nil {
 			rows.Close()
-			return nil, e
-		}
-		rows.Close()
-		rows, err = s.tx.Query(s.ctx, "SELECT w.document_id,w.locale,w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale) WHERE w.document_id = ANY($1) AND dv.deleted_at IS NULL ORDER BY w.document_id,w.locale", ids)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var document, locale, title string
-			if e := rows.Scan(&document, &locale, &title); e != nil {
+			rows, err = s.tx.Query(s.ctx, "SELECT w.document_id,w.locale,w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale) WHERE w.document_id = ANY($1) AND dv.deleted_at IS NULL ORDER BY w.document_id,w.locale", kdocIDs)
+			if err != nil {
+				return nil, err
+			}
+			for rows.Next() {
+				var document, locale, title string
+				if e := rows.Scan(&document, &locale, &title); e != nil {
+					rows.Close()
+					return nil, e
+				}
+				key := normalizeLocale(locale)
+				if draftTitles[key] == nil {
+					draftTitles[key] = map[string]string{}
+				}
+				draftTitles[key][document] = title
+			}
+			if e := rows.Err(); e != nil {
 				rows.Close()
 				return nil, e
 			}
-			key := normalizeLocale(locale)
-			if draftTitles[key] == nil {
-				draftTitles[key] = map[string]string{}
-			}
-			draftTitles[key][document] = title
-		}
-		if e := rows.Err(); e != nil {
 			rows.Close()
-			return nil, e
 		}
-		rows.Close()
+		if len(fileIDs) > 0 {
+			rows, err = s.tx.Query(s.ctx, `SELECT fs.document_id, fs.editorial_state::text, fs.approved_version, fs.title, COALESCE(fv.original_filename, '')
+ FROM document_file_states fs
+ JOIN documents d ON d.id = fs.document_id
+ LEFT JOIN document_file_versions fv ON fv.document_id = fs.document_id AND fv.version = COALESCE(fs.approved_version, fs.current_version)
+ WHERE fs.document_id = ANY($1) AND d.deleted_at IS NULL`, fileIDs)
+			if err != nil {
+				return nil, err
+			}
+			for rows.Next() {
+				var document, state, title, origFilename string
+				var approved *int
+				if e := rows.Scan(&document, &state, &approved, &title, &origFilename); e != nil {
+					rows.Close()
+					return nil, e
+				}
+				if strings.TrimSpace(title) == "" && origFilename != "" {
+					title = defaultTitleFromFilename(origFilename)
+				}
+				nonKdocStates[document] = variantFact{state: state, approved: approved != nil, title: title}
+			}
+			if e := rows.Err(); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			rows.Close()
+		}
+		if len(boardIDs) > 0 {
+			rows, err = s.tx.Query(s.ctx, `SELECT bs.document_id, bs.editorial_state::text, bs.approved_version, bs.title
+ FROM document_board_states bs
+ JOIN documents d ON d.id = bs.document_id
+ WHERE bs.document_id = ANY($1) AND d.deleted_at IS NULL`, boardIDs)
+			if err != nil {
+				return nil, err
+			}
+			for rows.Next() {
+				var document, state, title string
+				var approved *int
+				if e := rows.Scan(&document, &state, &approved, &title); e != nil {
+					rows.Close()
+					return nil, e
+				}
+				nonKdocStates[document] = variantFact{state: state, approved: approved != nil, title: title}
+			}
+			if e := rows.Err(); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			rows.Close()
+		}
 	}
 	content := func(document string) navContent {
+		if _, isNonKdoc := nonKdocKinds[document]; isNonKdoc {
+			if !includeNonKdoc {
+				return unusable(coreapi.MissingApprovedTranslation)
+			}
+			fact, has := nonKdocStates[document]
+			switch {
+			case has && fact.state != "archived" && fact.approved:
+				return usableNav(false)
+			case !has:
+				return unusable(coreapi.MissingApprovedTranslation)
+			case fact.state == "archived":
+				return unusable(coreapi.ArchivedVariant)
+			default:
+				return unusable(coreapi.NoApprovedRevision)
+			}
+		}
 		fact, has := variants[defaultKey][document]
 		if has && fact.state != "archived" && fact.approved {
 			return usableNav(false)
@@ -1057,6 +1147,12 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	// then the fallback's approved title, then WorkingCopy draft titles, then
 	// the identity itself. The builder labels what the build would label.
 	navLabel := func(document string) string {
+		if _, isNonKdoc := nonKdocKinds[document]; isNonKdoc {
+			if fact, ok := nonKdocStates[document]; ok && strings.TrimSpace(fact.title) != "" {
+				return fact.title
+			}
+			return document
+		}
 		if fact, ok := variants[defaultKey][document]; ok && fact.title != "" {
 			return fact.title
 		}
