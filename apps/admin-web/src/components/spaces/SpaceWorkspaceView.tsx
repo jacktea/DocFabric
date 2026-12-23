@@ -77,6 +77,9 @@ import { SpaceSettingsTab } from "./SpaceSettingsTab.tsx";
 import { SpaceTrashTab } from "./SpaceTrashTab.tsx";
 import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
+import { FileDocumentView } from "./FileDocumentView.tsx";
+import { FileUploadDialog } from "./FileUploadDialog.tsx";
+import { nodeLabel } from "./spaceTreeModel.ts";
 import { invalidateHttpCache } from "../../services/http.ts";
 import type { ProjectAiSettings } from "../../services/aiService.ts";
 
@@ -350,6 +353,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     rootNode: SpaceTreeNodeItem | null;
   } | null>(null);
   const [importWizardState, setImportWizardState] = useState<{
+    parentNodeId: string | null;
+  } | null>(null);
+  const [uploadFilesState, setUploadFilesState] = useState<{
     parentNodeId: string | null;
   } | null>(null);
   const [trashCount, setTrashCount] = useState(0);
@@ -1128,6 +1134,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         setMobileTreeOpen(false);
         setImportWizardState({ parentNodeId: node.nodeId });
       }}
+      onUploadFiles={(parentNodeId) => {
+        if (!canAuthor) return;
+        setMobileTreeOpen(false);
+        setUploadFilesState({ parentNodeId });
+      }}
       onExportSubtree={(node) => {
         setMobileTreeOpen(false);
         setExportScope({ rootNode: node });
@@ -1589,7 +1600,58 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
 
           {/* 右侧主画布 */}
           <main className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden bg-background">
-            {selectedDocumentId ? (
+            {selectedDocumentId && selectedTreeNode?.documentKind === "file" ? (
+              <FileDocumentView
+                key={`${selectedDocumentId}:${docMetaVersion}`}
+                documentId={selectedDocumentId}
+                space={space}
+                canEdit={canAuthor}
+                defaultLocale={effectiveSpaceLocale}
+                leftToolbarSlot={treeToggleControl}
+                onMetadataUpdated={() => {
+                  setDocMetaVersion((v) => v + 1);
+                  void refreshTreeOnly();
+                }}
+                onConvertedToOnlineDoc={(newDocId, nextLocale) => {
+                  void refreshTreeOnly();
+                  onSelectDocument(newDocId, { locale: nextLocale });
+                }}
+                onOpenMoveModal={
+                  canAuthor && selectedTreeNode
+                    ? () => setMoveNodeTarget(selectedTreeNode)
+                    : undefined
+                }
+                onDeleteFile={
+                  canAuthor && selectedTreeNode
+                    ? () => setDeleteDocTarget(selectedTreeNode)
+                    : undefined
+                }
+              />
+            ) : selectedDocumentId &&
+              selectedTreeNode?.documentKind === "board" ? (
+              <div className="flex h-full flex-col">
+                {treeToggleControl && (
+                  <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
+                    {treeToggleControl}
+                  </div>
+                )}
+                <div className="flex flex-1 items-center justify-center p-6">
+                  <Card className="max-w-md space-y-2 p-6 text-center">
+                    <ConsoleIcon
+                      name="drawing"
+                      size={28}
+                      className="mx-auto text-primary"
+                    />
+                    <h2 className="text-base font-semibold text-foreground">
+                      {nodeLabel(selectedTreeNode)}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      独立画板文档视图将在下一阶段开放编辑与预览。
+                    </p>
+                  </Card>
+                </div>
+              </div>
+            ) : selectedDocumentId ? (
               <React.Suspense
                 fallback={
                   <AsyncState
@@ -1684,6 +1746,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 }}
                 onCreateDocumentInFolder={(folderId) =>
                   setCreateDocParentId(folderId)
+                }
+                onUploadFilesToFolder={(folderId) =>
+                  setUploadFilesState({ parentNodeId: folderId })
                 }
                 onCreateSubfolder={(folderId) =>
                   setCreateFolderParentId(folderId)
@@ -2177,6 +2242,46 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           onNavigateDocument={(_spcId, docId, loc) => {
             onSelectTab("workspace", { locale: loc });
             onSelectDocument(docId, { locale: loc });
+          }}
+        />
+      )}
+
+      {uploadFilesState && canAuthor && (
+        <FileUploadDialog
+          open
+          spaceId={space.id}
+          parentNodeId={uploadFilesState.parentNodeId}
+          parentLabel={
+            uploadFilesState.parentNodeId
+              ? nodeLabel(
+                  treeNodes.find(
+                    (n) => n.nodeId === uploadFilesState.parentNodeId,
+                  ) ?? {
+                    nodeId: uploadFilesState.parentNodeId,
+                    kind: "folder",
+                    parentNodeId: null,
+                    position: 1,
+                    etag: "",
+                    name: "所选位置",
+                    documentId: null,
+                    ownerUserId: null,
+                    displayTitle: "所选位置",
+                    missingRequestedLocale: false,
+                    editorialState: null,
+                    variants: [],
+                  },
+                )
+              : space.name
+          }
+          onClose={() => setUploadFilesState(null)}
+          onUploaded={(created) => {
+            void refreshTreeOnly();
+            if (created.length === 1 && created[0]?.documentId) {
+              setUploadFilesState(null);
+              onSelectDocument(created[0].documentId, {
+                locale: effectiveSpaceLocale,
+              });
+            }
           }}
         />
       )}

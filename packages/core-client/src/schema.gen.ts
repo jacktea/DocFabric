@@ -654,6 +654,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/spaces/{spaceId}/files": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stream-upload a file as a leaf file document in the path Space
+     * @description Creates a language-independent leaf `file` document and its immutable `v1` object under the isolated `files/<projectId>/<documentId>/v<n>` storage prefix (never written to the Project asset library and never returning S3 Presigned URLs). Requires Space edit permission and an unarchived Project/Space. Rejects mounting under a `file` or `board` document (`422`), blocked executable/script extensions (`422`), and files exceeding the configured limit (default 100 MiB, `413`).
+     */
+    post: operations["uploadSpaceFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/spaces/{spaceId}/tree": {
     parameters: {
       query?: never;
@@ -1279,6 +1301,50 @@ export interface paths {
      * @description Requires effective edit permission on the Document and an unarchived Project/Space. Rejects duplicate locales with 409 VARIANT_ALREADY_EXISTS. Supports copying an initial draft from an existing locale's working copy or approved revision, or creating a blank draft with formal KDoc input. Rotates documents.metadata_version without affecting existing variants, Revisions or active Publications.
      */
     post: operations["createDocumentVariant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update title, description, or slug of a file document
+     * @description Updates mutable metadata of a `file` document under strong If-Match optimistic concurrency control. Requires effective edit permission and an unarchived Project/Space. Non-file or unreadable documents return masked 404.
+     */
+    patch: operations["updateFileDocument"];
+    trace?: never;
+  };
+  "/documents/{documentId}/file/content": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Stream file document bytes with HTTP Range support and sandbox download headers
+     * @description Streams exact bytes of a `file` document version (defaults to the current version) through Core with live authorization and HTTP Range support (`206 Partial Content` / `416 Range Not Satisfiable`). Never issues S3 Presigned URLs. In P2-T170 all file responses enforce `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, and `Cache-Control: no-store`.
+     */
+    get: operations["getDocumentFileContent"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -6533,6 +6599,55 @@ export interface components {
      * @enum {string}
      */
     SpaceNodeKind: "folder" | "document";
+    /**
+     * @description Immutable document identity kind inside `documents`. `file` and `board` are language-independent strict leaf nodes.
+     * @enum {string}
+     */
+    DocumentKind: "kdoc" | "file" | "board";
+    DocumentFileSummary: {
+      currentVersion: number;
+      editorialState: components["schemas"]["EditorialState"];
+      reviewVersion: components["schemas"]["NullableRevisionNumber"];
+      approvedVersion: components["schemas"]["NullableRevisionNumber"];
+      originalFilename: string;
+      extension: string;
+      declaredMediaType: string;
+      mediaType: string;
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      note: string;
+      /** Format: date-time */
+      createdAt: string;
+      createdByUserId: components["schemas"]["NullableId"];
+      canConvertToKdoc: boolean;
+    };
+    UploadSpaceFileRequest: {
+      /** Format: binary */
+      file: string;
+      title?: string;
+      description?: string;
+      parentNodeId?: components["schemas"]["NullableId"];
+      position?: number;
+      note?: string;
+      slug?: components["schemas"]["ContentSlug"];
+    };
+    UpdateFileDocumentRequest: {
+      title?: string;
+      description?: string;
+      slug?: components["schemas"]["ContentSlug"];
+    };
+    FilePayloadTooLargeProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:file-payload-too-large";
+      /** @constant */
+      title: "File payload too large";
+      /** @constant */
+      status: 413;
+      /** @constant */
+      code: "FILE_PAYLOAD_TOO_LARGE";
+      traceId: components["schemas"]["Id"];
+      limitBytes: number;
+    };
     /** @description Visible ancestor node ordered from Space root down to the Document's effective parent. Restricted intermediate ancestor Documents are omitted and readable descendants float upward. */
     SpaceNodeAncestor: {
       nodeId: components["schemas"]["Id"];
@@ -6572,6 +6687,9 @@ export interface components {
       };
       slug?: components["schemas"]["ContentSlug"];
       documentId: components["schemas"]["NullableId"];
+      documentKind?: components["schemas"]["DocumentKind"];
+      description?: string;
+      file?: components["schemas"]["DocumentFileSummary"];
       ownerUserId: components["schemas"]["NullableId"];
       displayTitle: components["schemas"]["Name"] | null;
       missingRequestedLocale: boolean;
@@ -6678,6 +6796,10 @@ export interface components {
     /** @description Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
     Document: {
       slug?: components["schemas"]["ContentSlug"];
+      documentKind?: components["schemas"]["DocumentKind"];
+      description?: string;
+      title?: string;
+      file?: components["schemas"]["DocumentFileSummary"];
       /** @description Optional metadata label only; confers no permissions */
       ownerUserId?: components["schemas"]["NullableId"];
       documentId: components["schemas"]["Id"];
@@ -6705,7 +6827,7 @@ export interface components {
       /** Format: date-time */
       updatedAt?: string;
       authorization: components["schemas"]["AuthorizationContext"];
-    };
+    } & unknown;
     /**
      * Format: date
      * @description Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
@@ -7500,7 +7622,8 @@ export interface components {
         | "invalid_url"
         | "ssrf_blocked"
         | "fetch_failed"
-        | "file_too_large";
+        | "file_too_large"
+        | "file_extension_blocked";
     };
     /** @description Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description. */
     Problem: {
@@ -13317,6 +13440,27 @@ export interface components {
         "application/problem+json": components["schemas"]["ImportPayloadTooLargeProblem"];
       };
     };
+    /** @description Uploaded file exceeds the configured per-file size ceiling (default 100 MiB, configurable via DOCFABRIC_FILE_MAX_BYTES). */
+    FilePayloadTooLarge: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["FilePayloadTooLargeProblem"];
+      };
+    };
+    /** @description Requested HTTP Range cannot be satisfied by the stored file size */
+    RangeNotSatisfiable: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "Content-Range": components["headers"]["ContentRange"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["Problem"];
+      };
+    };
     /** @description The staged archive preview is unknown, belongs to another caller/scope, was already committed or its one-hour staging window elapsed. Re-upload is the only recovery; no Document, Folder or Asset was created. */
     ImportPreviewExpired: {
       headers: {
@@ -13636,6 +13780,10 @@ export interface components {
     XContentTypeOptionsNosniff: "nosniff";
     /** @description Sandbox CSP applied to streamed SVG documents */
     ContentSecurityPolicySandbox: "sandbox";
+    /** @description Advertises byte-range streaming support */
+    AcceptRanges: "bytes";
+    /** @description Byte range returned for 206 Partial Content or total size for 416 */
+    ContentRange: string;
   };
   pathItems: never;
 }
@@ -15366,6 +15514,45 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  uploadSpaceFile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["UploadSpaceFileRequest"];
+      };
+    };
+    responses: {
+      /** @description File document and immutable v1 created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      413: components["responses"]["FilePayloadTooLarge"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
   getSpaceTree: {
     parameters: {
       query?: {
@@ -16746,6 +16933,104 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["DocumentVariantCreateRejected"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  updateFileDocument: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateFileDocumentRequest"];
+      };
+    };
+    responses: {
+      /** @description File document metadata updated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getDocumentFileContent: {
+    parameters: {
+      query?: {
+        version?: number;
+        download?: boolean;
+      };
+      header?: {
+        Range?: string;
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Full file byte stream */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          "Accept-Ranges": components["headers"]["AcceptRanges"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      /** @description Partial byte range stream */
+      206: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          "Accept-Ranges": components["headers"]["AcceptRanges"];
+          "Content-Range": components["headers"]["ContentRange"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      416: components["responses"]["RangeNotSatisfiable"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
     };
   };
   getWorkingCopy: {

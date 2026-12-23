@@ -31,6 +31,7 @@ type projectWire struct {
 	importArchivePreviews map[string]*markdown.ParsedArchive
 	importNativeFiles     []string
 	importImages          map[string]fetchedImportImage
+	fileUpload            *fileUploadMultipart
 }
 
 func (w *projectWire) cleanup() {
@@ -51,6 +52,10 @@ func (w *projectWire) cleanup() {
 	}
 	w.importNativeFiles = nil
 	w.importArchivePreviews = nil
+	if w.fileUpload != nil && w.fileUpload.filePath != "" {
+		_ = os.Remove(w.fileUpload.filePath)
+		w.fileUpload.filePath = ""
+	}
 }
 
 // fetchedImportImage is one external image download, or its failure, as the
@@ -450,6 +455,12 @@ func (p *projectResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) 
 	return p.write(w)
 }
 func (p *projectResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

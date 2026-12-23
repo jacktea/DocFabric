@@ -16,6 +16,7 @@ import {
   adaptCoreSpaceTreeNode,
   adaptCoreVariantSummary,
 } from "./coreAdapters.ts";
+import { resolveFileIconName } from "../components/spaces/fileDocumentModel.ts";
 import type { components } from "@docfabric/core-client";
 import { requestJson, requestPaginated } from "./http.ts";
 
@@ -95,6 +96,11 @@ export function adaptCoreDocumentToItem(
   return {
     id: core.documentId,
     slug: core.slug,
+    ...(core.documentKind ? { documentKind: core.documentKind } : {}),
+    ...(core.description !== undefined
+      ? { description: core.description }
+      : {}),
+    ...(core.file ? { file: core.file } : {}),
     spaceLifecycle: core.spaceLifecycle,
     authorization: core.authorization && {
       canEdit: core.authorization.role !== "viewer",
@@ -113,10 +119,22 @@ export function adaptCoreDocumentToItem(
       title: ancestor.title,
       slug: ancestor.slug,
     })),
-    title: primaryVariant?.title ?? "无标题文档",
-    summary: "",
-    editorialState,
-    revisionText,
+    title:
+      core.documentKind === "file" || core.documentKind === "board"
+        ? (core.title ??
+          core.file?.originalFilename ??
+          core.slug ??
+          core.documentId)
+        : (primaryVariant?.title ?? "无标题文档"),
+    summary: core.description ?? "",
+    editorialState:
+      core.documentKind === "file" && core.file
+        ? (core.file.editorialState as EditorialState)
+        : editorialState,
+    revisionText:
+      core.documentKind === "file" && core.file
+        ? `v${core.file.currentVersion}`
+        : revisionText,
     approvedRevision: primaryVariant?.approvedRevision ?? null,
     reviewRevision: primaryVariant?.reviewRevision ?? null,
     variants: core.variants.map(adaptCoreVariantSummary),
@@ -133,7 +151,12 @@ export function adaptCoreDocumentToItem(
     ownerTeam: "",
     lastUpdated: "",
     lastUpdatedBy: "",
-    icon: "article",
+    icon:
+      core.documentKind === "board"
+        ? "drawing"
+        : core.documentKind === "file"
+          ? resolveFileIconName(core.file?.extension ?? "")
+          : "article",
   };
 }
 

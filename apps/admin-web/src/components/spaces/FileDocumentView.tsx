@@ -1,0 +1,469 @@
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  ConsoleIcon,
+  Input,
+  Textarea,
+  toast,
+} from "@docfabric/ui";
+import {
+  AsyncState,
+  FormField,
+  StatusBadge,
+  type StatusTone,
+} from "../patterns/index.ts";
+import { viewErrorFrom } from "../common/listStates.ts";
+import { httpFileDocumentService } from "../../services/fileDocumentService.ts";
+import { httpTransferService } from "../../services/transferService.ts";
+import type { CoreDocument } from "../../services/coreApiTypes.ts";
+import type { EditorialState, SpaceItem } from "../../types.ts";
+import {
+  buildFileContentUrl,
+  formatFileSize,
+  isFileConvertibleToKdoc,
+  resolveFileIconName,
+  resolveFileTypeLabel,
+} from "./fileDocumentModel.ts";
+
+const EDITORIAL_LABELS: Record<
+  EditorialState,
+  { label: string; tone: StatusTone }
+> = {
+  draft: { label: "草稿", tone: "warning" },
+  in_review: { label: "审核中", tone: "info" },
+  approved: { label: "已批准", tone: "success" },
+  archived: { label: "已归档", tone: "neutral" },
+};
+
+export interface FileDocumentViewProps {
+  documentId: string;
+  space: SpaceItem;
+  canEdit: boolean;
+  defaultLocale: string;
+  leftToolbarSlot?: React.ReactNode;
+  onMetadataUpdated: () => void;
+  onConvertedToOnlineDoc?: (newDocumentId: string, locale: string) => void;
+  onOpenMoveModal?: () => void;
+  onDeleteFile?: () => void;
+}
+
+export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
+  documentId,
+  space,
+  canEdit,
+  defaultLocale,
+  leftToolbarSlot,
+  onMetadataUpdated,
+  onConvertedToOnlineDoc,
+  onOpenMoveModal,
+  onDeleteFile,
+}) => {
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [doc, setDoc] = useState<CoreDocument | null>(null);
+  const [etag, setEtag] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [converting, setConverting] = useState(false);
+
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const res = await httpFileDocumentService.getFileDocument(
+          documentId,
+          signal,
+        );
+        if (signal?.aborted) return;
+        setDoc(res.document);
+        setEtag(res.etag);
+        setTitle(
+          res.document.title ??
+            res.document.file?.originalFilename ??
+            res.document.documentId,
+        );
+        setDescription(res.document.description ?? "");
+      } catch (err) {
+        if (signal?.aborted) return;
+        setLoadError(
+          err instanceof Error ? err.message : "加载文件详情失败，请稍后重试",
+        );
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [documentId],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const file = doc?.file;
+  const dirty =
+    doc !== null &&
+    (title.trim() !== (doc.title ?? file?.originalFilename ?? "").trim() ||
+      description !== (doc.description ?? ""));
+
+  const handleSave = async () => {
+    if (!doc || !canEdit || saving) return;
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      setSaveError("文件标题不能为空");
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const updated = await httpFileDocumentService.updateFileDocument(
+        documentId,
+        {
+          title: trimmedTitle,
+          description,
+        },
+        etag,
+      );
+      setDoc(updated.document);
+      setEtag(updated.etag);
+      setTitle(updated.document.title ?? trimmedTitle);
+      setDescription(updated.document.description ?? "");
+      toast.success("已保存文件信息");
+      onMetadataUpdated();
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "保存失败，请刷新后重试",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConvertToOnlineDoc = async () => {
+    if (!doc || !file || converting || !canEdit) return;
+    setConverting(true);
+    setSaveError(null);
+    try {
+      const blob = await httpFileDocumentService.downloadFileBytes(
+        documentId,
+        file.currentVersion,
+      );
+      const preview = await httpTransferService.previewSpaceImport(space.id, {
+        file: blob,
+        fileName: file.originalFilename,
+      });
+      if (preview.mode !== "single") {
+        throw new Error("当前文件暂不支持一键转换为在线文档");
+      }
+      const targetLocale = defaultLocale || space.defaultLocale || "zh-CN";
+      const committed = await httpTransferService.commitSpaceImport(space.id, {
+        source: "single_file",
+        file: blob,
+        fileName: file.originalFilename,
+        sourceSha256: preview.sourceSha256,
+        locale: targetLocale,
+        audience: "Internal",
+        parentNodeId: doc.parentNodeId ?? null,
+        title:
+          (doc.title ?? preview.suggestedTitle).trim() ||
+          preview.suggestedTitle,
+      });
+      if (committed.kind !== "single") {
+        throw new Error("转换未生成在线文档，请重试");
+      }
+      toast.success("已转换为在线文档");
+      onMetadataUpdated();
+      onConvertedToOnlineDoc?.(committed.document.documentId, targetLocale);
+    } catch (err) {
+      setSaveError(
+        err instanceof Error
+          ? err.message
+          : "转换为在线文档失败，请确认文件格式完整后重试",
+      );
+    } finally {
+      setConverting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex h-full flex-col">
+        {leftToolbarSlot && (
+          <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
+            {leftToolbarSlot}
+          </div>
+        )}
+        <AsyncState
+          state="loading"
+          variant="page"
+          loadingLabel="正在加载文件详情…"
+        />
+      </div>
+    );
+  }
+
+  if (loadError || !doc || !file) {
+    return (
+      <div className="flex h-full flex-col">
+        {leftToolbarSlot && (
+          <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
+            {leftToolbarSlot}
+          </div>
+        )}
+        <AsyncState
+          state="error"
+          variant="page"
+          error={viewErrorFrom(new Error(loadError ?? "无法加载该文件"))}
+          primaryAction={{ label: "重试", onClick: () => void load() }}
+        />
+      </div>
+    );
+  }
+
+  const stateMeta =
+    EDITORIAL_LABELS[file.editorialState] ?? EDITORIAL_LABELS.draft;
+  const typeLabel = resolveFileTypeLabel(file.extension);
+  const iconName = resolveFileIconName(file.extension);
+  const downloadHref = buildFileContentUrl(documentId, {
+    version: file.currentVersion,
+    download: true,
+  });
+  const convertible =
+    canEdit &&
+    (file.canConvertToKdoc || isFileConvertibleToKdoc(file.extension));
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          {leftToolbarSlot}
+          <ConsoleIcon
+            name={iconName}
+            size={16}
+            className="shrink-0 text-primary"
+          />
+          <h2 className="truncate text-sm font-semibold text-foreground">
+            {doc.title ?? file.originalFilename}
+          </h2>
+          <StatusBadge tone={stateMeta.tone}>{stateMeta.label}</StatusBadge>
+          <StatusBadge tone="neutral" variant="outline">
+            v{file.currentVersion}
+          </StatusBadge>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {onOpenMoveModal && canEdit && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onOpenMoveModal}
+            >
+              <ConsoleIcon name="drive_file_move" size={14} />
+              <span>移动</span>
+            </Button>
+          )}
+          {onDeleteFile && canEdit && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="text-destructive hover:text-destructive"
+              onClick={onDeleteFile}
+            >
+              <ConsoleIcon name="delete" size={14} />
+              <span>移入回收站</span>
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="mx-auto max-w-3xl space-y-5">
+          {/* 文件名片与安全下载主操作 */}
+          <Card className="p-6">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-start gap-4">
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-primary">
+                  <ConsoleIcon name={iconName} size={28} />
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <h1 className="break-words text-lg font-semibold text-foreground">
+                    {doc.title ?? file.originalFilename}
+                  </h1>
+                  <p className="break-all text-sm text-muted-foreground">
+                    {file.originalFilename}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span>类型：{typeLabel}</span>
+                    <span>大小：{formatFileSize(file.byteSize)}</span>
+                    <span>当前版本：v{file.currentVersion}</span>
+                    {doc.slug && <span>地址标识：{doc.slug}</span>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button asChild size="sm" data-testid="file-download-btn">
+                  <a href={downloadHref} download={file.originalFilename}>
+                    <ConsoleIcon name="download" size={14} />
+                    <span>下载文件</span>
+                  </a>
+                </Button>
+                {convertible && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={converting}
+                    data-testid="file-convert-kdoc-btn"
+                    onClick={() => void handleConvertToOnlineDoc()}
+                  >
+                    <ConsoleIcon
+                      name={converting ? "sync" : "edit_document"}
+                      size={14}
+                      className={converting ? "animate-spin" : undefined}
+                    />
+                    <span>{converting ? "正在转换…" : "转换为在线文档"}</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          {/* 友好本地打开提示 */}
+          <Alert>
+            <ConsoleIcon name="info" size={16} />
+            <AlertDescription className="space-y-1">
+              <p className="font-medium text-foreground">
+                请下载后使用本地办公工具打开
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                为保障文件内容完整与浏览安全，所有文件均以安全附件方式提供下载。下载后可使用系统关联的
+                PDF 阅读器、Word / Excel / PowerPoint 或相应专业软件打开查看。
+                {convertible
+                  ? " 对于 .docx 与 .md 文件，也可以点击上方「转换为在线文档」生成可协同编校的新文档。"
+                  : ""}
+              </p>
+            </AlertDescription>
+          </Alert>
+
+          {saveError && (
+            <Alert variant="destructive" role="alert">
+              <ConsoleIcon name="error" size={15} />
+              <AlertDescription>{saveError}</AlertDescription>
+            </Alert>
+          )}
+
+          {/* 标题与简介编辑区 */}
+          <Card className="space-y-4 p-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-foreground">
+                基本信息与简介
+              </h3>
+              {!canEdit && (
+                <StatusBadge tone="neutral" variant="outline">
+                  只读
+                </StatusBadge>
+              )}
+            </div>
+
+            <FormField id="file-doc-title" label="显示标题">
+              <Input
+                id="file-doc-title"
+                value={title}
+                disabled={!canEdit || saving}
+                maxLength={200}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="输入便于团队识别的标题"
+              />
+            </FormField>
+
+            <FormField
+              id="file-doc-description"
+              label="文件简介"
+              description="用于说明文件用途、适用范围或注意事项（最多 2000 字）"
+            >
+              <Textarea
+                id="file-doc-description"
+                rows={4}
+                value={description}
+                disabled={!canEdit || saving}
+                maxLength={2000}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="简要描述这份文件包含什么内容、面向哪些读者…"
+              />
+            </FormField>
+
+            {canEdit && (
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!dirty || saving}
+                  data-testid="file-save-meta-btn"
+                  onClick={() => void handleSave()}
+                >
+                  <ConsoleIcon
+                    name={saving ? "sync" : "check"}
+                    size={14}
+                    className={saving ? "animate-spin" : undefined}
+                  />
+                  <span>{saving ? "正在保存…" : "保存修改"}</span>
+                </Button>
+              </div>
+            )}
+          </Card>
+
+          {/* 校验摘要与元数据 */}
+          <Card className="p-5">
+            <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
+              文件指纹与记录
+            </h3>
+            <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground">原始文件名</dt>
+                <dd className="mt-0.5 break-all font-medium text-foreground">
+                  {file.originalFilename}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">扩展名 / 类型</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {file.extension || "无"} · {typeLabel}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">上传时间</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {new Date(file.createdAt).toLocaleString()}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">校验指纹（SHA-256）</dt>
+                <dd className="mt-0.5 break-all font-mono text-[11px] text-foreground">
+                  {file.sha256}
+                </dd>
+              </div>
+              {file.note && (
+                <div className="sm:col-span-2">
+                  <dt className="text-muted-foreground">版本说明</dt>
+                  <dd className="mt-0.5 text-foreground">{file.note}</dd>
+                </div>
+              )}
+            </dl>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};

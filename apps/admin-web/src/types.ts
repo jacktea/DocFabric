@@ -123,9 +123,31 @@ export interface SpaceItem {
   etag?: string;
 }
 
+export type DocumentKind = "kdoc" | "file" | "board";
+
+export interface DocumentFileSummary {
+  currentVersion: number;
+  editorialState: EditorialState;
+  reviewVersion: number | null;
+  approvedVersion: number | null;
+  originalFilename: string;
+  extension: string;
+  declaredMediaType: string;
+  mediaType: string;
+  byteSize: number;
+  sha256: string;
+  note: string;
+  createdAt: string;
+  createdByUserId: string | null;
+  canConvertToKdoc: boolean;
+}
+
 export interface SpaceTreeNodeItem {
   nodeId: string;
   kind: SpaceNodeKind;
+  documentKind?: DocumentKind;
+  description?: string;
+  file?: DocumentFileSummary;
   parentNodeId: string | null;
   position: number;
   etag: string;
@@ -194,6 +216,9 @@ export interface DocumentVariantItem {
 
 export interface DocumentItem {
   slug?: string;
+  documentKind?: DocumentKind;
+  description?: string;
+  file?: DocumentFileSummary;
   authorization?: { canEdit: boolean; canReview: boolean };
   spaceLifecycle?: SpaceItem["lifecycle"];
   id: string;

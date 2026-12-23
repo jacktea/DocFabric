@@ -41,9 +41,11 @@ import {
   filterSpaceTree,
   computeSpaceTreeWindow,
   flattenVisibleSpaceTree,
+  isLeafDocumentNode,
   nodeLabel,
   type DropPlacement,
 } from "./spaceTreeModel.ts";
+import { resolveTreeNodeIconName } from "./fileDocumentModel.ts";
 
 const STATE_DOT_CLASS: Record<EditorialState, string> = {
   draft: "bg-warning",
@@ -96,6 +98,7 @@ interface SpaceTreePanelProps {
   onCopyDocumentLink: (node: SpaceTreeNodeItem) => void;
   onExportSubtree?: (node: SpaceTreeNodeItem) => void;
   onImportAtNode?: (node: SpaceTreeNodeItem) => void;
+  onUploadFiles?: (parentNodeId: string | null) => void;
   onOpenDocumentManager?: () => void;
   trashCount?: number;
   onOpenTrash?: () => void;
@@ -137,6 +140,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   onCopyDocumentLink,
   onExportSubtree,
   onImportAtNode,
+  onUploadFiles,
   onOpenDocumentManager,
   trashCount = 0,
   onOpenTrash,
@@ -358,10 +362,11 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
       ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside";
 
     const dragNode = nodes.find((n) => n.nodeId === dragNodeId);
-    // 严格约束：拖动 Folder 经过 Document 主体时，不提供“移入子级”高亮，仅试探前后插入线
+    // 严格约束：拖动任何节点经过 file/board 叶子节点主体时，或拖动 Folder 经过 Document 主体时，
+    // 仅试探前后插入线，不提供“移入子级”高亮
     if (
-      dragNode?.kind === "folder" &&
-      target.kind === "document" &&
+      (isLeafDocumentNode(target) ||
+        (dragNode?.kind === "folder" && target.kind === "document")) &&
       preferred === "inside"
     ) {
       preferred = ratio < 0.5 ? "before" : "after";
@@ -386,7 +391,13 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
     setDragNodeId(null);
     setDropHint(null);
     if (!dragNode || !resolved || !resolved.allowed) {
-      if (dragNode?.kind === "folder" && target.kind === "document") {
+      if (isLeafDocumentNode(target)) {
+        setLocalHint(
+          target.documentKind === "board"
+            ? "画板文档不能包含子节点"
+            : "文件文档不能包含子节点",
+        );
+      } else if (dragNode?.kind === "folder" && target.kind === "document") {
         setLocalHint("文件夹不能放入文档之下");
       }
       return;
@@ -504,6 +515,31 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                     : "新建文件夹"}
                 </TooltipContent>
               </Tooltip>
+
+              {onUploadFiles && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex shrink-0">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        disabled={!canCreateDocument}
+                        aria-label="上传文件"
+                        onClick={() => onUploadFiles(null)}
+                        data-testid="tree-upload-file"
+                      >
+                        <ConsoleIcon name="file_upload" size={14} />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    {!canCreateDocument
+                      ? (readOnlyHint ?? "只读或已归档状态不可上传")
+                      : "上传文件"}
+                  </TooltipContent>
+                </Tooltip>
+              )}
 
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -753,17 +789,17 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                       )}
                     >
                       <ConsoleIcon
-                        name={
-                          isFolder
-                            ? isExpanded
-                              ? "folder_open"
-                              : "folder"
-                            : "article"
-                        }
+                        name={resolveTreeNodeIconName(node, isExpanded)}
                         size={15}
                         className={cn(
                           "shrink-0",
-                          isFolder ? "text-primary" : "text-muted-foreground",
+                          isFolder
+                            ? "text-primary"
+                            : node.documentKind === "board"
+                              ? "text-info"
+                              : node.documentKind === "file"
+                                ? "text-foreground/75"
+                                : "text-muted-foreground",
                         )}
                       />
                       <span
@@ -817,7 +853,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
 
                     {/* Hover 快捷新建按钮 + 节点操作菜单 */}
                     <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                      {canCreateDocument && (
+                      {canCreateDocument && !isLeafDocumentNode(node) && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -857,6 +893,15 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                 >
                                   <ConsoleIcon name="add" size={14} />
                                   新建子文档
+                                </DropdownMenuItem>
+                              )}
+                              {canCreateDocument && onUploadFiles && (
+                                <DropdownMenuItem
+                                  data-testid={`tree-upload-node-${node.nodeId}`}
+                                  onSelect={() => onUploadFiles(node.nodeId)}
+                                >
+                                  <ConsoleIcon name="file_upload" size={14} />
+                                  上传文件到此目录
                                 </DropdownMenuItem>
                               )}
                               {canImport && onImportAtNode && (
@@ -966,33 +1011,53 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                             </>
                           ) : (
                             <>
-                              {canCreateDocument && (
-                                <DropdownMenuItem
-                                  onSelect={() => onCreateDocument(node.nodeId)}
-                                >
-                                  <ConsoleIcon name="add" size={14} />
-                                  新建子文档
-                                </DropdownMenuItem>
-                              )}
-                              {canImport && onImportAtNode && (
-                                <DropdownMenuItem
-                                  disabled={Boolean(importDisabledReason)}
-                                  title={importDisabledReason ?? undefined}
-                                  data-testid={`tree-import-node-${node.nodeId}`}
-                                  onSelect={() => onImportAtNode(node)}
-                                >
-                                  <ConsoleIcon name="file_upload" size={14} />
-                                  导入到此节点下
-                                </DropdownMenuItem>
-                              )}
-                              {canCreateDocument && (
-                                <DropdownMenuItem
-                                  onSelect={() => onDuplicateDocument(node)}
-                                >
-                                  <ConsoleIcon name="content_copy" size={14} />
-                                  复制文档
-                                </DropdownMenuItem>
-                              )}
+                              {canCreateDocument &&
+                                !isLeafDocumentNode(node) && (
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      onCreateDocument(node.nodeId)
+                                    }
+                                  >
+                                    <ConsoleIcon name="add" size={14} />
+                                    新建子文档
+                                  </DropdownMenuItem>
+                                )}
+                              {canCreateDocument &&
+                                !isLeafDocumentNode(node) &&
+                                onUploadFiles && (
+                                  <DropdownMenuItem
+                                    data-testid={`tree-upload-node-${node.nodeId}`}
+                                    onSelect={() => onUploadFiles(node.nodeId)}
+                                  >
+                                    <ConsoleIcon name="file_upload" size={14} />
+                                    上传文件到此节点下
+                                  </DropdownMenuItem>
+                                )}
+                              {canImport &&
+                                !isLeafDocumentNode(node) &&
+                                onImportAtNode && (
+                                  <DropdownMenuItem
+                                    disabled={Boolean(importDisabledReason)}
+                                    title={importDisabledReason ?? undefined}
+                                    data-testid={`tree-import-node-${node.nodeId}`}
+                                    onSelect={() => onImportAtNode(node)}
+                                  >
+                                    <ConsoleIcon name="file_upload" size={14} />
+                                    导入到此节点下
+                                  </DropdownMenuItem>
+                                )}
+                              {canCreateDocument &&
+                                !isLeafDocumentNode(node) && (
+                                  <DropdownMenuItem
+                                    onSelect={() => onDuplicateDocument(node)}
+                                  >
+                                    <ConsoleIcon
+                                      name="content_copy"
+                                      size={14}
+                                    />
+                                    复制文档
+                                  </DropdownMenuItem>
+                                )}
                               {hasAnyHistoryOrReview && (
                                 <DropdownMenuItem
                                   onSelect={() => onOpenReview(node)}

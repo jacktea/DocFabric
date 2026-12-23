@@ -110,6 +110,8 @@ type API struct {
 	// DLQ endpoints classify dead letters with the same attempt budget as the
 	// Worker (0 falls back to outboxDeadLetterAttempts = 5).
 	outboxMaxAttempts  int
+	filePolicySet      bool
+	filePolicy         fileUploadPolicy
 	publicHeadOnce     sync.Once
 	publicHeadCache    *publicHeadLRU
 	publicHeadFlightMu sync.Mutex

@@ -63,6 +63,9 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	if r.documentKind != "kdoc" {
+		return problem("NOT_FOUND"), nil
+	}
 	if write && !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("edit")) {
 		return problem("FORBIDDEN"), nil
 	}

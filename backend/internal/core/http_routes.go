@@ -69,6 +69,7 @@ var allowedQueryByOp = func() map[string]map[string]bool {
 		opDocumentTemplateList:         {"spaceId", "category", "scope", "q", "includeBuiltins", "cursor", "limit"},
 		"space-document-list":          {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order"},
 		"document-get":                 {"projectId"},
+		opGetDocumentFileContent:       {"version", "download"},
 		"document-delete-preflight":    {"childrenStrategy"},
 		projectAnalyticsOperation:      {"siteId", "startDate", "endDate"},
 		opOrgAiUsage:                   {"startDate", "endDate"},
@@ -894,6 +895,21 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			a.CreateDocument,
 			coreapi.CreateDocumentResponseObject.VisitCreateDocumentResponse,
 		)},
+		{http.MethodPost, "/api/v1/spaces/{spaceId}/files", bodyRaw, 0, false, func(_ context.Context, w http.ResponseWriter, r *http.Request, _ *projectWire) error {
+			a.fileUploadHTTP(w, r)
+			return nil
+		}},
+		{http.MethodPatch, "/api/v1/documents/{documentId}/file", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.UpdateFileDocumentRequestObject {
+				return coreapi.UpdateFileDocumentRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.UpdateFileDocument,
+			coreapi.UpdateFileDocumentResponseObject.VisitUpdateFileDocumentResponse,
+		)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/file/content", bodyRaw, 0, false, func(_ context.Context, w http.ResponseWriter, r *http.Request, _ *projectWire) error {
+			a.fileContentHTTP(w, r)
+			return nil
+		}},
 		{http.MethodGet, "/api/v1/projects/{projectId}/documents", bodyNone, 0, false, strictRouteHandler(
 			func(r *http.Request) coreapi.ListProjectDocumentsRequestObject {
 				return coreapi.ListProjectDocumentsRequestObject{ProjectId: r.PathValue("projectId")}

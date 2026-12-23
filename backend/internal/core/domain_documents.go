@@ -483,6 +483,9 @@ func documentRepresentationTx(ctx context.Context, tx pgx.Tx, principal string, 
 		}
 	}
 	doc := documentOf(r, organization, principal, parentNodeID, position, ancestors, variants)
+	if err = applyNonKdocMetaTx(ctx, tx, []documentRow{r}, []*coreapi.Document{&doc}); err != nil {
+		return coreapi.Document{}, err
+	}
 	if len(deleted) > 0 {
 		deletedCopy := append([]coreapi.DeletedDocumentVariantSummary(nil), deleted...)
 		doc.DeletedVariants = &deletedCopy

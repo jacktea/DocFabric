@@ -225,6 +225,15 @@ function parentDepth(
   return collectAncestorIds(nodes, parentNodeId).length + 1;
 }
 
+export function isLeafDocumentNode(
+  node: Pick<SpaceTreeNodeItem, "kind" | "documentKind">,
+): boolean {
+  return (
+    node.kind === "document" &&
+    (node.documentKind === "file" || node.documentKind === "board")
+  );
+}
+
 export function computeDropMove(
   nodes: SpaceTreeNodeItem[],
   dragNodeId: string,
@@ -264,6 +273,19 @@ export function computeDropMove(
   const targetParentId =
     placement === "inside" ? targetNode.nodeId : targetNode.parentNodeId;
   const targetParentNode = targetParentId ? byId.get(targetParentId) : null;
+
+  // 核心产品不变量：file / board 为严格叶子节点，禁止挂载任何子节点
+  if (targetParentNode && isLeafDocumentNode(targetParentNode)) {
+    return {
+      allowed: false,
+      reason:
+        targetParentNode.documentKind === "board"
+          ? "画板文档不能包含子节点"
+          : "文件文档不能包含子节点",
+      parentNodeId: null,
+      position: 1,
+    };
+  }
 
   // 核心产品不变量：Folder 禁止放入 Document 之下
   if (dragNode.kind === "folder" && targetParentNode?.kind === "document") {
@@ -382,6 +404,17 @@ export function computeKeyboardMove(
       };
     }
     const prevSibling = siblings[index - 1];
+    if (isLeafDocumentNode(prevSibling)) {
+      return {
+        allowed: false,
+        reason:
+          prevSibling.documentKind === "board"
+            ? "画板文档不能包含子节点"
+            : "文件文档不能包含子节点",
+        parentNodeId: node.parentNodeId,
+        position: node.position,
+      };
+    }
     if (node.kind === "folder" && prevSibling.kind === "document") {
       return {
         allowed: false,
@@ -476,7 +509,8 @@ export function getValidMoveParents(
       const candidate = branch.node;
       if (!excluded.has(candidate.nodeId)) {
         const allowKind =
-          node.kind === "document" || candidate.kind === "folder";
+          !isLeafDocumentNode(candidate) &&
+          (node.kind === "document" || candidate.kind === "folder");
         const allowDepth = branch.depth + height <= MAX_SPACE_TREE_DEPTH;
         if (allowKind && allowDepth) {
           options.push({
