@@ -439,3 +439,91 @@ func TestSlugDisambiguationAndRegistry(t *testing.T) {
 		t.Fatalf("unexpected 64-char disambiguation result: %q (len=%d)", resolved, len(resolved))
 	}
 }
+
+func TestRemapKDocLinksToImportedFileAndBoard(t *testing.T) {
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "paragraph",
+				"id":   "blk_refs",
+				"content": []any{
+					map[string]any{
+						"type": "text",
+						"text": "手册",
+						"marks": []any{
+							map[string]any{
+								"type": "documentLink",
+								"attrs": map[string]any{
+									"occurrenceId": "occ_file_1",
+									"documentId":   "doc_file_old",
+								},
+							},
+						},
+					},
+					map[string]any{"type": "text", "text": " 与 "},
+					map[string]any{
+						"type": "text",
+						"text": "架构图",
+						"marks": []any{
+							map[string]any{
+								"type": "documentLink",
+								"attrs": map[string]any{
+									"occurrenceId": "occ_board_1",
+									"documentId":   "doc_board_old",
+								},
+							},
+						},
+					},
+					map[string]any{"type": "text", "text": " 和 "},
+					map[string]any{
+						"type": "text",
+						"text": "缺失外部文件",
+						"marks": []any{
+							map[string]any{
+								"type": "documentLink",
+								"attrs": map[string]any{
+									"occurrenceId": "occ_ext_1",
+									"documentId":   "doc_file_missing",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	remapped, res, err := RemapKDocBody(body, RemapOptions{
+		DocumentIDMap: map[string]string{
+			"doc_file_old":  "d_file_new",
+			"doc_board_old": "d_board_new",
+		},
+	})
+	if err != nil {
+		t.Fatalf("RemapKDocBody failed: %v", err)
+	}
+	if res.FlattenedLinks != 1 {
+		t.Fatalf("FlattenedLinks = %d, want 1", res.FlattenedLinks)
+	}
+	refs := InspectReferences(remapped)
+	want := []string{"d_board_new", "d_file_new"}
+	if !reflect.DeepEqual(refs.DocumentLinkDocIDs, want) {
+		t.Fatalf("DocumentLinkDocIDs = %v, want %v", refs.DocumentLinkDocIDs, want)
+	}
+	para := remapped["content"].([]any)[0].(map[string]any)
+	inlines := para["content"].([]any)
+	fileMark := inlines[0].(map[string]any)["marks"].([]any)[0].(map[string]any)["attrs"].(map[string]any)
+	if fileMark["occurrenceId"] != "occ_file_1" || fileMark["documentId"] != "d_file_new" {
+		t.Fatalf("file link attrs lost: %+v", fileMark)
+	}
+	boardMark := inlines[2].(map[string]any)["marks"].([]any)[0].(map[string]any)["attrs"].(map[string]any)
+	if boardMark["occurrenceId"] != "occ_board_1" || boardMark["documentId"] != "d_board_new" {
+		t.Fatalf("board link attrs lost: %+v", boardMark)
+	}
+	if _, hasMarks := inlines[4].(map[string]any)["marks"]; hasMarks {
+		t.Fatalf("expected missing external link mark to be flattened")
+	}
+}

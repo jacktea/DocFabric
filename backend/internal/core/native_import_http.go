@@ -1,12 +1,14 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/png"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -16,10 +18,13 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
+	"github.com/jacktea/DocFabric/pkg/transfer"
 	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
 	"github.com/oapi-codegen/nullable"
 )
@@ -722,11 +727,27 @@ func (s *projectSession) commitNativeSpacePreview(scope spaceImportScope, key st
 					return nil
 				},
 				OnCommitTx: func(cCtx context.Context, tx pgx.Tx, commitRes NativeImportCommitResult) error {
+					docLocale := commitRes.CreatedDocLocale
+					if docLocale == "" {
+						var defLoc *string
+						_ = tx.QueryRow(cCtx, `SELECT NULLIF(default_locale,'') FROM spaces WHERE id=$1`, scope.space).Scan(&defLoc)
+						if defLoc != nil && localePattern.MatchString(*defLoc) {
+							docLocale = *defLoc
+						} else {
+							docLocale = "zh-CN"
+						}
+					}
+					var docKindPtr *coreapi.DocumentKind
+					if commitRes.CreatedDocKind != "" {
+						dk := coreapi.DocumentKind(commitRes.CreatedDocKind)
+						docKindPtr = &dk
+					}
 					imported := coreapi.ImportedDocument{
 						DocumentId:         coreapi.Id(commitRes.CreatedDocumentID),
+						DocumentKind:       docKindPtr,
 						ProjectId:          scope.project,
 						SpaceId:            scope.space,
-						Locale:             coreapi.Locale(commitRes.CreatedDocLocale),
+						Locale:             coreapi.Locale(docLocale),
 						Title:              coreapi.Name(commitRes.CreatedDocTitle),
 						Slug:               coreapi.ContentSlug(commitRes.CreatedDocSlug),
 						ParentNodeId:       importParentNodeID(parentPtr),
@@ -761,6 +782,8 @@ func (s *projectSession) commitNativeSpacePreview(scope spaceImportScope, key st
 						"foldersCreated":   commitRes.FoldersCreated,
 						"documentsCreated": commitRes.DocumentsCreated,
 						"variantsCreated":  commitRes.VariantsCreated,
+						"filesCreated":     commitRes.FilesCreated,
+						"boardsCreated":    commitRes.BoardsCreated,
 						"assetsUploaded":   commitRes.AssetsUploaded,
 						"assetsReused":     commitRes.AssetsReused,
 						"drawingsCreated":  commitRes.DrawingsCreated,
@@ -839,6 +862,23 @@ func mapNativeSyncCommitError(err error, parentNodeID, spaceID string, pool inte
 	}
 }
 
+func crossKindOverwriteProblem(incomingKind, targetKind string) *projectResponse {
+	resp := problem("INVALID_PACKAGE_KIND")
+	body := resp.body.(map[string]any)
+	body["detail"] = fmt.Sprintf("跨类型覆盖被拦截：无法将 %s 内容导入覆盖到 %s 文档", incomingKind, targetKind)
+	return resp
+}
+
+func emptyKDocPlaceholder() coreapi.EditorialKDoc {
+	doc, _ := source.ToCoreAPIKDoc(map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{},
+	})
+	return doc
+}
+
 func (s *projectSession) previewNativeDocumentImport(scope documentImportScope, upload importMultipart) (*projectResponse, error) {
 	arch, closer, pkgReject := s.openNativeUploadArchive(upload)
 	if pkgReject != nil {
@@ -849,6 +889,87 @@ func (s *projectSession) previewNativeDocumentImport(scope documentImportScope, 
 	}
 	if arch.Manifest.Kind != nativepkg.KindDocument || len(arch.Documents) != 1 {
 		return problem("INVALID_PACKAGE_KIND"), nil
+	}
+	targetKind := scope.documentKind
+	if targetKind == "" {
+		targetKind = "kdoc"
+	}
+	incomingKind := string(arch.Documents[0].Document.EffectiveKind())
+	if incomingKind != targetKind {
+		return crossKindOverwriteProblem(incomingKind, targetKind), nil
+	}
+	if targetKind == "file" {
+		fe, ok := arch.FileForDocument(arch.Documents[0].Document.OriginalID)
+		if !ok {
+			return problem("INVALID_PACKAGE_STRUCTURE"), nil
+		}
+		policy := s.api.activeFileUploadPolicy()
+		if policy.isBlockedExtension(fe.OriginalFilename) {
+			return fileExtensionBlockedProblem(), nil
+		}
+		if fe.ByteSize > policy.maxBytes {
+			return filePayloadTooLargeProblem(policy.maxBytes), nil
+		}
+		r, reject, err := s.loadDocument(scope.document, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		var orgID string
+		if err := s.tx.QueryRow(s.ctx, "SELECT organization_id FROM projects WHERE id=$1", scope.project).Scan(&orgID); err != nil {
+			return nil, err
+		}
+		currentRep, err := s.documentRepresentation(r, orgID)
+		if err != nil {
+			return nil, err
+		}
+		etagVal := documentETag(currentRep, r.version)
+		dk := coreapi.File
+		fv := coreapi.DocumentImportPreviewFormatVersion(arch.Manifest.FormatVersion)
+		origName := fe.OriginalFilename
+		preview := coreapi.DocumentImportPreview{
+			DocumentId:         scope.document,
+			Locale:             coreapi.Locale(scope.locale),
+			Format:             coreapi.DocumentImportPreviewFormatNativePackage,
+			DocumentKind:       &dk,
+			FormatVersion:      &fv,
+			OriginalFilename:   &origName,
+			SuggestedTitle:     normalizeNativeTitle(fe.Title),
+			Body:               emptyKDocPlaceholder(),
+			Images:             []coreapi.ImportImageRef{},
+			Warnings:           []coreapi.ImportWarning{},
+			SourceSha256:       upload.digest(),
+			ByteSize:           int(fe.ByteSize),
+			WorkingCopyVersion: strings.Trim(etagVal, `"`),
+		}
+		return &projectResponse{status: http.StatusOK, body: preview, etag: etagVal}, nil
+	}
+	if targetKind == "board" {
+		be, ok := arch.BoardForDocument(arch.Documents[0].Document.OriginalID)
+		if !ok {
+			return problem("INVALID_PACKAGE_STRUCTURE"), nil
+		}
+		draft, reject, err := s.loadBoardDraftRow(scope.document, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		etagVal := boardDraftETag(draft)
+		dk := coreapi.Board
+		fv := coreapi.DocumentImportPreviewFormatVersion(arch.Manifest.FormatVersion)
+		preview := coreapi.DocumentImportPreview{
+			DocumentId:         scope.document,
+			Locale:             coreapi.Locale(scope.locale),
+			Format:             coreapi.DocumentImportPreviewFormatNativePackage,
+			DocumentKind:       &dk,
+			FormatVersion:      &fv,
+			SuggestedTitle:     normalizeNativeTitle(be.Title),
+			Body:               emptyKDocPlaceholder(),
+			Images:             []coreapi.ImportImageRef{},
+			Warnings:           []coreapi.ImportWarning{},
+			SourceSha256:       upload.digest(),
+			ByteSize:           int(upload.size()),
+			WorkingCopyVersion: strings.Trim(etagVal, `"`),
+		}
+		return &projectResponse{status: http.StatusOK, body: preview, etag: etagVal}, nil
 	}
 	var orgID string
 	if err := s.tx.QueryRow(s.ctx, "SELECT organization_id FROM projects WHERE id=$1", scope.project).Scan(&orgID); err != nil {
@@ -1042,11 +1163,38 @@ func (s *projectSession) applyNativeDocumentImport(scope documentImportScope, ex
 	if pkgReject != nil {
 		return pkgReject, nil
 	}
+	closerClosed := false
 	if closer != nil {
-		defer func() { _ = closer.Close() }()
+		defer func() {
+			if !closerClosed {
+				_ = closer.Close()
+			}
+		}()
 	}
 	if arch.Manifest.Kind != nativepkg.KindDocument || len(arch.Documents) != 1 {
 		return problem("INVALID_PACKAGE_KIND"), nil
+	}
+	targetKind := scope.documentKind
+	if targetKind == "" {
+		targetKind = "kdoc"
+	}
+	incomingKind := string(arch.Documents[0].Document.EffectiveKind())
+	if incomingKind != targetKind {
+		return crossKindOverwriteProblem(incomingKind, targetKind), nil
+	}
+	if targetKind == "file" {
+		if closer != nil {
+			closerClosed = true
+			_ = closer.Close()
+		}
+		return s.applyNativeFileOverwrite(scope, expectedETag, upload)
+	}
+	if targetKind == "board" {
+		if closer != nil {
+			closerClosed = true
+			_ = closer.Close()
+		}
+		return s.applyNativeBoardOverwrite(scope, expectedETag, upload)
 	}
 
 	current, err := s.draftRepresentation(scope.document, scope.locale, scope.role)
@@ -1392,6 +1540,448 @@ func condStoreKey(store ObjectStore, rel string, enabled bool) string {
 		return ""
 	}
 	return store.Key(rel)
+}
+
+func cloneUploadToTempFile(upload importMultipart) (string, error) {
+	tmp, err := os.CreateTemp("", "docfabric-native-overwrite-*.dfpkg")
+	if err != nil {
+		return "", err
+	}
+	tmpPath := tmp.Name()
+	var copyErr error
+	if upload.filePath != "" {
+		src, openErr := os.Open(upload.filePath)
+		if openErr != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmpPath)
+			return "", openErr
+		}
+		_, copyErr = io.Copy(tmp, src)
+		_ = src.Close()
+	} else {
+		_, copyErr = tmp.Write(upload.file)
+	}
+	closeErr := tmp.Close()
+	if copyErr != nil || closeErr != nil {
+		_ = os.Remove(tmpPath)
+		if copyErr != nil {
+			return "", copyErr
+		}
+		return "", closeErr
+	}
+	return tmpPath, nil
+}
+
+func (s *projectSession) applyNativeFileOverwrite(scope documentImportScope, expectedETag string, upload importMultipart) (*projectResponse, error) {
+	r, reject, err := s.loadDocument(scope.document, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	var orgID string
+	if err := s.tx.QueryRow(s.ctx, "SELECT organization_id FROM projects WHERE id=$1", scope.project).Scan(&orgID); err != nil {
+		return nil, err
+	}
+	currentRep, err := s.documentRepresentation(r, orgID)
+	if err != nil {
+		return nil, err
+	}
+	currentETag := documentETag(currentRep, r.version)
+	if expectedETag != currentETag {
+		resp := problem("DOCUMENT_CONFLICT")
+		return resp, nil
+	}
+	var currentVer int
+	if err := s.tx.QueryRow(s.ctx, `SELECT current_version FROM document_file_states WHERE document_id=$1 FOR UPDATE`, scope.document).Scan(&currentVer); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		return nil, err
+	}
+	if s.storage == nil {
+		return problem("STORAGE_UNAVAILABLE"), nil
+	}
+	tmpPkgPath, err := cloneUploadToTempFile(upload)
+	if err != nil {
+		return problem("STORAGE_UNAVAILABLE"), nil
+	}
+	cfg := s.api.transferConfig()
+	policy := s.api.activeFileUploadPolicy()
+	pool := s.api.db
+	store := s.storage
+	principal := s.principal
+	nextVersion := currentVer + 1
+	return &projectResponse{
+		status: http.StatusOK,
+		deferred: func(ctx context.Context) (*projectResponse, error) {
+			defer func() { _ = os.Remove(tmpPkgPath) }()
+			arch, closer, err := nativepkg.OpenArchiveFile(tmpPkgPath, &nativepkg.ReadOptions{
+				MaxDocuments: cfg.ImportMaxDocuments,
+				MaxFiles:     cfg.ImportMaxFiles,
+			})
+			if err != nil {
+				return nativePkgErrorProblem(err), nil
+			}
+			defer func() { _ = closer.Close() }()
+			if arch.Manifest.Kind != nativepkg.KindDocument || len(arch.Documents) != 1 || arch.Documents[0].Document.EffectiveKind() != nativepkg.DocumentKindFile {
+				return crossKindOverwriteProblem("non-file", "file"), nil
+			}
+			fe, ok := arch.FileForDocument(arch.Documents[0].Document.OriginalID)
+			if !ok {
+				return problem("INVALID_PACKAGE_STRUCTURE"), nil
+			}
+			if policy.isBlockedExtension(fe.OriginalFilename) {
+				return fileExtensionBlockedProblem(), nil
+			}
+			if fe.ByteSize > policy.maxBytes {
+				return filePayloadTooLargeProblem(policy.maxBytes), nil
+			}
+			tmpBin, err := os.CreateTemp("", "docfabric-native-file-ver-*.bin")
+			if err != nil {
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			tmpBinPath := tmpBin.Name()
+			defer func() { _ = os.Remove(tmpBinPath) }()
+			written, copyErr := arch.CopyBlob(tmpBin, fe.SHA256)
+			closeErr := tmpBin.Close()
+			if copyErr != nil || closeErr != nil || written != fe.ByteSize {
+				if copyErr != nil {
+					return nativePkgErrorProblem(copyErr), nil
+				}
+				return problem("PACKAGE_INTEGRITY_FAILED"), nil
+			}
+			objKey := store.Key(fileStorageObjectKey(scope.project, scope.document, nextVersion))
+			mediaType := normalizeTransferMediaType(fe.MediaType)
+			if mediaType == "" {
+				mediaType = "application/octet-stream"
+			}
+			if putErr := storage.PutFile(ctx, store, objKey, tmpBinPath, written, fe.SHA256, mediaType); putErr != nil {
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			cleanupObj := func() {
+				delCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+				_ = store.Delete(delCtx, objKey)
+				cancel()
+			}
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				cleanupObj()
+				return nil, err
+			}
+			committed := false
+			defer func() {
+				_ = tx.Rollback(ctx)
+				if !committed {
+					cleanupObj()
+				}
+			}()
+			var dbCurVer int
+			var dbState, dbMetaVer, dbTitle string
+			if err := tx.QueryRow(ctx, `SELECT fs.current_version, fs.editorial_state::text, d.metadata_version, fs.title
+ FROM document_file_states fs
+ JOIN documents d ON d.id=fs.document_id
+ WHERE fs.document_id=$1 AND d.deleted_at IS NULL FOR UPDATE OF fs, d`, scope.document).
+				Scan(&dbCurVer, &dbState, &dbMetaVer, &dbTitle); err != nil {
+				return problem("NOT_FOUND"), nil
+			}
+			if dbState == "archived" {
+				return problem("ARCHIVED"), nil
+			}
+			if dbCurVer != currentVer {
+				return problem("DOCUMENT_CONFLICT"), nil
+			}
+			note := ""
+			if fe.Note != nil {
+				note = strings.TrimSpace(*fe.Note)
+				if utf8.RuneCountInString(note) > maxFileVersionNote {
+					note = string([]rune(note)[:maxFileVersionNote])
+				}
+			}
+			declaredMedia := normalizeTransferMediaType(fe.DeclaredMediaType)
+			if declaredMedia == "" {
+				declaredMedia = mediaType
+			}
+			var actorPtr *string
+			if principal != "" {
+				actorPtr = &principal
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO document_file_versions(
+ document_id, version, project_id, object_key, original_filename, extension,
+ declared_media_type, media_type, byte_size, sha256, note, restored_from_version, created_by_user_id)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULL,$12)`,
+				scope.document, nextVersion, scope.project, objKey, sanitizeOriginalFilename(fe.OriginalFilename),
+				fe.Extension, declaredMedia, mediaType, written, fe.SHA256, note, actorPtr); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE document_file_states SET current_version=$2 WHERE document_id=$1`, scope.document, nextVersion); err != nil {
+				return nil, err
+			}
+			newMetaVer := randomSecretToken()
+			if _, err := tx.Exec(ctx, `UPDATE documents SET metadata_version=$2 WHERE id=$1`, scope.document, newMetaVer); err != nil {
+				return nil, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return nil, err
+			}
+			committed = true
+			dk := coreapi.File
+			fv := nextVersion
+			result := coreapi.DocumentImportApplyResult{
+				WorkingCopy: coreapi.WorkingCopy{
+					DocumentId:         scope.document,
+					Locale:             coreapi.Locale(scope.locale),
+					WorkingCopyVersion: newMetaVer,
+					Title:              normalizeNativeTitle(dbTitle),
+					Audience:           coreapi.AudienceInternal,
+					Body:               emptyKDocPlaceholder(),
+				},
+				Warnings:        []coreapi.ImportWarning{},
+				RevisionCreated: false,
+				DocumentKind:    &dk,
+				FileVersion:     &fv,
+			}
+			return &projectResponse{status: http.StatusOK, body: result, etag: strconv.Quote(newMetaVer)}, nil
+		},
+	}, nil
+}
+
+func (s *projectSession) applyNativeBoardOverwrite(scope documentImportScope, expectedETag string, upload importMultipart) (*projectResponse, error) {
+	draft, reject, err := s.loadBoardDraftRow(scope.document, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if expectedETag != boardDraftETag(draft) {
+		return problem("DOCUMENT_CONFLICT"), nil
+	}
+	if s.storage == nil {
+		return problem("STORAGE_UNAVAILABLE"), nil
+	}
+	tmpPkgPath, err := cloneUploadToTempFile(upload)
+	if err != nil {
+		return problem("STORAGE_UNAVAILABLE"), nil
+	}
+	cfg := s.api.transferConfig()
+	pool := s.api.db
+	store := s.storage
+	principal := s.principal
+	prevDraftVersion := draft.draftVersion
+	return &projectResponse{
+		status: http.StatusOK,
+		deferred: func(ctx context.Context) (*projectResponse, error) {
+			defer func() { _ = os.Remove(tmpPkgPath) }()
+			arch, closer, err := nativepkg.OpenArchiveFile(tmpPkgPath, &nativepkg.ReadOptions{
+				MaxDocuments: cfg.ImportMaxDocuments,
+				MaxFiles:     cfg.ImportMaxFiles,
+			})
+			if err != nil {
+				return nativePkgErrorProblem(err), nil
+			}
+			defer func() { _ = closer.Close() }()
+			if arch.Manifest.Kind != nativepkg.KindDocument || len(arch.Documents) != 1 || arch.Documents[0].Document.EffectiveKind() != nativepkg.DocumentKindBoard {
+				return crossKindOverwriteProblem("non-board", "board"), nil
+			}
+			be, ok := arch.BoardForDocument(arch.Documents[0].Document.OriginalID)
+			if !ok {
+				return problem("INVALID_PACKAGE_STRUCTURE"), nil
+			}
+			schemaBytes, sErr := arch.ReadBlobBytes(be.SchemaSHA256)
+			if sErr != nil || int64(len(schemaBytes)) > maxDrawingSchemaBytes {
+				return invalid("/file"), nil
+			}
+			schemaObj, vErr := transfer.ValidateDrawingSchema(string(schemaBytes))
+			if vErr != nil {
+				return invalid("/file"), nil
+			}
+			svgBytes, svErr := arch.ReadBlobBytes(be.SVGSHA256)
+			if svErr != nil || int64(len(svgBytes)) > maxDrawingSvgBytes {
+				return invalid("/file"), nil
+			}
+			if err := transfer.ValidateDrawingSVG(svgBytes); err != nil {
+				return invalid("/file"), nil
+			}
+			var (
+				pngBytes []byte
+				hasPNG   bool
+				pngSHA   string
+			)
+			if be.PNGSHA256 != nil && *be.PNGSHA256 != "" {
+				pngBytes, err = arch.ReadBlobBytes(*be.PNGSHA256)
+				if err != nil || int64(len(pngBytes)) > maxDrawingPngBytes || !bytes.HasPrefix(pngBytes, pngMagicHeader) {
+					return invalid("/file"), nil
+				}
+				if pCfg, pErr := png.DecodeConfig(bytes.NewReader(pngBytes)); pErr != nil || pCfg.Width < 1 || pCfg.Height < 1 {
+					return invalid("/file"), nil
+				}
+				hasPNG = true
+				pngSHA = *be.PNGSHA256
+			}
+			extracted := transfer.ExtractDrawingText(schemaObj)
+			if be.ExtractedText != nil && strings.TrimSpace(*be.ExtractedText) != "" && utf8.RuneCountInString(*be.ExtractedText) <= 32768 {
+				extracted = *be.ExtractedText
+			}
+			drawingID := newEntityID("drw")
+			relDraftSchema, relDraftSVG := boardDraftObjectKeys(scope.project, scope.document, be.SchemaSHA256, be.SVGSHA256)
+			draftSchemaKey := store.Key(relDraftSchema)
+			draftSVGKey := store.Key(relDraftSVG)
+			relSchema, relSVG, relPNG := drawingObjectKeys(scope.project, drawingID, 1, be.SchemaSHA256, be.SVGSHA256, pngSHA, hasPNG)
+			schemaKey := store.Key(relSchema)
+			svgKey := store.Key(relSVG)
+			pngKey := condStoreKey(store, relPNG, hasPNG)
+			uploaded := make([]string, 0, 5)
+			cleanupUploaded := func() {
+				for _, k := range uploaded {
+					delCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+					var ref bool
+					_ = pool.QueryRow(delCtx, `SELECT EXISTS(SELECT 1 FROM drawing_revisions WHERE schema_object_key=$1 OR svg_object_key=$1 OR png_object_key=$1)
+ OR EXISTS(SELECT 1 FROM document_board_states WHERE draft_schema_object_key=$1 OR draft_svg_object_key=$1)`, k).Scan(&ref)
+					if !ref {
+						_ = store.Delete(delCtx, k)
+					}
+					cancel()
+				}
+			}
+			putObj := func(key string, data []byte, mt string) error {
+				if err := store.Put(ctx, key, data, mt); err != nil {
+					return err
+				}
+				uploaded = append(uploaded, key)
+				return nil
+			}
+			if err := putObj(draftSchemaKey, schemaBytes, "application/json"); err != nil {
+				cleanupUploaded()
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			if err := putObj(draftSVGKey, svgBytes, "image/svg+xml"); err != nil {
+				cleanupUploaded()
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			if err := putObj(schemaKey, schemaBytes, "application/json"); err != nil {
+				cleanupUploaded()
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			if err := putObj(svgKey, svgBytes, "image/svg+xml"); err != nil {
+				cleanupUploaded()
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			if hasPNG {
+				if err := putObj(pngKey, pngBytes, "image/png"); err != nil {
+					cleanupUploaded()
+					return problem("STORAGE_UNAVAILABLE"), nil
+				}
+			}
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				cleanupUploaded()
+				return nil, err
+			}
+			committed := false
+			defer func() {
+				_ = tx.Rollback(ctx)
+				if !committed {
+					cleanupUploaded()
+				}
+			}()
+			var dbDraftVer, dbState, dbTitle string
+			var dbCurVer *int
+			if err := tx.QueryRow(ctx, `SELECT draft_version, editorial_state::text, current_version, title
+ FROM document_board_states WHERE document_id=$1 FOR UPDATE`, scope.document).
+				Scan(&dbDraftVer, &dbState, &dbCurVer, &dbTitle); err != nil {
+				return problem("NOT_FOUND"), nil
+			}
+			if dbState == "archived" {
+				return problem("ARCHIVED"), nil
+			}
+			if dbDraftVer != prevDraftVersion {
+				return problem("DOCUMENT_CONFLICT"), nil
+			}
+			nextVersion := 1
+			if dbCurVer != nil {
+				nextVersion = *dbCurVer + 1
+			}
+			var maxVer int
+			if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(version),0) FROM document_board_versions WHERE document_id=$1`, scope.document).Scan(&maxVer); err != nil {
+				return nil, err
+			}
+			if maxVer+1 > nextVersion {
+				nextVersion = maxVer + 1
+			}
+			var actorPtr *string
+			if principal != "" {
+				actorPtr = &principal
+			}
+			note := ""
+			if be.Note != nil {
+				note = strings.TrimSpace(*be.Note)
+				if utf8.RuneCountInString(note) > maxBoardNoteRunes {
+					note = string([]rune(note)[:maxBoardNoteRunes])
+				}
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO drawings(id, project_id, title, current_version, created_by_user_id)
+ VALUES($1,$2,$3,1,$4)`, drawingID, scope.project, normalizeNativeTitle(dbTitle), actorPtr); err != nil {
+				return nil, err
+			}
+			var pngKeyPtr, pngSHAPtr *string
+			var pngBytesPtr *int64
+			if hasPNG {
+				pngKeyPtr = &pngKey
+				pngSHAPtr = be.PNGSHA256
+				sz := int64(len(pngBytes))
+				pngBytesPtr = &sz
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO drawing_revisions(
+ drawing_id, version, project_id,
+ schema_object_key, schema_sha256, schema_byte_size,
+ svg_object_key, svg_sha256, svg_byte_size,
+ png_object_key, png_sha256, png_byte_size,
+ width_px, height_px, extracted_text, created_by_user_id)
+ VALUES($1,1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+				drawingID, scope.project,
+				schemaKey, be.SchemaSHA256, int64(len(schemaBytes)),
+				svgKey, be.SVGSHA256, int64(len(svgBytes)),
+				pngKeyPtr, pngSHAPtr, pngBytesPtr,
+				be.WidthPx, be.HeightPx, extracted, actorPtr); err != nil {
+				return nil, err
+			}
+			newDraftVer := randomSecretToken()
+			if _, err := tx.Exec(ctx, `UPDATE document_board_states
+ SET draft_version=$2, draft_schema_object_key=$3, draft_schema_sha256=$4, draft_schema_byte_size=$5,
+     draft_svg_object_key=$6, draft_svg_sha256=$7, draft_svg_byte_size=$8,
+     draft_width_px=$9, draft_height_px=$10, draft_extracted_text=$11,
+     draft_updated_by_user_id=$12, has_unapproved_changes=true, current_version=$13
+ WHERE document_id=$1`,
+				scope.document, newDraftVer, draftSchemaKey, be.SchemaSHA256, int64(len(schemaBytes)),
+				draftSVGKey, be.SVGSHA256, int64(len(svgBytes)),
+				be.WidthPx, be.HeightPx, extracted, actorPtr, nextVersion); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO document_board_versions(
+ document_id, version, project_id, drawing_id, drawing_version, note, restored_from_version, created_by_user_id)
+ VALUES($1,$2,$3,$4,1,$5,NULL,$6)`,
+				scope.document, nextVersion, scope.project, drawingID, note, actorPtr); err != nil {
+				return nil, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return nil, err
+			}
+			committed = true
+			dk := coreapi.Board
+			bv := nextVersion
+			result := coreapi.DocumentImportApplyResult{
+				WorkingCopy: coreapi.WorkingCopy{
+					DocumentId:         scope.document,
+					Locale:             coreapi.Locale(scope.locale),
+					WorkingCopyVersion: newDraftVer,
+					Title:              normalizeNativeTitle(dbTitle),
+					Audience:           coreapi.AudienceInternal,
+					Body:               emptyKDocPlaceholder(),
+				},
+				Warnings:        []coreapi.ImportWarning{},
+				RevisionCreated: false,
+				DocumentKind:    &dk,
+				BoardVersion:    &bv,
+			}
+			return &projectResponse{status: http.StatusOK, body: result, etag: strconv.Quote(newDraftVer)}, nil
+		},
+	}, nil
 }
 
 var _ = slices.Contains[[]string, string]

@@ -403,3 +403,115 @@ func containsCode(list []transfer.ExportWarningCode, target transfer.ExportWarni
 	}
 	return false
 }
+
+func TestBuildSpaceBundleSkipsNonKdocDocuments(t *testing.T) {
+	t.Parallel()
+
+	kdocBody := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "blk-1",
+				"content": []any{map[string]any{"type": "text", "text": "Readable KDoc"}},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+		SpaceID:     "spc_mixed",
+		SpaceName:   "Mixed Space",
+		Locale:      "zh-CN",
+		ContentMode: transfer.ContentModeLatestDraft,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID:           "doc_kdoc",
+				DocumentID:   "doc_kdoc",
+				Kind:         transfer.NodeKindDocument,
+				DocumentKind: "kdoc",
+				Title:        "在线文档",
+				Position:     1,
+				Readable:     true,
+				HasLocale:    true,
+				Content: &transfer.DocumentContent{
+					DocumentID: "doc_kdoc",
+					Locale:     "zh-CN",
+					Title:      "在线文档",
+					Body:       kdocBody,
+				},
+			},
+			{
+				ID:           "doc_file",
+				DocumentID:   "doc_file",
+				Kind:         transfer.NodeKindDocument,
+				DocumentKind: "file",
+				Title:        "产品手册.pdf",
+				Position:     2,
+				Readable:     true,
+			},
+			{
+				ID:           "doc_board",
+				DocumentID:   "doc_board",
+				Kind:         transfer.NodeKindDocument,
+				DocumentKind: "board",
+				Title:        "架构图",
+				Position:     3,
+				Readable:     true,
+			},
+			{
+				ID:           "doc_secret_file",
+				DocumentID:   "doc_secret_file",
+				Kind:         transfer.NodeKindDocument,
+				DocumentKind: "file",
+				Title:        "机密.pdf",
+				Position:     4,
+				Readable:     false,
+			},
+		},
+	}, nil)
+	if err != nil {
+		t.Fatalf("mixed BuildSpaceBundle failed: %v", err)
+	}
+	if bundle.DocumentCount != 1 {
+		t.Fatalf("DocumentCount = %d, want 1", bundle.DocumentCount)
+	}
+	if bundle.SkippedNonKdocCount != 2 {
+		t.Fatalf("SkippedNonKdocCount = %d, want 2 (unreadable file must not count)", bundle.SkippedNonKdocCount)
+	}
+	if !containsCode(bundle.WarningCodes(), transfer.ExportWarningNonKdocSkipped) {
+		t.Fatalf("expected non_kdoc_skipped warning, got %v", bundle.WarningCodes())
+	}
+
+	// Scope containing ONLY file/board must return ErrEmptyScope.
+	_, err = transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+		SpaceID:     "spc_nonkdoc",
+		SpaceName:   "Files Only",
+		Locale:      "zh-CN",
+		ContentMode: transfer.ContentModeLatestDraft,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID:           "doc_file",
+				DocumentID:   "doc_file",
+				Kind:         transfer.NodeKindDocument,
+				DocumentKind: "file",
+				Title:        "仅文件.pdf",
+				Position:     1,
+				Readable:     true,
+			},
+			{
+				ID:           "doc_board",
+				DocumentID:   "doc_board",
+				Kind:         transfer.NodeKindDocument,
+				DocumentKind: "board",
+				Title:        "仅画板",
+				Position:     2,
+				Readable:     true,
+			},
+		},
+	}, nil)
+	if !errors.Is(err, transfer.ErrEmptyScope) {
+		t.Fatalf("non-kdoc-only scope: got %v, want ErrEmptyScope", err)
+	}
+}

@@ -80,12 +80,15 @@ type importedDocument struct {
 	ParentNodeID       *string         `json:"parentNodeId"`
 	Position           int             `json:"position"`
 	WorkingCopyVersion string          `json:"workingCopyVersion"`
+	DocumentKind       string          `json:"documentKind,omitempty"`
 	Warnings           []importWarning `json:"warnings"`
 }
 
 type importJobResult struct {
 	FoldersCreated   int             `json:"foldersCreated"`
 	DocumentsCreated int             `json:"documentsCreated"`
+	FilesCreated     *int            `json:"filesCreated,omitempty"`
+	BoardsCreated    *int            `json:"boardsCreated,omitempty"`
 	AssetsUploaded   int             `json:"assetsUploaded"`
 	AssetsReused     int             `json:"assetsReused"`
 	LinksResolved    int             `json:"linksResolved"`
@@ -109,26 +112,27 @@ type transferArtifact struct {
 }
 
 type transferJob struct {
-	JobID           string            `json:"jobId"`
-	OrganizationID  string            `json:"organizationId,omitempty"`
-	ProjectID       string            `json:"projectId,omitempty"`
-	SpaceID         *string           `json:"spaceId,omitempty"`
-	Direction       string            `json:"direction,omitempty"`
-	JobType         string            `json:"jobType,omitempty"`
-	Status          string            `json:"status"`
-	Locale          *string           `json:"locale,omitempty"`
-	ProgressCurrent int               `json:"progressCurrent"`
-	ProgressTotal   int               `json:"progressTotal"`
-	Attempts        int               `json:"attempts,omitempty"`
-	MaxAttempts     int               `json:"maxAttempts,omitempty"`
-	Warnings        []importWarning   `json:"warnings"`
-	ImportResult    *importJobResult  `json:"importResult"`
-	Artifact        *transferArtifact `json:"artifact"`
-	ErrorCode       *string           `json:"errorCode"`
-	ErrorMessage    *string           `json:"errorMessage"`
-	ExpiresAt       string            `json:"expiresAt,omitempty"`
-	CreatedAt       string            `json:"createdAt,omitempty"`
-	UpdatedAt       string            `json:"updatedAt,omitempty"`
+	JobID               string            `json:"jobId"`
+	OrganizationID      string            `json:"organizationId,omitempty"`
+	ProjectID           string            `json:"projectId,omitempty"`
+	SpaceID             *string           `json:"spaceId,omitempty"`
+	Direction           string            `json:"direction,omitempty"`
+	JobType             string            `json:"jobType,omitempty"`
+	Status              string            `json:"status"`
+	Locale              *string           `json:"locale,omitempty"`
+	ProgressCurrent     int               `json:"progressCurrent"`
+	ProgressTotal       int               `json:"progressTotal"`
+	Attempts            int               `json:"attempts,omitempty"`
+	MaxAttempts         int               `json:"maxAttempts,omitempty"`
+	Warnings            []importWarning   `json:"warnings"`
+	ImportResult        *importJobResult  `json:"importResult"`
+	Artifact            *transferArtifact `json:"artifact"`
+	SkippedNonKdocCount *int              `json:"skippedNonKdocCount,omitempty"`
+	ErrorCode           *string           `json:"errorCode"`
+	ErrorMessage        *string           `json:"errorMessage"`
+	ExpiresAt           string            `json:"expiresAt,omitempty"`
+	CreatedAt           string            `json:"createdAt,omitempty"`
+	UpdatedAt           string            `json:"updatedAt,omitempty"`
 }
 
 type syncInput struct {

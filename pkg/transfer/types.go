@@ -51,6 +51,7 @@ const (
 	ExportWarningMermaidDegraded           ExportWarningCode = "mermaid_degraded"
 	ExportWarningMissingLocale             ExportWarningCode = "missing_locale"
 	ExportWarningNoApprovedRevision        ExportWarningCode = "no_approved_revision"
+	ExportWarningNonKdocSkipped            ExportWarningCode = "non_kdoc_skipped"
 	ExportWarningRenderBlockDegraded       ExportWarningCode = "render_block_degraded"
 	ExportWarningRenderDocumentDegraded    ExportWarningCode = "render_document_degraded"
 	ExportWarningSnippetUnavailable        ExportWarningCode = "snippet_unavailable"

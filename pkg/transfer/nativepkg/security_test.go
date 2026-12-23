@@ -294,20 +294,20 @@ func TestPathTraversalSymlinkDuplicateAndStructureRejection(t *testing.T) {
 func TestVersionCompatibilityAndForwardUnknownFields(t *testing.T) {
 	baseZip, _ := buildMinimalValidSpacePackageBytes(t)
 
-	t.Run("reject_formatVersion_2", func(t *testing.T) {
+	t.Run("reject_formatVersion_3", func(t *testing.T) {
 		mutated := mutateZipEntries(t, baseZip, func(entries []zipEntryPayload) []zipEntryPayload {
 			for i := range entries {
 				if entries[i].Name == "manifest.json" {
 					var m map[string]any
 					_ = json.Unmarshal(entries[i].Data, &m)
-					m["formatVersion"] = float64(2)
+					m["formatVersion"] = float64(3)
 					entries[i].Data, _ = json.Marshal(m)
 				}
 			}
 			return entries
 		})
 		if _, err := OpenArchiveBytes(mutated, nil); !errors.Is(err, ErrUnsupportedVersion) {
-			t.Fatalf("formatVersion=2: got %v, want ErrUnsupportedVersion", err)
+			t.Fatalf("formatVersion=3: got %v, want ErrUnsupportedVersion", err)
 		}
 	})
 
@@ -601,4 +601,192 @@ func TestZipBombAndResourceLimitsEnforcement(t *testing.T) {
 			t.Fatalf("MaxKDocJSONBytes=256: got %v, want ErrValidationFailed", err)
 		}
 	})
+}
+
+func TestV2SecurityVersionTamperAssetLimitAndZipBomb(t *testing.T) {
+	t.Run("rejects future formatVersion 3", func(t *testing.T) {
+		data, _ := buildMinimalValidSpacePackageBytes(t)
+		tampered := mutateZipEntries(t, data, func(entries []zipEntryPayload) []zipEntryPayload {
+			for i := range entries {
+				if entries[i].Name == "manifest.json" {
+					var m map[string]any
+					_ = json.Unmarshal(entries[i].Data, &m)
+					m["formatVersion"] = float64(3)
+					entries[i].Data, _ = json.Marshal(m)
+				}
+			}
+			return entries
+		})
+		if _, err := OpenArchiveBytes(tampered, nil); !errors.Is(err, ErrUnsupportedVersion) {
+			t.Fatalf("formatVersion 3: got %v, want ErrUnsupportedVersion", err)
+		}
+	})
+
+	t.Run("rejects v1 archive containing resources/files.json", func(t *testing.T) {
+		fileData := []byte("pdf-bytes")
+		sum := sha256.Sum256(fileData)
+		sha := hex.EncodeToString(sum[:])
+
+		var buf bytes.Buffer
+		_, err := WritePackage(&buf, PackageInput{
+			Config: WriterConfig{Kind: KindDocument, Scope: ScopeDocument, ContentMode: ContentModeWorkingCopy},
+			Documents: []DocumentBundle{{
+				Document: DocumentMetadata{OriginalID: "doc_f", DocumentKind: DocumentKindFile},
+			}},
+			Files: []FileDocumentEntry{{
+				DocumentID: "doc_f", Title: "F", OriginalFilename: "f.pdf", Extension: ".pdf",
+				DeclaredMediaType: "application/pdf", MediaType: "application/pdf",
+				ByteSize: int64(len(fileData)), SHA256: sha, BlobPath: "blobs/" + sha,
+				SourceState: ContentModeWorkingCopy, SourceVersion: 1,
+			}},
+			Blobs: map[string][]byte{sha: fileData},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		downgraded := mutateZipEntries(t, buf.Bytes(), func(entries []zipEntryPayload) []zipEntryPayload {
+			for i := range entries {
+				if entries[i].Name == "manifest.json" {
+					var m map[string]any
+					_ = json.Unmarshal(entries[i].Data, &m)
+					m["formatVersion"] = float64(1)
+					m["locales"] = []any{"zh-CN"}
+					entries[i].Data, _ = json.Marshal(m)
+				}
+			}
+			return entries
+		})
+		if _, err := OpenArchiveBytes(downgraded, nil); !errors.Is(err, ErrValidationFailed) && !errors.Is(err, ErrInvalidStructure) {
+			t.Fatalf("v1 with files.json: got %v, want validation/structure error", err)
+		}
+	})
+
+	t.Run("keeps 8 MiB KDoc asset limit enforced inside v2 packages", func(t *testing.T) {
+		bigAsset := bytes.Repeat([]byte("A"), int(DefaultMaxAssetBytes)+1)
+		sum := sha256.Sum256(bigAsset)
+		assetSHA := hex.EncodeToString(sum[:])
+
+		var buf bytes.Buffer
+		sw, err := NewStreamWriter(&buf, WriterConfig{Kind: KindSpace, Scope: ScopeFull, ContentMode: ContentModeWorkingCopy})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := sw.WriteStoredBlob(assetSHA, bytes.NewReader(bigAsset), DefaultMaxFileBytes); err != nil {
+			t.Fatalf("storing 8MiB+1 file blob should succeed: %v", err)
+		}
+		err = sw.WriteAssets([]AssetEntry{{
+			OriginalID: "ast_big", Name: "big.bin", MediaType: "application/octet-stream",
+			ByteSize: int64(len(bigAsset)), SHA256: assetSHA, BlobPath: "blobs/" + assetSHA,
+		}})
+		if !errors.Is(err, ErrAssetTooLarge) {
+			t.Fatalf("asset referencing 8MiB+1 blob: got %v, want ErrAssetTooLarge", err)
+		}
+	})
+
+	t.Run("rejects tampered v2 file blob sha256", func(t *testing.T) {
+		fileData := []byte("original-file-bytes")
+		sum := sha256.Sum256(fileData)
+		sha := hex.EncodeToString(sum[:])
+
+		var buf bytes.Buffer
+		_, err := WritePackage(&buf, PackageInput{
+			Config: WriterConfig{Kind: KindDocument, Scope: ScopeDocument, ContentMode: ContentModeWorkingCopy},
+			Documents: []DocumentBundle{{
+				Document: DocumentMetadata{OriginalID: "doc_f", DocumentKind: DocumentKindFile},
+			}},
+			Files: []FileDocumentEntry{{
+				DocumentID: "doc_f", Title: "F", OriginalFilename: "f.pdf", Extension: ".pdf",
+				DeclaredMediaType: "application/pdf", MediaType: "application/pdf",
+				ByteSize: int64(len(fileData)), SHA256: sha, BlobPath: "blobs/" + sha,
+				SourceState: ContentModeWorkingCopy, SourceVersion: 1,
+			}},
+			Blobs: map[string][]byte{sha: fileData},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		corrupted := mutateZipEntries(t, buf.Bytes(), func(entries []zipEntryPayload) []zipEntryPayload {
+			for i := range entries {
+				if entries[i].Name == "blobs/"+sha {
+					entries[i].Data = []byte("tampered-file-bytes")
+				}
+			}
+			return entries
+		})
+		if _, err := OpenArchiveBytes(corrupted, nil); !errors.Is(err, ErrIntegrityFailed) {
+			t.Fatalf("tampered file blob: got %v, want ErrIntegrityFailed", err)
+		}
+	})
+
+	t.Run("rejects zip bomb on v2 file blob", func(t *testing.T) {
+		bomb := bytes.Repeat([]byte("A"), 2<<20)
+		sum := sha256.Sum256(bomb)
+		sha := hex.EncodeToString(sum[:])
+
+		var buf bytes.Buffer
+		_, err := WritePackage(&buf, PackageInput{
+			Config: WriterConfig{Kind: KindDocument, Scope: ScopeDocument, ContentMode: ContentModeWorkingCopy},
+			Documents: []DocumentBundle{{
+				Document: DocumentMetadata{OriginalID: "doc_f", DocumentKind: DocumentKindFile},
+			}},
+			Files: []FileDocumentEntry{{
+				DocumentID: "doc_f", Title: "Bomb", OriginalFilename: "bomb.bin", Extension: ".bin",
+				DeclaredMediaType: "application/octet-stream", MediaType: "application/octet-stream",
+				ByteSize: int64(len(bomb)), SHA256: sha, BlobPath: "blobs/" + sha,
+				SourceState: ContentModeWorkingCopy, SourceVersion: 1,
+			}},
+			Blobs: map[string][]byte{sha: bomb},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Rewrite blob using deflate so compressed size is tiny (~2 KiB vs 2 MiB -> >900x ratio).
+		bombed := rewriteZipEntryDeflate(t, buf.Bytes(), "blobs/"+sha, bomb)
+		if _, err := OpenArchiveBytes(bombed, nil); !errors.Is(err, ErrLimitExceeded) {
+			t.Fatalf("deflate zip bomb file blob: got %v, want ErrLimitExceeded", err)
+		}
+	})
+}
+
+func rewriteZipEntryDeflate(t *testing.T, archiveBytes []byte, target string, payload []byte) []byte {
+	t.Helper()
+	zr, err := zip.NewReader(bytes.NewReader(archiveBytes), int64(len(archiveBytes)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	zw := zip.NewWriter(&out)
+	for _, f := range zr.File {
+		hdr := &zip.FileHeader{Name: f.Name, Method: f.Method}
+		if f.Name == target {
+			hdr.Method = zip.Deflate
+		}
+		w, err := zw.CreateHeader(hdr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.Name == target {
+			if _, err := w.Write(payload); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if _, err := buf.ReadFrom(rc); err != nil {
+			_ = rc.Close()
+			t.Fatal(err)
+		}
+		_ = rc.Close()
+		if _, err := w.Write(buf.Bytes()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
 }

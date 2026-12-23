@@ -15767,6 +15767,7 @@ components:
           filename_normalized,
           render_block_degraded,
           render_document_degraded,
+          non_kdoc_skipped,
         ]
       # Explicit Go names: `missing_locale`/`no_approved_revision` also exist on
       # NavigationUnusableReason, and an implicit collision would rename that
@@ -15786,6 +15787,7 @@ components:
         - ExportWarningFilenameNormalized
         - ExportWarningRenderBlockDegraded
         - ExportWarningRenderDocumentDegraded
+        - ExportWarningNonKdocSkipped
       description: >-
         Structured degradation reasons. A warning never silently substitutes a
         different Locale or a draft for an approved Revision; it records that a
@@ -16179,6 +16181,13 @@ components:
         attempts: { type: integer, minimum: 0 }
         maxAttempts: { type: integer, minimum: 1 }
         warnings: { $ref: "#/components/schemas/ExportWarningList" }
+        skippedNonKdocCount:
+          type: integer
+          minimum: 0
+          description: >-
+            Number of non-KDoc documents (`file` and `board`) automatically
+            ignored by cross-format Space/subtree exports (PDF, Word, Markdown,
+            EPUB). Omitted on native `.dfpkg` exports.
         importResult:
           anyOf:
             - { $ref: "#/components/schemas/ImportJobResult" }
@@ -16324,6 +16333,8 @@ components:
         status: { type: integer, const: 422 }
         code: { type: string, const: "EXPORT_EMPTY_SCOPE" }
         traceId: { $ref: "#/components/schemas/Id" }
+        detail: { type: string, minLength: 1, maxLength: 500 }
+        skippedNonKdocCount: { type: integer, minimum: 0 }
     TransferArtifactExpiredProblem:
       type: object
       additionalProperties: false
@@ -28395,6 +28406,8 @@ components:
         documentCount: { type: integer, minimum: 0, maximum: 100000 }
         variantCount: { type: integer, minimum: 0, maximum: 1000000 }
         folderCount: { type: integer, minimum: 0, maximum: 100000 }
+        fileCount: { type: integer, minimum: 0, maximum: 100000 }
+        boardCount: { type: integer, minimum: 0, maximum: 100000 }
         resources: { $ref: "#/components/schemas/NativePackageResourceSummary" }
         missingSnippets:
           type: array
@@ -28476,6 +28489,7 @@ components:
         position: { type: integer, minimum: 1 }
         workingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
         warnings: { $ref: "#/components/schemas/ImportWarningList" }
+        documentKind: { $ref: "#/components/schemas/DocumentKind" }
     SpaceImportCommitRequest:
       type: object
       additionalProperties: false
@@ -28676,6 +28690,9 @@ components:
             - { type: "null" }
         requiresReviewerForSnippets:
           type: boolean
+        documentKind: { $ref: "#/components/schemas/DocumentKind" }
+        formatVersion: { type: integer, enum: [1, 2] }
+        originalFilename: { type: string, minLength: 1, maxLength: 255 }
     DocumentImportApplyRequest:
       type: object
       additionalProperties: false
@@ -28726,6 +28743,9 @@ components:
               maxItems: 100
               items: { $ref: "#/components/schemas/Locale" }
             - { type: "null" }
+        documentKind: { $ref: "#/components/schemas/DocumentKind" }
+        fileVersion: { type: integer, minimum: 1 }
+        boardVersion: { type: integer, minimum: 1 }
     ImportJobResult:
       type: object
       additionalProperties: false
@@ -28759,6 +28779,8 @@ components:
         drawingsReused: { type: integer, minimum: 0 }
         snippetsCreated: { type: integer, minimum: 0 }
         snippetsReused: { type: integer, minimum: 0 }
+        filesCreated: { type: integer, minimum: 0 }
+        boardsCreated: { type: integer, minimum: 0 }
     ImportUnsupportedFormatProblem:
       type: object
       additionalProperties: false

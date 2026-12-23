@@ -47,6 +47,10 @@ var ErrNoRoot = errors.New("transfer/source: root node is not part of the space"
 // principal no Document is readable, so the job cannot produce an artifact.
 var ErrNoOperator = errors.New("transfer/source: operator is not an active project member")
 
+// ErrUnsupportedDocumentKind reports a single-document export requested on a
+// non-KDoc document (file/board) with a cross-format exporter.
+var ErrUnsupportedDocumentKind = errors.New("transfer/source: document kind is not supported for this export format")
+
 // Querier is the read surface loader needs; *pgxpool.Pool, pgx.Tx and pgx.Conn
 // all satisfy it.
 type Querier interface {
@@ -124,7 +128,7 @@ func effectiveRole(member, spaceGrant, docGrant, docMode, spaceMode string) stri
 	return highestRole(applicable, space, docGrant)
 }
 
-const selectDocumentRole = `SELECT d.project_id,d.space_id,COALESCE(d.slug,''),d.permission_mode,s.permission_mode,
+const selectDocumentRole = `SELECT d.project_id,d.space_id,COALESCE(d.slug,''),d.document_kind,d.permission_mode,s.permission_mode,
  COALESCE(core_project_role(d.project_id,$2),''),
  COALESCE((SELECT CASE max(core_role_rank(role_name))
    WHEN 4 THEN 'administrator'
@@ -147,11 +151,12 @@ const selectDocumentRole = `SELECT d.project_id,d.space_id,COALESCE(d.slug,''),d
 
 // DocumentMeta is the permission-trimmed identity of one Document.
 type DocumentMeta struct {
-	DocumentID string
-	ProjectID  string
-	SpaceID    string
-	Slug       string
-	Role       string
+	DocumentID   string
+	ProjectID    string
+	SpaceID      string
+	Slug         string
+	DocumentKind string
+	Role         string
 }
 
 // Document returns the Document identity with the operator's live role, or
@@ -163,7 +168,7 @@ func (l *Loader) Document(ctx context.Context, documentID string) (DocumentMeta,
 		member, spaceGrant, docGrant string
 	)
 	err := l.Q.QueryRow(ctx, selectDocumentRole, documentID, l.PrincipalID, l.ProjectID).
-		Scan(&meta.ProjectID, &meta.SpaceID, &meta.Slug, &docMode, &spaceMode,
+		Scan(&meta.ProjectID, &meta.SpaceID, &meta.Slug, &meta.DocumentKind, &docMode, &spaceMode,
 			&member, &spaceGrant, &docGrant)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return meta, ErrNotReadable
@@ -262,6 +267,9 @@ func (l *Loader) Revision(ctx context.Context, documentID string, revision int64
 // answers with the error SingleBundle would and reads no object storage, so a
 // caller can refuse inside its transaction and build the bundle afterwards.
 func (l *Loader) Exportable(ctx context.Context, meta DocumentMeta, basis string, revision int64) error {
+	if meta.DocumentKind != "" && meta.DocumentKind != "kdoc" {
+		return ErrUnsupportedDocumentKind
+	}
 	_, body, _, err := l.content(ctx, meta.DocumentID, basis, revision)
 	if err != nil {
 		return err
@@ -274,6 +282,9 @@ func (l *Loader) Exportable(ctx context.Context, meta DocumentMeta, basis string
 
 // SingleBundle builds the one-document ExportBundle for the requested basis.
 func (l *Loader) SingleBundle(ctx context.Context, meta DocumentMeta, basis string, revision int64) (*transfer.ExportBundle, error) {
+	if meta.DocumentKind != "" && meta.DocumentKind != "kdoc" {
+		return nil, ErrUnsupportedDocumentKind
+	}
 	title, body, revisionP, err := l.content(ctx, meta.DocumentID, basis, revision)
 	if err != nil {
 		return nil, err
@@ -371,16 +382,19 @@ func (l *Loader) SpaceRole(ctx context.Context, spaceID string) (string, error) 
 // ScopeStats is the admission-time view of a Space/subtree scope. It never
 // loads KDoc bodies, so admission stays cheap.
 type ScopeStats struct {
-	Documents  int
-	Readable   int
-	Exportable int
+	Documents      int
+	Readable       int
+	Exportable     int
+	SkippedNonKdoc int
 }
 
 // selectScopeStats judges every document node of a Space, or of the subtree at
 // $2, in one statement. readable reproduces effectiveRole over the same three
 // role inputs as selectDocumentRole; exportable asks for the body the loader
-// mode exports without reading it. $1 Space, $2 root node ("" for the whole
-// Space), $3 operator, $4 approved mode, $5 Locale, $6 Project.
+// mode exports without reading it. Non-KDoc documents (file/board) are excluded
+// from exportable and counted in SkippedNonKdoc when readable. $1 Space,
+// $2 root node ("" for the whole Space), $3 operator, $4 approved mode,
+// $5 Locale, $6 Project.
 const selectScopeStats = `WITH RECURSIVE sub AS (
  SELECT n.id,n.parent_node_id,n.document_id FROM space_nodes n
  WHERE n.space_id=$1 AND ($2='' OR n.id=$2)
@@ -390,6 +404,7 @@ const selectScopeStats = `WITH RECURSIVE sub AS (
  WHERE $2<>''
 ), judged AS (
  SELECT sub.document_id,
+  COALESCE(d.document_kind,'kdoc') AS document_kind,
   COALESCE(core_project_role(d.project_id,$3),'')<>'' AND (
     core_project_role(d.project_id,$3)='administrator'
     OR (sp.permission_mode='inherit' AND d.permission_mode<>'custom')
@@ -402,7 +417,8 @@ const selectScopeStats = `WITH RECURSIVE sub AS (
        WHERE tg.space_id=d.space_id AND tm.user_id=$3
       ) sg),'')<>'')
     OR COALESCE(dg.role::text,'')<>'') AS readable,
-  CASE WHEN $4 THEN EXISTS (
+  CASE WHEN d.document_kind <> 'kdoc' THEN false
+  WHEN $4 THEN EXISTS (
     SELECT 1 FROM document_variants v JOIN document_revisions dr
      ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
     WHERE v.document_id=sub.document_id AND v.locale=$5 AND v.deleted_at IS NULL)
@@ -419,7 +435,8 @@ const selectScopeStats = `WITH RECURSIVE sub AS (
 SELECT (SELECT count(*) FROM space_nodes WHERE space_id=$1 AND id=$2)>0 OR $2='',
  (SELECT count(*) FROM judged),
  (SELECT count(*) FROM judged WHERE readable),
- (SELECT count(*) FROM judged WHERE readable AND exportable)`
+ (SELECT count(*) FROM judged WHERE readable AND exportable),
+ (SELECT count(*) FROM judged WHERE readable AND document_kind IN ('file','board'))`
 
 // Stats counts documents in the whole Space or the subtree at rootNodeID in
 // one statement. Only committed pointers and role inputs are read: no KDoc
@@ -432,7 +449,7 @@ func (l *Loader) Stats(ctx context.Context, spaceID, rootNodeID string) (ScopeSt
 	var rootExists bool
 	err := l.Q.QueryRow(ctx, selectScopeStats, spaceID, rootNodeID, l.PrincipalID,
 		l.Mode == transfer.ContentModeApproved, l.Locale, l.ProjectID).
-		Scan(&rootExists, &stats.Documents, &stats.Readable, &stats.Exportable)
+		Scan(&rootExists, &stats.Documents, &stats.Readable, &stats.Exportable, &stats.SkippedNonKdoc)
 	if err != nil {
 		return ScopeStats{}, err
 	}
@@ -592,6 +609,17 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 			}
 			input.Readable = true
 			input.Slug = meta.Slug
+			input.DocumentKind = meta.DocumentKind
+			if meta.DocumentKind != "" && meta.DocumentKind != "kdoc" {
+				reportDocProgress()
+				children, err := build(&node.id)
+				if err != nil {
+					return nil, err
+				}
+				input.Children = children
+				out = append(out, input)
+				continue
+			}
 			snap, snapErr := l.snapshot(ctx, meta.DocumentID)
 			switch {
 			case snapErr == nil:

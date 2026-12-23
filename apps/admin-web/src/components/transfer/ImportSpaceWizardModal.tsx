@@ -1079,6 +1079,23 @@ function NativePreviewSection({
           <div className="mt-0.5 text-base font-semibold text-foreground">
             {preview.documentCount} 篇
           </div>
+          {((preview.fileCount ?? 0) > 0 || (preview.boardCount ?? 0) > 0) && (
+            <div
+              className="mt-0.5 text-[11px] text-muted-foreground"
+              data-testid="import-native-non-kdoc-counts"
+            >
+              {[
+                (preview.fileCount ?? 0) > 0
+                  ? `${preview.fileCount} 个文件`
+                  : "",
+                (preview.boardCount ?? 0) > 0
+                  ? `${preview.boardCount} 个画板`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join("、")}
+            </div>
+          )}
         </div>
         <div className="rounded-lg border border-border bg-muted/25 px-3 py-2 text-xs">
           <div className="text-muted-foreground">语种变体</div>

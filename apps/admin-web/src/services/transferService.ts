@@ -273,6 +273,7 @@ const KNOWN_EXPORT_WARNING_CODES = new Set<string>([
   "filename_normalized",
   "render_block_degraded",
   "render_document_degraded",
+  "non_kdoc_skipped",
 ]);
 
 /**
@@ -509,8 +510,13 @@ export function formatTransferErrorMessage(
 ): string {
   const code = problemField(problem, "code");
   switch (code) {
-    case "EXPORT_EMPTY_SCOPE":
+    case "EXPORT_EMPTY_SCOPE": {
+      const skipped = problemNumber(problem, "skippedNonKdocCount");
+      if (skipped !== undefined && skipped > 0) {
+        return `所选范围内仅包含 ${skipped} 个文件或独立画板，暂无可导出的在线文档；如需无损迁移请改用 DocFabric 原生包（.dfpkg）。`;
+      }
       return "所选范围内暂无可导出的文档（可能尚无已批准修订、缺少目标语言或正文为空）。";
+    }
     case "EXPORT_RENDERER_UNAVAILABLE":
       return "当前环境未配置离线 PDF 渲染引擎（Typst 不可用），请改用 Markdown / Word 导出或联系管理员。";
     case "TRANSFER_ARTIFACT_EXPIRED":
@@ -539,8 +545,13 @@ export function formatTransferErrorMessage(
       return "DocFabric 原生包目录或文件结构不合法（422），请确认文件来自受支持的导出入口。";
     case "UNSUPPORTED_PACKAGE_VERSION":
       return "DocFabric 原生包版本高于当前系统支持范围（422），请先升级系统后再导入。";
-    case "INVALID_PACKAGE_KIND":
-      return "原生包类型与当前导入入口不匹配（422）：单篇覆盖仅接受单文档原生包，知识空间原生包请在知识空间导入入口使用。";
+    case "INVALID_PACKAGE_KIND": {
+      const detail = problemField(problem, "detail");
+      if (detail) {
+        return `${detail}（422）。`;
+      }
+      return "原生包类型与当前导入入口不匹配（422）：单篇覆盖仅接受同类型单文档原生包，知识空间原生包请在知识空间导入入口使用。";
+    }
     case "TRANSFER_LIMIT_EXCEEDED":
       return "导入规模超过系统允许的上限（422），请拆分后分批导入。";
     case "IMPORT_ARCHIVE_UNSAFE":

@@ -16,12 +16,15 @@ import (
 	"github.com/jacktea/DocFabric/pkg/transfer"
 )
 
-// Format and security constants aligned with ADR-078 and
+// Format and security constants aligned with ADR-078, ADR-082, and
 // docs/design/native-lossless-package-spec.md §2.
 const (
-	FormatName             = "docfabric.package"
-	SupportedFormatVersion = 1
-	SupportedKDocVersion   = 1
+	FormatName                = "docfabric.package"
+	FormatVersionV1           = 1
+	FormatVersionV2           = 2
+	SupportedFormatVersion    = 1
+	MaxSupportedFormatVersion = 2
+	SupportedKDocVersion      = 1
 
 	MIMEType      = "application/vnd.docfabric.package+zip"
 	FileExtension = ".dfpkg"
@@ -31,6 +34,7 @@ const (
 	DefaultMaxDocuments          = 10000
 	DefaultMaxTreeDepth          = transfer.MaxSpaceTreeDepth
 	DefaultMaxAssetBytes         = int64(8 << 20)
+	DefaultMaxFileBytes          = int64(100 << 20)
 	DefaultMaxKDocJSONBytes      = int64(20 << 20)
 	DefaultMaxDrawingSchemaBytes = int64(4 << 20)
 	DefaultMaxDrawingSVGBytes    = int64(4 << 20)
@@ -150,6 +154,15 @@ const (
 	NodeKindDocument SpaceNodeKind = "document"
 )
 
+// DocumentKind identifies the document type carried in a .dfpkg V1/V2 archive.
+type DocumentKind string
+
+const (
+	DocumentKindKDoc  DocumentKind = "kdoc"
+	DocumentKindFile  DocumentKind = "file"
+	DocumentKindBoard DocumentKind = "board"
+)
+
 // TemplateMeta is the optional forward-compatible manifest.templateMeta
 // object attached when a .dfpkg document package represents a document
 // template (ADR-079 D1; ADR-078 D8 keeps formatVersion at 1).
@@ -195,6 +208,8 @@ type ManifestStats struct {
 	SnippetCount           int `json:"snippetCount"`
 	BlobCount              int `json:"blobCount"`
 	SkippedUnapprovedCount int `json:"skippedUnapprovedCount"`
+	FileCount              int `json:"fileCount,omitempty"`
+	BoardCount             int `json:"boardCount,omitempty"`
 }
 
 // FileEntry records the SHA-256 and byte length of every archive member except manifest.json.
@@ -229,6 +244,7 @@ type SpaceMetadata struct {
 type SpaceNode struct {
 	OriginalID       string            `json:"originalId"`
 	Kind             SpaceNodeKind     `json:"kind"`
+	DocumentKind     DocumentKind      `json:"documentKind,omitempty"`
 	ParentOriginalID *string           `json:"parentOriginalId"`
 	Position         int               `json:"position"`
 	Name             *string           `json:"name,omitempty"`
@@ -239,13 +255,60 @@ type SpaceNode struct {
 
 // DocumentMetadata models documents/<docId>/document.json.
 type DocumentMetadata struct {
-	OriginalID     string  `json:"originalId"`
-	Slug           *string `json:"slug,omitempty"`
-	ReviewDate     *string `json:"reviewDate,omitempty"`
-	ExpirationDate *string `json:"expirationDate,omitempty"`
-	OwnerUserID    *string `json:"ownerUserId,omitempty"`
-	CreatedAt      *string `json:"createdAt,omitempty"`
-	UpdatedAt      *string `json:"updatedAt,omitempty"`
+	OriginalID     string       `json:"originalId"`
+	DocumentKind   DocumentKind `json:"documentKind,omitempty"`
+	Description    string       `json:"description,omitempty"`
+	Slug           *string      `json:"slug,omitempty"`
+	ReviewDate     *string      `json:"reviewDate,omitempty"`
+	ExpirationDate *string      `json:"expirationDate,omitempty"`
+	OwnerUserID    *string      `json:"ownerUserId,omitempty"`
+	CreatedAt      *string      `json:"createdAt,omitempty"`
+	UpdatedAt      *string      `json:"updatedAt,omitempty"`
+}
+
+// EffectiveKind returns the normalized DocumentKind (defaulting omitted to kdoc).
+func (d DocumentMetadata) EffectiveKind() DocumentKind {
+	if d.DocumentKind == "" {
+		return DocumentKindKDoc
+	}
+	return d.DocumentKind
+}
+
+// FileDocumentEntry models one item in resources/files.json (.dfpkg V2).
+type FileDocumentEntry struct {
+	DocumentID        string      `json:"documentId"`
+	Title             string      `json:"title"`
+	OriginalFilename  string      `json:"originalFilename"`
+	Extension         string      `json:"extension"`
+	DeclaredMediaType string      `json:"declaredMediaType"`
+	MediaType         string      `json:"mediaType"`
+	ByteSize          int64       `json:"byteSize"`
+	SHA256            string      `json:"sha256"`
+	Note              *string     `json:"note,omitempty"`
+	BlobPath          string      `json:"blobPath"`
+	SourceState       ContentMode `json:"sourceState"`
+	SourceVersion     int         `json:"sourceVersion"`
+}
+
+// BoardDocumentEntry models one item in resources/boards.json (.dfpkg V2).
+type BoardDocumentEntry struct {
+	DocumentID     string      `json:"documentId"`
+	Title          string      `json:"title"`
+	SourceState    ContentMode `json:"sourceState"`
+	SourceVersion  *int        `json:"sourceVersion,omitempty"`
+	Note           *string     `json:"note,omitempty"`
+	WidthPx        int         `json:"widthPx"`
+	HeightPx       int         `json:"heightPx"`
+	ExtractedText  *string     `json:"extractedText,omitempty"`
+	SchemaSHA256   string      `json:"schemaSha256"`
+	SchemaBytes    int64       `json:"schemaBytes"`
+	SchemaBlobPath string      `json:"schemaBlobPath"`
+	SVGSHA256      string      `json:"svgSha256"`
+	SVGBytes       int64       `json:"svgBytes"`
+	SVGBlobPath    string      `json:"svgBlobPath"`
+	PNGSHA256      *string     `json:"pngSha256,omitempty"`
+	PNGBytes       *int64      `json:"pngBytes,omitempty"`
+	PNGBlobPath    *string     `json:"pngBlobPath,omitempty"`
 }
 
 // Variant models documents/<docId>/variants/<locale>.json.

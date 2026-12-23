@@ -38,6 +38,7 @@ export interface DocumentExportMenuProps {
   projectId: string;
   documentId: string;
   documentTitle?: string;
+  documentKind?: "kdoc" | "file" | "board";
   locale: string;
   availableLocales?: string[];
   source: DocumentExportSource;
@@ -57,6 +58,7 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
   projectId,
   documentId,
   documentTitle,
+  documentKind = "kdoc",
   locale,
   availableLocales = [],
   source,
@@ -289,6 +291,9 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
     }
   };
 
+  const isLanguageIndependent =
+    documentKind === "file" || documentKind === "board";
+
   const handleNativeExport = async () => {
     if (busyFormat || disabled) return;
     const finalRevision = Number.parseInt(nativeRevision.trim(), 10);
@@ -297,7 +302,7 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
         setNativeError("请输入有效的历史修订编号（正整数）。");
         return;
       }
-    } else if (nativeLocales.length === 0) {
+    } else if (!isLanguageIndependent && nativeLocales.length === 0) {
       setNativeError("请至少选择一个要导出的语种。");
       return;
     }
@@ -308,8 +313,9 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
     setNativeError(null);
     try {
       const hasKnownLocales = availableLocales.length > 0;
-      const localesPayload =
-        nativeSource === "revision"
+      const localesPayload = isLanguageIndependent
+        ? null
+        : nativeSource === "revision"
           ? null
           : nativeLocales.length === localeOptions.length && !hasKnownLocales
             ? null
@@ -318,7 +324,11 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
         documentId,
         {
           format: "native_package",
-          locale: nativeSource === "revision" ? nativeSingleLocale : null,
+          locale: isLanguageIndependent
+            ? null
+            : nativeSource === "revision"
+              ? nativeSingleLocale
+              : null,
           locales: localesPayload,
           source: nativeSource,
           revision: nativeSource === "revision" ? finalRevision : null,
@@ -353,8 +363,11 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
     }
   };
 
-  const scopeHint =
-    source === "revision" && revision !== null
+  const scopeHint = isLanguageIndependent
+    ? documentKind === "file"
+      ? "导出文件原生包（.dfpkg）"
+      : "导出独立画板原生包（.dfpkg）"
+    : source === "revision" && revision !== null
       ? `导出修订 #${revision}（${locale}）`
       : source === "approved"
         ? `导出已批准修订（${locale}）`
@@ -390,28 +403,32 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
             {scopeHint}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            data-testid={`${testId}-markdown`}
-            onSelect={() => void handleSyncExport("markdown")}
-          >
-            <ConsoleIcon name="code" size={14} />
-            <span>Markdown（.md / 含图 .zip）</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            data-testid={`${testId}-docx`}
-            onSelect={() => void handleSyncExport("docx")}
-          >
-            <ConsoleIcon name="article" size={14} />
-            <span>Word 文档（.docx）</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            data-testid={`${testId}-pdf`}
-            onSelect={() => void handlePdfExport()}
-          >
-            <ConsoleIcon name="picture_as_pdf" size={14} />
-            <span>PDF 出版文件（.pdf）</span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
+          {!isLanguageIndependent && (
+            <>
+              <DropdownMenuItem
+                data-testid={`${testId}-markdown`}
+                onSelect={() => void handleSyncExport("markdown")}
+              >
+                <ConsoleIcon name="code" size={14} />
+                <span>Markdown（.md / 含图 .zip）</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                data-testid={`${testId}-docx`}
+                onSelect={() => void handleSyncExport("docx")}
+              >
+                <ConsoleIcon name="article" size={14} />
+                <span>Word 文档（.docx）</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                data-testid={`${testId}-pdf`}
+                onSelect={() => void handlePdfExport()}
+              >
+                <ConsoleIcon name="picture_as_pdf" size={14} />
+                <span>PDF 出版文件（.pdf）</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
           <DropdownMenuItem
             data-testid={`${testId}-native`}
             onSelect={() => openNativeDialog()}
@@ -469,14 +486,25 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
                   }}
                   disabled={busyFormat !== null}
                   options={[
-                    { value: "working_copy", label: "当前草稿" },
+                    {
+                      value: "working_copy",
+                      label: isLanguageIndependent
+                        ? "当前最新内容"
+                        : "当前草稿",
+                    },
                     { value: "approved", label: "最新已核准版本" },
                     { value: "revision", label: "历史修订版本" },
                   ]}
                 />
               </div>
 
-              {nativeSource === "revision" ? (
+              {isLanguageIndependent ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {documentKind === "file"
+                    ? "文件文档与语言无关，导出仅打包所选单个版本快照，不携带全部历史版本；在其他空间或项目导入后将重置为草稿状态。"
+                    : "独立画板与语言无关，导出仅打包当前最新画面或已核准快照，不携带全部历史版本；在其他空间或项目导入后将重置为草稿状态。"}
+                </p>
+              ) : nativeSource === "revision" ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="document-native-revision">
@@ -572,6 +600,20 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
                     未选择任何语种时无法导出；默认导出当前文档的全部语种。
                   </p>
                 </fieldset>
+              )}
+              {isLanguageIndependent && nativeSource === "revision" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="document-native-revision">版本号</Label>
+                  <Input
+                    id="document-native-revision"
+                    data-testid="document-native-revision"
+                    type="number"
+                    min={1}
+                    value={nativeRevision}
+                    disabled={busyFormat !== null}
+                    onChange={(e) => setNativeRevision(e.target.value)}
+                  />
+                </div>
               )}
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/20 px-6 py-3.5">

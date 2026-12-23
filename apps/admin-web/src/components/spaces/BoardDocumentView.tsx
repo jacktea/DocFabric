@@ -49,6 +49,10 @@ import {
   type BoardEditorialDetail,
   type BoardVersionItem,
 } from "../../services/boardDocumentService.ts";
+import {
+  httpTransferService,
+  triggerBrowserDownload as triggerTransferDownload,
+} from "../../services/transferService.ts";
 import type { EditorialState, SpaceItem } from "../../types.ts";
 import {
   BOARD_AUTO_SAVE_DEBOUNCE_MS,
@@ -689,6 +693,24 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
     }
   };
 
+  const handleExportNative = async (source: "working_copy" | "approved") => {
+    try {
+      const result = await httpTransferService.exportDocumentSync(documentId, {
+        format: "native_package",
+        locale: null,
+        locales: null,
+        source,
+        revision: null,
+      });
+      triggerTransferDownload(result.blob, result.filename);
+      showToast(`已导出 DocFabric 原生包：${result.filename}`);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "导出原生包失败，请稍后重试",
+      );
+    }
+  };
+
   const handleEditorialAction = async (
     action: "submit" | "approve" | "return" | "archive",
     opts?: { reason?: string; version?: number },
@@ -975,6 +997,21 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               >
                 导出 PNG 图片
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                data-testid="board-export-native-latest"
+                onSelect={() => void handleExportNative("working_copy")}
+              >
+                导出原生包（最新，.dfpkg）
+              </DropdownMenuItem>
+              {approvedVersion !== null && (
+                <DropdownMenuItem
+                  data-testid="board-export-native-approved"
+                  onSelect={() => void handleExportNative("approved")}
+                >
+                  导出原生包（已批准，.dfpkg）
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 

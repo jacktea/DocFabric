@@ -1446,13 +1446,13 @@ func importParentNodeID(value *string) nullable.Nullable[coreapi.Id] {
 // documentImportScope is the resolved, authorized target of one Document
 // overwrite.
 type documentImportScope struct {
-	project, document, locale, role string
+	project, document, locale, role, documentKind string
 }
 
 // authorizeDocumentImport enforces the ADR-061 D6 boundary for the in-place
 // overwrite: a masked 404 for an invisible Document or a missing/archived Locale
-// variant (variants are never merged), the Editor/Administrator boundary, and
-// the archived Project/Space/variant 409.
+// variant (for kdoc), the Editor/Administrator boundary, and the archived
+// Project/Space/document 409.
 func (s *projectSession) authorizeDocumentImport(documentID, locale string, write bool) (documentImportScope, *projectResponse, error) {
 	var scope documentImportScope
 	if !idPattern.MatchString(documentID) {
@@ -1478,15 +1478,33 @@ func (s *projectSession) authorizeDocumentImport(documentID, locale string, writ
 		return scope, reject, err
 	}
 	normalized := normalizeLocale(locale)
-	var effectiveLocale, state string
-	err = s.tx.QueryRow(s.ctx, `SELECT locale,editorial_state FROM document_variants
+	effectiveLocale := normalized
+	state := "draft"
+	switch row.documentKind {
+	case "file":
+		if err = s.tx.QueryRow(s.ctx, `SELECT editorial_state::text FROM document_file_states WHERE document_id=$1`, documentID).Scan(&state); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return scope, problem("NOT_FOUND"), nil
+			}
+			return scope, nil, err
+		}
+	case "board":
+		if err = s.tx.QueryRow(s.ctx, `SELECT editorial_state::text FROM document_board_states WHERE document_id=$1`, documentID).Scan(&state); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return scope, problem("NOT_FOUND"), nil
+			}
+			return scope, nil, err
+		}
+	default:
+		err = s.tx.QueryRow(s.ctx, `SELECT locale,editorial_state FROM document_variants
  WHERE document_id=$1 AND (locale=$2 OR lower(locale)=lower($2)) AND deleted_at IS NULL
  ORDER BY (locale=$2) DESC, locale COLLATE "C" ASC LIMIT 1 FOR SHARE`, documentID, normalized).Scan(&effectiveLocale, &state)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return scope, problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return scope, nil, err
+		if errors.Is(err, pgx.ErrNoRows) {
+			return scope, problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return scope, nil, err
+		}
 	}
 	role := row.role()
 	if !canBulkExport(role) {
@@ -1498,7 +1516,7 @@ func (s *projectSession) authorizeDocumentImport(documentID, locale string, writ
 	if p.Lifecycle == "archived" || row.projectArchived || row.spaceArchived {
 		return scope, problem("ARCHIVED"), nil
 	}
-	scope = documentImportScope{project: project, document: documentID, locale: effectiveLocale, role: role}
+	scope = documentImportScope{project: project, document: documentID, locale: effectiveLocale, role: role, documentKind: row.documentKind}
 	return scope, nil, nil
 }
 
@@ -1529,6 +1547,9 @@ func (s *projectSession) previewDocumentImport(documentID, locale string, reader
 	}
 	if format == "native_package" {
 		return s.previewNativeDocumentImport(scope, upload)
+	}
+	if scope.documentKind != "" && scope.documentKind != "kdoc" {
+		return crossKindOverwriteProblem(format, scope.documentKind), nil
 	}
 	if upload.size() > ImportSingleFileLimit {
 		return importPayloadTooLargeProblem("single_file", ImportSingleFileLimit), nil
@@ -1623,6 +1644,9 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 	}
 	if format == "native_package" {
 		return s.applyNativeDocumentImport(scope, ifMatch[0], upload)
+	}
+	if scope.documentKind != "" && scope.documentKind != "kdoc" {
+		return crossKindOverwriteProblem(format, scope.documentKind), nil
 	}
 	if upload.size() > ImportSingleFileLimit {
 		return importPayloadTooLargeProblem("single_file", ImportSingleFileLimit), nil

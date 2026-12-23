@@ -901,6 +901,7 @@ func analyzeNativePackagePreview(
 
 	for docIdx, doc := range arch.Documents {
 		docPath := "documents/" + doc.Document.OriginalID
+		docKind := doc.Document.EffectiveKind()
 		if mode != nativePreviewDocumentApply && doc.Document.OwnerUserID != nil && *doc.Document.OwnerUserID != "" {
 			eligible, oErr := checkDocumentOwnerEligible(ctx, q, projectID, doc.Document.OwnerUserID)
 			if oErr != nil {
@@ -911,6 +912,9 @@ func analyzeNativePackagePreview(
 					fmt.Sprintf("document %s owner %q is not an active member of target project and will be cleared", doc.Document.OriginalID, *doc.Document.OwnerUserID),
 					docPath)
 			}
+		}
+		if docKind != nativepkg.DocumentKindKDoc {
+			continue
 		}
 
 		for varIdx, v := range doc.Variants {
@@ -1152,8 +1156,19 @@ func previewTreeSlugs(
 				continue
 			}
 			title := bundle.Document.OriginalID
-			if len(bundle.Variants) > 0 && strings.TrimSpace(bundle.Variants[0].Title) != "" {
-				title = bundle.Variants[0].Title
+			switch bundle.Document.EffectiveKind() {
+			case nativepkg.DocumentKindFile:
+				if fe, ok := arch.FileForDocument(bundle.Document.OriginalID); ok && strings.TrimSpace(fe.Title) != "" {
+					title = fe.Title
+				}
+			case nativepkg.DocumentKindBoard:
+				if be, ok := arch.BoardForDocument(bundle.Document.OriginalID); ok && strings.TrimSpace(be.Title) != "" {
+					title = be.Title
+				}
+			default:
+				if len(bundle.Variants) > 0 && strings.TrimSpace(bundle.Variants[0].Title) != "" {
+					title = bundle.Variants[0].Title
+				}
 			}
 			reqSlug := normalizeContentSlugBase(bundle.Document.Slug, title, "page")
 			resSlug, disambig := reg.Reserve("document", reqSlug)
@@ -1184,6 +1199,8 @@ func buildNativePreviewResponse(arch *nativepkg.Archive, analysis nativePreviewA
 	if adjustments == nil {
 		adjustments = []coreapi.NativePackageSlugAdjustment{}
 	}
+	fileCount := arch.Manifest.Stats.FileCount
+	boardCount := arch.Manifest.Stats.BoardCount
 	return coreapi.NativePackageImportPreview{
 		Mode:                        coreapi.NativePackageImportPreviewModeNativePackage,
 		State:                       coreapi.ImportArchiveStateReady,
@@ -1196,6 +1213,8 @@ func buildNativePreviewResponse(arch *nativepkg.Archive, analysis nativePreviewA
 		DocumentCount:               arch.Manifest.Stats.DocumentCount,
 		VariantCount:                arch.Manifest.Stats.VariantCount,
 		FolderCount:                 arch.Manifest.Stats.FolderCount,
+		FileCount:                   &fileCount,
+		BoardCount:                  &boardCount,
 		Resources:                   analysis.Resources,
 		MissingSnippets:             missing,
 		RequiresReviewerForSnippets: analysis.RequiresReviewer,

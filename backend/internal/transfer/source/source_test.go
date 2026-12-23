@@ -201,11 +201,12 @@ func TestSpaceBundlePropagatesUnexpectedDBErrorAndResolveDocumentRefPinsLocale(t
 					*(dest[0].(*string)) = "prj_1"
 					*(dest[1].(*string)) = "spc_1"
 					*(dest[2].(*string)) = "doc-ref"
-					*(dest[3].(*string)) = "inherit"
+					*(dest[3].(*string)) = "kdoc"
 					*(dest[4].(*string)) = "inherit"
-					*(dest[5].(*string)) = "editor"
-					*(dest[6].(*string)) = ""
+					*(dest[5].(*string)) = "inherit"
+					*(dest[6].(*string)) = "editor"
 					*(dest[7].(*string)) = ""
+					*(dest[8].(*string)) = ""
 					return nil
 				}}
 			case strings.Contains(sql, "FROM document_variants v"):
