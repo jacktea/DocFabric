@@ -221,7 +221,9 @@ export async function generate(action, repository = root) {
                 ? `${name}${status}ApplicationProblemPlusJSONResponse`
                 : contentType === "text/event-stream"
                   ? `${name}${status}TexteventStreamResponse`
-                  : `${name}${status}${mediaTypeTypeName(contentType)}Response`;
+                  : contentType === "text/plain"
+                    ? `${name}${status}TextResponse`
+                    : `${name}${status}${mediaTypeTypeName(contentType)}Response`;
           if (media.length === 1) {
             replay += `case ${status}: var response coreapi.${envelope(media[0])}; return response, populate(&response, e)\n`;
             continue;
@@ -229,7 +231,10 @@ export async function generate(action, repository = root) {
           // One status may offer alternative representations (a stream that is
           // Markdown or ZIP depending on embedded Assets, or PDF/ZIP/ZIP for the
           // whole-Space job). The recorded content type selects the envelope.
-          assert.equal(status, "200", "multi-media non-success response");
+          assert.ok(
+            status === "200" || status === "206",
+            `multi-media non-success response: ${status}`,
+          );
           replay += `case ${status}: switch responseContentType(e) {\n`;
           for (const contentType of media)
             replay += `case "${contentType}": var response coreapi.${envelope(contentType)}; return response, populate(&response, e)\n`;

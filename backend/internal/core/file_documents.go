@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/pkg/transfer"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -110,6 +112,7 @@ WHERE fs.document_id = ANY($1)`, fileIDs)
 			if createdBy != nil {
 				createdByNull = nullable.NewNullableWithValue(coreapi.NullableId(*createdBy))
 			}
+			previewKind, previewDowngraded := deriveFilePreview(ext, mediaType)
 			summary := &coreapi.DocumentFileSummary{
 				CurrentVersion:    curVer,
 				EditorialState:    coreapi.EditorialState(state),
@@ -125,6 +128,8 @@ WHERE fs.document_id = ANY($1)`, fileIDs)
 				CreatedAt:         createdAt.UTC(),
 				CreatedByUserId:   createdByNull,
 				CanConvertToKdoc:  isConvertibleToKdoc(ext),
+				PreviewKind:       coreapi.DocumentFilePreviewKind(previewKind),
+				PreviewDowngraded: previewDowngraded,
 			}
 			out[docID] = nonKdocMeta{
 				title:          title,
@@ -541,9 +546,10 @@ func (s *projectSession) uploadSpaceFile(spaceID string, reader *multipart.Reade
  VALUES($1,$2,$3,1,'draft')`, docID, project, title); err != nil {
 		return nil, err
 	}
+	inspection := inspectUploadedFilePreview(upload.filePath, upload.extension, upload.fileSize)
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_file_versions(document_id,version,project_id,object_key,original_filename,extension,declared_media_type,media_type,byte_size,sha256,note,created_by_user_id)
- VALUES($1,1,$2,$3,$4,$5,$6,'application/octet-stream',$7,$8,$9,$10)`,
-		docID, project, objectKey, upload.originalFilename, upload.extension, upload.declaredMediaType, upload.fileSize, upload.sha256Hex, note, s.principal); err != nil {
+ VALUES($1,1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		docID, project, objectKey, upload.originalFilename, upload.extension, upload.declaredMediaType, inspection.mediaType, upload.fileSize, upload.sha256Hex, note, s.principal); err != nil {
 		return nil, err
 	}
 	if pos <= len(siblings) {
@@ -681,8 +687,38 @@ func (s *projectSession) updateFileDocument(docID string) (*projectResponse, err
 type fileDownloadMeta struct {
 	objectKey        string
 	originalFilename string
+	extension        string
+	mediaType        string
 	byteSize         int64
 	sha256Hex        string
+}
+
+type prefixReadCloser struct {
+	io.Reader
+	closer io.Closer
+}
+
+func (p *prefixReadCloser) Close() error {
+	return p.closer.Close()
+}
+
+func (a *API) readFullFileBounded(ctx context.Context, meta fileDownloadMeta, maxBytes int64) ([]byte, error) {
+	if meta.byteSize > maxBytes {
+		return nil, errors.New("file exceeds bounded preview inspection size")
+	}
+	rc, err := a.storage.GetRange(ctx, meta.objectKey, 0, meta.byteSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close()
+	data, err := io.ReadAll(io.LimitReader(rc, maxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > maxBytes {
+		return nil, errors.New("file exceeds bounded preview inspection size")
+	}
+	return data, nil
 }
 
 func (a *API) fileContentHTTP(w http.ResponseWriter, r *http.Request) {
@@ -698,7 +734,7 @@ func (a *API) fileContentHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.RawQuery != "" {
 		query := r.URL.Query()
 		for k, v := range query {
-			if (k != "version" && k != "download") || len(v) != 1 {
+			if (k != "version" && k != "download" && k != "disposition") || len(v) != 1 {
 				_ = problem("MALFORMED_REQUEST").write(w)
 				return
 			}
@@ -713,10 +749,17 @@ func (a *API) fileContentHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		requestedVersion = v
 	}
-	if rawDL := r.URL.Query().Get("download"); rawDL != "" && rawDL != "true" && rawDL != "false" && rawDL != "1" && rawDL != "0" {
+	rawDL := r.URL.Query().Get("download")
+	if rawDL != "" && rawDL != "true" && rawDL != "false" && rawDL != "1" && rawDL != "0" {
 		_ = invalid("/download").write(w)
 		return
 	}
+	rawDisp := r.URL.Query().Get("disposition")
+	if rawDisp != "" && rawDisp != "inline" && rawDisp != "attachment" {
+		_ = invalid("/disposition").write(w)
+		return
+	}
+	requestInline := rawDisp == "inline" && rawDL != "true" && rawDL != "1"
 
 	wire := &projectWire{request: r}
 	defer wire.cleanup()
@@ -788,8 +831,8 @@ func (a *API) fileContentHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var meta fileDownloadMeta
-	err = tx.QueryRow(ctx, `SELECT object_key, original_filename, byte_size, sha256 FROM document_file_versions WHERE document_id=$1 AND version=$2`,
-		docID, targetVersion).Scan(&meta.objectKey, &meta.originalFilename, &meta.byteSize, &meta.sha256Hex)
+	err = tx.QueryRow(ctx, `SELECT object_key, original_filename, extension, media_type, byte_size, sha256 FROM document_file_versions WHERE document_id=$1 AND version=$2`,
+		docID, targetVersion).Scan(&meta.objectKey, &meta.originalFilename, &meta.extension, &meta.mediaType, &meta.byteSize, &meta.sha256Hex)
 	_ = tx.Rollback(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		_ = problem("NOT_FOUND").write(w)
@@ -809,10 +852,74 @@ func (a *API) fileContentHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = problem("STORAGE_UNAVAILABLE").write(w)
 		return
 	}
+
+	previewKind, _ := deriveFilePreview(meta.extension, meta.mediaType)
 	headers := fileSecurityHeaders(meta.originalFilename, etag)
-	if err = writeByteRangeResponse(w, r, meta.byteSize, headers, func(rCtx context.Context, offset, length int64) (io.ReadCloser, error) {
+	openStream := func(rCtx context.Context, offset, length int64) (io.ReadCloser, error) {
 		return a.storage.GetRange(rCtx, meta.objectKey, offset, length)
-	}); err != nil {
+	}
+
+	if requestInline && previewKind != filePreviewNone {
+		mt := strings.ToLower(strings.TrimSpace(meta.mediaType))
+		// Defense-in-depth re-verification for inline previews before emitting a
+		// preview Content-Type or inline disposition.
+		if mt == "image/svg+xml" || mt == "text/plain; charset=utf-8" {
+			limit := int64(maxTextPreviewBytes)
+			if mt == "image/svg+xml" {
+				limit = int64(transfer.MaxDrawingSvgBytes)
+			}
+			if data, readErr := a.readFullFileBounded(r.Context(), meta, limit); readErr == nil && validateInlinePreviewBytes(meta.extension, meta.mediaType, data, false) {
+				headers = filePreviewResponseHeaders(meta.originalFilename, meta.extension, meta.mediaType, etag, true)
+				openStream = func(_ context.Context, offset, length int64) (io.ReadCloser, error) {
+					return io.NopCloser(bytes.NewReader(data[offset : offset+length])), nil
+				}
+			}
+		} else if previewKind == filePreviewImage && r.Header.Get("Range") == "" && meta.byteSize <= maxImagePreviewBytes {
+			if data, readErr := a.readFullFileBounded(r.Context(), meta, maxImagePreviewBytes); readErr == nil && validateInlinePreviewBytes(meta.extension, meta.mediaType, data, false) {
+				headers = filePreviewResponseHeaders(meta.originalFilename, meta.extension, meta.mediaType, etag, true)
+				openStream = func(_ context.Context, offset, length int64) (io.ReadCloser, error) {
+					return io.NopCloser(bytes.NewReader(data[offset : offset+length])), nil
+				}
+			}
+		} else {
+			// Streaming PDF and ranged raster images: verify leading magic bytes
+			// when serving offset 0 without buffering the full file in memory.
+			rng, hasRange, rngErr := parseSingleByteRange(r.Header.Get("Range"), meta.byteSize)
+			if rngErr == nil {
+				offset := int64(0)
+				length := meta.byteSize
+				if hasRange {
+					offset = rng.start
+					length = rng.end - rng.start + 1
+				}
+				if offset > 0 {
+					headers = filePreviewResponseHeaders(meta.originalFilename, meta.extension, meta.mediaType, etag, true)
+				} else {
+					rc, getErr := a.storage.GetRange(r.Context(), meta.objectKey, 0, length)
+					if getErr != nil {
+						slog.Default().Warn("file object stream failed", "documentId", docID, "version", targetVersion, "error", fmt.Sprint(getErr))
+						_ = problem("STORAGE_UNAVAILABLE").write(w)
+						return
+					}
+					probeLen := min(length, 64)
+					probe := make([]byte, probeLen)
+					n, _ := io.ReadFull(rc, probe)
+					probe = probe[:n]
+					if validateInlinePreviewBytes(meta.extension, meta.mediaType, probe, true) {
+						headers = filePreviewResponseHeaders(meta.originalFilename, meta.extension, meta.mediaType, etag, true)
+					}
+					openStream = func(_ context.Context, _, _ int64) (io.ReadCloser, error) {
+						return &prefixReadCloser{
+							Reader: io.MultiReader(bytes.NewReader(probe), rc),
+							closer: rc,
+						}, nil
+					}
+				}
+			}
+		}
+	}
+
+	if err = writeByteRangeResponse(w, r, meta.byteSize, headers, openStream); err != nil {
 		slog.Default().Warn("file object stream failed", "documentId", docID, "version", targetVersion, "error", fmt.Sprint(err))
 		// Headers may already be written; only write problem+json if Range read failed before WriteHeader.
 		if w.Header().Get("Accept-Ranges") == "" {

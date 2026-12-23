@@ -125,6 +125,8 @@ export interface SpaceItem {
 
 export type DocumentKind = "kdoc" | "file" | "board";
 
+export type DocumentFilePreviewKind = "none" | "pdf" | "image" | "text";
+
 export interface DocumentFileSummary {
   currentVersion: number;
   editorialState: EditorialState;
@@ -140,6 +142,8 @@ export interface DocumentFileSummary {
   createdAt: string;
   createdByUserId: string | null;
   canConvertToKdoc: boolean;
+  previewKind?: DocumentFilePreviewKind;
+  previewDowngraded?: boolean;
 }
 
 export interface SpaceTreeNodeItem {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import {
   Alert,
   AlertDescription,
@@ -27,6 +27,10 @@ import {
   resolveFileIconName,
   resolveFileTypeLabel,
 } from "./fileDocumentModel.ts";
+import { FileImagePreview } from "./FileImagePreview.tsx";
+import { FileTextPreview } from "./FileTextPreview.tsx";
+
+const LazyPdfPreviewHost = lazy(() => import("./PdfPreviewHost.tsx"));
 
 const EDITORIAL_LABELS: Record<
   EditorialState,
@@ -237,6 +241,17 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
     version: file.currentVersion,
     download: true,
   });
+  const previewHref = buildFileContentUrl(documentId, {
+    version: file.currentVersion,
+    disposition: "inline",
+  });
+  const previewKind = file.previewKind ?? "none";
+  const previewDowngraded = file.previewDowngraded === true;
+  const hasInlinePreview =
+    previewKind === "pdf" || previewKind === "image" || previewKind === "text";
+  const isSvgFile =
+    file.extension.toLowerCase() === ".svg" ||
+    file.mediaType.toLowerCase() === "image/svg+xml";
   const convertible =
     canEdit &&
     (file.canConvertToKdoc || isFileConvertibleToKdoc(file.extension));
@@ -288,7 +303,9 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 py-6">
-        <div className="mx-auto max-w-3xl space-y-5">
+        <div
+          className={`mx-auto space-y-5 ${hasInlinePreview ? "max-w-6xl" : "max-w-3xl"}`}
+        >
           {/* 文件名片与安全下载主操作 */}
           <Card className="p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -340,22 +357,68 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
             </div>
           </Card>
 
-          {/* 友好本地打开提示 */}
-          <Alert>
-            <ConsoleIcon name="info" size={16} />
-            <AlertDescription className="space-y-1">
-              <p className="font-medium text-foreground">
-                请下载后使用本地办公工具打开
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                为保障文件内容完整与浏览安全，所有文件均以安全附件方式提供下载。下载后可使用系统关联的
-                PDF 阅读器、Word / Excel / PowerPoint 或相应专业软件打开查看。
-                {convertible
-                  ? " 对于 .docx 与 .md 文件，也可以点击上方「转换为在线文档」生成可协同编校的新文档。"
-                  : ""}
-              </p>
-            </AlertDescription>
-          </Alert>
+          {/* 在线安全预览或降级/本地打开提示 */}
+          {previewKind === "pdf" ? (
+            <Suspense
+              fallback={
+                <div className="flex min-h-[360px] items-center justify-center rounded-xl border border-border bg-card">
+                  <AsyncState
+                    state="loading"
+                    variant="inline"
+                    loadingLabel="正在准备 PDF 预览器…"
+                  />
+                </div>
+              }
+            >
+              <LazyPdfPreviewHost
+                src={previewHref}
+                downloadHref={downloadHref}
+                filename={file.originalFilename}
+              />
+            </Suspense>
+          ) : previewKind === "image" ? (
+            <FileImagePreview
+              src={previewHref}
+              downloadHref={downloadHref}
+              filename={file.originalFilename}
+              alt={doc.title ?? file.originalFilename}
+              isSvg={isSvgFile}
+            />
+          ) : previewKind === "text" ? (
+            <FileTextPreview
+              src={previewHref}
+              downloadHref={downloadHref}
+              filename={file.originalFilename}
+            />
+          ) : previewDowngraded ? (
+            <Alert data-testid="file-preview-downgraded-banner">
+              <ConsoleIcon name="warning" size={16} />
+              <AlertDescription className="space-y-1">
+                <p className="font-medium text-foreground">
+                  已自动切换为安全下载模式
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  该文件内容未通过在线预览安全校验、已损坏或超过预览大小限制。为保障浏览安全，系统已禁用在线预览，请点击上方「下载文件」后使用本地工具查看。
+                </p>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Alert>
+              <ConsoleIcon name="info" size={16} />
+              <AlertDescription className="space-y-1">
+                <p className="font-medium text-foreground">
+                  请下载后使用本地办公工具打开
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  为保障文件内容完整与浏览安全，该格式以安全附件方式提供下载。下载后可使用系统关联的
+                  Word / Excel / PowerPoint 或相应专业软件打开查看。
+                  {convertible
+                    ? " 对于 .docx 与 .md 文件，也可以点击上方「转换为在线文档」生成可协同编校的新文档。"
+                    : ""}
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
 
           {saveError && (
             <Alert variant="destructive" role="alert">
