@@ -148,3 +148,32 @@ test("standalone board UI copy exposes zero forbidden internal engineering jargo
     }
   }
 });
+
+test("BoardDocumentView consumes schema-change detail.schema and flushes via dirtyBridgeRef before navigation", () => {
+  const src = readFileSync(
+    join(adminSrcRoot, "components/spaces/BoardDocumentView.tsx"),
+    "utf8",
+  );
+  assert.match(
+    src,
+    /el\.addEventListener\("schema-change",\s*onSchemaChange\)/,
+  );
+  assert.match(src, /el\.addEventListener\("dirty-change",\s*onDirtyChange\)/);
+  assert.match(src, /detail\?\.schema/);
+  assert.doesNotMatch(src, /detail\?\.viewSchema/);
+  assert.match(src, /dirtyBridgeRef\.current\s*=\s*bridge/);
+  assert.match(
+    src,
+    /silentSaveNow:\s*\(\)\s*=>\s*flushDraftSaveRef\.current\(\)/,
+  );
+  assert.match(src, /viewSchemaToSvg/);
+
+  const workspaceSrc = readFileSync(
+    join(adminSrcRoot, "components/spaces/SpaceWorkspaceView.tsx"),
+    "utf8",
+  );
+  assert.match(
+    workspaceSrc,
+    /<BoardDocumentView[\s\S]*?dirtyBridgeRef=\{dirtyBridgeRef\}/,
+  );
+});

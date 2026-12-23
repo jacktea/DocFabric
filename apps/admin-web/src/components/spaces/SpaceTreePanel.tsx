@@ -441,7 +441,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
       )}
     >
       {/* 顶部搜索与快捷创建 */}
-      <div className="border-b border-border p-3">
+      <div className="border-b border-border px-2.5 pt-2.5 pb-1">
         <TooltipProvider delayDuration={150}>
           <div className="relative">
             <ConsoleIcon
@@ -470,21 +470,22 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
             )}
           </div>
 
-          <div className="mt-2 flex items-center justify-between gap-1">
-            <div className="flex items-center gap-1">
+          <div className="mt-1 flex items-center justify-between gap-1">
+            <div className="flex items-center gap-0.5">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex shrink-0">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="icon-sm"
                       disabled={!canCreateDocument}
                       aria-label="新建文档"
                       onClick={() => onCreateDocument(null)}
                       data-testid="tree-new-document"
+                      className="size-7 text-muted-foreground hover:text-foreground"
                     >
-                      <ConsoleIcon name="file_plus" size={14} />
+                      <ConsoleIcon name="file_plus" size={15} />
                     </Button>
                   </span>
                 </TooltipTrigger>
@@ -500,14 +501,15 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                   <span className="inline-flex shrink-0">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="icon-sm"
                       disabled={!canManageTree}
                       aria-label="新建文件夹"
                       onClick={() => onCreateFolder(null)}
                       data-testid="tree-new-folder"
+                      className="size-7 text-muted-foreground hover:text-foreground"
                     >
-                      <ConsoleIcon name="create_new_folder" size={14} />
+                      <ConsoleIcon name="create_new_folder" size={15} />
                     </Button>
                   </span>
                 </TooltipTrigger>
@@ -524,14 +526,15 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                     <span className="inline-flex shrink-0">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost"
                         size="icon-sm"
                         disabled={!canCreateDocument}
                         aria-label="上传文件"
                         onClick={() => onUploadFiles(null)}
                         data-testid="tree-upload-file"
+                        className="size-7 text-muted-foreground hover:text-foreground"
                       >
-                        <ConsoleIcon name="file_upload" size={14} />
+                        <ConsoleIcon name="file_upload" size={15} />
                       </Button>
                     </span>
                   </TooltipTrigger>
@@ -549,14 +552,15 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                     <span className="inline-flex shrink-0">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost"
                         size="icon-sm"
                         disabled={!canCreateDocument}
                         aria-label="新建画板"
                         onClick={() => onCreateBoard(null)}
                         data-testid="tree-create-board"
+                        className="size-7 text-muted-foreground hover:text-foreground"
                       >
-                        <ConsoleIcon name="drawing" size={14} />
+                        <ConsoleIcon name="drawing" size={15} />
                       </Button>
                     </span>
                   </TooltipTrigger>
@@ -572,13 +576,13 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                 <TooltipTrigger asChild>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="icon-sm"
                     aria-label="刷新目录树"
                     onClick={onRefreshTree}
-                    className="shrink-0"
+                    className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
                   >
-                    <ConsoleIcon name="refresh" size={14} />
+                    <ConsoleIcon name="refresh" size={15} />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
@@ -592,18 +596,18 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                 <TooltipTrigger asChild>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="xs"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="批量管理"
                     data-testid="tree-bulk-manage-btn"
                     onClick={onOpenDocumentManager}
-                    className="h-7 shrink-0 gap-1 px-2 text-xs whitespace-nowrap"
+                    className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
                   >
-                    <ConsoleIcon name="fact_check" size={13} />
-                    <span>批量管理</span>
+                    <ConsoleIcon name="fact_check" size={15} />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  进入当前空间的文档管理与批量操作
+                  批量管理（进入当前空间的文档管理与批量操作）
                 </TooltipContent>
               </Tooltip>
             )}
@@ -664,7 +668,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
 
       {/* 树节点主体 */}
       <div
-        className="flex-1 overflow-y-auto px-2 py-2"
+        className="flex-1 overflow-y-auto px-2 pt-1.5 pb-2"
         onScroll={(event) =>
           setTreeViewport({
             scrollTop: event.currentTarget.scrollTop,
@@ -878,25 +882,8 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                         })()}
                     </Button>
 
-                    {/* Hover 快捷新建按钮 + 节点操作菜单 */}
+                    {/* 节点操作菜单 */}
                     <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                      {canCreateDocument && !isLeafDocumentNode(node) && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          className="size-6 text-muted-foreground hover:text-foreground"
-                          aria-label={`在 ${title} 下新建子文档`}
-                          title="新建子文档"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onCreateDocument(node.nodeId);
-                          }}
-                        >
-                          <ConsoleIcon name="add" size={13} />
-                        </Button>
-                      )}
-
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button

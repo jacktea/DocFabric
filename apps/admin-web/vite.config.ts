@@ -29,6 +29,11 @@ export default defineConfig({
       // mousetrap@1.6.5 is UMD/CJS with no ESM default export. Pre-bundle x6
       // (which inlines mousetrap with CJS interop) so designer chunks can load.
       "@drawing-board/designer > @antv/x6",
+      // Excluding @jacktea/pdf-viewer-core also stops Vite from pre-bundling
+      // its external dependency socket.io-client, whose engine.io-client debug
+      // build imports CJS `debug` with no ESM default export. Pre-bundle it so
+      // PdfPreviewHost can load cleanly in dev.
+      "@jacktea/pdf-viewer-core > socket.io-client",
     ],
   },
   build: {

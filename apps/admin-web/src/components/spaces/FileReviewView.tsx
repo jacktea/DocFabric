@@ -273,9 +273,7 @@ export const FileReviewView: React.FC<FileReviewViewProps> = ({
     return (
       <div className="flex h-full flex-col">
         {leftToolbarSlot && (
-          <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
-            {leftToolbarSlot}
-          </div>
+          <div className="editor-actionbar">{leftToolbarSlot}</div>
         )}
         <AsyncState
           state="loading"
@@ -290,9 +288,7 @@ export const FileReviewView: React.FC<FileReviewViewProps> = ({
     return (
       <div className="flex h-full flex-col">
         {leftToolbarSlot && (
-          <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
-            {leftToolbarSlot}
-          </div>
+          <div className="editor-actionbar">{leftToolbarSlot}</div>
         )}
         <AsyncState
           state="error"
@@ -330,69 +326,78 @@ export const FileReviewView: React.FC<FileReviewViewProps> = ({
       className="flex h-full min-h-0 flex-col bg-background"
       data-testid="file-review-view"
     >
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {leftToolbarSlot}
+      <div className="editor-actionbar">
+        {leftToolbarSlot && (
+          <>
+            {leftToolbarSlot}
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          </>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          onClick={onBackToDetail}
+          className="gap-1 text-muted-foreground hover:text-foreground"
+        >
+          <ConsoleIcon name="arrow_back" size={14} />
+          <span>返回文件</span>
+        </Button>
+        <ConsoleIcon
+          name={resolveFileIconName(candidateVersion.extension)}
+          size={14}
+          className="shrink-0 text-primary"
+        />
+        <h2
+          className="editor-toolbar-title"
+          title={`审阅对比：${doc.title ?? candidateVersion.originalFilename}`}
+        >
+          审阅对比：{doc.title ?? candidateVersion.originalFilename}
+        </h2>
+        <StatusBadge tone={stateMeta.tone}>{stateMeta.label}</StatusBadge>
+
+        <span className="flex-1" />
+
+        {inReview && canReview && !archived && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              disabled={acting}
+              data-testid="file-review-return-btn"
+              onClick={() => setReturnOpen(true)}
+              className="gap-1 text-muted-foreground hover:text-foreground"
+            >
+              <ConsoleIcon name="undo" size={14} />
+              <span>退回修改</span>
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              disabled={acting}
+              data-testid="file-review-approve-btn"
+              onClick={() => void handleApprove()}
+            >
+              <ConsoleIcon name="check_circle" size={14} />
+              <span>批准 v{editorial.reviewVersion}</span>
+            </Button>
+          </>
+        )}
+        {canEdit && !archived && (
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            onClick={onBackToDetail}
+            size="xs"
+            disabled={acting}
+            data-testid="file-review-archive-btn"
+            onClick={() => setArchiveConfirmOpen(true)}
+            className="gap-1 text-muted-foreground hover:text-foreground"
           >
-            <ConsoleIcon name="arrow_back" size={14} />
-            <span>返回文件</span>
+            <ConsoleIcon name="archive" size={14} />
+            <span>归档</span>
           </Button>
-          <ConsoleIcon
-            name={resolveFileIconName(candidateVersion.extension)}
-            size={16}
-            className="shrink-0 text-primary"
-          />
-          <h2 className="truncate text-sm font-semibold text-foreground">
-            审阅对比：{doc.title ?? candidateVersion.originalFilename}
-          </h2>
-          <StatusBadge tone={stateMeta.tone}>{stateMeta.label}</StatusBadge>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          {inReview && canReview && !archived && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={acting}
-                data-testid="file-review-return-btn"
-                onClick={() => setReturnOpen(true)}
-              >
-                <ConsoleIcon name="undo" size={14} />
-                <span>退回修改</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={acting}
-                data-testid="file-review-approve-btn"
-                onClick={() => void handleApprove()}
-              >
-                <ConsoleIcon name="check_circle" size={14} />
-                <span>批准 v{editorial.reviewVersion}</span>
-              </Button>
-            </>
-          )}
-          {canEdit && !archived && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={acting}
-              data-testid="file-review-archive-btn"
-              onClick={() => setArchiveConfirmOpen(true)}
-            >
-              <ConsoleIcon name="archive" size={14} />
-              <span>归档</span>
-            </Button>
-          )}
-        </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 py-5">

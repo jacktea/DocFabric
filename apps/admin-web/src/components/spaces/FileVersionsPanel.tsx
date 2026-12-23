@@ -27,6 +27,8 @@ export interface FileVersionsPanelProps {
   onRetry: () => void;
   onRestoreVersion: (version: number) => Promise<void>;
   onOpenNewVersion?: () => void;
+  /** Render flat without an outer Card frame or duplicate title (e.g. inside a Sheet drawer). */
+  embedded?: boolean;
 }
 
 export const FileVersionsPanel: React.FC<FileVersionsPanelProps> = ({
@@ -40,6 +42,7 @@ export const FileVersionsPanel: React.FC<FileVersionsPanelProps> = ({
   onRetry,
   onRestoreVersion,
   onOpenNewVersion,
+  embedded = false,
 }) => {
   const [confirmTarget, setConfirmTarget] =
     useState<CoreDocumentFileVersion | null>(null);
@@ -53,18 +56,22 @@ export const FileVersionsPanel: React.FC<FileVersionsPanelProps> = ({
     }
   };
 
-  return (
-    <Card className="p-5" data-testid="file-versions-panel">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+  const body = (
+    <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ConsoleIcon
-            name="history"
-            size={16}
-            className="text-muted-foreground"
-          />
-          <h3 className="text-sm font-semibold text-foreground">
-            不可变版本历史
-          </h3>
+          {!embedded && (
+            <>
+              <ConsoleIcon
+                name="history"
+                size={16}
+                className="text-muted-foreground"
+              />
+              <h3 className="text-sm font-semibold text-foreground">
+                不可变版本历史
+              </h3>
+            </>
+          )}
           <StatusBadge tone="neutral" variant="outline">
             {versions.length} 个版本
           </StatusBadge>
@@ -239,6 +246,16 @@ export const FileVersionsPanel: React.FC<FileVersionsPanelProps> = ({
           await onRestoreVersion(version);
         }}
       />
+    </>
+  );
+
+  if (embedded) {
+    return <div data-testid="file-versions-panel">{body}</div>;
+  }
+
+  return (
+    <Card className="p-5" data-testid="file-versions-panel">
+      {body}
     </Card>
   );
 };

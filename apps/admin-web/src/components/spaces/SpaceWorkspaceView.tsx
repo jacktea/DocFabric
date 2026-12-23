@@ -1690,6 +1690,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 }
                 projectArchived={projectArchived}
                 initialReviewMode={reviewMode}
+                dirtyBridgeRef={dirtyBridgeRef}
                 leftToolbarSlot={treeToggleControl}
                 onMetadataUpdated={() => {
                   setDocMetaVersion((v) => v + 1);

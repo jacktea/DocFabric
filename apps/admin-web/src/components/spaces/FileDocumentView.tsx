@@ -1,11 +1,28 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Alert,
   AlertDescription,
   Button,
   Card,
   ConsoleIcon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Input,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   Textarea,
   toast,
 } from "@docfabric/ui";
@@ -32,11 +49,17 @@ import type {
 } from "../../services/coreApiTypes.ts";
 import type { EditorialState, SpaceItem } from "../../types.ts";
 import {
+  EditorProperties,
+  EditorPropertiesToggle,
+  useEditorProperties,
+} from "../editor/EditorProperties.tsx";
+import {
   buildFileContentUrl,
   formatFileSize,
   isFileConvertibleToKdoc,
   resolveFileIconName,
   resolveFileTypeLabel,
+  shortSha256,
 } from "./fileDocumentModel.ts";
 import { FileImagePreview } from "./FileImagePreview.tsx";
 import { FileNewVersionDialog } from "./FileNewVersionDialog.tsx";
@@ -84,6 +107,8 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
   onOpenMoveModal,
   onDeleteFile,
 }) => {
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const properties = useEditorProperties(true, false, workspaceRef);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [doc, setDoc] = useState<CoreDocument | null>(null);
@@ -92,7 +117,9 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [convertError, setConvertError] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [versions, setVersions] = useState<CoreDocumentFileVersion[]>([]);
   const [versionsLoading, setVersionsLoading] = useState(false);
   const [versionsError, setVersionsError] = useState<string | null>(null);
@@ -313,7 +340,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
   const handleConvertToOnlineDoc = async () => {
     if (!doc || !file || converting || !canEdit) return;
     setConverting(true);
-    setSaveError(null);
+    setConvertError(null);
     try {
       const blob = await httpFileDocumentService.downloadFileBytes(
         documentId,
@@ -346,7 +373,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
       onMetadataUpdated();
       onConvertedToOnlineDoc?.(committed.document.documentId, targetLocale);
     } catch (err) {
-      setSaveError(
+      setConvertError(
         err instanceof Error
           ? err.message
           : "转换为在线文档失败，请确认文件格式完整后重试",
@@ -356,13 +383,20 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
     }
   };
 
+  const handleCopySha = async (sha: string) => {
+    try {
+      await navigator.clipboard.writeText(sha);
+      toast.success("已复制校验指纹");
+    } catch {
+      toast.error("复制失败，请手动选中复制");
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex h-full flex-col">
         {leftToolbarSlot && (
-          <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
-            {leftToolbarSlot}
-          </div>
+          <div className="editor-actionbar">{leftToolbarSlot}</div>
         )}
         <AsyncState
           state="loading"
@@ -377,9 +411,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
     return (
       <div className="flex h-full flex-col">
         {leftToolbarSlot && (
-          <div className="flex h-12 shrink-0 items-center border-b border-border px-3">
-            {leftToolbarSlot}
-          </div>
+          <div className="editor-actionbar">{leftToolbarSlot}</div>
         )}
         <AsyncState
           state="error"
@@ -416,178 +448,192 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {leftToolbarSlot}
-          <ConsoleIcon
-            name={iconName}
-            size={16}
-            className="shrink-0 text-primary"
-          />
-          <h2 className="truncate text-sm font-semibold text-foreground">
-            {doc.title ?? file.originalFilename}
-          </h2>
-          <StatusBadge tone={stateMeta.tone}>{stateMeta.label}</StatusBadge>
-          <StatusBadge tone="neutral" variant="outline">
-            v{file.currentVersion}
-          </StatusBadge>
-        </div>
+      <div className="editor-actionbar">
+        {leftToolbarSlot && (
+          <>
+            {leftToolbarSlot}
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          </>
+        )}
+        <ConsoleIcon
+          name={iconName}
+          size={14}
+          className="shrink-0 text-primary"
+        />
+        <h2
+          className="editor-toolbar-title"
+          title={doc.title ?? file.originalFilename}
+        >
+          {doc.title ?? file.originalFilename}
+        </h2>
+        <StatusBadge tone={stateMeta.tone}>{stateMeta.label}</StatusBadge>
+        <StatusBadge tone="neutral" variant="outline">
+          v{file.currentVersion}
+        </StatusBadge>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {effectiveCanEdit && (
+        <span className="flex-1" />
+
+        {hasInlinePreview && (
+          <Button
+            asChild
+            variant="ghost"
+            size="xs"
+            data-testid="file-download-btn"
+            className="gap-1 text-muted-foreground hover:text-foreground"
+          >
+            <a href={downloadHref} download={file.originalFilename}>
+              <ConsoleIcon name="download" size={14} />
+              <span>下载</span>
+            </a>
+          </Button>
+        )}
+        {hasInlinePreview && convertible && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            disabled={converting}
+            data-testid="file-convert-kdoc-btn"
+            onClick={() => void handleConvertToOnlineDoc()}
+            className="gap-1 text-muted-foreground hover:text-foreground"
+          >
+            <ConsoleIcon
+              name={converting ? "sync" : "edit_document"}
+              size={14}
+              className={converting ? "animate-spin" : undefined}
+            />
+            <span>{converting ? "转换中…" : "转为在线文档"}</span>
+          </Button>
+        )}
+        {effectiveCanEdit && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            data-testid="file-toolbar-new-version-btn"
+            onClick={() => setNewVersionOpen(true)}
+            className="gap-1 text-muted-foreground hover:text-foreground"
+          >
+            <ConsoleIcon name="file_upload" size={14} />
+            <span>上传新版本</span>
+          </Button>
+        )}
+        {canSubmitForReview && (
+          <Button
+            type="button"
+            size="xs"
+            data-testid="file-submit-review-btn"
+            onClick={() => setSubmitOpen(true)}
+          >
+            <ConsoleIcon name="send" size={14} />
+            <span>提交审核</span>
+          </Button>
+        )}
+        {onOpenReview &&
+          (file.editorialState === "in_review" ||
+            file.approvedVersion !== null) && (
             <Button
               type="button"
-              variant="outline"
-              size="sm"
-              data-testid="file-toolbar-new-version-btn"
-              onClick={() => setNewVersionOpen(true)}
+              variant={
+                file.editorialState === "in_review" && canReview
+                  ? "default"
+                  : "ghost"
+              }
+              size="xs"
+              data-testid="file-open-review-btn"
+              onClick={onOpenReview}
+              className={
+                file.editorialState === "in_review" && canReview
+                  ? undefined
+                  : "gap-1 text-muted-foreground hover:text-foreground"
+              }
             >
-              <ConsoleIcon name="file_upload" size={14} />
-              <span>上传新版本</span>
+              <ConsoleIcon name="compare_arrows" size={14} />
+              <span>
+                {file.editorialState === "in_review" && canReview
+                  ? "进入审阅"
+                  : "查看审阅对比"}
+              </span>
             </Button>
           )}
-          {canSubmitForReview && (
-            <Button
-              type="button"
-              size="sm"
-              data-testid="file-submit-review-btn"
-              onClick={() => setSubmitOpen(true)}
-            >
-              <ConsoleIcon name="send" size={14} />
-              <span>提交审核</span>
-            </Button>
-          )}
-          {onOpenReview &&
-            (file.editorialState === "in_review" ||
-              file.approvedVersion !== null) && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          data-testid="file-history-btn"
+          onClick={() => setHistoryOpen(true)}
+          className="gap-1 text-muted-foreground hover:text-foreground"
+        >
+          <ConsoleIcon name="history" size={14} />
+          <span>
+            版本历史{versions.length > 0 ? ` (${versions.length})` : ""}
+          </span>
+        </Button>
+        <DocumentExportMenu
+          projectId={space.projectId}
+          documentId={documentId}
+          documentTitle={doc.title ?? file.originalFilename}
+          documentKind="file"
+          locale={defaultLocale}
+          source={file.approvedVersion !== null ? "approved" : "working_copy"}
+          variant="ghost"
+          size="xs"
+          testId="file-export-native-menu"
+        />
+        <EditorPropertiesToggle panel={properties} />
+        {(effectiveCanEdit || onOpenMoveModal || onDeleteFile) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button
                 type="button"
-                variant={
-                  file.editorialState === "in_review" && canReview
-                    ? "default"
-                    : "outline"
-                }
-                size="sm"
-                data-testid="file-open-review-btn"
-                onClick={onOpenReview}
+                variant="ghost"
+                size="xs"
+                aria-label="更多文件操作"
+                className="gap-1 text-muted-foreground hover:text-foreground"
               >
-                <ConsoleIcon name="compare_arrows" size={14} />
-                <span>
-                  {file.editorialState === "in_review" && canReview
-                    ? "进入审阅"
-                    : "查看审阅对比"}
-                </span>
+                <ConsoleIcon name="more_horiz" size={14} />
+                <span>更多</span>
               </Button>
-            )}
-          <DocumentExportMenu
-            projectId={space.projectId}
-            documentId={documentId}
-            documentTitle={doc.title ?? file.originalFilename}
-            documentKind="file"
-            locale={defaultLocale}
-            source={file.approvedVersion !== null ? "approved" : "working_copy"}
-            variant="outline"
-            size="sm"
-            testId="file-export-native-menu"
-          />
-          {effectiveCanEdit && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-testid="file-archive-btn"
-              onClick={() => setArchiveConfirmOpen(true)}
-            >
-              <ConsoleIcon name="archive" size={14} />
-              <span>归档</span>
-            </Button>
-          )}
-          {onOpenMoveModal && effectiveCanEdit && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onOpenMoveModal}
-            >
-              <ConsoleIcon name="drive_file_move" size={14} />
-              <span>移动</span>
-            </Button>
-          )}
-          {onDeleteFile && effectiveCanEdit && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              onClick={onDeleteFile}
-            >
-              <ConsoleIcon name="delete" size={14} />
-              <span>移入回收站</span>
-            </Button>
-          )}
-        </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              {onOpenMoveModal && effectiveCanEdit && (
+                <DropdownMenuItem onSelect={onOpenMoveModal}>
+                  <ConsoleIcon name="drive_file_move" size={14} />
+                  移动
+                </DropdownMenuItem>
+              )}
+              {effectiveCanEdit && (
+                <DropdownMenuItem
+                  data-testid="file-archive-btn"
+                  onSelect={() => setArchiveConfirmOpen(true)}
+                >
+                  <ConsoleIcon name="archive" size={14} />
+                  归档
+                </DropdownMenuItem>
+              )}
+              {onDeleteFile && effectiveCanEdit && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={onDeleteFile}
+                  >
+                    <ConsoleIcon name="delete" size={14} />
+                    移入回收站
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
-        <div
-          className={`mx-auto space-y-5 ${hasInlinePreview ? "max-w-6xl" : "max-w-3xl"}`}
-        >
-          {/* 文件名片与安全下载主操作 */}
-          <Card className="p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex min-w-0 items-start gap-4">
-                <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-primary">
-                  <ConsoleIcon name={iconName} size={28} />
-                </div>
-                <div className="min-w-0 space-y-1.5">
-                  <h1 className="break-words text-lg font-semibold text-foreground">
-                    {doc.title ?? file.originalFilename}
-                  </h1>
-                  <p className="break-all text-sm text-muted-foreground">
-                    {file.originalFilename}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span>类型：{typeLabel}</span>
-                    <span>大小：{formatFileSize(file.byteSize)}</span>
-                    <span>当前版本：v{file.currentVersion}</span>
-                    {doc.slug && <span>地址标识：{doc.slug}</span>}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button asChild size="sm" data-testid="file-download-btn">
-                  <a href={downloadHref} download={file.originalFilename}>
-                    <ConsoleIcon name="download" size={14} />
-                    <span>下载文件</span>
-                  </a>
-                </Button>
-                {convertible && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={converting}
-                    data-testid="file-convert-kdoc-btn"
-                    onClick={() => void handleConvertToOnlineDoc()}
-                  >
-                    <ConsoleIcon
-                      name={converting ? "sync" : "edit_document"}
-                      size={14}
-                      className={converting ? "animate-spin" : undefined}
-                    />
-                    <span>{converting ? "正在转换…" : "转换为在线文档"}</span>
-                  </Button>
-                )}
-              </div>
-            </div>
-          </Card>
-
-          {/* 在线安全预览或降级/本地打开提示 */}
+      <div ref={workspaceRef} className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {previewKind === "pdf" ? (
             <Suspense
               fallback={
-                <div className="flex min-h-[360px] items-center justify-center rounded-xl border border-border bg-card">
+                <div className="flex h-full min-h-[360px] flex-1 items-center justify-center bg-card">
                   <AsyncState
                     state="loading"
                     variant="inline"
@@ -603,62 +649,121 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
               />
             </Suspense>
           ) : previewKind === "image" ? (
-            <FileImagePreview
-              src={previewHref}
-              downloadHref={downloadHref}
-              filename={file.originalFilename}
-              alt={doc.title ?? file.originalFilename}
-              isSvg={isSvgFile}
-            />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+              <div className="mx-auto w-full max-w-6xl space-y-3">
+                {convertError && (
+                  <Alert variant="destructive" role="alert">
+                    <ConsoleIcon name="error" size={15} />
+                    <AlertDescription>{convertError}</AlertDescription>
+                  </Alert>
+                )}
+                <FileImagePreview
+                  src={previewHref}
+                  downloadHref={downloadHref}
+                  filename={file.originalFilename}
+                  alt={doc.title ?? file.originalFilename}
+                  isSvg={isSvgFile}
+                />
+              </div>
+            </div>
           ) : previewKind === "text" ? (
-            <FileTextPreview
-              src={previewHref}
-              downloadHref={downloadHref}
-              filename={file.originalFilename}
-            />
-          ) : previewDowngraded ? (
-            <Alert data-testid="file-preview-downgraded-banner">
-              <ConsoleIcon name="warning" size={16} />
-              <AlertDescription className="space-y-1">
-                <p className="font-medium text-foreground">
-                  已自动切换为安全下载模式
-                </p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  该文件内容未通过在线预览安全校验、已损坏或超过预览大小限制。为保障浏览安全，系统已禁用在线预览，请点击上方「下载文件」后使用本地工具查看。
-                </p>
-              </AlertDescription>
-            </Alert>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+              <div className="mx-auto w-full max-w-6xl space-y-3">
+                {convertError && (
+                  <Alert variant="destructive" role="alert">
+                    <ConsoleIcon name="error" size={15} />
+                    <AlertDescription>{convertError}</AlertDescription>
+                  </Alert>
+                )}
+                <FileTextPreview
+                  src={previewHref}
+                  downloadHref={downloadHref}
+                  filename={file.originalFilename}
+                />
+              </div>
+            </div>
           ) : (
-            <Alert>
-              <ConsoleIcon name="info" size={16} />
-              <AlertDescription className="space-y-1">
-                <p className="font-medium text-foreground">
-                  请下载后使用本地办公工具打开
-                </p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  为保障文件内容完整与浏览安全，该格式以安全附件方式提供下载。下载后可使用系统关联的
-                  Word / Excel / PowerPoint 或相应专业软件打开查看。
-                  {convertible
-                    ? " 对于 .docx 与 .md 文件，也可以点击上方「转换为在线文档」生成可协同编校的新文档。"
-                    : ""}
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
+              <Card className="w-full max-w-2xl space-y-4 p-6">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-4">
+                    <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-primary">
+                      <ConsoleIcon name={iconName} size={28} />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <h1 className="break-words text-lg font-semibold text-foreground">
+                        {doc.title ?? file.originalFilename}
+                      </h1>
+                      <p className="break-all text-sm text-muted-foreground">
+                        {file.originalFilename}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span>类型：{typeLabel}</span>
+                        <span>大小：{formatFileSize(file.byteSize)}</span>
+                        <span>当前版本：v{file.currentVersion}</span>
+                        {doc.slug && <span>地址标识：{doc.slug}</span>}
+                      </div>
+                    </div>
+                  </div>
 
-          {saveError && (
-            <Alert variant="destructive" role="alert">
-              <ConsoleIcon name="error" size={15} />
-              <AlertDescription>{saveError}</AlertDescription>
-            </Alert>
-          )}
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button asChild size="sm" data-testid="file-download-btn">
+                      <a href={downloadHref} download={file.originalFilename}>
+                        <ConsoleIcon name="download" size={14} />
+                        <span>下载文件</span>
+                      </a>
+                    </Button>
+                    {convertible && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={converting}
+                        data-testid="file-convert-kdoc-btn"
+                        onClick={() => void handleConvertToOnlineDoc()}
+                      >
+                        <ConsoleIcon
+                          name={converting ? "sync" : "edit_document"}
+                          size={14}
+                          className={converting ? "animate-spin" : undefined}
+                        />
+                        <span>
+                          {converting ? "正在转换…" : "转换为在线文档"}
+                        </span>
+                      </Button>
+                    )}
+                  </div>
+                </div>
 
-          {/* 标题与简介编辑区 */}
-          <Card className="space-y-4 p-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">
-                基本信息与简介
-              </h3>
+                {previewDowngraded && (
+                  <Alert data-testid="file-preview-downgraded-banner">
+                    <ConsoleIcon name="warning" size={16} />
+                    <AlertDescription className="space-y-1">
+                      <p className="font-medium text-foreground">
+                        已自动切换为安全下载模式
+                      </p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        该文件内容未通过在线预览安全校验、已损坏或超过预览大小限制。为保障浏览安全，系统已禁用在线预览，请点击上方「下载文件」后使用本地工具查看。
+                      </p>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {convertError && (
+                  <Alert variant="destructive" role="alert">
+                    <ConsoleIcon name="error" size={15} />
+                    <AlertDescription>{convertError}</AlertDescription>
+                  </Alert>
+                )}
+              </Card>
+            </div>
+          )}
+        </div>
+
+        <EditorProperties panel={properties} title="文件属性">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="editor-properties-label">基本信息与简介</span>
               {!canEdit && (
                 <StatusBadge tone="neutral" variant="outline">
                   只读
@@ -693,6 +798,13 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
               />
             </FormField>
 
+            {saveError && (
+              <Alert variant="destructive" role="alert">
+                <ConsoleIcon name="error" size={15} />
+                <AlertDescription>{saveError}</AlertDescription>
+              </Alert>
+            )}
+
             {effectiveCanEdit && (
               <div className="flex justify-end">
                 <Button
@@ -711,17 +823,16 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
                 </Button>
               </div>
             )}
-          </Card>
+          </section>
 
-          {/* 校验摘要与元数据 */}
-          <Card className="p-5">
-            <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
+          <section className="space-y-3">
+            <span className="editor-properties-label block">
               文件指纹与记录
-            </h3>
-            <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+            </span>
+            <dl className="space-y-2.5 text-xs">
               <div>
                 <dt className="text-muted-foreground">原始文件名</dt>
-                <dd className="mt-0.5 break-all font-medium text-foreground">
+                <dd className="mt-0.5 font-medium text-foreground">
                   {file.originalFilename}
                 </dd>
               </div>
@@ -732,6 +843,20 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
                 </dd>
               </div>
               <div>
+                <dt className="text-muted-foreground">文件大小</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {formatFileSize(file.byteSize)}
+                </dd>
+              </div>
+              {doc.slug && (
+                <div>
+                  <dt className="text-muted-foreground">地址标识</dt>
+                  <dd className="mt-0.5 font-mono text-[11px] text-foreground">
+                    {doc.slug}
+                  </dd>
+                </div>
+              )}
+              <div>
                 <dt className="text-muted-foreground">上传时间</dt>
                 <dd className="mt-0.5 font-medium text-foreground">
                   {new Date(file.createdAt).toLocaleString()}
@@ -739,12 +864,27 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
               </div>
               <div>
                 <dt className="text-muted-foreground">校验指纹（SHA-256）</dt>
-                <dd className="mt-0.5 break-all font-mono text-[11px] text-foreground">
-                  {file.sha256}
+                <dd className="mt-0.5 flex items-center gap-1.5">
+                  <span
+                    className="font-mono text-[11px] text-foreground"
+                    title={file.sha256}
+                  >
+                    {shortSha256(file.sha256)}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="复制完整 SHA-256 指纹"
+                    title="复制完整 SHA-256 指纹"
+                    onClick={() => void handleCopySha(file.sha256)}
+                  >
+                    <ConsoleIcon name="content_copy" size={12} />
+                  </Button>
                 </dd>
               </div>
               {file.note && (
-                <div className="sm:col-span-2">
+                <div>
                   <dt className="text-muted-foreground">版本说明</dt>
                   <dd className="mt-0.5 text-foreground">{file.note}</dd>
                 </div>
@@ -766,23 +906,61 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
                 </div>
               )}
             </dl>
-          </Card>
+          </section>
 
-          {/* 不可变版本历史 */}
-          <FileVersionsPanel
-            documentId={documentId}
-            versions={versions}
-            loading={versionsLoading}
-            error={versionsError}
-            canRestore={effectiveCanEdit}
-            isArchived={isArchivedContext}
-            restoringVersion={restoringVersion}
-            onRetry={() => void loadVersionsAndEditorial()}
-            onRestoreVersion={handleRestoreVersion}
-            onOpenNewVersion={() => setNewVersionOpen(true)}
-          />
-        </div>
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="editor-properties-label">不可变版本历史</span>
+              <StatusBadge tone="neutral" variant="outline">
+                {versions.length} 个版本
+              </StatusBadge>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <ConsoleIcon name="history" size={14} />
+              <span>查看版本历史</span>
+            </Button>
+          </section>
+        </EditorProperties>
       </div>
+
+      {/* 版本历史抽屉 */}
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent
+          className="flex w-full flex-col gap-0 sm:max-w-lg"
+          data-testid="file-history-sheet"
+        >
+          <SheetHeader className="border-b border-border">
+            <SheetTitle>版本历史</SheetTitle>
+            <SheetDescription>
+              所有已上传文件版本均为不可变留痕记录，恢复旧版本会追加新版本号。
+            </SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <FileVersionsPanel
+              embedded
+              documentId={documentId}
+              versions={versions}
+              loading={versionsLoading}
+              error={versionsError}
+              canRestore={effectiveCanEdit}
+              isArchived={isArchivedContext}
+              restoringVersion={restoringVersion}
+              onRetry={() => void loadVersionsAndEditorial()}
+              onRestoreVersion={handleRestoreVersion}
+              onOpenNewVersion={() => {
+                setHistoryOpen(false);
+                setNewVersionOpen(true);
+              }}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <FileNewVersionDialog
         open={newVersionOpen}

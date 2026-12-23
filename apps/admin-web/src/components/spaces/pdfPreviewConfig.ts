@@ -37,7 +37,13 @@ export function resolvePdfJsAssetPaths(baseUrl: string): PdfJsResourceOptions {
 }
 
 export interface PurePreviewPdfConfigOptions {
-  theme?: "light" | "dark";
+  theme?:
+    | "light"
+    | "dark"
+    | {
+        mode: "light" | "dark";
+        primaryColor: string;
+      };
   locale?: string;
   onHostShortcut?: PdfViewerConfig["onHostShortcut"];
 }
@@ -60,7 +66,12 @@ export function buildPurePreviewPdfConfig(
     initialMode: "preview",
     persistence: "none",
     collaboration: { enabled: false },
-    theme: options.theme === "dark" ? "dark" : "light",
+    theme:
+      typeof options.theme === "object" && options.theme !== null
+        ? options.theme
+        : options.theme === "dark"
+          ? "dark"
+          : "light",
     locale: options.locale ?? "zh-CN",
     ignoredShortcuts: PDF_VIEWER_IGNORED_SHORTCUTS,
     onHostShortcut: options.onHostShortcut,

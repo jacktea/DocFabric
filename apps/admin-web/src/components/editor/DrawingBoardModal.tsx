@@ -20,6 +20,7 @@ import {
 import type { DrawingService } from "../../services/drawingService.ts";
 import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
 import { OverlayFocusRestorer } from "../patterns/OverlayFocusRestorer.tsx";
+import { applyDrawingBoardConsoleTheme } from "../common/embedTheme.ts";
 import {
   DESIGNER_CUSTOM_CHROME_CSS,
   buildDesignerConfig,
@@ -326,13 +327,15 @@ export function DrawingBoardModal({
         el.style.width = "100%";
         el.style.height = "100%";
         el.style.setProperty("--drawing-board-designer-border-radius", "0px");
-        el.style.setProperty(
-          "--drawing-board-designer-border-color",
-          "transparent",
-        );
         el.modelElements = [];
         el.viewSchema = initialSchema;
-        el.config = buildDesignerConfig(appearanceMode);
+        el.config = buildDesignerConfig({
+          mode: resolvedTheme.appearance,
+          accentColor: resolvedTheme.swatches.accent,
+        });
+        applyDrawingBoardConsoleTheme(el, resolvedTheme, {
+          transparentBorder: true,
+        });
 
         el.addEventListener("schema-change", (event) => {
           const detail = (

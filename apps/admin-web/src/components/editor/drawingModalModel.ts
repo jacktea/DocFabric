@@ -56,13 +56,24 @@ export function parseSvgDimensions(svgText: string): {
  * 初始视口：内容在 100% 下完整可见时以 100% 居中打开（maxScale 封顶 1，避免小画布
  * 被过度放大）；内容超出可视区时才缩放适配画布。
  */
-export function buildDesignerConfig(appearanceMode: "light" | "dark") {
+export interface DesignerThemeInput {
+  mode: "light" | "dark";
+  accentColor?: string;
+}
+
+export function buildDesignerConfig(
+  theme: "light" | "dark" | DesignerThemeInput,
+) {
+  const resolved = typeof theme === "string" ? { mode: theme } : theme;
   return {
     initialViewport: {
       fit: "content" as const,
       maxScale: 1,
     },
-    theme: { mode: appearanceMode },
+    theme: {
+      mode: resolved.mode,
+      ...(resolved.accentColor ? { accentColor: resolved.accentColor } : {}),
+    },
     features: {
       saveCommand: false,
       modeSwitch: false,

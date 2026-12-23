@@ -61,15 +61,24 @@ export function shouldLoadBoardDesigner(params: {
   return params.canEdit && !params.isArchived && !params.reviewMode;
 }
 
+export interface BoardDesignerThemeInput {
+  mode: "light" | "dark";
+  accentColor?: string;
+}
+
 export function buildStandaloneBoardDesignerConfig(
-  appearanceMode: "light" | "dark",
+  theme: "light" | "dark" | BoardDesignerThemeInput,
 ) {
+  const resolved = typeof theme === "string" ? { mode: theme } : theme;
   return {
     initialViewport: {
       fit: "content" as const,
       maxScale: 1,
     },
-    theme: { mode: appearanceMode },
+    theme: {
+      mode: resolved.mode,
+      ...(resolved.accentColor ? { accentColor: resolved.accentColor } : {}),
+    },
     features: {
       saveCommand: false,
       modeSwitch: false,

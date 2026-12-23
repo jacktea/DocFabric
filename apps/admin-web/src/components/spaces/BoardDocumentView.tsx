@@ -37,6 +37,7 @@ import {
   useConsoleTheme,
 } from "@docfabric/ui";
 import { AsyncState, StatusBadge } from "../patterns/index.ts";
+import type { EditorDirtyBridge } from "../editor/DocumentEditor.tsx";
 import {
   computePngExportScale,
   parseSvgDimensions,
@@ -54,6 +55,7 @@ import {
   triggerBrowserDownload as triggerTransferDownload,
 } from "../../services/transferService.ts";
 import type { EditorialState, SpaceItem } from "../../types.ts";
+import { applyDrawingBoardConsoleTheme } from "../common/embedTheme.ts";
 import {
   BOARD_AUTO_SAVE_DEBOUNCE_MS,
   BOARD_DECISION_LABEL,
@@ -80,6 +82,7 @@ export interface BoardDocumentViewProps {
   canReview?: boolean;
   projectArchived?: boolean;
   initialReviewMode?: boolean;
+  dirtyBridgeRef?: React.RefObject<EditorDirtyBridge | null>;
   leftToolbarSlot?: React.ReactNode;
   service?: BoardDocumentService;
   onMetadataUpdated?: () => void;
@@ -106,6 +109,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   canReview = false,
   projectArchived = false,
   initialReviewMode = false,
+  dirtyBridgeRef,
   leftToolbarSlot,
   service = defaultBoardDocumentService,
   onMetadataUpdated,
@@ -114,7 +118,6 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   onDeleteBoard,
 }) => {
   const { resolvedTheme } = useConsoleTheme();
-  const appearanceMode = resolvedTheme.appearance;
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -182,13 +185,32 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   const draftEtagRef = useRef<string>("");
   const autoSaveTimerRef = useRef<number | null>(null);
   const savingRef = useRef(false);
+  const savingPromiseRef = useRef<Promise<boolean> | null>(null);
   const pendingResaveRef = useRef(false);
+  const dirtyRef = useRef(false);
   const conflictRef = useRef(false);
   const draftRef = useRef<BoardDraftDetail | null>(null);
+  const saveErrorRef = useRef("");
+  const canEditRef = useRef(canEdit);
+  const isArchivedRef = useRef(false);
+  const documentIdRef = useRef(documentId);
+  const serviceRef = useRef(service);
+  const mountedRef = useRef(true);
 
   draftEtagRef.current = draftEtag;
   draftRef.current = draft;
   conflictRef.current = saveStatus === "conflict";
+  saveErrorRef.current = saveError;
+  canEditRef.current = canEdit;
+  documentIdRef.current = documentId;
+  serviceRef.current = service;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -202,6 +224,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
     space.lifecycle === "archived" ||
     draft?.spaceLifecycle === "archived" ||
     draft?.editorialState === "archived";
+  isArchivedRef.current = isArchived;
 
   const effectiveEditorialState: EditorialState =
     editorial?.editorialState ?? draft?.editorialState ?? "draft";
@@ -247,96 +270,233 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
     return () => controller.abort();
   }, [loadBoardData]);
 
-  const flushDraftSave = useCallback(
-    async (overrideEtag?: string) => {
-      const mod = designerModRef.current;
+  const renderSvgForDraft = useCallback(
+    async (
+      schema: Parameters<
+        (typeof import("@drawing-board/designer/svg"))["viewSchemaToSvg"]
+      >[0],
+    ) => {
       const el = designerElRef.current;
+      if (el && el.isConnected) {
+        try {
+          return await el.toSvg({ preserveDimensions: true });
+        } catch {
+          // Fall through to pure SVG serializer when the custom element is tearing down.
+        }
+      }
+      const svgMod = await import("@drawing-board/designer/svg");
+      return svgMod.viewSchemaToSvg(schema);
+    },
+    [],
+  );
+
+  const flushDraftSave = useCallback(
+    async (overrideEtag?: string): Promise<boolean> => {
+      if (autoSaveTimerRef.current !== null) {
+        window.clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+      const mod = designerModRef.current;
       const currentDraft = draftRef.current;
-      if (!mod || !el || !currentDraft || isArchived || !canEdit) return;
+      if (
+        !mod ||
+        !currentDraft ||
+        isArchivedRef.current ||
+        !canEditRef.current
+      ) {
+        return true;
+      }
       if (savingRef.current) {
         pendingResaveRef.current = true;
-        return;
+        if (savingPromiseRef.current) {
+          return savingPromiseRef.current;
+        }
+        return true;
       }
-      if (!overrideEtag && conflictRef.current) return;
+      if (!overrideEtag && conflictRef.current) return false;
 
       const rawModel =
-        latestModelRef.current ?? el.viewSchema ?? mod.createEmptyViewSchema();
+        latestModelRef.current ??
+        designerElRef.current?.viewSchema ??
+        mod.createEmptyViewSchema();
       const prepared = mod.prepareViewSchema(rawModel);
       if (!prepared.ok) {
-        setSaveStatus("error");
-        setSaveError(prepared.error.message || "画板图形数据校验失败");
-        return;
+        if (mountedRef.current) {
+          setSaveStatus("error");
+          setSaveError(prepared.error.message || "画板图形数据校验失败");
+        }
+        return false;
       }
       const nextJson = JSON.stringify(prepared.schema);
       if (!overrideEtag && nextJson === lastSavedModelJsonRef.current) {
-        setSaveStatus("saved");
-        return;
+        dirtyRef.current = false;
+        if (mountedRef.current) setSaveStatus("saved");
+        return true;
       }
       if (new Blob([nextJson]).size > BOARD_MAX_MODEL_BYTES) {
-        setSaveStatus("error");
-        setSaveError("画板内容超过 4 MiB 上限，请精简后再保存");
-        return;
+        if (mountedRef.current) {
+          setSaveStatus("error");
+          setSaveError("画板内容超过 4 MiB 上限，请精简后再保存");
+        }
+        return false;
       }
 
-      savingRef.current = true;
-      setSaveStatus("saving");
-      setSaveError("");
-      try {
-        const svgContent = await el.toSvg({ preserveDimensions: true });
-        const { widthPx, heightPx } = parseSvgDimensions(svgContent);
-        const res = await service.saveBoardDraft(
-          documentId,
-          overrideEtag ?? draftEtagRef.current,
-          {
-            schemaJson: nextJson,
-            svgContent,
-            widthPx,
-            heightPx,
-          },
-        );
-        lastSavedModelJsonRef.current = nextJson;
-        setDraft(res.value);
-        setDraftEtag(res.etag);
-        draftEtagRef.current = res.etag;
-        setSvgBust(res.value.svgSha256.slice(0, 12));
-        setSaveStatus("saved");
-        setConflictOpen(false);
-        // Note: draft saves intentionally do NOT bump formal versions or trigger review.
-      } catch (err) {
-        if (err instanceof BoardServiceError && err.status === 412) {
-          setSaveStatus("conflict");
-          setSaveError(err.message);
-          setConflictOpen(true);
-        } else {
-          setSaveStatus("error");
-          setSaveError(err instanceof Error ? err.message : "草稿自动保存失败");
+      const run = (async (): Promise<boolean> => {
+        savingRef.current = true;
+        if (mountedRef.current) {
+          setSaveStatus("saving");
+          setSaveError("");
         }
-      } finally {
-        savingRef.current = false;
+        let ok = false;
+        try {
+          const svgContent = await renderSvgForDraft(prepared.schema);
+          const { widthPx, heightPx } = parseSvgDimensions(svgContent);
+          const res = await serviceRef.current.saveBoardDraft(
+            documentIdRef.current,
+            overrideEtag ?? draftEtagRef.current,
+            {
+              schemaJson: nextJson,
+              svgContent,
+              widthPx,
+              heightPx,
+            },
+          );
+          lastSavedModelJsonRef.current = nextJson;
+          draftRef.current = res.value;
+          draftEtagRef.current = res.etag;
+          // Keep dirty=true only if newer edits arrived while this request was in flight.
+          if (!pendingResaveRef.current) {
+            dirtyRef.current = false;
+          }
+          if (mountedRef.current) {
+            setDraft(res.value);
+            setDraftEtag(res.etag);
+            setSvgBust(res.value.svgSha256.slice(0, 12));
+            setSaveStatus(pendingResaveRef.current ? "dirty" : "saved");
+            setConflictOpen(false);
+          }
+          ok = true;
+          // Note: draft saves intentionally do NOT bump formal versions or trigger review.
+        } catch (err) {
+          if (err instanceof BoardServiceError && err.status === 412) {
+            conflictRef.current = true;
+            if (mountedRef.current) {
+              setSaveStatus("conflict");
+              setSaveError(err.message);
+              setConflictOpen(true);
+            }
+          } else if (mountedRef.current) {
+            setSaveStatus("error");
+            setSaveError(
+              err instanceof Error ? err.message : "草稿自动保存失败",
+            );
+          }
+          ok = false;
+        } finally {
+          savingRef.current = false;
+          savingPromiseRef.current = null;
+        }
+
         if (pendingResaveRef.current && !conflictRef.current) {
           pendingResaveRef.current = false;
-          void flushDraftSave();
+          return flushDraftSave();
         }
-      }
+        return ok;
+      })();
+
+      savingPromiseRef.current = run;
+      return run;
     },
-    [canEdit, documentId, isArchived, service],
+    [renderSvgForDraft],
   );
 
+  const flushDraftSaveRef = useRef(flushDraftSave);
+  flushDraftSaveRef.current = flushDraftSave;
+
   const scheduleAutoSave = useCallback(() => {
+    dirtyRef.current = true;
     if (autoSaveTimerRef.current !== null) {
       window.clearTimeout(autoSaveTimerRef.current);
     }
     setSaveStatus((curr) => (curr === "conflict" ? curr : "dirty"));
     autoSaveTimerRef.current = window.setTimeout(() => {
       autoSaveTimerRef.current = null;
-      void flushDraftSave();
+      void flushDraftSaveRef.current();
     }, BOARD_AUTO_SAVE_DEBOUNCE_MS);
-  }, [flushDraftSave]);
+  }, []);
 
+  // Register with WorkspaceTransitionGuard so switching documents/boards/tabs
+  // silently flushes pending edits before unmounting the canvas.
+  useEffect(() => {
+    if (!dirtyBridgeRef) return;
+    const bridge: EditorDirtyBridge = {
+      isDirty: () =>
+        !isArchivedRef.current &&
+        canEditRef.current &&
+        (dirtyRef.current ||
+          autoSaveTimerRef.current !== null ||
+          savingRef.current),
+      canSilentSave: () =>
+        !conflictRef.current && !isArchivedRef.current && canEditRef.current,
+      silentSaveNow: () => flushDraftSaveRef.current(),
+      saveNow: () => flushDraftSaveRef.current(),
+      discardNow: () => {
+        if (autoSaveTimerRef.current !== null) {
+          window.clearTimeout(autoSaveTimerRef.current);
+          autoSaveTimerRef.current = null;
+        }
+        dirtyRef.current = false;
+        pendingResaveRef.current = false;
+        conflictRef.current = false;
+        setSaveStatus("idle");
+        setSaveError("");
+      },
+      getBlockReason: () =>
+        conflictRef.current
+          ? "检测到其他协作者已更新此画板草稿，请先处理冲突后再切换。"
+          : saveErrorRef.current ||
+            "画板草稿自动保存失败，请先重试保存或放弃未保存更改。",
+    };
+    dirtyBridgeRef.current = bridge;
+    return () => {
+      if (dirtyBridgeRef.current === bridge) {
+        dirtyBridgeRef.current = null;
+      }
+    };
+  }, [dirtyBridgeRef]);
+
+  // Warn before browser tab close/reload if unsaved changes remain.
+  useEffect(() => {
+    if (!canEnterDesigner) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (
+        dirtyRef.current ||
+        autoSaveTimerRef.current !== null ||
+        savingRef.current
+      ) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [canEnterDesigner]);
+
+  // Best-effort flush on unmount (e.g. route change bypassing dirtyBridge).
   useEffect(() => {
     return () => {
+      const hasPending = dirtyRef.current || autoSaveTimerRef.current !== null;
       if (autoSaveTimerRef.current !== null) {
         window.clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+      if (
+        hasPending &&
+        !conflictRef.current &&
+        canEditRef.current &&
+        !isArchivedRef.current
+      ) {
+        void flushDraftSaveRef.current();
       }
     };
   }, []);
@@ -368,7 +528,11 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         el.style.display = "block";
         el.style.width = "100%";
         el.style.height = "100%";
-        el.config = buildStandaloneBoardDesignerConfig(appearanceMode);
+        el.config = buildStandaloneBoardDesignerConfig({
+          mode: resolvedTheme.appearance,
+          accentColor: resolvedTheme.swatches.accent,
+        });
+        applyDrawingBoardConsoleTheme(el, resolvedTheme);
         el.modelElements = [];
 
         let initialModel: ViewSchemaInput = mod.createEmptyViewSchema();
@@ -387,23 +551,48 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
           initialModel = mod.createEmptyViewSchema();
         }
         el.viewSchema = initialModel;
-        latestModelRef.current = initialModel;
-        lastSavedModelJsonRef.current = draft.schemaJson;
+        const preparedInitial = mod.prepareViewSchema(initialModel);
+        latestModelRef.current = preparedInitial.ok
+          ? preparedInitial.schema
+          : initialModel;
+        lastSavedModelJsonRef.current = preparedInitial.ok
+          ? JSON.stringify(preparedInitial.schema)
+          : draft.schemaJson;
+        dirtyRef.current = false;
 
-        const onChange = (event: Event) => {
+        // @drawing-board/designer dispatches `schema-change` with detail `{ schema, reason }`;
+        // `el.viewSchema` only holds the host-assigned initial input.
+        const onSchemaChange = (event: Event) => {
           const detail = (
-            event as CustomEvent<{ viewSchema?: ViewSchemaInput }>
+            event as CustomEvent<{
+              schema?: ViewSchemaInput;
+              reason?: string;
+            }>
           ).detail;
-          if (detail?.viewSchema) {
-            latestModelRef.current = detail.viewSchema;
-          } else if (el.viewSchema) {
-            latestModelRef.current = el.viewSchema;
+          if (detail?.schema) {
+            latestModelRef.current = detail.schema;
           }
-          scheduleAutoSave();
+          if (
+            detail?.reason !== "revert" &&
+            detail?.reason !== "schema-migration"
+          ) {
+            scheduleAutoSave();
+          }
         };
 
-        el.addEventListener("change", onChange);
-        el.addEventListener("schema-change", onChange);
+        const onDirtyChange = (event: Event) => {
+          const detail = (event as CustomEvent<{ hasUnsavedChanges?: boolean }>)
+            .detail;
+          if (detail?.hasUnsavedChanges === true) {
+            dirtyRef.current = true;
+            setSaveStatus((curr) =>
+              curr === "conflict" || curr === "saving" ? curr : "dirty",
+            );
+          }
+        };
+
+        el.addEventListener("schema-change", onSchemaChange);
+        el.addEventListener("dirty-change", onDirtyChange);
         container.appendChild(el);
         designerElRef.current = el;
 
@@ -423,8 +612,8 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         }
 
         return () => {
-          el.removeEventListener("change", onChange);
-          el.removeEventListener("schema-change", onChange);
+          el.removeEventListener("schema-change", onSchemaChange);
+          el.removeEventListener("dirty-change", onDirtyChange);
         };
       } catch (err) {
         if (!active) return;
@@ -452,8 +641,8 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   useEffect(() => {
     const el = designerElRef.current;
     if (!el || !designerReady) return;
-    el.config = buildStandaloneBoardDesignerConfig(appearanceMode);
-  }, [appearanceMode, designerReady]);
+    applyDrawingBoardConsoleTheme(el, resolvedTheme);
+  }, [resolvedTheme, designerReady]);
 
   // Cmd/Ctrl+S saves mutable draft directly.
   useEffect(() => {
@@ -863,219 +1052,230 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         isReviewSurface ? "review" : canEnterDesigner ? "edit" : "readonly"
       }
     >
-      {/* 顶部紧凑操作栏 */}
-      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-3 py-1.5">
-        <div className="flex min-w-0 items-center gap-2">
-          {leftToolbarSlot}
-          <ConsoleIcon
-            name="drawing"
-            size={16}
-            className="shrink-0 text-primary"
-          />
-          <h2
-            className="truncate text-sm font-semibold text-foreground"
-            title={draft.title}
-          >
-            {draft.title}
-          </h2>
-          <StatusBadge tone={editorialMeta.tone} dot>
-            {editorialMeta.label}
+      {/* 顶部操作栏（对齐 kdoc editor-actionbar） */}
+      <div className="editor-actionbar">
+        {leftToolbarSlot && (
+          <>
+            {leftToolbarSlot}
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          </>
+        )}
+        <ConsoleIcon
+          name="drawing"
+          size={14}
+          className="shrink-0 text-primary"
+        />
+        <h2 className="editor-toolbar-title" title={draft.title}>
+          {draft.title}
+        </h2>
+        <StatusBadge tone={editorialMeta.tone} dot>
+          {editorialMeta.label}
+        </StatusBadge>
+        {latestVersion !== null && (
+          <StatusBadge tone="neutral" variant="outline">
+            快照 v{latestVersion}
           </StatusBadge>
-          {latestVersion !== null && (
-            <StatusBadge tone="neutral" variant="outline">
-              快照 v{latestVersion}
-            </StatusBadge>
-          )}
-          {approvedVersion !== null && (
-            <StatusBadge tone="success" variant="outline">
-              已批准 v{approvedVersion}
-            </StatusBadge>
-          )}
-          {canEnterDesigner && saveStatus !== "idle" && (
-            <span
-              className={`text-xs ${
-                saveStatus === "conflict" || saveStatus === "error"
-                  ? "text-destructive"
-                  : "text-muted-foreground"
-              }`}
-              data-testid="board-save-status"
-            >
-              {boardSaveStatusLabel(saveStatus)}
-            </span>
-          )}
-          {toastMsg && (
-            <span
-              role="status"
-              className="rounded bg-muted px-2 py-0.5 text-xs text-foreground"
-            >
-              {toastMsg}
-            </span>
-          )}
-        </div>
+        )}
+        {approvedVersion !== null && (
+          <StatusBadge tone="success" variant="outline">
+            已批准 v{approvedVersion}
+          </StatusBadge>
+        )}
+        {canEnterDesigner && saveStatus !== "idle" && (
+          <span
+            className={
+              saveStatus === "conflict" || saveStatus === "error"
+                ? "px-1 text-xs text-destructive"
+                : "editor-toolbar-status"
+            }
+            data-testid="board-save-status"
+          >
+            {boardSaveStatusLabel(saveStatus)}
+          </span>
+        )}
+        {toastMsg && (
+          <span
+            role="status"
+            className="rounded bg-muted px-2 py-0.5 text-xs text-foreground"
+          >
+            {toastMsg}
+          </span>
+        )}
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {canEdit && !isArchived && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={openMetaEditor}
-            >
-              <ConsoleIcon name="edit" size={14} />
-              标题/简介
-            </Button>
-          )}
+        <span className="flex-1" />
 
-          {effectiveEditorialState === "in_review" && (
-            <Button
-              type="button"
-              size="sm"
-              variant={isReviewSurface ? "secondary" : "outline"}
-              data-testid="board-toggle-review-btn"
-              onClick={() => setReviewMode((v) => !v)}
-            >
-              <ConsoleIcon name="compare_arrows" size={14} />
-              {reviewMode ? "退出对比" : "双版对比"}
-            </Button>
-          )}
-
-          {canEdit && !isArchived && !isReviewSurface && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              data-testid="board-save-snapshot-btn"
-              onClick={() => {
-                setSnapshotError("");
-                setSnapshotDialogOpen(true);
-              }}
-            >
-              <ConsoleIcon name="cloud_done" size={14} />
-              保存版本快照
-            </Button>
-          )}
-
+        {canEdit && !isArchived && (
           <Button
             type="button"
-            size="sm"
-            variant="outline"
-            data-testid="board-history-btn"
-            onClick={() => {
-              setHistoryError("");
-              setHistoryOpen(true);
-            }}
+            variant="ghost"
+            size="xs"
+            onClick={openMetaEditor}
+            className="gap-1 text-muted-foreground hover:text-foreground"
           >
-            <ConsoleIcon name="history" size={14} />
-            版本历史
-            {versions.length > 0 ? ` (${versions.length})` : ""}
+            <ConsoleIcon name="edit" size={14} />
+            <span>标题/简介</span>
           </Button>
+        )}
 
-          {canEdit &&
-            !isArchived &&
-            (effectiveEditorialState === "draft" ||
-              effectiveEditorialState === "approved") && (
-              <Button
-                type="button"
-                size="sm"
-                data-testid="board-submit-review-btn"
-                onClick={() => {
-                  setSubmitError("");
-                  setSubmitDialogOpen(true);
-                }}
+        {effectiveEditorialState === "in_review" && (
+          <Button
+            type="button"
+            variant={isReviewSurface ? "secondary" : "ghost"}
+            size="xs"
+            data-testid="board-toggle-review-btn"
+            onClick={() => setReviewMode((v) => !v)}
+            className={
+              isReviewSurface
+                ? "gap-1.5 border border-primary/30 bg-accent text-accent-foreground font-medium shadow-xs"
+                : "gap-1 text-muted-foreground hover:text-foreground"
+            }
+          >
+            <ConsoleIcon name="compare_arrows" size={14} />
+            <span>{reviewMode ? "退出对比" : "双版对比"}</span>
+          </Button>
+        )}
+
+        {canEdit && !isArchived && !isReviewSurface && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            data-testid="board-save-snapshot-btn"
+            onClick={() => {
+              setSnapshotError("");
+              setSnapshotDialogOpen(true);
+            }}
+            className="gap-1 text-muted-foreground hover:text-foreground"
+          >
+            <ConsoleIcon name="cloud_done" size={14} />
+            <span>保存快照</span>
+          </Button>
+        )}
+
+        {canEdit &&
+          !isArchived &&
+          (effectiveEditorialState === "draft" ||
+            effectiveEditorialState === "approved") && (
+            <Button
+              type="button"
+              variant={latestVersion !== null ? "default" : "outline"}
+              size="xs"
+              data-testid="board-submit-review-btn"
+              onClick={() => {
+                setSubmitError("");
+                setSubmitDialogOpen(true);
+              }}
+            >
+              <ConsoleIcon name="send" size={14} />
+              <span>提交审核</span>
+            </Button>
+          )}
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          data-testid="board-history-btn"
+          onClick={() => {
+            setHistoryError("");
+            setHistoryOpen(true);
+          }}
+          className="gap-1 text-muted-foreground hover:text-foreground"
+        >
+          <ConsoleIcon name="history" size={14} />
+          <span>
+            版本历史{versions.length > 0 ? ` (${versions.length})` : ""}
+          </span>
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="gap-1 text-muted-foreground hover:text-foreground"
+            >
+              <ConsoleIcon name="download" size={14} />
+              <span>导出</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => void handleExportCurrent("svg")}>
+              导出 SVG 矢量图
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void handleExportCurrent("png")}>
+              导出 PNG 图片
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              data-testid="board-export-native-latest"
+              onSelect={() => void handleExportNative("working_copy")}
+            >
+              导出原生包（最新，.dfpkg）
+            </DropdownMenuItem>
+            {approvedVersion !== null && (
+              <DropdownMenuItem
+                data-testid="board-export-native-approved"
+                onSelect={() => void handleExportNative("approved")}
               >
-                <ConsoleIcon name="send" size={14} />
-                提交审核
-              </Button>
+                导出原生包（已批准，.dfpkg）
+              </DropdownMenuItem>
             )}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
+        {(onOpenMoveModal ||
+          onDuplicateBoard ||
+          onDeleteBoard ||
+          (canReview && !isArchived)) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" size="sm" variant="outline">
-                <ConsoleIcon name="download" size={14} />
-                导出
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                aria-label="更多画板操作"
+                className="gap-1 text-muted-foreground hover:text-foreground"
+              >
+                <ConsoleIcon name="more_horiz" size={14} />
+                <span>更多</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() => void handleExportCurrent("svg")}
-              >
-                导出 SVG 矢量图
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => void handleExportCurrent("png")}
-              >
-                导出 PNG 图片
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                data-testid="board-export-native-latest"
-                onSelect={() => void handleExportNative("working_copy")}
-              >
-                导出原生包（最新，.dfpkg）
-              </DropdownMenuItem>
-              {approvedVersion !== null && (
-                <DropdownMenuItem
-                  data-testid="board-export-native-approved"
-                  onSelect={() => void handleExportNative("approved")}
-                >
-                  导出原生包（已批准，.dfpkg）
+            <DropdownMenuContent align="end" className="w-44">
+              {onOpenMoveModal && (
+                <DropdownMenuItem onSelect={onOpenMoveModal}>
+                  <ConsoleIcon name="drive_file_move" size={14} />
+                  移动到其他位置
                 </DropdownMenuItem>
+              )}
+              {onDuplicateBoard && (
+                <DropdownMenuItem onSelect={onDuplicateBoard}>
+                  <ConsoleIcon name="content_copy" size={14} />
+                  复制画板
+                </DropdownMenuItem>
+              )}
+              {canReview && !isArchived && (
+                <DropdownMenuItem onSelect={() => setArchiveConfirmOpen(true)}>
+                  <ConsoleIcon name="archive" size={14} />
+                  归档画板
+                </DropdownMenuItem>
+              )}
+              {onDeleteBoard && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={onDeleteBoard}
+                  >
+                    <ConsoleIcon name="delete" size={14} />
+                    移入回收站
+                  </DropdownMenuItem>
+                </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-
-          {(onOpenMoveModal ||
-            onDuplicateBoard ||
-            onDeleteBoard ||
-            (canReview && !isArchived)) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="更多画板操作"
-                >
-                  <ConsoleIcon name="more_horiz" size={16} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {onOpenMoveModal && (
-                  <DropdownMenuItem onSelect={onOpenMoveModal}>
-                    <ConsoleIcon name="drive_file_move" size={14} />
-                    移动到其他位置
-                  </DropdownMenuItem>
-                )}
-                {onDuplicateBoard && (
-                  <DropdownMenuItem onSelect={onDuplicateBoard}>
-                    <ConsoleIcon name="content_copy" size={14} />
-                    复制画板
-                  </DropdownMenuItem>
-                )}
-                {canReview && !isArchived && (
-                  <DropdownMenuItem
-                    onSelect={() => setArchiveConfirmOpen(true)}
-                  >
-                    <ConsoleIcon name="archive" size={14} />
-                    归档画板
-                  </DropdownMenuItem>
-                )}
-                {onDeleteBoard && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onSelect={onDeleteBoard}
-                    >
-                      <ConsoleIcon name="delete" size={14} />
-                      移入回收站
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
+        )}
       </div>
 
       {/* 简介栏 */}
@@ -1332,12 +1532,14 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               {isArchived ? "当前环境或画板已归档（只读）" : "只读预览"} · 缩放{" "}
               {Math.round(zoom * 100)}%
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <Button
                 type="button"
                 size="icon-xs"
-                variant="outline"
+                variant="ghost"
                 aria-label="缩小画板"
+                title="缩小画板"
+                className="text-muted-foreground hover:text-foreground"
                 onClick={() =>
                   setZoom((z) => clampBoardZoom(z - BOARD_ZOOM_STEP))
                 }
@@ -1347,7 +1549,9 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               <Button
                 type="button"
                 size="xs"
-                variant="outline"
+                variant="ghost"
+                title="重置缩放为 100%"
+                className="text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setZoom(1);
                   setPan({ x: 0, y: 0 });
@@ -1358,8 +1562,10 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               <Button
                 type="button"
                 size="icon-xs"
-                variant="outline"
+                variant="ghost"
                 aria-label="放大画板"
+                title="放大画板"
+                className="text-muted-foreground hover:text-foreground"
                 onClick={() =>
                   setZoom((z) => clampBoardZoom(z + BOARD_ZOOM_STEP))
                 }
@@ -1369,12 +1575,13 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               <Button
                 type="button"
                 size="xs"
-                variant="outline"
+                variant="ghost"
                 aria-label="全屏查看画板"
+                className="gap-1 text-muted-foreground hover:text-foreground"
                 onClick={() => setFullscreenOpen(true)}
               >
                 <ConsoleIcon name="open_in_full" size={14} />
-                全屏
+                <span>全屏</span>
               </Button>
             </div>
           </div>

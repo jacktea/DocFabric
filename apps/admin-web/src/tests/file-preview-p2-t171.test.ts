@@ -237,3 +237,14 @@ test("preview components enforce lazy loading, drag/drop blocking, SVG <img> iso
     }
   }
 });
+
+test("admin-web vite.config.ts pre-bundles pdf-viewer socket.io-client to avoid CJS debug default export error", () => {
+  const viteConfig = fs.readFileSync(
+    path.join(srcRoot, "../vite.config.ts"),
+    "utf8",
+  );
+  assert.match(
+    viteConfig,
+    /"@jacktea\/pdf-viewer-core\s*>\s*socket\.io-client"/,
+  );
+});

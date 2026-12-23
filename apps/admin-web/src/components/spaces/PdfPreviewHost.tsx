@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
-  AlertDescription,
   Button,
   ConsoleIcon,
   useConsoleTheme,
+  type ConsoleThemeDefinition,
 } from "@docfabric/ui";
 import type { PdfViewerElement } from "@jacktea/pdf-viewer-component";
 import { AsyncState } from "../patterns/index.ts";
@@ -19,28 +18,198 @@ export interface PdfPreviewHostProps {
   filename: string;
 }
 
-function patchPdfViewerPageInputA11y(
+const DOCFABRIC_PDF_PATCH_STYLE_ATTR = "data-docfabric-pdf-patch";
+
+function applyPdfViewerThemeVars(
   viewer: PdfViewerElement,
-  isDark: boolean,
+  theme: ConsoleThemeDefinition,
 ): void {
-  const input = viewer.shadowRoot?.querySelector<HTMLInputElement>(
-    ".page-indicator-input",
+  const { tokens, appearance, swatches } = theme;
+  const isDark = appearance === "dark";
+  if (viewer.getAttribute("theme") !== appearance) {
+    viewer.setAttribute("theme", appearance);
+  }
+  viewer.style.setProperty("--pv-header-height", "0px");
+  viewer.style.setProperty("--pv-bg", `rgb(${tokens.canvasChannels})`);
+  viewer.style.setProperty("--pv-canvas-bg", `rgb(${tokens.sidebarChannels})`);
+  viewer.style.setProperty("--pv-surface", `rgb(${tokens.surfaceChannels})`);
+  viewer.style.setProperty("--pv-surface-2", `rgb(${tokens.hoverChannels})`);
+  viewer.style.setProperty("--pv-surface-3", `rgb(${tokens.selectedChannels})`);
+  viewer.style.setProperty("--pv-card", `rgb(${tokens.surfaceChannels})`);
+  viewer.style.setProperty("--pv-border", `rgb(${tokens.lineChannels})`);
+  viewer.style.setProperty(
+    "--pv-border-strong",
+    `rgb(${tokens.controlLineChannels})`,
   );
-  if (!input) return;
-  if (!input.getAttribute("aria-label")) {
+  viewer.style.setProperty("--pv-text", `rgb(${tokens.inkChannels})`);
+  viewer.style.setProperty("--pv-muted", `rgb(${tokens.mutedChannels})`);
+  viewer.style.setProperty(
+    "--pv-muted-strong",
+    `rgb(${tokens.secondaryChannels})`,
+  );
+  viewer.style.setProperty("--pv-primary", swatches.accent);
+  viewer.style.setProperty(
+    "--pv-primary-strong",
+    `rgb(${tokens.accentStrongChannels})`,
+  );
+  viewer.style.setProperty(
+    "--pv-primary-contrast",
+    `rgb(${tokens.onAccentChannels})`,
+  );
+  viewer.style.setProperty(
+    "--pv-annotation-selected",
+    `rgb(${tokens.accentChannels} / ${isDark ? 0.4 : 0.25})`,
+  );
+  viewer.style.setProperty(
+    "--pv-annotation-hover",
+    `rgb(${tokens.accentChannels} / ${isDark ? 0.22 : 0.14})`,
+  );
+  viewer.style.setProperty(
+    "--pv-indicator-bg",
+    isDark
+      ? `rgb(${tokens.surfaceChannels} / 0.56)`
+      : `rgb(${tokens.inkChannels} / 0.34)`,
+  );
+  viewer.style.setProperty(
+    "--pv-indicator-bg-hover",
+    isDark ? `rgb(${tokens.surfaceChannels})` : `rgb(${tokens.inkChannels})`,
+  );
+  viewer.style.setProperty(
+    "--pv-indicator-text",
+    isDark ? `rgb(${tokens.inkChannels})` : "#ffffff",
+  );
+  viewer.style.setProperty(
+    "--pv-page-indicator-subtle",
+    isDark
+      ? `rgb(${tokens.secondaryChannels} / 0.78)`
+      : "rgba(255, 255, 255, 0.78)",
+  );
+}
+
+function buildPdfShadowPatchCss(theme: ConsoleThemeDefinition): string {
+  const { tokens, appearance } = theme;
+  const isDark = appearance === "dark";
+  const pillRestBg = isDark
+    ? `rgb(${tokens.surfaceChannels} / 0.56)`
+    : `rgb(${tokens.inkChannels} / 0.34)`;
+  const pillHoverBg = isDark
+    ? `rgb(${tokens.surfaceChannels})`
+    : `rgb(${tokens.inkChannels})`;
+  const pillHoverShadow = isDark
+    ? "0 6px 18px rgb(0 0 0 / 0.45)"
+    : `0 6px 16px rgb(${tokens.inkChannels} / 0.22)`;
+  const pillText = isDark ? `rgb(${tokens.inkChannels})` : "#ffffff";
+  const pillSubtle = isDark
+    ? `rgb(${tokens.secondaryChannels} / 0.78)`
+    : "rgba(255, 255, 255, 0.78)";
+  const pillSubtleHover = isDark
+    ? `rgb(${tokens.secondaryChannels})`
+    : "rgba(255, 255, 255, 0.76)";
+  const inputFocusBg = isDark
+    ? `rgb(${tokens.inkChannels} / 0.14)`
+    : "rgba(255, 255, 255, 0.18)";
+
+  return `
+    /* Upstream 0.1.29 hides .app-header when header.visible=false, but keeps
+       the 48px --pv-header-height grid track. Collapse it so the PDF toolbar
+       sits flush beneath DocFabric's action bar. */
+    .shell {
+      grid-template-rows: var(--pv-toolbar-height) 1fr !important;
+    }
+    .header-host {
+      display: none !important;
+    }
+
+    /* Translucent pill page indicator (opaque on hover), borderless input. */
+    .page-indicator {
+      bottom: 24px !important;
+      gap: 4px !important;
+      padding: 6px 12px !important;
+      border-radius: 8px !important;
+      border: 0 !important;
+      background: ${pillRestBg} !important;
+      color: ${pillText} !important;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: none !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+    }
+    .page-indicator:hover,
+    .page-indicator:focus-within {
+      background: ${pillHoverBg} !important;
+      box-shadow: ${pillHoverShadow} !important;
+    }
+    .page-indicator:hover .page-indicator-divider,
+    .page-indicator:hover .page-indicator-total,
+    .page-indicator:focus-within .page-indicator-divider,
+    .page-indicator:focus-within .page-indicator-total {
+      color: ${pillSubtleHover} !important;
+    }
+    .page-indicator-input {
+      width: 38px !important;
+      min-width: 28px !important;
+      padding: 1px 2px !important;
+      border: 0 !important;
+      border-radius: 4px !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      color: inherit !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3 !important;
+      transition: background-color 150ms ease;
+    }
+    .page-indicator-input:focus,
+    .page-indicator-input:focus-visible {
+      background: ${inputFocusBg} !important;
+      border: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    .page-indicator-divider,
+    .page-indicator-total {
+      color: ${pillSubtle} !important;
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      font-variant-numeric: tabular-nums;
+      transition: color 180ms ease;
+    }
+    .page-indicator-divider {
+      padding: 0 2px;
+    }
+  `;
+}
+
+function patchPdfViewerShadowDom(
+  viewer: PdfViewerElement,
+  theme: ConsoleThemeDefinition,
+): void {
+  applyPdfViewerThemeVars(viewer, theme);
+  const shadow = viewer.shadowRoot;
+  if (!shadow) return;
+
+  let styleEl = shadow.querySelector<HTMLStyleElement>(
+    `style[${DOCFABRIC_PDF_PATCH_STYLE_ATTR}]`,
+  );
+  const nextCss = buildPdfShadowPatchCss(theme);
+  if (!styleEl) {
+    styleEl = document.createElement("style");
+    styleEl.setAttribute(DOCFABRIC_PDF_PATCH_STYLE_ATTR, "true");
+    styleEl.textContent = nextCss;
+    shadow.appendChild(styleEl);
+  } else if (styleEl.textContent !== nextCss) {
+    styleEl.textContent = nextCss;
+  }
+
+  const input = shadow.querySelector<HTMLInputElement>(".page-indicator-input");
+  if (input && !input.getAttribute("aria-label")) {
     input.setAttribute("aria-label", "当前页码");
   }
-  input.style.setProperty("color", isDark ? "#f9fafb" : "#1f2937", "important");
-  input.style.setProperty(
-    "background-color",
-    isDark ? "#1f2937" : "#ffffff",
-    "important",
-  );
-  input.style.setProperty(
-    "border-color",
-    isDark ? "#4b5563" : "#9ca3af",
-    "important",
-  );
 }
 
 /**
@@ -58,7 +227,8 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
   filename,
 }) => {
   const { resolvedTheme } = useConsoleTheme();
-  const appearanceMode = resolvedTheme.appearance;
+  const themeRef = useRef<ConsoleThemeDefinition>(resolvedTheme);
+  themeRef.current = resolvedTheme;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PdfViewerElement | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
@@ -104,7 +274,7 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         const container = containerRef.current;
         if (!container) return;
 
-        const isDark = appearanceMode === "dark";
+        const activeTheme = themeRef.current;
         container.replaceChildren();
         const viewer = document.createElement("pdf-viewer") as PdfViewerElement;
         viewer.style.display = "block";
@@ -113,7 +283,10 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         viewer.setAttribute("data-testid", "docfabric-pdf-viewer");
         viewer.setConfig(
           buildPurePreviewPdfConfig({
-            theme: isDark ? "dark" : "light",
+            theme: {
+              mode: activeTheme.appearance,
+              primaryColor: activeTheme.swatches.accent,
+            },
             locale: "zh-CN",
             // Upstream already leaves keydown events unmodified (no
             // preventDefault/stopPropagation), so global listeners receive them.
@@ -123,12 +296,12 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         container.appendChild(viewer);
         mountedViewer = viewer;
         viewerRef.current = viewer;
-        // Patch upstream 0.1.29 shadow DOM page input for WCAG label + contrast
-        // without modifying the external pdf-viewer repository.
-        patchPdfViewerPageInputA11y(viewer, isDark);
+        // Patch upstream 0.1.29 shadow DOM to collapse the hidden header grid
+        // row, inherit DocFabric theme tokens, and style the page indicator pill.
+        patchPdfViewerShadowDom(viewer, activeTheme);
         if (viewer.shadowRoot) {
           shadowObserver = new MutationObserver(() =>
-            patchPdfViewerPageInputA11y(viewer, isDark),
+            patchPdfViewerShadowDom(viewer, themeRef.current),
           );
           shadowObserver.observe(viewer.shadowRoot, {
             childList: true,
@@ -138,7 +311,7 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
 
         await viewer.loadDocument({ type: "url", url: src });
         if (cancelled) return;
-        patchPdfViewerPageInputA11y(viewer, isDark);
+        patchPdfViewerShadowDom(viewer, themeRef.current);
         setStatus("ready");
       } catch (err) {
         if (cancelled) return;
@@ -166,12 +339,19 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
       }
       viewerRef.current = null;
     };
-  }, [src, attempt, appearanceMode]);
+  }, [src, attempt]);
+
+  // Keep PDF viewer colors & page indicator synced live without reloading the document.
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    patchPdfViewerShadowDom(viewer, resolvedTheme);
+  }, [resolvedTheme]);
 
   if (status === "error") {
     return (
       <div
-        className="flex min-h-[360px] flex-col items-center justify-center gap-4 rounded-xl border border-border bg-card p-8 text-center"
+        className="flex h-full min-h-[360px] w-full flex-1 flex-col items-center justify-center gap-4 bg-card p-8 text-center"
         data-testid="pdf-preview-fallback"
       >
         <div className="flex size-12 items-center justify-center rounded-full bg-accent text-muted-foreground">
@@ -207,28 +387,20 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
   }
 
   return (
-    <div className="space-y-2">
-      <div
-        className="relative h-[70vh] min-h-[480px] overflow-hidden rounded-xl border border-border bg-card"
-        data-testid="pdf-preview-shell"
-      >
-        <div ref={containerRef} className="size-full" />
-        {status === "loading" && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-card/85">
-            <AsyncState
-              state="loading"
-              variant="inline"
-              loadingLabel="正在加载 PDF 预览…"
-            />
-          </div>
-        )}
-      </div>
-      <Alert className="py-2">
-        <ConsoleIcon name="info" size={14} />
-        <AlertDescription className="text-xs text-muted-foreground">
-          当前为只读在线预览模式；如需使用原文件名保存或离线打印，请点击上方「下载文件」。
-        </AlertDescription>
-      </Alert>
+    <div
+      className="relative h-full min-h-0 w-full flex-1 overflow-hidden bg-card"
+      data-testid="pdf-preview-shell"
+    >
+      <div ref={containerRef} className="size-full" />
+      {status === "loading" && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-card/85">
+          <AsyncState
+            state="loading"
+            variant="inline"
+            loadingLabel="正在加载 PDF 预览…"
+          />
+        </div>
+      )}
     </div>
   );
 };
