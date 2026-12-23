@@ -1658,7 +1658,7 @@ packages:
   "@jacktea/pdf-viewer-component@file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz":
     resolution:
       {
-        integrity: sha512-g1W36jxe9F8ahWCgKYlIdg98Su+N1W4eHQPf4e5ykS+5ACxx/4zSD8t70ypjQm2zjjSEGh6pPbMUw3V0HFh4HA==,
+        integrity: sha512-yN6yyIGnsWJJZBIirTw4X9Af9sO6bJQR0VgAq9hJEvKj2rmYmorlnUwT/mV8PQVy6QwnXcon4FoV5IUlGLpLkg==,
         tarball: file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz,
       }
     version: 0.1.29
@@ -1666,7 +1666,7 @@ packages:
   "@jacktea/pdf-viewer-core@file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz":
     resolution:
       {
-        integrity: sha512-2Q5Px/Jo5xqMUl/+BRLeYFddOZLzCKkJGZ+/l4Zd/xJX1CUIPCtlJcY5YXcQ3QS1iG25+6uBs//54hxS4ZlZVQ==,
+        integrity: sha512-iJdCky4CI4GCVHlBtvgEdDzu5B0karOGq32YzAjJQusBxxeTLnCklFKTG+74NhoEC2nOC8Yj0K9sQfclnJ/wiA==,
         tarball: file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz,
       }
     version: 0.1.29
