@@ -7949,15 +7949,17 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "文件文档基础闭环：目录树叶子扩展、流式上传与安全友好下载页",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T126",
         "P2-T157",
         "P2-T168"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T170)",
+      "baseline": "codex/p2-e36-multi-type-documents@1ad7d648",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T170.md",
       "path": "phase-2/P2-T170.md"
     },
     {
@@ -7965,7 +7967,7 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "文档中心在线预览：自研 pdf-viewer 纯预览接入与图片/纯文本安全预览",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T170"
@@ -7994,7 +7996,7 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "独立画板（board）完整闭环：高频可变草稿、里程碑快照与低频审校",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T170"
