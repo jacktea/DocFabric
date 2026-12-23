@@ -7983,14 +7983,15 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "文件不可变版本链、轻量编校审阅工作台与权限治理联动",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T170",
         "P2-T171"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T172)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T172.md",
       "path": "phase-2/P2-T172.md"
     },
     {
@@ -8013,7 +8014,7 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "发布站点（site-renderer）多类型发布、快照冻结与三模式读者端体验",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T171",
@@ -8029,7 +8030,7 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": ".dfpkg v2 原生无损迁移、跨格式导出忽略与 CLI 适配",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T172",
