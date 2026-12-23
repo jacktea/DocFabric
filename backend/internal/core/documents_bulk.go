@@ -397,6 +397,9 @@ func (s *projectSession) bulkSetAudience(projectID string, req bulkDocumentReque
 	if doc.projectArchived || doc.spaceArchived {
 		return problem("ARCHIVED"), "", nil
 	}
+	if doc.documentKind == "file" {
+		return documentKindNotSupportedProblem("/documentIds"), "", nil
+	}
 	if req.applyAllVariants {
 		var archived bool
 		if err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM document_variants WHERE document_id=$1 AND deleted_at IS NULL AND editorial_state='archived')`, doc.id).Scan(&archived); err != nil {
@@ -590,6 +593,10 @@ func (s *projectSession) bulkMoveToTrash(projectID string, docID string) (*proje
  WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL`, docID); err != nil {
 		return nil, "", err
 	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE document_file_states SET assigned_reviewer_user_id=NULL, assigned_at=NULL
+ WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL`, docID); err != nil {
+		return nil, "", err
+	}
 	var deletedAt time.Time
 	if err = s.tx.QueryRow(s.ctx, `SELECT clock_timestamp()`).Scan(&deletedAt); err != nil {
 		return nil, "", err
@@ -621,6 +628,57 @@ func (s *projectSession) bulkSubmitReview(projectID, docID, requestKey, fingerpr
 	}
 	if doc.projectArchived || doc.spaceArchived {
 		return problem("ARCHIVED"), "", nil
+	}
+	if doc.documentKind == "file" {
+		var curVer int
+		var state string
+		err = s.tx.QueryRow(s.ctx, `SELECT current_version, editorial_state::text
+ FROM document_file_states WHERE document_id=$1 FOR UPDATE`, doc.id).Scan(&curVer, &state)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), "", nil
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		if state == "archived" {
+			return problem("ARCHIVED"), "", nil
+		}
+		if state != "draft" && state != "approved" {
+			return problem("EDITORIAL_CONFLICT"), "", nil
+		}
+		reviewer := req.reviewer
+		if reviewer != nil {
+			eligible, eligErr := s.reviewerEligibleForDocument(doc, *reviewer)
+			if eligErr != nil {
+				return nil, "", eligErr
+			}
+			if !eligible {
+				return invalid("/reviewerUserId"), "", nil
+			}
+		}
+		var nextSeq int
+		if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(sequence_no),0)+1 FROM document_file_editorial_decisions WHERE document_id=$1`, doc.id).Scan(&nextSeq); err != nil {
+			return nil, "", err
+		}
+		if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','update',true)`); err != nil {
+			return nil, "", err
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_file_editorial_decisions(id,document_id,sequence_no,action,version,actor_id,reviewer_user_id,reason)
+ VALUES($1,$2,$3,'submit',$4,$5,$6,NULL)`, newEntityID("fed"), doc.id, nextSeq, curVer, s.principal, reviewer); err != nil {
+			return nil, "", err
+		}
+		if _, err = s.tx.Exec(s.ctx, `UPDATE document_file_states
+ SET editorial_state='in_review', review_version=$2,
+     assigned_reviewer_user_id=$3,
+     assigned_at=CASE WHEN $3::public.core_id IS NULL THEN NULL ELSE clock_timestamp() END
+ WHERE document_id=$1`, doc.id, curVer, reviewer); err != nil {
+			return nil, "", err
+		}
+		resp, err := bulkOK("")
+		return resp, "", err
+	}
+	if !req.hasLocale {
+		return invalid("/locale"), "", nil
 	}
 	var locale string
 	err = s.tx.QueryRow(s.ctx, `SELECT locale FROM document_variants

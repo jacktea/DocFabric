@@ -264,6 +264,9 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 	if probeDoc.role() == "" || !slices.Contains(actionsFor(probeDoc.role()), coreapi.PermissionAction("read")) {
 		return problem("NOT_FOUND"), nil
 	}
+	if probeDoc.documentKind == "file" {
+		return s.duplicateFileDocument(scope, probeDoc, docID, srcSpaceID)
+	}
 	if probeDoc.documentKind != "kdoc" {
 		return problem("NOT_FOUND"), nil
 	}

@@ -80,6 +80,12 @@ func loadNonKdocMetaMapTx(ctx context.Context, tx pgx.Tx, fileIDs, boardIDs []st
 	if len(fileIDs) > 0 {
 		rows, err := tx.Query(ctx, `SELECT fs.document_id, fs.title, fs.current_version, fs.editorial_state::text,
   fs.review_version, fs.approved_version,
+  fs.assigned_reviewer_user_id, fs.assigned_at,
+  (SELECT NULLIF(btrim(u.display_name),'')
+     FROM organization_memberships om
+     JOIN projects p ON p.organization_id=om.organization_id
+     JOIN users u ON u.id=om.user_id
+    WHERE p.id=fs.project_id AND om.user_id=fs.assigned_reviewer_user_id),
   fv.original_filename, fv.extension, fv.declared_media_type, fv.media_type,
   fv.byte_size, fv.sha256, fv.note, fv.created_at, fv.created_by_user_id
 FROM document_file_states fs
@@ -92,10 +98,13 @@ WHERE fs.document_id = ANY($1)`, fileIDs)
 			var docID, title, state, origName, ext, declaredMedia, mediaType, sha, note string
 			var curVer int
 			var reviewVer, approvedVer *int
+			var assignedID, assignedDisplay *string
+			var assignedAt *time.Time
 			var byteSize int64
 			var createdAt time.Time
 			var createdBy *string
 			if err = rows.Scan(&docID, &title, &curVer, &state, &reviewVer, &approvedVer,
+				&assignedID, &assignedAt, &assignedDisplay,
 				&origName, &ext, &declaredMedia, &mediaType, &byteSize, &sha, &note, &createdAt, &createdBy); err != nil {
 				rows.Close()
 				return nil, err
@@ -112,24 +121,41 @@ WHERE fs.document_id = ANY($1)`, fileIDs)
 			if createdBy != nil {
 				createdByNull = nullable.NewNullableWithValue(coreapi.NullableId(*createdBy))
 			}
+			assignedNull := nullable.NewNullNullable[coreapi.NullableId]()
+			assignedName := nullable.NewNullNullable[string]()
+			if assignedID != nil {
+				assignedNull = nullable.NewNullableWithValue(coreapi.NullableId(*assignedID))
+				if assignedDisplay != nil {
+					assignedName = nullable.NewNullableWithValue(*assignedDisplay)
+				} else {
+					assignedName = nullable.NewNullableWithValue("已移除成员")
+				}
+			}
+			assignedAtUTC := nullable.NewNullNullable[time.Time]()
+			if assignedAt != nil {
+				assignedAtUTC = nullable.NewNullableWithValue(assignedAt.UTC())
+			}
 			previewKind, previewDowngraded := deriveFilePreview(ext, mediaType)
 			summary := &coreapi.DocumentFileSummary{
-				CurrentVersion:    curVer,
-				EditorialState:    coreapi.EditorialState(state),
-				ReviewVersion:     reviewNull,
-				ApprovedVersion:   approvedNull,
-				OriginalFilename:  origName,
-				Extension:         ext,
-				DeclaredMediaType: declaredMedia,
-				MediaType:         mediaType,
-				ByteSize:          int(byteSize),
-				Sha256:            sha,
-				Note:              note,
-				CreatedAt:         createdAt.UTC(),
-				CreatedByUserId:   createdByNull,
-				CanConvertToKdoc:  isConvertibleToKdoc(ext),
-				PreviewKind:       coreapi.DocumentFilePreviewKind(previewKind),
-				PreviewDowngraded: previewDowngraded,
+				CurrentVersion:              curVer,
+				EditorialState:              coreapi.EditorialState(state),
+				ReviewVersion:               reviewNull,
+				ApprovedVersion:             approvedNull,
+				OriginalFilename:            origName,
+				Extension:                   ext,
+				DeclaredMediaType:           declaredMedia,
+				MediaType:                   mediaType,
+				ByteSize:                    int(byteSize),
+				Sha256:                      sha,
+				Note:                        note,
+				CreatedAt:                   createdAt.UTC(),
+				CreatedByUserId:             createdByNull,
+				CanConvertToKdoc:            isConvertibleToKdoc(ext),
+				PreviewKind:                 coreapi.DocumentFilePreviewKind(previewKind),
+				PreviewDowngraded:           previewDowngraded,
+				AssignedReviewerUserId:      assignedNull,
+				AssignedReviewerDisplayName: assignedName,
+				AssignedAt:                  assignedAtUTC,
 			}
 			out[docID] = nonKdocMeta{
 				title:          title,

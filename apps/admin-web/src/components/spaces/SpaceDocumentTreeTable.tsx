@@ -257,6 +257,24 @@ export function SpaceDocumentTreeTable({
                 </p>
               )}
               {(() => {
+                if (doc.documentKind === "file" && doc.file) {
+                  if (
+                    doc.file.editorialState !== "in_review" ||
+                    (!doc.file.assignedReviewerUserId &&
+                      !doc.file.assignedReviewerDisplayName)
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      审阅人：
+                      {doc.file.assignedReviewerDisplayName ??
+                        (doc.file.assignedReviewerUserId
+                          ? "已移除成员"
+                          : "未指派")}
+                    </p>
+                  );
+                }
                 const assigned = doc.variants.find(
                   (variant) =>
                     variant.editorialState === "in_review" &&
@@ -288,7 +306,12 @@ export function SpaceDocumentTreeTable({
         header: "语言",
         cell: (row) =>
           row.kind === "document" ? (
-            row.document.locales.join(" · ")
+            row.document.documentKind === "file" ||
+            row.document.documentKind === "board" ? (
+              <span className="text-xs text-muted-foreground">语言无关</span>
+            ) : (
+              row.document.locales.join(" · ")
+            )
           ) : (
             <span className="text-xs text-muted-foreground">—</span>
           ),
@@ -298,7 +321,12 @@ export function SpaceDocumentTreeTable({
         header: "受众",
         cell: (row) =>
           row.kind === "document" ? (
-            row.document.audiences.join(" · ")
+            row.document.documentKind === "file" ||
+            row.document.documentKind === "board" ? (
+              <span className="text-xs text-muted-foreground">—</span>
+            ) : (
+              row.document.audiences.join(" · ")
+            )
           ) : (
             <span className="text-xs text-muted-foreground">—</span>
           ),

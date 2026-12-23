@@ -14,6 +14,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/oapi-codegen/nullable"
@@ -4548,6 +4549,30 @@ func (e FaqVariantSummaryEditorialState) Valid() bool {
 	}
 }
 
+// Defines values for FileEditorialActionAction.
+const (
+	FileEditorialActionActionApprove FileEditorialActionAction = "approve"
+	FileEditorialActionActionArchive FileEditorialActionAction = "archive"
+	FileEditorialActionActionReturn  FileEditorialActionAction = "return"
+	FileEditorialActionActionSubmit  FileEditorialActionAction = "submit"
+)
+
+// Valid indicates whether the value is a known member of the FileEditorialActionAction enum.
+func (e FileEditorialActionAction) Valid() bool {
+	switch e {
+	case FileEditorialActionActionApprove:
+		return true
+	case FileEditorialActionActionArchive:
+		return true
+	case FileEditorialActionActionReturn:
+		return true
+	case FileEditorialActionActionSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FilePayloadTooLargeProblemCode.
 const (
 	FILEPAYLOADTOOLARGE FilePayloadTooLargeProblemCode = "FILE_PAYLOAD_TOO_LARGE"
@@ -5594,20 +5619,21 @@ func (e ImportWarningCode) Valid() bool {
 
 // Defines values for InputIssueCode.
 const (
-	InputIssueCodeAssetMetadataChanged InputIssueCode = "asset_metadata_changed"
-	InputIssueCodeAssetUnavailable     InputIssueCode = "asset_unavailable"
-	InputIssueCodeContentCorrupt       InputIssueCode = "content_corrupt"
-	InputIssueCodeFetchFailed          InputIssueCode = "fetch_failed"
-	InputIssueCodeFileExtensionBlocked InputIssueCode = "file_extension_blocked"
-	InputIssueCodeFileTooLarge         InputIssueCode = "file_too_large"
-	InputIssueCodeInconsistent         InputIssueCode = "inconsistent"
-	InputIssueCodeInvalid              InputIssueCode = "invalid"
-	InputIssueCodeInvalidUrl           InputIssueCode = "invalid_url"
-	InputIssueCodeMediaTypeMismatch    InputIssueCode = "media_type_mismatch"
-	InputIssueCodeRequired             InputIssueCode = "required"
-	InputIssueCodeSlugTaken            InputIssueCode = "slug_taken"
-	InputIssueCodeSsrfBlocked          InputIssueCode = "ssrf_blocked"
-	InputIssueCodeUnsupportedMediaType InputIssueCode = "unsupported_media_type"
+	InputIssueCodeAssetMetadataChanged     InputIssueCode = "asset_metadata_changed"
+	InputIssueCodeAssetUnavailable         InputIssueCode = "asset_unavailable"
+	InputIssueCodeContentCorrupt           InputIssueCode = "content_corrupt"
+	InputIssueCodeDocumentKindNotSupported InputIssueCode = "document_kind_not_supported"
+	InputIssueCodeFetchFailed              InputIssueCode = "fetch_failed"
+	InputIssueCodeFileExtensionBlocked     InputIssueCode = "file_extension_blocked"
+	InputIssueCodeFileTooLarge             InputIssueCode = "file_too_large"
+	InputIssueCodeInconsistent             InputIssueCode = "inconsistent"
+	InputIssueCodeInvalid                  InputIssueCode = "invalid"
+	InputIssueCodeInvalidUrl               InputIssueCode = "invalid_url"
+	InputIssueCodeMediaTypeMismatch        InputIssueCode = "media_type_mismatch"
+	InputIssueCodeRequired                 InputIssueCode = "required"
+	InputIssueCodeSlugTaken                InputIssueCode = "slug_taken"
+	InputIssueCodeSsrfBlocked              InputIssueCode = "ssrf_blocked"
+	InputIssueCodeUnsupportedMediaType     InputIssueCode = "unsupported_media_type"
 )
 
 // Valid indicates whether the value is a known member of the InputIssueCode enum.
@@ -5618,6 +5644,8 @@ func (e InputIssueCode) Valid() bool {
 	case InputIssueCodeAssetUnavailable:
 		return true
 	case InputIssueCodeContentCorrupt:
+		return true
+	case InputIssueCodeDocumentKindNotSupported:
 		return true
 	case InputIssueCodeFetchFailed:
 		return true
@@ -14763,10 +14791,15 @@ type DocumentFilePreviewKind string
 // DocumentFileSummary defines model for DocumentFileSummary.
 type DocumentFileSummary struct {
 	// ApprovedVersion Exact revision for this Document/Locale, or null when none
-	ApprovedVersion  nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
-	ByteSize         int                                       `json:"byteSize"`
-	CanConvertToKdoc bool                                      `json:"canConvertToKdoc"`
-	CreatedAt        time.Time                                 `json:"createdAt"`
+	ApprovedVersion             nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+	AssignedAt                  nullable.Nullable[time.Time]              `json:"assignedAt,omitempty"`
+	AssignedReviewerDisplayName nullable.Nullable[string]                 `json:"assignedReviewerDisplayName,omitempty"`
+
+	// AssignedReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	AssignedReviewerUserId nullable.Nullable[NullableId] `json:"assignedReviewerUserId,omitempty"`
+	ByteSize               int                           `json:"byteSize"`
+	CanConvertToKdoc       bool                          `json:"canConvertToKdoc"`
+	CreatedAt              time.Time                     `json:"createdAt"`
 
 	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
 	CreatedByUserId   nullable.Nullable[NullableId] `json:"createdByUserId"`
@@ -14789,6 +14822,54 @@ type DocumentFileSummary struct {
 
 	// Sha256 Lowercase hex SHA-256 of the exact stored bytes
 	Sha256 Sha256 `json:"sha256"`
+}
+
+// DocumentFileVersion defines model for DocumentFileVersion.
+type DocumentFileVersion struct {
+	ByteSize             int                       `json:"byteSize"`
+	CreatedAt            time.Time                 `json:"createdAt"`
+	CreatedByDisplayName nullable.Nullable[string] `json:"createdByDisplayName,omitempty"`
+
+	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
+	CreatedByUserId   nullable.Nullable[NullableId] `json:"createdByUserId"`
+	DeclaredMediaType string                        `json:"declaredMediaType"`
+	Extension         string                        `json:"extension"`
+	IsApproved        bool                          `json:"isApproved"`
+	IsCurrent         bool                          `json:"isCurrent"`
+	IsInReview        bool                          `json:"isInReview"`
+	MediaType         string                        `json:"mediaType"`
+	Note              string                        `json:"note"`
+	OriginalFilename  string                        `json:"originalFilename"`
+	PreviewDowngraded bool                          `json:"previewDowngraded"`
+
+	// PreviewKind Server-verified online preview category derived from file extension and magic-byte/structural inspection.
+	PreviewKind DocumentFilePreviewKind `json:"previewKind"`
+
+	// RestoredFromVersion Exact revision for this Document/Locale, or null when none
+	RestoredFromVersion nullable.Nullable[NullableRevisionNumber] `json:"restoredFromVersion"`
+
+	// Sha256 Lowercase hex SHA-256 of the exact stored bytes
+	Sha256  Sha256 `json:"sha256"`
+	Version int    `json:"version"`
+}
+
+// DocumentFileVersionList defines model for DocumentFileVersionList.
+type DocumentFileVersionList struct {
+	// ApprovedVersion Exact revision for this Document/Locale, or null when none
+	ApprovedVersion nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+	CurrentVersion  int                                       `json:"currentVersion"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// EditorialState Editorial display only; no global published state and no API-definition review state
+	EditorialState EditorialState        `json:"editorialState"`
+	Items          []DocumentFileVersion `json:"items"`
+
+	// ReviewVersion Exact revision for this Document/Locale, or null when none
+	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
 }
 
 // DocumentGovernance Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match.
@@ -16074,6 +16155,48 @@ type FaqWorkingCopy struct {
 	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
+
+// FileEditorial Locale-independent lightweight four-state editorial context for a `file` document. Write If-Match ETags are bound to stable editorial state and exclude live display names.
+type FileEditorial struct {
+	// ApprovedVersion Exact revision for this Document/Locale, or null when none
+	ApprovedVersion             nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+	AssignedAt                  nullable.Nullable[time.Time]              `json:"assignedAt,omitempty"`
+	AssignedReviewerDisplayName nullable.Nullable[string]                 `json:"assignedReviewerDisplayName,omitempty"`
+
+	// AssignedReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	AssignedReviewerUserId nullable.Nullable[NullableId] `json:"assignedReviewerUserId,omitempty"`
+	CurrentVersion         int                           `json:"currentVersion"`
+	Decisions              []EditorialDecision           `json:"decisions"`
+
+	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	DocumentId Id `json:"documentId"`
+
+	// EditorialState Editorial display only; no global published state and no API-definition review state
+	EditorialState EditorialState `json:"editorialState"`
+
+	// ReviewVersion Exact revision for this Document/Locale, or null when none
+	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
+}
+
+// FileEditorialAction defines model for FileEditorialAction.
+type FileEditorialAction struct {
+	Action FileEditorialActionAction `json:"action"`
+
+	// ExpectedApprovedVersion Exact revision for this Document/Locale, or null when none
+	ExpectedApprovedVersion nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedVersion"`
+	Reason                  *string                                   `json:"reason,omitempty"`
+
+	// ReviewerUserId Optional entity identifier (`Id`) or `null` when unset.
+	ReviewerUserId nullable.Nullable[NullableId] `json:"reviewerUserId,omitempty"`
+
+	// Version Exact revision for this Document/Locale, or null when none
+	Version nullable.Nullable[NullableRevisionNumber] `json:"version"`
+}
+
+// FileEditorialActionAction defines model for FileEditorialAction.Action.
+type FileEditorialActionAction string
 
 // FilePayloadTooLargeProblem defines model for FilePayloadTooLargeProblem.
 type FilePayloadTooLargeProblem struct {
@@ -19842,6 +19965,11 @@ type ResourcePreconditionProblemTitle string
 // ResourcePreconditionProblemType defines model for ResourcePreconditionProblem.Type.
 type ResourcePreconditionProblemType string
 
+// RestoreDocumentFileVersionRequest defines model for RestoreDocumentFileVersionRequest.
+type RestoreDocumentFileVersionRequest struct {
+	Note *string `json:"note,omitempty"`
+}
+
 // RestoreDocumentRequest defines model for RestoreDocumentRequest.
 type RestoreDocumentRequest struct {
 	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
@@ -22798,6 +22926,12 @@ type UpdateTeam struct {
 	Name        *string `json:"name,omitempty"`
 }
 
+// UploadDocumentFileVersionRequest defines model for UploadDocumentFileVersionRequest.
+type UploadDocumentFileVersionRequest struct {
+	File openapi_types.File `json:"file"`
+	Note *string            `json:"note,omitempty"`
+}
+
 // UploadSpaceFileRequest defines model for UploadSpaceFileRequest.
 type UploadSpaceFileRequest struct {
 	Description *string            `json:"description,omitempty"`
@@ -23886,6 +24020,46 @@ type GetDocumentFileContentParams struct {
 
 // GetDocumentFileContentParamsDisposition defines parameters for GetDocumentFileContent.
 type GetDocumentFileContentParamsDisposition string
+
+// GetDocumentFileEditorialParams defines parameters for GetDocumentFileEditorial.
+type GetDocumentFileEditorialParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// ActOnDocumentFileEditorialParams defines parameters for ActOnDocumentFileEditorial.
+type ActOnDocumentFileEditorialParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody defines parameters for ActOnDocumentFileEditorial.
+type ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// AssignDocumentFileReviewerParams defines parameters for AssignDocumentFileReviewer.
+type AssignDocumentFileReviewerParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody defines parameters for AssignDocumentFileReviewer.
+type AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// UploadDocumentFileVersionParams defines parameters for UploadDocumentFileVersion.
+type UploadDocumentFileVersionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// RestoreDocumentFileVersionParams defines parameters for RestoreDocumentFileVersion.
+type RestoreDocumentFileVersionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
 
 // GetDocumentGovernanceParams defines parameters for GetDocumentGovernance.
 type GetDocumentGovernanceParams struct {
@@ -25826,6 +26000,18 @@ type CreateDocumentExportJobJSONRequestBody = DocumentPdfExportRequest
 
 // UpdateFileDocumentJSONRequestBody defines body for UpdateFileDocument for application/json ContentType.
 type UpdateFileDocumentJSONRequestBody = UpdateFileDocumentRequest
+
+// ActOnDocumentFileEditorialJSONRequestBody defines body for ActOnDocumentFileEditorial for application/json ContentType.
+type ActOnDocumentFileEditorialJSONRequestBody = FileEditorialAction
+
+// AssignDocumentFileReviewerJSONRequestBody defines body for AssignDocumentFileReviewer for application/json ContentType.
+type AssignDocumentFileReviewerJSONRequestBody = AssignEditorialReviewer
+
+// UploadDocumentFileVersionMultipartRequestBody defines body for UploadDocumentFileVersion for multipart/form-data ContentType.
+type UploadDocumentFileVersionMultipartRequestBody = UploadDocumentFileVersionRequest
+
+// RestoreDocumentFileVersionJSONRequestBody defines body for RestoreDocumentFileVersion for application/json ContentType.
+type RestoreDocumentFileVersionJSONRequestBody = RestoreDocumentFileVersionRequest
 
 // UpdateDocumentGovernanceJSONRequestBody defines body for UpdateDocumentGovernance for application/json ContentType.
 type UpdateDocumentGovernanceJSONRequestBody = ReplaceDocumentGovernance
@@ -33000,6 +33186,130 @@ func (t *AssignEditorialReviewer409ApplicationProblemPlusJSONResponseBody) Unmar
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEditorialProblem returns the union data inside the AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody as a EditorialProblem
+func (t AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) AsEditorialProblem() (EditorialProblem, error) {
+	var body EditorialProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEditorialProblem overwrites any union data inside the AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody as the provided EditorialProblem
+func (t *AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) FromEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEditorialProblem performs a merge with any union data inside the AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody, using the provided EditorialProblem
+func (t *AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) MergeEditorialProblem(v EditorialProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the PurgeDocument409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t PurgeDocument409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -35974,6 +36284,24 @@ type ServerInterface interface {
 	// GetDocumentFileContent Stream file document bytes with HTTP Range support and safe preview/download headers
 	// (GET /documents/{documentId}/file/content)
 	GetDocumentFileContent(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentFileContentParams)
+	// GetDocumentFileEditorial Read lightweight four-state editorial context for a file document
+	// (GET /documents/{documentId}/file/editorial)
+	GetDocumentFileEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentFileEditorialParams)
+	// ActOnDocumentFileEditorial Submit, approve, return, or archive a file document version
+	// (POST /documents/{documentId}/file/editorial)
+	ActOnDocumentFileEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ActOnDocumentFileEditorialParams)
+	// AssignDocumentFileReviewer Assign, reassign, or clear the active reviewer for an in_review file document
+	// (PUT /documents/{documentId}/file/editorial/reviewer)
+	AssignDocumentFileReviewer(w http.ResponseWriter, r *http.Request, documentId DocumentId, params AssignDocumentFileReviewerParams)
+	// ListDocumentFileVersions List immutable version history of a file document
+	// (GET /documents/{documentId}/file/versions)
+	ListDocumentFileVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// UploadDocumentFileVersion Upload a new immutable version of a file document
+	// (POST /documents/{documentId}/file/versions)
+	UploadDocumentFileVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UploadDocumentFileVersionParams)
+	// RestoreDocumentFileVersion Restore a historical file version as a new latest immutable version
+	// (POST /documents/{documentId}/file/versions/{version}/restore)
+	RestoreDocumentFileVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version int, params RestoreDocumentFileVersionParams)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
 	// (GET /documents/{documentId}/governance)
 	GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentGovernanceParams)
@@ -39953,6 +40281,307 @@ func (siw *ServerInterfaceWrapper) GetDocumentFileContent(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDocumentFileContent(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentFileEditorial operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentFileEditorial(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentFileEditorialParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentFileEditorial(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActOnDocumentFileEditorial operation middleware
+func (siw *ServerInterfaceWrapper) ActOnDocumentFileEditorial(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ActOnDocumentFileEditorialParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActOnDocumentFileEditorial(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AssignDocumentFileReviewer operation middleware
+func (siw *ServerInterfaceWrapper) AssignDocumentFileReviewer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AssignDocumentFileReviewerParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AssignDocumentFileReviewer(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentFileVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentFileVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentFileVersions(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadDocumentFileVersion operation middleware
+func (siw *ServerInterfaceWrapper) UploadDocumentFileVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadDocumentFileVersionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadDocumentFileVersion(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreDocumentFileVersion operation middleware
+func (siw *ServerInterfaceWrapper) RestoreDocumentFileVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreDocumentFileVersionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreDocumentFileVersion(w, r, documentId, version, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -55411,6 +56040,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/export-jobs", wrapper.CreateDocumentExportJob)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/documents/{documentId}/file", wrapper.UpdateFileDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/file/content", wrapper.GetDocumentFileContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/file/editorial", wrapper.GetDocumentFileEditorial)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/file/editorial", wrapper.ActOnDocumentFileEditorial)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/file/editorial/reviewer", wrapper.AssignDocumentFileReviewer)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/file/versions", wrapper.ListDocumentFileVersions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/file/versions", wrapper.UploadDocumentFileVersion)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/file/versions/{version}/restore", wrapper.RestoreDocumentFileVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.UpdateDocumentGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/health", wrapper.GetDocumentHealth)
@@ -65568,6 +66203,985 @@ func (response GetDocumentFileContent503ApplicationProblemPlusJSONResponse) Visi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileEditorialRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     GetDocumentFileEditorialParams
+}
+
+type GetDocumentFileEditorialResponseObject interface {
+	VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentFileEditorial200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetDocumentFileEditorial200JSONResponse struct {
+	Body    FileEditorial
+	Headers GetDocumentFileEditorial200ResponseHeaders
+}
+
+func (response GetDocumentFileEditorial200JSONResponse) VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileEditorial304Response = NotModifiedResponse
+
+func (response GetDocumentFileEditorial304Response) VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetDocumentFileEditorial400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileEditorial400ApplicationProblemPlusJSONResponse) VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileEditorial401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileEditorial401ApplicationProblemPlusJSONResponse) VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileEditorial403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileEditorial403ApplicationProblemPlusJSONResponse) VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileEditorial404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileEditorial404ApplicationProblemPlusJSONResponse) VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileEditorial422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileEditorial422ApplicationProblemPlusJSONResponse) VisitGetDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorialRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ActOnDocumentFileEditorialParams
+	Body       *ActOnDocumentFileEditorialJSONRequestBody
+}
+
+type ActOnDocumentFileEditorialResponseObject interface {
+	VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error
+}
+
+type ActOnDocumentFileEditorial200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ActOnDocumentFileEditorial200JSONResponse struct {
+	Body    FileEditorial
+	Headers ActOnDocumentFileEditorial200ResponseHeaders
+}
+
+func (response ActOnDocumentFileEditorial200JSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnDocumentFileEditorial400ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnDocumentFileEditorial401ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnDocumentFileEditorial403ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnDocumentFileEditorial404ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponse struct {
+	Body    ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponseBody
+	Headers ActOnDocumentFileEditorial409ResponseHeaders
+}
+
+func (response ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnDocumentFileEditorial412ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnDocumentFileEditorial422ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnDocumentFileEditorial428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnDocumentFileEditorial428ApplicationProblemPlusJSONResponse) VisitActOnDocumentFileEditorialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewerRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     AssignDocumentFileReviewerParams
+	Body       *AssignDocumentFileReviewerJSONRequestBody
+}
+
+type AssignDocumentFileReviewerResponseObject interface {
+	VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error
+}
+
+type AssignDocumentFileReviewer200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type AssignDocumentFileReviewer200JSONResponse struct {
+	Body    FileEditorial
+	Headers AssignDocumentFileReviewer200ResponseHeaders
+}
+
+func (response AssignDocumentFileReviewer200JSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AssignDocumentFileReviewer400ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response AssignDocumentFileReviewer401ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AssignDocumentFileReviewer403ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AssignDocumentFileReviewer404ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer409ResponseHeaders struct {
+	CacheControl string
+}
+
+type AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponse struct {
+	Body    AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponseBody
+	Headers AssignDocumentFileReviewer409ResponseHeaders
+}
+
+func (response AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response AssignDocumentFileReviewer412ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response AssignDocumentFileReviewer422ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignDocumentFileReviewer428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response AssignDocumentFileReviewer428ApplicationProblemPlusJSONResponse) VisitAssignDocumentFileReviewerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFileVersionsRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type ListDocumentFileVersionsResponseObject interface {
+	VisitListDocumentFileVersionsResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentFileVersions200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListDocumentFileVersions200JSONResponse struct {
+	Body    DocumentFileVersionList
+	Headers ListDocumentFileVersions200ResponseHeaders
+}
+
+func (response ListDocumentFileVersions200JSONResponse) VisitListDocumentFileVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFileVersions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentFileVersions400ApplicationProblemPlusJSONResponse) VisitListDocumentFileVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFileVersions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentFileVersions401ApplicationProblemPlusJSONResponse) VisitListDocumentFileVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFileVersions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentFileVersions403ApplicationProblemPlusJSONResponse) VisitListDocumentFileVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFileVersions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentFileVersions404ApplicationProblemPlusJSONResponse) VisitListDocumentFileVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentFileVersions422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentFileVersions422ApplicationProblemPlusJSONResponse) VisitListDocumentFileVersionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersionRequestObject struct {
+	DocumentId    DocumentId `json:"documentId"`
+	Params        UploadDocumentFileVersionParams
+	Body          io.Reader
+	MultipartBody *multipart.Reader
+}
+
+type UploadDocumentFileVersionResponseObject interface {
+	VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error
+}
+
+type UploadDocumentFileVersion201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UploadDocumentFileVersion201JSONResponse struct {
+	Body    Document
+	Headers UploadDocumentFileVersion201ResponseHeaders
+}
+
+func (response UploadDocumentFileVersion201JSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion400ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion401ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion403ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion404ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion409ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion412ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion413ResponseHeaders struct {
+	CacheControl string
+}
+
+type UploadDocumentFileVersion413ApplicationProblemPlusJSONResponse struct {
+	Body    FilePayloadTooLargeProblem
+	Headers UploadDocumentFileVersion413ResponseHeaders
+}
+
+func (response UploadDocumentFileVersion413ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion422ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion428ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadDocumentFileVersion503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response UploadDocumentFileVersion503ApplicationProblemPlusJSONResponse) VisitUploadDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersionRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Version    int        `json:"version"`
+	Params     RestoreDocumentFileVersionParams
+	Body       *RestoreDocumentFileVersionJSONRequestBody
+}
+
+type RestoreDocumentFileVersionResponseObject interface {
+	VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error
+}
+
+type RestoreDocumentFileVersion201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreDocumentFileVersion201JSONResponse struct {
+	Body    Document
+	Headers RestoreDocumentFileVersion201ResponseHeaders
+}
+
+func (response RestoreDocumentFileVersion201JSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion400ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion401ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion403ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion404ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion409ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion412ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion422ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentFileVersion428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentFileVersion428ApplicationProblemPlusJSONResponse) VisitRestoreDocumentFileVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -102703,6 +104317,24 @@ type StrictServerInterface interface {
 	// GetDocumentFileContent Stream file document bytes with HTTP Range support and safe preview/download headers
 	// (GET /documents/{documentId}/file/content)
 	GetDocumentFileContent(ctx context.Context, request GetDocumentFileContentRequestObject) (GetDocumentFileContentResponseObject, error)
+	// GetDocumentFileEditorial Read lightweight four-state editorial context for a file document
+	// (GET /documents/{documentId}/file/editorial)
+	GetDocumentFileEditorial(ctx context.Context, request GetDocumentFileEditorialRequestObject) (GetDocumentFileEditorialResponseObject, error)
+	// ActOnDocumentFileEditorial Submit, approve, return, or archive a file document version
+	// (POST /documents/{documentId}/file/editorial)
+	ActOnDocumentFileEditorial(ctx context.Context, request ActOnDocumentFileEditorialRequestObject) (ActOnDocumentFileEditorialResponseObject, error)
+	// AssignDocumentFileReviewer Assign, reassign, or clear the active reviewer for an in_review file document
+	// (PUT /documents/{documentId}/file/editorial/reviewer)
+	AssignDocumentFileReviewer(ctx context.Context, request AssignDocumentFileReviewerRequestObject) (AssignDocumentFileReviewerResponseObject, error)
+	// ListDocumentFileVersions List immutable version history of a file document
+	// (GET /documents/{documentId}/file/versions)
+	ListDocumentFileVersions(ctx context.Context, request ListDocumentFileVersionsRequestObject) (ListDocumentFileVersionsResponseObject, error)
+	// UploadDocumentFileVersion Upload a new immutable version of a file document
+	// (POST /documents/{documentId}/file/versions)
+	UploadDocumentFileVersion(ctx context.Context, request UploadDocumentFileVersionRequestObject) (UploadDocumentFileVersionResponseObject, error)
+	// RestoreDocumentFileVersion Restore a historical file version as a new latest immutable version
+	// (POST /documents/{documentId}/file/versions/{version}/restore)
+	RestoreDocumentFileVersion(ctx context.Context, request RestoreDocumentFileVersionRequestObject) (RestoreDocumentFileVersionResponseObject, error)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
 	// (GET /documents/{documentId}/governance)
 	GetDocumentGovernance(ctx context.Context, request GetDocumentGovernanceRequestObject) (GetDocumentGovernanceResponseObject, error)
@@ -105519,6 +107151,203 @@ func (sh *strictHandler) GetDocumentFileContent(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDocumentFileContentResponseObject); ok {
 		if err := validResponse.VisitGetDocumentFileContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentFileEditorial operation middleware
+func (sh *strictHandler) GetDocumentFileEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentFileEditorialParams) {
+	var request GetDocumentFileEditorialRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentFileEditorial(ctx, request.(GetDocumentFileEditorialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentFileEditorial")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentFileEditorialResponseObject); ok {
+		if err := validResponse.VisitGetDocumentFileEditorialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ActOnDocumentFileEditorial operation middleware
+func (sh *strictHandler) ActOnDocumentFileEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ActOnDocumentFileEditorialParams) {
+	var request ActOnDocumentFileEditorialRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body ActOnDocumentFileEditorialJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ActOnDocumentFileEditorial(ctx, request.(ActOnDocumentFileEditorialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ActOnDocumentFileEditorial")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ActOnDocumentFileEditorialResponseObject); ok {
+		if err := validResponse.VisitActOnDocumentFileEditorialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AssignDocumentFileReviewer operation middleware
+func (sh *strictHandler) AssignDocumentFileReviewer(w http.ResponseWriter, r *http.Request, documentId DocumentId, params AssignDocumentFileReviewerParams) {
+	var request AssignDocumentFileReviewerRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body AssignDocumentFileReviewerJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AssignDocumentFileReviewer(ctx, request.(AssignDocumentFileReviewerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AssignDocumentFileReviewer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AssignDocumentFileReviewerResponseObject); ok {
+		if err := validResponse.VisitAssignDocumentFileReviewerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentFileVersions operation middleware
+func (sh *strictHandler) ListDocumentFileVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ListDocumentFileVersionsRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDocumentFileVersions(ctx, request.(ListDocumentFileVersionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentFileVersions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentFileVersionsResponseObject); ok {
+		if err := validResponse.VisitListDocumentFileVersionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadDocumentFileVersion operation middleware
+func (sh *strictHandler) UploadDocumentFileVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UploadDocumentFileVersionParams) {
+	var request UploadDocumentFileVersionRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/octet-stream") {
+		request.Body = r.Body
+	}
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		if reader, err := r.MultipartReader(); err != nil {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+			return
+		} else {
+			request.MultipartBody = reader
+		}
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UploadDocumentFileVersion(ctx, request.(UploadDocumentFileVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadDocumentFileVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadDocumentFileVersionResponseObject); ok {
+		if err := validResponse.VisitUploadDocumentFileVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreDocumentFileVersion operation middleware
+func (sh *strictHandler) RestoreDocumentFileVersion(w http.ResponseWriter, r *http.Request, documentId DocumentId, version int, params RestoreDocumentFileVersionParams) {
+	var request RestoreDocumentFileVersionRequestObject
+
+	request.DocumentId = documentId
+	request.Version = version
+	request.Params = params
+
+	var body RestoreDocumentFileVersionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreDocumentFileVersion(ctx, request.(RestoreDocumentFileVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreDocumentFileVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreDocumentFileVersionResponseObject); ok {
+		if err := validResponse.VisitRestoreDocumentFileVersionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

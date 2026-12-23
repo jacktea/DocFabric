@@ -4064,6 +4064,242 @@ paths:
         "416": { $ref: "#/components/responses/RangeNotSatisfiable" }
         "422": { $ref: "#/components/responses/Invalid" }
         "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /documents/{documentId}/file/versions:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Documents]
+      operationId: listDocumentFileVersions
+      summary: List immutable version history of a file document
+      description: >-
+        Returns the append-only version chain of a `file` document ordered newest
+        first (`version DESC`), including file metadata, SHA-256 digest, change
+        note, restore lineage, preview verification outcome, uploader display
+        name, and current/in_review/approved markers. Non-file or unreadable
+        documents return masked 404. There is intentionally no single-version
+        delete endpoint.
+      responses:
+        "200":
+          description: File version history
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentFileVersionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Documents]
+      operationId: uploadDocumentFileVersion
+      summary: Upload a new immutable version of a file document
+      description: >-
+        Streams a new immutable version (`max+1`) for an existing `file`
+        document via `multipart/form-data` (or raw `application/octet-stream`
+        with `X-File-Name` and optional `X-Change-Note` headers). Enforces
+        `DOCFABRIC_FILE_MAX_BYTES`, dangerous extension blacklist, magic-byte
+        preview inspection/downgrade, optional `note <= 500` chars, strong
+        `If-Match` over the current Document ETag, and an unarchived
+        Project/Space/file. Continuous uploads never trigger review or change
+        `approvedVersion` / `reviewVersion` / `editorialState`.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              { $ref: "#/components/schemas/UploadDocumentFileVersionRequest" }
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: New immutable file version created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "413":
+          description: File payload exceeds configured upload limit
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                { $ref: "#/components/schemas/FilePayloadTooLargeProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /documents/{documentId}/file/versions/{version}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - name: version
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    post:
+      tags: [Documents]
+      operationId: restoreDocumentFileVersion
+      summary: Restore a historical file version as a new latest immutable version
+      description: >-
+        Appends a new version (`max+1`) referencing the existing immutable
+        object and copied metadata of the target historical version, recording
+        `restoredFromVersion`. Never mutates or deletes historical rows, never
+        triggers review, and preserves `approvedVersion` / `reviewVersion` /
+        `editorialState`. Requires strong `If-Match` over the current Document
+        ETag and an unarchived Project/Space/file.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/RestoreDocumentFileVersionRequest" }
+      responses:
+        "201":
+          description: Restored version appended as latest
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/file/editorial:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Documents]
+      operationId: getDocumentFileEditorial
+      summary: Read lightweight four-state editorial context for a file document
+      description: >-
+        Returns the locale-independent editorial state (`draft`, `in_review`,
+        `approved`, `archived`), exact `reviewVersion` / `approvedVersion`
+        pointers, active reviewer assignment, and immutable decision log for a
+        `file` document. Emits a strong ETag excluding live display names.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
+      responses:
+        "200":
+          description: File editorial context
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEditorial" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Documents]
+      operationId: actOnDocumentFileEditorial
+      summary: Submit, approve, return, or archive a file document version
+      description: >-
+        Executes a lightweight four-state editorial transition for a `file`
+        document without any WorkingCopy copy. Requires strong `If-Match` from
+        `getDocumentFileEditorial`. `submit` requires `submit_review` (editor+),
+        `approve`/`return` require `approve` (reviewer+), `archive` requires
+        `edit` (editor+). `return` requires a non-empty `reason`. Archived
+        Project/Space/file rejects mutations with 409 ARCHIVED.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FileEditorialAction" }
+      responses:
+        "200":
+          description: Updated file editorial context with rotated strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEditorial" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived or editorial state conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/EditorialProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/file/editorial/reviewer:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    put:
+      tags: [Documents]
+      operationId: assignDocumentFileReviewer
+      summary: Assign, reassign, or clear the active reviewer for an in_review file document
+      description: >-
+        Requires `submit_review` permission, an active `in_review` `file`
+        document, and strong `If-Match` from `getDocumentFileEditorial`.
+        Assigning a non-null reviewer requires live `approve` permission on the
+        document or returns 422. Archived Project/Space/file returns 409.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignEditorialReviewer" }
+      responses:
+        "200":
+          description: Updated file editorial context with rotated strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEditorial" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived or non-review editorial state conflict
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/EditorialProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   /documents/{documentId}/draft:
     parameters:
       - { $ref: "#/components/parameters/DocumentId" }
@@ -17214,6 +17450,149 @@ components:
         canConvertToKdoc: { type: boolean }
         previewKind: { $ref: "#/components/schemas/DocumentFilePreviewKind" }
         previewDowngraded: { type: boolean }
+        assignedReviewerUserId: { $ref: "#/components/schemas/NullableId" }
+        assignedReviewerDisplayName: { type: [string, "null"] }
+        assignedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    DocumentFileVersion:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          version,
+          originalFilename,
+          extension,
+          declaredMediaType,
+          mediaType,
+          byteSize,
+          sha256,
+          note,
+          restoredFromVersion,
+          createdByUserId,
+          createdAt,
+          previewKind,
+          previewDowngraded,
+          isCurrent,
+          isInReview,
+          isApproved,
+        ]
+      properties:
+        version: { type: integer, minimum: 1 }
+        originalFilename: { type: string, minLength: 1, maxLength: 255 }
+        extension: { type: string, maxLength: 32 }
+        declaredMediaType: { type: string, minLength: 1, maxLength: 255 }
+        mediaType: { type: string, minLength: 1, maxLength: 255 }
+        byteSize: { type: integer, minimum: 1 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        note: { type: string, maxLength: 500 }
+        restoredFromVersion:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+        createdByUserId: { $ref: "#/components/schemas/NullableId" }
+        createdByDisplayName: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        previewKind: { $ref: "#/components/schemas/DocumentFilePreviewKind" }
+        previewDowngraded: { type: boolean }
+        isCurrent: { type: boolean }
+        isInReview: { type: boolean }
+        isApproved: { type: boolean }
+    DocumentFileVersionList:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          currentVersion,
+          editorialState,
+          reviewVersion,
+          approvedVersion,
+          items,
+        ]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        currentVersion: { type: integer, minimum: 1 }
+        editorialState: { $ref: "#/components/schemas/EditorialState" }
+        reviewVersion: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        approvedVersion: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DocumentFileVersion" }
+    UploadDocumentFileVersionRequest:
+      type: object
+      additionalProperties: false
+      required: [file]
+      properties:
+        file: { type: string, format: binary }
+        note: { type: string, maxLength: 500 }
+    RestoreDocumentFileVersionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        note: { type: string, maxLength: 500 }
+    FileEditorial:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          currentVersion,
+          editorialState,
+          reviewVersion,
+          approvedVersion,
+          decisions,
+        ]
+      description: >-
+        Locale-independent lightweight four-state editorial context for a `file`
+        document. Write If-Match ETags are bound to stable editorial state and
+        exclude live display names.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        currentVersion: { type: integer, minimum: 1 }
+        editorialState: { $ref: "#/components/schemas/EditorialState" }
+        reviewVersion: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        approvedVersion: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        assignedReviewerUserId: { $ref: "#/components/schemas/NullableId" }
+        assignedReviewerDisplayName: { type: [string, "null"] }
+        assignedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        decisions:
+          type: array
+          items: { $ref: "#/components/schemas/EditorialDecision" }
+    FileEditorialAction:
+      type: object
+      additionalProperties: false
+      required: [action, version, expectedApprovedVersion]
+      properties:
+        action: { type: string, enum: [submit, approve, return, archive] }
+        version: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        expectedApprovedVersion:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+        reason: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+        reviewerUserId: { $ref: "#/components/schemas/NullableId" }
+      allOf:
+        - if:
+            properties: { action: { const: archive } }
+          then:
+            properties: { version: { type: "null" } }
+          else:
+            properties:
+              { version: { $ref: "#/components/schemas/RevisionNumber" } }
+        - if:
+            properties: { action: { const: return } }
+          then:
+            required: [reason]
+            properties:
+              reason:
+                { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+        - if:
+            not:
+              properties: { action: { const: submit } }
+          then:
+            properties:
+              reviewerUserId: { type: "null" }
     UploadSpaceFileRequest:
       type: object
       additionalProperties: false
@@ -19351,6 +19730,7 @@ components:
                     "fetch_failed",
                     "file_too_large",
                     "file_extension_blocked",
+                    "document_kind_not_supported",
                   ],
               },
           },

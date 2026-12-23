@@ -69,7 +69,7 @@ var allowedQueryByOp = func() map[string]map[string]bool {
 		opDocumentTemplateList:         {"spaceId", "category", "scope", "q", "includeBuiltins", "cursor", "limit"},
 		"space-document-list":          {"cursor", "limit", "q", "subtreeRootNodeId", "editorialState", "audience", "locale", "ownerUserId", "sort", "order"},
 		"document-get":                 {"projectId"},
-		opGetDocumentFileContent:       {"version", "download"},
+		opGetDocumentFileContent:       {"version", "download", "disposition"},
 		"document-delete-preflight":    {"childrenStrategy"},
 		projectAnalyticsOperation:      {"siteId", "startDate", "endDate"},
 		opOrgAiUsage:                   {"startDate", "endDate"},
@@ -910,6 +910,48 @@ func (a *API) projectRouteSpecs() []routeSpec {
 			a.fileContentHTTP(w, r)
 			return nil
 		}},
+		{http.MethodGet, "/api/v1/documents/{documentId}/file/versions", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ListDocumentFileVersionsRequestObject {
+				return coreapi.ListDocumentFileVersionsRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.ListDocumentFileVersions,
+			coreapi.ListDocumentFileVersionsResponseObject.VisitListDocumentFileVersionsResponse,
+		)},
+		{http.MethodPost, "/api/v1/documents/{documentId}/file/versions", bodyRaw, 0, false, func(_ context.Context, w http.ResponseWriter, r *http.Request, _ *projectWire) error {
+			a.fileVersionUploadHTTP(w, r)
+			return nil
+		}},
+		{http.MethodPost, "/api/v1/documents/{documentId}/file/versions/{version}/restore", bodyOptionalJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.RestoreDocumentFileVersionRequestObject {
+				return coreapi.RestoreDocumentFileVersionRequestObject{
+					DocumentId: r.PathValue("documentId"),
+					Version:    assetVersionNumber(r.PathValue("version")),
+				}
+			},
+			a.RestoreDocumentFileVersion,
+			coreapi.RestoreDocumentFileVersionResponseObject.VisitRestoreDocumentFileVersionResponse,
+		)},
+		{http.MethodGet, "/api/v1/documents/{documentId}/file/editorial", bodyNone, 0, false, strictRouteHandler(
+			func(r *http.Request) coreapi.GetDocumentFileEditorialRequestObject {
+				return coreapi.GetDocumentFileEditorialRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.GetDocumentFileEditorial,
+			coreapi.GetDocumentFileEditorialResponseObject.VisitGetDocumentFileEditorialResponse,
+		)},
+		{http.MethodPost, "/api/v1/documents/{documentId}/file/editorial", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.ActOnDocumentFileEditorialRequestObject {
+				return coreapi.ActOnDocumentFileEditorialRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.ActOnDocumentFileEditorial,
+			coreapi.ActOnDocumentFileEditorialResponseObject.VisitActOnDocumentFileEditorialResponse,
+		)},
+		{http.MethodPut, "/api/v1/documents/{documentId}/file/editorial/reviewer", bodyJSON, defaultJSONBodyLimit, false, strictRouteHandler(
+			func(r *http.Request) coreapi.AssignDocumentFileReviewerRequestObject {
+				return coreapi.AssignDocumentFileReviewerRequestObject{DocumentId: r.PathValue("documentId")}
+			},
+			a.AssignDocumentFileReviewer,
+			coreapi.AssignDocumentFileReviewerResponseObject.VisitAssignDocumentFileReviewerResponse,
+		)},
 		{http.MethodGet, "/api/v1/projects/{projectId}/documents", bodyNone, 0, false, strictRouteHandler(
 			func(r *http.Request) coreapi.ListProjectDocumentsRequestObject {
 				return coreapi.ListProjectDocumentsRequestObject{ProjectId: r.PathValue("projectId")}

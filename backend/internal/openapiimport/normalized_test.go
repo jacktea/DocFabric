@@ -902,10 +902,11 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Contract(api/openapi.yaml): %v", err)
 	}
-	// 334 operations as of OpenAPI 0.109.0: P2-T170 adds uploadSpaceFile,
-	// updateFileDocument, and getDocumentFileContent on top of 331 (0.108.0).
-	if len(contract.Operations) != 334 {
-		t.Fatalf("operations=%d, want 334", len(contract.Operations))
+	// 340 operations as of OpenAPI 0.109.0: P2-T170 adds uploadSpaceFile,
+	// updateFileDocument, and getDocumentFileContent (334); P2-T172 adds 6 file
+	// version/editorial operations (340).
+	if len(contract.Operations) != 340 {
+		t.Fatalf("operations=%d, want 340", len(contract.Operations))
 	}
 	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
 		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)

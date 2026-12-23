@@ -54,6 +54,7 @@ var conditionalGET = map[string]bool{
 	opNotificationSmtpSettingsGet: true,
 	opDocumentTemplateGet:         true,
 	opDocumentTemplateCategoryGet: true,
+	opGetDocumentFileEditorial:    true,
 }
 
 // immutableCacheControl lets the caller's own cache keep content-addressed

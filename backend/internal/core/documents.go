@@ -149,6 +149,11 @@ func documentETag(d coreapi.Document, version string) string {
 		}
 		stable.Variants = variants
 	}
+	if d.File != nil {
+		fileCopy := *d.File
+		fileCopy.AssignedReviewerDisplayName = nil
+		stable.File = &fileCopy
+	}
 	return `"` + etagFromJSON(version, stable) + `"`
 }
 
@@ -956,7 +961,18 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	        ($12 AND EXISTS(SELECT 1 FROM document_annotation_threads t WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL))
 	        OR (NOT $12 AND NOT EXISTS(SELECT 1 FROM document_annotation_threads t WHERE t.document_id=v.document_id AND t.locale=v.locale AND t.status='open' AND t.deleted_at IS NULL))
 	      ))
-	  ))`
+	  )`
+	if assignedReviewerFilter != "" && locale == "" && !hasOpenAnnotationsPresent {
+		whereSQL += ` OR EXISTS(
+	    SELECT 1 FROM document_file_states fs
+	    WHERE fs.document_id=d.id
+	      AND (
+	        ($10='unassigned' AND fs.editorial_state='in_review' AND fs.assigned_reviewer_user_id IS NULL)
+	        OR ($10<>'unassigned' AND fs.assigned_reviewer_user_id=$10::public.core_id)
+	      )
+	  )`
+	}
+	whereSQL += `)`
 
 	baseArgs := []any{project, s.principal, space, subtreeRoot, keyword, editorialState, audience, locale, ownerUserID, assignedReviewerFilter, hasOpenAnnotationsPresent, hasOpenAnnotations}
 	var total int

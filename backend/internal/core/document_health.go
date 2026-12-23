@@ -421,7 +421,7 @@ func (r *healthResolver) resolveDocument(t healthDocumentTarget, lookup *healthD
 	resolution := documentResolution{}
 	row, ok := lookup.documents[t.target]
 	switch {
-	case !ok || row.role() == "" || row.project != r.project:
+	case !ok || row.role() == "" || row.project != r.project || (row.documentKind != "" && row.documentKind != "kdoc"):
 		resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
 	case row.projectArchived || row.spaceArchived:
 		resolution.reason = coreapi.HealthIssueReasonTargetArchived

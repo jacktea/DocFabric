@@ -288,6 +288,21 @@ export const routes = {
   uploadSpaceFile: ["/spaces/{spaceId}/files", "post"],
   updateFileDocument: ["/documents/{documentId}/file", "patch"],
   getDocumentFileContent: ["/documents/{documentId}/file/content", "get"],
+  listDocumentFileVersions: ["/documents/{documentId}/file/versions", "get"],
+  uploadDocumentFileVersion: ["/documents/{documentId}/file/versions", "post"],
+  restoreDocumentFileVersion: [
+    "/documents/{documentId}/file/versions/{version}/restore",
+    "post",
+  ],
+  getDocumentFileEditorial: ["/documents/{documentId}/file/editorial", "get"],
+  actOnDocumentFileEditorial: [
+    "/documents/{documentId}/file/editorial",
+    "post",
+  ],
+  assignDocumentFileReviewer: [
+    "/documents/{documentId}/file/editorial/reviewer",
+    "put",
+  ],
   getDocumentDeletePreflight: [
     "/documents/{documentId}/delete-preflight",
     "get",

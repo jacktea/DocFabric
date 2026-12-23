@@ -596,8 +596,9 @@ export function checkResponseSemantics(operation, status, input) {
         "createDrawingRevision",
         "getDrawingRevisionSvg",
         "getDrawingRevisionSchema",
-        // 0.109.0 (P2-T170) file documents stream bytes to/from isolated object storage.
+        // 0.109.0 (P2-T170/T172) file documents stream bytes to/from isolated object storage.
         "uploadSpaceFile",
+        "uploadDocumentFileVersion",
         "getDocumentFileContent",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
@@ -620,6 +621,10 @@ export function checkResponseSemantics(operation, status, input) {
         "updateSpace",
         "updateSpaceNode",
         "updateFileDocument",
+        "uploadDocumentFileVersion",
+        "restoreDocumentFileVersion",
+        "actOnDocumentFileEditorial",
+        "assignDocumentFileReviewer",
         "deleteSpaceFolder",
         "updateDocumentGovernance",
         "updateFaqCategory",
