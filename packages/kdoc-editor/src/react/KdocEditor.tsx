@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Input,
   KdocEditorPortalContext,
+  KdocEditorIsolateThemeContext,
   KdocEditorThemeContext,
   Label,
   Select,
@@ -324,6 +325,8 @@ export interface KdocEditorProps {
   mode?: KdocEditorMode;
   /** 主题："light" | "dark" | "auto"。 */
   theme?: KdocEditorTheme;
+  /** 强制隔离宿主 `--console-*` 变量（配合 `theme="light"` 使用内置默认浅色字面量；深色 Light DOM 宿主内嵌 `theme="light"` 时会自动隔离，Shadow DOM 或自定义浅色宿主强制白底时可显式开启）。 */
+  isolateTheme?: boolean;
   /** 编辑器交互外壳模式：默认 "block" 保持向后兼容，支持 "classic" 传统富文本模式。 */
   variant?: KdocEditorVariant;
   /** 传统富文本模式下的能力预设：默认 "classic-standard"，支持 "classic-full"。 */
@@ -575,6 +578,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       editable = true,
       mode = "edit",
       theme,
+      isolateTheme,
       variant = "block",
       preset = "classic-standard",
       stickyHeader = true,
@@ -4150,713 +4154,732 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     return (
       <KdocEditorPortalContext.Provider value={portalContainer}>
         <KdocEditorThemeContext.Provider value={theme}>
-          <div
-            className={rootClassName}
-            ref={setRootNode}
-            data-kdoc-editor=""
-            data-kdoc-editor-theme={theme}
-            data-variant={variant}
-            data-has-rail={hasRail ? "true" : "false"}
-            data-preset={isClassic ? preset : undefined}
-            data-editor-mode={mode}
-            data-can-annotate={canAnnotate ? "true" : undefined}
-            onKeyDownCapture={(event) => {
-              const ignored = matchIgnoredShortcut(
-                event.nativeEvent,
-                ignoredShortcutsRef.current,
-              );
-              if (ignored) {
-                dispatchHostShortcutOnce(
-                  ignored,
+          <KdocEditorIsolateThemeContext.Provider value={isolateTheme}>
+            <div
+              className={rootClassName}
+              ref={setRootNode}
+              data-kdoc-editor=""
+              data-kdoc-editor-theme={theme}
+              data-kdoc-editor-isolate-theme={isolateTheme ? "" : undefined}
+              data-variant={variant}
+              data-has-rail={hasRail ? "true" : "false"}
+              data-preset={isClassic ? preset : undefined}
+              data-editor-mode={mode}
+              data-can-annotate={canAnnotate ? "true" : undefined}
+              onKeyDownCapture={(event) => {
+                const ignored = matchIgnoredShortcut(
                   event.nativeEvent,
-                  onHostShortcutRef.current,
+                  ignoredShortcutsRef.current,
                 );
-              }
-            }}
-          >
-            {isClassic && (
-              <ClassicEditorShell
-                editor={editor}
-                preset={preset}
-                stickyHeader={stickyHeader}
-                mode={mode}
-                editable={editable}
-                ignoredShortcuts={ignoredShortcuts}
-                onHostShortcut={onHostShortcut}
-                restriction={restriction}
-                insertKinds={insertKinds}
-                capabilities={classicHostCapabilities}
-                toolbarVersion={toolbarVersion}
-                toolbarWidth={toolbarWidth}
-                imageCropEnabled={chromeOptions.imageCrop}
-                canAnnotate={canAnnotate}
-                aiEnabled={aiEnabled}
-                onInsertKind={(kind) => insert(kind)}
-                onInsertTable={(rows, cols) => {
-                  const targetPos = insertAnchorPos(null);
-                  insertBlockAt(
-                    targetPos,
-                    createTableContent(
-                      rows,
-                      cols,
-                      computeInitialTableColumnWidths(
+                if (ignored) {
+                  dispatchHostShortcutOnce(
+                    ignored,
+                    event.nativeEvent,
+                    onHostShortcutRef.current,
+                  );
+                }
+              }}
+            >
+              {isClassic && (
+                <ClassicEditorShell
+                  editor={editor}
+                  preset={preset}
+                  stickyHeader={stickyHeader}
+                  mode={mode}
+                  editable={editable}
+                  ignoredShortcuts={ignoredShortcuts}
+                  onHostShortcut={onHostShortcut}
+                  restriction={restriction}
+                  insertKinds={insertKinds}
+                  capabilities={classicHostCapabilities}
+                  toolbarVersion={toolbarVersion}
+                  toolbarWidth={toolbarWidth}
+                  imageCropEnabled={chromeOptions.imageCrop}
+                  canAnnotate={canAnnotate}
+                  aiEnabled={aiEnabled}
+                  onInsertKind={(kind) => insert(kind)}
+                  onInsertTable={(rows, cols) => {
+                    const targetPos = insertAnchorPos(null);
+                    insertBlockAt(
+                      targetPos,
+                      createTableContent(
+                        rows,
                         cols,
-                        availableTableWidthOf(editor, targetPos),
+                        computeInitialTableColumnWidths(
+                          cols,
+                          availableTableWidthOf(editor, targetPos),
+                        ),
                       ),
-                    ),
-                    false,
-                  );
-                }}
-                onOpenLinkDialog={() => {
-                  setLinkError("");
-                  setLinkOpen(true);
-                }}
-                onInsertInlineMath={() =>
-                  openInlineMathAtSelectionRef.current()
-                }
-                onImageAction={(actionMode) => {
-                  if (actionMode === "upload") insert("image-upload");
-                  else if (actionMode === "url") {
-                    closeAllShellOverlays(false);
-                    pendingInsertAnchor.current = null;
-                    pendingInsertPlacement.current = false;
-                    setExternalImageError("");
-                    setExternalImageDialogOpen(true);
-                  } else insert("image");
-                }}
-                onImageCrop={(target) => setCropTarget(target)}
-                onImageEditCaption={(blockId) => {
-                  const page = stageOf(rootRef.current);
-                  const blockEl = page?.querySelector<HTMLElement>(
-                    `.tiptap .image-block[data-block-id="${blockId}"]`,
-                  );
-                  blockEl?.dispatchEvent(new CustomEvent("start-edit-caption"));
-                }}
-                onAnnotateBlock={(blockId) =>
-                  triggerBlockAnnotation(blockId, "image_bubble")
-                }
-                onAnnotate={() => {
-                  if (!editor.state.selection.empty) {
-                    triggerSelectionAnnotation("selection_bubble");
-                  } else {
-                    triggerBlockAnnotation(
-                      selectionDeepestBlockPos(editor),
-                      "block_toolbar",
+                      false,
                     );
+                  }}
+                  onOpenLinkDialog={() => {
+                    setLinkError("");
+                    setLinkOpen(true);
+                  }}
+                  onInsertInlineMath={() =>
+                    openInlineMathAtSelectionRef.current()
                   }
-                }}
-                onOpenAi={(triggerEl) => {
-                  const blockPos = selectionDeepestBlockPos(editor);
-                  const blockNode = safeNodeAt(editor.state.doc, blockPos);
-                  const triggerMode: AiTriggerMode = !editor.state.selection
-                    .empty
-                    ? "selection"
-                    : supportsBlockAiMenu(blockNode?.type.name)
-                      ? "block"
-                      : "insert";
-                  const stage = stageOf(rootRef.current);
-                  let coords: { top: number; left: number } | undefined;
-                  if (triggerEl && stage) {
-                    const stageRect = stage.getBoundingClientRect();
-                    const btnRect = triggerEl.getBoundingClientRect();
-                    coords = {
-                      top: Math.max(8, btnRect.bottom - stageRect.top + 8),
-                      left: Math.max(8, btnRect.left - stageRect.left - 200),
-                    };
-                  }
-                  openAiSession(triggerMode, { blockPos, coords });
-                }}
-                showImageContextBar={!chromeOptions.selectionBubble}
-                showTableContextBar={!chromeOptions.tableGuide}
-                renderContextualContent={
-                  chromeOptions.blockToolbar
-                    ? undefined
-                    : renderContextualToolbar
-                }
-              />
-            )}
-            {mountBlockShell && (
-              <BlockEditorShell
-                editor={editor}
-                rootRef={rootRef}
-                disabled={disabled}
-                editable={editable}
-                preview={preview}
-                canAnnotate={canAnnotate}
-                aiEnabled={aiEnabled}
-                restriction={restriction}
-                menuItems={menuItems}
-                chrome={{
-                  blockRail: chromeOptions.blockRail,
-                  blockMenu: chromeOptions.blockMenu,
-                  blockToolbar: chromeOptions.blockToolbar,
-                  tableGuide: chromeOptions.tableGuide,
-                  slashMenu: chromeOptions.slashMenu,
-                  selectionBubble:
-                    chromeOptions.selectionBubble ||
-                    viewerClassicAnnotationBubble,
-                  drag: chromeOptions.drag,
-                }}
-                bubbleFocusHold={
-                  linkOpen ||
-                  colorPickerOpen ||
-                  fontSizeMenuOpen ||
-                  Boolean(aiSession)
-                }
-                hasDocumentLinkRequest={Boolean(onRequestDocumentLink)}
-                contextual={contextual}
-                onInsertKind={insert}
-                onInsertBlockAt={insertBlockAt}
-                onOpenInlineMathAtSelection={() =>
-                  openInlineMathAtSelectionRef.current()
-                }
-                onOpenAiFromSlash={(blockPos, coords) =>
-                  openAiSession("insert", { blockPos, coords })
-                }
-                onOpenAiFromMenu={(menuMode, blockPos, coords) =>
-                  openAiSession(menuMode, { blockPos, coords })
-                }
-                onCopyBlockLink={copyBlockLink}
-                availableTableWidth={(anchorPos) =>
-                  availableTableWidthOf(editor, anchorPos)
-                }
-                renderContextualToolbar={renderContextualToolbar}
-                renderBlockMenu={renderBlockMenu}
-                renderSelectionBubble={renderSelectionBubble}
-                keyHandlerRef={blockShellKeyHandlerRef}
-                closeOverlaysRef={blockShellCloseOverlaysRef}
-                openTablePickerRef={blockShellOpenTablePickerRef}
-                openColumnsPickerRef={blockShellOpenColumnsPickerRef}
-              />
-            )}
-            {blockLinkCopied && !disabled && (
-              <div
-                role="status"
-                data-testid="block-link-copied"
-                className="block-link-toast"
-              >
-                已复制块链接 · 打开链接将定位并高亮该块
-              </div>
-            )}
-            {uploads.length > 0 && chromeOptions.uploadOverlay && (
-              <div
-                className="editor-upload-cards"
-                role="status"
-                aria-label="图片上传进度"
-                data-testid="editor-uploads"
-              >
-                {uploads.map((upload) => (
-                  <div
-                    key={upload.id}
-                    className="editor-upload-card"
-                    data-upload-status={upload.status}
-                  >
-                    <span className="editor-upload-name">{upload.name}</span>
-                    {upload.status === "uploading" ? (
-                      <span className="editor-upload-state">上传中…</span>
-                    ) : (
-                      <>
-                        <span
-                          className="editor-upload-error"
-                          data-testid="upload-error"
-                        >
-                          {upload.error}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`移除失败记录 ${upload.name}`}
-                          onClick={() =>
-                            setUploads((prev) =>
-                              prev.filter((u) => u.id !== upload.id),
-                            )
-                          }
-                        >
-                          <EditorIcon name="x" size={12} />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {notice && (
-              <div role="status" className="kdoc-editor-notice">
-                {notice}
-              </div>
-            )}
-            {aiSession && aiEnabled && aiAssistant && (
-              <AiAuthoringPanel
-                assistant={aiAssistant}
-                anchor={aiSession.anchor}
-                restriction={restriction}
-                initialAction={aiSession.initialAction}
-                styleAnchor={aiSession.styleAnchor}
-                onLiveStreamChange={(live) => {
-                  const applyLiveStream = (
-                    next: { text: string; streaming: boolean } | null,
-                  ) => {
-                    setAiLiveStream(
-                      editor,
-                      next
-                        ? {
-                            anchor: aiSession.anchor,
-                            text: next.text,
-                            streaming: next.streaming,
-                          }
-                        : null,
+                  onImageAction={(actionMode) => {
+                    if (actionMode === "upload") insert("image-upload");
+                    else if (actionMode === "url") {
+                      closeAllShellOverlays(false);
+                      pendingInsertAnchor.current = null;
+                      pendingInsertPlacement.current = false;
+                      setExternalImageError("");
+                      setExternalImageDialogOpen(true);
+                    } else insert("image");
+                  }}
+                  onImageCrop={(target) => setCropTarget(target)}
+                  onImageEditCaption={(blockId) => {
+                    const page = stageOf(rootRef.current);
+                    const blockEl = page?.querySelector<HTMLElement>(
+                      `.tiptap .image-block[data-block-id="${blockId}"]`,
                     );
-                    if (next?.streaming && !editor.isDestroyed && editor.view) {
-                      const caret = editor.view.dom.querySelector<HTMLElement>(
-                        '[data-testid="kdoc-ai-live-stream"] .kdoc-ai-stream-caret',
+                    blockEl?.dispatchEvent(
+                      new CustomEvent("start-edit-caption"),
+                    );
+                  }}
+                  onAnnotateBlock={(blockId) =>
+                    triggerBlockAnnotation(blockId, "image_bubble")
+                  }
+                  onAnnotate={() => {
+                    if (!editor.state.selection.empty) {
+                      triggerSelectionAnnotation("selection_bubble");
+                    } else {
+                      triggerBlockAnnotation(
+                        selectionDeepestBlockPos(editor),
+                        "block_toolbar",
                       );
-                      if (caret) {
-                        const rect = caret.getBoundingClientRect();
-                        const container = findScrollParent(rootRef.current);
-                        const viewBottom = container
-                          ? container.getBoundingClientRect().bottom
-                          : window.innerHeight;
-                        if (rect.bottom > viewBottom - 24) {
-                          caret.scrollIntoView({ block: "nearest" });
+                    }
+                  }}
+                  onOpenAi={(triggerEl) => {
+                    const blockPos = selectionDeepestBlockPos(editor);
+                    const blockNode = safeNodeAt(editor.state.doc, blockPos);
+                    const triggerMode: AiTriggerMode = !editor.state.selection
+                      .empty
+                      ? "selection"
+                      : supportsBlockAiMenu(blockNode?.type.name)
+                        ? "block"
+                        : "insert";
+                    const stage = stageOf(rootRef.current);
+                    let coords: { top: number; left: number } | undefined;
+                    if (triggerEl && stage) {
+                      const stageRect = stage.getBoundingClientRect();
+                      const btnRect = triggerEl.getBoundingClientRect();
+                      coords = {
+                        top: Math.max(8, btnRect.bottom - stageRect.top + 8),
+                        left: Math.max(8, btnRect.left - stageRect.left - 200),
+                      };
+                    }
+                    openAiSession(triggerMode, { blockPos, coords });
+                  }}
+                  showImageContextBar={!chromeOptions.selectionBubble}
+                  showTableContextBar={!chromeOptions.tableGuide}
+                  renderContextualContent={
+                    chromeOptions.blockToolbar
+                      ? undefined
+                      : renderContextualToolbar
+                  }
+                />
+              )}
+              {mountBlockShell && (
+                <BlockEditorShell
+                  editor={editor}
+                  rootRef={rootRef}
+                  disabled={disabled}
+                  editable={editable}
+                  preview={preview}
+                  canAnnotate={canAnnotate}
+                  aiEnabled={aiEnabled}
+                  restriction={restriction}
+                  menuItems={menuItems}
+                  chrome={{
+                    blockRail: chromeOptions.blockRail,
+                    blockMenu: chromeOptions.blockMenu,
+                    blockToolbar: chromeOptions.blockToolbar,
+                    tableGuide: chromeOptions.tableGuide,
+                    slashMenu: chromeOptions.slashMenu,
+                    selectionBubble:
+                      chromeOptions.selectionBubble ||
+                      viewerClassicAnnotationBubble,
+                    drag: chromeOptions.drag,
+                  }}
+                  bubbleFocusHold={
+                    linkOpen ||
+                    colorPickerOpen ||
+                    fontSizeMenuOpen ||
+                    Boolean(aiSession)
+                  }
+                  hasDocumentLinkRequest={Boolean(onRequestDocumentLink)}
+                  contextual={contextual}
+                  onInsertKind={insert}
+                  onInsertBlockAt={insertBlockAt}
+                  onOpenInlineMathAtSelection={() =>
+                    openInlineMathAtSelectionRef.current()
+                  }
+                  onOpenAiFromSlash={(blockPos, coords) =>
+                    openAiSession("insert", { blockPos, coords })
+                  }
+                  onOpenAiFromMenu={(menuMode, blockPos, coords) =>
+                    openAiSession(menuMode, { blockPos, coords })
+                  }
+                  onCopyBlockLink={copyBlockLink}
+                  availableTableWidth={(anchorPos) =>
+                    availableTableWidthOf(editor, anchorPos)
+                  }
+                  renderContextualToolbar={renderContextualToolbar}
+                  renderBlockMenu={renderBlockMenu}
+                  renderSelectionBubble={renderSelectionBubble}
+                  keyHandlerRef={blockShellKeyHandlerRef}
+                  closeOverlaysRef={blockShellCloseOverlaysRef}
+                  openTablePickerRef={blockShellOpenTablePickerRef}
+                  openColumnsPickerRef={blockShellOpenColumnsPickerRef}
+                />
+              )}
+              {blockLinkCopied && !disabled && (
+                <div
+                  role="status"
+                  data-testid="block-link-copied"
+                  className="block-link-toast"
+                >
+                  已复制块链接 · 打开链接将定位并高亮该块
+                </div>
+              )}
+              {uploads.length > 0 && chromeOptions.uploadOverlay && (
+                <div
+                  className="editor-upload-cards"
+                  role="status"
+                  aria-label="图片上传进度"
+                  data-testid="editor-uploads"
+                >
+                  {uploads.map((upload) => (
+                    <div
+                      key={upload.id}
+                      className="editor-upload-card"
+                      data-upload-status={upload.status}
+                    >
+                      <span className="editor-upload-name">{upload.name}</span>
+                      {upload.status === "uploading" ? (
+                        <span className="editor-upload-state">上传中…</span>
+                      ) : (
+                        <>
+                          <span
+                            className="editor-upload-error"
+                            data-testid="upload-error"
+                          >
+                            {upload.error}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={`移除失败记录 ${upload.name}`}
+                            onClick={() =>
+                              setUploads((prev) =>
+                                prev.filter((u) => u.id !== upload.id),
+                              )
+                            }
+                          >
+                            <EditorIcon name="x" size={12} />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {notice && (
+                <div role="status" className="kdoc-editor-notice">
+                  {notice}
+                </div>
+              )}
+              {aiSession && aiEnabled && aiAssistant && (
+                <AiAuthoringPanel
+                  assistant={aiAssistant}
+                  anchor={aiSession.anchor}
+                  restriction={restriction}
+                  initialAction={aiSession.initialAction}
+                  styleAnchor={aiSession.styleAnchor}
+                  onLiveStreamChange={(live) => {
+                    const applyLiveStream = (
+                      next: { text: string; streaming: boolean } | null,
+                    ) => {
+                      setAiLiveStream(
+                        editor,
+                        next
+                          ? {
+                              anchor: aiSession.anchor,
+                              text: next.text,
+                              streaming: next.streaming,
+                            }
+                          : null,
+                      );
+                      if (
+                        next?.streaming &&
+                        !editor.isDestroyed &&
+                        editor.view
+                      ) {
+                        const caret =
+                          editor.view.dom.querySelector<HTMLElement>(
+                            '[data-testid="kdoc-ai-live-stream"] .kdoc-ai-stream-caret',
+                          );
+                        if (caret) {
+                          const rect = caret.getBoundingClientRect();
+                          const container = findScrollParent(rootRef.current);
+                          const viewBottom = container
+                            ? container.getBoundingClientRect().bottom
+                            : window.innerHeight;
+                          if (rect.bottom > viewBottom - 24) {
+                            caret.scrollIntoView({ block: "nearest" });
+                          }
                         }
                       }
-                    }
-                  };
-                  if (!live) {
-                    // Final clear is never delayed; pending frames are dropped.
-                    aiLiveStreamPendingRef.current = null;
-                    if (aiLiveStreamRafRef.current) {
-                      window.cancelAnimationFrame(aiLiveStreamRafRef.current);
-                      aiLiveStreamRafRef.current = 0;
-                    }
-                    applyLiveStream(null);
-                    return;
-                  }
-                  aiLiveStreamPendingRef.current = live;
-                  if (aiLiveStreamRafRef.current) return;
-                  aiLiveStreamRafRef.current = window.requestAnimationFrame(
-                    () => {
-                      aiLiveStreamRafRef.current = 0;
-                      const pending = aiLiveStreamPendingRef.current;
+                    };
+                    if (!live) {
+                      // Final clear is never delayed; pending frames are dropped.
                       aiLiveStreamPendingRef.current = null;
-                      if (!pending || editor.isDestroyed) return;
-                      applyLiveStream(pending);
-                    },
-                  );
-                }}
-                onApply={(kdocPreview, applyMode: AiApplyMode, meta) => {
-                  const applied = applyAiPreviewToEditor(
-                    editor,
-                    aiSession.anchor,
-                    kdocPreview,
-                    applyMode,
-                  );
-                  if (applied) {
-                    if (
-                      aiSession.anchor.mode === "insert" &&
-                      meta?.contextMeta?.knowledgeRequested &&
-                      !meta.contextMeta.knowledgeAvailable
-                    ) {
-                      setNotice(
-                        "项目知识库检索暂不可用，本次已基于当前文档上下文实时写入正文。",
-                      );
-                    }
-                    closeAiSession(true);
-                  }
-                }}
-                onClose={() => closeAiSession(false)}
-              />
-            )}
-            <div
-              className={
-                isClassic ? "editor-body kdoc-classic-canvas" : "editor-body"
-              }
-              data-empty={editor.isEmpty ? "true" : undefined}
-              style={bodyStyle}
-              onClickCapture={previewNavigate}
-            >
-              <EditorContent editor={editor} />
-            </div>
-            {linkPreview && (
-              <LinkPreviewPopover
-                trigger={linkPreview.trigger}
-                documentId={linkPreview.documentId}
-                blockId={linkPreview.blockId}
-                occurrenceId={linkPreview.occurrenceId}
-                host={effectivePreviewHostRef}
-                editor={editor}
-                editable={!disabled}
-                onRequestDocumentLink={onRequestDocumentLink}
-                onClose={() => setLinkPreview(null)}
-              />
-            )}
-            {chromeOptions.toc && (
-              <DocumentToc
-                editor={editor}
-                stageElement={stageEl}
-                items={tocItems}
-              />
-            )}
-            {!disabled && (
-              <input
-                ref={uploadInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="editor-hidden-file-input"
-                aria-hidden="true"
-                tabIndex={-1}
-                onChange={(e) => {
-                  const files = e.target.files;
-                  if (files && files.length > 0) {
-                    const anchor = pendingInsertAnchor.current;
-                    const placement = pendingInsertPlacement.current;
-                    pendingInsertAnchor.current = null;
-                    pendingInsertPlacement.current = false;
-                    void runImageUploads(Array.from(files), anchor, placement);
-                  }
-                  e.target.value = "";
-                }}
-              />
-            )}
-            {externalImageDialogOpen && (
-              <EditorDialog
-                title="插入外部图片"
-                size="sm"
-                flushBody
-                onClose={() => {
-                  setExternalImageError("");
-                  setExternalImageDialogOpen(false);
-                }}
-              >
-                <form
-                  className="kdoc-link-dialog-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    const rawSrc = String(formData.get("src") ?? "").trim();
-                    const altText = String(
-                      formData.get("altText") ?? "",
-                    ).trim();
-                    const safeSrc = isSafeRenderImageSrc(rawSrc, {
-                      allowRelative: true,
-                      ...imageSrcPolicyRef.current,
-                    });
-                    if (!safeSrc) {
-                      setExternalImageError(
-                        "请输入合法的 https://、http://、相对路径或 data:image/* 地址",
-                      );
+                      if (aiLiveStreamRafRef.current) {
+                        window.cancelAnimationFrame(aiLiveStreamRafRef.current);
+                        aiLiveStreamRafRef.current = 0;
+                      }
+                      applyLiveStream(null);
                       return;
                     }
-                    const anchor = pendingInsertAnchor.current;
-                    const placement = pendingInsertPlacement.current;
-                    pendingInsertAnchor.current = null;
-                    pendingInsertPlacement.current = false;
-                    insertExternalImageAt(
-                      safeSrc,
-                      altText || undefined,
-                      anchor,
-                      undefined,
-                      placement,
+                    aiLiveStreamPendingRef.current = live;
+                    if (aiLiveStreamRafRef.current) return;
+                    aiLiveStreamRafRef.current = window.requestAnimationFrame(
+                      () => {
+                        aiLiveStreamRafRef.current = 0;
+                        const pending = aiLiveStreamPendingRef.current;
+                        aiLiveStreamPendingRef.current = null;
+                        if (!pending || editor.isDestroyed) return;
+                        applyLiveStream(pending);
+                      },
                     );
+                  }}
+                  onApply={(kdocPreview, applyMode: AiApplyMode, meta) => {
+                    const applied = applyAiPreviewToEditor(
+                      editor,
+                      aiSession.anchor,
+                      kdocPreview,
+                      applyMode,
+                    );
+                    if (applied) {
+                      if (
+                        aiSession.anchor.mode === "insert" &&
+                        meta?.contextMeta?.knowledgeRequested &&
+                        !meta.contextMeta.knowledgeAvailable
+                      ) {
+                        setNotice(
+                          "项目知识库检索暂不可用，本次已基于当前文档上下文实时写入正文。",
+                        );
+                      }
+                      closeAiSession(true);
+                    }
+                  }}
+                  onClose={() => closeAiSession(false)}
+                />
+              )}
+              <div
+                className={
+                  isClassic ? "editor-body kdoc-classic-canvas" : "editor-body"
+                }
+                data-empty={editor.isEmpty ? "true" : undefined}
+                style={bodyStyle}
+                onClickCapture={previewNavigate}
+              >
+                <EditorContent editor={editor} />
+              </div>
+              {linkPreview && (
+                <LinkPreviewPopover
+                  trigger={linkPreview.trigger}
+                  documentId={linkPreview.documentId}
+                  blockId={linkPreview.blockId}
+                  occurrenceId={linkPreview.occurrenceId}
+                  host={effectivePreviewHostRef}
+                  editor={editor}
+                  editable={!disabled}
+                  onRequestDocumentLink={onRequestDocumentLink}
+                  onClose={() => setLinkPreview(null)}
+                />
+              )}
+              {chromeOptions.toc && (
+                <DocumentToc
+                  editor={editor}
+                  stageElement={stageEl}
+                  items={tocItems}
+                />
+              )}
+              {!disabled && (
+                <input
+                  ref={uploadInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="editor-hidden-file-input"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  onChange={(e) => {
+                    const files = e.target.files;
+                    if (files && files.length > 0) {
+                      const anchor = pendingInsertAnchor.current;
+                      const placement = pendingInsertPlacement.current;
+                      pendingInsertAnchor.current = null;
+                      pendingInsertPlacement.current = false;
+                      void runImageUploads(
+                        Array.from(files),
+                        anchor,
+                        placement,
+                      );
+                    }
+                    e.target.value = "";
+                  }}
+                />
+              )}
+              {externalImageDialogOpen && (
+                <EditorDialog
+                  title="插入外部图片"
+                  size="sm"
+                  flushBody
+                  onClose={() => {
                     setExternalImageError("");
                     setExternalImageDialogOpen(false);
                   }}
                 >
-                  <DialogBody>
-                    <div className="kdoc-dialog-field-group">
-                      <div className="kdoc-dialog-field">
-                        <Label htmlFor="kdoc-insert-image-src">图片地址</Label>
-                        <Input
-                          id="kdoc-insert-image-src"
-                          name="src"
-                          autoFocus
-                          required
-                          placeholder="https://example.com/image.png"
-                          aria-invalid={
-                            Boolean(externalImageError) || undefined
-                          }
-                          onChange={() => {
-                            if (externalImageError) setExternalImageError("");
-                          }}
-                        />
-                      </div>
-                      <div className="kdoc-dialog-field">
-                        <Label htmlFor="kdoc-insert-image-alt">
-                          替代文本 (Alt，可选)
-                        </Label>
-                        <Input
-                          id="kdoc-insert-image-alt"
-                          name="altText"
-                          placeholder="描述图片内容"
-                        />
-                      </div>
-                      {externalImageError && (
-                        <p role="alert" className="kdoc-dialog-error">
-                          {externalImageError}
-                        </p>
-                      )}
-                    </div>
-                  </DialogBody>
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setExternalImageError("");
-                        setExternalImageDialogOpen(false);
-                      }}
-                    >
-                      取消
-                    </Button>
-                    <Button type="submit">插入图片</Button>
-                  </DialogFooter>
-                </form>
-              </EditorDialog>
-            )}
-            {linkOpen &&
-              (() => {
-                const currentHref = String(
-                  editor.getAttributes("link").href ?? "",
-                );
-                const linkHeadings = extractDocumentToc(
-                  editor.state.doc,
-                ).filter(
-                  (item): item is DocumentTocItem & { blockId: string } =>
-                    Boolean(item.blockId),
-                );
-                return (
-                  <EditorDialog
-                    title="插入链接"
-                    size="sm"
-                    flushBody
-                    onClose={() => {
-                      setLinkError("");
-                      setLinkOpen(false);
+                  <form
+                    className="kdoc-link-dialog-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const formData = new FormData(e.currentTarget);
+                      const rawSrc = String(formData.get("src") ?? "").trim();
+                      const altText = String(
+                        formData.get("altText") ?? "",
+                      ).trim();
+                      const safeSrc = isSafeRenderImageSrc(rawSrc, {
+                        allowRelative: true,
+                        ...imageSrcPolicyRef.current,
+                      });
+                      if (!safeSrc) {
+                        setExternalImageError(
+                          "请输入合法的 https://、http://、相对路径或 data:image/* 地址",
+                        );
+                        return;
+                      }
+                      const anchor = pendingInsertAnchor.current;
+                      const placement = pendingInsertPlacement.current;
+                      pendingInsertAnchor.current = null;
+                      pendingInsertPlacement.current = false;
+                      insertExternalImageAt(
+                        safeSrc,
+                        altText || undefined,
+                        anchor,
+                        undefined,
+                        placement,
+                      );
+                      setExternalImageError("");
+                      setExternalImageDialogOpen(false);
                     }}
                   >
-                    <form
-                      className="kdoc-link-dialog-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const href = String(
-                          new FormData(e.currentTarget).get("href"),
-                        ).trim();
-                        if (
-                          /^(https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.test(
-                            href,
-                          )
-                        ) {
-                          editor
-                            .chain()
-                            .focus()
-                            .setMark("link", { href })
-                            .run();
-                          setLinkError("");
-                          setLinkOpen(false);
-                        } else {
-                          setLinkError(
-                            "链接仅支持 http、https、mailto 与块锚点",
-                          );
-                        }
+                    <DialogBody>
+                      <div className="kdoc-dialog-field-group">
+                        <div className="kdoc-dialog-field">
+                          <Label htmlFor="kdoc-insert-image-src">
+                            图片地址
+                          </Label>
+                          <Input
+                            id="kdoc-insert-image-src"
+                            name="src"
+                            autoFocus
+                            required
+                            placeholder="https://example.com/image.png"
+                            aria-invalid={
+                              Boolean(externalImageError) || undefined
+                            }
+                            onChange={() => {
+                              if (externalImageError) setExternalImageError("");
+                            }}
+                          />
+                        </div>
+                        <div className="kdoc-dialog-field">
+                          <Label htmlFor="kdoc-insert-image-alt">
+                            替代文本 (Alt，可选)
+                          </Label>
+                          <Input
+                            id="kdoc-insert-image-alt"
+                            name="altText"
+                            placeholder="描述图片内容"
+                          />
+                        </div>
+                        {externalImageError && (
+                          <p role="alert" className="kdoc-dialog-error">
+                            {externalImageError}
+                          </p>
+                        )}
+                      </div>
+                    </DialogBody>
+                    <DialogFooter>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setExternalImageError("");
+                          setExternalImageDialogOpen(false);
+                        }}
+                      >
+                        取消
+                      </Button>
+                      <Button type="submit">插入图片</Button>
+                    </DialogFooter>
+                  </form>
+                </EditorDialog>
+              )}
+              {linkOpen &&
+                (() => {
+                  const currentHref = String(
+                    editor.getAttributes("link").href ?? "",
+                  );
+                  const linkHeadings = extractDocumentToc(
+                    editor.state.doc,
+                  ).filter(
+                    (item): item is DocumentTocItem & { blockId: string } =>
+                      Boolean(item.blockId),
+                  );
+                  return (
+                    <EditorDialog
+                      title="插入链接"
+                      size="sm"
+                      flushBody
+                      onClose={() => {
+                        setLinkError("");
+                        setLinkOpen(false);
                       }}
                     >
-                      <DialogBody>
-                        <div className="kdoc-dialog-field-group">
-                          <div className="kdoc-dialog-field">
-                            <Label htmlFor="kdoc-insert-link-href">
-                              链接地址
-                            </Label>
-                            <Input
-                              id="kdoc-insert-link-href"
-                              name="href"
-                              autoFocus
-                              required
-                              defaultValue={currentHref}
-                              placeholder="https://example.com"
-                              aria-invalid={Boolean(linkError) || undefined}
-                              onChange={() => {
-                                if (linkError) setLinkError("");
-                              }}
-                            />
-                            {linkError ? (
-                              <p role="alert" className="kdoc-dialog-error">
-                                {linkError}
-                              </p>
-                            ) : (
-                              <p className="kdoc-link-dialog-hint">
-                                {linkHeadings.length > 0
-                                  ? "输入外部网页（http/https）、邮件地址（mailto:），或直接点击下方本页章节。"
-                                  : "输入外部网页（http/https）或邮件地址（mailto:）。"}
-                              </p>
+                      <form
+                        className="kdoc-link-dialog-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const href = String(
+                            new FormData(e.currentTarget).get("href"),
+                          ).trim();
+                          if (
+                            /^(https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.test(
+                              href,
+                            )
+                          ) {
+                            editor
+                              .chain()
+                              .focus()
+                              .setMark("link", { href })
+                              .run();
+                            setLinkError("");
+                            setLinkOpen(false);
+                          } else {
+                            setLinkError(
+                              "链接仅支持 http、https、mailto 与块锚点",
+                            );
+                          }
+                        }}
+                      >
+                        <DialogBody>
+                          <div className="kdoc-dialog-field-group">
+                            <div className="kdoc-dialog-field">
+                              <Label htmlFor="kdoc-insert-link-href">
+                                链接地址
+                              </Label>
+                              <Input
+                                id="kdoc-insert-link-href"
+                                name="href"
+                                autoFocus
+                                required
+                                defaultValue={currentHref}
+                                placeholder="https://example.com"
+                                aria-invalid={Boolean(linkError) || undefined}
+                                onChange={() => {
+                                  if (linkError) setLinkError("");
+                                }}
+                              />
+                              {linkError ? (
+                                <p role="alert" className="kdoc-dialog-error">
+                                  {linkError}
+                                </p>
+                              ) : (
+                                <p className="kdoc-link-dialog-hint">
+                                  {linkHeadings.length > 0
+                                    ? "输入外部网页（http/https）、邮件地址（mailto:），或直接点击下方本页章节。"
+                                    : "输入外部网页（http/https）或邮件地址（mailto:）。"}
+                                </p>
+                              )}
+                            </div>
+                            {linkHeadings.length > 0 && (
+                              <div className="kdoc-link-headings-section">
+                                <div className="kdoc-link-headings-title">
+                                  本页章节（点击直接链接）
+                                </div>
+                                <div className="kdoc-link-headings-list">
+                                  {linkHeadings.map((item) => {
+                                    const active =
+                                      currentHref === `#${item.blockId}`;
+                                    return (
+                                      <Button
+                                        key={item.id}
+                                        type="button"
+                                        variant={active ? "secondary" : "ghost"}
+                                        size="sm"
+                                        className="kdoc-link-heading-item"
+                                        style={{
+                                          paddingInlineStart:
+                                            8 + item.depth * 12,
+                                        }}
+                                        onClick={() => {
+                                          editor
+                                            .chain()
+                                            .focus()
+                                            .setMark("link", {
+                                              href: `#${item.blockId}`,
+                                            })
+                                            .run();
+                                          setLinkError("");
+                                          setLinkOpen(false);
+                                        }}
+                                      >
+                                        <span className="kdoc-link-heading-text">
+                                          {item.text}
+                                        </span>
+                                      </Button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
                             )}
                           </div>
-                          {linkHeadings.length > 0 && (
-                            <div className="kdoc-link-headings-section">
-                              <div className="kdoc-link-headings-title">
-                                本页章节（点击直接链接）
-                              </div>
-                              <div className="kdoc-link-headings-list">
-                                {linkHeadings.map((item) => {
-                                  const active =
-                                    currentHref === `#${item.blockId}`;
-                                  return (
-                                    <Button
-                                      key={item.id}
-                                      type="button"
-                                      variant={active ? "secondary" : "ghost"}
-                                      size="sm"
-                                      className="kdoc-link-heading-item"
-                                      style={{
-                                        paddingInlineStart: 8 + item.depth * 12,
-                                      }}
-                                      onClick={() => {
-                                        editor
-                                          .chain()
-                                          .focus()
-                                          .setMark("link", {
-                                            href: `#${item.blockId}`,
-                                          })
-                                          .run();
-                                        setLinkError("");
-                                        setLinkOpen(false);
-                                      }}
-                                    >
-                                      <span className="kdoc-link-heading-text">
-                                        {item.text}
-                                      </span>
-                                    </Button>
-                                  );
-                                })}
-                              </div>
-                            </div>
+                        </DialogBody>
+                        <DialogFooter>
+                          {currentHref && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              onClick={() => {
+                                editor.chain().focus().unsetMark("link").run();
+                                setLinkError("");
+                                setLinkOpen(false);
+                              }}
+                            >
+                              移除链接
+                            </Button>
                           )}
-                        </div>
-                      </DialogBody>
-                      <DialogFooter>
-                        {currentHref && (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             onClick={() => {
-                              editor.chain().focus().unsetMark("link").run();
                               setLinkError("");
                               setLinkOpen(false);
                             }}
                           >
-                            移除链接
+                            取消
                           </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => {
-                            setLinkError("");
-                            setLinkOpen(false);
-                          }}
-                        >
-                          取消
-                        </Button>
-                        <Button type="submit">确认链接</Button>
-                      </DialogFooter>
-                    </form>
-                  </EditorDialog>
-                );
-              })()}
-            {lightbox && chromeOptions.imageLightbox && (
-              <ImageLightbox
-                target={lightbox}
-                imageDisplay={imageDisplay}
-                onClose={() => setLightbox(null)}
-              />
-            )}
-            {cropTarget && chromeOptions.imageCrop && (
-              <ImageCropModal
-                target={cropTarget}
-                imageDisplay={imageDisplay}
-                onClose={() => setCropTarget(null)}
-                onCropComplete={(dataUrl) => {
-                  void (async () => {
-                    try {
-                      if (!uploadRef.current) throw new Error("未配置图片上传");
-                      const res = await fetch(dataUrl);
-                      const blob = await res.blob();
-                      const file = new File([blob], "cropped-image.png", {
-                        type: "image/png",
-                      });
-                      const uploaded = (await uploadRef.current(file)) as {
-                        assetId?: string;
-                        assetVersion?: number;
-                        src?: string;
-                      };
-                      const keepScroll = keepBlockInPlaceAfterReplace(
-                        cropTarget.blockId,
-                      );
-                      let targetPos: number | null = null;
-                      let targetAttrs: Record<string, unknown> | null = null;
-                      editor.state.doc.descendants((node, pos) => {
-                        if (
-                          node.type.name === "image" &&
-                          node.attrs?.id === cropTarget.blockId
-                        ) {
-                          targetPos = pos;
-                          targetAttrs = node.attrs as Record<string, unknown>;
-                          return false;
-                        }
-                        return true;
-                      });
-                      const patchAttrs = uploaded.assetId
-                        ? { assetId: uploaded.assetId }
-                        : uploaded.src
-                          ? { src: uploaded.src, assetId: undefined }
-                          : null;
-                      if (!patchAttrs) throw new Error("图片裁剪上传缺少标识");
-                      if (targetPos !== null && targetAttrs) {
-                        const nextAttrs: Record<string, unknown> = {
-                          ...(targetAttrs as Record<string, unknown>),
-                          ...patchAttrs,
-                        };
-                        delete nextAttrs.width;
-                        delete nextAttrs.height;
-                        const tr = editor.state.tr.setNodeMarkup(
-                          targetPos,
-                          undefined,
-                          nextAttrs,
-                        );
-                        try {
-                          tr.setSelection(
-                            NodeSelection.create(tr.doc, targetPos),
-                          );
-                        } catch {
-                          /* ignore */
-                        }
-                        editor.view.dispatch(tr);
-                      } else {
-                        editor.commands.updateAttributes("image", {
-                          ...patchAttrs,
-                          width: null,
-                          height: null,
+                          <Button type="submit">确认链接</Button>
+                        </DialogFooter>
+                      </form>
+                    </EditorDialog>
+                  );
+                })()}
+              {lightbox && chromeOptions.imageLightbox && (
+                <ImageLightbox
+                  target={lightbox}
+                  imageDisplay={imageDisplay}
+                  onClose={() => setLightbox(null)}
+                />
+              )}
+              {cropTarget && chromeOptions.imageCrop && (
+                <ImageCropModal
+                  target={cropTarget}
+                  imageDisplay={imageDisplay}
+                  onClose={() => setCropTarget(null)}
+                  onCropComplete={(dataUrl) => {
+                    void (async () => {
+                      try {
+                        if (!uploadRef.current)
+                          throw new Error("未配置图片上传");
+                        const res = await fetch(dataUrl);
+                        const blob = await res.blob();
+                        const file = new File([blob], "cropped-image.png", {
+                          type: "image/png",
                         });
-                      }
-                      if (uploaded.assetId) {
-                        imageDisplay.current.record.pin(
+                        const uploaded = (await uploadRef.current(file)) as {
+                          assetId?: string;
+                          assetVersion?: number;
+                          src?: string;
+                        };
+                        const keepScroll = keepBlockInPlaceAfterReplace(
                           cropTarget.blockId,
-                          uploaded.assetId,
-                          uploaded.assetVersion ?? 1,
                         );
+                        let targetPos: number | null = null;
+                        let targetAttrs: Record<string, unknown> | null = null;
+                        editor.state.doc.descendants((node, pos) => {
+                          if (
+                            node.type.name === "image" &&
+                            node.attrs?.id === cropTarget.blockId
+                          ) {
+                            targetPos = pos;
+                            targetAttrs = node.attrs as Record<string, unknown>;
+                            return false;
+                          }
+                          return true;
+                        });
+                        const patchAttrs = uploaded.assetId
+                          ? { assetId: uploaded.assetId }
+                          : uploaded.src
+                            ? { src: uploaded.src, assetId: undefined }
+                            : null;
+                        if (!patchAttrs)
+                          throw new Error("图片裁剪上传缺少标识");
+                        if (targetPos !== null && targetAttrs) {
+                          const nextAttrs: Record<string, unknown> = {
+                            ...(targetAttrs as Record<string, unknown>),
+                            ...patchAttrs,
+                          };
+                          delete nextAttrs.width;
+                          delete nextAttrs.height;
+                          const tr = editor.state.tr.setNodeMarkup(
+                            targetPos,
+                            undefined,
+                            nextAttrs,
+                          );
+                          try {
+                            tr.setSelection(
+                              NodeSelection.create(tr.doc, targetPos),
+                            );
+                          } catch {
+                            /* ignore */
+                          }
+                          editor.view.dispatch(tr);
+                        } else {
+                          editor.commands.updateAttributes("image", {
+                            ...patchAttrs,
+                            width: null,
+                            height: null,
+                          });
+                        }
+                        if (uploaded.assetId) {
+                          imageDisplay.current.record.pin(
+                            cropTarget.blockId,
+                            uploaded.assetId,
+                            uploaded.assetVersion ?? 1,
+                          );
+                        }
+                        keepScroll();
+                        setNotice("图片裁剪完成并已更新");
+                        setTimeout(() => setNotice(""), 2500);
+                      } catch {
+                        setNotice("图片裁剪应用失败");
                       }
-                      keepScroll();
-                      setNotice("图片裁剪完成并已更新");
-                      setTimeout(() => setNotice(""), 2500);
-                    } catch {
-                      setNotice("图片裁剪应用失败");
-                    }
-                  })();
-                }}
-              />
-            )}
-          </div>
+                    })();
+                  }}
+                />
+              )}
+            </div>
+          </KdocEditorIsolateThemeContext.Provider>
         </KdocEditorThemeContext.Provider>
       </KdocEditorPortalContext.Provider>
     );

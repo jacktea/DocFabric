@@ -90,6 +90,9 @@ export function openNumberingPopover(
   if (theme) {
     popover.setAttribute("data-kdoc-editor-theme", theme);
   }
+  if (view.dom.closest("[data-kdoc-editor-isolate-theme]")) {
+    popover.setAttribute("data-kdoc-editor-isolate-theme", "");
+  }
   popover.setAttribute("role", "dialog");
   popover.setAttribute("aria-label", options.ariaLabel);
 

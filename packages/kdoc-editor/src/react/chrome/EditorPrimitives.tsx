@@ -26,6 +26,14 @@ export const KdocEditorThemeContext = React.createContext<
   KdocEditorTheme | undefined
 >(undefined);
 
+/**
+ * 隔离主题上下文：当宿主显式设置 `isolateTheme`（配合 `theme="light"`）时，
+ * 透传至 Light DOM / Shadow DOM 弹层以强制使用内置默认浅色字面量，忽略宿主 `--console-*`。
+ */
+export const KdocEditorIsolateThemeContext = React.createContext<
+  boolean | undefined
+>(undefined);
+
 export function useKdocEditorPortalContainer(
   anchorEl?: HTMLElement | null,
 ): HTMLElement | null {
@@ -39,22 +47,30 @@ export function useKdocEditorPortalContainer(
 export interface KdocEditorPortalProps extends React.HTMLAttributes<HTMLDivElement> {
   anchorEl?: HTMLElement | null;
   theme?: KdocEditorTheme;
+  isolateTheme?: boolean;
 }
 
 /**
  * 编辑器统一 Portal 包装器：
  * - Shadow DOM 下挂载至 ShadowRoot 内的 `[data-kdoc-editor-portals]`，Light DOM 下挂载至 `ownerDocument.body`；
- * - 统一输出 `data-kdoc-editor-portal=""` 与 `data-kdoc-editor-theme`（显式 prop > KdocEditorThemeContext > 祖先属性；未传时不硬写 `"light"`，以便继承宿主外观）。
+ * - 统一输出 `data-kdoc-editor-portal=""`、`data-kdoc-editor-theme`（显式 prop > KdocEditorThemeContext > 祖先属性；未传时不硬写 `"light"`，以便继承宿主外观）与可选的 `data-kdoc-editor-isolate-theme`。
  */
 export const KdocEditorPortal = React.forwardRef<
   HTMLDivElement,
   KdocEditorPortalProps
 >(function KdocEditorPortal(
-  { anchorEl, theme: themeProp, children, ...props },
+  {
+    anchorEl,
+    theme: themeProp,
+    isolateTheme: isolateThemeProp,
+    children,
+    ...props
+  },
   ref,
 ) {
   const portalContainer = useKdocEditorPortalContainer(anchorEl);
   const contextTheme = React.useContext(KdocEditorThemeContext);
+  const contextIsolateTheme = React.useContext(KdocEditorIsolateThemeContext);
   const resolvedTheme =
     themeProp ??
     contextTheme ??
@@ -62,6 +78,10 @@ export const KdocEditorPortal = React.forwardRef<
       ?.closest("[data-kdoc-editor-theme]")
       ?.getAttribute("data-kdoc-editor-theme") as KdocEditorTheme | null) ??
     undefined;
+  const resolvedIsolateTheme =
+    isolateThemeProp ??
+    contextIsolateTheme ??
+    Boolean(anchorEl?.closest("[data-kdoc-editor-isolate-theme]"));
 
   if (!portalContainer) return null;
 
@@ -70,6 +90,7 @@ export const KdocEditorPortal = React.forwardRef<
       ref={ref}
       data-kdoc-editor-portal=""
       data-kdoc-editor-theme={resolvedTheme}
+      data-kdoc-editor-isolate-theme={resolvedIsolateTheme ? "" : undefined}
       {...props}
     >
       {children}

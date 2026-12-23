@@ -379,6 +379,7 @@ export class MathBlockNodeView {
 interface InlineMathPopoverOptions {
   host: HTMLElement;
   theme?: string | null;
+  isolateTheme?: boolean;
   marker: () => HTMLElement;
   initialLatex: string;
   title?: string;
@@ -404,6 +405,9 @@ function mountInlineMathPopover(
   popover.setAttribute("data-kdoc-editor-portal", "");
   if (options.theme) {
     popover.setAttribute("data-kdoc-editor-theme", options.theme);
+  }
+  if (options.isolateTheme) {
+    popover.setAttribute("data-kdoc-editor-isolate-theme", "");
   }
   popover.setAttribute("role", "dialog");
   popover.setAttribute("aria-label", options.title ?? "编辑行内公式");
@@ -667,6 +671,9 @@ export class InlineMathNodeView {
       this.dom
         .closest<HTMLElement>("[data-kdoc-editor-theme]")
         ?.getAttribute("data-kdoc-editor-theme") ?? null;
+    const isolateTheme = Boolean(
+      this.dom.closest("[data-kdoc-editor-isolate-theme]"),
+    );
     const pos = this.resolvePos();
     const canConvertToBlock =
       pos !== null &&
@@ -675,6 +682,7 @@ export class InlineMathNodeView {
     this.mountedPopover = mountInlineMathPopover({
       host,
       theme,
+      isolateTheme,
       marker: () => this.dom,
       initialLatex: latex,
       title: "行内 LaTeX 公式",
@@ -791,6 +799,9 @@ export function openInlineMathCreationPopover(
     view.dom
       .closest<HTMLElement>("[data-kdoc-editor-theme]")
       ?.getAttribute("data-kdoc-editor-theme") ?? null;
+  const isolateTheme = Boolean(
+    view.dom.closest("[data-kdoc-editor-isolate-theme]"),
+  );
 
   const makeRect = (
     left: number,
@@ -830,6 +841,7 @@ export function openInlineMathCreationPopover(
   handle = mountInlineMathPopover({
     host,
     theme,
+    isolateTheme,
     marker: virtualMarker,
     initialLatex: options.initialLatex ?? "",
     title: "插入行内 LaTeX 公式",

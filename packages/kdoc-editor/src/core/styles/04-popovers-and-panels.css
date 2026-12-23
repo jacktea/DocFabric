@@ -2,9 +2,9 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  color: var(--accent-foreground, #1a2821);
-  background: var(--accent, #e1efe7);
-  border: 1px solid var(--border, #b9d7c6);
+  color: var(--accent-foreground, var(--kdoc-editor-text));
+  background: var(--accent, var(--kdoc-editor-selected));
+  border: 1px solid var(--border, var(--kdoc-editor-selection-border));
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 13px;
@@ -25,9 +25,9 @@
   margin-bottom: 12px;
 }
 .comparison-local {
-  border: 2px solid var(--primary, #1a5e48);
-  background: var(--accent, #e1efe7);
-  color: var(--accent-foreground, #1a2821);
+  border: 2px solid var(--primary, var(--kdoc-editor-accent));
+  background: var(--accent, var(--kdoc-editor-selected));
+  color: var(--accent-foreground, var(--kdoc-editor-text));
 }
 .comparison-server {
   border: 1px solid var(--success-border, #a7f3d0);
@@ -40,7 +40,7 @@
   padding: 2px;
 }
 .comparison-changes:focus-visible {
-  outline: 2px solid var(--ring, #1a5e48);
+  outline: 2px solid var(--ring, var(--kdoc-editor-accent));
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -51,7 +51,7 @@
   cursor: pointer;
   font-size: 13px;
   margin-bottom: 8px;
-  color: var(--foreground, #1a2821);
+  color: var(--foreground, var(--kdoc-editor-text));
 }
 .comparison-code,
 .comparison-lines {

@@ -87,6 +87,7 @@ export class KdocEditorElement extends BaseHTMLElement {
       "preset",
       "readonly",
       "theme",
+      "isolate-theme",
       "locale",
       "aria-label",
       "empty-hint",
@@ -110,6 +111,7 @@ export class KdocEditorElement extends BaseHTMLElement {
   private _readOnly = false;
   private _mode: KdocEditorMode = "edit";
   private _theme: KdocEditorTheme = "light";
+  private _isolateTheme = false;
   private _locale = "zh-CN";
   private _ariaLabel: string | undefined;
   private _emptyHint: string | undefined;
@@ -199,6 +201,9 @@ export class KdocEditorElement extends BaseHTMLElement {
         this._theme =
           newValue === "dark" || newValue === "auto" ? newValue : "light";
         break;
+      case "isolate-theme":
+        this._isolateTheme = parseBooleanAttr(this, "isolate-theme", false);
+        break;
       case "locale":
         this._locale = newValue ?? "zh-CN";
         break;
@@ -287,6 +292,14 @@ export class KdocEditorElement extends BaseHTMLElement {
   }
   set theme(val: KdocEditorTheme) {
     this._theme = val;
+    this.syncMount();
+  }
+
+  get isolateTheme(): boolean {
+    return this._isolateTheme;
+  }
+  set isolateTheme(val: boolean) {
+    this._isolateTheme = Boolean(val);
     this.syncMount();
   }
 
@@ -574,6 +587,7 @@ export class KdocEditorElement extends BaseHTMLElement {
       readOnly: this._readOnly,
       mode: this._mode,
       theme: this._theme,
+      ...(this._isolateTheme ? { isolateTheme: true } : {}),
       locale: this._locale,
       stickyHeader: this._stickyHeader,
       ...(this._ariaLabel !== undefined ? { ariaLabel: this._ariaLabel } : {}),

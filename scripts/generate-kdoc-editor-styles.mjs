@@ -84,10 +84,20 @@ export function verifyThemeTokenParity(themeCss) {
     throw new Error("theme.css must include .kdoc-editor-portals");
   }
 
+  const baseBlock = extractBraceBlock(themeCss, "/* @shadow-host-base */");
   const darkBlock = extractBraceBlock(themeCss, "/* @shadow-host-dark */");
   const autoBlock = extractBraceBlock(themeCss, "/* @shadow-host-auto */");
   const lightBlock = extractBraceBlock(themeCss, "/* @shadow-host-light */");
+  const lightIsolatedBlock = extractBraceBlock(
+    themeCss,
+    "/* @shadow-host-light-isolated */",
+  );
+  const lightIsolatedBodyBlock = extractBraceBlock(
+    themeCss,
+    "/* @shadow-host-light-isolated-body */",
+  );
 
+  const baseTokens = parseEditorTokens(baseBlock);
   const darkTokens = parseEditorTokens(darkBlock);
   const autoTokens = parseEditorTokens(autoBlock);
 
@@ -134,9 +144,48 @@ export function verifyThemeTokenParity(themeCss) {
       "theme.css explicit light block defines zero --kdoc-editor-* tokens",
     );
   }
-  if (/var\(--console-/.test(lightBlock)) {
+  const missingInLight = [...baseTokens.keys()].filter(
+    (key) => !lightTokens.has(key),
+  );
+  const mismatchedInLight = [...baseTokens.keys()].filter(
+    (key) =>
+      lightTokens.has(key) && lightTokens.get(key) !== baseTokens.get(key),
+  );
+  if (missingInLight.length > 0 || mismatchedInLight.length > 0) {
     throw new Error(
-      "theme.css explicit [data-kdoc-editor-theme='light'] reset must use pure literal light values without var(--console-*)",
+      [
+        "theme.css explicit light block must stay in sync with base --console-* derived tokens:",
+        missingInLight.length > 0
+          ? `  missing in light: ${missingInLight.join(", ")}`
+          : "",
+        mismatchedInLight.length > 0
+          ? `  value mismatch: ${mismatchedInLight.join(", ")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+  if (!/var\(--console-/.test(lightBlock)) {
+    throw new Error(
+      "theme.css explicit [data-kdoc-editor-theme='light'] block must read var(--console-*) so custom light themes work",
+    );
+  }
+
+  const lightIsolatedTokens = parseEditorTokens(lightIsolatedBlock);
+  if (lightIsolatedTokens.size === 0) {
+    throw new Error(
+      "theme.css isolated light block defines zero --kdoc-editor-* tokens",
+    );
+  }
+  if (/var\(--console-/.test(lightIsolatedBlock)) {
+    throw new Error(
+      "theme.css isolated light reset must use pure literal light values without var(--console-*)",
+    );
+  }
+  if (/var\(--kdoc-editor-/.test(lightIsolatedBodyBlock)) {
+    throw new Error(
+      "theme.css isolated light .kdoc-body reset must use pure literal light values without var(--kdoc-editor-*)",
     );
   }
   for (const required of [
@@ -146,9 +195,9 @@ export function verifyThemeTokenParity(themeCss) {
     "--kdoc-editor-accent",
     "--kdoc-editor-annotation-bg",
   ]) {
-    if (!lightTokens.has(required)) {
+    if (!lightIsolatedTokens.has(required)) {
       throw new Error(
-        `theme.css explicit light reset is missing required token: ${required}`,
+        `theme.css isolated light reset is missing required token: ${required}`,
       );
     }
   }
@@ -206,6 +255,14 @@ function injectShadowHostSelectors(themeCss) {
     [
       "/* @shadow-host-light */",
       '/* @shadow-host-light */\n:host([theme="light"]),',
+    ],
+    [
+      "/* @shadow-host-light-isolated */",
+      '/* @shadow-host-light-isolated */\n:host([theme="light"][isolate-theme]),',
+    ],
+    [
+      "/* @shadow-host-light-isolated-body */",
+      '/* @shadow-host-light-isolated-body */\n:host([theme="light"][isolate-theme]) .kdoc-body,',
     ],
   ];
   for (const [marker, replacement] of replacements) {

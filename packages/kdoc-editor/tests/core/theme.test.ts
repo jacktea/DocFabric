@@ -57,13 +57,31 @@ test("editor theme defines light/dark semantic tokens and bridges all KDoc block
   }
 });
 
-test("dark syntax palette binds directly to every .kdoc-body surface", () => {
+test("dark syntax palette binds directly to every .kdoc-body surface with overridable tokens", () => {
   // P9-T016：预览/弹窗根节点自身就是 .kdoc-body，容器限定选择器会漏掉它，
   // 导致浅色 tok-fn (#1d4ed8) 落在深色代码背景上（axe color-contrast）。
+  // 同时预留 --kdoc-editor-tok-* 供宿主自定义语法高亮。
   assert.match(
     themeCss,
-    /html\[data-console-appearance="dark"\] \.kdoc-body,[\s\S]*?--kdoc-tok-fn: #93c5fd;/,
+    /html\[data-console-appearance="dark"\] \.kdoc-body,[\s\S]*?--kdoc-tok-fn: var\(--kdoc-editor-tok-fn, #93c5fd\);/,
   );
+  for (const token of [
+    "--kdoc-code-bg: var(\n    --kdoc-editor-code-bg,",
+    "--kdoc-code-bar: var(\n    --kdoc-editor-code-bar,",
+    "--kdoc-code-border: var(\n    --kdoc-editor-code-border,",
+    "--kdoc-code-text: var(\n    --kdoc-editor-code-text,",
+    "--kdoc-code-muted: var(\n    --kdoc-editor-code-muted,",
+    "--kdoc-code-copied-fg: var(\n    --kdoc-editor-code-copied-fg,",
+    "--kdoc-tok-kw: var(--kdoc-editor-tok-kw, #7c3aed);",
+    "--kdoc-tok-str: var(--kdoc-editor-tok-str, #047857);",
+    "--kdoc-tok-num: var(--kdoc-editor-tok-num, #b45309);",
+    "--kdoc-tok-com: var(--kdoc-editor-tok-com, #516072);",
+    "--kdoc-tok-fn: var(--kdoc-editor-tok-fn, #1d4ed8);",
+    "--kdoc-tok-key: var(--kdoc-editor-tok-key, #0369a1);",
+    "--kdoc-tok-pun: var(--kdoc-editor-tok-pun, #475569);",
+  ]) {
+    assert.ok(themeCss.includes(token), `missing overridable token ${token}`);
+  }
 });
 
 test("editor styles no longer hardcode legacy purple/blue hex fallbacks", () => {
@@ -87,8 +105,38 @@ test("editor styles no longer hardcode legacy purple/blue hex fallbacks", () => 
   }
 });
 
-test("auto dark media query matches dark theme tokens 100% and explicit light theme resets with literals", () => {
+test("auto dark media query matches dark theme tokens 100%, light honors --console-*, and dark-host light isolates", () => {
   verifyThemeTokenParity(themeCss);
   assert.match(themeCss, /\[data-kdoc-editor-theme="light"\] \.kdoc-body/);
+  assert.match(themeCss, /\/\* @shadow-host-light-isolated \*\//);
+  assert.match(themeCss, /\/\* @shadow-host-light-isolated-body \*\//);
   assert.match(themeCss, /@media \(prefers-color-scheme: dark\)/);
+  assert.doesNotMatch(
+    themeCss,
+    /--kdoc-editor-inline-code-bg:\s*rgb\(148 163 184 \/ 0\.14\)/,
+    "dark/auto inline code bg must follow host/recessed tokens",
+  );
+  assert.doesNotMatch(
+    themeCss,
+    /--kdoc-editor-inline-code-border:\s*rgb\(148 163 184 \/ 0\.28\)/,
+    "dark/auto inline code border must follow host/border tokens",
+  );
+});
+
+test("diff and comparison styles fall back to --kdoc-editor-* instead of hardcoded default green/white", () => {
+  for (const literalFallback of [
+    /var\(--accent,\s*#e1efe7\)/i,
+    /var\(--secondary,\s*#eef2ef\)/i,
+    /var\(--primary,\s*#1a5e48\)/i,
+    /var\(--ring,\s*#1a5e48\)/i,
+    /var\(--border,\s*#d8e1dc\)/i,
+    /var\(--card,\s*#ffffff\)/i,
+    /var\(--foreground,\s*#1a2821\)/i,
+  ]) {
+    assert.doesNotMatch(
+      stylesCss,
+      literalFallback,
+      `styles.css should fall back to --kdoc-editor-* instead of ${literalFallback}`,
+    );
+  }
 });
