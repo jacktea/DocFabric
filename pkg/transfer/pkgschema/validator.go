@@ -88,6 +88,19 @@ func Validate(target string, input any) (string, []kdoc.Issue, error) {
 		if kind == "space" && scope == "document" {
 			addSemantic("/scope", "invalid_scope", "space package cannot declare scope 'document'")
 		}
+		if fv, _ := m["formatVersion"].(float64); fv == 1 {
+			locales, _ := m["locales"].([]any)
+			if len(locales) == 0 {
+				addSemantic("/locales", "v1_requires_locale", "formatVersion 1 packages must declare at least one locale")
+			}
+			stats, _ := m["stats"].(map[string]any)
+			if fc, _ := stats["fileCount"].(float64); fc > 0 {
+				addSemantic("/stats/fileCount", "invalid_format_version", "fileCount requires formatVersion 2")
+			}
+			if bc, _ := stats["boardCount"].(float64); bc > 0 {
+				addSemantic("/stats/boardCount", "invalid_format_version", "boardCount requires formatVersion 2")
+			}
+		}
 		files, _ := m["files"].([]any)
 		seenPaths := make(map[string]bool, len(files))
 		for idx, raw := range files {
@@ -110,6 +123,7 @@ func Validate(target string, input any) (string, []kdoc.Issue, error) {
 		sp := input.(map[string]any)
 		nodes, _ := sp["nodes"].([]any)
 		seenNodes := make(map[string]bool, len(nodes))
+		docKinds := make(map[string]string, len(nodes))
 		for idx, raw := range nodes {
 			n, _ := raw.(map[string]any)
 			origID, _ := n["originalId"].(string)
@@ -120,12 +134,17 @@ func Validate(target string, input any) (string, []kdoc.Issue, error) {
 				parentID, _ := parentRaw.(string)
 				if !seenNodes[parentID] {
 					addSemantic("/nodes/"+strconv.Itoa(idx)+"/parentOriginalId", "non_preorder_node", fmt.Sprintf("parent node '%s' must appear before child '%s'", parentID, origID))
+				} else if parentDocKind := docKinds[parentID]; parentDocKind == "file" || parentDocKind == "board" {
+					addSemantic("/nodes/"+strconv.Itoa(idx)+"/parentOriginalId", "child_under_leaf_document", fmt.Sprintf("leaf %s document '%s' cannot have child nodes", parentDocKind, parentID))
 				}
 			}
 			seenNodes[origID] = true
 			nodeKind, _ := n["kind"].(string)
 			switch nodeKind {
 			case "folder":
+				if dkRaw, hasDK := n["documentKind"]; hasDK && dkRaw != nil {
+					addSemantic("/nodes/"+strconv.Itoa(idx)+"/documentKind", "invalid_document_kind", "folder node cannot declare documentKind")
+				}
 				name, ok := n["name"].(string)
 				if !ok || len(name) == 0 {
 					addSemantic("/nodes/"+strconv.Itoa(idx)+"/name", "missing_folder_name", "folder node requires non-empty name")
@@ -139,6 +158,11 @@ func Validate(target string, input any) (string, []kdoc.Issue, error) {
 					}
 				}
 			case "document":
+				dk, _ := n["documentKind"].(string)
+				if dk == "" {
+					dk = "kdoc"
+				}
+				docKinds[origID] = dk
 				docID, _ := n["documentId"].(string)
 				if docID != origID {
 					addSemantic("/nodes/"+strconv.Itoa(idx)+"/documentId", "document_node_id_mismatch", "document node requires documentId equal to originalId")
@@ -243,6 +267,60 @@ func Validate(target string, input any) (string, []kdoc.Issue, error) {
 				}
 			}
 		}
+
+	case "files":
+		arr := input.([]any)
+		seen := make(map[string]bool, len(arr))
+		for idx, raw := range arr {
+			f, _ := raw.(map[string]any)
+			docID, _ := f["documentId"].(string)
+			if seen[docID] {
+				addSemantic("/"+strconv.Itoa(idx)+"/documentId", "duplicate_file_document_id", fmt.Sprintf("duplicate file documentId '%s'", docID))
+			}
+			seen[docID] = true
+			sha, _ := f["sha256"].(string)
+			bp, _ := f["blobPath"].(string)
+			if bp != "blobs/"+sha {
+				addSemantic("/"+strconv.Itoa(idx)+"/blobPath", "blob_path_mismatch", "blobPath must equal blobs/<sha256>")
+			}
+		}
+
+	case "boards":
+		arr := input.([]any)
+		seen := make(map[string]bool, len(arr))
+		for idx, raw := range arr {
+			b, _ := raw.(map[string]any)
+			docID, _ := b["documentId"].(string)
+			if seen[docID] {
+				addSemantic("/"+strconv.Itoa(idx)+"/documentId", "duplicate_board_document_id", fmt.Sprintf("duplicate board documentId '%s'", docID))
+			}
+			seen[docID] = true
+			state, _ := b["sourceState"].(string)
+			verVal, hasVer := b["sourceVersion"]
+			if state == "approved" && (!hasVer || verVal == nil) {
+				addSemantic("/"+strconv.Itoa(idx)+"/sourceVersion", "missing_source_version", "approved board requires sourceVersion")
+			}
+			schemaSha, _ := b["schemaSha256"].(string)
+			schemaPath, _ := b["schemaBlobPath"].(string)
+			if schemaPath != "blobs/"+schemaSha {
+				addSemantic("/"+strconv.Itoa(idx)+"/schemaBlobPath", "blob_path_mismatch", "schemaBlobPath must equal blobs/<schemaSha256>")
+			}
+			svgSha, _ := b["svgSha256"].(string)
+			svgPath, _ := b["svgBlobPath"].(string)
+			if svgPath != "blobs/"+svgSha {
+				addSemantic("/"+strconv.Itoa(idx)+"/svgBlobPath", "blob_path_mismatch", "svgBlobPath must equal blobs/<svgSha256>")
+			}
+			pngSha, hasPngSha := b["pngSha256"].(string)
+			_, hasPngBytes := b["pngBytes"].(float64)
+			pngPath, hasPngPath := b["pngBlobPath"].(string)
+			if hasPngSha || hasPngBytes || hasPngPath {
+				if !(hasPngSha && hasPngBytes && hasPngPath) {
+					addSemantic("/"+strconv.Itoa(idx), "incomplete_png_triple", "pngSha256, pngBytes and pngBlobPath must all be present or all omitted/null")
+				} else if pngPath != "blobs/"+pngSha {
+					addSemantic("/"+strconv.Itoa(idx)+"/pngBlobPath", "blob_path_mismatch", "pngBlobPath must equal blobs/<pngSha256>")
+				}
+			}
+		}
 	}
 
 	if len(semantic) > 0 {
@@ -330,6 +408,10 @@ func structuralValidator(target string) *kdoc.Validator {
 		return FormalSubschema(ResourcesSchemaID, "drawings")
 	case "snippets":
 		return FormalSubschema(ResourcesSchemaID, "snippets")
+	case "files":
+		return FormalSubschema(ResourcesSchemaID, "files")
+	case "boards":
+		return FormalSubschema(ResourcesSchemaID, "boards")
 	default:
 		return nil
 	}

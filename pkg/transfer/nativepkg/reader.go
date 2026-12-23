@@ -25,6 +25,7 @@ type ReadOptions struct {
 	MaxDocuments          int
 	MaxTreeDepth          int
 	MaxAssetBytes         int64
+	MaxFileBytes          int64
 	MaxKDocJSONBytes      int64
 	MaxDrawingSchemaBytes int64
 	MaxDrawingSVGBytes    int64
@@ -55,6 +56,9 @@ func (o *ReadOptions) withDefaults() ReadOptions {
 	if out.MaxAssetBytes <= 0 {
 		out.MaxAssetBytes = DefaultMaxAssetBytes
 	}
+	if out.MaxFileBytes <= 0 {
+		out.MaxFileBytes = DefaultMaxFileBytes
+	}
 	if out.MaxKDocJSONBytes <= 0 {
 		out.MaxKDocJSONBytes = DefaultMaxKDocJSONBytes
 	}
@@ -73,8 +77,8 @@ func (o *ReadOptions) withDefaults() ReadOptions {
 	return out
 }
 
-// Archive represents a fully verified .dfpkg V1 archive whose blobs can be
-// streamed on demand without buffering binary assets in memory.
+// Archive represents a fully verified .dfpkg V1/V2 archive whose blobs can be
+// streamed on demand without buffering binary assets or files in memory.
 type Archive struct {
 	Manifest  Manifest
 	Space     *SpaceSnapshot
@@ -82,11 +86,16 @@ type Archive struct {
 	Assets    []AssetEntry
 	Drawings  []DrawingEntry
 	Snippets  []SnippetEntry
+	Files     []FileDocumentEntry
+	Boards    []BoardDocumentEntry
 
-	opts        ReadOptions
-	zipEntries  map[string]*zip.File
-	blobEntries map[string]FileEntry
-	docsByID    map[string]DocumentBundle
+	opts         ReadOptions
+	zipEntries   map[string]*zip.File
+	blobEntries  map[string]FileEntry
+	blobMaxBytes map[string]int64
+	docsByID     map[string]DocumentBundle
+	fileByDocID  map[string]FileDocumentEntry
+	boardByDocID map[string]BoardDocumentEntry
 }
 
 // DocumentByID returns the parsed DocumentBundle for docID if present.
@@ -95,6 +104,24 @@ func (a *Archive) DocumentByID(docID string) (DocumentBundle, bool) {
 		return DocumentBundle{}, false
 	}
 	b, ok := a.docsByID[docID]
+	return b, ok
+}
+
+// FileForDocument returns the parsed FileDocumentEntry for a file document ID.
+func (a *Archive) FileForDocument(docID string) (FileDocumentEntry, bool) {
+	if a == nil {
+		return FileDocumentEntry{}, false
+	}
+	f, ok := a.fileByDocID[docID]
+	return f, ok
+}
+
+// BoardForDocument returns the parsed BoardDocumentEntry for a board document ID.
+func (a *Archive) BoardForDocument(docID string) (BoardDocumentEntry, bool) {
+	if a == nil {
+		return BoardDocumentEntry{}, false
+	}
+	b, ok := a.boardByDocID[docID]
 	return b, ok
 }
 
@@ -119,9 +146,13 @@ func (a *Archive) CopyBlob(dst io.Writer, sha256Hex string) (int64, error) {
 	if dst == nil {
 		dst = io.Discard
 	}
+	maxBytes := a.opts.MaxAssetBytes
+	if capBytes, ok := a.blobMaxBytes[blobPath]; ok && capBytes > 0 {
+		maxBytes = capBytes
+	}
 	hasher := sha256.New()
 	mw := io.MultiWriter(dst, hasher)
-	written, err := transfer.CopyZipEntryBounded(mw, zf, a.opts.MaxAssetBytes, a.opts.MaxExpansionRatio, a.opts.RatioThreshold)
+	written, err := transfer.CopyZipEntryBounded(mw, zf, maxBytes, a.opts.MaxExpansionRatio, a.opts.RatioThreshold)
 	if err != nil {
 		return written, classifyZipReadErr(blobPath, err, true)
 	}
@@ -258,7 +289,7 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 			return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "manifest.json", fmt.Sprintf("unexpected package format %q", fmtStr), nil)
 		}
 	}
-	if fv, ok := asWholeNumber(manifestMap["formatVersion"]); ok && fv > SupportedFormatVersion {
+	if fv, ok := asWholeNumber(manifestMap["formatVersion"]); ok && (fv < FormatVersionV1 || fv > MaxSupportedFormatVersion) {
 		return nil, newPackageError(ErrCodeUnsupportedVersion, ErrUnsupportedVersion, "manifest.json", fmt.Sprintf("unsupported formatVersion %d", fv), nil)
 	}
 	if kv, ok := asWholeNumber(manifestMap["kdocSchemaVersion"]); ok && kv > SupportedKDocVersion {
@@ -302,24 +333,22 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 		}
 	}
 
+	// Stage 3a: Read and verify all JSON metadata entries first so per-blob
+	// category caps (8 MiB for KDoc assets, 100 MiB for file documents) can be
+	// applied during streaming blob verification without buffering blobs in RAM.
 	jsonPayloads := make(map[string][]byte)
-	blobEntries := make(map[string]FileEntry)
+	declaredBlobs := make([]FileEntry, 0)
 	for _, fe := range manifest.Files {
 		zf := zipEntries[fe.Path]
 		pathKind, _ := classifyPackagePath(fe.Path)
 
+		if pathKind == pathKindFiles || pathKind == pathKindBoards {
+			if manifest.FormatVersion == FormatVersionV1 {
+				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, fe.Path, "formatVersion 1 archive cannot contain v2 resource entries", nil)
+			}
+		}
 		if pathKind == pathKindBlob {
-			hasher := sha256.New()
-			written, err := transfer.CopyZipEntryBounded(hasher, zf, cfg.MaxAssetBytes, cfg.MaxExpansionRatio, cfg.RatioThreshold)
-			if err != nil {
-				return nil, classifyZipReadErr(fe.Path, err, true)
-			}
-			actualSHA := hex.EncodeToString(hasher.Sum(nil))
-			declaredBlobSHA := strings.TrimPrefix(fe.Path, "blobs/")
-			if written != fe.Bytes || actualSHA != fe.SHA256 || actualSHA != declaredBlobSHA {
-				return nil, newPackageError(ErrCodeIntegrityFailed, ErrIntegrityFailed, fe.Path, fmt.Sprintf("blob integrity check failed (bytes=%d/%d, sha=%s/%s)", written, fe.Bytes, actualSHA, fe.SHA256), nil)
-			}
-			blobEntries[fe.Path] = fe
+			declaredBlobs = append(declaredBlobs, fe)
 			continue
 		}
 
@@ -406,6 +435,7 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 
 	documents := make([]DocumentBundle, 0, len(docIDs))
 	docsByID := make(map[string]DocumentBundle, len(docIDs))
+	docKinds := make(map[string]DocumentKind, len(docIDs))
 	totalVariants := 0
 	for _, docID := range docIDs {
 		docPath := docMetaPaths[docID]
@@ -416,8 +446,23 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 		if docMeta.OriginalID != docID {
 			return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, docPath, fmt.Sprintf("document originalId %q does not match path id %q", docMeta.OriginalID, docID), nil)
 		}
+		docKind := docMeta.EffectiveKind()
+		if manifest.FormatVersion == FormatVersionV1 && docKind != DocumentKindKDoc {
+			return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, docPath, fmt.Sprintf("formatVersion 1 cannot contain %s document %q", docKind, docID), nil)
+		}
+		docKinds[docID] = docKind
 
 		varMap := docVariantPaths[docID]
+		if docKind != DocumentKindKDoc {
+			if len(varMap) > 0 {
+				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "documents/"+docID, fmt.Sprintf("%s document cannot contain locale variants", docKind), nil)
+			}
+			bundle := DocumentBundle{Document: docMeta}
+			documents = append(documents, bundle)
+			docsByID[docID] = bundle
+			continue
+		}
+
 		if len(varMap) == 0 {
 			return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "documents/"+docID, "document has no variants", nil)
 		}
@@ -458,6 +503,13 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 			case NodeKindDocument:
 				if n.DocumentID != nil {
 					spaceDocIDs[*n.DocumentID] = true
+					nodeDK := n.DocumentKind
+					if nodeDK == "" {
+						nodeDK = DocumentKindKDoc
+					}
+					if actualDK, exists := docKinds[*n.DocumentID]; exists && nodeDK != actualDK {
+						return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("space node documentKind %q disagrees with document %q kind %q", nodeDK, *n.DocumentID, actualDK), nil)
+					}
 				}
 			}
 		}
@@ -498,19 +550,123 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 		return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/snippets.json", "missing resources/snippets.json", nil)
 	}
 
+	files := []FileDocumentEntry{}
+	if filesBytes, ok := jsonPayloads["resources/files.json"]; ok {
+		if err := validateAndDecodeJSON("files", "resources/files.json", filesBytes, &files); err != nil {
+			return nil, err
+		}
+	}
+
+	boards := []BoardDocumentEntry{}
+	if boardsBytes, ok := jsonPayloads["resources/boards.json"]; ok {
+		if err := validateAndDecodeJSON("boards", "resources/boards.json", boardsBytes, &boards); err != nil {
+			return nil, err
+		}
+	}
+
+	// Build per-blob streaming size caps from validated manifests before reading blobs.
+	blobMaxBytes := make(map[string]int64, len(declaredBlobs))
+	raiseCap := func(blobPath string, limit int64) {
+		if limit > blobMaxBytes[blobPath] {
+			blobMaxBytes[blobPath] = limit
+		}
+	}
+	for _, a := range assets {
+		if a.ByteSize > cfg.MaxAssetBytes {
+			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, a.BlobPath, fmt.Sprintf("asset %q exceeds max size %d", a.OriginalID, cfg.MaxAssetBytes), nil)
+		}
+		raiseCap(a.BlobPath, cfg.MaxAssetBytes)
+	}
+	for _, d := range drawings {
+		if d.SchemaBytes > cfg.MaxDrawingSchemaBytes {
+			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, d.SchemaBlobPath, fmt.Sprintf("drawing %q schema exceeds max size %d", d.OriginalID, cfg.MaxDrawingSchemaBytes), nil)
+		}
+		if d.SVGBytes > cfg.MaxDrawingSVGBytes {
+			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, d.SVGBlobPath, fmt.Sprintf("drawing %q svg exceeds max size %d", d.OriginalID, cfg.MaxDrawingSVGBytes), nil)
+		}
+		raiseCap(d.SchemaBlobPath, cfg.MaxDrawingSchemaBytes)
+		raiseCap(d.SVGBlobPath, cfg.MaxDrawingSVGBytes)
+		if d.PNGBlobPath != nil && d.PNGBytes != nil {
+			if *d.PNGBytes > cfg.MaxDrawingPNGBytes {
+				return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, *d.PNGBlobPath, fmt.Sprintf("drawing %q png exceeds max size %d", d.OriginalID, cfg.MaxDrawingPNGBytes), nil)
+			}
+			raiseCap(*d.PNGBlobPath, cfg.MaxDrawingPNGBytes)
+		}
+	}
+	fileByDocID := make(map[string]FileDocumentEntry, len(files))
+	for _, f := range files {
+		if docKinds[f.DocumentID] != DocumentKindFile {
+			return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "resources/files.json", fmt.Sprintf("file entry %q does not match a file document", f.DocumentID), nil)
+		}
+		if f.ByteSize > cfg.MaxFileBytes {
+			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, f.BlobPath, fmt.Sprintf("file %q exceeds max size %d", f.DocumentID, cfg.MaxFileBytes), nil)
+		}
+		fileByDocID[f.DocumentID] = f
+		raiseCap(f.BlobPath, cfg.MaxFileBytes)
+	}
+	boardByDocID := make(map[string]BoardDocumentEntry, len(boards))
+	for _, b := range boards {
+		if docKinds[b.DocumentID] != DocumentKindBoard {
+			return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "resources/boards.json", fmt.Sprintf("board entry %q does not match a board document", b.DocumentID), nil)
+		}
+		if b.SchemaBytes > cfg.MaxDrawingSchemaBytes {
+			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, b.SchemaBlobPath, fmt.Sprintf("board %q schema exceeds max size %d", b.DocumentID, cfg.MaxDrawingSchemaBytes), nil)
+		}
+		if b.SVGBytes > cfg.MaxDrawingSVGBytes {
+			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, b.SVGBlobPath, fmt.Sprintf("board %q svg exceeds max size %d", b.DocumentID, cfg.MaxDrawingSVGBytes), nil)
+		}
+		raiseCap(b.SchemaBlobPath, cfg.MaxDrawingSchemaBytes)
+		raiseCap(b.SVGBlobPath, cfg.MaxDrawingSVGBytes)
+		if b.PNGBlobPath != nil && b.PNGBytes != nil {
+			if *b.PNGBytes > cfg.MaxDrawingPNGBytes {
+				return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, *b.PNGBlobPath, fmt.Sprintf("board %q png exceeds max size %d", b.DocumentID, cfg.MaxDrawingPNGBytes), nil)
+			}
+			raiseCap(*b.PNGBlobPath, cfg.MaxDrawingPNGBytes)
+		}
+		boardByDocID[b.DocumentID] = b
+	}
+
+	for docID, kind := range docKinds {
+		if kind == DocumentKindFile {
+			if _, ok := fileByDocID[docID]; !ok {
+				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/files.json", fmt.Sprintf("file document %q missing entry in resources/files.json", docID), nil)
+			}
+		}
+		if kind == DocumentKindBoard {
+			if _, ok := boardByDocID[docID]; !ok {
+				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/boards.json", fmt.Sprintf("board document %q missing entry in resources/boards.json", docID), nil)
+			}
+		}
+	}
+
+	// Stage 3b: Stream-verify every declared blob against its category cap,
+	// ZIP bomb guard, exact byte count, and SHA-256.
+	blobEntries := make(map[string]FileEntry, len(declaredBlobs))
+	for _, fe := range declaredBlobs {
+		capBytes, referenced := blobMaxBytes[fe.Path]
+		if !referenced {
+			return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, fe.Path, "unreferenced orphan blob in archive", nil)
+		}
+		zf := zipEntries[fe.Path]
+		hasher := sha256.New()
+		written, err := transfer.CopyZipEntryBounded(hasher, zf, capBytes, cfg.MaxExpansionRatio, cfg.RatioThreshold)
+		if err != nil {
+			return nil, classifyZipReadErr(fe.Path, err, true)
+		}
+		actualSHA := hex.EncodeToString(hasher.Sum(nil))
+		declaredBlobSHA := strings.TrimPrefix(fe.Path, "blobs/")
+		if written != fe.Bytes || actualSHA != fe.SHA256 || actualSHA != declaredBlobSHA {
+			return nil, newPackageError(ErrCodeIntegrityFailed, ErrIntegrityFailed, fe.Path, fmt.Sprintf("blob integrity check failed (bytes=%d/%d, sha=%s/%s)", written, fe.Bytes, actualSHA, fe.SHA256), nil)
+		}
+		blobEntries[fe.Path] = fe
+	}
+
 	referencedBlobs := make(map[string]bool)
 	assetIDs := make(map[string]bool, len(assets))
 	for _, a := range assets {
 		assetIDs[a.OriginalID] = true
-		if a.ByteSize > cfg.MaxAssetBytes {
-			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, a.BlobPath, fmt.Sprintf("asset %q exceeds max size %d", a.OriginalID, cfg.MaxAssetBytes), nil)
-		}
-		fe, ok := blobEntries[a.BlobPath]
-		if !ok {
-			return nil, newPackageError(ErrCodeIntegrityFailed, ErrIntegrityFailed, a.BlobPath, fmt.Sprintf("asset %q missing blob %s", a.OriginalID, a.BlobPath), nil)
-		}
-		if fe.SHA256 != a.SHA256 || fe.Bytes != a.ByteSize {
-			return nil, newPackageError(ErrCodeIntegrityFailed, ErrIntegrityFailed, a.BlobPath, fmt.Sprintf("asset %q metadata disagrees with blob entry", a.OriginalID), nil)
+		if err := verifyBlobEntryMatch(blobEntries, a.BlobPath, a.SHA256, a.ByteSize); err != nil {
+			return nil, err
 		}
 		referencedBlobs[a.BlobPath] = true
 	}
@@ -522,12 +678,6 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 	}
 
 	for _, d := range drawings {
-		if d.SchemaBytes > cfg.MaxDrawingSchemaBytes {
-			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, d.SchemaBlobPath, fmt.Sprintf("drawing %q schema exceeds max size %d", d.OriginalID, cfg.MaxDrawingSchemaBytes), nil)
-		}
-		if d.SVGBytes > cfg.MaxDrawingSVGBytes {
-			return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, d.SVGBlobPath, fmt.Sprintf("drawing %q svg exceeds max size %d", d.OriginalID, cfg.MaxDrawingSVGBytes), nil)
-		}
 		if err := verifyBlobEntryMatch(blobEntries, d.SchemaBlobPath, d.SchemaSHA256, d.SchemaBytes); err != nil {
 			return nil, err
 		}
@@ -537,13 +687,32 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 		referencedBlobs[d.SchemaBlobPath] = true
 		referencedBlobs[d.SVGBlobPath] = true
 		if d.PNGBlobPath != nil && d.PNGSHA256 != nil && d.PNGBytes != nil {
-			if *d.PNGBytes > cfg.MaxDrawingPNGBytes {
-				return nil, newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, *d.PNGBlobPath, fmt.Sprintf("drawing %q png exceeds max size %d", d.OriginalID, cfg.MaxDrawingPNGBytes), nil)
-			}
 			if err := verifyBlobEntryMatch(blobEntries, *d.PNGBlobPath, *d.PNGSHA256, *d.PNGBytes); err != nil {
 				return nil, err
 			}
 			referencedBlobs[*d.PNGBlobPath] = true
+		}
+	}
+	for _, f := range files {
+		if err := verifyBlobEntryMatch(blobEntries, f.BlobPath, f.SHA256, f.ByteSize); err != nil {
+			return nil, err
+		}
+		referencedBlobs[f.BlobPath] = true
+	}
+	for _, b := range boards {
+		if err := verifyBlobEntryMatch(blobEntries, b.SchemaBlobPath, b.SchemaSHA256, b.SchemaBytes); err != nil {
+			return nil, err
+		}
+		if err := verifyBlobEntryMatch(blobEntries, b.SVGBlobPath, b.SVGSHA256, b.SVGBytes); err != nil {
+			return nil, err
+		}
+		referencedBlobs[b.SchemaBlobPath] = true
+		referencedBlobs[b.SVGBlobPath] = true
+		if b.PNGBlobPath != nil && b.PNGSHA256 != nil && b.PNGBytes != nil {
+			if err := verifyBlobEntryMatch(blobEntries, *b.PNGBlobPath, *b.PNGSHA256, *b.PNGBytes); err != nil {
+				return nil, err
+			}
+			referencedBlobs[*b.PNGBlobPath] = true
 		}
 	}
 
@@ -559,21 +728,28 @@ func OpenArchive(r io.ReaderAt, size int64, opts *ReadOptions) (*Archive, error)
 		manifest.Stats.AssetCount != len(assets) ||
 		manifest.Stats.DrawingCount != len(drawings) ||
 		manifest.Stats.SnippetCount != len(snippets) ||
-		manifest.Stats.BlobCount != len(blobEntries) {
+		manifest.Stats.BlobCount != len(blobEntries) ||
+		manifest.Stats.FileCount != len(files) ||
+		manifest.Stats.BoardCount != len(boards) {
 		return nil, newPackageError(ErrCodeIntegrityFailed, ErrIntegrityFailed, "manifest.json", "manifest.stats counts do not match archive contents", nil)
 	}
 
 	return &Archive{
-		Manifest:    manifest,
-		Space:       spaceSnapshot,
-		Documents:   documents,
-		Assets:      assets,
-		Drawings:    drawings,
-		Snippets:    snippets,
-		opts:        cfg,
-		zipEntries:  zipEntries,
-		blobEntries: blobEntries,
-		docsByID:    docsByID,
+		Manifest:     manifest,
+		Space:        spaceSnapshot,
+		Documents:    documents,
+		Assets:       assets,
+		Drawings:     drawings,
+		Snippets:     snippets,
+		Files:        files,
+		Boards:       boards,
+		opts:         cfg,
+		zipEntries:   zipEntries,
+		blobEntries:  blobEntries,
+		blobMaxBytes: blobMaxBytes,
+		docsByID:     docsByID,
+		fileByDocID:  fileByDocID,
+		boardByDocID: boardByDocID,
 	}, nil
 }
 
@@ -656,6 +832,8 @@ const (
 	pathKindAssets
 	pathKindDrawings
 	pathKindSnippets
+	pathKindFiles
+	pathKindBoards
 	pathKindBlob
 )
 
@@ -669,6 +847,10 @@ func classifyPackagePath(p string) (packagePathKind, bool) {
 		return pathKindDrawings, true
 	case "resources/snippets.json":
 		return pathKindSnippets, true
+	case "resources/files.json":
+		return pathKindFiles, true
+	case "resources/boards.json":
+		return pathKindBoards, true
 	}
 	if strings.HasPrefix(p, "blobs/") {
 		sha := strings.TrimPrefix(p, "blobs/")

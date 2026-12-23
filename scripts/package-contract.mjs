@@ -208,12 +208,14 @@ export function createPackageValidator(rootDir = packageSchemaRoot) {
     assets: ajv.getSchema(`${packageSchemaIds.resources}#/$defs/assets`),
     drawings: ajv.getSchema(`${packageSchemaIds.resources}#/$defs/drawings`),
     snippets: ajv.getSchema(`${packageSchemaIds.resources}#/$defs/snippets`),
+    files: ajv.getSchema(`${packageSchemaIds.resources}#/$defs/files`),
+    boards: ajv.getSchema(`${packageSchemaIds.resources}#/$defs/boards`),
   };
 
   const kdocValidator = createKDocValidator(kdocSchema);
 
   /**
-   * @param {"manifest"|"space"|"document"|"variant"|"assets"|"drawings"|"snippets"} target
+   * @param {"manifest"|"space"|"document"|"variant"|"assets"|"drawings"|"snippets"|"files"|"boards"} target
    * @param {unknown} input
    */
   function validate(target, input) {
@@ -316,6 +318,29 @@ export function createPackageValidator(rootDir = packageSchemaRoot) {
           "space package cannot declare scope 'document'",
         );
       }
+      if (m.formatVersion === 1) {
+        if (!Array.isArray(m.locales) || m.locales.length === 0) {
+          addSemantic(
+            "/locales",
+            "v1_requires_locale",
+            "formatVersion 1 packages must declare at least one locale",
+          );
+        }
+        if ((m.stats?.fileCount ?? 0) > 0) {
+          addSemantic(
+            "/stats/fileCount",
+            "invalid_format_version",
+            "fileCount requires formatVersion 2",
+          );
+        }
+        if ((m.stats?.boardCount ?? 0) > 0) {
+          addSemantic(
+            "/stats/boardCount",
+            "invalid_format_version",
+            "boardCount requires formatVersion 2",
+          );
+        }
+      }
       const seenPaths = new Set();
       m.files.forEach((/** @type {any} */ f, /** @type {number} */ idx) => {
         const pathErr = validatePackageRelPath(f.path);
@@ -343,6 +368,7 @@ export function createPackageValidator(rootDir = packageSchemaRoot) {
     } else if (target === "space") {
       const sp = /** @type {any} */ (input);
       const seenNodes = new Set();
+      const docKinds = new Map();
       sp.nodes.forEach((/** @type {any} */ n, /** @type {number} */ idx) => {
         if (seenNodes.has(n.originalId)) {
           addSemantic(
@@ -361,9 +387,28 @@ export function createPackageValidator(rootDir = packageSchemaRoot) {
             "non_preorder_node",
             `parent node '${n.parentOriginalId}' must appear before child '${n.originalId}'`,
           );
+        } else if (
+          n.parentOriginalId !== null &&
+          n.parentOriginalId !== undefined
+        ) {
+          const parentDocKind = docKinds.get(n.parentOriginalId);
+          if (parentDocKind === "file" || parentDocKind === "board") {
+            addSemantic(
+              `/nodes/${idx}/parentOriginalId`,
+              "child_under_leaf_document",
+              `leaf ${parentDocKind} document '${n.parentOriginalId}' cannot have child nodes`,
+            );
+          }
         }
         seenNodes.add(n.originalId);
         if (n.kind === "folder") {
+          if (n.documentKind !== undefined && n.documentKind !== null) {
+            addSemantic(
+              `/nodes/${idx}/documentKind`,
+              "invalid_document_kind",
+              "folder node cannot declare documentKind",
+            );
+          }
           if (typeof n.name !== "string" || n.name.length === 0) {
             addSemantic(
               `/nodes/${idx}/name`,
@@ -387,6 +432,7 @@ export function createPackageValidator(rootDir = packageSchemaRoot) {
             }
           }
         } else if (n.kind === "document") {
+          docKinds.set(n.originalId, n.documentKind ?? "kdoc");
           if (n.documentId !== n.originalId) {
             addSemantic(
               `/nodes/${idx}/documentId`,
@@ -523,6 +569,82 @@ export function createPackageValidator(rootDir = packageSchemaRoot) {
             }
           },
         );
+      });
+    } else if (target === "files") {
+      const arr = /** @type {any[]} */ (input);
+      const seen = new Set();
+      arr.forEach((f, idx) => {
+        if (seen.has(f.documentId)) {
+          addSemantic(
+            `/${idx}/documentId`,
+            "duplicate_file_document_id",
+            `duplicate file documentId '${f.documentId}'`,
+          );
+        }
+        seen.add(f.documentId);
+        if (f.blobPath !== `blobs/${f.sha256}`) {
+          addSemantic(
+            `/${idx}/blobPath`,
+            "blob_path_mismatch",
+            "blobPath must equal blobs/<sha256>",
+          );
+        }
+      });
+    } else if (target === "boards") {
+      const arr = /** @type {any[]} */ (input);
+      const seen = new Set();
+      arr.forEach((b, idx) => {
+        if (seen.has(b.documentId)) {
+          addSemantic(
+            `/${idx}/documentId`,
+            "duplicate_board_document_id",
+            `duplicate board documentId '${b.documentId}'`,
+          );
+        }
+        seen.add(b.documentId);
+        if (
+          b.sourceState === "approved" &&
+          (b.sourceVersion === null || b.sourceVersion === undefined)
+        ) {
+          addSemantic(
+            `/${idx}/sourceVersion`,
+            "missing_source_version",
+            "approved board requires sourceVersion",
+          );
+        }
+        if (b.schemaBlobPath !== `blobs/${b.schemaSha256}`) {
+          addSemantic(
+            `/${idx}/schemaBlobPath`,
+            "blob_path_mismatch",
+            "schemaBlobPath must equal blobs/<schemaSha256>",
+          );
+        }
+        if (b.svgBlobPath !== `blobs/${b.svgSha256}`) {
+          addSemantic(
+            `/${idx}/svgBlobPath`,
+            "blob_path_mismatch",
+            "svgBlobPath must equal blobs/<svgSha256>",
+          );
+        }
+        const hasPngSha = b.pngSha256 !== null && b.pngSha256 !== undefined;
+        const hasPngBytes = b.pngBytes !== null && b.pngBytes !== undefined;
+        const hasPngPath =
+          b.pngBlobPath !== null && b.pngBlobPath !== undefined;
+        if (hasPngSha || hasPngBytes || hasPngPath) {
+          if (!(hasPngSha && hasPngBytes && hasPngPath)) {
+            addSemantic(
+              `/${idx}`,
+              "incomplete_png_triple",
+              "pngSha256, pngBytes and pngBlobPath must all be present or all omitted/null",
+            );
+          } else if (b.pngBlobPath !== `blobs/${b.pngSha256}`) {
+            addSemantic(
+              `/${idx}/pngBlobPath`,
+              "blob_path_mismatch",
+              "pngBlobPath must equal blobs/<pngSha256>",
+            );
+          }
+        }
       });
     }
 

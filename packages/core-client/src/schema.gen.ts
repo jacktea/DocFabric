@@ -6001,7 +6001,8 @@ export interface components {
       | "attachment_metadata_only"
       | "filename_normalized"
       | "render_block_degraded"
-      | "render_document_degraded";
+      | "render_document_degraded"
+      | "non_kdoc_skipped";
     ExportWarning: {
       code: components["schemas"]["ExportWarningCode"];
       message: string;
@@ -6124,6 +6125,8 @@ export interface components {
       attempts: number;
       maxAttempts: number;
       warnings: components["schemas"]["ExportWarningList"];
+      /** @description Number of non-KDoc documents (`file` and `board`) automatically ignored by cross-format Space/subtree exports (PDF, Word, Markdown, EPUB). Omitted on native `.dfpkg` exports. */
+      skippedNonKdocCount?: number;
       /** @description Final statistics of an `import_markdown_zip` job only. An export job, a staged `pending_confirm` preview and every not-yet-finished import job answer null. */
       importResult?: components["schemas"]["ImportJobResult"] | null;
       artifact: components["schemas"]["TransferJobArtifact"] | null;
@@ -6201,6 +6204,8 @@ export interface components {
       /** @constant */
       code: "EXPORT_EMPTY_SCOPE";
       traceId: components["schemas"]["Id"];
+      detail?: string;
+      skippedNonKdocCount?: number;
     };
     TransferArtifactExpiredProblem: {
       /** @constant */
@@ -11504,6 +11509,8 @@ export interface components {
       documentCount: number;
       variantCount: number;
       folderCount: number;
+      fileCount?: number;
+      boardCount?: number;
       resources: components["schemas"]["NativePackageResourceSummary"];
       missingSnippets: components["schemas"]["NativePackageMissingSnippet"][];
       requiresReviewerForSnippets: boolean;
@@ -11532,6 +11539,7 @@ export interface components {
       position: number;
       workingCopyVersion: components["schemas"]["VersionToken"];
       warnings: components["schemas"]["ImportWarningList"];
+      documentKind?: components["schemas"]["DocumentKind"];
     };
     /** @description Three shapes in one multipart body. `source=single_file` re-sends the previewed bytes (`file`, `fileName`, `sourceSha256`) with `locale`, `audience`, the accepted `title`, optional `slug` and optional `position`. `source=archive_preview` sends `locale`, `audience` and `previewJobId`. `source=native_package_preview` sends `previewJobId` and optional `snippetFallbackMode` (`strict` | `inline_expand`). */
     SpaceImportCommitRequest: {
@@ -11598,6 +11606,10 @@ export interface components {
       nativeResources?:
         components["schemas"]["NativePackageResourceSummary"] | null;
       requiresReviewerForSnippets?: boolean;
+      documentKind?: components["schemas"]["DocumentKind"];
+      /** @enum {integer} */
+      formatVersion?: 1 | 2;
+      originalFilename?: string;
     };
     /** @description The exact bytes the preview assessed plus optional destination, multi-locale selection (`selectedLocales` for `.dfpkg`) and `snippetFallbackMode`. */
     DocumentImportApplyRequest: {
@@ -11619,6 +11631,9 @@ export interface components {
       /** @constant */
       revisionCreated: false;
       appliedLocales?: components["schemas"]["Locale"][] | null;
+      documentKind?: components["schemas"]["DocumentKind"];
+      fileVersion?: number;
+      boardVersion?: number;
     };
     /** @description Final statistics of an import job (`import_markdown_zip`, `import_space_native`, or `import_new_space_native`). */
     ImportJobResult: {
@@ -11635,6 +11650,8 @@ export interface components {
       drawingsReused?: number;
       snippetsCreated?: number;
       snippetsReused?: number;
+      filesCreated?: number;
+      boardsCreated?: number;
     };
     ImportUnsupportedFormatProblem: {
       /** @constant */

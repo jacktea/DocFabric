@@ -384,7 +384,7 @@ func (s *TransferScheduler) executeWithLease(ctx context.Context, job transferJo
 	if err := json.Unmarshal(job.input, &input); err != nil {
 		return s.finishFailed(ctx, job, ErrorCodePayloadInvalid, "transfer job payload is not a valid export request", false)
 	}
-	artifact, warnings, progressTotal, err := s.produce(ctx, job, input)
+	artifact, warnings, progressTotal, skippedNonKdoc, err := s.produce(ctx, job, input)
 	defer artifact.cleanup()
 	if err != nil {
 		code, message, retryable := classifyTransferError(err)
@@ -394,7 +394,7 @@ func (s *TransferScheduler) executeWithLease(ctx context.Context, job transferJo
 	if err != nil {
 		return s.finishFailed(ctx, job, ErrorCodeStorageUnavailable, err.Error(), true)
 	}
-	return s.finishSucceeded(ctx, job, input, artifact, key, size, digest, warnings, progressTotal)
+	return s.finishSucceeded(ctx, job, input, artifact, key, size, digest, warnings, progressTotal, skippedNonKdoc)
 }
 
 // startLeaseHeartbeat renews available_at while the job runs and cancels the
@@ -455,9 +455,9 @@ func (s *TransferScheduler) releaseJobOnShutdown(job transferJobRecord) {
 }
 
 // produce builds the export bundle and the requested artifact bytes.
-func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, input transferJobInput) (transferArtifact, []coreapi.ExportWarning, int, error) {
+func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, input transferJobInput) (transferArtifact, []coreapi.ExportWarning, int, int, error) {
 	if input.DocumentID == "" && input.SpaceID == "" {
-		return transferArtifact{}, nil, 0, source.ErrNoSpace
+		return transferArtifact{}, nil, 0, 0, source.ErrNoSpace
 	}
 	mode := transfer.ContentMode(input.ContentMode)
 	if mode == "" {
@@ -470,7 +470,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 	// Re-check the initiator's live Project admission: a member removed after
 	// enqueue must not produce bytes from a stale captured scope.
 	if err := loader.ValidateOperator(ctx); err != nil {
-		return transferArtifact{}, nil, 0, err
+		return transferArtifact{}, nil, 0, 0, err
 	}
 	tracker := newTransferProgressTracker(job.progressTotal, func(pCtx context.Context, current int) (bool, error) {
 		return s.updateTransferProgress(pCtx, job.id, job.attempts, current)
@@ -494,7 +494,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 			loader.MaxFiles = max(40000, s.cfg.ExportMaxDocuments*8)
 		}
 		if input.SpaceID == "" {
-			return transferArtifact{}, nil, 0, source.ErrNoSpace
+			return transferArtifact{}, nil, 0, 0, source.ErrNoSpace
 		}
 		locales := input.Locales
 		if len(locales) == 0 && strings.TrimSpace(input.Locale) != "" {
@@ -514,9 +514,9 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 			return nativepkg.MIMEType, res.Filename, nil
 		})
 		if err != nil {
-			return transferArtifact{}, nil, 0, err
+			return transferArtifact{}, nil, 0, 0, err
 		}
-		return artifact, nativeRes.Warnings, nativeRes.Manifest.Stats.DocumentCount, nil
+		return artifact, nativeRes.Warnings, nativeRes.Manifest.Stats.DocumentCount, 0, nil
 	}
 	// No separate bulk-role check here: the caller's readable documents are the
 	// produced scope, and an effectively empty scope is the documented
@@ -528,7 +528,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 	if input.DocumentID != "" {
 		meta, metaErr := loader.Document(ctx, input.DocumentID)
 		if metaErr != nil {
-			return transferArtifact{}, nil, 0, metaErr
+			return transferArtifact{}, nil, 0, 0, metaErr
 		}
 		basis := input.Source
 		if basis == "" {
@@ -547,9 +547,10 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		bundle, err = loader.SpaceBundle(ctx, input.SpaceID, root)
 	}
 	if err != nil {
-		return transferArtifact{}, nil, 0, err
+		return transferArtifact{}, nil, 0, 0, err
 	}
 	progressTotal := bundle.DocumentCount
+	skippedNonKdoc := bundle.SkippedNonKdocCount
 	renderStart := loadEnd
 	renderEnd := maxLive
 	if progressTotal > tracker.total {
@@ -562,7 +563,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 	switch job.jobType {
 	case "export_document_pdf", "export_space_pdf":
 		if s.cfg.Compiler == nil {
-			return transferArtifact{}, nil, progressTotal, typst.ErrRendererUnavailable
+			return transferArtifact{}, nil, progressTotal, skippedNonKdoc, typst.ErrRendererUnavailable
 		}
 		options := typst.Options{
 			SingleDocument: job.jobType == "export_document_pdf",
@@ -578,7 +579,7 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 					"error", err.Error(),
 				)
 			}
-			return transferArtifact{}, nil, progressTotal, err
+			return transferArtifact{}, nil, progressTotal, skippedNonKdoc, err
 		}
 		for _, diag := range result.Diagnostics {
 			s.logger.Warn("pdf export fallback degradation applied",
@@ -593,39 +594,39 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 				"reason", diag.Reason,
 			)
 		}
-		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, source.ToCoreAPIExportWarnings(result.Warnings), progressTotal, nil
+		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, source.ToCoreAPIExportWarnings(result.Warnings), progressTotal, skippedNonKdoc, nil
 	case "export_space_markdown_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return markdown.ExportSpaceZipToWriter(ctx, dst, bundle, markdown.Options{OnProgress: onRenderProgress})
 		})
 		if err != nil {
-			return transferArtifact{}, nil, progressTotal, err
+			return transferArtifact{}, nil, progressTotal, skippedNonKdoc, err
 		}
-		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
+		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, skippedNonKdoc, nil
 	case "export_space_docx":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return docx.ExportSpaceSingleDocumentToWriter(ctx, dst, bundle, docx.Options{OnProgress: onRenderProgress})
 		})
 		if err != nil {
-			return transferArtifact{}, nil, progressTotal, err
+			return transferArtifact{}, nil, progressTotal, skippedNonKdoc, err
 		}
-		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
+		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, skippedNonKdoc, nil
 	case "export_space_docx_zip":
 		artifact, err := writeExportToTempFile(func(dst io.Writer) (string, string, error) {
 			return docx.ExportSpaceZipToWriter(ctx, dst, bundle, docx.Options{OnProgress: onRenderProgress})
 		})
 		if err != nil {
-			return transferArtifact{}, nil, progressTotal, err
+			return transferArtifact{}, nil, progressTotal, skippedNonKdoc, err
 		}
-		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
+		return artifact, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, skippedNonKdoc, nil
 	case "export_space_epub":
 		result, err := epub.ExportSpaceWithResolver(ctx, bundle, epub.Options{EpubOptions: source.FromCoreAPIEPUBOptions(input.EpubOptions), OnProgress: onRenderProgress}, loader)
 		if err != nil {
-			return transferArtifact{}, nil, progressTotal, err
+			return transferArtifact{}, nil, progressTotal, skippedNonKdoc, err
 		}
-		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, nil
+		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, source.ToCoreAPIExportWarnings(bundle.Warnings), progressTotal, skippedNonKdoc, nil
 	default:
-		return transferArtifact{}, nil, progressTotal, fmt.Errorf("%w: unsupported export job type %q", source.ErrNoSpace, job.jobType)
+		return transferArtifact{}, nil, progressTotal, skippedNonKdoc, fmt.Errorf("%w: unsupported export job type %q", source.ErrNoSpace, job.jobType)
 	}
 }
 
@@ -827,14 +828,18 @@ func (s *TransferScheduler) updateTransferProgress(ctx context.Context, jobID st
 }
 
 // finishSucceeded records the artifact metadata, progress and warnings.
-func (s *TransferScheduler) finishSucceeded(ctx context.Context, job transferJobRecord, input transferJobInput, artifact transferArtifact, key string, size int64, digest string, warnings []coreapi.ExportWarning, progressTotal int) error {
-	result, err := json.Marshal(map[string]any{
+func (s *TransferScheduler) finishSucceeded(ctx context.Context, job transferJobRecord, input transferJobInput, artifact transferArtifact, key string, size int64, digest string, warnings []coreapi.ExportWarning, progressTotal, skippedNonKdoc int) error {
+	payload := map[string]any{
 		"warnings":      warningsOrEmpty(warnings),
 		"documentCount": progressTotal,
 		"format":        input.Format,
 		"contentMode":   input.ContentMode,
 		"filename":      artifact.filename,
-	})
+	}
+	if job.jobType != "export_space_native" {
+		payload["skippedNonKdocCount"] = skippedNonKdoc
+	}
+	result, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
@@ -952,7 +957,7 @@ func classifyTransferError(err error) (string, string, bool) {
 	case errors.Is(err, source.ErrNoOperator), errors.Is(err, source.ErrNotReadable),
 		errors.Is(err, source.ErrNoSpace), errors.Is(err, source.ErrNoRoot),
 		errors.Is(err, source.ErrNoVariant), errors.Is(err, source.ErrNoApproved),
-		errors.Is(err, source.ErrNoRevision):
+		errors.Is(err, source.ErrNoRevision), errors.Is(err, source.ErrUnsupportedDocumentKind):
 		return ErrorCodeScopeUnavailable, err.Error(), false
 	case errors.Is(err, context.DeadlineExceeded):
 		return ErrorCodeRenderFailed, "export exceeded its deadline", true

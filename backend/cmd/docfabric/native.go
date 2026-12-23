@@ -59,6 +59,8 @@ type nativePackagePreview struct {
 	Locales                     []string               `json:"locales"`
 	SpaceSummary                *nativeSpaceSummary    `json:"spaceSummary"`
 	DocumentCount               int                    `json:"documentCount"`
+	FileCount                   *int                   `json:"fileCount,omitempty"`
+	BoardCount                  *int                   `json:"boardCount,omitempty"`
 	VariantCount                int                    `json:"variantCount"`
 	FolderCount                 int                    `json:"folderCount"`
 	Resources                   nativeResourceSummary  `json:"resources"`
@@ -75,6 +77,9 @@ type nativePackagePreview struct {
 
 type documentNativePreview struct {
 	DocumentID                  string            `json:"documentId"`
+	DocumentKind                string            `json:"documentKind,omitempty"`
+	FormatVersion               *int              `json:"formatVersion,omitempty"`
+	OriginalFilename            *string           `json:"originalFilename,omitempty"`
 	Locale                      string            `json:"locale"`
 	Format                      string            `json:"format"`
 	SuggestedTitle              string            `json:"suggestedTitle"`
@@ -264,7 +269,7 @@ func nativePreviewSummary(preview nativePackagePreview) map[string]any {
 			"defaultLocale":   preview.SpaceSummary.DefaultLocale,
 		}
 	}
-	return map[string]any{
+	summary := map[string]any{
 		"mode":                        preview.Mode,
 		"format":                      preview.Format,
 		"state":                       preview.State,
@@ -287,6 +292,13 @@ func nativePreviewSummary(preview nativePackagePreview) map[string]any {
 		"previewJobId":                previewID,
 		"expiresAt":                   expiresAt,
 	}
+	if preview.FileCount != nil {
+		summary["fileCount"] = *preview.FileCount
+	}
+	if preview.BoardCount != nil {
+		summary["boardCount"] = *preview.BoardCount
+	}
+	return summary
 }
 
 func (a *App) runDocExport(args []string) int {
@@ -457,16 +469,23 @@ func (a *App) runDocImport(args []string) int {
 	if expectedETag == "" {
 		return a.reportError(fmt.Errorf("preview did not return an ETag; pass --if-match explicitly"))
 	}
+	isNonKdoc := preview.DocumentKind == "file" || preview.DocumentKind == "board"
 	targetLocales := locales
-	if len(targetLocales) == 0 {
+	if !isNonKdoc && len(targetLocales) == 0 {
 		if preview.Locale != "" {
 			targetLocales = []string{preview.Locale}
 		} else {
 			targetLocales = []string{previewLocale}
 		}
 	}
-	prompt := fmt.Sprintf("Apply native package %s to document %s draft locales [%s]?",
-		fileName, docID, strings.Join(targetLocales, ", "))
+	var prompt string
+	if isNonKdoc {
+		prompt = fmt.Sprintf("Apply native package %s (%s) to document %s as a new draft version?",
+			fileName, preview.DocumentKind, docID)
+	} else {
+		prompt = fmt.Sprintf("Apply native package %s to document %s draft locales [%s]?",
+			fileName, docID, strings.Join(targetLocales, ", "))
+	}
 	if err := a.confirm(prompt, *yes); err != nil {
 		return a.reportError(err)
 	}
@@ -504,7 +523,9 @@ func (a *App) runDocImport(args []string) int {
 		return a.reportError(fmt.Errorf("decode import apply result: %w", err))
 	}
 	appliedLocales := targetLocales
-	if raw, ok := result["appliedLocales"].([]any); ok && len(raw) > 0 {
+	if isNonKdoc {
+		appliedLocales = []string{}
+	} else if raw, ok := result["appliedLocales"].([]any); ok && len(raw) > 0 {
 		appliedLocales = make([]string, 0, len(raw))
 		for _, item := range raw {
 			if value, ok := item.(string); ok && value != "" {
@@ -512,24 +533,54 @@ func (a *App) runDocImport(args []string) int {
 			}
 		}
 	}
+	docKind := preview.DocumentKind
+	if v, ok := result["documentKind"].(string); ok && v != "" {
+		docKind = v
+	}
 	if a.Out.JSON {
-		_ = a.Out.JSONResult(map[string]any{
+		previewMap := map[string]any{
+			"format":                      preview.Format,
+			"suggestedTitle":              preview.SuggestedTitle,
+			"sourceSha256":                sourceSha,
+			"byteSize":                    preview.ByteSize,
+			"requiresReviewerForSnippets": preview.RequiresReviewerForSnippets,
+			"warnings":                    preview.Warnings,
+		}
+		if preview.DocumentKind != "" {
+			previewMap["documentKind"] = preview.DocumentKind
+		}
+		if preview.FormatVersion != nil {
+			previewMap["formatVersion"] = *preview.FormatVersion
+		}
+		if preview.OriginalFilename != nil {
+			previewMap["originalFilename"] = *preview.OriginalFilename
+		}
+		out := map[string]any{
 			"ok":                  true,
 			"command":             "doc.import",
 			"documentId":          docID,
 			"file":                fileName,
 			"locales":             appliedLocales,
 			"snippetFallbackMode": fallback,
-			"preview": map[string]any{
-				"format":                      preview.Format,
-				"suggestedTitle":              preview.SuggestedTitle,
-				"sourceSha256":                sourceSha,
-				"byteSize":                    preview.ByteSize,
-				"requiresReviewerForSnippets": preview.RequiresReviewerForSnippets,
-				"warnings":                    preview.Warnings,
-			},
-			"result": result,
-		})
+			"preview":             previewMap,
+			"result":              result,
+		}
+		if docKind != "" {
+			out["documentKind"] = docKind
+		}
+		_ = a.Out.JSONResult(out)
+		return exitOK
+	}
+	if isNonKdoc {
+		verNote := ""
+		if v, ok := result["fileVersion"].(float64); ok {
+			verNote = fmt.Sprintf(", fileVersion: v%d", int(v))
+		} else if v, ok := result["boardVersion"].(float64); ok {
+			verNote = fmt.Sprintf(", boardVersion: v%d", int(v))
+		}
+		a.Out.Info("doc import: applied native package %s to %s document %s%s",
+			fileName, docKind, docID, verNote)
+		a.Out.Info("  note: draft version only; approval and live publication were not changed")
 		return exitOK
 	}
 	a.Out.Info("doc import: applied native package %s to document %s (locales: %s)",
@@ -669,6 +720,9 @@ func (a *App) runSpaceExport(args []string) int {
 		return exitOK
 	}
 	a.Out.Info("space export: downloaded %s (%d bytes, job %s)", *output, written, final.JobID)
+	if final.SkippedNonKdocCount != nil && *final.SkippedNonKdocCount > 0 {
+		a.Out.Info("  note: skipped %d non-KDoc document(s) (file/board)", *final.SkippedNonKdocCount)
+	}
 	return exitOK
 }
 
@@ -781,15 +835,26 @@ func (a *App) runSpaceImport(args []string) int {
 	if targetName == "" && preview.SpaceSummary != nil {
 		targetName = preview.SpaceSummary.Name
 	}
+	nonKdocSummary := ""
+	parts := []string{}
+	if preview.FileCount != nil && *preview.FileCount > 0 {
+		parts = append(parts, fmt.Sprintf("%d file(s)", *preview.FileCount))
+	}
+	if preview.BoardCount != nil && *preview.BoardCount > 0 {
+		parts = append(parts, fmt.Sprintf("%d board(s)", *preview.BoardCount))
+	}
+	if len(parts) > 0 {
+		nonKdocSummary = " (including " + strings.Join(parts, ", ") + ")"
+	}
 	if *newSpace {
 		if targetName == "" {
 			targetName = fileName
 		}
-		prompt = fmt.Sprintf("Create a new Space %q in project %s and import %d document(s) from %s?",
-			targetName, projectID, preview.DocumentCount, fileName)
+		prompt = fmt.Sprintf("Create a new Space %q in project %s and import %d document(s)%s from %s?",
+			targetName, projectID, preview.DocumentCount, nonKdocSummary, fileName)
 	} else {
-		prompt = fmt.Sprintf("Import %d document(s) from %s into Space %s?",
-			preview.DocumentCount, fileName, spaceID)
+		prompt = fmt.Sprintf("Import %d document(s)%s from %s into Space %s?",
+			preview.DocumentCount, nonKdocSummary, fileName, spaceID)
 	}
 	if err := a.confirm(prompt, *yes); err != nil {
 		return a.reportError(err)
@@ -857,7 +922,11 @@ func (a *App) runSpaceImport(args []string) int {
 			})
 			return exitOK
 		}
-		a.Out.Info("space import: imported native package document %s (%s)", document.DocumentID, document.Title)
+		kindLabel := ""
+		if document.DocumentKind != "" {
+			kindLabel = document.DocumentKind + " "
+		}
+		a.Out.Info("space import: imported native package %sdocument %s (%s)", kindLabel, document.DocumentID, document.Title)
 		a.Out.Info("  note: draft only; no Revision, review or publication was created")
 		return exitOK
 	}
@@ -916,8 +985,19 @@ func (a *App) finishSpaceImportJob(ctx context.Context, client *Client, job tran
 	}
 	a.Out.Info("space import: native package job %s succeeded", final.JobID)
 	if final.ImportResult != nil {
-		a.Out.Info("  documents: %d, folders: %d, assets uploaded: %d, reused: %d",
-			final.ImportResult.DocumentsCreated, final.ImportResult.FoldersCreated,
+		extra := ""
+		extraParts := []string{}
+		if final.ImportResult.FilesCreated != nil && *final.ImportResult.FilesCreated > 0 {
+			extraParts = append(extraParts, fmt.Sprintf("files: %d", *final.ImportResult.FilesCreated))
+		}
+		if final.ImportResult.BoardsCreated != nil && *final.ImportResult.BoardsCreated > 0 {
+			extraParts = append(extraParts, fmt.Sprintf("boards: %d", *final.ImportResult.BoardsCreated))
+		}
+		if len(extraParts) > 0 {
+			extra = " (" + strings.Join(extraParts, ", ") + ")"
+		}
+		a.Out.Info("  documents: %d%s, folders: %d, assets uploaded: %d, reused: %d",
+			final.ImportResult.DocumentsCreated, extra, final.ImportResult.FoldersCreated,
 			final.ImportResult.AssetsUploaded, final.ImportResult.AssetsReused)
 		if final.ImportResult.CreatedSpaceID != nil {
 			a.Out.Info("  createdSpaceId: %s", *final.ImportResult.CreatedSpaceID)
@@ -940,23 +1020,28 @@ Run 'docfabric doc <command> --help' for command flags.
 
 const docExportUsage = `usage: docfabric doc export --doc <id> --format native --output <file.dfpkg> [flags]
 
+Supports online documents (kdoc, .dfpkg v1), file documents, and standalone boards (.dfpkg v2).
+
 flags:
   --doc <id>                 Document ID
   --format native            export format (native or native_package)
   --output <file.dfpkg>      output file path
-  --locale <zh-CN,en>        comma-separated locale filter (default all)
+  --locale <zh-CN,en>        comma-separated locale filter (kdoc only; default all)
   --source <source>          working_copy (default) or approved
   --help                     print this help
 `
 
 const docImportUsage = `usage: docfabric doc import --doc <id> --file <file.dfpkg> [flags]
 
+Overwrites a single Document matching the package document kind (kdoc, file, or board).
+Cross-kind overwrites are rejected with exit code 3.
+
 flags:
   --doc <id>                     Document ID
   --file <file.dfpkg>            source native package file
-  --locales <zh-CN,en>           locales to overwrite/add (default current locale)
+  --locales <zh-CN,en>           locales to overwrite/add (kdoc only; default current locale)
   --if-match <etag>              strong precondition tag (default from preview)
-  --snippet-fallback <mode>      strict (default) or inline_expand
+  --snippet-fallback <mode>      strict (default) or inline_expand (kdoc only)
   --yes                          confirm non-interactively
   --help                         print this help
 `
@@ -972,12 +1057,14 @@ Run 'docfabric space <command> --help' for command flags.
 
 const spaceExportUsage = `usage: docfabric space export --space <id> --format native --output <file.dfpkg> [flags]
 
+Exports mixed kdoc/file/board spaces losslessly (.dfpkg v1 for kdoc-only, v2 when files/boards exist).
+
 flags:
   --space <id>               Space ID
   --format native            export format (native or native_package)
   --output <file.dfpkg>      output file path
   --root-node <id>           optional subtree root node ID
-  --locale <zh-CN,en>        comma-separated locale filter (default all)
+  --locale <zh-CN,en>        comma-separated locale filter (kdoc only; default all)
   --mode <mode>              approved (default) or working_copy
   --wait                     wait for completion and download the artifact
   --timeout <duration>       total wait timeout (default 10m)

@@ -152,6 +152,8 @@ export function exportWarningLabel(code: ExportWarningCode): string {
       return "部分内容块因 PDF 排版兼容问题已简化展示";
     case "render_document_degraded":
       return "部分文档正文因 PDF 排版兼容问题已降级为纯文本展示";
+    case "non_kdoc_skipped":
+      return "已自动忽略文件或独立画板（不支持此导出格式）";
   }
 }
 
@@ -188,9 +190,13 @@ export function formatRetentionRemaining(
 }
 
 export function formatTransferFailureReason(
-  job: Pick<TransferJob, "errorCode" | "errorMessage">,
+  job: Pick<TransferJob, "errorCode" | "errorMessage" | "skippedNonKdocCount">,
 ): string {
   if (job.errorCode === "EXPORT_EMPTY_SCOPE") {
+    const skipped = job.skippedNonKdocCount ?? 0;
+    if (skipped > 0) {
+      return `所选范围内仅包含 ${skipped} 个文件或独立画板，暂无可导出的在线文档；如需无损迁移请改用 DocFabric 原生包（.dfpkg）。`;
+    }
     return "所选范围内无可见可导出的文档（已批准修订为空、缺目标语种或内容为空）。";
   }
   if (job.errorCode === "EXPORT_RENDERER_UNAVAILABLE") {

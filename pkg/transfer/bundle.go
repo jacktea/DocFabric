@@ -56,7 +56,8 @@ type TreeNodeInput struct {
 	Position int
 
 	// Document-specific fields (when Kind == NodeKindDocument):
-	DocumentID string
+	DocumentID   string
+	DocumentKind string // "" | "kdoc" | "file" | "board" (empty defaults to "kdoc")
 	// Readable MUST reflect the caller's live effective permission. Unreadable
 	// documents are silently dropped without emitting warnings or counts.
 	Readable bool
@@ -360,6 +361,7 @@ type ExportBundle struct {
 	MermaidRenderOrder     []string
 	Warnings               []ExportWarning
 	DocumentCount          int
+	SkippedNonKdocCount    int
 
 	assetDedup *NameDeduplicator
 	warnIndex  map[ExportWarningCode]int
@@ -555,6 +557,17 @@ func BuildSpaceBundle(ctx context.Context, in SpaceBundleInput, resolver Resolve
 			docID := inp.DocumentID
 			if docID == "" {
 				docID = inp.ID
+			}
+
+			if inp.DocumentKind != "" && inp.DocumentKind != "kdoc" {
+				bundle.SkippedNonKdocCount++
+				bundle.AddWarning(
+					ExportWarningNonKdocSkipped,
+					fmt.Sprintf("skipped %s document (not supported for this export format)", inp.DocumentKind),
+					docID,
+				)
+				out = append(out, childItems...)
+				continue
 			}
 
 			skipReason := checkDocumentAvailability(inp, in.ContentMode)

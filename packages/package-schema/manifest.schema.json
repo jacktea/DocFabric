@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docfabric.dev/schemas/package/v1/manifest.schema.json",
-  "title": "DocFabric Native Package Manifest V1",
-  "description": "Root manifest.json contract for .dfpkg V1 archives (ADR-078). Unknown optional fields within major version 1 are ignored for forward compatibility.",
+  "title": "DocFabric Native Package Manifest V1/V2",
+  "description": "Root manifest.json contract for .dfpkg V1 and V2 archives (ADR-078, ADR-082). Unknown optional fields within the same major version are ignored for forward compatibility.",
   "type": "object",
   "required": [
     "format",
@@ -23,7 +23,7 @@
     },
     "formatVersion": {
       "type": "integer",
-      "const": 1
+      "enum": [1, 2]
     },
     "kind": {
       "type": "string",
@@ -47,7 +47,7 @@
     },
     "locales": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 0,
       "maxItems": 100,
       "uniqueItems": true,
       "items": {
@@ -124,7 +124,9 @@
         "drawingCount": { "$ref": "#/$defs/nonNegativeInt" },
         "snippetCount": { "$ref": "#/$defs/nonNegativeInt" },
         "blobCount": { "$ref": "#/$defs/nonNegativeInt" },
-        "skippedUnapprovedCount": { "$ref": "#/$defs/nonNegativeInt" }
+        "skippedUnapprovedCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "fileCount": { "$ref": "#/$defs/nonNegativeInt" },
+        "boardCount": { "$ref": "#/$defs/nonNegativeInt" }
       }
     },
     "fileEntry": {

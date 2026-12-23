@@ -1,13 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docfabric.dev/schemas/package/v1/resources.schema.json",
-  "title": "DocFabric Native Package Resources V1",
-  "description": "Contracts for resources/assets.json, resources/drawings.json, and resources/snippets.json in .dfpkg V1 archives (ADR-078).",
+  "title": "DocFabric Native Package Resources V1/V2",
+  "description": "Contracts for resources/assets.json, resources/drawings.json, resources/snippets.json, resources/files.json, and resources/boards.json in .dfpkg V1 and V2 archives (ADR-078, ADR-082).",
   "type": "object",
   "properties": {
     "assets": { "$ref": "#/$defs/assets" },
     "drawings": { "$ref": "#/$defs/drawings" },
-    "snippets": { "$ref": "#/$defs/snippets" }
+    "snippets": { "$ref": "#/$defs/snippets" },
+    "files": { "$ref": "#/$defs/files" },
+    "boards": { "$ref": "#/$defs/boards" }
   },
   "$defs": {
     "id": {
@@ -200,6 +202,156 @@
       "type": "array",
       "maxItems": 4000,
       "items": { "$ref": "#/$defs/snippetItem" }
+    },
+    "fileItem": {
+      "type": "object",
+      "required": [
+        "documentId",
+        "title",
+        "originalFilename",
+        "extension",
+        "declaredMediaType",
+        "mediaType",
+        "byteSize",
+        "sha256",
+        "blobPath",
+        "sourceState",
+        "sourceVersion"
+      ],
+      "properties": {
+        "documentId": { "$ref": "#/$defs/id" },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "originalFilename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "extension": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^(|\\.[a-z0-9]+)$"
+        },
+        "declaredMediaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "byteSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 104857600
+        },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "note": {
+          "oneOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }]
+        },
+        "blobPath": { "$ref": "#/$defs/blobPath" },
+        "sourceState": {
+          "type": "string",
+          "enum": ["working_copy", "approved"]
+        },
+        "sourceVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": { "$ref": "#/$defs/fileItem" }
+    },
+    "boardItem": {
+      "type": "object",
+      "required": [
+        "documentId",
+        "title",
+        "sourceState",
+        "widthPx",
+        "heightPx",
+        "schemaSha256",
+        "schemaBytes",
+        "schemaBlobPath",
+        "svgSha256",
+        "svgBytes",
+        "svgBlobPath"
+      ],
+      "properties": {
+        "documentId": { "$ref": "#/$defs/id" },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sourceState": {
+          "type": "string",
+          "enum": ["working_copy", "approved"]
+        },
+        "sourceVersion": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            { "type": "null" }
+          ]
+        },
+        "note": {
+          "oneOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }]
+        },
+        "widthPx": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "heightPx": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "extractedText": {
+          "oneOf": [
+            { "type": "string", "maxLength": 32768 },
+            { "type": "null" }
+          ]
+        },
+        "schemaSha256": { "$ref": "#/$defs/sha256" },
+        "schemaBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "schemaBlobPath": { "$ref": "#/$defs/blobPath" },
+        "svgSha256": { "$ref": "#/$defs/sha256" },
+        "svgBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "svgBlobPath": { "$ref": "#/$defs/blobPath" },
+        "pngSha256": { "$ref": "#/$defs/nullableSha256" },
+        "pngBytes": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0, "maximum": 8388608 },
+            { "type": "null" }
+          ]
+        },
+        "pngBlobPath": { "$ref": "#/$defs/nullableBlobPath" }
+      }
+    },
+    "boards": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": { "$ref": "#/$defs/boardItem" }
     }
   }
 }

@@ -1,12 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docfabric.dev/schemas/package/v1/document.schema.json",
-  "title": "DocFabric Native Package Document Metadata V1",
-  "description": "documents/<docId>/document.json contract for .dfpkg V1 archives (ADR-078).",
+  "title": "DocFabric Native Package Document Metadata V1/V2",
+  "description": "documents/<docId>/document.json contract for .dfpkg V1 and V2 archives (ADR-078, ADR-082).",
   "type": "object",
   "required": ["originalId"],
   "properties": {
     "originalId": { "$ref": "#/$defs/id" },
+    "documentKind": {
+      "type": "string",
+      "enum": ["kdoc", "file", "board"]
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
     "slug": { "$ref": "#/$defs/nullableSlug" },
     "reviewDate": { "$ref": "#/$defs/nullableIsoDate" },
     "expirationDate": { "$ref": "#/$defs/nullableIsoDate" },

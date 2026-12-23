@@ -1,11 +1,14 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/png"
 	"log/slog"
+	"os"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -14,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/jacktea/DocFabric/pkg/transfer"
 	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
@@ -78,6 +82,7 @@ type NativeImportCommitInput struct {
 type NativeImportCommitResult struct {
 	CreatedSpaceID     string
 	CreatedDocumentID  string
+	CreatedDocKind     string
 	CreatedDocSlug     string
 	CreatedDocTitle    string
 	CreatedDocLocale   string
@@ -86,6 +91,8 @@ type NativeImportCommitResult struct {
 	FoldersCreated     int
 	DocumentsCreated   int
 	VariantsCreated    int
+	FilesCreated       int
+	BoardsCreated      int
 	AssetsUploaded     int
 	AssetsReused       int
 	DrawingsCreated    int
@@ -115,9 +122,37 @@ type stagedNativeDrawing struct {
 	PNGKey    string
 }
 
+type stagedNativeFileDoc struct {
+	Entry     nativepkg.FileDocumentEntry
+	DocID     string
+	ObjectKey string
+	ByteSize  int64
+	MediaType string
+}
+
+type stagedNativeBoardDoc struct {
+	Entry          nativepkg.BoardDocumentEntry
+	DocID          string
+	DrawingID      string
+	DraftSchemaKey string
+	DraftSVGKey    string
+	SchemaKey      string
+	SVGKey         string
+	PNGKey         string
+	WidthPx        int
+	HeightPx       int
+	ExtractedText  string
+	SchemaBytes    []byte
+	SVGBytes       []byte
+	PNGBytes       []byte
+	HasPNG         bool
+}
+
 type preparedNativeBlobs struct {
 	Assets         []stagedNativeAsset
 	Drawings       []stagedNativeDrawing
+	Files          map[string]stagedNativeFileDoc
+	Boards         map[string]stagedNativeBoardDoc
 	UploadedKeys   []string
 	CleanupEntries []func()
 }
@@ -139,12 +174,16 @@ func prepareNativeBlobsOutOfTx(
 	arch *nativepkg.Archive,
 	assets []nativepkg.AssetEntry,
 	drawings []nativepkg.DrawingEntry,
+	docIDMap map[string]string,
 	checkCover bool,
 	idAllocator func(key, prefix string) string,
 	onProgress func(done, total int),
 ) (*preparedNativeBlobs, error) {
-	out := &preparedNativeBlobs{}
-	if len(assets) == 0 && len(drawings) == 0 {
+	out := &preparedNativeBlobs{
+		Files:  make(map[string]stagedNativeFileDoc, len(arch.Files)),
+		Boards: make(map[string]stagedNativeBoardDoc, len(arch.Boards)),
+	}
+	if len(assets) == 0 && len(drawings) == 0 && len(arch.Files) == 0 && len(arch.Boards) == 0 {
 		return out, nil
 	}
 	assetDedup, err := findNativeAssetDedups(ctx, pool, projectID, assets)
@@ -172,7 +211,9 @@ func prepareNativeBlobsOutOfTx(
 				checkCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				var referenced bool
 				qErr := pool.QueryRow(checkCtx, `SELECT EXISTS(SELECT 1 FROM asset_versions WHERE object_key=$1)
- OR EXISTS(SELECT 1 FROM drawing_revisions WHERE schema_object_key=$1 OR svg_object_key=$1 OR png_object_key=$1)`, key).Scan(&referenced)
+ OR EXISTS(SELECT 1 FROM drawing_revisions WHERE schema_object_key=$1 OR svg_object_key=$1 OR png_object_key=$1)
+ OR EXISTS(SELECT 1 FROM document_file_versions WHERE object_key=$1)
+ OR EXISTS(SELECT 1 FROM document_board_states WHERE draft_schema_object_key=$1 OR draft_svg_object_key=$1)`, key).Scan(&referenced)
 				cancel()
 				if qErr != nil {
 					slog.Default().Warn("failed checking native import object reference during rollback; preserving object",
@@ -299,6 +340,175 @@ func prepareNativeBlobsOutOfTx(
 			PNGKey:    pngKey,
 		})
 		reportPrepare()
+	}
+
+	// Stream v2 file documents out of tx via temporary file (zero 100 MiB heap buffer).
+	filePolicy := loadFileUploadPolicyFromEnv()
+	for _, f := range arch.Files {
+		newDocID := docIDMap[f.DocumentID]
+		if newDocID == "" {
+			continue
+		}
+		if store == nil {
+			out.rollback()
+			return nil, ErrImportImageStorage
+		}
+		if filePolicy.isBlockedExtension(f.OriginalFilename) || f.ByteSize > filePolicy.maxBytes {
+			out.rollback()
+			return nil, fmt.Errorf("%w: file %s violates upload policy", ErrImportBodyInvalid, f.DocumentID)
+		}
+		tmpFile, tmpErr := os.CreateTemp("", "docfabric-native-file-*.bin")
+		if tmpErr != nil {
+			out.rollback()
+			return nil, ErrImportImageStorage
+		}
+		tmpPath := tmpFile.Name()
+		written, copyErr := arch.CopyBlob(tmpFile, f.SHA256)
+		closeErr := tmpFile.Close()
+		if copyErr != nil || closeErr != nil || written != f.ByteSize {
+			_ = os.Remove(tmpPath)
+			out.rollback()
+			if copyErr != nil {
+				return nil, copyErr
+			}
+			return nil, ErrImportImageStorage
+		}
+		objKey := store.Key(fileStorageObjectKey(projectID, newDocID, 1))
+		mediaType := normalizeTransferMediaType(f.MediaType)
+		if mediaType == "" {
+			mediaType = "application/octet-stream"
+		}
+		putErr := storage.PutFile(ctx, store, objKey, tmpPath, written, f.SHA256, mediaType)
+		_ = os.Remove(tmpPath)
+		if putErr != nil {
+			out.rollback()
+			return nil, ErrImportImageStorage
+		}
+		registerCleanup(objKey)
+		out.UploadedKeys = append(out.UploadedKeys, objKey)
+		out.Files[f.DocumentID] = stagedNativeFileDoc{
+			Entry:     f,
+			DocID:     newDocID,
+			ObjectKey: objKey,
+			ByteSize:  written,
+			MediaType: mediaType,
+		}
+	}
+
+	// Validate & upload v2 standalone board draft + v1 snapshot artifacts out of tx.
+	for _, b := range arch.Boards {
+		newDocID := docIDMap[b.DocumentID]
+		if newDocID == "" {
+			continue
+		}
+		if store == nil {
+			out.rollback()
+			return nil, ErrImportImageStorage
+		}
+		if b.WidthPx < 1 || b.WidthPx > maxDrawingDimensionPx || b.HeightPx < 1 || b.HeightPx > maxDrawingDimensionPx {
+			out.rollback()
+			return nil, fmt.Errorf("%w: board %s dimensions out of range", ErrImportBodyInvalid, b.DocumentID)
+		}
+		schemaBytes, sErr := arch.ReadBlobBytes(b.SchemaSHA256)
+		if sErr != nil || int64(len(schemaBytes)) > maxDrawingSchemaBytes {
+			out.rollback()
+			return nil, fmt.Errorf("%w: board %s schema invalid", ErrImportBodyInvalid, b.DocumentID)
+		}
+		schemaObj, vErr := transfer.ValidateDrawingSchema(string(schemaBytes))
+		if vErr != nil {
+			out.rollback()
+			return nil, fmt.Errorf("%w: board %s schema invalid: %v", ErrImportBodyInvalid, b.DocumentID, vErr)
+		}
+		svgBytes, svErr := arch.ReadBlobBytes(b.SVGSHA256)
+		if svErr != nil || int64(len(svgBytes)) > maxDrawingSvgBytes {
+			out.rollback()
+			return nil, fmt.Errorf("%w: board %s svg invalid", ErrImportBodyInvalid, b.DocumentID)
+		}
+		if err := transfer.ValidateDrawingSVG(svgBytes); err != nil {
+			out.rollback()
+			return nil, fmt.Errorf("%w: board %s svg invalid: %v", ErrImportBodyInvalid, b.DocumentID, err)
+		}
+		var (
+			pngBytes []byte
+			hasPNG   bool
+			pngSHA   string
+		)
+		if b.PNGSHA256 != nil && *b.PNGSHA256 != "" {
+			pngBytes, err = arch.ReadBlobBytes(*b.PNGSHA256)
+			if err != nil || int64(len(pngBytes)) > maxDrawingPngBytes || !bytes.HasPrefix(pngBytes, pngMagicHeader) {
+				out.rollback()
+				return nil, fmt.Errorf("%w: board %s png invalid", ErrImportBodyInvalid, b.DocumentID)
+			}
+			cfg, pErr := png.DecodeConfig(bytes.NewReader(pngBytes))
+			if pErr != nil || cfg.Width < 1 || cfg.Height < 1 {
+				out.rollback()
+				return nil, fmt.Errorf("%w: board %s png corrupt", ErrImportBodyInvalid, b.DocumentID)
+			}
+			hasPNG = true
+			pngSHA = *b.PNGSHA256
+		}
+		extracted := transfer.ExtractDrawingText(schemaObj)
+		if b.ExtractedText != nil && strings.TrimSpace(*b.ExtractedText) != "" && utf8.RuneCountInString(*b.ExtractedText) <= 32768 {
+			extracted = *b.ExtractedText
+		}
+		drawingID := idAllocator("native-board-drawing-"+b.DocumentID, "drw")
+		relDraftSchema, relDraftSVG := boardDraftObjectKeys(projectID, newDocID, b.SchemaSHA256, b.SVGSHA256)
+		draftSchemaKey := store.Key(relDraftSchema)
+		draftSVGKey := store.Key(relDraftSVG)
+		relSchema, relSVG, relPNG := drawingObjectKeys(projectID, drawingID, 1, b.SchemaSHA256, b.SVGSHA256, pngSHA, hasPNG)
+		schemaKey := store.Key(relSchema)
+		svgKey := store.Key(relSVG)
+		pngKey := ""
+		if hasPNG {
+			pngKey = store.Key(relPNG)
+		}
+		uploadOne := func(key string, data []byte, mt string) error {
+			if err := store.Put(ctx, key, data, mt); err != nil {
+				return ErrImportImageStorage
+			}
+			registerCleanup(key)
+			out.UploadedKeys = append(out.UploadedKeys, key)
+			return nil
+		}
+		if err := uploadOne(draftSchemaKey, schemaBytes, "application/json"); err != nil {
+			out.rollback()
+			return nil, err
+		}
+		if err := uploadOne(draftSVGKey, svgBytes, "image/svg+xml"); err != nil {
+			out.rollback()
+			return nil, err
+		}
+		if err := uploadOne(schemaKey, schemaBytes, "application/json"); err != nil {
+			out.rollback()
+			return nil, err
+		}
+		if err := uploadOne(svgKey, svgBytes, "image/svg+xml"); err != nil {
+			out.rollback()
+			return nil, err
+		}
+		if hasPNG {
+			if err := uploadOne(pngKey, pngBytes, "image/png"); err != nil {
+				out.rollback()
+				return nil, err
+			}
+		}
+		out.Boards[b.DocumentID] = stagedNativeBoardDoc{
+			Entry:          b,
+			DocID:          newDocID,
+			DrawingID:      drawingID,
+			DraftSchemaKey: draftSchemaKey,
+			DraftSVGKey:    draftSVGKey,
+			SchemaKey:      schemaKey,
+			SVGKey:         svgKey,
+			PNGKey:         pngKey,
+			WidthPx:        b.WidthPx,
+			HeightPx:       b.HeightPx,
+			ExtractedText:  extracted,
+			SchemaBytes:    schemaBytes,
+			SVGBytes:       svgBytes,
+			PNGBytes:       pngBytes,
+			HasPNG:         hasPNG,
+		}
 	}
 	return out, nil
 }
@@ -748,7 +958,13 @@ func CommitNativePackageImport(
 	idAlloc := func(_, prefix string) string {
 		return newEntityID(prefix)
 	}
-	blobs, err := prepareNativeBlobsOutOfTx(ctx, pool, store, in.ProjectID, in.Archive, in.Archive.Assets, in.Archive.Drawings, in.Mode == NativeImportModeNewSpace, idAlloc, in.OnPrepareProgress)
+	pkgDocIDs := make(map[string]bool, len(in.Archive.Documents))
+	docIDMap := make(map[string]string, len(in.Archive.Documents))
+	for _, d := range in.Archive.Documents {
+		pkgDocIDs[d.Document.OriginalID] = true
+		docIDMap[d.Document.OriginalID] = newEntityID("d")
+	}
+	blobs, err := prepareNativeBlobsOutOfTx(ctx, pool, store, in.ProjectID, in.Archive, in.Archive.Assets, in.Archive.Drawings, docIDMap, in.Mode == NativeImportModeNewSpace, idAlloc, in.OnPrepareProgress)
 	if err != nil {
 		return res, err
 	}
@@ -890,13 +1106,6 @@ func CommitNativePackageImport(
 			}
 			explicitAssetFolderPtr = fPtr
 		}
-	}
-
-	pkgDocIDs := make(map[string]bool, len(in.Archive.Documents))
-	docIDMap := make(map[string]string, len(in.Archive.Documents))
-	for _, d := range in.Archive.Documents {
-		pkgDocIDs[d.Document.OriginalID] = true
-		docIDMap[d.Document.OriginalID] = newEntityID("d")
 	}
 
 	resPersist, err := persistNativeResourcesAndSnippetsTx(
@@ -1090,7 +1299,16 @@ func CommitNativePackageImport(
 
 		firstTitle := bundle.Document.OriginalID
 		firstLocale := ""
-		if len(bundle.Variants) > 0 {
+		docKind := bundle.Document.EffectiveKind()
+		if docKind == nativepkg.DocumentKindFile {
+			if sf, ok := blobs.Files[bundle.Document.OriginalID]; ok && strings.TrimSpace(sf.Entry.Title) != "" {
+				firstTitle = strings.TrimSpace(sf.Entry.Title)
+			}
+		} else if docKind == nativepkg.DocumentKindBoard {
+			if sb, ok := blobs.Boards[bundle.Document.OriginalID]; ok && strings.TrimSpace(sb.Entry.Title) != "" {
+				firstTitle = strings.TrimSpace(sb.Entry.Title)
+			}
+		} else if len(bundle.Variants) > 0 {
 			if strings.TrimSpace(bundle.Variants[0].Title) != "" {
 				firstTitle = strings.TrimSpace(bundle.Variants[0].Title)
 			}
@@ -1105,11 +1323,150 @@ func CommitNativePackageImport(
 
 		reviewDate := parseOptionalNativeDate(bundle.Document.ReviewDate)
 		expDate := parseOptionalNativeDate(bundle.Document.ExpirationDate)
+		desc := strings.TrimSpace(bundle.Document.Description)
+		if utf8.RuneCountInString(desc) > maxFileDescription {
+			desc = string([]rune(desc)[:maxFileDescription])
+		}
 
-		if _, err := tx.Exec(ctx, `INSERT INTO documents(id, project_id, space_id, owner_user_id, metadata_version, review_date, expiration_date, slug)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
-			docID, in.ProjectID, targetSpaceID, ownerPtr, randomSecretToken(), reviewDate, expDate, resolvedSlug); err != nil {
+		metaVer := randomSecretToken()
+		if _, err := tx.Exec(ctx, `INSERT INTO documents(id, project_id, space_id, owner_user_id, metadata_version, review_date, expiration_date, slug, document_kind, description)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+			docID, in.ProjectID, targetSpaceID, ownerPtr, metaVer, reviewDate, expDate, resolvedSlug, string(docKind), desc); err != nil {
 			return "", "", "", "", "", err
+		}
+
+		var actorPtr *string
+		if strings.TrimSpace(in.ActorID) != "" {
+			a := in.ActorID
+			actorPtr = &a
+		}
+		if docKind == nativepkg.DocumentKindFile {
+			sf, ok := blobs.Files[bundle.Document.OriginalID]
+			if !ok {
+				return "", "", "", "", "", fmt.Errorf("missing staged file document %s", bundle.Document.OriginalID)
+			}
+			note := ""
+			if sf.Entry.Note != nil {
+				note = strings.TrimSpace(*sf.Entry.Note)
+				if utf8.RuneCountInString(note) > maxFileVersionNote {
+					note = string([]rune(note)[:maxFileVersionNote])
+				}
+			}
+			declaredMedia := normalizeTransferMediaType(sf.Entry.DeclaredMediaType)
+			if declaredMedia == "" {
+				declaredMedia = sf.MediaType
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO document_file_versions(
+ document_id, version, project_id, object_key, original_filename, extension,
+ declared_media_type, media_type, byte_size, sha256, note, restored_from_version, created_by_user_id)
+ VALUES($1,1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,$11)`,
+				docID, in.ProjectID, sf.ObjectKey, sanitizeOriginalFilename(sf.Entry.OriginalFilename),
+				sf.Entry.Extension, declaredMedia, sf.MediaType, sf.ByteSize, sf.Entry.SHA256, note, actorPtr); err != nil {
+				return "", "", "", "", "", err
+			}
+			stateTitle := normalizeNativeTitle(sf.Entry.Title)
+			if _, err := tx.Exec(ctx, `INSERT INTO document_file_states(
+ document_id, project_id, title, current_version, editorial_state, review_version, approved_version)
+ VALUES($1,$2,$3,1,'draft',NULL,NULL)`,
+				docID, in.ProjectID, stateTitle); err != nil {
+				return "", "", "", "", "", err
+			}
+			resPersist.UsedObjectKeys[sf.ObjectKey] = true
+			if _, err := tx.Exec(ctx, `INSERT INTO space_nodes(id, space_id, kind, parent_node_id, position, document_id, labels, metadata_version)
+ VALUES($1,$2,'document',$3,$4,$1,'{}'::jsonb,$5)`,
+				docID, targetSpaceID, parentNode, pos, randomSecretToken()); err != nil {
+				return "", "", "", "", "", err
+			}
+			res.FilesCreated++
+			res.DocumentsCreated++
+			if in.OnProgress != nil {
+				if err := in.OnProgress(ctx, res.DocumentsCreated); err != nil {
+					return "", "", "", "", "", err
+				}
+			}
+			return docID, resolvedSlug, stateTitle, "", metaVer, nil
+		}
+
+		if docKind == nativepkg.DocumentKindBoard {
+			sb, ok := blobs.Boards[bundle.Document.OriginalID]
+			if !ok {
+				return "", "", "", "", "", fmt.Errorf("missing staged board document %s", bundle.Document.OriginalID)
+			}
+			boardTitle := normalizeNativeTitle(sb.Entry.Title)
+			note := ""
+			if sb.Entry.Note != nil {
+				note = strings.TrimSpace(*sb.Entry.Note)
+				if utf8.RuneCountInString(note) > maxBoardNoteRunes {
+					note = string([]rune(note)[:maxBoardNoteRunes])
+				}
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO drawings(id, project_id, title, current_version, created_by_user_id)
+ VALUES($1,$2,$3,1,$4)`, sb.DrawingID, in.ProjectID, boardTitle, actorPtr); err != nil {
+				return "", "", "", "", "", err
+			}
+			var pngKeyPtr, pngSHAPtr *string
+			var pngBytesPtr *int64
+			if sb.HasPNG {
+				pngKeyPtr = &sb.PNGKey
+				pngSHAPtr = sb.Entry.PNGSHA256
+				sz := int64(len(sb.PNGBytes))
+				pngBytesPtr = &sz
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO drawing_revisions(
+ drawing_id, version, project_id,
+ schema_object_key, schema_sha256, schema_byte_size,
+ svg_object_key, svg_sha256, svg_byte_size,
+ png_object_key, png_sha256, png_byte_size,
+ width_px, height_px, extracted_text, created_by_user_id)
+ VALUES($1,1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+				sb.DrawingID, in.ProjectID,
+				sb.SchemaKey, sb.Entry.SchemaSHA256, int64(len(sb.SchemaBytes)),
+				sb.SVGKey, sb.Entry.SVGSHA256, int64(len(sb.SVGBytes)),
+				pngKeyPtr, pngSHAPtr, pngBytesPtr,
+				sb.WidthPx, sb.HeightPx, sb.ExtractedText, actorPtr); err != nil {
+				return "", "", "", "", "", err
+			}
+			draftVer := randomSecretToken()
+			if _, err := tx.Exec(ctx, `INSERT INTO document_board_states(
+ document_id, project_id, title, draft_version,
+ draft_schema_object_key, draft_schema_sha256, draft_schema_byte_size,
+ draft_svg_object_key, draft_svg_sha256, draft_svg_byte_size,
+ draft_width_px, draft_height_px, draft_extracted_text,
+ draft_updated_by_user_id, has_unapproved_changes, current_version,
+ editorial_state, review_version, approved_version)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,true,1,'draft',NULL,NULL)`,
+				docID, in.ProjectID, boardTitle, draftVer,
+				sb.DraftSchemaKey, sb.Entry.SchemaSHA256, int64(len(sb.SchemaBytes)),
+				sb.DraftSVGKey, sb.Entry.SVGSHA256, int64(len(sb.SVGBytes)),
+				sb.WidthPx, sb.HeightPx, sb.ExtractedText, actorPtr); err != nil {
+				return "", "", "", "", "", err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO document_board_versions(
+ document_id, version, project_id, drawing_id, drawing_version, note, restored_from_version, created_by_user_id)
+ VALUES($1,1,$2,$3,1,$4,NULL,$5)`,
+				docID, in.ProjectID, sb.DrawingID, note, actorPtr); err != nil {
+				return "", "", "", "", "", err
+			}
+			resPersist.UsedObjectKeys[sb.DraftSchemaKey] = true
+			resPersist.UsedObjectKeys[sb.DraftSVGKey] = true
+			resPersist.UsedObjectKeys[sb.SchemaKey] = true
+			resPersist.UsedObjectKeys[sb.SVGKey] = true
+			if sb.PNGKey != "" {
+				resPersist.UsedObjectKeys[sb.PNGKey] = true
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO space_nodes(id, space_id, kind, parent_node_id, position, document_id, labels, metadata_version)
+ VALUES($1,$2,'document',$3,$4,$1,'{}'::jsonb,$5)`,
+				docID, targetSpaceID, parentNode, pos, randomSecretToken()); err != nil {
+				return "", "", "", "", "", err
+			}
+			res.BoardsCreated++
+			res.DocumentsCreated++
+			if in.OnProgress != nil {
+				if err := in.OnProgress(ctx, res.DocumentsCreated); err != nil {
+					return "", "", "", "", "", err
+				}
+			}
+			return docID, resolvedSlug, boardTitle, "", draftVer, nil
 		}
 
 		var firstVersion string
@@ -1215,6 +1572,7 @@ func CommitNativePackageImport(
 			return res, err
 		}
 		res.CreatedDocumentID = docID
+		res.CreatedDocKind = string(in.Archive.Documents[0].Document.EffectiveKind())
 		res.CreatedDocSlug = sl
 		res.CreatedDocTitle = ti
 		res.CreatedDocLocale = loc

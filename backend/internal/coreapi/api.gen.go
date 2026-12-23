@@ -3214,6 +3214,24 @@ func (e DocumentImportPreviewFormat) Valid() bool {
 	}
 }
 
+// Defines values for DocumentImportPreviewFormatVersion.
+const (
+	DocumentImportPreviewFormatVersionN1 DocumentImportPreviewFormatVersion = 1
+	DocumentImportPreviewFormatVersionN2 DocumentImportPreviewFormatVersion = 2
+)
+
+// Valid indicates whether the value is a known member of the DocumentImportPreviewFormatVersion enum.
+func (e DocumentImportPreviewFormatVersion) Valid() bool {
+	switch e {
+	case DocumentImportPreviewFormatVersionN1:
+		return true
+	case DocumentImportPreviewFormatVersionN2:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentKind.
 const (
 	Board DocumentKind = "board"
@@ -4335,6 +4353,7 @@ const (
 	ExportWarningMermaidDegraded           ExportWarningCode = "mermaid_degraded"
 	ExportWarningMissingLocale             ExportWarningCode = "missing_locale"
 	ExportWarningNoApprovedRevision        ExportWarningCode = "no_approved_revision"
+	ExportWarningNonKdocSkipped            ExportWarningCode = "non_kdoc_skipped"
 	ExportWarningRenderBlockDegraded       ExportWarningCode = "render_block_degraded"
 	ExportWarningRenderDocumentDegraded    ExportWarningCode = "render_document_degraded"
 	ExportWarningSnippetUnavailable        ExportWarningCode = "snippet_unavailable"
@@ -4361,6 +4380,8 @@ func (e ExportWarningCode) Valid() bool {
 	case ExportWarningMissingLocale:
 		return true
 	case ExportWarningNoApprovedRevision:
+		return true
+	case ExportWarningNonKdocSkipped:
 		return true
 	case ExportWarningRenderBlockDegraded:
 		return true
@@ -9432,13 +9453,13 @@ func (e SiteSourceResolutionEntryKind) Valid() bool {
 
 // Defines values for SiteThemeResolutionV2Version.
 const (
-	N2 SiteThemeResolutionV2Version = 2
+	SiteThemeResolutionV2VersionN2 SiteThemeResolutionV2Version = 2
 )
 
 // Valid indicates whether the value is a known member of the SiteThemeResolutionV2Version enum.
 func (e SiteThemeResolutionV2Version) Valid() bool {
 	switch e {
-	case N2:
+	case SiteThemeResolutionV2VersionN2:
 		return true
 	default:
 		return false
@@ -15240,7 +15261,12 @@ type DocumentImportApplyRequest struct {
 
 // DocumentImportApplyResult The replaced draft and its rotated version. `revisionCreated` is always false: an import apply is a WorkingCopy write, so the approved Revision, review state and every Publication stay untouched.
 type DocumentImportApplyResult struct {
-	AppliedLocales  nullable.Nullable[[]Locale]              `json:"appliedLocales,omitempty"`
+	AppliedLocales nullable.Nullable[[]Locale] `json:"appliedLocales,omitempty"`
+	BoardVersion   *int                        `json:"boardVersion,omitempty"`
+
+	// DocumentKind Immutable document identity kind inside `documents`. `file` and `board` are language-independent strict leaf nodes.
+	DocumentKind    *DocumentKind                            `json:"documentKind,omitempty"`
+	FileVersion     *int                                     `json:"fileVersion,omitempty"`
 	RevisionCreated DocumentImportApplyResultRevisionCreated `json:"revisionCreated"`
 	Warnings        ImportWarningList                        `json:"warnings"`
 
@@ -15260,14 +15286,19 @@ type DocumentImportPreview struct {
 	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
 	// Examples: prj_01J9EXAMPLE
-	DocumentId Id                          `json:"documentId"`
-	Format     DocumentImportPreviewFormat `json:"format"`
-	Images     []ImportImageRef            `json:"images"`
+	DocumentId Id `json:"documentId"`
+
+	// DocumentKind Immutable document identity kind inside `documents`. `file` and `board` are language-independent strict leaf nodes.
+	DocumentKind  *DocumentKind                       `json:"documentKind,omitempty"`
+	Format        DocumentImportPreviewFormat         `json:"format"`
+	FormatVersion *DocumentImportPreviewFormatVersion `json:"formatVersion,omitempty"`
+	Images        []ImportImageRef                    `json:"images"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale                      Locale                                                  `json:"locale"`
 	NativeResources             nullable.Nullable[NativePackageResourceSummary]         `json:"nativeResources,omitempty"`
 	NativeVariants              nullable.Nullable[[]DocumentNativeImportVariantPreview] `json:"nativeVariants,omitempty"`
+	OriginalFilename            *string                                                 `json:"originalFilename,omitempty"`
 	RequiresReviewerForSnippets *bool                                                   `json:"requiresReviewerForSnippets,omitempty"`
 
 	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
@@ -15281,6 +15312,9 @@ type DocumentImportPreview struct {
 
 // DocumentImportPreviewFormat defines model for DocumentImportPreview.Format.
 type DocumentImportPreviewFormat string
+
+// DocumentImportPreviewFormatVersion defines model for DocumentImportPreview.FormatVersion.
+type DocumentImportPreviewFormatVersion int
 
 // DocumentImportPreviewRequest defines model for DocumentImportPreviewRequest.
 type DocumentImportPreviewRequest struct {
@@ -16049,9 +16083,11 @@ type EpubOptions struct {
 
 // ExportEmptyScopeProblem defines model for ExportEmptyScopeProblem.
 type ExportEmptyScopeProblem struct {
-	Code   ExportEmptyScopeProblemCode   `json:"code"`
-	Status ExportEmptyScopeProblemStatus `json:"status"`
-	Title  ExportEmptyScopeProblemTitle  `json:"title"`
+	Code                ExportEmptyScopeProblemCode   `json:"code"`
+	Detail              *string                       `json:"detail,omitempty"`
+	SkippedNonKdocCount *int                          `json:"skippedNonKdocCount,omitempty"`
+	Status              ExportEmptyScopeProblemStatus `json:"status"`
+	Title               ExportEmptyScopeProblemTitle  `json:"title"`
 
 	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
@@ -16991,10 +17027,12 @@ type ImportImageRef struct {
 type ImportJobResult struct {
 	AssetsReused     int                   `json:"assetsReused"`
 	AssetsUploaded   int                   `json:"assetsUploaded"`
+	BoardsCreated    *int                  `json:"boardsCreated,omitempty"`
 	CreatedSpaceId   nullable.Nullable[Id] `json:"createdSpaceId,omitempty"`
 	DocumentsCreated int                   `json:"documentsCreated"`
 	DrawingsCreated  *int                  `json:"drawingsCreated,omitempty"`
 	DrawingsReused   *int                  `json:"drawingsReused,omitempty"`
+	FilesCreated     *int                  `json:"filesCreated,omitempty"`
 	FoldersCreated   int                   `json:"foldersCreated"`
 	LinksResolved    int                   `json:"linksResolved"`
 	LinksUnresolved  int                   `json:"linksUnresolved"`
@@ -17170,6 +17208,9 @@ type ImportedDocument struct {
 	//
 	// Examples: prj_01J9EXAMPLE
 	DocumentId Id `json:"documentId"`
+
+	// DocumentKind Immutable document identity kind inside `documents`. `file` and `board` are language-independent strict leaf nodes.
+	DocumentKind *DocumentKind `json:"documentKind,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale       Locale                `json:"locale"`
@@ -18114,10 +18155,12 @@ type Name = string
 // NativePackageImportPreview defines model for NativePackageImportPreview.
 type NativePackageImportPreview struct {
 	BlockingErrors              []ImportBlockingError                 `json:"blockingErrors"`
+	BoardCount                  *int                                  `json:"boardCount,omitempty"`
 	ByteSize                    int                                   `json:"byteSize"`
 	ContentMode                 NativePackageImportPreviewContentMode `json:"contentMode"`
 	DocumentCount               int                                   `json:"documentCount"`
 	ExpiresAt                   nullable.Nullable[time.Time]          `json:"expiresAt"`
+	FileCount                   *int                                  `json:"fileCount,omitempty"`
 	FolderCount                 int                                   `json:"folderCount"`
 	Format                      NativePackageImportPreviewFormat      `json:"format"`
 	Kind                        NativePackageImportPreviewKind        `json:"kind"`
@@ -22684,8 +22727,11 @@ type TransferJob struct {
 	// ProjectId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
 	// Examples: prj_01J9EXAMPLE
-	ProjectId Id                    `json:"projectId"`
-	SpaceId   nullable.Nullable[Id] `json:"spaceId"`
+	ProjectId Id `json:"projectId"`
+
+	// SkippedNonKdocCount Number of non-KDoc documents (`file` and `board`) automatically ignored by cross-format Space/subtree exports (PDF, Word, Markdown, EPUB). Omitted on native `.dfpkg` exports.
+	SkippedNonKdocCount *int                  `json:"skippedNonKdocCount,omitempty"`
+	SpaceId             nullable.Nullable[Id] `json:"spaceId"`
 
 	// Status `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
 	Status    TransferJobStatus `json:"status"`
