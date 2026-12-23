@@ -4002,14 +4002,21 @@ paths:
     get:
       tags: [Documents]
       operationId: getDocumentFileContent
-      summary: Stream file document bytes with HTTP Range support and sandbox download headers
+      summary: Stream file document bytes with HTTP Range support and safe preview/download headers
       description: >-
         Streams exact bytes of a `file` document version (defaults to the
         current version) through Core with live authorization and HTTP Range
         support (`206 Partial Content` / `416 Range Not Satisfiable`). Never
-        issues S3 Presigned URLs. In P2-T170 all file responses enforce
-        `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`,
-        `Content-Security-Policy: sandbox`, and `Cache-Control: no-store`.
+        issues S3 Presigned URLs. Defaults to `disposition=attachment` with
+        `Content-Type: application/octet-stream`, `X-Content-Type-Options: nosniff`,
+        `Content-Security-Policy: sandbox`, and `Cache-Control: no-store`. When
+        `disposition=inline` is requested (and `download` is not `true`), only
+        files verified by server-side magic-byte/structure inspection (PDF,
+        raster images, sanitized SVG, and <= 2 MiB safe UTF-8 text) are served
+        with their verified preview media type; downgraded files and active
+        web/script formats (`.html`, `.htm`, `.xhtml`, `.xml`, `.js`, etc.)
+        always enforce `Content-Disposition: attachment` with sandbox CSP and
+        `nosniff`.
       parameters:
         - name: version
           in: query
@@ -4019,6 +4026,10 @@ paths:
           in: query
           required: false
           schema: { type: boolean }
+        - name: disposition
+          in: query
+          required: false
+          schema: { type: string, enum: [inline, attachment] }
         - name: Range
           in: header
           required: false
@@ -4032,13 +4043,27 @@ paths:
             ETag: { $ref: "#/components/headers/ETag" }
             Accept-Ranges: { $ref: "#/components/headers/AcceptRanges" }
             Content-Disposition:
-              { $ref: "#/components/headers/ContentDisposition" }
+              { $ref: "#/components/headers/ContentDispositionFile" }
             X-Content-Type-Options:
               { $ref: "#/components/headers/XContentTypeOptionsNosniff" }
             Content-Security-Policy:
               { $ref: "#/components/headers/ContentSecurityPolicySandbox" }
           content:
             application/octet-stream:
+              schema: { type: string, format: binary }
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+            image/gif:
+              schema: { type: string, format: binary }
+            image/svg+xml:
+              schema: { type: string, format: binary }
+            text/plain:
               schema: { type: string, format: binary }
         "206":
           description: Partial byte range stream
@@ -4048,13 +4073,27 @@ paths:
             Accept-Ranges: { $ref: "#/components/headers/AcceptRanges" }
             Content-Range: { $ref: "#/components/headers/ContentRange" }
             Content-Disposition:
-              { $ref: "#/components/headers/ContentDisposition" }
+              { $ref: "#/components/headers/ContentDispositionFile" }
             X-Content-Type-Options:
               { $ref: "#/components/headers/XContentTypeOptionsNosniff" }
             Content-Security-Policy:
               { $ref: "#/components/headers/ContentSecurityPolicySandbox" }
           content:
             application/octet-stream:
+              schema: { type: string, format: binary }
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+            image/gif:
+              schema: { type: string, format: binary }
+            image/svg+xml:
+              schema: { type: string, format: binary }
+            text/plain:
               schema: { type: string, format: binary }
         "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -14718,6 +14757,19 @@ components:
           pattern: '^attachment; filename="[^"\r\n]{1,255}"',
           maxLength: 512,
         }
+    ContentDispositionFile:
+      description: >-
+        RFC 6266 disposition for file document streams. Defaults to `attachment`;
+        `inline` is permitted only for server-verified safe preview responses.
+        Active web/script files (`.html`, `.htm`, `.xhtml`, `.xml`, `.js`, etc.)
+        and downgraded files always enforce `attachment`.
+      required: true
+      schema:
+        {
+          type: string,
+          pattern: '^(attachment|inline); filename="[^"\r\n]{1,255}"',
+          maxLength: 512,
+        }
     ExportWarnings:
       description: >-
         JSON array of export degradation codes; `[]` means the export was
@@ -17462,6 +17514,12 @@ components:
       description: >-
         Immutable document identity kind inside `documents`. `file` and `board`
         are language-independent strict leaf nodes.
+    DocumentFilePreviewKind:
+      type: string
+      enum: [none, pdf, image, text]
+      description: >-
+        Server-verified online preview category derived from file extension and
+        magic-byte/structural inspection.
     DocumentFileSummary:
       type: object
       additionalProperties: false
@@ -17481,6 +17539,8 @@ components:
           createdAt,
           createdByUserId,
           canConvertToKdoc,
+          previewKind,
+          previewDowngraded,
         ]
       properties:
         currentVersion: { type: integer, minimum: 1 }
@@ -17497,6 +17557,8 @@ components:
         createdAt: { type: string, format: date-time }
         createdByUserId: { $ref: "#/components/schemas/NullableId" }
         canConvertToKdoc: { type: boolean }
+        previewKind: { $ref: "#/components/schemas/DocumentFilePreviewKind" }
+        previewDowngraded: { type: boolean }
     DocumentBoardSummary:
       type: object
       additionalProperties: false

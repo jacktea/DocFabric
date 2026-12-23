@@ -3153,6 +3153,30 @@ func (e DocumentExportSource) Valid() bool {
 	}
 }
 
+// Defines values for DocumentFilePreviewKind.
+const (
+	DocumentFilePreviewKindImage DocumentFilePreviewKind = "image"
+	DocumentFilePreviewKindNone  DocumentFilePreviewKind = "none"
+	DocumentFilePreviewKindPdf   DocumentFilePreviewKind = "pdf"
+	DocumentFilePreviewKindText  DocumentFilePreviewKind = "text"
+)
+
+// Valid indicates whether the value is a known member of the DocumentFilePreviewKind enum.
+func (e DocumentFilePreviewKind) Valid() bool {
+	switch e {
+	case DocumentFilePreviewKindImage:
+		return true
+	case DocumentFilePreviewKindNone:
+		return true
+	case DocumentFilePreviewKindPdf:
+		return true
+	case DocumentFilePreviewKindText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentImportApplyResultRevisionCreated.
 const (
 	False DocumentImportApplyResultRevisionCreated = false
@@ -10887,6 +10911,24 @@ func (e GetBoardVersionContentParamsFormat) Valid() bool {
 	}
 }
 
+// Defines values for GetDocumentFileContentParamsDisposition.
+const (
+	Attachment GetDocumentFileContentParamsDisposition = "attachment"
+	Inline     GetDocumentFileContentParamsDisposition = "inline"
+)
+
+// Valid indicates whether the value is a known member of the GetDocumentFileContentParamsDisposition enum.
+func (e GetDocumentFileContentParamsDisposition) Valid() bool {
+	switch e {
+	case Attachment:
+		return true
+	case Inline:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PutOrganizationIdentityProviderParamsIfNoneMatch.
 const (
 	PutOrganizationIdentityProviderParamsIfNoneMatchAsterisk PutOrganizationIdentityProviderParamsIfNoneMatch = "*"
@@ -15027,6 +15069,9 @@ type DocumentExportRequest struct {
 // DocumentExportSource Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
 type DocumentExportSource string
 
+// DocumentFilePreviewKind Server-verified online preview category derived from file extension and magic-byte/structural inspection.
+type DocumentFilePreviewKind string
+
 // DocumentFileSummary defines model for DocumentFileSummary.
 type DocumentFileSummary struct {
 	// ApprovedVersion Exact revision for this Document/Locale, or null when none
@@ -15041,11 +15086,15 @@ type DocumentFileSummary struct {
 	DeclaredMediaType string                        `json:"declaredMediaType"`
 
 	// EditorialState Editorial display only; no global published state and no API-definition review state
-	EditorialState   EditorialState `json:"editorialState"`
-	Extension        string         `json:"extension"`
-	MediaType        string         `json:"mediaType"`
-	Note             string         `json:"note"`
-	OriginalFilename string         `json:"originalFilename"`
+	EditorialState    EditorialState `json:"editorialState"`
+	Extension         string         `json:"extension"`
+	MediaType         string         `json:"mediaType"`
+	Note              string         `json:"note"`
+	OriginalFilename  string         `json:"originalFilename"`
+	PreviewDowngraded bool           `json:"previewDowngraded"`
+
+	// PreviewKind Server-verified online preview category derived from file extension and magic-byte/structural inspection.
+	PreviewKind DocumentFilePreviewKind `json:"previewKind"`
 
 	// ReviewVersion Exact revision for this Document/Locale, or null when none
 	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
@@ -24216,13 +24265,17 @@ type UpdateFileDocumentParams struct {
 
 // GetDocumentFileContentParams defines parameters for GetDocumentFileContent.
 type GetDocumentFileContentParams struct {
-	Version  *int    `form:"version,omitempty" json:"version,omitempty"`
-	Download *bool   `form:"download,omitempty" json:"download,omitempty"`
-	Range    *string `json:"Range,omitempty"`
+	Version     *int                                     `form:"version,omitempty" json:"version,omitempty"`
+	Download    *bool                                    `form:"download,omitempty" json:"download,omitempty"`
+	Disposition *GetDocumentFileContentParamsDisposition `form:"disposition,omitempty" json:"disposition,omitempty"`
+	Range       *string                                  `json:"Range,omitempty"`
 
 	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
 	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
+
+// GetDocumentFileContentParamsDisposition defines parameters for GetDocumentFileContent.
+type GetDocumentFileContentParamsDisposition string
 
 // GetDocumentGovernanceParams defines parameters for GetDocumentGovernance.
 type GetDocumentGovernanceParams struct {
@@ -36418,7 +36471,7 @@ type ServerInterface interface {
 	// UpdateFileDocument Update title, description, or slug of a file document
 	// (PATCH /documents/{documentId}/file)
 	UpdateFileDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateFileDocumentParams)
-	// GetDocumentFileContent Stream file document bytes with HTTP Range support and sandbox download headers
+	// GetDocumentFileContent Stream file document bytes with HTTP Range support and safe preview/download headers
 	// (GET /documents/{documentId}/file/content)
 	GetDocumentFileContent(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentFileContentParams)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
@@ -40830,6 +40883,19 @@ func (siw *ServerInterfaceWrapper) GetDocumentFileContent(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "download"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "download", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "disposition" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "disposition", r.URL.Query(), &params.Disposition, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "disposition"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "disposition", Err: err})
 		}
 		return
 	}
@@ -67370,6 +67436,188 @@ func (response GetDocumentFileContent200ApplicationoctetStreamResponse) VisitGet
 	return err
 }
 
+type GetDocumentFileContent200ApplicationpdfResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent200ApplicationpdfResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent200ImagegifResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent200ImagegifResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/gif")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent200ImagejpegResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent200ImagejpegResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent200ImagepngResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent200ImagepngResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent200ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent200ImagesvgXmlResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent200ImagewebpResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent200ImagewebpResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/webp")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent200TextResponse struct {
+	Body    openapi_types.File
+	Headers GetDocumentFileContent200ResponseHeaders
+}
+
+func (response GetDocumentFileContent200TextResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	_, err := w.Write([]byte(fmt.Sprint(response.Body)))
+	return err
+}
+
 type GetDocumentFileContent206ResponseHeaders struct {
 	AcceptRanges          string
 	CacheControl          string
@@ -67405,6 +67653,195 @@ func (response GetDocumentFileContent206ApplicationoctetStreamResponse) VisitGet
 		defer closer.Close()
 	}
 	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206ApplicationpdfResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent206ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent206ApplicationpdfResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206ImagegifResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent206ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent206ImagegifResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/gif")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206ImagejpegResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent206ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent206ImagejpegResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206ImagepngResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent206ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent206ImagepngResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent206ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent206ImagesvgXmlResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206ImagewebpResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent206ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent206ImagewebpResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/webp")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206TextResponse struct {
+	Body    openapi_types.File
+	Headers GetDocumentFileContent206ResponseHeaders
+}
+
+func (response GetDocumentFileContent206TextResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	_, err := w.Write([]byte(fmt.Sprint(response.Body)))
 	return err
 }
 
@@ -104864,7 +105301,7 @@ type StrictServerInterface interface {
 	// UpdateFileDocument Update title, description, or slug of a file document
 	// (PATCH /documents/{documentId}/file)
 	UpdateFileDocument(ctx context.Context, request UpdateFileDocumentRequestObject) (UpdateFileDocumentResponseObject, error)
-	// GetDocumentFileContent Stream file document bytes with HTTP Range support and sandbox download headers
+	// GetDocumentFileContent Stream file document bytes with HTTP Range support and safe preview/download headers
 	// (GET /documents/{documentId}/file/content)
 	GetDocumentFileContent(ctx context.Context, request GetDocumentFileContentRequestObject) (GetDocumentFileContentResponseObject, error)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers

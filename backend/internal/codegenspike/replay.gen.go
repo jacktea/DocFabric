@@ -2686,11 +2686,61 @@ func (s *Server) GetDocumentFileContent(ctx context.Context, request coreapi.Get
 	}
 	switch e.Response.Status {
 	case 200:
-		var response coreapi.GetDocumentFileContent200ApplicationoctetStreamResponse
-		return response, populate(&response, e)
+		switch responseContentType(e) {
+		case "application/octet-stream":
+			var response coreapi.GetDocumentFileContent200ApplicationoctetStreamResponse
+			return response, populate(&response, e)
+		case "application/pdf":
+			var response coreapi.GetDocumentFileContent200ApplicationpdfResponse
+			return response, populate(&response, e)
+		case "image/png":
+			var response coreapi.GetDocumentFileContent200ImagepngResponse
+			return response, populate(&response, e)
+		case "image/jpeg":
+			var response coreapi.GetDocumentFileContent200ImagejpegResponse
+			return response, populate(&response, e)
+		case "image/webp":
+			var response coreapi.GetDocumentFileContent200ImagewebpResponse
+			return response, populate(&response, e)
+		case "image/gif":
+			var response coreapi.GetDocumentFileContent200ImagegifResponse
+			return response, populate(&response, e)
+		case "image/svg+xml":
+			var response coreapi.GetDocumentFileContent200ImagesvgXmlResponse
+			return response, populate(&response, e)
+		case "text/plain":
+			var response coreapi.GetDocumentFileContent200TextResponse
+			return response, populate(&response, e)
+		}
+		return nil, fmt.Errorf("unhandled fixture content type %q for getDocumentFileContent", responseContentType(e))
 	case 206:
-		var response coreapi.GetDocumentFileContent206ApplicationoctetStreamResponse
-		return response, populate(&response, e)
+		switch responseContentType(e) {
+		case "application/octet-stream":
+			var response coreapi.GetDocumentFileContent206ApplicationoctetStreamResponse
+			return response, populate(&response, e)
+		case "application/pdf":
+			var response coreapi.GetDocumentFileContent206ApplicationpdfResponse
+			return response, populate(&response, e)
+		case "image/png":
+			var response coreapi.GetDocumentFileContent206ImagepngResponse
+			return response, populate(&response, e)
+		case "image/jpeg":
+			var response coreapi.GetDocumentFileContent206ImagejpegResponse
+			return response, populate(&response, e)
+		case "image/webp":
+			var response coreapi.GetDocumentFileContent206ImagewebpResponse
+			return response, populate(&response, e)
+		case "image/gif":
+			var response coreapi.GetDocumentFileContent206ImagegifResponse
+			return response, populate(&response, e)
+		case "image/svg+xml":
+			var response coreapi.GetDocumentFileContent206ImagesvgXmlResponse
+			return response, populate(&response, e)
+		case "text/plain":
+			var response coreapi.GetDocumentFileContent206TextResponse
+			return response, populate(&response, e)
+		}
+		return nil, fmt.Errorf("unhandled fixture content type %q for getDocumentFileContent", responseContentType(e))
 	case 304:
 		var response coreapi.GetDocumentFileContent304Response
 		return response, populate(&response, e)

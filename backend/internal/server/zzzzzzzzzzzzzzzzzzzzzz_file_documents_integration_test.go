@@ -8,6 +8,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -103,9 +106,10 @@ func TestFileDocumentsIntegration(t *testing.T) {
 			}
 		}
 		var bodyVal any
+		ctBase := strings.SplitN(res.Header.Get("Content-Type"), ";", 2)[0]
 		if res.StatusCode == 304 || res.StatusCode == 204 {
 			bodyVal = nil
-		} else if strings.HasPrefix(res.Header.Get("Content-Type"), "application/octet-stream") {
+		} else if ctBase == "application/octet-stream" || ctBase == "application/pdf" || strings.HasPrefix(ctBase, "image/") || ctBase == "text/plain" {
 			bodyVal = base64.StdEncoding.EncodeToString(raw)
 		} else if len(raw) > 0 {
 			var decoded any
@@ -490,5 +494,153 @@ func TestFileDocumentsIntegration(t *testing.T) {
 	rRestore, rawRestore, _ := doJSON("", http.MethodPost, "/documents/"+doc1ID+"/restore", "mfde", map[string]any{}, map[string]string{"If-Match": trashETag})
 	if rRestore.StatusCode != 200 {
 		t.Fatalf("restore file doc failed: %d %s", rRestore.StatusCode, rawRestore)
+	}
+
+	// 11. P2-T171: Magic-byte verification, SVG sanitization, safe inline preview,
+	// forged/corrupt/oversize text downgrade, and forced attachment for active web/script types.
+	if fileMeta["previewKind"] != "pdf" || fileMeta["previewDowngraded"] != false || fileMeta["mediaType"] != "application/pdf" {
+		t.Fatalf("valid pdf preview meta mismatch: %v", fileMeta)
+	}
+	inlinePDF, inlinePDFBytes := downloadFile(doc1ID, "mfdv", "?version=1&disposition=inline", nil)
+	if inlinePDF.StatusCode != 200 || !bytes.Equal(inlinePDFBytes, pdfBytes) ||
+		inlinePDF.Header.Get("Content-Type") != "application/pdf" ||
+		!strings.HasPrefix(inlinePDF.Header.Get("Content-Disposition"), "inline; ") ||
+		inlinePDF.Header.Get("X-Content-Type-Options") != "nosniff" ||
+		inlinePDF.Header.Get("Content-Security-Policy") != "sandbox" {
+		t.Fatalf("inline pdf mismatch: %d %v", inlinePDF.StatusCode, inlinePDF.Header)
+	}
+	// download=true overrides disposition=inline and forces attachment download.
+	overrideDL, _ := downloadFile(doc1ID, "mfdv", "?version=1&disposition=inline&download=true", nil)
+	if overrideDL.StatusCode != 200 || overrideDL.Header.Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(overrideDL.Header.Get("Content-Disposition"), "attachment; ") {
+		t.Fatalf("download=true must override inline: %d %v", overrideDL.StatusCode, overrideDL.Header)
+	}
+	// Forged HTML renamed to .pdf downgrades to attachment-only.
+	rForgedPDF, rawForgedPDF, forgedPDF := uploadFile("mfds", "mfde", "mfd-forged-pdf-0001", "fake.pdf", []byte("<!doctype html><script>alert(1)</script>"), nil)
+	if rForgedPDF.StatusCode != 201 {
+		t.Fatalf("forged pdf upload failed: %d %s", rForgedPDF.StatusCode, rawForgedPDF)
+	}
+	forgedPDFMeta := forgedPDF["file"].(map[string]any)
+	if forgedPDFMeta["previewKind"] != "none" || forgedPDFMeta["previewDowngraded"] != true || forgedPDFMeta["mediaType"] != "application/octet-stream" {
+		t.Fatalf("forged pdf must downgrade: %v", forgedPDFMeta)
+	}
+	forgedPDFRes, _ := downloadFile(forgedPDF["documentId"].(string), "mfdv", "?disposition=inline", nil)
+	if forgedPDFRes.StatusCode != 200 || forgedPDFRes.Header.Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(forgedPDFRes.Header.Get("Content-Disposition"), "attachment; ") {
+		t.Fatalf("forged pdf inline request must stay attachment: %d %v", forgedPDFRes.StatusCode, forgedPDFRes.Header)
+	}
+
+	// Valid PNG inline preview vs forged PNG downgrade.
+	var pngBuf bytes.Buffer
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	img.Set(0, 0, color.RGBA{R: 12, G: 120, B: 240, A: 255})
+	if e := png.Encode(&pngBuf, img); e != nil {
+		t.Fatal(e)
+	}
+	rPNG, rawPNG, docPNG := uploadFile("mfds", "mfde", "mfd-valid-png-00001", "ok.png", pngBuf.Bytes(), nil)
+	if rPNG.StatusCode != 201 || docPNG["file"].(map[string]any)["previewKind"] != "image" {
+		t.Fatalf("valid png failed: %d %s", rPNG.StatusCode, rawPNG)
+	}
+	pngInline, _ := downloadFile(docPNG["documentId"].(string), "mfdv", "?disposition=inline", nil)
+	if pngInline.StatusCode != 200 || pngInline.Header.Get("Content-Type") != "image/png" ||
+		!strings.HasPrefix(pngInline.Header.Get("Content-Disposition"), "inline; ") ||
+		pngInline.Header.Get("Content-Security-Policy") != "sandbox" {
+		t.Fatalf("inline png mismatch: %d %v", pngInline.StatusCode, pngInline.Header)
+	}
+	rBadPNG, _, docBadPNG := uploadFile("mfds", "mfde", "mfd-bad-png-000001", "fake.png", []byte("<html>not png</html>"), nil)
+	if rBadPNG.StatusCode != 201 || docBadPNG["file"].(map[string]any)["previewDowngraded"] != true {
+		t.Fatalf("bad png must downgrade: %d %v", rBadPNG.StatusCode, docBadPNG)
+	}
+
+	// Safe SVG inline with sandbox CSP vs unsafe SVG downgrade.
+	safeSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="10" fill="#2563eb"/></svg>`)
+	rSafeSVG, rawSafeSVG, docSafeSVG := uploadFile("mfds", "mfde", "mfd-safe-svg-00001", "icon.svg", safeSVG, nil)
+	if rSafeSVG.StatusCode != 201 || docSafeSVG["file"].(map[string]any)["previewKind"] != "image" {
+		t.Fatalf("safe svg failed: %d %s", rSafeSVG.StatusCode, rawSafeSVG)
+	}
+	svgInline, _ := downloadFile(docSafeSVG["documentId"].(string), "mfdv", "?disposition=inline", nil)
+	if svgInline.StatusCode != 200 || svgInline.Header.Get("Content-Type") != "image/svg+xml" ||
+		svgInline.Header.Get("X-Content-Type-Options") != "nosniff" ||
+		svgInline.Header.Get("Content-Security-Policy") != "sandbox" {
+		t.Fatalf("inline safe svg mismatch: %d %v", svgInline.StatusCode, svgInline.Header)
+	}
+	unsafeSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div>xss</div></foreignObject></svg>`)
+	rUnsafeSVG, _, docUnsafeSVG := uploadFile("mfds", "mfde", "mfd-unsafe-svg-001", "evil.svg", unsafeSVG, nil)
+	if rUnsafeSVG.StatusCode != 201 || docUnsafeSVG["file"].(map[string]any)["previewDowngraded"] != true || docUnsafeSVG["file"].(map[string]any)["previewKind"] != "none" {
+		t.Fatalf("unsafe svg must downgrade: %d %v", rUnsafeSVG.StatusCode, docUnsafeSVG)
+	}
+	unsafeSVGRes, _ := downloadFile(docUnsafeSVG["documentId"].(string), "mfdv", "?disposition=inline", nil)
+	if unsafeSVGRes.Header.Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(unsafeSVGRes.Header.Get("Content-Disposition"), "attachment; ") {
+		t.Fatalf("unsafe svg must stay attachment: %v", unsafeSVGRes.Header)
+	}
+
+	// Safe UTF-8 text inline, .xml/.js forced attachment with text/plain, oversize/non-UTF-8 text downgraded.
+	rTxt, _, docTxt := uploadFile("mfds", "mfde", "mfd-safe-txt-00001", "notes.txt", []byte("中文说明\nline 2\n"), nil)
+	if rTxt.StatusCode != 201 || docTxt["file"].(map[string]any)["previewKind"] != "text" {
+		t.Fatalf("safe txt failed: %d %v", rTxt.StatusCode, docTxt)
+	}
+	txtInline, _ := downloadFile(docTxt["documentId"].(string), "mfdv", "?disposition=inline", nil)
+	if txtInline.StatusCode != 200 || !strings.HasPrefix(txtInline.Header.Get("Content-Type"), "text/plain") ||
+		txtInline.Header.Get("X-Content-Type-Options") != "nosniff" ||
+		txtInline.Header.Get("Content-Security-Policy") != "sandbox" {
+		t.Fatalf("inline txt mismatch: %d %v", txtInline.StatusCode, txtInline.Header)
+	}
+	rJS, _, docJS := uploadFile("mfds", "mfde", "mfd-safe-js-000001", "sample.js", []byte("console.log('hi');\n"), nil)
+	if rJS.StatusCode != 201 || docJS["file"].(map[string]any)["previewKind"] != "text" {
+		t.Fatalf("safe js failed: %d %v", rJS.StatusCode, docJS)
+	}
+	jsInline, _ := downloadFile(docJS["documentId"].(string), "mfdv", "?disposition=inline", nil)
+	if jsInline.StatusCode != 200 || !strings.HasPrefix(jsInline.Header.Get("Content-Type"), "text/plain") ||
+		!strings.HasPrefix(jsInline.Header.Get("Content-Disposition"), "attachment; ") ||
+		jsInline.Header.Get("X-Content-Type-Options") != "nosniff" ||
+		jsInline.Header.Get("Content-Security-Policy") != "sandbox" {
+		t.Fatalf("js inline must keep attachment + sandbox + nosniff + text/plain: %d %v", jsInline.StatusCode, jsInline.Header)
+	}
+	rXML, _, docXML := uploadFile("mfds", "mfde", "mfd-safe-xml-00001", "config.xml", []byte("<cfg><k>v</k></cfg>"), nil)
+	if rXML.StatusCode != 201 || docXML["file"].(map[string]any)["previewKind"] != "text" {
+		t.Fatalf("safe xml failed: %d %v", rXML.StatusCode, docXML)
+	}
+	xmlInline, _ := downloadFile(docXML["documentId"].(string), "mfdv", "?disposition=inline", nil)
+	if xmlInline.StatusCode != 200 || !strings.HasPrefix(xmlInline.Header.Get("Content-Type"), "text/plain") ||
+		!strings.HasPrefix(xmlInline.Header.Get("Content-Disposition"), "attachment; ") {
+		t.Fatalf("xml inline must keep attachment + text/plain: %d %v", xmlInline.StatusCode, xmlInline.Header)
+	}
+	rBigTxt, _, docBigTxt := uploadFile("mfds", "mfde", "mfd-big-txt-000001", "huge.txt", bytes.Repeat([]byte("A"), 2*1024*1024+1), nil)
+	if rBigTxt.StatusCode != 201 || docBigTxt["file"].(map[string]any)["previewKind"] != "none" || docBigTxt["file"].(map[string]any)["previewDowngraded"] != true {
+		t.Fatalf("oversize txt must downgrade: %d %v", rBigTxt.StatusCode, docBigTxt)
+	}
+	rBadUTF8, _, docBadUTF8 := uploadFile("mfds", "mfde", "mfd-bad-utf8-00001", "binary.txt", []byte{0xff, 0xfe, 0x00, 0x01}, nil)
+	if rBadUTF8.StatusCode != 201 || docBadUTF8["file"].(map[string]any)["previewKind"] != "none" || docBadUTF8["file"].(map[string]any)["previewDowngraded"] != true {
+		t.Fatalf("invalid utf-8 txt must downgrade: %d %v", rBadUTF8.StatusCode, docBadUTF8)
+	}
+	// Read-time defense-in-depth: mismatched DB media_type vs forged stored bytes downgrades at read time.
+	rTamper, _, docTamper := uploadFile("mfds", "mfde", "mfd-tamper-pdf-001", "tampered.pdf", pdfBytes, nil)
+	if rTamper.StatusCode != 201 {
+		t.Fatalf("tamper setup failed: %d", rTamper.StatusCode)
+	}
+	tamperDocID := docTamper["documentId"].(string)
+	var tamperKey string
+	if e := pool.QueryRow(ctx, `SELECT object_key FROM document_file_versions WHERE document_id=$1 AND version=1`, tamperDocID).Scan(&tamperKey); e != nil {
+		t.Fatal(e)
+	}
+	htmlPayload := []byte("<html><script>alert('tampered')</script></html>")
+	if len(htmlPayload) < len(pdfBytes) {
+		htmlPayload = append(htmlPayload, bytes.Repeat([]byte(" "), len(pdfBytes)-len(htmlPayload))...)
+	} else {
+		htmlPayload = htmlPayload[:len(pdfBytes)]
+	}
+	if e := store.Put(ctx, tamperKey, htmlPayload, "application/pdf"); e != nil {
+		t.Fatal(e)
+	}
+	tamperRes, _ := downloadFile(tamperDocID, "mfdv", "?disposition=inline", nil)
+	if tamperRes.StatusCode != 200 || tamperRes.Header.Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(tamperRes.Header.Get("Content-Disposition"), "attachment; ") {
+		t.Fatalf("read-time tamper check failed to downgrade: %d %v", tamperRes.StatusCode, tamperRes.Header)
+	}
+	// Invalid disposition query rejected with 422.
+	badDispRes, _ := downloadFile(doc1ID, "mfdv", "?disposition=evil", nil)
+	if badDispRes.StatusCode != 422 {
+		t.Fatalf("bad disposition got %d, want 422", badDispRes.StatusCode)
 	}
 }

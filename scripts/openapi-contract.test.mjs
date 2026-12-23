@@ -82,9 +82,10 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.107.0 (P8-T035) adds 12 observability/audit/DLQ/webhook-replay operations and 24 valid cases.
   // 0.108.0 adds purgeOrganizationApiToken (revoked-record deletion) and 2 valid cases.
   // 0.109.0 (P2-T170) adds uploadSpaceFile, updateFileDocument, getDocumentFileContent and 11 valid + 1 invalid cases.
+  // P2-T171 adds previewKind/previewDowngraded, disposition=inline|attachment, and 1 inline PDF response case.
   // 0.110.0 (P2-T173) adds 10 standalone board operations and 20 valid + 1 invalid cases.
   assert.equal(report.operations, 344);
-  assert.equal(report.cases, 1082);
+  assert.equal(report.cases, 1083);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,

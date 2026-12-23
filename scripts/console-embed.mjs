@@ -49,6 +49,20 @@ for (const entry of fs.readdirSync(consoleDist)) {
   fs.rmSync(path.join(consoleDist, entry), { recursive: true, force: true });
 }
 fs.cpSync(adminDist, consoleDist, { recursive: true });
+for (const rel of [
+  "pdfjs/pdf.worker.min.mjs",
+  "pdfjs/cmaps/Adobe-GB1-UCS2.bcmap",
+  "pdfjs/standard_fonts/LiberationSans-Regular.ttf",
+  "pdfjs/wasm/openjpeg.wasm",
+  "pdfjs/wasm/openjpeg_nowasm_fallback.js",
+  "pdfjs/wasm/qcms_bg.wasm",
+]) {
+  const full = path.join(consoleDist, rel);
+  if (!fs.existsSync(full) || fs.statSync(full).size <= 0) {
+    console.error(`missing embedded pdfjs runtime asset: ${full}`);
+    process.exit(1);
+  }
+}
 const files = fs
   .readdirSync(consoleDist)
   .filter((entry) => entry !== ".gitignore");

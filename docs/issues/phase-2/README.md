@@ -379,8 +379,8 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 
 - [P2-T169 — 企业多类型文档与独立画板支持：功能规格与实施拆解入口](P2-T169.md)（`Planned` / triage: `ready-for-agent` · [Spec](../../design/multi-type-documents-spec.md)）
 - [P2-T170 — 文件文档基础闭环：目录树叶子扩展、流式上传与安全友好下载页](P2-T170.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T170.md) · [ADR-082](../../adr/ADR-082-multi-type-documents-and-standalone-board.md) · 已合入 `codex/p2-e36-multi-type-documents@923a2303`）
-- [P2-T171 — 文档中心在线预览：自研 `pdf-viewer` 纯预览接入与图片/纯文本安全预览](P2-T171.md)（`Ready` / triage: `ready-for-agent` · 依赖 `P2-T170` 已完成）
-- [P2-T172 — 文件不可变版本链、轻量编校审阅工作台与权限治理联动](P2-T172.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T171`）
+- [P2-T171 — 文档中心在线预览：自研 `pdf-viewer` 纯预览接入与图片/纯文本安全预览](P2-T171.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T171.md) · 已合入 `codex/p2-e36-multi-type-documents@d38e3cff`）
+- [P2-T172 — 文件不可变版本链、轻量编校审阅工作台与权限治理联动](P2-T172.md)（`Ready` / triage: `ready-for-agent` · 依赖 `P2-T170`/`P2-T171` 已完成）
 - [P2-T173 — 独立画板（`board`）完整闭环：高频可变草稿、里程碑快照与低频审校](P2-T173.md)（`Ready` / triage: `ready-for-agent` · 依赖 `P2-T170` 已完成）
 - [P2-T174 — 发布站点（`site-renderer`）多类型发布、快照冻结与三模式读者端体验](P2-T174.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T171`/`P2-T172`/`P2-T173`）
 - [P2-T175 — `.dfpkg` v2 原生无损迁移、跨格式导出忽略与 CLI 适配](P2-T175.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T172`/`P2-T173`）

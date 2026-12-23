@@ -1,6 +1,7 @@
 import type { DocumentKind, SpaceTreeNodeItem } from "../../types.ts";
 
 export const DEFAULT_MAX_FILE_BYTES = 100 * 1024 * 1024; // 100 MiB
+export const MAX_TEXT_PREVIEW_BYTES = 2 * 1024 * 1024; // 2 MiB
 
 export const DEFAULT_BLOCKED_FILE_EXTENSIONS = [
   ".exe",
@@ -166,7 +167,11 @@ export function validateUploadCandidate(
 
 export function buildFileContentUrl(
   documentId: string,
-  options: { version?: number; download?: boolean } = {},
+  options: {
+    version?: number;
+    download?: boolean;
+    disposition?: "inline" | "attachment";
+  } = {},
   baseUrl = "/api/v1",
 ): string {
   const params = new URLSearchParams();
@@ -176,8 +181,50 @@ export function buildFileContentUrl(
   if (options.download) {
     params.set("download", "true");
   }
+  if (options.disposition) {
+    params.set("disposition", options.disposition);
+  }
   const qs = params.toString();
   return `${baseUrl}/documents/${encodeURIComponent(documentId)}/file/content${qs ? `?${qs}` : ""}`;
+}
+
+export type TextPreviewValidationResult =
+  { ok: true; text: string } | { ok: false; reason: string };
+
+/**
+ * Guard client-side text preview rendering against oversized or binary/non-UTF-8
+ * payloads. Mirrors the server-side 2 MiB UTF-8 safety rule.
+ */
+export function validateTextPreviewPayload(
+  bytes: Uint8Array,
+): TextPreviewValidationResult {
+  if (bytes.byteLength === 0) {
+    return { ok: true, text: "" };
+  }
+  if (bytes.byteLength > MAX_TEXT_PREVIEW_BYTES) {
+    return {
+      ok: false,
+      reason: "文件超过 2 MB 在线预览上限，请下载后使用本地编辑器打开。",
+    };
+  }
+  for (let i = 0; i < bytes.length; i += 1) {
+    const b = bytes[i];
+    if (b === 0 || (b < 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d)) {
+      return {
+        ok: false,
+        reason: "文件包含二进制控制字符，已切换为仅下载模式。",
+      };
+    }
+  }
+  try {
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    return { ok: true, text: decoder.decode(bytes) };
+  } catch {
+    return {
+      ok: false,
+      reason: "文件不是有效的 UTF-8 文本编码，已切换为仅下载模式。",
+    };
+  }
 }
 
 export function isNonKdocDocumentKind(kind?: DocumentKind): boolean {

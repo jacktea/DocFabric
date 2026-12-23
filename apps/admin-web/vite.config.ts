@@ -17,6 +17,10 @@ export default defineConfig({
       // breaks its `new Worker(new URL('./…', import.meta.url))` URLs in dev
       // (P2-T121).
       "@drawing-board/designer",
+      // Vendored pdf-viewer packages also resolve workers/wasm via import.meta.url
+      // and must stay excluded from Vite dependency pre-bundling (P2-T171).
+      "@jacktea/pdf-viewer-core",
+      "@jacktea/pdf-viewer-component",
     ],
     include: [
       // Excluding the designer stops Vite from following its dependency graph,
@@ -68,6 +72,11 @@ export default defineConfig({
             {
               name: "editor-drawing",
               test: /node_modules[\\/](@drawing-board|@antv|diagram-js|mousetrap|@bpmn-io)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: "viewer-pdf",
+              test: /node_modules[\\/](@jacktea[\\/]pdf-viewer-(core|component)|pdfjs-dist|socket\.io-client|engine\.io-client)[\\/]/,
               priority: 40,
             },
             {

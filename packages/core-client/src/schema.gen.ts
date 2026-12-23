@@ -1361,8 +1361,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Stream file document bytes with HTTP Range support and sandbox download headers
-     * @description Streams exact bytes of a `file` document version (defaults to the current version) through Core with live authorization and HTTP Range support (`206 Partial Content` / `416 Range Not Satisfiable`). Never issues S3 Presigned URLs. In P2-T170 all file responses enforce `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, and `Cache-Control: no-store`.
+     * Stream file document bytes with HTTP Range support and safe preview/download headers
+     * @description Streams exact bytes of a `file` document version (defaults to the current version) through Core with live authorization and HTTP Range support (`206 Partial Content` / `416 Range Not Satisfiable`). Never issues S3 Presigned URLs. Defaults to `disposition=attachment` with `Content-Type: application/octet-stream`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, and `Cache-Control: no-store`. When `disposition=inline` is requested (and `download` is not `true`), only files verified by server-side magic-byte/structure inspection (PDF, raster images, sanitized SVG, and <= 2 MiB safe UTF-8 text) are served with their verified preview media type; downgraded files and active web/script formats (`.html`, `.htm`, `.xhtml`, `.xml`, `.js`, etc.) always enforce `Content-Disposition: attachment` with sandbox CSP and `nosniff`.
      */
     get: operations["getDocumentFileContent"];
     put?: never;
@@ -6786,6 +6786,11 @@ export interface components {
      * @enum {string}
      */
     DocumentKind: "kdoc" | "file" | "board";
+    /**
+     * @description Server-verified online preview category derived from file extension and magic-byte/structural inspection.
+     * @enum {string}
+     */
+    DocumentFilePreviewKind: "none" | "pdf" | "image" | "text";
     DocumentFileSummary: {
       currentVersion: number;
       editorialState: components["schemas"]["EditorialState"];
@@ -6802,6 +6807,8 @@ export interface components {
       createdAt: string;
       createdByUserId: components["schemas"]["NullableId"];
       canConvertToKdoc: boolean;
+      previewKind: components["schemas"]["DocumentFilePreviewKind"];
+      previewDowngraded: boolean;
     };
     DocumentBoardSummary: {
       title: string;
@@ -14082,6 +14089,8 @@ export interface components {
     XRateLimitReset: string;
     /** @description Attachment download filename. Always an RFC 6266 `attachment` with a quoted ASCII-safe filename; non-ASCII names are additionally provided via `filename*=UTF-8''…` by the producer, never by header injection. */
     ContentDisposition: string;
+    /** @description RFC 6266 disposition for file document streams. Defaults to `attachment`; `inline` is permitted only for server-verified safe preview responses. Active web/script files (`.html`, `.htm`, `.xhtml`, `.xml`, `.js`, etc.) and downgraded files always enforce `attachment`. */
+    ContentDispositionFile: string;
     /** @description JSON array of export degradation codes; `[]` means the export was lossless. Always present on a synchronous export because a binary body cannot carry a warning summary of its own. It stays a header string rather than a second body format so the download remains one byte stream. */
     ExportWarnings: string;
     /** @description Immutable private cache directive for exact drawing revision SVGs */
@@ -17335,6 +17344,7 @@ export interface operations {
       query?: {
         version?: number;
         download?: boolean;
+        disposition?: "inline" | "attachment";
       };
       header?: {
         Range?: string;
@@ -17354,13 +17364,20 @@ export interface operations {
           "Cache-Control": components["headers"]["CacheControl"];
           ETag: components["headers"]["ETag"];
           "Accept-Ranges": components["headers"]["AcceptRanges"];
-          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "Content-Disposition": components["headers"]["ContentDispositionFile"];
           "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
           "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
           [name: string]: unknown;
         };
         content: {
           "application/octet-stream": string;
+          "application/pdf": string;
+          "image/png": string;
+          "image/jpeg": string;
+          "image/webp": string;
+          "image/gif": string;
+          "image/svg+xml": string;
+          "text/plain": string;
         };
       };
       /** @description Partial byte range stream */
@@ -17370,13 +17387,20 @@ export interface operations {
           ETag: components["headers"]["ETag"];
           "Accept-Ranges": components["headers"]["AcceptRanges"];
           "Content-Range": components["headers"]["ContentRange"];
-          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "Content-Disposition": components["headers"]["ContentDispositionFile"];
           "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
           "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
           [name: string]: unknown;
         };
         content: {
           "application/octet-stream": string;
+          "application/pdf": string;
+          "image/png": string;
+          "image/jpeg": string;
+          "image/webp": string;
+          "image/gif": string;
+          "image/svg+xml": string;
+          "text/plain": string;
         };
       };
       304: components["responses"]["NotModified"];
