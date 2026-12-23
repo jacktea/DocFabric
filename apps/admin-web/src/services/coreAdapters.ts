@@ -52,6 +52,7 @@ export function adaptCoreSpaceTreeNode(
       ? { description: node.description }
       : {}),
     ...(node.file ? { file: node.file } : {}),
+    ...(node.board ? { board: node.board } : {}),
     parentNodeId: node.parentNodeId,
     position: node.position,
     etag: node.etag,

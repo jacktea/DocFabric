@@ -207,6 +207,9 @@ func (s *projectSession) authorizeAnnotationDocument(docID string, write, allow4
 	if !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
 		return p, doc, problem("NOT_FOUND"), nil
 	}
+	if doc.documentKind != "kdoc" {
+		return p, doc, problem("NOT_FOUND"), nil
+	}
 	return p, doc, nil, nil
 }
 

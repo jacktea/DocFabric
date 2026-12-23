@@ -957,6 +957,9 @@ func (s *projectSession) deleteDocument(docID string) (*projectResponse, error) 
 		if _, err = s.tx.Exec(s.ctx, `WITH cleared AS (
  UPDATE document_variants SET assigned_reviewer_user_id=NULL
  WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL
+), cleared_board AS (
+ UPDATE document_board_states SET assigned_reviewer_user_id=NULL
+ WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL
 )
 UPDATE documents
  SET deleted_at=$2, deleted_by=$3, deleted_from_parent_node_id=$4, metadata_version=$5
@@ -1102,7 +1105,15 @@ func (s *projectSession) purgeTrashedDocumentRows(docID string) error {
  WHERE document_id=$1`, docID); err != nil {
 		return err
 	}
+	if _, err := s.tx.Exec(s.ctx, `UPDATE document_board_states
+ SET editorial_state='draft', current_version=NULL, review_version=NULL, approved_version=NULL, assigned_reviewer_user_id=NULL
+ WHERE document_id=$1`, docID); err != nil {
+		return err
+	}
 	queries := []string{
+		`DELETE FROM document_board_editorial_decisions WHERE document_id=$1`,
+		`DELETE FROM document_board_versions WHERE document_id=$1`,
+		`DELETE FROM document_board_states WHERE document_id=$1`,
 		`DELETE FROM revision_action_requests WHERE document_id=$1`,
 		`DELETE FROM document_variant_create_requests WHERE document_id=$1`,
 		`DELETE FROM document_editorial_decisions WHERE document_id=$1`,

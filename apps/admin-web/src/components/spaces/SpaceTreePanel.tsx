@@ -99,6 +99,7 @@ interface SpaceTreePanelProps {
   onExportSubtree?: (node: SpaceTreeNodeItem) => void;
   onImportAtNode?: (node: SpaceTreeNodeItem) => void;
   onUploadFiles?: (parentNodeId: string | null) => void;
+  onCreateBoard?: (parentNodeId: string | null) => void;
   onOpenDocumentManager?: () => void;
   trashCount?: number;
   onOpenTrash?: () => void;
@@ -141,6 +142,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   onExportSubtree,
   onImportAtNode,
   onUploadFiles,
+  onCreateBoard,
   onOpenDocumentManager,
   trashCount = 0,
   onOpenTrash,
@@ -541,6 +543,31 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                 </Tooltip>
               )}
 
+              {onCreateBoard && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex shrink-0">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        disabled={!canCreateDocument}
+                        aria-label="新建画板"
+                        onClick={() => onCreateBoard(null)}
+                        data-testid="tree-create-board"
+                      >
+                        <ConsoleIcon name="drawing" size={14} />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    {!canCreateDocument
+                      ? (readOnlyHint ?? "只读或已归档状态不可新建画板")
+                      : "新建画板"}
+                  </TooltipContent>
+                </Tooltip>
+              )}
+
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -904,6 +931,15 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                   上传文件到此目录
                                 </DropdownMenuItem>
                               )}
+                              {canCreateDocument && onCreateBoard && (
+                                <DropdownMenuItem
+                                  data-testid={`tree-create-board-${node.nodeId}`}
+                                  onSelect={() => onCreateBoard(node.nodeId)}
+                                >
+                                  <ConsoleIcon name="drawing" size={14} />
+                                  新建画板到此目录
+                                </DropdownMenuItem>
+                              )}
                               {canImport && onImportAtNode && (
                                 <DropdownMenuItem
                                   disabled={Boolean(importDisabledReason)}
@@ -1031,6 +1067,17 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                   >
                                     <ConsoleIcon name="file_upload" size={14} />
                                     上传文件到此节点下
+                                  </DropdownMenuItem>
+                                )}
+                              {canCreateDocument &&
+                                !isLeafDocumentNode(node) &&
+                                onCreateBoard && (
+                                  <DropdownMenuItem
+                                    data-testid={`tree-create-board-${node.nodeId}`}
+                                    onSelect={() => onCreateBoard(node.nodeId)}
+                                  >
+                                    <ConsoleIcon name="drawing" size={14} />
+                                    新建画板到此节点下
                                   </DropdownMenuItem>
                                 )}
                               {canImport &&

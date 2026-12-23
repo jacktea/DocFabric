@@ -288,6 +288,22 @@ export const routes = {
   uploadSpaceFile: ["/spaces/{spaceId}/files", "post"],
   updateFileDocument: ["/documents/{documentId}/file", "patch"],
   getDocumentFileContent: ["/documents/{documentId}/file/content", "get"],
+  createSpaceBoard: ["/spaces/{spaceId}/boards", "post"],
+  getBoardDraft: ["/documents/{documentId}/board", "get"],
+  saveBoardDraft: ["/documents/{documentId}/board/draft", "put"],
+  getBoardDraftSvg: ["/documents/{documentId}/board/draft/svg", "get"],
+  listBoardVersions: ["/documents/{documentId}/board/versions", "get"],
+  createBoardVersion: ["/documents/{documentId}/board/versions", "post"],
+  restoreBoardVersion: [
+    "/documents/{documentId}/board/versions/{version}/restore",
+    "post",
+  ],
+  getBoardVersionContent: [
+    "/documents/{documentId}/board/versions/{version}/content",
+    "get",
+  ],
+  getBoardEditorial: ["/documents/{documentId}/board/editorial", "get"],
+  actOnBoardEditorial: ["/documents/{documentId}/board/editorial", "post"],
   getDocumentDeletePreflight: [
     "/documents/{documentId}/delete-preflight",
     "get",

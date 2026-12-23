@@ -86802,6 +86802,2092 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-400",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-401",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-403",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-404",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-409",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-413",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-payload-too-large",
+            "title": "Drawing payload too large",
+            "status": 413,
+            "code": "DRAWING_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "part": "schema_json",
+            "limitBytes": 4194304
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-422",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-schema-invalid",
+            "title": "Drawing schema is invalid",
+            "status": 422,
+            "code": "DRAWING_SCHEMA_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-503",
+      "operationId": "createSpaceBoard",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-proto-01"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraft-304",
+      "operationId": "getBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-none-match": "\"board-etag-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"board-etag-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraft-400",
+      "operationId": "getBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraft-401",
+      "operationId": "getBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraft-403",
+      "operationId": "getBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraft-404",
+      "operationId": "getBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraft-503",
+      "operationId": "getBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-400",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-401",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-403",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-404",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-409",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-412",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-413",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-payload-too-large",
+            "title": "Drawing payload too large",
+            "status": 413,
+            "code": "DRAWING_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "part": "schema_json",
+            "limitBytes": 4194304
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-422",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-schema-invalid",
+            "title": "Drawing schema is invalid",
+            "status": 422,
+            "code": "DRAWING_SCHEMA_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-428",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-503",
+      "operationId": "saveBoardDraft",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "Board"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-304",
+      "operationId": "getBoardDraftSvg",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-none-match": "\"board-etag-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"board-etag-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-400",
+      "operationId": "getBoardDraftSvg",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-401",
+      "operationId": "getBoardDraftSvg",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-403",
+      "operationId": "getBoardDraftSvg",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-404",
+      "operationId": "getBoardDraftSvg",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-503",
+      "operationId": "getBoardDraftSvg",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listBoardVersions-400",
+      "operationId": "listBoardVersions",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listBoardVersions-401",
+      "operationId": "listBoardVersions",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listBoardVersions-403",
+      "operationId": "listBoardVersions",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listBoardVersions-404",
+      "operationId": "listBoardVersions",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-400",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-401",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-403",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-404",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-409",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-413",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-payload-too-large",
+            "title": "Drawing payload too large",
+            "status": 413,
+            "code": "DRAWING_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "part": "schema_json",
+            "limitBytes": 4194304
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-422",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-schema-invalid",
+            "title": "Drawing schema is invalid",
+            "status": 422,
+            "code": "DRAWING_SCHEMA_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-503",
+      "operationId": "createBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-proto-01"
+        },
+        "body": {
+          "note": "v1"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-400",
+      "operationId": "restoreBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "headers": {
+          "idempotency-key": "board-rest-proto-01"
+        },
+        "body": {
+          "note": "r1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-401",
+      "operationId": "restoreBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "headers": {
+          "idempotency-key": "board-rest-proto-01"
+        },
+        "body": {
+          "note": "r1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-403",
+      "operationId": "restoreBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "headers": {
+          "idempotency-key": "board-rest-proto-01"
+        },
+        "body": {
+          "note": "r1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-404",
+      "operationId": "restoreBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "headers": {
+          "idempotency-key": "board-rest-proto-01"
+        },
+        "body": {
+          "note": "r1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-409",
+      "operationId": "restoreBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "headers": {
+          "idempotency-key": "board-rest-proto-01"
+        },
+        "body": {
+          "note": "r1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-422",
+      "operationId": "restoreBoardVersion",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "headers": {
+          "idempotency-key": "board-rest-proto-01"
+        },
+        "body": {
+          "note": "r1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-304",
+      "operationId": "getBoardVersionContent",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg"
+        },
+        "headers": {
+          "if-none-match": "\"board-etag-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"board-etag-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-400",
+      "operationId": "getBoardVersionContent",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-401",
+      "operationId": "getBoardVersionContent",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-403",
+      "operationId": "getBoardVersionContent",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-404",
+      "operationId": "getBoardVersionContent",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-422",
+      "operationId": "getBoardVersionContent",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-503",
+      "operationId": "getBoardVersionContent",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardEditorial-304",
+      "operationId": "getBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-none-match": "\"board-etag-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"board-etag-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardEditorial-400",
+      "operationId": "getBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardEditorial-401",
+      "operationId": "getBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardEditorial-403",
+      "operationId": "getBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardEditorial-404",
+      "operationId": "getBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-400",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-401",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-403",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-404",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-409",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-412",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-422",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/title",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-428",
+      "operationId": "actOnBoardEditorial",
+      "request": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
