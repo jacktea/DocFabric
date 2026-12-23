@@ -2,8 +2,11 @@ package nativepkg
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -986,5 +989,274 @@ func TestDocumentUnderDocumentTreeAllowedFolderUnderDocumentRejected(t *testing.
 	})
 	if !errors.Is(err, ErrValidationFailed) {
 		t.Fatalf("folder-under-document: got %v, want ErrValidationFailed", err)
+	}
+}
+
+type repeatByteReader struct {
+	remaining int64
+	pattern   byte
+}
+
+func (r *repeatByteReader) Read(p []byte) (int, error) {
+	if r.remaining <= 0 {
+		return 0, io.EOF
+	}
+	n := int64(len(p))
+	if n > r.remaining {
+		n = r.remaining
+	}
+	for i := int64(0); i < n; i++ {
+		p[i] = r.pattern
+	}
+	r.remaining -= n
+	return int(n), nil
+}
+
+func repeatSHA256(pattern byte, size int64) string {
+	h := sha256.New()
+	_, _ = io.Copy(h, &repeatByteReader{remaining: size, pattern: pattern})
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func TestV2MixedSpaceRoundtripAndV1Preservation(t *testing.T) {
+	kdocBody := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "paragraph",
+				"id":   "blk_v2_1",
+				"content": []any{
+					map[string]any{
+						"type": "text",
+						"text": "See manual",
+						"marks": []any{
+							map[string]any{
+								"type":  "documentLink",
+								"attrs": map[string]any{"occurrenceId": "occ_1", "documentId": "doc_file"},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	// 1. KDoc-only space MUST stay formatVersion: 1 and omit v2 resource files.
+	var v1Buf bytes.Buffer
+	v1Manifest, err := WritePackage(&v1Buf, PackageInput{
+		Config: WriterConfig{Kind: KindSpace, Scope: ScopeFull, ContentMode: ContentModeWorkingCopy},
+		Space: &SpaceSnapshot{
+			Space: SpaceMetadata{OriginalID: "spc_v1", Name: "V1", Slug: "v1", DefaultAudience: "Internal", DefaultLocale: strPtr("zh-CN")},
+			Nodes: []SpaceNode{{OriginalID: "doc_k", Kind: NodeKindDocument, Position: 1, DocumentID: strPtr("doc_k")}},
+		},
+		Documents: []DocumentBundle{{
+			Document: DocumentMetadata{OriginalID: "doc_k"},
+			Variants: []Variant{{Locale: "zh-CN", Title: "KDoc", Audience: "Internal", SourceState: ContentModeWorkingCopy, Body: kdocBody}},
+		}},
+	})
+	if err != nil {
+		t.Fatalf("v1 WritePackage failed: %v", err)
+	}
+	if v1Manifest.FormatVersion != 1 {
+		t.Fatalf("kdoc-only formatVersion = %d, want 1", v1Manifest.FormatVersion)
+	}
+	for _, f := range v1Manifest.Files {
+		if f.Path == "resources/files.json" || f.Path == "resources/boards.json" {
+			t.Fatalf("kdoc-only v1 archive unexpectedly contains %s", f.Path)
+		}
+	}
+	v1Arch, err := OpenArchiveBytes(v1Buf.Bytes(), nil)
+	if err != nil {
+		t.Fatalf("read v1 failed: %v", err)
+	}
+	if v1Arch.Manifest.FormatVersion != 1 || len(v1Arch.Files) != 0 || len(v1Arch.Boards) != 0 {
+		t.Fatalf("unexpected v1 archive read result: fv=%d files=%d boards=%d", v1Arch.Manifest.FormatVersion, len(v1Arch.Files), len(v1Arch.Boards))
+	}
+
+	// 2. Mixed space (kdoc + file + board) MUST auto-upgrade to formatVersion: 2.
+	fileBytes := []byte("%PDF-1.7 sample manual payload")
+	fileSum := sha256.Sum256(fileBytes)
+	fileSHA := hex.EncodeToString(fileSum[:])
+
+	schemaBytes := []byte(`{"schemaVersion":1,"elements":[],"edges":[]}`)
+	schemaSum := sha256.Sum256(schemaBytes)
+	schemaSHA := hex.EncodeToString(schemaSum[:])
+
+	svgBytes := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"></svg>`)
+	svgSum := sha256.Sum256(svgBytes)
+	svgSHA := hex.EncodeToString(svgSum[:])
+
+	var v2Buf bytes.Buffer
+	v2Manifest, err := WritePackage(&v2Buf, PackageInput{
+		Config: WriterConfig{Kind: KindSpace, Scope: ScopeFull, ContentMode: ContentModeWorkingCopy},
+		Space: &SpaceSnapshot{
+			Space: SpaceMetadata{OriginalID: "spc_v2", Name: "Mixed", Slug: "mixed", DefaultAudience: "Internal", DefaultLocale: strPtr("zh-CN")},
+			Nodes: []SpaceNode{
+				{OriginalID: "doc_k", Kind: NodeKindDocument, DocumentKind: DocumentKindKDoc, Position: 1, DocumentID: strPtr("doc_k")},
+				{OriginalID: "doc_file", Kind: NodeKindDocument, DocumentKind: DocumentKindFile, ParentOriginalID: strPtr("doc_k"), Position: 1, DocumentID: strPtr("doc_file")},
+				{OriginalID: "doc_board", Kind: NodeKindDocument, DocumentKind: DocumentKindBoard, Position: 2, DocumentID: strPtr("doc_board")},
+			},
+		},
+		Documents: []DocumentBundle{
+			{
+				Document: DocumentMetadata{OriginalID: "doc_k", DocumentKind: DocumentKindKDoc},
+				Variants: []Variant{{Locale: "zh-CN", Title: "KDoc", Audience: "Internal", SourceState: ContentModeWorkingCopy, Body: kdocBody}},
+			},
+			{
+				Document: DocumentMetadata{OriginalID: "doc_file", DocumentKind: DocumentKindFile, Slug: strPtr("manual"), Description: "产品手册 PDF"},
+			},
+			{
+				Document: DocumentMetadata{OriginalID: "doc_board", DocumentKind: DocumentKindBoard, Slug: strPtr("arch"), Description: "架构图"},
+			},
+		},
+		Files: []FileDocumentEntry{{
+			DocumentID:        "doc_file",
+			Title:             "产品手册",
+			OriginalFilename:  "manual.pdf",
+			Extension:         ".pdf",
+			DeclaredMediaType: "application/pdf",
+			MediaType:         "application/pdf",
+			ByteSize:          int64(len(fileBytes)),
+			SHA256:            fileSHA,
+			Note:              strPtr("v2 initial"),
+			BlobPath:          "blobs/" + fileSHA,
+			SourceState:       ContentModeWorkingCopy,
+			SourceVersion:     2,
+		}},
+		Boards: []BoardDocumentEntry{{
+			DocumentID:     "doc_board",
+			Title:          "系统架构",
+			SourceState:    ContentModeWorkingCopy,
+			SourceVersion:  intPtr(1),
+			Note:           strPtr("milestone"),
+			WidthPx:        800,
+			HeightPx:       600,
+			ExtractedText:  strPtr("API -> Worker"),
+			SchemaSHA256:   schemaSHA,
+			SchemaBytes:    int64(len(schemaBytes)),
+			SchemaBlobPath: "blobs/" + schemaSHA,
+			SVGSHA256:      svgSHA,
+			SVGBytes:       int64(len(svgBytes)),
+			SVGBlobPath:    "blobs/" + svgSHA,
+		}},
+		Blobs: map[string][]byte{
+			fileSHA:   fileBytes,
+			schemaSHA: schemaBytes,
+			svgSHA:    svgBytes,
+		},
+	})
+	if err != nil {
+		t.Fatalf("v2 WritePackage failed: %v", err)
+	}
+	if v2Manifest.FormatVersion != 2 || v2Manifest.Stats.FileCount != 1 || v2Manifest.Stats.BoardCount != 1 || v2Manifest.Stats.DocumentCount != 3 {
+		t.Fatalf("unexpected v2 manifest: %+v", v2Manifest.Stats)
+	}
+	v2Arch, err := OpenArchiveBytes(v2Buf.Bytes(), nil)
+	if err != nil {
+		t.Fatalf("OpenArchiveBytes v2 failed: %v", err)
+	}
+	if v2Arch.Manifest.FormatVersion != 2 || len(v2Arch.Files) != 1 || len(v2Arch.Boards) != 1 {
+		t.Fatalf("unexpected v2 archive contents")
+	}
+	fileDoc, ok := v2Arch.DocumentByID("doc_file")
+	if !ok || fileDoc.Document.EffectiveKind() != DocumentKindFile || fileDoc.Document.Description != "产品手册 PDF" {
+		t.Fatalf("file doc metadata mismatch: %+v", fileDoc.Document)
+	}
+	var gotFile bytes.Buffer
+	if _, err := v2Arch.CopyBlob(&gotFile, fileSHA); err != nil || !bytes.Equal(gotFile.Bytes(), fileBytes) {
+		t.Fatalf("CopyBlob file mismatch: err=%v bytes=%d", err, gotFile.Len())
+	}
+	boardEntry, ok := v2Arch.BoardForDocument("doc_board")
+	if !ok || boardEntry.Title != "系统架构" || *boardEntry.ExtractedText != "API -> Worker" {
+		t.Fatalf("board entry mismatch: %+v", boardEntry)
+	}
+}
+
+func TestV2SingleFile100MiBStreamingBoundary(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping 100 MiB streaming test in short mode")
+	}
+	tmpPkg := filepath.Join(t.TempDir(), "file-100mib.dfpkg")
+	f, err := os.Create(tmpPkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const exact100MiB = int64(100 << 20)
+	sha100 := repeatSHA256('Z', exact100MiB)
+
+	sw, err := NewStreamWriter(f, WriterConfig{
+		Kind:        KindDocument,
+		Scope:       ScopeDocument,
+		ContentMode: ContentModeWorkingCopy,
+	})
+	if err != nil {
+		_ = f.Close()
+		t.Fatal(err)
+	}
+	if _, err := sw.WriteStoredBlob(sha100, &repeatByteReader{remaining: exact100MiB, pattern: 'Z'}, DefaultMaxFileBytes); err != nil {
+		_ = f.Close()
+		t.Fatalf("WriteStoredBlob 100MiB failed: %v", err)
+	}
+	if err := sw.WriteDocument(DocumentMetadata{OriginalID: "doc_big", DocumentKind: DocumentKindFile, Description: "100 MiB stream"}); err != nil {
+		_ = f.Close()
+		t.Fatal(err)
+	}
+	if err := sw.WriteFiles([]FileDocumentEntry{{
+		DocumentID:        "doc_big",
+		Title:             "100MiB",
+		OriginalFilename:  "big.bin",
+		Extension:         ".bin",
+		DeclaredMediaType: "application/octet-stream",
+		MediaType:         "application/octet-stream",
+		ByteSize:          exact100MiB,
+		SHA256:            sha100,
+		BlobPath:          "blobs/" + sha100,
+		SourceState:       ContentModeWorkingCopy,
+		SourceVersion:     1,
+	}}); err != nil {
+		_ = f.Close()
+		t.Fatal(err)
+	}
+	manifest, err := sw.Close()
+	if closeErr := f.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if err != nil {
+		t.Fatalf("Close 100MiB package failed: %v", err)
+	}
+	if manifest.FormatVersion != 2 || len(manifest.Locales) != 0 || manifest.Stats.FileCount != 1 {
+		t.Fatalf("unexpected 100MiB manifest: fv=%d locales=%v stats=%+v", manifest.FormatVersion, manifest.Locales, manifest.Stats)
+	}
+
+	arch, closer, err := OpenArchiveFile(tmpPkg, nil)
+	if err != nil {
+		t.Fatalf("OpenArchiveFile 100MiB failed: %v", err)
+	}
+	defer func() { _ = closer.Close() }()
+	n, err := arch.CopyBlob(io.Discard, sha100)
+	if err != nil || n != exact100MiB {
+		t.Fatalf("CopyBlob 100MiB got (%d, %v), want (%d, nil)", n, err, exact100MiB)
+	}
+	// ReadBlobBytes must still enforce DefaultMaxAssetBytes (8 MiB) so callers cannot blow heap.
+	if _, err := arch.ReadBlobBytes(sha100); !errors.Is(err, ErrAssetTooLarge) {
+		t.Fatalf("ReadBlobBytes on 100MiB file: got %v, want ErrAssetTooLarge", err)
+	}
+
+	// 100 MiB + 1 byte MUST fail with ErrAssetTooLarge.
+	var overBuf bytes.Buffer
+	swOver, err := NewStreamWriter(&overBuf, WriterConfig{
+		Kind:        KindDocument,
+		Scope:       ScopeDocument,
+		ContentMode: ContentModeWorkingCopy,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	overSHA := repeatSHA256('Y', exact100MiB+1)
+	if _, err := swOver.WriteStoredBlob(overSHA, &repeatByteReader{remaining: exact100MiB + 1, pattern: 'Y'}, DefaultMaxFileBytes); !errors.Is(err, ErrAssetTooLarge) {
+		t.Fatalf("100MiB+1 write: got %v, want ErrAssetTooLarge", err)
 	}
 }

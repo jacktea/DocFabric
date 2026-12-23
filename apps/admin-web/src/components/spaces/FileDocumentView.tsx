@@ -24,6 +24,7 @@ import {
   type ReviewerCandidateItem,
 } from "../../services/fileDocumentService.ts";
 import { httpTransferService } from "../../services/transferService.ts";
+import { DocumentExportMenu } from "../transfer/DocumentExportMenu.tsx";
 import type {
   CoreDocument,
   CoreDocumentFileVersion,
@@ -478,6 +479,17 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
                 </span>
               </Button>
             )}
+          <DocumentExportMenu
+            projectId={space.projectId}
+            documentId={documentId}
+            documentTitle={doc.title ?? file.originalFilename}
+            documentKind="file"
+            locale={defaultLocale}
+            source={file.approvedVersion !== null ? "approved" : "working_copy"}
+            variant="outline"
+            size="sm"
+            testId="file-export-native-menu"
+          />
           {effectiveCanEdit && (
             <Button
               type="button"

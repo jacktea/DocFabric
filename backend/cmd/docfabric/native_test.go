@@ -678,3 +678,191 @@ func TestNativeSpaceImportExistingAndNewSpaceWithWait(t *testing.T) {
 	}
 	// Timeout path on polling is covered in TestNativeSpaceExportQueuesWaitsDownloadsAndTimesOut.
 }
+
+func TestNativeV2FileBoardOverwriteCrossKindAndMixedSpaceCounts(t *testing.T) {
+	filePkg := writeNativeFile(t, "manual.dfpkg", "PK\x03\x04v2-file")
+	boardPkg := writeNativeFile(t, "flow.dfpkg", "PK\x03\x04v2-board")
+	spacePkg := writeNativeFile(t, "mixed.dfpkg", "PK\x03\x04v2-space")
+
+	var mu sync.Mutex
+	var lastApplyFields map[string]string
+	var lastApplyIfMatch string
+	var lastDocExportBody map[string]any
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/documents/doc_file/export":
+			if err := json.NewDecoder(r.Body).Decode(&lastDocExportBody); err != nil {
+				t.Fatalf("decode file export body: %v", err)
+			}
+			w.Header().Set("Content-Type", "application/vnd.docfabric.package+zip")
+			_, _ = w.Write([]byte("PK\x03\x04file-v2"))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/documents/doc_file/import/preview":
+			w.Header().Set("ETag", `"fv_2"`)
+			writeJSON(w, http.StatusOK, map[string]any{
+				"documentId": "doc_file", "documentKind": "file", "formatVersion": 2,
+				"originalFilename": "manual.pdf", "locale": "zh-CN", "format": "native_package",
+				"suggestedTitle": "产品手册", "body": map[string]any{}, "images": []any{}, "warnings": []any{},
+				"sourceSha256": strings.Repeat("a", 64), "byteSize": 1024,
+				"workingCopyVersion": "fv_2", "requiresReviewerForSnippets": false,
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/documents/doc_file/import/apply":
+			mp := captureNativeMultipart(t, r)
+			mu.Lock()
+			lastApplyFields = mp.fields
+			lastApplyIfMatch = r.Header.Get("If-Match")
+			mu.Unlock()
+			writeJSON(w, http.StatusOK, map[string]any{
+				"documentKind": "file", "fileVersion": 3, "revisionCreated": false,
+				"warnings": []any{},
+				"workingCopy": map[string]any{
+					"documentId": "doc_file", "locale": "zh-CN", "workingCopyVersion": "fv_3",
+					"title": "产品手册", "audience": "Customer", "approvedRevision": nil,
+					"body": map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{}},
+				},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/documents/doc_board/import/preview":
+			w.Header().Set("ETag", `"bd_4"`)
+			writeJSON(w, http.StatusOK, map[string]any{
+				"documentId": "doc_board", "documentKind": "board", "formatVersion": 2,
+				"locale": "zh-CN", "format": "native_package",
+				"suggestedTitle": "架构图", "body": map[string]any{}, "images": []any{}, "warnings": []any{},
+				"sourceSha256": strings.Repeat("b", 64), "byteSize": 2048,
+				"workingCopyVersion": "bd_4", "requiresReviewerForSnippets": false,
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/documents/doc_board/import/apply":
+			writeJSON(w, http.StatusOK, map[string]any{
+				"documentKind": "board", "boardVersion": 5, "revisionCreated": false,
+				"warnings": []any{},
+				"workingCopy": map[string]any{
+					"documentId": "doc_board", "locale": "zh-CN", "workingCopyVersion": "bd_5",
+					"title": "架构图", "audience": "Internal", "approvedRevision": nil,
+					"body": map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{}},
+				},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/documents/doc_kdoc/import/preview":
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
+				"code": "INVALID_PACKAGE_KIND", "status": 422, "title": "Invalid package kind",
+				"detail": "cannot overwrite kdoc with file package",
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/spaces/spc_mix/import/preview":
+			writeJSON(w, http.StatusOK, map[string]any{
+				"mode": "native_package", "state": "ready", "format": "native_package",
+				"kind": "space", "scope": "full", "contentMode": "working_copy",
+				"locales": []string{"zh-CN"}, "documentCount": 4, "fileCount": 1, "boardCount": 2,
+				"variantCount": 1, "folderCount": 1,
+				"resources": map[string]any{
+					"assetsReused": 0, "assetsCreated": 0, "drawingsReused": 0, "drawingsCreated": 0,
+					"snippetsReused": 0, "snippetsCreated": 0,
+				},
+				"missingSnippets": []any{}, "requiresReviewerForSnippets": false,
+				"slugAdjustments": []any{}, "warnings": []any{}, "blockingErrors": []any{},
+				"sourceSha256": strings.Repeat("d", 64), "byteSize": 4096,
+				"previewJobId": "trj_mix_prev", "expiresAt": "2026-12-23T22:00:00Z",
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/spaces/spc_mix/import/commit":
+			writeJSON(w, http.StatusAccepted, nativeJobJSON("trj_mix_job", "queued", map[string]any{
+				"direction": "import", "jobType": "import_space_native", "spaceId": "spc_mix",
+			}))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/transfer-jobs/trj_mix_job":
+			writeJSON(w, http.StatusOK, nativeJobJSON("trj_mix_job", "succeeded", map[string]any{
+				"direction": "import", "jobType": "import_space_native", "spaceId": "spc_mix",
+				"importResult": map[string]any{
+					"foldersCreated": 1, "documentsCreated": 4, "filesCreated": 1, "boardsCreated": 2,
+					"assetsUploaded": 0, "assetsReused": 0, "linksResolved": 2, "linksUnresolved": 0,
+					"warnings": []any{},
+				},
+			}))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/spaces/spc_skip/export-jobs":
+			writeJSON(w, http.StatusAccepted, nativeJobJSON("trj_skip", "queued", map[string]any{
+				"jobType": "export_space_markdown", "skippedNonKdocCount": 3,
+			}))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/transfer-jobs/trj_skip":
+			writeJSON(w, http.StatusOK, nativeJobJSON("trj_skip", "succeeded", map[string]any{
+				"jobType": "export_space_markdown", "skippedNonKdocCount": 3,
+				"artifact": map[string]any{
+					"mediaType": "application/vnd.docfabric.package+zip", "filename": "spc_skip.dfpkg",
+					"byteSize": 6, "sha256": strings.Repeat("e", 64),
+					"expiresAt": "2026-12-23T22:00:00Z", "downloadAvailable": true,
+				},
+			}))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/transfer-jobs/trj_skip/artifact":
+			_, _ = w.Write([]byte("PK\x03\x04ok"))
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	// File export omits locale/locales when not specified.
+	res := runCLI(t, "--base-url", server.URL, "--token-file", writeToken(t), "--json",
+		"doc", "export", "--doc", "doc_file", "--format", "native", "--output", filepath.Join(t.TempDir(), "file.dfpkg"))
+	if res.code != exitOK {
+		t.Fatalf("file export exit=%d stderr=%s", res.code, res.stderr)
+	}
+	if _, hasLocales := lastDocExportBody["locales"]; hasLocales {
+		t.Fatalf("expected locales omitted for file export, got %v", lastDocExportBody)
+	}
+
+	// File overwrite import reports documentKind=file, fileVersion=3, formatVersion=2, no selectedLocales.
+	res = runCLI(t, "--base-url", server.URL, "--token-file", writeToken(t), "--json",
+		"doc", "import", "--doc", "doc_file", "--file", filePkg, "--yes")
+	if res.code != exitOK {
+		t.Fatalf("file import exit=%d stdout=%s stderr=%s", res.code, res.stdout, res.stderr)
+	}
+	mu.Lock()
+	if lastApplyIfMatch != `"fv_2"` || lastApplyFields["selectedLocales"] != "" {
+		t.Fatalf("unexpected file apply: if-match=%q fields=%v", lastApplyIfMatch, lastApplyFields)
+	}
+	mu.Unlock()
+	payload := decodeJSON(t, res.stdout)
+	if payload["documentKind"] != "file" {
+		t.Fatalf("expected documentKind=file, got %v", payload)
+	}
+	previewMap, _ := payload["preview"].(map[string]any)
+	if previewMap["formatVersion"] != float64(2) || previewMap["originalFilename"] != "manual.pdf" {
+		t.Fatalf("unexpected preview map: %v", previewMap)
+	}
+	resultMap, _ := payload["result"].(map[string]any)
+	if resultMap["fileVersion"] != float64(3) {
+		t.Fatalf("expected fileVersion=3, got %v", resultMap)
+	}
+
+	// Board overwrite import text output reports board and boardVersion v5.
+	res = runCLI(t, "--base-url", server.URL, "--token-file", writeToken(t),
+		"doc", "import", "--doc", "doc_board", "--file", boardPkg, "--yes")
+	if res.code != exitOK {
+		t.Fatalf("board import exit=%d stdout=%s stderr=%s", res.code, res.stdout, res.stderr)
+	}
+	if !strings.Contains(res.stdout, "board document doc_board, boardVersion: v5") {
+		t.Fatalf("expected boardVersion v5 message, got stderr=%q stdout=%q", res.stderr, res.stdout)
+	}
+
+	// Cross-kind overwrite 422 maps to exitValidation (3).
+	res = runCLI(t, "--base-url", server.URL, "--token-file", writeToken(t),
+		"doc", "import", "--doc", "doc_kdoc", "--file", filePkg, "--yes")
+	if res.code != exitValidation {
+		t.Fatalf("cross-kind 422 exit=%d stderr=%s", res.code, res.stderr)
+	}
+
+	// Mixed space import reports fileCount/boardCount and filesCreated/boardsCreated.
+	res = runCLI(t, "--base-url", server.URL, "--token-file", writeToken(t),
+		"space", "import", "--space", "spc_mix", "--file", spacePkg, "--yes", "--wait", "--interval", "1ms", "--timeout", "2s")
+	if res.code != exitOK {
+		t.Fatalf("mixed space import exit=%d stdout=%s stderr=%s", res.code, res.stdout, res.stderr)
+	}
+	if !strings.Contains(res.stdout, "files: 1, boards: 2") {
+		t.Fatalf("expected files/boards summary in output, got stderr=%q stdout=%q", res.stderr, res.stdout)
+	}
+
+	// Space export text output prints skippedNonKdocCount note when returned.
+	res = runCLI(t, "--base-url", server.URL, "--token-file", writeToken(t),
+		"space", "export", "--space", "spc_skip", "--format", "native",
+		"--output", filepath.Join(t.TempDir(), "skip.dfpkg"), "--wait", "--interval", "1ms", "--timeout", "2s")
+	if res.code != exitOK {
+		t.Fatalf("space export skip exit=%d stderr=%s", res.code, res.stderr)
+	}
+	if !strings.Contains(res.stdout, "skipped 3 non-KDoc document(s)") {
+		t.Fatalf("expected skipped non-KDoc note, got stderr=%q stdout=%q", res.stderr, res.stdout)
+	}
+}

@@ -253,6 +253,9 @@ func (s *projectSession) createDocumentExportJob(documentID string) (*projectRes
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	if row.documentKind != "kdoc" {
+		return unsupportedDocumentKindExportProblem("/documentId", row.documentKind), nil
+	}
 	// One Document stays readable for Viewer/Reviewer and archived scopes (D6),
 	// so the admission probe uses read permission rather than the bulk rule.
 	// Validate admission against committed DB metadata only so no object store
@@ -260,7 +263,7 @@ func (s *projectSession) createDocumentExportJob(documentID string) (*projectRes
 	refusal := source.New(s.tx, nil, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
 	meta := source.DocumentMeta{
 		DocumentID: row.id, ProjectID: row.project, SpaceID: row.space,
-		Slug: derefString(row.slug), Role: row.role(),
+		Slug: derefString(row.slug), DocumentKind: row.documentKind, Role: row.role(),
 	}
 	if err := refusal.Exportable(s.ctx, meta, request.source, request.revision); err != nil {
 		return exportSourceFailure(err)
@@ -342,6 +345,13 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 		return exportSourceFailure(err)
 	}
 	if stats.Exportable == 0 {
+		if request.format != "native_package" && stats.SkippedNonKdoc > 0 {
+			resp := problem("EXPORT_EMPTY_SCOPE")
+			body := resp.body.(map[string]any)
+			body["skippedNonKdocCount"] = stats.SkippedNonKdoc
+			body["detail"] = "所选范围内仅包含文件或独立画板，暂无可导出的在线文档；如需无损迁移请改用 DocFabric 原生包（.dfpkg）。"
+			return resp, nil
+		}
 		return problem("EXPORT_EMPTY_SCOPE"), nil
 	}
 	if stats.Exportable > s.api.transferConfig().MaxScopeDocuments {
@@ -383,6 +393,9 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 		"epubOptions":         rawOptions(request.epubOptionsRaw),
 		"_idempotencyKey":     key,
 		"_requestFingerprint": fingerprint,
+	}
+	if request.format != "native_package" && stats.SkippedNonKdoc > 0 {
+		payload["skippedNonKdocCount"] = stats.SkippedNonKdoc
 	}
 	if request.rootNodeID != "" {
 		payload["rootNodeId"] = request.rootNodeID
@@ -658,6 +671,8 @@ func importJobView(row transferJobRow, principal string) coreapi.TransferJob {
 		DrawingsReused   *int                    `json:"drawingsReused"`
 		SnippetsCreated  *int                    `json:"snippetsCreated"`
 		SnippetsReused   *int                    `json:"snippetsReused"`
+		FilesCreated     *int                    `json:"filesCreated"`
+		BoardsCreated    *int                    `json:"boardsCreated"`
 	}
 	if json.Unmarshal(row.resultPayload, &result) != nil {
 		return job
@@ -674,6 +689,8 @@ func importJobView(row transferJobRow, principal string) coreapi.TransferJob {
 		DrawingsReused:   result.DrawingsReused,
 		SnippetsCreated:  result.SnippetsCreated,
 		SnippetsReused:   result.SnippetsReused,
+		FilesCreated:     result.FilesCreated,
+		BoardsCreated:    result.BoardsCreated,
 		Warnings:         ImportWarningsOrEmpty(result.Warnings),
 	}
 	if result.CreatedSpaceID != "" {
@@ -721,10 +738,26 @@ func transferJobView(row transferJobRow, principal string) coreapi.TransferJob {
 	// vocabulary in importResult instead, because the two enums are disjoint.
 	if initiator && row.direction == "export" && len(row.resultPayload) > 0 {
 		var result struct {
-			Warnings []coreapi.ExportWarning `json:"warnings"`
+			Warnings            []coreapi.ExportWarning `json:"warnings"`
+			SkippedNonKdocCount *int                    `json:"skippedNonKdocCount"`
 		}
-		if json.Unmarshal(row.resultPayload, &result) == nil && len(result.Warnings) > 0 {
-			job.Warnings = result.Warnings
+		if json.Unmarshal(row.resultPayload, &result) == nil {
+			if len(result.Warnings) > 0 {
+				job.Warnings = result.Warnings
+			}
+			if result.SkippedNonKdocCount != nil && *result.SkippedNonKdocCount >= 0 {
+				v := *result.SkippedNonKdocCount
+				job.SkippedNonKdocCount = &v
+			}
+		}
+	}
+	if job.SkippedNonKdocCount == nil && initiator && row.direction == "export" && len(row.inputPayload) > 0 {
+		var inSkipped struct {
+			SkippedNonKdocCount *int `json:"skippedNonKdocCount"`
+		}
+		if json.Unmarshal(row.inputPayload, &inSkipped) == nil && inSkipped.SkippedNonKdocCount != nil && *inSkipped.SkippedNonKdocCount >= 0 {
+			v := *inSkipped.SkippedNonKdocCount
+			job.SkippedNonKdocCount = &v
 		}
 	}
 	if row.artifactKey != nil && row.artifactMedia != nil && row.artifactFilename != nil &&

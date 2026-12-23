@@ -308,7 +308,10 @@ func (s *projectSession) exportDocument(documentID string) (*projectResponse, er
 	// Project/Space that stays exportable for archival retention (D6).
 	meta := source.DocumentMeta{
 		DocumentID: row.id, ProjectID: row.project, SpaceID: row.space,
-		Slug: derefString(row.slug), Role: row.role(),
+		Slug: derefString(row.slug), DocumentKind: row.documentKind, Role: row.role(),
+	}
+	if request.format != "native_package" && row.documentKind != "kdoc" {
+		return unsupportedDocumentKindExportProblem("/format", row.documentKind), nil
 	}
 	// The request is refused inside the transaction, by the committed body
 	// alone: an empty body, a missing Locale or a missing Revision reads no
@@ -419,12 +422,24 @@ func contractMediaType(mediaType string) string {
 	return mediaType
 }
 
+func unsupportedDocumentKindExportProblem(pointer, docKind string) *projectResponse {
+	reject := invalid(pointer)
+	body := reject.body.(map[string]any)
+	body["detail"] = fmt.Sprintf("该格式仅支持导出在线文档，%s 文档请使用 DocFabric 原生包（.dfpkg）导出", docKind)
+	body["errors"] = []map[string]string{
+		{"pointer": pointer, "code": "document_kind_not_supported"},
+	}
+	return reject
+}
+
 // exportSourceFailure maps a content-resolution failure to its masked problem.
 // A missing Locale/Revision and an unreadable Document are both 404 so the
 // caller cannot distinguish them; an empty body is 422 EXPORT_EMPTY_SCOPE
 // rather than an empty file.
 func exportSourceFailure(err error) (*projectResponse, error) {
 	switch {
+	case errors.Is(err, source.ErrUnsupportedDocumentKind):
+		return unsupportedDocumentKindExportProblem("/format", "非在线文档"), nil
 	case errors.Is(err, transfer.ErrEmptyScope), errors.Is(err, transfer.ErrInvalidKDoc):
 		return problem("EXPORT_EMPTY_SCOPE"), nil
 	case errors.Is(err, nativepkg.ErrLimitExceeded), errors.Is(err, nativepkg.ErrAssetTooLarge),

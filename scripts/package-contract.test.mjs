@@ -62,12 +62,19 @@ test("V1 package schemas tolerate forward-compatible unknown optional properties
     issues: [],
   });
 
-  const futureManifest = structuredClone(
+  const v2Manifest = structuredClone(
     matrix.entries.find(
       (/** @type {any} */ e) => e.id === "manifest-space-full-valid",
     ).input,
   );
-  futureManifest.formatVersion = 2;
+  v2Manifest.formatVersion = 2;
+  assert.deepEqual(validator.validate("manifest", v2Manifest), {
+    verdict: "valid",
+    issues: [],
+  });
+
+  const futureManifest = structuredClone(v2Manifest);
+  futureManifest.formatVersion = 3;
   const rejected = validator.validate("manifest", futureManifest);
   assert.equal(rejected.verdict, "invalid");
   assert(rejected.issues.some((i) => i.code === "schema"));

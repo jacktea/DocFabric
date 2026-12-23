@@ -729,7 +729,7 @@ func TestTransferJobFencedCommitAfterTakeover(t *testing.T) {
 	}
 	artifact := transferArtifact{data: []byte("# old owner\n"), mediaType: "text/markdown", filename: "export.md"}
 	oldOwner := transferJobRecord{id: jobID, jobType: "export_space_markdown_zip", direction: "export", attempts: 1, maxAttempts: 3}
-	if err := scheduler.finishSucceeded(ctx, oldOwner, input, artifact, "transfer/exports/old/"+jobID+"/export.md", int64(len(artifact.data)), digestOf(artifact.data), nil, 1); !errors.Is(err, errTransferFenced) {
+	if err := scheduler.finishSucceeded(ctx, oldOwner, input, artifact, "transfer/exports/old/"+jobID+"/export.md", int64(len(artifact.data)), digestOf(artifact.data), nil, 1, 0); !errors.Is(err, errTransferFenced) {
 		t.Fatalf("old attempt commit after takeover: err=%v, want errTransferFenced", err)
 	}
 	status, _, key, _, _, _, _, _ := transferJobStatus(t, pool, jobID)
@@ -740,7 +740,7 @@ func TestTransferJobFencedCommitAfterTakeover(t *testing.T) {
 	newOwner := oldOwner
 	newOwner.attempts = 2
 	artifact = transferArtifact{data: []byte("# new owner\n"), mediaType: "text/markdown", filename: "export.md"}
-	if err := scheduler.finishSucceeded(ctx, newOwner, input, artifact, "transfer/exports/new/"+jobID+"/export.md", int64(len(artifact.data)), digestOf(artifact.data), nil, 1); err != nil {
+	if err := scheduler.finishSucceeded(ctx, newOwner, input, artifact, "transfer/exports/new/"+jobID+"/export.md", int64(len(artifact.data)), digestOf(artifact.data), nil, 1, 0); err != nil {
 		t.Fatalf("new owner commit: %v", err)
 	}
 	status, _, key, _, _, digest, size, _ := transferJobStatus(t, pool, jobID)

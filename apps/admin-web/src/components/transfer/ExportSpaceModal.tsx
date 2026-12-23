@@ -620,6 +620,25 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
               </div>
             </div>
 
+            {format === "native_package" ? (
+              <Alert data-testid="export-space-native-hint">
+                <ConsoleIcon name="info" size={16} />
+                <AlertDescription className="text-xs leading-relaxed">
+                  包含普通文件或独立画板时将自动生成支持大文件（最高 100
+                  MB）流式迁移的新版原生包，保留完整目录树、简介与文档互链；导入目标空间后统一重置为草稿状态，不携带全部历史版本。
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert data-testid="export-space-non-kdoc-notice">
+                <ConsoleIcon name="info" size={16} />
+                <AlertDescription className="text-xs leading-relaxed">
+                  导出 PDF、Word、Markdown 或 EPUB
+                  时将自动忽略空间内的普通文件与独立画板；任务完成后可在摘要中查看跳过数量。若所选范围内全是非在线文档，系统将提示您改用
+                  DocFabric 原生包（.dfpkg）。
+                </AlertDescription>
+              </Alert>
+            )}
+
             {/* PDF 出版书稿参数 */}
             {format === "pdf" && (
               <section

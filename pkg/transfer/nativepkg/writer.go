@@ -34,6 +34,7 @@ type WriterConfig struct {
 	MaxDocuments          int
 	MaxTreeDepth          int
 	MaxAssetBytes         int64
+	MaxFileBytes          int64
 	MaxKDocJSONBytes      int64
 	MaxDrawingSchemaBytes int64
 	MaxDrawingSVGBytes    int64
@@ -52,6 +53,9 @@ func (c *WriterConfig) normalize() {
 	}
 	if c.MaxAssetBytes <= 0 {
 		c.MaxAssetBytes = DefaultMaxAssetBytes
+	}
+	if c.MaxFileBytes <= 0 {
+		c.MaxFileBytes = DefaultMaxFileBytes
 	}
 	if c.MaxKDocJSONBytes <= 0 {
 		c.MaxKDocJSONBytes = DefaultMaxKDocJSONBytes
@@ -78,6 +82,8 @@ type PackageInput struct {
 	Assets      []AssetEntry
 	Drawings    []DrawingEntry
 	Snippets    []SnippetEntry
+	Files       []FileDocumentEntry
+	Boards      []BoardDocumentEntry
 	Blobs       map[string][]byte
 	BlobStreams map[string]func() (io.ReadCloser, error)
 }
@@ -96,7 +102,9 @@ type StreamWriter struct {
 	spaceWritten   bool
 	folderCount    int
 	spaceDocIDs    map[string]bool
+	spaceDocKinds  map[string]DocumentKind
 	writtenDocs    map[string]bool
+	docKinds       map[string]DocumentKind
 	docVariants    map[string]map[string]bool
 	variantLocales map[string]bool
 	variantCount   int
@@ -109,6 +117,12 @@ type StreamWriter struct {
 	drawingCount    int
 	snippetsWritten bool
 	snippetCount    int
+	filesWritten    bool
+	fileCount       int
+	fileDocIDs      map[string]bool
+	boardsWritten   bool
+	boardCount      int
+	boardDocIDs     map[string]bool
 
 	closed bool
 }
@@ -142,10 +156,14 @@ func NewStreamWriter(dst io.Writer, cfg WriterConfig) (*StreamWriter, error) {
 		referencedBlobs: make(map[string]bool),
 		files:           make(map[string]FileEntry),
 		spaceDocIDs:     make(map[string]bool),
+		spaceDocKinds:   make(map[string]DocumentKind),
 		writtenDocs:     make(map[string]bool),
+		docKinds:        make(map[string]DocumentKind),
 		docVariants:     make(map[string]map[string]bool),
 		variantLocales:  make(map[string]bool),
 		assetIDs:        make(map[string]bool),
+		fileDocIDs:      make(map[string]bool),
+		boardDocIDs:     make(map[string]bool),
 	}, nil
 }
 
@@ -158,6 +176,19 @@ func (w *StreamWriter) HasBlob(sha256Hex string) bool {
 // WriteBlob streams a blob with known SHA-256 into blobs/<sha256>, deduplicating
 // repeated writes and enforcing maxBytes and SHA-256 integrity.
 func (w *StreamWriter) WriteBlob(expectedSHA256 string, r io.Reader, maxBytes int64) (BlobRef, error) {
+	return w.writeBlobWithMethod(expectedSHA256, r, maxBytes, zip.Deflate)
+}
+
+// WriteStoredBlob streams a blob using zip.Store (1:1 expansion ratio, zero
+// double-compression CPU overhead), ideal for file documents up to 100 MiB.
+func (w *StreamWriter) WriteStoredBlob(expectedSHA256 string, r io.Reader, maxBytes int64) (BlobRef, error) {
+	if maxBytes <= 0 {
+		maxBytes = w.cfg.MaxFileBytes
+	}
+	return w.writeBlobWithMethod(expectedSHA256, r, maxBytes, zip.Store)
+}
+
+func (w *StreamWriter) writeBlobWithMethod(expectedSHA256 string, r io.Reader, maxBytes int64, method uint16) (BlobRef, error) {
 	if w.closed {
 		return BlobRef{}, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "", "writer already closed", nil)
 	}
@@ -181,13 +212,25 @@ func (w *StreamWriter) WriteBlob(expectedSHA256 string, r io.Reader, maxBytes in
 		return BlobRef{}, err
 	}
 
-	entryWriter, err := w.zw.Create(blobPath)
+	var (
+		entryWriter io.Writer
+		err         error
+	)
+	if method == zip.Store {
+		entryWriter, err = w.zw.CreateHeader(&zip.FileHeader{
+			Name:   blobPath,
+			Method: zip.Store,
+		})
+	} else {
+		entryWriter, err = w.zw.Create(blobPath)
+	}
 	if err != nil {
 		return BlobRef{}, fmt.Errorf("nativepkg: create zip entry %s: %w", blobPath, err)
 	}
 	hasher := sha256.New()
 	limited := io.LimitReader(r, maxBytes+1)
-	written, copyErr := io.Copy(io.MultiWriter(entryWriter, hasher), limited)
+	buf := make([]byte, 32<<10)
+	written, copyErr := io.CopyBuffer(io.MultiWriter(entryWriter, hasher), limited, buf)
 	if copyErr != nil {
 		return BlobRef{}, fmt.Errorf("nativepkg: write blob %s: %w", blobPath, copyErr)
 	}
@@ -272,6 +315,16 @@ func (w *StreamWriter) WriteSpace(space SpaceSnapshot) error {
 	w.spaceWritten = true
 	w.folderCount = folderCount
 	w.spaceDocIDs = docIDs
+	w.spaceDocKinds = make(map[string]DocumentKind, len(space.Nodes))
+	for _, n := range space.Nodes {
+		if n.Kind == NodeKindDocument && n.DocumentID != nil {
+			dk := n.DocumentKind
+			if dk == "" {
+				dk = DocumentKindKDoc
+			}
+			w.spaceDocKinds[*n.DocumentID] = dk
+		}
+	}
 	w.coverAssetID = space.Space.CoverImageAssetID
 	return nil
 }
@@ -283,6 +336,10 @@ func (w *StreamWriter) WriteDocument(doc DocumentMetadata) error {
 	}
 	if !idPattern.MatchString(doc.OriginalID) {
 		return newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "/originalId", fmt.Sprintf("invalid document id %q", doc.OriginalID), nil)
+	}
+	kind := doc.EffectiveKind()
+	if kind != DocumentKindKDoc && kind != DocumentKindFile && kind != DocumentKindBoard {
+		return newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "/documentKind", fmt.Sprintf("invalid documentKind %q", doc.DocumentKind), nil)
 	}
 	if w.writtenDocs[doc.OriginalID] {
 		return newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "documents/"+doc.OriginalID+"/document.json", "duplicate document entry", nil)
@@ -303,6 +360,7 @@ func (w *StreamWriter) WriteDocument(doc DocumentMetadata) error {
 		return err
 	}
 	w.writtenDocs[doc.OriginalID] = true
+	w.docKinds[doc.OriginalID] = kind
 	w.docVariants[doc.OriginalID] = make(map[string]bool)
 	return nil
 }
@@ -314,6 +372,9 @@ func (w *StreamWriter) WriteVariant(docID string, variant Variant) error {
 	}
 	if !w.writtenDocs[docID] {
 		return newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "", fmt.Sprintf("must call WriteDocument(%q) before WriteVariant", docID), nil)
+	}
+	if w.docKinds[docID] != DocumentKindKDoc {
+		return newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "documents/"+docID, fmt.Sprintf("%s document cannot have locale variants", w.docKinds[docID]), nil)
 	}
 	if !localePattern.MatchString(variant.Locale) {
 		return newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "/locale", fmt.Sprintf("invalid locale %q", variant.Locale), nil)
@@ -484,6 +545,109 @@ func (w *StreamWriter) WriteSnippets(snippets []SnippetEntry) error {
 	return nil
 }
 
+// WriteFiles validates and writes resources/files.json for .dfpkg V2 archives.
+// When empty, no resources/files.json entry is emitted so KDoc-only packages
+// remain byte-shape compatible with V1.
+func (w *StreamWriter) WriteFiles(files []FileDocumentEntry) error {
+	if w.closed {
+		return newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/files.json", "writer already closed", nil)
+	}
+	if w.filesWritten {
+		return newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/files.json", "resources/files.json already written", nil)
+	}
+	if len(files) == 0 {
+		w.filesWritten = true
+		return nil
+	}
+	for idx, f := range files {
+		if !w.writtenDocs[f.DocumentID] || w.docKinds[f.DocumentID] != DocumentKindFile {
+			return newPackageError(ErrCodeValidationFailed, ErrValidationFailed, fmt.Sprintf("/%d/documentId", idx), fmt.Sprintf("file entry %q does not match a written file document", f.DocumentID), nil)
+		}
+		if f.ByteSize > w.cfg.MaxFileBytes {
+			return newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, fmt.Sprintf("/%d/byteSize", idx), fmt.Sprintf("file %q size %d exceeds limit %d", f.DocumentID, f.ByteSize, w.cfg.MaxFileBytes), nil)
+		}
+		if err := w.verifyBlobWritten(f.SHA256, f.ByteSize, f.BlobPath); err != nil {
+			return err
+		}
+	}
+	rawBytes, err := w.validateAndMarshal("files", "resources/files.json", files)
+	if err != nil {
+		return err
+	}
+	if err := w.writeEntryBytes("resources/files.json", rawBytes); err != nil {
+		return err
+	}
+	for _, f := range files {
+		w.referencedBlobs[f.SHA256] = true
+		w.fileDocIDs[f.DocumentID] = true
+	}
+	w.filesWritten = true
+	w.fileCount = len(files)
+	return nil
+}
+
+// WriteBoards validates and writes resources/boards.json for .dfpkg V2 archives.
+// When empty, no resources/boards.json entry is emitted so KDoc-only packages
+// remain byte-shape compatible with V1.
+func (w *StreamWriter) WriteBoards(boards []BoardDocumentEntry) error {
+	if w.closed {
+		return newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/boards.json", "writer already closed", nil)
+	}
+	if w.boardsWritten {
+		return newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/boards.json", "resources/boards.json already written", nil)
+	}
+	if len(boards) == 0 {
+		w.boardsWritten = true
+		return nil
+	}
+	for idx, b := range boards {
+		if !w.writtenDocs[b.DocumentID] || w.docKinds[b.DocumentID] != DocumentKindBoard {
+			return newPackageError(ErrCodeValidationFailed, ErrValidationFailed, fmt.Sprintf("/%d/documentId", idx), fmt.Sprintf("board entry %q does not match a written board document", b.DocumentID), nil)
+		}
+		if b.SchemaBytes > w.cfg.MaxDrawingSchemaBytes {
+			return newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, fmt.Sprintf("/%d/schemaBytes", idx), fmt.Sprintf("board %q schema exceeds limit %d", b.DocumentID, w.cfg.MaxDrawingSchemaBytes), nil)
+		}
+		if b.SVGBytes > w.cfg.MaxDrawingSVGBytes {
+			return newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, fmt.Sprintf("/%d/svgBytes", idx), fmt.Sprintf("board %q svg exceeds limit %d", b.DocumentID, w.cfg.MaxDrawingSVGBytes), nil)
+		}
+		if err := w.verifyBlobWritten(b.SchemaSHA256, b.SchemaBytes, b.SchemaBlobPath); err != nil {
+			return err
+		}
+		if err := w.verifyBlobWritten(b.SVGSHA256, b.SVGBytes, b.SVGBlobPath); err != nil {
+			return err
+		}
+		if b.PNGSHA256 != nil || b.PNGBytes != nil || b.PNGBlobPath != nil {
+			if b.PNGSHA256 == nil || b.PNGBytes == nil || b.PNGBlobPath == nil {
+				return newPackageError(ErrCodeValidationFailed, ErrValidationFailed, fmt.Sprintf("/%d", idx), "incomplete png triple in board", nil)
+			}
+			if *b.PNGBytes > w.cfg.MaxDrawingPNGBytes {
+				return newPackageError(ErrCodeAssetTooLarge, ErrAssetTooLarge, fmt.Sprintf("/%d/pngBytes", idx), fmt.Sprintf("board %q png exceeds limit %d", b.DocumentID, w.cfg.MaxDrawingPNGBytes), nil)
+			}
+			if err := w.verifyBlobWritten(*b.PNGSHA256, *b.PNGBytes, *b.PNGBlobPath); err != nil {
+				return err
+			}
+		}
+	}
+	rawBytes, err := w.validateAndMarshal("boards", "resources/boards.json", boards)
+	if err != nil {
+		return err
+	}
+	if err := w.writeEntryBytes("resources/boards.json", rawBytes); err != nil {
+		return err
+	}
+	for _, b := range boards {
+		w.referencedBlobs[b.SchemaSHA256] = true
+		w.referencedBlobs[b.SVGSHA256] = true
+		if b.PNGSHA256 != nil {
+			w.referencedBlobs[*b.PNGSHA256] = true
+		}
+		w.boardDocIDs[b.DocumentID] = true
+	}
+	w.boardsWritten = true
+	w.boardCount = len(boards)
+	return nil
+}
+
 // Close finalizes resource manifests (writing empty arrays if omitted), verifies
 // cross-file consistency, writes manifest.json, and closes the ZIP archive.
 func (w *StreamWriter) Close() (*Manifest, error) {
@@ -516,6 +680,12 @@ func (w *StreamWriter) Close() (*Manifest, error) {
 		}
 		w.closed = true
 	}
+	if !w.filesWritten {
+		w.filesWritten = true
+	}
+	if !w.boardsWritten {
+		w.boardsWritten = true
+	}
 
 	if w.cfg.Kind == KindSpace {
 		if !w.spaceWritten {
@@ -528,6 +698,9 @@ func (w *StreamWriter) Close() (*Manifest, error) {
 			if !w.writtenDocs[docID] {
 				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "space.json", fmt.Sprintf("space node references unwritten document %q", docID), nil)
 			}
+			if w.spaceDocKinds[docID] != w.docKinds[docID] {
+				return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("space node documentKind %q does not match document %q kind %q", w.spaceDocKinds[docID], docID, w.docKinds[docID]), nil)
+			}
 		}
 		if w.coverAssetID != nil && !w.assetIDs[*w.coverAssetID] {
 			return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("coverImageAssetId %q not found in assets.json", *w.coverAssetID), nil)
@@ -538,15 +711,38 @@ func (w *StreamWriter) Close() (*Manifest, error) {
 		}
 	}
 
-	for docID, vars := range w.docVariants {
-		if len(vars) == 0 {
-			return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "documents/"+docID, "each document must contain at least one variant", nil)
+	fileDocs := 0
+	boardDocs := 0
+	for docID, kind := range w.docKinds {
+		switch kind {
+		case DocumentKindKDoc:
+			if len(w.docVariants[docID]) == 0 {
+				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "documents/"+docID, "each kdoc document must contain at least one variant", nil)
+			}
+		case DocumentKindFile:
+			fileDocs++
+			if !w.fileDocIDs[docID] {
+				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/files.json", fmt.Sprintf("file document %q missing entry in resources/files.json", docID), nil)
+			}
+		case DocumentKindBoard:
+			boardDocs++
+			if !w.boardDocIDs[docID] {
+				return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "resources/boards.json", fmt.Sprintf("board document %q missing entry in resources/boards.json", docID), nil)
+			}
 		}
+	}
+	if fileDocs != w.fileCount || boardDocs != w.boardCount {
+		return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "manifest.json", "file/board entry counts do not match written documents", nil)
 	}
 	for sha := range w.writtenBlobs {
 		if !w.referencedBlobs[sha] {
 			return nil, newPackageError(ErrCodeInvalidStructure, ErrInvalidStructure, "blobs/"+sha, fmt.Sprintf("unreferenced orphan blob %s", sha), nil)
 		}
+	}
+
+	formatVersion := FormatVersionV1
+	if w.fileCount > 0 || w.boardCount > 0 {
+		formatVersion = FormatVersionV2
 	}
 
 	locales := make([]string, 0)
@@ -569,7 +765,7 @@ func (w *StreamWriter) Close() (*Manifest, error) {
 		}
 	}
 	sort.Strings(locales)
-	if len(locales) == 0 {
+	if formatVersion == FormatVersionV1 && len(locales) == 0 {
 		return nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "/locales", "package must include at least one locale", nil)
 	}
 
@@ -583,7 +779,7 @@ func (w *StreamWriter) Close() (*Manifest, error) {
 
 	manifest := Manifest{
 		Format:            FormatName,
-		FormatVersion:     SupportedFormatVersion,
+		FormatVersion:     formatVersion,
 		Kind:              w.cfg.Kind,
 		Scope:             w.cfg.Scope,
 		KDocSchemaVersion: SupportedKDocVersion,
@@ -600,6 +796,8 @@ func (w *StreamWriter) Close() (*Manifest, error) {
 			SnippetCount:           w.snippetCount,
 			BlobCount:              len(w.writtenBlobs),
 			SkippedUnapprovedCount: w.cfg.SkippedUnapprovedCount,
+			FileCount:              w.fileCount,
+			BoardCount:             w.boardCount,
 		},
 		Files:        fileList,
 		TemplateMeta: w.cfg.TemplateMeta,
@@ -648,9 +846,22 @@ func WritePackage(dst io.Writer, input PackageInput) (*Manifest, error) {
 	}
 	sort.Strings(blobHashes)
 
+	fileBlobSHAs := make(map[string]bool, len(input.Files))
+	for _, f := range input.Files {
+		fileBlobSHAs[f.SHA256] = true
+	}
+
 	for _, sha := range blobHashes {
+		writeBlob := func(r io.Reader) error {
+			if fileBlobSHAs[sha] {
+				_, err := sw.WriteStoredBlob(sha, r, sw.cfg.MaxFileBytes)
+				return err
+			}
+			_, err := sw.WriteBlob(sha, r, sw.cfg.MaxAssetBytes)
+			return err
+		}
 		if data, ok := input.Blobs[sha]; ok {
-			if _, err := sw.WriteBlob(sha, bytes.NewReader(data), sw.cfg.MaxAssetBytes); err != nil {
+			if err := writeBlob(bytes.NewReader(data)); err != nil {
 				return nil, err
 			}
 			continue
@@ -663,7 +874,7 @@ func WritePackage(dst io.Writer, input PackageInput) (*Manifest, error) {
 		if err != nil {
 			return nil, fmt.Errorf("nativepkg: open blob stream %s: %w", sha, err)
 		}
-		_, werr := sw.WriteBlob(sha, rc, sw.cfg.MaxAssetBytes)
+		werr := writeBlob(rc)
 		_ = rc.Close()
 		if werr != nil {
 			return nil, werr
@@ -705,6 +916,22 @@ func WritePackage(dst io.Writer, input PackageInput) (*Manifest, error) {
 	}
 	if err := sw.WriteSnippets(input.Snippets); err != nil {
 		return nil, err
+	}
+	if len(input.Files) > 0 {
+		sortedFiles := make([]FileDocumentEntry, len(input.Files))
+		copy(sortedFiles, input.Files)
+		sort.Slice(sortedFiles, func(i, j int) bool { return sortedFiles[i].DocumentID < sortedFiles[j].DocumentID })
+		if err := sw.WriteFiles(sortedFiles); err != nil {
+			return nil, err
+		}
+	}
+	if len(input.Boards) > 0 {
+		sortedBoards := make([]BoardDocumentEntry, len(input.Boards))
+		copy(sortedBoards, input.Boards)
+		sort.Slice(sortedBoards, func(i, j int) bool { return sortedBoards[i].DocumentID < sortedBoards[j].DocumentID })
+		if err := sw.WriteBoards(sortedBoards); err != nil {
+			return nil, err
+		}
 	}
 	return sw.Close()
 }
@@ -770,6 +997,7 @@ func (w *StreamWriter) validateAndMarshal(target, entryPath string, value any) (
 func validateSpaceTree(nodes []SpaceNode, maxDepth int) (map[string]int, int, map[string]bool, error) {
 	depths := make(map[string]int, len(nodes))
 	kinds := make(map[string]SpaceNodeKind, len(nodes))
+	docKinds := make(map[string]DocumentKind, len(nodes))
 	docIDs := make(map[string]bool)
 	folderCount := 0
 
@@ -780,6 +1008,9 @@ func validateSpaceTree(nodes []SpaceNode, maxDepth int) (map[string]int, int, ma
 			parentDepth, ok := depths[parentID]
 			if !ok {
 				return nil, 0, nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("parent node %q missing or not in preorder before %q", parentID, node.OriginalID), nil)
+			}
+			if parentDK := docKinds[parentID]; parentDK == DocumentKindFile || parentDK == DocumentKindBoard {
+				return nil, 0, nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("leaf %s document %q cannot have child %q", parentDK, parentID, node.OriginalID), nil)
 			}
 			if node.Kind == NodeKindFolder && kinds[parentID] != NodeKindFolder {
 				return nil, 0, nil, newPackageError(ErrCodeValidationFailed, ErrValidationFailed, "space.json", fmt.Sprintf("parent node %q of folder %q must be a folder", parentID, node.OriginalID), nil)
@@ -795,6 +1026,11 @@ func validateSpaceTree(nodes []SpaceNode, maxDepth int) (map[string]int, int, ma
 		case NodeKindFolder:
 			folderCount++
 		case NodeKindDocument:
+			dk := node.DocumentKind
+			if dk == "" {
+				dk = DocumentKindKDoc
+			}
+			docKinds[node.OriginalID] = dk
 			if node.DocumentID != nil {
 				docIDs[*node.DocumentID] = true
 			}

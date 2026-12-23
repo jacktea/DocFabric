@@ -87,8 +87,106 @@ func (c *nativeWarningCollector) list() []coreapi.ExportWarning {
 
 // ExportableNativeDocument checks in PostgreSQL (without touching object storage)
 // whether a single-Document native export request has at least one exportable
-// variant under the requested locales and source basis.
+// variant (for kdoc) or snapshot (for file/board) under the requested basis.
 func (l *Loader) ExportableNativeDocument(ctx context.Context, meta DocumentMeta, locales []string, basis string, revision int64) error {
+	docKind := meta.DocumentKind
+	if docKind == "" {
+		if err := l.Q.QueryRow(ctx, `SELECT document_kind FROM documents WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL`, meta.DocumentID, l.ProjectID).Scan(&docKind); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotReadable
+			}
+			return err
+		}
+	}
+	if docKind == "file" {
+		switch basis {
+		case "working_copy", "":
+			var ok bool
+			if err := l.Q.QueryRow(ctx, `SELECT EXISTS(
+ SELECT 1 FROM document_file_states fs
+ JOIN document_file_versions fv ON fv.document_id=fs.document_id AND fv.version=fs.current_version
+ WHERE fs.document_id=$1)`, meta.DocumentID).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return ErrNoVariant
+			}
+			return nil
+		case "approved":
+			var hasState, hasApproved bool
+			if err := l.Q.QueryRow(ctx, `SELECT
+ EXISTS(SELECT 1 FROM document_file_states WHERE document_id=$1),
+ EXISTS(SELECT 1 FROM document_file_states fs
+   JOIN document_file_versions fv ON fv.document_id=fs.document_id AND fv.version=fs.approved_version
+   WHERE fs.document_id=$1)`, meta.DocumentID).Scan(&hasState, &hasApproved); err != nil {
+				return err
+			}
+			if !hasState {
+				return ErrNoVariant
+			}
+			if !hasApproved {
+				return ErrNoApproved
+			}
+			return nil
+		case "revision":
+			if revision < 1 {
+				return ErrNoRevision
+			}
+			var ok bool
+			if err := l.Q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM document_file_versions WHERE document_id=$1 AND version=$2)`, meta.DocumentID, revision).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return ErrNoRevision
+			}
+			return nil
+		default:
+			return fmt.Errorf("transfer/source: unknown basis %q", basis)
+		}
+	}
+	if docKind == "board" {
+		switch basis {
+		case "working_copy", "":
+			var ok bool
+			if err := l.Q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM document_board_states WHERE document_id=$1)`, meta.DocumentID).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return ErrNoVariant
+			}
+			return nil
+		case "approved":
+			var hasState, hasApproved bool
+			if err := l.Q.QueryRow(ctx, `SELECT
+ EXISTS(SELECT 1 FROM document_board_states WHERE document_id=$1),
+ EXISTS(SELECT 1 FROM document_board_states bs
+   JOIN document_board_versions bv ON bv.document_id=bs.document_id AND bv.version=bs.approved_version
+   WHERE bs.document_id=$1)`, meta.DocumentID).Scan(&hasState, &hasApproved); err != nil {
+				return err
+			}
+			if !hasState {
+				return ErrNoVariant
+			}
+			if !hasApproved {
+				return ErrNoApproved
+			}
+			return nil
+		case "revision":
+			if revision < 1 {
+				return ErrNoRevision
+			}
+			var ok bool
+			if err := l.Q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM document_board_versions WHERE document_id=$1 AND version=$2)`, meta.DocumentID, revision).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return ErrNoRevision
+			}
+			return nil
+		default:
+			return fmt.Errorf("transfer/source: unknown basis %q", basis)
+		}
+	}
 	locales = normalizeLocaleSlice(locales)
 	switch basis {
 	case "revision":
@@ -198,7 +296,27 @@ func (l *Loader) NativeSpaceStats(ctx context.Context, spaceID, rootNodeID strin
        WHERE tg.space_id=d.space_id AND tm.user_id=$3
       ) sg),'')<>'')
     OR COALESCE(dg.role::text,'')<>'') AS readable,
-  CASE WHEN $4 THEN EXISTS (
+  CASE
+  WHEN d.document_kind = 'file' THEN (
+    CASE WHEN $4 THEN EXISTS (
+      SELECT 1 FROM document_file_states fs
+      JOIN document_file_versions fv ON fv.document_id=fs.document_id AND fv.version=fs.approved_version
+      WHERE fs.document_id=sub.document_id)
+    ELSE EXISTS (
+      SELECT 1 FROM document_file_states fs
+      JOIN document_file_versions fv ON fv.document_id=fs.document_id AND fv.version=fs.current_version
+      WHERE fs.document_id=sub.document_id) END
+  )
+  WHEN d.document_kind = 'board' THEN (
+    CASE WHEN $4 THEN EXISTS (
+      SELECT 1 FROM document_board_states bs
+      JOIN document_board_versions bv ON bv.document_id=bs.document_id AND bv.version=bs.approved_version
+      WHERE bs.document_id=sub.document_id)
+    ELSE EXISTS (
+      SELECT 1 FROM document_board_states bs
+      WHERE bs.document_id=sub.document_id) END
+  )
+  WHEN $4 THEN EXISTS (
     SELECT 1 FROM document_variants v JOIN document_revisions dr
      ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
     WHERE v.document_id=sub.document_id AND v.deleted_at IS NULL
@@ -245,6 +363,93 @@ func (l *Loader) WriteNativeDocumentPackage(
 	docMeta, err := l.loadNativeDocumentMetadata(ctx, meta.DocumentID)
 	if err != nil {
 		return nil, err
+	}
+
+	if docMeta.EffectiveKind() == nativepkg.DocumentKindFile || docMeta.EffectiveKind() == nativepkg.DocumentKindBoard {
+		var (
+			contentMode       nativepkg.ContentMode
+			skippedUnapproved int
+			fileInputs        []nativeFileStreamInput
+			boardInputs       []nativeBoardStreamInput
+			baseName          = meta.Slug
+		)
+		if basis == "approved" {
+			contentMode = nativepkg.ContentModeApproved
+		} else if basis == "revision" {
+			contentMode = nativepkg.ContentModeApproved
+		} else {
+			contentMode = nativepkg.ContentModeWorkingCopy
+		}
+		if docMeta.EffectiveKind() == nativepkg.DocumentKindFile {
+			fileIn, hasFile, hasState, fErr := l.loadNativeFileEntry(ctx, meta.DocumentID, basis, revision)
+			if fErr != nil {
+				return nil, fErr
+			}
+			if !hasFile {
+				if basis == "revision" {
+					return nil, ErrNoRevision
+				}
+				if hasState {
+					return nil, ErrNoApproved
+				}
+				return nil, ErrNoVariant
+			}
+			fileInputs = []nativeFileStreamInput{fileIn}
+			if strings.TrimSpace(baseName) == "" {
+				baseName = fileIn.Entry.Title
+			}
+		} else {
+			boardIn, hasBoard, hasState, bErr := l.loadNativeBoardEntry(ctx, meta.DocumentID, basis, revision)
+			if bErr != nil {
+				return nil, bErr
+			}
+			if !hasBoard {
+				if basis == "revision" {
+					return nil, ErrNoRevision
+				}
+				if hasState {
+					return nil, ErrNoApproved
+				}
+				return nil, ErrNoVariant
+			}
+			boardInputs = []nativeBoardStreamInput{boardIn}
+			if strings.TrimSpace(baseName) == "" {
+				baseName = boardIn.Entry.Title
+			}
+		}
+		sanitized, _ := transfer.SanitizeFilename(baseName, "document")
+		filename := strings.TrimSuffix(sanitized, nativepkg.FileExtension) + nativepkg.FileExtension
+		var orgPtr *string
+		if strings.TrimSpace(orgID) != "" {
+			o := strings.TrimSpace(orgID)
+			orgPtr = &o
+		}
+		projID := l.ProjectID
+		spaceID := meta.SpaceID
+		docID := meta.DocumentID
+		cfg := nativepkg.WriterConfig{
+			Kind:                   nativepkg.KindDocument,
+			Scope:                  nativepkg.ScopeDocument,
+			ContentMode:            contentMode,
+			MaxDocuments:           l.MaxDocuments,
+			MaxFiles:               l.MaxFiles,
+			SkippedUnapprovedCount: skippedUnapproved,
+			Source: nativepkg.ManifestSource{
+				OrganizationID: orgPtr,
+				ProjectID:      &projID,
+				SpaceID:        &spaceID,
+				RootDocumentID: &docID,
+			},
+		}
+		manifest, err := l.streamNativePackageV2(ctx, dst, cfg, nil, []nativepkg.DocumentBundle{{Document: docMeta}}, fileInputs, boardInputs, warnings)
+		if err != nil {
+			return nil, err
+		}
+		return &NativeExportResult{
+			Manifest: manifest,
+			Filename: filename,
+			Warnings: warnings.list(),
+		}, nil
 	}
 
 	var (
@@ -488,8 +693,14 @@ func (l *Loader) WriteNativeSpacePackage(
 
 	// Pre-resolve readable document IDs and their content in deterministic order.
 	readableDocs := make(map[string]nativepkg.DocumentBundle)
+	fileInputByDoc := make(map[string]nativeFileStreamInput)
+	boardInputByDoc := make(map[string]nativeBoardStreamInput)
 	skippedUnapproved := 0
 	totalDocs := len(rawDocIDs)
+	basis := "working_copy"
+	if l.Mode == transfer.ContentModeApproved {
+		basis = "approved"
+	}
 	for idx, docID := range rawDocIDs {
 		reportProgress := func() {
 			if l.OnProgress != nil && totalDocs > 0 {
@@ -512,6 +723,51 @@ func (l *Loader) WriteNativeSpacePackage(
 				continue
 			}
 			return nil, metaErr
+		}
+
+		if docMeta.EffectiveKind() == nativepkg.DocumentKindFile {
+			fileIn, hasFile, hasState, fErr := l.loadNativeFileEntry(ctx, meta.DocumentID, basis, 0)
+			if fErr != nil {
+				return nil, fErr
+			}
+			if !hasFile {
+				if l.Mode == transfer.ContentModeApproved && hasState {
+					skippedUnapproved++
+					warnings.add(
+						coreapi.ExportWarningNoApprovedRevision,
+						"skipped file document without approved version",
+						meta.DocumentID,
+					)
+				}
+				reportProgress()
+				continue
+			}
+			fileInputByDoc[docID] = fileIn
+			readableDocs[docID] = nativepkg.DocumentBundle{Document: docMeta}
+			reportProgress()
+			continue
+		}
+		if docMeta.EffectiveKind() == nativepkg.DocumentKindBoard {
+			boardIn, hasBoard, hasState, bErr := l.loadNativeBoardEntry(ctx, meta.DocumentID, basis, 0)
+			if bErr != nil {
+				return nil, bErr
+			}
+			if !hasBoard {
+				if l.Mode == transfer.ContentModeApproved && hasState {
+					skippedUnapproved++
+					warnings.add(
+						coreapi.ExportWarningNoApprovedRevision,
+						"skipped board document without approved version",
+						meta.DocumentID,
+					)
+				}
+				reportProgress()
+				continue
+			}
+			boardInputByDoc[docID] = boardIn
+			readableDocs[docID] = nativepkg.DocumentBundle{Document: docMeta}
+			reportProgress()
+			continue
 		}
 
 		var variants []nativepkg.Variant
@@ -551,9 +807,28 @@ func (l *Loader) WriteNativeSpacePackage(
 		return nil, transfer.ErrEmptyScope
 	}
 
+	hasNonKdoc := len(fileInputByDoc) > 0 || len(boardInputByDoc) > 0
+	if hasNonKdoc {
+		for i := range pkgNodes {
+			if pkgNodes[i].Kind == nativepkg.NodeKindDocument && pkgNodes[i].DocumentID != nil {
+				if bundle, ok := readableDocs[*pkgNodes[i].DocumentID]; ok {
+					pkgNodes[i].DocumentKind = bundle.Document.EffectiveKind()
+				}
+			}
+		}
+	}
+
 	docs := make([]nativepkg.DocumentBundle, 0, len(docIDs))
+	fileInputs := make([]nativeFileStreamInput, 0, len(fileInputByDoc))
+	boardInputs := make([]nativeBoardStreamInput, 0, len(boardInputByDoc))
 	for _, docID := range docIDs {
 		docs = append(docs, readableDocs[docID])
+		if fi, ok := fileInputByDoc[docID]; ok {
+			fileInputs = append(fileInputs, fi)
+		}
+		if bi, ok := boardInputByDoc[docID]; ok {
+			boardInputs = append(boardInputs, bi)
+		}
 	}
 
 	contentMode := nativepkg.ContentModeWorkingCopy
@@ -590,7 +865,7 @@ func (l *Loader) WriteNativeSpacePackage(
 		Nodes: pkgNodes,
 	}
 
-	manifest, err := l.streamNativePackage(ctx, dst, cfg, snapshot, docs, warnings)
+	manifest, err := l.streamNativePackageV2(ctx, dst, cfg, snapshot, docs, fileInputs, boardInputs, warnings)
 	if err != nil {
 		return nil, err
 	}
@@ -748,22 +1023,30 @@ func (l *Loader) loadNativeSpaceMetadata(ctx context.Context, spaceID string) (n
 
 func (l *Loader) loadNativeDocumentMetadata(ctx context.Context, documentID string) (nativepkg.DocumentMetadata, error) {
 	var (
-		meta       nativepkg.DocumentMetadata
-		slug       *string
-		reviewDate *time.Time
-		expDate    *time.Time
-		ownerID    *string
-		createdAt  time.Time
+		meta        nativepkg.DocumentMetadata
+		docKind     string
+		description string
+		slug        *string
+		reviewDate  *time.Time
+		expDate     *time.Time
+		ownerID     *string
+		createdAt   time.Time
 	)
-	err := l.Q.QueryRow(ctx, `SELECT id, NULLIF(slug,''), review_date, expiration_date, NULLIF(owner_user_id,''), created_at
+	err := l.Q.QueryRow(ctx, `SELECT id, document_kind, description, NULLIF(slug,''), review_date, expiration_date, NULLIF(owner_user_id,''), created_at
  FROM documents
  WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL`, documentID, l.ProjectID).
-		Scan(&meta.OriginalID, &slug, &reviewDate, &expDate, &ownerID, &createdAt)
+		Scan(&meta.OriginalID, &docKind, &description, &slug, &reviewDate, &expDate, &ownerID, &createdAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return meta, ErrNotReadable
 	}
 	if err != nil {
 		return meta, err
+	}
+	if docKind != "" && docKind != "kdoc" {
+		meta.DocumentKind = nativepkg.DocumentKind(docKind)
+	}
+	if description != "" {
+		meta.Description = description
 	}
 	meta.Slug = slug
 	if reviewDate != nil {
@@ -778,6 +1061,217 @@ func (l *Loader) loadNativeDocumentMetadata(ctx context.Context, documentID stri
 	c := createdAt.UTC().Format(time.RFC3339Nano)
 	meta.CreatedAt = &c
 	return meta, nil
+}
+
+type nativeFileStreamInput struct {
+	Entry     nativepkg.FileDocumentEntry
+	ObjectKey string
+}
+
+type nativeBoardStreamInput struct {
+	Entry     nativepkg.BoardDocumentEntry
+	SchemaKey string
+	SVGKey    string
+	PNGKey    string
+}
+
+func (l *Loader) loadNativeFileEntry(ctx context.Context, documentID, basis string, revision int64) (nativeFileStreamInput, bool, bool, error) {
+	var (
+		hasState    bool
+		title       string
+		currentVer  int
+		approvedVer *int
+	)
+	err := l.Q.QueryRow(ctx, `SELECT title, current_version, approved_version FROM document_file_states WHERE document_id=$1 AND project_id=$2`,
+		documentID, l.ProjectID).Scan(&title, &currentVer, &approvedVer)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nativeFileStreamInput{}, false, false, nil
+	}
+	if err != nil {
+		return nativeFileStreamInput{}, false, false, err
+	}
+	hasState = true
+	var (
+		targetVer   int
+		sourceState nativepkg.ContentMode
+	)
+	switch basis {
+	case "approved":
+		if approvedVer == nil {
+			return nativeFileStreamInput{}, false, hasState, nil
+		}
+		targetVer = *approvedVer
+		sourceState = nativepkg.ContentModeApproved
+	case "revision":
+		targetVer = int(revision)
+		sourceState = nativepkg.ContentModeApproved
+	default:
+		targetVer = currentVer
+		sourceState = nativepkg.ContentModeWorkingCopy
+	}
+	var (
+		objectKey, origFilename, ext, declaredMedia, mediaType, shaHex, note string
+		byteSize                                                             int64
+	)
+	err = l.Q.QueryRow(ctx, `SELECT object_key, original_filename, extension, declared_media_type, media_type, byte_size, sha256, note
+ FROM document_file_versions
+ WHERE document_id=$1 AND project_id=$2 AND version=$3`, documentID, l.ProjectID, targetVer).
+		Scan(&objectKey, &origFilename, &ext, &declaredMedia, &mediaType, &byteSize, &shaHex, &note)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nativeFileStreamInput{}, false, hasState, nil
+	}
+	if err != nil {
+		return nativeFileStreamInput{}, false, hasState, err
+	}
+	var notePtr *string
+	if note != "" {
+		notePtr = &note
+	}
+	return nativeFileStreamInput{
+		ObjectKey: objectKey,
+		Entry: nativepkg.FileDocumentEntry{
+			DocumentID:        documentID,
+			Title:             title,
+			OriginalFilename:  origFilename,
+			Extension:         ext,
+			DeclaredMediaType: declaredMedia,
+			MediaType:         mediaType,
+			ByteSize:          byteSize,
+			SHA256:            shaHex,
+			Note:              notePtr,
+			BlobPath:          "blobs/" + shaHex,
+			SourceState:       sourceState,
+			SourceVersion:     targetVer,
+		},
+	}, true, hasState, nil
+}
+
+func (l *Loader) loadNativeBoardEntry(ctx context.Context, documentID, basis string, revision int64) (nativeBoardStreamInput, bool, bool, error) {
+	var (
+		title, schemaKey, schemaSHA, svgKey, svgSHA, extracted string
+		schemaSize, svgSize                                    int64
+		widthPx, heightPx                                      int
+		hasUnapproved                                          bool
+		currentVer, approvedVer                                *int
+	)
+	err := l.Q.QueryRow(ctx, `SELECT title, draft_schema_object_key, draft_schema_sha256, draft_schema_byte_size,
+ draft_svg_object_key, draft_svg_sha256, draft_svg_byte_size,
+ draft_width_px, draft_height_px, draft_extracted_text,
+ has_unapproved_changes, current_version, approved_version
+ FROM document_board_states WHERE document_id=$1 AND project_id=$2`, documentID, l.ProjectID).
+		Scan(&title, &schemaKey, &schemaSHA, &schemaSize,
+			&svgKey, &svgSHA, &svgSize,
+			&widthPx, &heightPx, &extracted,
+			&hasUnapproved, &currentVer, &approvedVer)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nativeBoardStreamInput{}, false, false, nil
+	}
+	if err != nil {
+		return nativeBoardStreamInput{}, false, false, err
+	}
+
+	loadVersion := func(ver int, mode nativepkg.ContentMode) (nativeBoardStreamInput, bool, error) {
+		var (
+			note, sKey, sSHA, vKey, vSHA, extText string
+			sSize, vSize                          int64
+			pKey, pSHA                            *string
+			pSize                                 *int64
+			wPx, hPx                              int
+		)
+		vErr := l.Q.QueryRow(ctx, `SELECT bv.note,
+ dr.schema_object_key, dr.schema_sha256, dr.schema_byte_size,
+ dr.svg_object_key, dr.svg_sha256, dr.svg_byte_size,
+ dr.png_object_key, dr.png_sha256, dr.png_byte_size,
+ dr.width_px, dr.height_px, dr.extracted_text
+ FROM document_board_versions bv
+ JOIN drawing_revisions dr ON dr.drawing_id=bv.drawing_id AND dr.version=bv.drawing_version AND dr.project_id=bv.project_id
+ WHERE bv.document_id=$1 AND bv.project_id=$2 AND bv.version=$3`, documentID, l.ProjectID, ver).
+			Scan(&note, &sKey, &sSHA, &sSize, &vKey, &vSHA, &vSize, &pKey, &pSHA, &pSize, &wPx, &hPx, &extText)
+		if errors.Is(vErr, pgx.ErrNoRows) {
+			return nativeBoardStreamInput{}, false, nil
+		}
+		if vErr != nil {
+			return nativeBoardStreamInput{}, false, vErr
+		}
+		verCopy := ver
+		entry := nativepkg.BoardDocumentEntry{
+			DocumentID:     documentID,
+			Title:          title,
+			SourceState:    mode,
+			SourceVersion:  &verCopy,
+			WidthPx:        wPx,
+			HeightPx:       hPx,
+			SchemaSHA256:   sSHA,
+			SchemaBytes:    sSize,
+			SchemaBlobPath: "blobs/" + sSHA,
+			SVGSHA256:      vSHA,
+			SVGBytes:       vSize,
+			SVGBlobPath:    "blobs/" + vSHA,
+		}
+		if note != "" {
+			entry.Note = &note
+		}
+		if extText != "" {
+			entry.ExtractedText = &extText
+		}
+		pngKey := ""
+		if pKey != nil && *pKey != "" && pSHA != nil && pSize != nil && *pSize <= nativepkg.DefaultMaxDrawingPNGBytes {
+			pngKey = *pKey
+			ps := *pSHA
+			pb := *pSize
+			pp := "blobs/" + ps
+			entry.PNGSHA256 = &ps
+			entry.PNGBytes = &pb
+			entry.PNGBlobPath = &pp
+		}
+		return nativeBoardStreamInput{
+			Entry:     entry,
+			SchemaKey: sKey,
+			SVGKey:    vKey,
+			PNGKey:    pngKey,
+		}, true, nil
+	}
+
+	switch basis {
+	case "approved":
+		if approvedVer == nil {
+			return nativeBoardStreamInput{}, false, true, nil
+		}
+		in, ok, lErr := loadVersion(*approvedVer, nativepkg.ContentModeApproved)
+		return in, ok, true, lErr
+	case "revision":
+		in, ok, lErr := loadVersion(int(revision), nativepkg.ContentModeApproved)
+		return in, ok, true, lErr
+	default:
+		if !hasUnapproved && currentVer != nil {
+			if in, ok, lErr := loadVersion(*currentVer, nativepkg.ContentModeWorkingCopy); lErr != nil {
+				return nativeBoardStreamInput{}, false, true, lErr
+			} else if ok {
+				return in, true, true, nil
+			}
+		}
+		entry := nativepkg.BoardDocumentEntry{
+			DocumentID:     documentID,
+			Title:          title,
+			SourceState:    nativepkg.ContentModeWorkingCopy,
+			WidthPx:        widthPx,
+			HeightPx:       heightPx,
+			SchemaSHA256:   schemaSHA,
+			SchemaBytes:    schemaSize,
+			SchemaBlobPath: "blobs/" + schemaSHA,
+			SVGSHA256:      svgSHA,
+			SVGBytes:       svgSize,
+			SVGBlobPath:    "blobs/" + svgSHA,
+		}
+		if extracted != "" {
+			entry.ExtractedText = &extracted
+		}
+		return nativeBoardStreamInput{
+			Entry:     entry,
+			SchemaKey: schemaKey,
+			SVGKey:    svgKey,
+		}, true, true, nil
+	}
 }
 
 func (l *Loader) loadDocumentWorkingCopyVariants(
@@ -994,6 +1488,19 @@ func (l *Loader) streamNativePackage(
 	cfg nativepkg.WriterConfig,
 	space *nativepkg.SpaceSnapshot,
 	docs []nativepkg.DocumentBundle,
+	warnings *nativeWarningCollector,
+) (*nativepkg.Manifest, error) {
+	return l.streamNativePackageV2(ctx, dst, cfg, space, docs, nil, nil, warnings)
+}
+
+func (l *Loader) streamNativePackageV2(
+	ctx context.Context,
+	dst io.Writer,
+	cfg nativepkg.WriterConfig,
+	space *nativepkg.SpaceSnapshot,
+	docs []nativepkg.DocumentBundle,
+	fileInputs []nativeFileStreamInput,
+	boardInputs []nativeBoardStreamInput,
 	warnings *nativeWarningCollector,
 ) (*nativepkg.Manifest, error) {
 	assetDocs := make(map[string]map[string]bool)
@@ -1274,6 +1781,73 @@ func (l *Loader) streamNativePackage(
 		}
 	}
 
+	// Stream file document blobs (zip.Store, up to 100 MiB) and board artifacts.
+	fileEntries := make([]nativepkg.FileDocumentEntry, 0, len(fileInputs))
+	sort.Slice(fileInputs, func(i, j int) bool { return fileInputs[i].Entry.DocumentID < fileInputs[j].Entry.DocumentID })
+	for _, fi := range fileInputs {
+		if l.Store == nil {
+			return nil, errors.New("object storage unavailable")
+		}
+		if fi.Entry.ByteSize > nativepkg.DefaultMaxFileBytes {
+			return nil, fmt.Errorf("%w: file %s size %d exceeds %d", nativepkg.ErrAssetTooLarge, fi.Entry.DocumentID, fi.Entry.ByteSize, nativepkg.DefaultMaxFileBytes)
+		}
+		if !sw.HasBlob(fi.Entry.SHA256) {
+			if _, statSize, statErr := l.Store.StatMeta(ctx, fi.ObjectKey); statErr != nil || statSize != fi.Entry.ByteSize {
+				return nil, fmt.Errorf("file document %s object missing or size mismatch", fi.Entry.DocumentID)
+			}
+			rc, streamErr := l.Store.GetStream(ctx, fi.ObjectKey, fi.Entry.ByteSize)
+			if streamErr != nil {
+				return nil, streamErr
+			}
+			_, wErr := sw.WriteStoredBlob(fi.Entry.SHA256, rc, nativepkg.DefaultMaxFileBytes)
+			_ = rc.Close()
+			if wErr != nil {
+				return nil, wErr
+			}
+		}
+		fileEntries = append(fileEntries, fi.Entry)
+	}
+
+	boardEntries := make([]nativepkg.BoardDocumentEntry, 0, len(boardInputs))
+	sort.Slice(boardInputs, func(i, j int) bool { return boardInputs[i].Entry.DocumentID < boardInputs[j].Entry.DocumentID })
+	for _, bi := range boardInputs {
+		if l.Store == nil {
+			return nil, errors.New("object storage unavailable")
+		}
+		if !sw.HasBlob(bi.Entry.SchemaSHA256) {
+			if _, sz, sErr := l.Store.StatMeta(ctx, bi.SchemaKey); sErr != nil || sz != bi.Entry.SchemaBytes {
+				return nil, fmt.Errorf("board document %s schema object missing or size mismatch", bi.Entry.DocumentID)
+			}
+		}
+		if !sw.HasBlob(bi.Entry.SVGSHA256) {
+			if _, sz, sErr := l.Store.StatMeta(ctx, bi.SVGKey); sErr != nil || sz != bi.Entry.SVGBytes {
+				return nil, fmt.Errorf("board document %s svg object missing or size mismatch", bi.Entry.DocumentID)
+			}
+		}
+		includePNG := bi.PNGKey != "" && bi.Entry.PNGSHA256 != nil && bi.Entry.PNGBytes != nil
+		if includePNG && !sw.HasBlob(*bi.Entry.PNGSHA256) {
+			if _, sz, sErr := l.Store.StatMeta(ctx, bi.PNGKey); sErr != nil || sz != *bi.Entry.PNGBytes {
+				includePNG = false
+			}
+		}
+		if err := l.streamObjectBlob(ctx, sw, bi.SchemaKey, bi.Entry.SchemaSHA256, nativepkg.DefaultMaxDrawingSchemaBytes); err != nil {
+			return nil, err
+		}
+		if err := l.streamObjectBlob(ctx, sw, bi.SVGKey, bi.Entry.SVGSHA256, nativepkg.DefaultMaxDrawingSVGBytes); err != nil {
+			return nil, err
+		}
+		if includePNG {
+			if err := l.streamObjectBlob(ctx, sw, bi.PNGKey, *bi.Entry.PNGSHA256, nativepkg.DefaultMaxDrawingPNGBytes); err != nil {
+				return nil, err
+			}
+		} else {
+			bi.Entry.PNGSHA256 = nil
+			bi.Entry.PNGBytes = nil
+			bi.Entry.PNGBlobPath = nil
+		}
+		boardEntries = append(boardEntries, bi.Entry)
+	}
+
 	if err := sw.WriteAssets(assetEntries); err != nil {
 		return nil, err
 	}
@@ -1282,6 +1856,16 @@ func (l *Loader) streamNativePackage(
 	}
 	if err := sw.WriteSnippets(snippetEntries); err != nil {
 		return nil, err
+	}
+	if len(fileEntries) > 0 {
+		if err := sw.WriteFiles(fileEntries); err != nil {
+			return nil, err
+		}
+	}
+	if len(boardEntries) > 0 {
+		if err := sw.WriteBoards(boardEntries); err != nil {
+			return nil, err
+		}
 	}
 
 	return sw.Close()

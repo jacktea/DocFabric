@@ -77,6 +77,8 @@ type importJobOutput struct {
 	DrawingsReused   *int                    `json:"drawingsReused,omitempty"`
 	SnippetsCreated  *int                    `json:"snippetsCreated,omitempty"`
 	SnippetsReused   *int                    `json:"snippetsReused,omitempty"`
+	FilesCreated     *int                    `json:"filesCreated,omitempty"`
+	BoardsCreated    *int                    `json:"boardsCreated,omitempty"`
 }
 
 // nativeImportJobInput is the Core-produced commit payload for
@@ -328,6 +330,8 @@ func (s *TransferScheduler) runNativeImportJob(ctx context.Context, job transfer
 			drwReused := res.DrawingsReused
 			snpCreated := res.SnippetsCreated
 			snpReused := res.SnippetsReused
+			filesCreated := res.FilesCreated
+			boardsCreated := res.BoardsCreated
 			out := importJobOutput{
 				FoldersCreated:   res.FoldersCreated,
 				DocumentsCreated: res.DocumentsCreated,
@@ -342,6 +346,8 @@ func (s *TransferScheduler) runNativeImportJob(ctx context.Context, job transfer
 				DrawingsReused:   &drwReused,
 				SnippetsCreated:  &snpCreated,
 				SnippetsReused:   &snpReused,
+				FilesCreated:     &filesCreated,
+				BoardsCreated:    &boardsCreated,
 			}
 			return finishImportSucceededTx(cCtx, tx, job, out)
 		},

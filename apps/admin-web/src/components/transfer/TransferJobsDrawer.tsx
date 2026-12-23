@@ -742,6 +742,24 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                               个
                             </span>
                           )}
+                          {(job.importResult.filesCreated ?? 0) > 0 && (
+                            <span>
+                              文件文档{" "}
+                              <strong className="font-semibold">
+                                {job.importResult.filesCreated}
+                              </strong>{" "}
+                              个
+                            </span>
+                          )}
+                          {(job.importResult.boardsCreated ?? 0) > 0 && (
+                            <span>
+                              独立画板{" "}
+                              <strong className="font-semibold">
+                                {job.importResult.boardsCreated}
+                              </strong>{" "}
+                              个
+                            </span>
+                          )}
                           {job.importResult.drawingsCreated !== undefined && (
                             <span>
                               画板新建{" "}
@@ -827,6 +845,23 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                         )}
                       </div>
                     )}
+
+                    {(job.skippedNonKdocCount ?? 0) > 0 &&
+                      job.direction === "export" && (
+                        <div
+                          className="flex items-center gap-1.5 rounded-lg border border-border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground"
+                          data-testid={`transfer-job-skipped-non-kdoc-${job.jobId}`}
+                        >
+                          <ConsoleIcon name="info" size={14} />
+                          <span>
+                            已自动忽略{" "}
+                            <strong className="font-semibold text-foreground">
+                              {job.skippedNonKdocCount}
+                            </strong>{" "}
+                            个非在线文档（文件或独立画板）
+                          </span>
+                        </div>
+                      )}
 
                     {job.warnings.length > 0 && (
                       <div className="space-y-1.5 rounded-lg border border-warning-border/70 bg-warning-surface/40 px-3 py-2">
