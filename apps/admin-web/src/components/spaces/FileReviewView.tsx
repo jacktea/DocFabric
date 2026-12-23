@@ -627,6 +627,7 @@ export const FileReviewView: React.FC<FileReviewViewProps> = ({
       {/* 退回理由弹窗 */}
       {returnOpen && (
         <ModalDialog
+          layout="panel"
           label="退回修改"
           onClose={() => {
             if (!acting) {

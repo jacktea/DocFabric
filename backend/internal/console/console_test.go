@@ -216,3 +216,33 @@ func TestEmbeddedTreeIsAlwaysServiceable(t *testing.T) {
 		t.Errorf("tracked dist marker missing from the embedded tree: %v", err)
 	}
 }
+
+func TestPdfjsRuntimeAssetContentTypes(t *testing.T) {
+	handler := NewHandler(fstest.MapFS{
+		"index.html":                          {Data: []byte(`<!doctype html>`)},
+		"pdfjs/pdf.worker.min.mjs":            {Data: []byte("export {};")},
+		"pdfjs/wasm/openjpeg.wasm":            {Data: []byte{0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00}},
+		"pdfjs/cmaps/Adobe-GB1-UCS2.bcmap":    {Data: []byte("bcmap")},
+		"pdfjs/standard_fonts/FoxitFixed.pfb": {Data: []byte("pfb")},
+	})
+
+	cases := []struct {
+		path string
+		want string
+	}{
+		{"/admin/pdfjs/pdf.worker.min.mjs", "text/javascript; charset=utf-8"},
+		{"/admin/pdfjs/wasm/openjpeg.wasm", "application/wasm"},
+		{"/admin/pdfjs/cmaps/Adobe-GB1-UCS2.bcmap", "application/octet-stream"},
+		{"/admin/pdfjs/standard_fonts/FoxitFixed.pfb", "application/octet-stream"},
+	}
+
+	for _, tc := range cases {
+		rec := get(t, handler, http.MethodGet, tc.path, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d, want 200", tc.path, rec.Code)
+		}
+		if got := rec.Header().Get("Content-Type"); got != tc.want {
+			t.Errorf("%s Content-Type = %q, want %q", tc.path, got, tc.want)
+		}
+	}
+}

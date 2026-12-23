@@ -373,7 +373,16 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
 
         let initialModel: ViewSchemaInput = mod.createEmptyViewSchema();
         try {
-          initialModel = JSON.parse(draft.schemaJson) as ViewSchemaInput;
+          const parsed = JSON.parse(draft.schemaJson) as unknown;
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            "settings" in parsed &&
+            parsed.settings &&
+            typeof parsed.settings === "object"
+          ) {
+            initialModel = parsed as ViewSchemaInput;
+          }
         } catch {
           initialModel = mod.createEmptyViewSchema();
         }

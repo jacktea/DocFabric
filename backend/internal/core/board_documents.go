@@ -38,7 +38,7 @@ const (
 
 	defaultBoardWidthPx  = 800
 	defaultBoardHeightPx = 600
-	defaultBoardSchema   = `{"schemaVersion":1,"elements":[],"edges":[]}`
+	defaultBoardSchema   = `{"schemaVersion":1,"settings":{"background":"#ffffff","grid":{"visible":true,"size":10,"color":"#e5e7eb","snap":false}},"elements":[],"edges":[]}`
 	defaultBoardSvg      = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"></svg>`
 
 	maxBoardNoteRunes   = 500
