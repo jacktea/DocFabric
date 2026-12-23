@@ -122,6 +122,7 @@ function coreSite(overrides: Partial<Site> = {}): Site {
       fallbackLocale: null,
       accessMode: "public",
       themePreset: "pine",
+      includeNonKdocFiles: true,
     },
     authorization: {
       principalId: "user-owner",

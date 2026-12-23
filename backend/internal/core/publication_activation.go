@@ -707,13 +707,15 @@ func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, e
 }
 
 // frozenPublicationResources is the closed resource set a frozen Publication
-// archive may declare. ADR-064 D5 adds drawings; V1/V2 manifests simply have an
-// empty drawings slice, so one type serves every Publication version.
+// archive may declare. ADR-064 D5 adds drawings; ADR-082 / P2-T174 adds
+// optional files and boards. V1/V2/older-V3 manifests simply leave those slices
+// empty, so one type serves every Publication version.
 type frozenPublicationResources struct {
 	Assets []struct {
 		Resource struct {
-			Path string `json:"path"`
-			SHA  string `json:"sha256"`
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
 		} `json:"resource"`
 	} `json:"assets"`
 	Drawings []struct {
@@ -725,27 +727,127 @@ type frozenPublicationResources struct {
 			MediaType string `json:"mediaType"`
 		} `json:"resource"`
 	} `json:"drawings"`
+	Files []struct {
+		DocumentID string `json:"documentId"`
+		Version    int    `json:"version"`
+		Extension  string `json:"extension"`
+		Resource   struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"resource"`
+	} `json:"files"`
+	Boards []struct {
+		DocumentID     string `json:"documentId"`
+		Version        int    `json:"version"`
+		DrawingID      string `json:"drawingId"`
+		DrawingVersion int    `json:"drawingVersion"`
+		SVG            struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"svg"`
+		PNG *struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"png"`
+	} `json:"boards"`
 	Faqs []struct {
 		Payload struct {
-			Path string `json:"path"`
-			SHA  string `json:"sha256"`
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
 		} `json:"payload"`
 	} `json:"faqs"`
 	Apis []struct {
 		Payload struct {
-			Path string `json:"path"`
-			SHA  string `json:"sha256"`
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
 		} `json:"payload"`
 	} `json:"apis"`
+}
+
+// collectExpectedResources builds the deduplicated map of archive resource
+// paths to expected SHA-256 digests. Language-independent files and boards may
+// appear once per target locale in the manifest while sharing one immutable
+// archive entry; conflicting metadata for the same path is rejected.
+func collectExpectedResources(m frozenPublicationResources) (map[string]string, bool) {
+	expected := make(map[string]string, len(m.Assets)+len(m.Drawings)+len(m.Files)+len(m.Boards)*2+len(m.Faqs)+len(m.Apis))
+	mediaByPath := make(map[string]string, len(expected))
+	add := func(p, sha, mediaType string, allowDup bool) bool {
+		if p == "" || p == "manifest.json" || p == "effective-theme.json" || !sha256Pattern.MatchString(sha) {
+			return false
+		}
+		if prev, dup := expected[p]; dup {
+			if !allowDup || prev != sha || (mediaType != "" && mediaByPath[p] != "" && mediaByPath[p] != mediaType) {
+				return false
+			}
+			return true
+		}
+		expected[p] = sha
+		mediaByPath[p] = mediaType
+		return true
+	}
+	for _, a := range m.Assets {
+		if !add(a.Resource.Path, a.Resource.SHA, a.Resource.MediaType, false) {
+			return nil, false
+		}
+	}
+	for _, d := range m.Drawings {
+		if d.Resource.MediaType != "image/svg+xml" || d.Version < 1 ||
+			d.Resource.Path != PublicationDrawingPath(d.DrawingID, int64(d.Version)) {
+			return nil, false
+		}
+		if !add(d.Resource.Path, d.Resource.SHA, d.Resource.MediaType, true) {
+			return nil, false
+		}
+	}
+	for _, f := range m.Files {
+		if f.Version < 1 || f.Resource.Path != PublicationFilePath(f.DocumentID, int64(f.Version), f.Extension) {
+			return nil, false
+		}
+		if !add(f.Resource.Path, f.Resource.SHA, f.Resource.MediaType, true) {
+			return nil, false
+		}
+	}
+	for _, b := range m.Boards {
+		if b.Version < 1 || b.DrawingVersion < 1 ||
+			b.SVG.MediaType != "image/svg+xml" ||
+			b.SVG.Path != PublicationDrawingPath(b.DrawingID, int64(b.DrawingVersion)) {
+			return nil, false
+		}
+		if !add(b.SVG.Path, b.SVG.SHA, b.SVG.MediaType, true) {
+			return nil, false
+		}
+		if b.PNG != nil {
+			if b.PNG.Path != PublicationDrawingPNGPath(b.DrawingID, int64(b.DrawingVersion)) {
+				return nil, false
+			}
+			if !add(b.PNG.Path, b.PNG.SHA, b.PNG.MediaType, true) {
+				return nil, false
+			}
+		}
+	}
+	for _, f := range m.Faqs {
+		if !add(f.Payload.Path, f.Payload.SHA, f.Payload.MediaType, false) {
+			return nil, false
+		}
+	}
+	for _, a := range m.Apis {
+		if !add(a.Payload.Path, a.Payload.SHA, a.Payload.MediaType, false) {
+			return nil, false
+		}
+	}
+	return expected, true
 }
 
 // archiveMatchesManifest is the single admission rule shared by activation,
 // rollback comparison and the public reader endpoint: the frozen archive must
 // hold exactly the manifest's declared resources plus manifest.json and
-// effective-theme.json, each resource digest-intact, and every drawing pinned to
-// its canonical assets/drawings/<drawingId>-v<version>.svg path. Keeping one
-// rule in one place is what prevents an activation path and a public path from
-// disagreeing about a new Publication version.
+// effective-theme.json, each resource digest-intact, and every drawing/file/board
+// pinned to its canonical archive path.
 func archiveMatchesManifest(m frozenPublicationResources, manifest, theme json.RawMessage, files map[string][]byte) bool {
 	if !jsonEqual(files["manifest.json"], manifest) {
 		return false
@@ -753,35 +855,13 @@ func archiveMatchesManifest(m frozenPublicationResources, manifest, theme json.R
 	if !jsonEqual(files["effective-theme.json"], theme) {
 		return false
 	}
-	if len(files) != len(m.Assets)+len(m.Drawings)+len(m.Faqs)+len(m.Apis)+2 {
+	expected, ok := collectExpectedResources(m)
+	if !ok || len(files) != len(expected)+2 {
 		return false
 	}
-	for _, a := range m.Assets {
-		b, ok := files[a.Resource.Path]
-		if !ok || digest(string(b)) != a.Resource.SHA {
-			return false
-		}
-	}
-	for _, d := range m.Drawings {
-		if d.Resource.MediaType != "image/svg+xml" || d.Version < 1 ||
-			d.Resource.Path != PublicationDrawingPath(d.DrawingID, int64(d.Version)) ||
-			!sha256Pattern.MatchString(d.Resource.SHA) {
-			return false
-		}
-		b, ok := files[d.Resource.Path]
-		if !ok || digest(string(b)) != d.Resource.SHA {
-			return false
-		}
-	}
-	for _, f := range m.Faqs {
-		b, ok := files[f.Payload.Path]
-		if !ok || digest(string(b)) != f.Payload.SHA {
-			return false
-		}
-	}
-	for _, a := range m.Apis {
-		b, ok := files[a.Payload.Path]
-		if !ok || digest(string(b)) != a.Payload.SHA {
+	for p, sha := range expected {
+		b, exists := files[p]
+		if !exists || digest(string(b)) != sha {
 			return false
 		}
 	}

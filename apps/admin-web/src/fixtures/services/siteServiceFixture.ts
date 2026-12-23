@@ -611,6 +611,7 @@ const FIXTURE_SITE_DRAFT: SiteDraft = {
   fallbackLocale: null,
   accessMode: "public",
   themePreset: "pine",
+  includeNonKdocFiles: true,
 };
 
 export interface FixtureSiteEntrypointOptions {

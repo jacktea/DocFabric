@@ -707,11 +707,18 @@ func (r *publicationResolver) resolveSource(mode sourceMode, kind, id, actual, t
 }
 
 // resolveDocumentLink binds an inline occurrence only when the exact target is
-// in this Publication's visible set and its anchor exists. Everything else
-// degrades to the author text.
+// in this Publication's visible set (KDoc, or approved file/board when enabled)
+// and, for KDoc targets, its anchor exists. Everything else degrades to the
+// author text.
 func (r *publicationResolver) resolveDocumentLink(key, target string, ref healthRef) (map[string]any, bool, coreapi.PublicationReferenceDiagnosticReason, documentRow, error) {
 	pin := r.funnel.pinned[key][ref.targetID]
 	if pin != nil && (ref.anchor == "" || hasBlockId(pin.body, ref.anchor)) {
+		return map[string]any{
+			"blockId": ref.blockID, "occurrenceId": ref.occurrenceID,
+			"documentId": ref.targetID, "targetLocale": target,
+		}, true, "", documentRow{}, nil
+	}
+	if pin == nil && (r.funnel.files[key][ref.targetID] != nil || r.funnel.boards[key][ref.targetID] != nil) {
 		return map[string]any{
 			"blockId": ref.blockID, "occurrenceId": ref.occurrenceID,
 			"documentId": ref.targetID, "targetLocale": target,

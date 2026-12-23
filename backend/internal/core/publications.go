@@ -71,11 +71,15 @@ func snapshotIssues(issues ...[2]string) *projectResponse {
 // explicit fallback to the default locale) or lands in a hidden class.
 type pinnedFunnel struct {
 	pinned          map[string]map[string]*pinnedDocument
+	files           map[string]map[string]*pinnedFile
+	boards          map[string]map[string]*pinnedBoard
 	hidden          map[string][]map[string]any
 	excluded        map[string]map[string]coreapi.PublicationReferenceDiagnosticReason
 	summary         coreapi.PublicationSnapshotSummary
 	archivedOrder   []string
-	documents       []string // deduplicated identities, C-collation sorted
+	documents       []string // deduplicated KDoc identities, C-collation sorted
+	fileIDs         []string // deduplicated approved file identities, C-collation sorted
+	boardIDs        []string // deduplicated approved board identities, C-collation sorted
 	documentSlugs   map[string]*string
 	sourceSpaces    map[string]bool // explicit space sources (incl. archived entries)
 	sourceDocuments map[string]bool // documents explicitly listed through a subtree source
@@ -97,6 +101,8 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	}
 	f := &pinnedFunnel{
 		pinned:          map[string]map[string]*pinnedDocument{},
+		files:           map[string]map[string]*pinnedFile{},
+		boards:          map[string]map[string]*pinnedBoard{},
 		hidden:          map[string][]map[string]any{},
 		excluded:        map[string]map[string]coreapi.PublicationReferenceDiagnosticReason{},
 		summary:         coreapi.PublicationSnapshotSummary{},
@@ -213,31 +219,55 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		ids = append(ids, document)
 	}
 	sort.Strings(ids)
+	includeNonKdoc := siteIncludesNonKdocFiles(draft)
 	spaces := map[string]string{}
+	docDescriptions := map[string]string{}
+	kdocIDs := make([]string, 0, len(ids))
+	candidateFileIDs := []string{}
+	candidateBoardIDs := []string{}
 	f.documentSlugs = map[string]*string{}
 	variants := map[string]map[string]docVariant{}
 	approved := map[string]map[string]approvedRevision{}
 	if len(ids) > 0 {
-		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id,slug FROM documents WHERE id = ANY($1) AND deleted_at IS NULL", ids)
+		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id,slug,document_kind,description FROM documents WHERE id = ANY($1) AND deleted_at IS NULL", ids)
 		if e != nil {
 			return nil, e
 		}
 		for rows.Next() {
-			var document, space string
+			var document, space, kind, desc string
 			var slug *string
-			if e := rows.Scan(&document, &space, &slug); e != nil {
+			if e := rows.Scan(&document, &space, &slug, &kind, &desc); e != nil {
 				rows.Close()
 				return nil, e
 			}
 			spaces[document] = space
 			f.documentSlugs[document] = slug
+			docDescriptions[document] = desc
+			switch kind {
+			case "file":
+				if includeNonKdoc {
+					candidateFileIDs = append(candidateFileIDs, document)
+				}
+			case "board":
+				if includeNonKdoc {
+					candidateBoardIDs = append(candidateBoardIDs, document)
+				}
+			default:
+				kdocIDs = append(kdocIDs, document)
+			}
 		}
 		if e := rows.Err(); e != nil {
 			rows.Close()
 			return nil, e
 		}
 		rows.Close()
-		rows, e = s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1) AND deleted_at IS NULL", ids)
+		sort.Strings(kdocIDs)
+		sort.Strings(candidateFileIDs)
+		sort.Strings(candidateBoardIDs)
+	}
+	ids = kdocIDs
+	if len(ids) > 0 {
+		rows, e := s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1) AND deleted_at IS NULL", ids)
 		if e != nil {
 			return nil, e
 		}
@@ -287,6 +317,90 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		}
 		rows.Close()
 	}
+	approvedFiles := map[string]*pinnedFile{}
+	if len(candidateFileIDs) > 0 {
+		rows, e := s.tx.Query(s.ctx, `SELECT fs.document_id, d.space_id, fs.title, d.description, sp.default_audience::text,
+  fv.version, fv.original_filename, fv.extension, fv.media_type, fv.byte_size, fv.sha256
+ FROM document_file_states fs
+ JOIN documents d ON d.id = fs.document_id
+ JOIN spaces sp ON sp.id = d.space_id
+ JOIN document_file_versions fv ON fv.document_id = fs.document_id AND fv.version = fs.approved_version
+ WHERE fs.document_id = ANY($1) AND d.deleted_at IS NULL AND fs.editorial_state <> 'archived' AND fs.approved_version IS NOT NULL`, candidateFileIDs)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			pf := &pinnedFile{}
+			if e := rows.Scan(&pf.document, &pf.space, &pf.title, &pf.description, &pf.audience,
+				&pf.version, &pf.originalFilename, &pf.extension, &pf.mediaType, &pf.byteSize, &pf.sha256); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			if strings.TrimSpace(pf.title) == "" {
+				pf.title = defaultTitleFromFilename(pf.originalFilename)
+			}
+			pf.resourceMediaType = stripMediaTypeParams(pf.mediaType)
+			pk, _ := deriveFilePreview(pf.extension, pf.mediaType)
+			if pk == filePreviewNone {
+				pk = "download"
+			}
+			pf.previewKind = pk
+			approvedFiles[pf.document] = pf
+			f.fileIDs = append(f.fileIDs, pf.document)
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		sort.Strings(f.fileIDs)
+	}
+	approvedBoards := map[string]*pinnedBoard{}
+	if len(candidateBoardIDs) > 0 {
+		rows, e := s.tx.Query(s.ctx, `SELECT bs.document_id, d.space_id, bs.title, d.description, sp.default_audience::text,
+  bv.version, bv.drawing_id, bv.drawing_version, dr.svg_sha256, dr.svg_byte_size,
+  dr.png_sha256, dr.png_byte_size, dr.extracted_text
+ FROM document_board_states bs
+ JOIN documents d ON d.id = bs.document_id
+ JOIN spaces sp ON sp.id = d.space_id
+ JOIN document_board_versions bv ON bv.document_id = bs.document_id AND bv.version = bs.approved_version
+ JOIN drawing_revisions dr ON dr.drawing_id = bv.drawing_id AND dr.version = bv.drawing_version
+ WHERE bs.document_id = ANY($1) AND d.deleted_at IS NULL AND bs.editorial_state <> 'archived' AND bs.approved_version IS NOT NULL`, candidateBoardIDs)
+		if e != nil {
+			return nil, e
+		}
+		for rows.Next() {
+			pb := &pinnedBoard{}
+			var pngSHA *string
+			var pngSize *int64
+			if e := rows.Scan(&pb.document, &pb.space, &pb.title, &pb.description, &pb.audience,
+				&pb.version, &pb.drawingID, &pb.drawingVersion, &pb.svgSHA, &pb.svgSize,
+				&pngSHA, &pngSize, &pb.extractedText); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			if pngSHA != nil && *pngSHA != "" && pngSize != nil && *pngSize > 0 {
+				pb.pngSHA = *pngSHA
+				pb.pngSize = *pngSize
+			}
+			if strings.TrimSpace(pb.title) == "" {
+				pb.title = pb.document
+			}
+			approvedBoards[pb.document] = pb
+			f.boardIDs = append(f.boardIDs, pb.document)
+		}
+		if e := rows.Err(); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		rows.Close()
+		sort.Strings(f.boardIDs)
+	}
+	if !includeNonKdoc {
+		f.summary.DedupedCandidates = len(ids)
+	} else {
+		f.summary.DedupedCandidates = len(ids) + len(f.fileIDs) + len(f.boardIDs)
+	}
 	native := func(document, key string) *approvedRevision {
 		variant, has := variants[key][document]
 		if !has || variant.state == "archived" || variant.approved == 0 {
@@ -301,11 +415,26 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 
 	// Per target: pin visible results (native, or explicit fallback to the
 	// default locale whenever the default publishes) and record every other
-	// selected identity as hidden, classified for the summary.
+	// selected identity as hidden, classified for the summary. Language-
+	// independent files and boards appear in every target locale natively.
 	for _, target := range targets {
 		key := normalizeLocale(target)
 		f.pinned[key] = map[string]*pinnedDocument{}
+		f.files[key] = map[string]*pinnedFile{}
+		f.boards[key] = map[string]*pinnedBoard{}
 		f.excluded[key] = map[string]coreapi.PublicationReferenceDiagnosticReason{}
+		for _, docID := range f.fileIDs {
+			copyFile := *approvedFiles[docID]
+			copyFile.target = target
+			copyFile.actual = target
+			f.files[key][docID] = &copyFile
+		}
+		for _, docID := range f.boardIDs {
+			copyBoard := *approvedBoards[docID]
+			copyBoard.target = target
+			copyBoard.actual = target
+			f.boards[key][docID] = &copyBoard
+		}
 		for _, document := range ids {
 			if revision := native(document, key); revision != nil {
 				f.pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: target, revision: variants[key][document].approved, title: revision.title, audience: revision.audience}
@@ -456,6 +585,129 @@ type pinnedDocument struct {
 	audience string
 	body     map[string]any
 	route    string
+}
+
+type pinnedFile struct {
+	document          string
+	space             string
+	target            string
+	actual            string
+	version           int64
+	title             string
+	description       string
+	audience          string
+	originalFilename  string
+	extension         string
+	mediaType         string
+	resourceMediaType string
+	byteSize          int64
+	previewKind       string
+	sha256            string
+	route             string
+}
+
+type pinnedBoard struct {
+	document       string
+	space          string
+	target         string
+	actual         string
+	version        int64
+	drawingID      string
+	drawingVersion int64
+	title          string
+	description    string
+	audience       string
+	extractedText  string
+	svgSHA         string
+	svgSize        int64
+	pngSHA         string
+	pngSize        int64
+	route          string
+}
+
+type visibleNavItem struct {
+	kind  string // "document" | "file" | "board"
+	title string
+}
+
+func visibleNavItems(docs map[string]*pinnedDocument, files map[string]*pinnedFile, boards map[string]*pinnedBoard) map[string]visibleNavItem {
+	out := make(map[string]visibleNavItem, len(docs)+len(files)+len(boards))
+	for id, pin := range docs {
+		if pin != nil {
+			out[id] = visibleNavItem{kind: "document", title: pin.title}
+		}
+	}
+	for id, pin := range files {
+		if pin != nil {
+			out[id] = visibleNavItem{kind: "file", title: pin.title}
+		}
+	}
+	for id, pin := range boards {
+		if pin != nil {
+			out[id] = visibleNavItem{kind: "board", title: pin.title}
+		}
+	}
+	return out
+}
+
+func nonKdocAudienceExposures(files map[string]map[string]*pinnedFile, boards map[string]map[string]*pinnedBoard) []audienceExposure {
+	seen := map[audiencePair]string{}
+	record := func(id, audience, title string) {
+		if audience == "Public" {
+			return
+		}
+		key := audiencePair{kind: "document", id: id, audience: audience}
+		if prev, ok := seen[key]; !ok || title < prev {
+			seen[key] = title
+		}
+	}
+	for _, targets := range files {
+		for _, pin := range targets {
+			record(pin.document, pin.audience, pin.title)
+		}
+	}
+	for _, targets := range boards {
+		for _, pin := range targets {
+			record(pin.document, pin.audience, pin.title)
+		}
+	}
+	out := make([]audienceExposure, 0, len(seen))
+	for pair, title := range seen {
+		out = append(out, audienceExposure{kind: pair.kind, id: pair.id, audience: pair.audience, title: title})
+	}
+	return out
+}
+
+func stripMediaTypeParams(raw string) string {
+	base := strings.ToLower(strings.TrimSpace(strings.SplitN(raw, ";", 2)[0]))
+	if base == "" {
+		return "application/octet-stream"
+	}
+	return base
+}
+
+// PublicationFilePath returns the canonical V3 archive path for one exact
+// approved file document version.
+func PublicationFilePath(documentID string, version int64, extension string) string {
+	ext := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(extension), "."))
+	validExt := ext != ""
+	for i := 0; i < len(ext); i++ {
+		c := ext[i]
+		if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+			validExt = false
+			break
+		}
+	}
+	if !validExt {
+		ext = "bin"
+	}
+	return "files/" + documentID + "/v" + strconv.FormatInt(version, 10) + "." + ext
+}
+
+// PublicationDrawingPNGPath returns the canonical V3 archive path for the
+// optional raster PNG snapshot of one exact (drawingId, version).
+func PublicationDrawingPNGPath(drawingID string, version int64) string {
+	return "assets/drawings/" + drawingID + "-v" + strconv.FormatInt(version, 10) + ".png"
 }
 
 type approvedRevision struct {
@@ -937,7 +1189,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	// (document, audience) pair. Unconfirmed or outgrown risk keeps the
 	// original per-document pointers with zero side effects.
 	if draft.AccessMode == "public" {
-		flagged := audiencePairs(funnel.pinned, faqPins(funnel.faqs), resolver.exposures)
+		exposures := append(append([]audienceExposure{}, resolver.exposures...), nonKdocAudienceExposures(funnel.files, funnel.boards)...)
+		flagged := audiencePairs(funnel.pinned, faqPins(funnel.faqs), exposures)
 		if len(flagged) > 0 {
 			coveredPairs, err := s.loadAudienceCoverage(id)
 			if err != nil {
@@ -1011,8 +1264,13 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	if !ok {
 		return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
 	}
-	defaultRoutes := make(map[string]string, len(ids))
-	for _, document := range ids {
+	allRouteIDs := make([]string, 0, len(ids)+len(funnel.fileIDs)+len(funnel.boardIDs))
+	allRouteIDs = append(allRouteIDs, ids...)
+	allRouteIDs = append(allRouteIDs, funnel.fileIDs...)
+	allRouteIDs = append(allRouteIDs, funnel.boardIDs...)
+	sort.Strings(allRouteIDs)
+	defaultRoutes := make(map[string]string, len(allRouteIDs))
+	for _, document := range allRouteIDs {
 		defaultRoutes[document] = claimContentRoute(claimedRoutes, "", documentRouteSlug(document, funnel.documentSlugs[document]), document)
 	}
 
@@ -1042,7 +1300,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	for _, target := range targets {
 		key := normalizeLocale(target)
 		seenNode := map[string]bool{}
-		subtreeBudget := max(0, s.api.siteNavigationMaxNodes()-countReservedManifestNodes(nodes, pinned[key]))
+		visible := visibleNavItems(pinned[key], funnel.files[key], funnel.boards[key])
+		subtreeBudget := max(0, s.api.siteNavigationMaxNodes()-countReservedManifestNodes(nodes, visible))
 		navDropped := 0
 		var lower func(list []coreapi.SiteNavigationNode, depth int) ([]map[string]any, bool)
 		lower = func(list []coreapi.SiteNavigationNode, depth int) ([]map[string]any, bool) {
@@ -1071,8 +1330,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					})
 				case "page":
 					document, _ := navScope(n.DocumentId)
-					pin := pinned[key][document]
-					if document == "" || pin == nil {
+					item, ok := visible[document]
+					if document == "" || !ok {
 						navDropped++
 						continue
 					}
@@ -1082,8 +1341,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					entry := map[string]any{
 						"kind":   "page",
 						"id":     string(n.NodeId),
-						"label":  resolvedNavigationLabel(n.Labels, target, draft.DefaultLocale, string(n.Label), pin.title, true),
-						"target": map[string]any{"kind": "document", "documentId": document},
+						"label":  resolvedNavigationLabel(n.Labels, target, draft.DefaultLocale, string(n.Label), item.title, true),
+						"target": map[string]any{"kind": item.kind, "documentId": document},
 					}
 					// Manual nested pages: keep the parent's own route and
 					// target, then lower descendants under it.
@@ -1123,7 +1382,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					}
 					expanded, ok := expandSubtreeForManifest(
 						string(n.NodeId), rootLabel, depth,
-						tree, pinned[key], subtreeRoutes[string(n.NodeId)],
+						tree, visible, subtreeRoutes[string(n.NodeId)],
 						draft.BasePath, target, fallbackLocale, seenNode, reservedIDs, &subtreeBudget, claimRoute,
 					)
 					if !ok {
@@ -1155,6 +1414,38 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			}
 			route := manifestRoute(draft.BasePath, target, defaultRoutes[document])
 			if !claimRoute(document, target, route) {
+				return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+			}
+			pin.route = route
+		}
+		for _, docID := range funnel.fileIDs {
+			pin := funnel.files[key][docID]
+			if pin == nil {
+				continue
+			}
+			identity := docID + "@" + key
+			if route, has := routes[identity]; has {
+				pin.route = route
+				continue
+			}
+			route := manifestRoute(draft.BasePath, target, defaultRoutes[docID])
+			if !claimRoute(docID, target, route) {
+				return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+			}
+			pin.route = route
+		}
+		for _, docID := range funnel.boardIDs {
+			pin := funnel.boards[key][docID]
+			if pin == nil {
+				continue
+			}
+			identity := docID + "@" + key
+			if route, has := routes[identity]; has {
+				pin.route = route
+				continue
+			}
+			route := manifestRoute(draft.BasePath, target, defaultRoutes[docID])
+			if !claimRoute(docID, target, route) {
 				return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
 			}
 			pin.route = route
@@ -1773,8 +2064,79 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		"resolution":  map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
 		"excerpts":    excerpts,
 	}
+	manifestFiles := []map[string]any{}
+	manifestBoards := []map[string]any{}
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		for _, docID := range funnel.fileIDs {
+			pin := funnel.files[key][docID]
+			if pin == nil {
+				continue
+			}
+			manifestFiles = append(manifestFiles, map[string]any{
+				"documentId":       pin.document,
+				"spaceId":          pin.space,
+				"version":          pin.version,
+				"locale":           map[string]any{"target": pin.target, "actual": pin.actual, "fallback": false},
+				"audience":         pin.audience,
+				"title":            pin.title,
+				"description":      pin.description,
+				"route":            pin.route,
+				"originalFilename": pin.originalFilename,
+				"extension":        pin.extension,
+				"mediaType":        pin.mediaType,
+				"byteSize":         pin.byteSize,
+				"previewKind":      pin.previewKind,
+				"resource": map[string]any{
+					"path":      PublicationFilePath(pin.document, pin.version, pin.extension),
+					"sha256":    pin.sha256,
+					"mediaType": pin.resourceMediaType,
+				},
+			})
+		}
+		for _, docID := range funnel.boardIDs {
+			pin := funnel.boards[key][docID]
+			if pin == nil {
+				continue
+			}
+			entry := map[string]any{
+				"documentId":     pin.document,
+				"spaceId":        pin.space,
+				"version":        pin.version,
+				"drawingId":      pin.drawingID,
+				"drawingVersion": pin.drawingVersion,
+				"locale":         map[string]any{"target": pin.target, "actual": pin.actual, "fallback": false},
+				"audience":       pin.audience,
+				"title":          pin.title,
+				"description":    pin.description,
+				"route":          pin.route,
+				"svg": map[string]any{
+					"path":      PublicationDrawingPath(pin.drawingID, pin.drawingVersion),
+					"sha256":    pin.svgSHA,
+					"mediaType": "image/svg+xml",
+				},
+			}
+			if pin.extractedText != "" {
+				entry["extractedText"] = pin.extractedText
+			}
+			if pin.pngSHA != "" {
+				entry["png"] = map[string]any{
+					"path":      PublicationDrawingPNGPath(pin.drawingID, pin.drawingVersion),
+					"sha256":    pin.pngSHA,
+					"mediaType": "image/png",
+				}
+			}
+			manifestBoards = append(manifestBoards, entry)
+		}
+	}
 	if len(manifestDrawings) > 0 {
 		manifest["drawings"] = manifestDrawings
+	}
+	if len(manifestFiles) > 0 {
+		manifest["files"] = manifestFiles
+	}
+	if len(manifestBoards) > 0 {
+		manifest["boards"] = manifestBoards
 	}
 	manifestJSON, err := json.Marshal(manifest)
 	if err != nil {
@@ -2226,7 +2588,7 @@ func resolvedNavigationLabel(labels *map[string]string, targetLocale, defaultLoc
 	return baseLabel
 }
 
-func countReservedManifestNodes(list []coreapi.SiteNavigationNode, visible map[string]*pinnedDocument) int {
+func countReservedManifestNodes(list []coreapi.SiteNavigationNode, visible map[string]visibleNavItem) int {
 	total := 0
 	for i := range list {
 		n := &list[i]
@@ -2239,7 +2601,7 @@ func countReservedManifestNodes(list []coreapi.SiteNavigationNode, visible map[s
 			}
 		case "page":
 			docID, _ := navScope(n.DocumentId)
-			if docID == "" || visible[docID] == nil {
+			if _, ok := visible[docID]; docID == "" || !ok {
 				continue
 			}
 			total++
@@ -2252,12 +2614,14 @@ func countReservedManifestNodes(list []coreapi.SiteNavigationNode, visible map[s
 	return total
 }
 
-func subtreeHasVisibleDoc(node *subtreeSpaceNode, visible map[string]*pinnedDocument) bool {
+func subtreeHasVisibleDoc(node *subtreeSpaceNode, visible map[string]visibleNavItem) bool {
 	if node == nil {
 		return false
 	}
-	if node.Kind == "document" && node.DocumentID != nil && visible[*node.DocumentID] != nil {
-		return true
+	if node.Kind == "document" && node.DocumentID != nil {
+		if _, ok := visible[*node.DocumentID]; ok {
+			return true
+		}
 	}
 	for _, child := range node.Children {
 		if subtreeHasVisibleDoc(child, visible) {
@@ -2271,7 +2635,7 @@ func expandSubtreeForManifest(
 	subtreeNodeID, subtreeLabel string,
 	depth int,
 	tree *navigationSubtree,
-	visible map[string]*pinnedDocument,
+	visible map[string]visibleNavItem,
 	docRoutes map[string]string,
 	basePath, targetLocale, fallbackLocale string,
 	seenNode, reservedIDs map[string]bool,
@@ -2311,7 +2675,7 @@ func expandSubtreeForManifest(
 				continue
 			}
 			docID := *node.DocumentID
-			if pin := visible[docID]; pin != nil {
+			if item, ok := visible[docID]; ok {
 				*budget--
 				childID := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, docID)
 				if !claimRoute(docID, targetLocale, manifestRoute(basePath, targetLocale, docRoutes[docID])) {
@@ -2320,8 +2684,8 @@ func expandSubtreeForManifest(
 				out = append(out, map[string]any{
 					"kind":   "page",
 					"id":     childID,
-					"label":  pin.title,
-					"target": map[string]any{"kind": "document", "documentId": docID},
+					"label":  item.title,
+					"target": map[string]any{"kind": item.kind, "documentId": docID},
 				})
 			}
 			if *budget > 0 && len(node.Children) > 0 {
@@ -2378,8 +2742,8 @@ func expandSubtreeForManifest(
 			}
 			if node.Kind == "document" && node.DocumentID != nil {
 				docID := *node.DocumentID
-				pin := visible[docID]
-				if pin == nil {
+				item, ok := visible[docID]
+				if !ok {
 					promoted, ok := expandVisible(node.Children, curDepth)
 					if !ok {
 						return nil, false
@@ -2395,8 +2759,8 @@ func expandSubtreeForManifest(
 				entry := map[string]any{
 					"kind":   "page",
 					"id":     pid,
-					"label":  pin.title,
-					"target": map[string]any{"kind": "document", "documentId": docID},
+					"label":  item.title,
+					"target": map[string]any{"kind": item.kind, "documentId": docID},
 				}
 				if *budget > 0 && len(node.Children) > 0 {
 					children, ok := expandVisible(node.Children, curDepth+1)

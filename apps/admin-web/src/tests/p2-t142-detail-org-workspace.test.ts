@@ -217,6 +217,7 @@ test("P2-T142 Site & API details: stepper, disambiguated live header, isolated d
       fallbackLocale: null,
       accessMode: "public",
       themePreset: "help-center",
+      includeNonKdocFiles: true,
     },
     authorization: {
       principalId: "user-admin",

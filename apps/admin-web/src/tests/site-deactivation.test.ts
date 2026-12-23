@@ -26,6 +26,7 @@ function site(overrides: Partial<Site>): Site {
       fallbackLocale: null,
       accessMode: "public",
       themePreset: "help-center",
+      includeNonKdocFiles: true,
     },
     authorization: {
       principalId: "user-1",

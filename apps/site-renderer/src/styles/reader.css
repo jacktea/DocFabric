@@ -4358,3 +4358,242 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 .article-view .kdoc-body .kdoc-blockquote {
   border-radius: 0 8px 8px 0;
 }
+
+/* P2-T174: Multi-type file & standalone board reader landing pages */
+.file-landing,
+.board-landing {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.file-landing-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.file-landing-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.file-type-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--reader-primary) 12%, transparent);
+  color: var(--reader-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+}
+
+.board-type-badge {
+  background: color-mix(in srgb, var(--reader-link) 12%, transparent);
+  color: var(--reader-link);
+}
+
+.file-landing-desc {
+  margin: 0.4rem 0 0;
+  color: var(--reader-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.file-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.file-orig-name {
+  word-break: break-all;
+}
+
+.file-preview-surface {
+  width: 100%;
+}
+
+.file-pdf-shell {
+  position: relative;
+  height: 74vh;
+  min-height: 520px;
+  border: 1px solid var(--reader-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--reader-bg);
+}
+
+.file-pdf-mount {
+  width: 100%;
+  height: 100%;
+}
+
+.file-pdf-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--reader-bg) 88%, transparent);
+  color: var(--reader-muted);
+  font-size: 0.875rem;
+}
+
+.file-pdf-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+  background: var(--reader-container);
+}
+
+.file-pdf-fallback[hidden],
+.file-pdf-status[hidden] {
+  display: none;
+}
+
+.file-image-shell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  border: 1px solid var(--reader-border);
+  border-radius: 12px;
+  background: var(--reader-container);
+}
+
+.file-image-shell img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.file-text-shell {
+  border: 1px solid var(--reader-border);
+  border-radius: 12px;
+  background: var(--reader-container);
+  overflow: auto;
+  max-height: 72vh;
+}
+
+.file-text-preview {
+  margin: 0;
+  padding: 1.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--reader-text);
+}
+
+.file-download-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  border: 1px solid var(--reader-border);
+  border-radius: 12px;
+  background: var(--reader-container);
+  text-align: center;
+}
+
+.file-download-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--reader-primary) 12%, transparent);
+  color: var(--reader-primary);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.file-download-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.file-download-meta {
+  margin: 0;
+  color: var(--reader-muted);
+  font-size: 0.84rem;
+}
+
+.file-download-hint {
+  margin: 0 0 0.5rem;
+  color: var(--reader-muted);
+  font-size: 0.9rem;
+}
+
+.board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.board-zoom-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.board-canvas-shell {
+  border: 1px solid var(--reader-border);
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: auto;
+  min-height: 360px;
+}
+
+.board-canvas-stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 1.5rem;
+  min-width: 100%;
+}
+
+.board-svg-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 640px) {
+  .file-landing-title-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .file-pdf-shell {
+    height: 62vh;
+    min-height: 400px;
+  }
+
+  .board-actions {
+    width: 100%;
+  }
+}

@@ -65,6 +65,12 @@ func (a *API) activeFileUploadPolicy() fileUploadPolicy {
 	return loadFileUploadPolicyFromEnv()
 }
 
+// ActiveFileMaxBytes returns the configured single-file limit (DOCFABRIC_FILE_MAX_BYTES,
+// default 100 MiB) so Core uploads and Worker publication builds enforce the same cap.
+func ActiveFileMaxBytes() int64 {
+	return loadFileUploadPolicyFromEnv().maxBytes
+}
+
 func (p fileUploadPolicy) isBlockedExtension(filename string) bool {
 	base := strings.ToLower(filepath.Base(strings.TrimSpace(filename)))
 	ext := strings.ToLower(filepath.Ext(base))

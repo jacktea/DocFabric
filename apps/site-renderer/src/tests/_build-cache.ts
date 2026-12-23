@@ -130,6 +130,14 @@ function withBuildLock<T>(lockDir: string, fn: () => T): T {
  * into an isolated output directory so tests never overwrite `dist/` or repeat
  * identical Astro builds across files.
  */
+export function clearGeneratedPublicDir(publicDir: string): void {
+  if (!fs.existsSync(publicDir)) return;
+  for (const entry of fs.readdirSync(publicDir)) {
+    if (entry === "pdfjs") continue;
+    fs.rmSync(path.join(publicDir, entry), { recursive: true, force: true });
+  }
+}
+
 export function ensureSiteRendererBuild(
   options: SiteRendererTestBuildOptions,
 ): string {
@@ -152,7 +160,7 @@ export function ensureSiteRendererBuild(
     }
 
     const publicDir = getPublicDir();
-    fs.rmSync(publicDir, { recursive: true, force: true });
+    clearGeneratedPublicDir(publicDir);
 
     const tmpOutDir = `${outDir}.tmp-${process.pid}`;
     fs.rmSync(tmpOutDir, { recursive: true, force: true });
@@ -211,7 +219,7 @@ export function ensureSiteRendererBuild(
       }
     } finally {
       fs.rmSync(tmpOutDir, { recursive: true, force: true });
-      fs.rmSync(publicDir, { recursive: true, force: true });
+      clearGeneratedPublicDir(publicDir);
     }
 
     return outDir;

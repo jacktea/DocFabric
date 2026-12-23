@@ -387,6 +387,18 @@ export function privatePayloadPlan(
     }
     return plan;
   }
+  if (props.file) {
+    if (
+      props.file.previewKind === "text" &&
+      props.file.byteSize <= 2 * 1024 * 1024
+    ) {
+      seeApi({
+        path: props.file.resource.path,
+        sha256: props.file.resource.sha256,
+      });
+    }
+    return plan;
+  }
   if (props.document) {
     collectApiPins(
       manifest,
@@ -800,27 +812,76 @@ export function publicationResourcePath(pathname: string): string | null {
   return path;
 }
 
+export interface PrivateResourceResult {
+  status: number;
+  mediaType: string;
+  bytes?: Buffer;
+  stream?: ReadableStream<Uint8Array> | null;
+  headers?: Record<string, string>;
+}
+
+export interface FetchPrivateResourceOptions {
+  range?: string | null;
+  download?: boolean;
+  method?: string;
+}
+
 export async function fetchPrivateResource(
   config: PrivateReaderConfig,
   headers: Record<string, string>,
   path: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ status: number; mediaType: string; bytes: Buffer }> {
+  options: FetchPrivateResourceOptions = {},
+): Promise<PrivateResourceResult> {
+  const url = new URL(
+    `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources`,
+  );
+  url.searchParams.set("path", path);
+  if (options.download) {
+    url.searchParams.set("download", "1");
+  }
+  const reqHeaders = mergePrivateResourceHeaders(headers);
+  if (options.range && options.range.trim()) {
+    reqHeaders.range = options.range.trim();
+  }
+  const reqMethod = options.method === "HEAD" ? "HEAD" : "GET";
   let response: Response;
   try {
-    response = await fetchImpl(
-      `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(path)}`,
-      {
-        headers: mergePrivateResourceHeaders(headers),
-        cache: "no-store",
-        signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
-      },
-    );
+    response = await fetchImpl(url.toString(), {
+      method: reqMethod,
+      headers: reqHeaders,
+      cache: "no-store",
+      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+    });
   } catch (error) {
     getRendererMetrics().recordCoreProxyError("resource");
     throw error;
   }
-  if (!response.ok) {
+  const forwardedHeaders: Record<string, string> = {};
+  for (const h of [
+    "content-range",
+    "accept-ranges",
+    "content-disposition",
+    "content-security-policy",
+    "x-content-type-options",
+    "content-length",
+    "etag",
+    "x-docfabric-sha256",
+  ]) {
+    const val = response.headers.get(h);
+    if (val) forwardedHeaders[h] = val;
+  }
+  const hasForwardedHeaders = Object.keys(forwardedHeaders).length > 0;
+  if (response.status === 416) {
+    return {
+      status: 416,
+      mediaType:
+        response.headers.get("content-type") || "application/problem+json",
+      bytes: Buffer.from(await response.arrayBuffer()),
+      ...(hasForwardedHeaders ? { headers: forwardedHeaders } : {}),
+    };
+  }
+  if (!response.ok && response.status !== 206) {
     if (response.status >= 500) {
       getRendererMetrics().recordCoreProxyError("resource");
     }
@@ -830,7 +891,7 @@ export async function fetchPrivateResource(
       bytes: Buffer.alloc(0),
     };
   }
-  if (isLegacyPrivateJsonResponse(response)) {
+  if (response.status === 200 && isLegacyPrivateJsonResponse(response)) {
     const content = (await response.json()) as {
       sha256: string;
       mediaType: string;
@@ -841,7 +902,27 @@ export async function fetchPrivateResource(
     if (actual !== content.sha256) {
       return { status: 503, mediaType: "", bytes: Buffer.alloc(0) };
     }
-    return { status: 200, mediaType: content.mediaType, bytes };
+    return {
+      status: 200,
+      mediaType: content.mediaType,
+      bytes,
+      ...(hasForwardedHeaders ? { headers: forwardedHeaders } : {}),
+    };
+  }
+  const mediaType =
+    response.headers.get("content-type") || "application/octet-stream";
+  if (
+    response.status === 206 ||
+    options.range ||
+    options.download ||
+    reqMethod === "HEAD"
+  ) {
+    return {
+      status: response.status,
+      mediaType,
+      stream: reqMethod === "HEAD" ? null : response.body,
+      ...(hasForwardedHeaders ? { headers: forwardedHeaders } : {}),
+    };
   }
   const bytes = Buffer.from(await response.arrayBuffer());
   const actual = crypto.createHash("sha256").update(bytes).digest("hex");
@@ -852,8 +933,10 @@ export async function fetchPrivateResource(
   if (declaredSha && actual !== declaredSha) {
     return { status: 503, mediaType: "", bytes: Buffer.alloc(0) };
   }
-  const mediaType =
-    response.headers.get("content-type")?.split(";")[0]?.trim() ||
-    "application/octet-stream";
-  return { status: 200, mediaType, bytes };
+  return {
+    status: response.status,
+    mediaType,
+    bytes,
+    ...(hasForwardedHeaders ? { headers: forwardedHeaders } : {}),
+  };
 }

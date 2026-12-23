@@ -21,6 +21,7 @@ import (
 
 type publicationClosure struct {
 	documents   map[string]map[string]map[string]any // normalized locale -> documentId -> body
+	nonKdocDocs map[string]map[string]bool           // normalized locale -> file/board documentId -> true
 	docTitles   map[string]string                    // documentId -> title
 	snippets    map[string]map[string]any            // snippetId/revision/locale -> entry
 	snipTitles  map[string]string                    // snippetId -> name/title
@@ -69,6 +70,7 @@ func snippetBindingKey(snippetID string, revision int, locale string) string {
 func publicationHealthClosure(manifest map[string]any) *publicationClosure {
 	closure := &publicationClosure{
 		documents:   map[string]map[string]map[string]any{},
+		nonKdocDocs: map[string]map[string]bool{},
 		docTitles:   map[string]string{},
 		snippets:    map[string]map[string]any{},
 		snipTitles:  map[string]string{},
@@ -91,6 +93,20 @@ func publicationHealthClosure(manifest map[string]any) *publicationClosure {
 			closure.documents[key] = map[string]map[string]any{}
 		}
 		closure.documents[key][documentID] = body
+	}
+	for _, collection := range []string{"files", "boards"} {
+		for _, entry := range manifestEntries(manifest[collection]) {
+			target, _ := manifestLocale(entry)
+			key := normalizeLocale(target)
+			documentID, _ := entry["documentId"].(string)
+			if title, _ := entry["title"].(string); title != "" && closure.docTitles[documentID] == "" {
+				closure.docTitles[documentID] = title
+			}
+			if closure.nonKdocDocs[key] == nil {
+				closure.nonKdocDocs[key] = map[string]bool{}
+			}
+			closure.nonKdocDocs[key][documentID] = true
+		}
 	}
 	for _, entry := range manifestEntries(manifest["snippets"]) {
 		snippetID, _ := entry["snippetId"].(string)

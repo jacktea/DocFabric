@@ -409,14 +409,59 @@ export interface PublicationManifestV2 extends Omit<
   excerpts: PublicationExcerpt[];
 }
 
+export type FilePreviewKind = "pdf" | "image" | "text" | "download";
+
+export interface PublicationResourceRef {
+  path: string;
+  sha256: string;
+  mediaType: string;
+}
+
 export interface PublicationDrawing {
   drawingId: string;
   version: number;
-  resource: {
-    path: string;
-    sha256: string;
-    mediaType: string;
+  resource: PublicationResourceRef;
+}
+
+export interface PublicationFileDocument {
+  documentId: string;
+  spaceId: string;
+  version: number;
+  locale: {
+    target: string;
+    actual: string;
+    fallback: boolean;
   };
+  audience: string;
+  title: string;
+  description: string;
+  route: string;
+  originalFilename: string;
+  extension: string;
+  mediaType: string;
+  byteSize: number;
+  previewKind: FilePreviewKind;
+  resource: PublicationResourceRef;
+}
+
+export interface PublicationBoardDocument {
+  documentId: string;
+  spaceId: string;
+  version: number;
+  drawingId: string;
+  drawingVersion: number;
+  locale: {
+    target: string;
+    actual: string;
+    fallback: boolean;
+  };
+  audience: string;
+  title: string;
+  description: string;
+  route: string;
+  extractedText?: string;
+  svg: PublicationResourceRef;
+  png?: PublicationResourceRef;
 }
 
 export interface PublicationManifestV3 extends Omit<
@@ -426,6 +471,8 @@ export interface PublicationManifestV3 extends Omit<
   version: 3;
   excerpts: PublicationExcerpt[];
   drawings?: PublicationDrawing[];
+  files?: PublicationFileDocument[];
+  boards?: PublicationBoardDocument[];
 }
 
 /** Publication V1/V2 stay readable; new snapshots are V3 without productVersion (ADR-057). */

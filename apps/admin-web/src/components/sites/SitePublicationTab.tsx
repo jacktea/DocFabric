@@ -1034,8 +1034,16 @@ export function SitePublicationTab({
                       确认生成发布快照
                     </DialogTitleWithHelp>
                   </DialogHeader>
-                  {showRiskBody && (
-                    <DialogBody>
+                  <DialogBody>
+                    <p
+                      data-testid="pub-snapshot-non-kdoc-hint"
+                      className="rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+                    >
+                      {site.value.draft.includeNonKdocFiles !== false
+                        ? "本次快照将同时包含内容来源中已批准的非 KDoc 文件与画板（不含草稿；单文件上限 100 MiB，受站点发布包总大小上限约束）。"
+                        : "当前已关闭「包含非 KDoc 文件」，本次快照仅包含 KDoc 文档，不包含上传文件与画板。"}
+                    </p>
+                    {showRiskBody && (
                       <InlineAudienceRiskBlock
                         risk={pendingRisk}
                         loading={riskLoading}
@@ -1055,8 +1063,8 @@ export function SitePublicationTab({
                             : undefined
                         }
                       />
-                    </DialogBody>
-                  )}
+                    )}
+                  </DialogBody>
                   <DialogFooter>
                     <Button
                       type="button"

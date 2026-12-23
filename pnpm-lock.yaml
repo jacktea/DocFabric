@@ -349,6 +349,12 @@ importers:
       "@docfabric/kdoc-renderer":
         specifier: workspace:*
         version: link:../../packages/kdoc-renderer
+      "@jacktea/pdf-viewer-component":
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz(supports-color@10.2.2)
+      "@jacktea/pdf-viewer-core":
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)
       astro:
         specifier: 7.5.2
         version: 7.5.2(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)

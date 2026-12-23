@@ -7,6 +7,7 @@ package core
 // Every request re-verifies the whole activation-head artifact, so a missing
 // or corrupted object answers 503 instead of a degraded success.
 import (
+	"archive/zip"
 	"container/list"
 	"context"
 	"encoding/base64"
@@ -14,6 +15,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -198,7 +200,69 @@ func (r publicResourceRawResponse) VisitGetPublicSitePublicationResourceResponse
 	return nil
 }
 
+type publicResourceRangeResponse struct {
+	Req       *http.Request
+	Total     int64
+	Headers   map[string]string
+	OpenRange func(ctx context.Context, offset, length int64) (io.ReadCloser, error)
+}
+
+func (r publicResourceRangeResponse) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
+	return writeByteRangeResponse(w, r.Req, r.Total, r.Headers, r.OpenRange)
+}
+
+func publicResourceSecurityHeaders(mediaType, filename, extension, previewKind, sha, etag, cacheControl string, forceDownload, isFile, isBoardAsset bool) map[string]string {
+	normExt := strings.ToLower(strings.TrimSpace(extension))
+	if normExt == "" && filename != "" {
+		normExt = strings.ToLower(filepath.Ext(filename))
+	}
+	if normExt == "" {
+		normExt = strings.ToLower(filepath.Ext(strings.TrimSpace(mediaType)))
+	}
+	headers := map[string]string{
+		"Cache-Control":          cacheControl,
+		"ETag":                   etag,
+		"X-DocFabric-Sha256":     sha,
+		"X-Content-Type-Options": "nosniff",
+	}
+	mustAttach := forceDownload || forceAttachmentExtensions[normExt] ||
+		(isFile && (previewKind == "download" || previewKind == ""))
+	// Force safe MIME & Content-Disposition: attachment + sandbox CSP for
+	// non-previewable files, active web/script types, or explicit downloads.
+	if mustAttach {
+		if mediaType == "" || isFile || forceAttachmentExtensions[normExt] {
+			headers["Content-Type"] = "application/octet-stream"
+		} else {
+			headers["Content-Type"] = mediaType
+		}
+		targetName := filename
+		if targetName == "" {
+			targetName = "download"
+		}
+		headers["Content-Disposition"] = fileAttachmentDisposition(targetName)
+		headers["Content-Security-Policy"] = "sandbox"
+		return headers
+	}
+	if isFile && previewKind == "text" {
+		headers["Content-Type"] = "text/plain; charset=utf-8"
+		headers["Content-Security-Policy"] = "sandbox"
+		return headers
+	}
+	if mediaType != "" {
+		headers["Content-Type"] = mediaType
+	} else {
+		headers["Content-Type"] = "application/octet-stream"
+	}
+	if isFile || isBoardAsset || strings.HasPrefix(strings.ToLower(mediaType), "image/svg+xml") {
+		headers["Content-Security-Policy"] = "sandbox"
+	}
+	return headers
+}
+
 func prefersBinaryStream(ctx context.Context) bool {
+	if publicResourceDownloadFrom(ctx) || publicResourceRangeFrom(ctx) != "" {
+		return true
+	}
 	if strings.EqualFold(publicResourceFormatFrom(ctx), "raw") {
 		return true
 	}
@@ -512,12 +576,18 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 		return coreapi.GetPublicSitePublicationResource404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: coreapi.NotFoundApplicationProblemPlusJSONResponse{Body: *publicNotFoundProblem(), Headers: coreapi.NotFoundResponseHeaders{CacheControl: "no-store"}}}, nil
 	}
 	type resourcePin struct {
-		Path      string
-		SHA       string
-		MediaType string
+		Path         string
+		SHA          string
+		MediaType    string
+		Filename     string
+		Extension    string
+		PreviewKind  string
+		IsFile       bool
+		IsBoardAsset bool
 	}
 	var pins struct {
 		Assets []struct {
+			Name     string `json:"name"`
 			Resource struct {
 				Path      string `json:"path"`
 				SHA       string `json:"sha256"`
@@ -533,6 +603,30 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 				MediaType string `json:"mediaType"`
 			} `json:"resource"`
 		} `json:"drawings"`
+		Files []struct {
+			OriginalFilename string `json:"originalFilename"`
+			Extension        string `json:"extension"`
+			MediaType        string `json:"mediaType"`
+			PreviewKind      string `json:"previewKind"`
+			Resource         struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"resource"`
+		} `json:"files"`
+		Boards []struct {
+			Title string `json:"title"`
+			SVG   struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"svg"`
+			PNG *struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"png"`
+		} `json:"boards"`
 		Faqs []struct {
 			Payload struct {
 				Path      string `json:"path"`
@@ -552,39 +646,104 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 		return coreapi.GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: publicStorageProblem().Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
 	}
 	published := []resourcePin{}
-	for _, pin := range pins.Assets {
-		published = append(published, resourcePin{pin.Resource.Path, pin.Resource.SHA, pin.Resource.MediaType})
+	seenPaths := map[string]bool{}
+	addPin := func(pin resourcePin) {
+		if pin.Path == "" || seenPaths[pin.Path] {
+			return
+		}
+		seenPaths[pin.Path] = true
+		published = append(published, pin)
 	}
-	// Publication V3 frozen drawings are reader resources exactly like assets:
-	// the site-renderer fetches them through this endpoint, so omitting them here
-	// left every drawing 404 to readers even though the manifest pinned it.
+	for _, pin := range pins.Assets {
+		addPin(resourcePin{Path: pin.Resource.Path, SHA: pin.Resource.SHA, MediaType: pin.Resource.MediaType, Filename: pin.Name})
+	}
+	// Publication V3 frozen drawings, files and boards are reader resources:
+	// register them all while deduplicating shared multi-locale paths.
+	for _, pin := range pins.Files {
+		mt := pin.MediaType
+		if mt == "" {
+			mt = pin.Resource.MediaType
+		}
+		addPin(resourcePin{
+			Path: pin.Resource.Path, SHA: pin.Resource.SHA, MediaType: mt,
+			Filename: pin.OriginalFilename, Extension: pin.Extension,
+			PreviewKind: pin.PreviewKind, IsFile: true,
+		})
+	}
+	for _, pin := range pins.Boards {
+		base := sanitizeOriginalFilename(pin.Title)
+		if base == "" || base == "file" {
+			base = "board"
+		}
+		addPin(resourcePin{
+			Path: pin.SVG.Path, SHA: pin.SVG.SHA, MediaType: pin.SVG.MediaType,
+			Filename: base + ".svg", Extension: ".svg", IsBoardAsset: true,
+		})
+		if pin.PNG != nil {
+			addPin(resourcePin{
+				Path: pin.PNG.Path, SHA: pin.PNG.SHA, MediaType: pin.PNG.MediaType,
+				Filename: base + ".png", Extension: ".png", IsBoardAsset: true,
+			})
+		}
+	}
 	for _, pin := range pins.Drawings {
-		published = append(published, resourcePin{pin.Resource.Path, pin.Resource.SHA, pin.Resource.MediaType})
+		addPin(resourcePin{Path: pin.Resource.Path, SHA: pin.Resource.SHA, MediaType: pin.Resource.MediaType, IsBoardAsset: true})
 	}
 	for _, pin := range pins.Faqs {
-		published = append(published, resourcePin{pin.Payload.Path, pin.Payload.SHA, pin.Payload.MediaType})
+		addPin(resourcePin{Path: pin.Payload.Path, SHA: pin.Payload.SHA, MediaType: pin.Payload.MediaType})
 	}
 	for _, pin := range pins.Apis {
-		published = append(published, resourcePin{pin.Payload.Path, pin.Payload.SHA, pin.Payload.MediaType})
+		addPin(resourcePin{Path: pin.Payload.Path, SHA: pin.Payload.SHA, MediaType: pin.Payload.MediaType})
 	}
 	for _, pin := range published {
 		if pin.Path != r.Params.Path {
 			continue
 		}
 		etag := `"` + pin.SHA + `"`
-		if ifNoneMatchMatchesPublic(ifNoneMatchFrom(ctx), etag) {
-			cacheControl := "public, max-age=60"
-			if head.restricted {
-				cacheControl = "no-store"
-			}
+		cacheControl := "public, max-age=60"
+		if head.restricted {
+			cacheControl = "no-store"
+		}
+		rangeHeader := publicResourceRangeFrom(ctx)
+		forceDownload := publicResourceDownloadFrom(ctx)
+		if rangeHeader == "" && !forceDownload && ifNoneMatchMatchesPublic(ifNoneMatchFrom(ctx), etag) {
 			return publicResource304Response{
 				ETag:         etag,
 				CacheControl: cacheControl,
 			}, nil
 		}
-		cacheControl := "public, max-age=60"
-		if head.restricted {
-			cacheControl = "no-store"
+		entry, hasEntry := head.archiveIndex.entries[pin.Path]
+		if prefersBinaryStream(ctx) && hasEntry && entry.method == zip.Store {
+			// Direct O(1) memory byte-range read from S3/RustFS for zip.Store entries.
+			req := publicResourceRequestFrom(ctx)
+			if req == nil {
+				req, _ = http.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
+				if rangeHeader != "" {
+					req.Header.Set("Range", rangeHeader)
+				}
+			}
+			filename := pin.Filename
+			if filename == "" {
+				filename = filepath.Base(pin.Path)
+			}
+			headers := publicResourceSecurityHeaders(
+				pin.MediaType, filename, pin.Extension, pin.PreviewKind,
+				pin.SHA, etag, cacheControl, forceDownload, pin.IsFile, pin.IsBoardAsset,
+			)
+			if head.restricted {
+				headers["Vary"] = "Cookie, Authorization"
+			}
+			return publicResourceRangeResponse{
+				Req:     req,
+				Total:   entry.uncompressedSize,
+				Headers: headers,
+				OpenRange: func(openCtx context.Context, offset, length int64) (io.ReadCloser, error) {
+					if length == 0 {
+						return io.NopCloser(strings.NewReader("")), nil
+					}
+					return a.storage.GetRange(openCtx, head.objectKey, entry.dataOffset+offset, length)
+				},
+			}, nil
 		}
 		rc, bodyLen, inlineBytes, openErr := head.archiveIndex.openVerifiedEntry(ctx, a.storage, head.objectKey, pin.Path, pin.SHA)
 		if openErr != nil {

@@ -1,0 +1,146 @@
+---
+import type { PublicationFileDocument } from "../types";
+import {
+  appendDownloadQuery,
+  fileTypeIconLabel,
+  formatFileByteSize,
+} from "../lib/fileResources";
+import {
+  loadFileTextPreview,
+  readerAssetUrl,
+  type ReaderSource,
+} from "../lib/loader";
+import { readerMessages } from "../lib/readerI18n";
+import { withMountPrefix } from "../lib/routes";
+import type { ReaderPage } from "../lib/site";
+import ReaderPdfEmbed from "./ReaderPdfEmbed.astro";
+
+interface Props {
+  file: PublicationFileDocument;
+  source: ReaderSource;
+  mountPrefix: string;
+  prev: ReaderPage | null;
+  next: ReaderPage | null;
+  uiLocale: string;
+}
+
+const { file, source, mountPrefix, prev, next, uiLocale } = Astro.props;
+const t = readerMessages(uiLocale);
+const resourceUrl = readerAssetUrl(source, file.resource.path);
+const downloadUrl = source.managed
+  ? appendDownloadQuery(resourceUrl)
+  : resourceUrl;
+const iconLabel = fileTypeIconLabel(file);
+const sizeText = formatFileByteSize(file.byteSize);
+const textContent =
+  file.previewKind === "text" ? loadFileTextPreview(source, file) : null;
+---
+
+<article
+  class="file-landing"
+  data-test="file-landing"
+  data-preview-kind={file.previewKind}
+>
+  <header class="article-header file-landing-header">
+    <div class="file-landing-title-row">
+      <span class="file-type-badge" aria-hidden="true">
+        {iconLabel}
+      </span>
+      <div class="file-landing-heading">
+        <h1 class="article-title">{file.title}</h1>
+        {file.description && (
+          <p class="file-landing-desc">{file.description}</p>
+        )}
+      </div>
+    </div>
+    <div class="article-meta-bar file-meta-bar">
+      <div class="article-meta">
+        <span class="meta-chip">{t.file.badge}</span>
+        <span class="meta-chip tabular">{t.file.version(file.version)}</span>
+        <span class="meta-chip tabular">{sizeText}</span>
+        <span class="meta-chip file-orig-name">{file.originalFilename}</span>
+      </div>
+      <a
+        class="btn btn-primary btn-sm"
+        href={downloadUrl}
+        download={file.originalFilename}
+        data-test="file-download-btn"
+      >
+        {t.file.download}
+      </a>
+    </div>
+  </header>
+
+  <section class="file-preview-surface">
+    {file.previewKind === "pdf" ? (
+      <ReaderPdfEmbed
+        src={resourceUrl}
+        downloadHref={downloadUrl}
+        filename={file.originalFilename}
+        locale={uiLocale === "zh-CN" ? "zh-CN" : "en-US"}
+        loadingLabel={t.file.pdfLoading}
+        fallbackTitle={t.file.pdfFallbackTitle}
+        fallbackDesc={t.file.pdfFallbackDesc}
+        downloadLabel={t.file.download}
+      />
+    ) : file.previewKind === "image" ? (
+      <div class="file-image-shell" data-test="file-image-preview">
+        <img src={resourceUrl} alt={file.title} loading="lazy" />
+      </div>
+    ) : file.previewKind === "text" && textContent !== null ? (
+      <div class="file-text-shell" data-test="file-text-preview">
+        <pre class="file-text-preview"><code>{textContent}</code></pre>
+      </div>
+    ) : (
+      <div class="file-download-card" data-test="file-download-card">
+        <div class="file-download-icon" aria-hidden="true">
+          {iconLabel}
+        </div>
+        <h2 class="file-download-title">{file.originalFilename}</h2>
+        <p class="file-download-meta tabular">
+          {sizeText} · {t.file.version(file.version)}
+          {file.extension ? ` · ${file.extension}` : ""}
+        </p>
+        <p class="file-download-hint">
+          {file.previewKind === "text"
+            ? t.file.textFallbackDesc
+            : t.file.downloadHintDesc}
+        </p>
+        <a
+          class="btn btn-primary"
+          href={downloadUrl}
+          download={file.originalFilename}
+        >
+          {t.file.download}
+        </a>
+      </div>
+    )}
+  </section>
+
+  {(prev || next) && (
+    <nav class="article-pager" aria-label={t.file.prevNextLabel}>
+      {prev ? (
+        <a
+          class="pager-link pager-prev"
+          href={withMountPrefix(mountPrefix, prev.route)}
+        >
+          <span class="pager-dir">{t.common.prev}</span>
+          <span class="pager-title">{prev.label}</span>
+        </a>
+      ) : (
+        <span class="pager-placeholder" />
+      )}
+      {next ? (
+        <a
+          class="pager-link pager-next"
+          href={withMountPrefix(mountPrefix, next.route)}
+        >
+          <span class="pager-dir">{t.common.next}</span>
+          <span class="pager-title">{next.label}</span>
+        </a>
+      ) : (
+        <span class="pager-placeholder" />
+      )}
+    </nav>
+  )}
+</article>

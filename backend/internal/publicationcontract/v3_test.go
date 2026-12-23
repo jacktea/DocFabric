@@ -488,3 +488,137 @@ func TestValidateV3AcceptsAndValidatesAssetMetadata(t *testing.T) {
 		t.Fatalf("expected negative asset byteSize to be rejected")
 	}
 }
+
+func TestValidateV3FilesBoardsAndInlineLinks(t *testing.T) {
+	pdfBytes := []byte("%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF\n")
+	svgBytes := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"></svg>`)
+	pngBytes := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}
+	faqBytes := encodeManifest(t, v3FaqPayload(t))
+	manifest := v3Manifest(t, faqBytes)
+
+	manifest["files"] = []any{
+		map[string]any{
+			"documentId":       "file-1",
+			"spaceId":          "space-1",
+			"version":          1,
+			"locale":           map[string]any{"target": "en", "actual": "en", "fallback": false},
+			"audience":         "Public",
+			"title":            "Guide PDF",
+			"description":      "Reference guide",
+			"route":            "/en/guide-pdf",
+			"originalFilename": "guide.pdf",
+			"extension":        ".pdf",
+			"mediaType":        "application/pdf",
+			"byteSize":         len(pdfBytes),
+			"previewKind":      "pdf",
+			"resource": map[string]any{
+				"path":      "files/file-1/v1.pdf",
+				"sha256":    sha256Hex(pdfBytes),
+				"mediaType": "application/pdf",
+			},
+		},
+	}
+	manifest["boards"] = []any{
+		map[string]any{
+			"documentId":     "board-1",
+			"spaceId":        "space-1",
+			"version":        1,
+			"drawingId":      "drw-1",
+			"drawingVersion": 1,
+			"locale":         map[string]any{"target": "en", "actual": "en", "fallback": false},
+			"audience":       "Public",
+			"title":          "Arch Board",
+			"description":    "System topology",
+			"route":          "/en/arch-board",
+			"extractedText":  "Gateway Billing DB",
+			"svg": map[string]any{
+				"path":      "assets/drawings/drw-1-v1.svg",
+				"sha256":    sha256Hex(svgBytes),
+				"mediaType": "image/svg+xml",
+			},
+			"png": map[string]any{
+				"path":      "assets/drawings/drw-1-v1.png",
+				"sha256":    sha256Hex(pngBytes),
+				"mediaType": "image/png",
+			},
+		},
+	}
+	manifest["navigation"] = []any{
+		map[string]any{
+			"targetLocale": "en",
+			"items": []any{
+				map[string]any{"kind": "page", "id": "nav-f1", "label": "Guide PDF", "target": map[string]any{"kind": "file", "documentId": "file-1"}},
+				map[string]any{"kind": "page", "id": "nav-b1", "label": "Arch Board", "target": map[string]any{"kind": "board", "documentId": "board-1"}},
+			},
+		},
+	}
+	// Inline documentLink pointing to file-1 and board-1 inside document 0.
+	doc := manifest["documents"].([]any)[0].(map[string]any)
+	bodyContent := doc["body"].(map[string]any)["content"].([]any)
+	bodyContent = append(bodyContent, map[string]any{
+		"type": "paragraph",
+		"id":   "p-links",
+		"content": []any{
+			map[string]any{"type": "text", "text": "PDF", "marks": []any{
+				map[string]any{"type": "documentLink", "attrs": map[string]any{
+					"occurrenceId": "occ-file-1", "documentId": "file-1",
+				}},
+			}},
+			map[string]any{"type": "text", "text": " and "},
+			map[string]any{"type": "text", "text": "Board", "marks": []any{
+				map[string]any{"type": "documentLink", "attrs": map[string]any{
+					"occurrenceId": "occ-board-1", "documentId": "board-1",
+				}},
+			}},
+		},
+	})
+	doc["body"].(map[string]any)["content"] = bodyContent
+	docBindings := doc["bindings"].(map[string]any)["documents"].([]any)
+	docBindings = append(docBindings,
+		map[string]any{"blockId": "p-links", "occurrenceId": "occ-file-1", "documentId": "file-1", "targetLocale": "en"},
+		map[string]any{"blockId": "p-links", "occurrenceId": "occ-board-1", "documentId": "board-1", "targetLocale": "en"},
+	)
+	doc["bindings"].(map[string]any)["documents"] = docBindings
+
+	files := map[string][]byte{
+		"faqs/faq-1/r1-en.json":        faqBytes,
+		"files/file-1/v1.pdf":          pdfBytes,
+		"assets/drawings/drw-1-v1.svg": svgBytes,
+		"assets/drawings/drw-1-v1.png": pngBytes,
+	}
+	if err := ValidateV3(encodeManifest(t, manifest), files); err != nil {
+		t.Fatalf("V3 manifest with files/boards and inline links rejected: %v", err)
+	}
+
+	// Shared drawing SVG with identical metadata in drawings[] is valid.
+	withDrawing := manifest
+	withDrawing["drawings"] = []any{
+		map[string]any{
+			"drawingId": "drw-1",
+			"version":   1,
+			"resource": map[string]any{
+				"path":      "assets/drawings/drw-1-v1.svg",
+				"sha256":    sha256Hex(svgBytes),
+				"mediaType": "image/svg+xml",
+			},
+		},
+	}
+	if err := ValidateV3(encodeManifest(t, withDrawing), files); err != nil {
+		t.Fatalf("V3 manifest sharing drawing SVG between drawings[] and boards[] rejected: %v", err)
+	}
+
+	// Invalid previewKind rejected.
+	badPreview := manifest
+	badPreview["files"].([]any)[0].(map[string]any)["previewKind"] = "docx"
+	if err := ValidateV3(encodeManifest(t, badPreview), files); err == nil {
+		t.Fatalf("expected invalid previewKind to be rejected")
+	}
+	badPreview["files"].([]any)[0].(map[string]any)["previewKind"] = "pdf"
+
+	// Non-SVG board svg mediaType rejected.
+	badSvg := manifest
+	badSvg["boards"].([]any)[0].(map[string]any)["svg"].(map[string]any)["mediaType"] = "image/png"
+	if err := ValidateV3(encodeManifest(t, badSvg), files); err == nil {
+		t.Fatalf("expected non-SVG board svg mediaType to be rejected")
+	}
+}

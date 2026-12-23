@@ -20983,6 +20983,7 @@ type SiteDraft struct {
 	Description         string                       `json:"description"`
 	EnabledLocales      []Locale                     `json:"enabledLocales"`
 	FallbackLocale      nullable.Nullable[Locale]    `json:"fallbackLocale"`
+	IncludeNonKdocFiles *bool                        `json:"includeNonKdocFiles,omitempty"`
 	MissingLocalePolicy SiteDraftMissingLocalePolicy `json:"missingLocalePolicy"`
 	Name                string                       `json:"name"`
 	ThemePreset         string                       `json:"themePreset"`

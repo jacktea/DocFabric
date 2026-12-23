@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Copy pdfjs-dist runtime assets (worker, CMaps, standard fonts, and WASM
- * decoders including openjpeg/qcms) into apps/admin-web/public/pdfjs/ so dev
- * (`/`), embedded (`/admin/`), and Docker builds all resolve offline assets
- * deterministically without data: URIs or network fetches.
+ * decoders including openjpeg/qcms) into apps/admin-web/public/pdfjs/ and
+ * apps/site-renderer/public/pdfjs/ so dev, embedded, export, and Docker builds
+ * all resolve offline assets deterministically without data: URIs or network
+ * fetches.
  *
  * Usage:
  *   node scripts/sync-pdfjs-runtime-assets.mjs
@@ -26,7 +27,16 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const adminDir = join(repoRoot, "apps", "admin-web");
-const targetDir = join(adminDir, "public", "pdfjs");
+const targetDirs = [
+  {
+    label: "admin-web public/pdfjs",
+    dir: join(adminDir, "public", "pdfjs"),
+  },
+  {
+    label: "site-renderer public/pdfjs",
+    dir: join(repoRoot, "apps", "site-renderer", "public", "pdfjs"),
+  },
+];
 
 export const REQUIRED_PDFJS_ASSETS = [
   "pdf.worker.min.mjs",
@@ -87,23 +97,25 @@ function assertRequiredAssets(dir, label) {
 }
 
 function runCheck() {
-  assertRequiredAssets(targetDir, "admin-web public/pdfjs");
-  const pkgPath = join(targetDir, ".pdfjs-version.json");
   const pdfjsDistDir = resolvePdfjsDistDir();
   const expectedVersion = JSON.parse(
     readFileSync(join(pdfjsDistDir, "package.json"), "utf8"),
   ).version;
-  if (existsSync(pkgPath)) {
-    const meta = JSON.parse(readFileSync(pkgPath, "utf8"));
-    if (meta.version !== expectedVersion) {
-      fail(
-        `public/pdfjs version mismatch: expected ${expectedVersion}, got ${meta.version}; rerun node scripts/sync-pdfjs-runtime-assets.mjs`,
-      );
+  for (const target of targetDirs) {
+    assertRequiredAssets(target.dir, target.label);
+    const pkgPath = join(target.dir, ".pdfjs-version.json");
+    if (existsSync(pkgPath)) {
+      const meta = JSON.parse(readFileSync(pkgPath, "utf8"));
+      if (meta.version !== expectedVersion) {
+        fail(
+          `${target.label} version mismatch: expected ${expectedVersion}, got ${meta.version}; rerun node scripts/sync-pdfjs-runtime-assets.mjs`,
+        );
+      }
     }
+    console.log(
+      `[sync-pdfjs-runtime-assets] CHECK PASS: ${relative(repoRoot, target.dir)} (pdfjs-dist@${expectedVersion}, ${countFiles(target.dir)} files)`,
+    );
   }
-  console.log(
-    `[sync-pdfjs-runtime-assets] CHECK PASS: ${relative(repoRoot, targetDir)} (pdfjs-dist@${expectedVersion}, ${countFiles(targetDir)} files)`,
-  );
 }
 
 function runSync() {
@@ -125,19 +137,20 @@ function runSync() {
     }
   }
 
-  rmSync(targetDir, { recursive: true, force: true });
-  mkdirSync(targetDir, { recursive: true });
-  for (const [srcRel, dstRel] of sources) {
-    cpSync(join(pdfjsDistDir, srcRel), join(targetDir, dstRel), {
-      recursive: true,
-    });
+  for (const target of targetDirs) {
+    rmSync(target.dir, { recursive: true, force: true });
+    mkdirSync(target.dir, { recursive: true });
+    for (const [srcRel, dstRel] of sources) {
+      cpSync(join(pdfjsDistDir, srcRel), join(target.dir, dstRel), {
+        recursive: true,
+      });
+    }
+    assertRequiredAssets(target.dir, target.label);
+    const totalFiles = countFiles(target.dir);
+    console.log(
+      `[sync-pdfjs-runtime-assets] SYNC PASS: ${relative(repoRoot, target.dir)} (pdfjs-dist@${version}, ${totalFiles} files)`,
+    );
   }
-
-  assertRequiredAssets(targetDir, "admin-web public/pdfjs");
-  const totalFiles = countFiles(targetDir);
-  console.log(
-    `[sync-pdfjs-runtime-assets] SYNC PASS: ${relative(repoRoot, targetDir)} (pdfjs-dist@${version}, ${totalFiles} files)`,
-  );
 }
 
 const isCli =

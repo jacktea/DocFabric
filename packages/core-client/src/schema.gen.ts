@@ -8505,6 +8505,8 @@ export interface components {
       /** @enum {string} */
       accessMode: "public" | "restricted";
       themePreset: string;
+      /** @default true */
+      includeNonKdocFiles: boolean;
     };
     Site: {
       siteId: components["schemas"]["Id"];

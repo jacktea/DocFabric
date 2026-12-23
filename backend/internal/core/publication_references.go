@@ -105,11 +105,13 @@ func checkFrozenDocumentReferences(closure *publicationClosure, body map[string]
 			report(pointer, ref.targetID, coreapi.InvalidDocumentBinding)
 			continue
 		}
-		target := closure.documents[normalizeLocale(locale)][ref.targetID]
+		normLocale := normalizeLocale(locale)
+		target := closure.documents[normLocale][ref.targetID]
+		isNonKdoc := ref.occurrenceID != "" && closure.nonKdocDocs[normLocale][ref.targetID]
 		switch {
-		case target == nil:
+		case target == nil && !isNonKdoc:
 			report(pointer, ref.targetID, coreapi.MissingManifestDocument)
-		case ref.anchor != "" && !hasBlockId(target, ref.anchor):
+		case target != nil && ref.anchor != "" && !hasBlockId(target, ref.anchor):
 			report(pointer, ref.targetID, coreapi.MissingAnchor)
 		}
 	}

@@ -265,6 +265,10 @@ func ValidateV2(raw []byte, files map[string][]byte) error {
 // validateEntryBindings verifies that every existing binding resolves an exact
 // frozen dependency. References without bindings are valid in V2.
 func validateEntryBindings(body, bindings map[string]any, locale string, documentLocales map[string]map[string]bool, documentBodies map[string]map[string]map[string]any, snippetKeys, assetKeys, apiKeys, drawingKeys map[string]bool) error {
+	return validateEntryBindingsWithTargets(body, bindings, locale, documentLocales, nil, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys)
+}
+
+func validateEntryBindingsWithTargets(body, bindings map[string]any, locale string, documentLocales, nonKdocLocales map[string]map[string]bool, documentBodies map[string]map[string]map[string]any, snippetKeys, assetKeys, apiKeys, drawingKeys map[string]bool) error {
 	if bindings == nil {
 		return nil
 	}
@@ -295,7 +299,9 @@ func validateEntryBindings(body, bindings map[string]any, locale string, documen
 		if targetLocale != locale {
 			return fmt.Errorf("document binding %d target locale does not match its source", i)
 		}
-		if !documentLocales[documentID][targetLocale] {
+		isKdoc := documentLocales[documentID][targetLocale]
+		isNonKdoc := occurrenceID != "" && nonKdocLocales != nil && nonKdocLocales[documentID][targetLocale]
+		if !isKdoc && !isNonKdoc {
 			return fmt.Errorf("document binding %d target is absent from the snapshot", i)
 		}
 		var anchor string
@@ -319,7 +325,7 @@ func validateEntryBindings(body, bindings map[string]any, locale string, documen
 			}
 			anchor = text(attrs["blockId"])
 		}
-		if anchor != "" && !bodyHasBlock(documentBodies[documentID][targetLocale], anchor) {
+		if isKdoc && anchor != "" && !bodyHasBlock(documentBodies[documentID][targetLocale], anchor) {
 			return fmt.Errorf("document binding %d anchor is absent from the frozen target", i)
 		}
 	}

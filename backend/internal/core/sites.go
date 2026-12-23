@@ -75,6 +75,10 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	if err = json.Unmarshal(draft, &r.site.Draft); err != nil {
 		return r, err
 	}
+	if r.site.Draft.IncludeNonKdocFiles == nil {
+		enabled := true
+		r.site.Draft.IncludeNonKdocFiles = &enabled
+	}
 	r.site.CurrentPublicationId = nullable.NewNullNullable[string]()
 	if publication != nil {
 		r.site.CurrentPublicationId = nullable.NewNullableWithValue(*publication)
@@ -111,6 +115,9 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 }
 func siteETag(r siteRow) string {
 	return `"` + etagFromJSON(r.version, r.site) + `"`
+}
+func siteIncludesNonKdocFiles(draft coreapi.SiteDraft) bool {
+	return draft.IncludeNonKdocFiles == nil || *draft.IncludeNonKdocFiles
 }
 func (s *projectSession) siteProject(id string) (string, *projectResponse, error) {
 	if !idPattern.MatchString(id) {
@@ -157,13 +164,26 @@ func (s *projectSession) siteOwner(project, owner string) (*projectResponse, err
 func (s *projectSession) validateSiteDraft() (coreapi.SiteDraft, *projectResponse, error) {
 	var d coreapi.SiteDraft
 	keys := []string{"name", "description", "basePath", "canonicalUrl", "defaultLocale", "enabledLocales", "missingLocalePolicy", "fallbackLocale", "accessMode", "themePreset"}
-	if len(s.wire.body) != len(keys) {
-		return d, invalid(""), nil
+	allowed := make(map[string]bool, len(keys)+1)
+	for _, k := range keys {
+		allowed[k] = true
+	}
+	allowed["includeNonKdocFiles"] = true
+	for k := range s.wire.body {
+		if !allowed[k] {
+			return d, invalid("/" + k), nil
+		}
 	}
 	for _, k := range keys {
 		v, ok := s.wire.body[k]
 		if !ok || (string(v) == "null" && k != "fallbackLocale") {
 			return d, invalid("/" + k), nil
+		}
+	}
+	if rawInc, ok := s.wire.body["includeNonKdocFiles"]; ok {
+		var inc bool
+		if json.Unmarshal(rawInc, &inc) != nil || string(rawInc) == "null" {
+			return d, invalid("/includeNonKdocFiles"), nil
 		}
 	}
 	data, err := json.Marshal(s.wire.body)
@@ -172,6 +192,10 @@ func (s *projectSession) validateSiteDraft() (coreapi.SiteDraft, *projectRespons
 	}
 	if json.Unmarshal(data, &d) != nil {
 		return d, invalid(""), nil
+	}
+	if d.IncludeNonKdocFiles == nil {
+		enabled := true
+		d.IncludeNonKdocFiles = &enabled
 	}
 	if strings.TrimSpace(d.Name) == "" || utf8.RuneCountInString(d.Name) > 200 {
 		return d, invalid("/name"), nil
@@ -308,7 +332,8 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	d := coreapi.SiteDraft{Name: name, Description: "", BasePath: "/", CanonicalUrl: "", DefaultLocale: p.DefaultLocale, EnabledLocales: []string{p.DefaultLocale}, MissingLocalePolicy: "hide", FallbackLocale: nullable.NewNullNullable[string](), AccessMode: "public", ThemePreset: template}
+	includeNonKdoc := true
+	d := coreapi.SiteDraft{Name: name, Description: "", BasePath: "/", CanonicalUrl: "", DefaultLocale: p.DefaultLocale, EnabledLocales: []string{p.DefaultLocale}, MissingLocalePolicy: "hide", FallbackLocale: nullable.NewNullNullable[string](), AccessMode: "public", ThemePreset: template, IncludeNonKdocFiles: &includeNonKdoc}
 	if template == "internal-knowledge" || template == "partner-portal" {
 		d.AccessMode = "restricted"
 	}

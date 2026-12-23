@@ -1,0 +1,223 @@
+---
+import type { PublicationBoardDocument } from "../types";
+import { appendDownloadQuery } from "../lib/fileResources";
+import { readerAssetUrl, type ReaderSource } from "../lib/loader";
+import { readerMessages } from "../lib/readerI18n";
+import { withMountPrefix } from "../lib/routes";
+import type { ReaderPage } from "../lib/site";
+
+interface Props {
+  board: PublicationBoardDocument;
+  source: ReaderSource;
+  mountPrefix: string;
+  prev: ReaderPage | null;
+  next: ReaderPage | null;
+  uiLocale: string;
+}
+
+const { board, source, mountPrefix, prev, next, uiLocale } = Astro.props;
+const t = readerMessages(uiLocale);
+const svgUrl = readerAssetUrl(source, board.svg.path);
+const svgDownloadUrl = source.managed ? appendDownloadQuery(svgUrl) : svgUrl;
+const baseFilename =
+  (board.title || "board").trim().replace(/[\\/:*?"<>|]+/g, "_") || "board";
+const pngUrl = board.png ? readerAssetUrl(source, board.png.path) : null;
+const pngDownloadUrl =
+  pngUrl && source.managed ? appendDownloadQuery(pngUrl) : pngUrl;
+---
+
+<article class="board-landing" data-test="board-landing">
+  <header class="article-header board-landing-header">
+    <div class="file-landing-title-row">
+      <span class="file-type-badge board-type-badge" aria-hidden="true">
+        SVG
+      </span>
+      <div class="file-landing-heading">
+        <h1 class="article-title">{board.title}</h1>
+        {board.description && (
+          <p class="file-landing-desc">{board.description}</p>
+        )}
+      </div>
+    </div>
+    <div class="article-meta-bar file-meta-bar">
+      <div class="article-meta">
+        <span class="meta-chip">{t.board.badge}</span>
+        <span class="meta-chip tabular">{t.board.version(board.version)}</span>
+      </div>
+      <div class="board-actions">
+        <div
+          class="board-zoom-bar"
+          role="group"
+          aria-label={t.board.zoomControlsAria}
+        >
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-board-zoom="out"
+            aria-label={t.board.zoomOut}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm tabular"
+            data-board-zoom="reset"
+            aria-label={t.board.zoomReset}
+            data-board-zoom-label
+          >
+            100%
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-board-zoom="in"
+            aria-label={t.board.zoomIn}
+          >
+            +
+          </button>
+        </div>
+        <a
+          class="btn btn-secondary btn-sm"
+          href={svgDownloadUrl}
+          download={`${baseFilename}.svg`}
+          data-test="board-download-svg"
+        >
+          {t.board.downloadSvg}
+        </a>
+        {pngDownloadUrl ? (
+          <a
+            class="btn btn-primary btn-sm"
+            href={pngDownloadUrl}
+            download={`${baseFilename}.png`}
+            data-test="board-download-png"
+          >
+            {t.board.downloadPng}
+          </a>
+        ) : (
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            data-board-export-png
+            data-board-svg-url={svgUrl}
+            data-board-filename={`${baseFilename}.png`}
+            data-board-png-error={t.board.pngFailed}
+            data-test="board-download-png"
+          >
+            {t.board.downloadPng}
+          </button>
+        )}
+      </div>
+    </div>
+  </header>
+
+  <section class="board-canvas-shell" data-board-canvas>
+    <div class="board-canvas-stage" data-board-stage>
+      <img
+        src={svgUrl}
+        alt={board.title}
+        class="board-svg-image"
+        data-board-img
+      />
+    </div>
+  </section>
+
+  {(prev || next) && (
+    <nav class="article-pager" aria-label={t.file.prevNextLabel}>
+      {prev ? (
+        <a
+          class="pager-link pager-prev"
+          href={withMountPrefix(mountPrefix, prev.route)}
+        >
+          <span class="pager-dir">{t.common.prev}</span>
+          <span class="pager-title">{prev.label}</span>
+        </a>
+      ) : (
+        <span class="pager-placeholder" />
+      )}
+      {next ? (
+        <a
+          class="pager-link pager-next"
+          href={withMountPrefix(mountPrefix, next.route)}
+        >
+          <span class="pager-dir">{t.common.next}</span>
+          <span class="pager-title">{next.label}</span>
+        </a>
+      ) : (
+        <span class="pager-placeholder" />
+      )}
+    </nav>
+  )}
+</article>
+
+<script is:inline>
+  (function () {
+    var root = document.querySelector("[data-test='board-landing']");
+    if (!root) return;
+    var img = root.querySelector("[data-board-img]");
+    var label = root.querySelector("[data-board-zoom-label]");
+    var zoom = 100;
+    var applyZoom = function () {
+      if (img) {
+        img.style.width = zoom + "%";
+        img.style.maxWidth = zoom > 100 ? "none" : "100%";
+      }
+      if (label) label.textContent = zoom + "%";
+    };
+    var buttons = root.querySelectorAll("[data-board-zoom]");
+    for (var i = 0; i < buttons.length; i += 1) {
+      buttons[i].addEventListener("click", function (ev) {
+        var action = ev.currentTarget.getAttribute("data-board-zoom");
+        if (action === "in") zoom = Math.min(300, zoom + 25);
+        else if (action === "out") zoom = Math.max(50, zoom - 25);
+        else zoom = 100;
+        applyZoom();
+      });
+    }
+    var pngBtn = root.querySelector("[data-board-export-png]");
+    if (pngBtn) {
+      pngBtn.addEventListener("click", function () {
+        var svgUrl = pngBtn.getAttribute("data-board-svg-url");
+        var filename =
+          pngBtn.getAttribute("data-board-filename") || "board.png";
+        var errMsg =
+          pngBtn.getAttribute("data-board-png-error") || "PNG export failed.";
+        if (!svgUrl) return;
+        var image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = function () {
+          try {
+            var w = image.naturalWidth || 1200;
+            var h = image.naturalHeight || 800;
+            var canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext("2d");
+            if (!ctx) return;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(image, 0, 0, w, h);
+            canvas.toBlob(function (blob) {
+              if (!blob) return;
+              var a = document.createElement("a");
+              var objUrl = URL.createObjectURL(blob);
+              a.href = objUrl;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(function () {
+                URL.revokeObjectURL(objUrl);
+              }, 1000);
+            }, "image/png");
+          } catch (_err) {
+            window.alert(errMsg);
+          }
+        };
+        image.onerror = function () {
+          window.alert(errMsg);
+        };
+        image.src = svgUrl;
+      });
+    }
+  })();
+</script>

@@ -1,7 +1,9 @@
 import type {
   PublicationApi,
+  PublicationBoardDocument,
   PublicationDocument,
   PublicationFaq,
+  PublicationFileDocument,
 } from "../types";
 import {
   buildApiSubpageIndex,
@@ -37,6 +39,8 @@ export interface ApiIndexProps {
 
 export interface ReaderPageProps {
   document?: PublicationDocument;
+  file?: PublicationFileDocument;
+  board?: PublicationBoardDocument;
   api?: PublicationApi;
   apiPage?: ApiSubpageTarget;
   faq?: PublicationFaq;

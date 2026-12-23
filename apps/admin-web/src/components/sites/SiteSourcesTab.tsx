@@ -858,6 +858,31 @@ export function SiteSourcesTab({
               : "缺失策略：显式回退展示默认语言，并始终标注未翻译提示。"}
           </span>
         </div>
+        <div
+          data-testid="site-non-kdoc-hint"
+          role="note"
+          className="mt-3 rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+        >
+          {site.value.draft.includeNonKdocFiles !== false ? (
+            <span>
+              <strong className="font-medium text-foreground">
+                已开启「包含非 KDoc 文件」：
+              </strong>
+              生成快照并构建时，来源中已批准的上传文件与画板将一并冻结到发布包中（不含未批准草稿；无语言版本的跨语言文件与画板会在各目标语言中可见）。单个文件上限
+              100 MiB，总大小受发布包上限约束；如需关闭，请前往「设置 →
+              站点草稿设置」。
+            </span>
+          ) : (
+            <span>
+              <strong className="font-medium text-foreground">
+                已关闭「包含非 KDoc 文件」：
+              </strong>
+              本次构建仅包含 KDoc
+              文档，已批准的上传文件与画板不会出现在站点导航与页面中，指向这些文件的文档链接将降级为纯文本。如需开启，请前往「设置
+              → 站点草稿设置」。
+            </span>
+          )}
+        </div>
       </Section>
     </div>
   );

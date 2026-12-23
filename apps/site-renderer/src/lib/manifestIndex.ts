@@ -26,9 +26,11 @@ import type {
   KDocNode,
   PublicationApi,
   PublicationAsset,
+  PublicationBoardDocument,
   PublicationDocument,
   PublicationDrawing,
   PublicationFaq,
+  PublicationFileDocument,
   PublicationManifest,
   PublicationSnippet,
   SnippetBinding,
@@ -42,8 +44,8 @@ export interface ReaderPage {
 
 export interface NavEntry {
   kind: "document" | "unavailable" | "group";
-  /** faq/api targets are Phase 5/6; the label stays visible with an explicit state */
-  targetKind?: "faq" | "api";
+  /** faq/api/file/board targets carry their manifest target kind */
+  targetKind?: "faq" | "api" | "file" | "board";
   documentId?: string;
   route: string | null;
   label: string;
@@ -75,10 +77,10 @@ export interface NavTreePage {
   kind: "page";
   id: string;
   label: string;
-  /** Set only when the target is a document published in this Locale. */
+  /** Set when the target is a published document, file, or board in this Locale. */
   route: string | null;
-  /** faq/api targets stay visible as an explicit non-link state. */
-  targetKind?: "faq" | "api";
+  /** faq/api/file/board target kinds preserve icon/tooltip semantics. */
+  targetKind?: "faq" | "api" | "file" | "board";
   children: NavTreeNode[];
 }
 
@@ -102,6 +104,8 @@ export interface ManifestIndexSource {
 /** Reader page props without the request/build-scoped source object. */
 export interface IndexedRouteProps {
   document?: PublicationDocument;
+  file?: PublicationFileDocument;
+  board?: PublicationBoardDocument;
   api?: PublicationApi;
   faq?: PublicationFaq;
   faqIndex?: { locale: string; entries: PublicationFaq[] };
@@ -137,10 +141,20 @@ function localeUnion(manifest: PublicationManifest): string[] {
   push(manifest.locales.default);
   for (const locale of manifest.locales.targets) push(locale);
   for (const document of manifest.documents) push(document.locale.target);
+  if (manifest.version === 3) {
+    for (const file of manifest.files ?? []) push(file.locale.target);
+    for (const board of manifest.boards ?? []) push(board.locale.target);
+  }
   for (const faq of manifest.faqs) push(faq.locale.target);
   for (const api of manifest.apis) push(api.locale.target);
   return result;
 }
+
+type NavContentItem = {
+  documentId: string;
+  route: string;
+  targetKind?: "file" | "board";
+};
 
 function navigationTree(
   manifest: PublicationManifest,
@@ -155,10 +169,10 @@ function navigationTree(
 function buildOrderedPages(
   manifest: PublicationManifest,
   targetLocale: string,
-  documentFor: (
-    documentId: string | undefined,
+  entryFor: (
+    target: import("../types").NavNode & { kind: "page" },
     locale: string,
-  ) => PublicationDocument | undefined,
+  ) => NavContentItem | undefined,
 ): ReaderPage[] {
   const pages: ReaderPage[] = [];
   const items = navigationTree(manifest, targetLocale);
@@ -169,18 +183,13 @@ function buildOrderedPages(
         visit(node.children);
         continue;
       }
-      if (
-        node.target.kind === "document" &&
-        typeof node.target.documentId === "string"
-      ) {
-        const document = documentFor(node.target.documentId, targetLocale);
-        if (document) {
-          pages.push({
-            route: document.route,
-            documentId: document.documentId,
-            label: node.label,
-          });
-        }
+      const entry = entryFor(node, targetLocale);
+      if (entry) {
+        pages.push({
+          route: entry.route,
+          documentId: entry.documentId,
+          label: node.label,
+        });
       }
       // Wiki hierarchy: a page's own document precedes its children in
       // reading order, so prev/next follows the visible tree depth-first.
@@ -194,10 +203,10 @@ function buildOrderedPages(
 function buildNavSections(
   manifest: PublicationManifest,
   targetLocale: string,
-  documentFor: (
-    documentId: string | undefined,
+  entryFor: (
+    target: import("../types").NavNode & { kind: "page" },
     locale: string,
-  ) => PublicationDocument | undefined,
+  ) => NavContentItem | undefined,
 ): NavSection[] {
   const sections: NavSection[] = [];
   const documentForNode = (
@@ -213,16 +222,13 @@ function buildNavSections(
       ];
     }
     let entry: NavEntry;
-    const document =
-      node.target.kind === "document" &&
-      typeof node.target.documentId === "string"
-        ? documentFor(node.target.documentId, targetLocale)
-        : undefined;
-    if (document) {
+    const resolved = entryFor(node, targetLocale);
+    if (resolved) {
       entry = {
         kind: "document",
-        documentId: document.documentId,
-        route: document.route,
+        ...(resolved.targetKind ? { targetKind: resolved.targetKind } : {}),
+        documentId: resolved.documentId,
+        route: resolved.route,
         label: node.label,
         depth,
       };
@@ -277,10 +283,10 @@ function buildNavSections(
 function buildNavTree(
   manifest: PublicationManifest,
   targetLocale: string,
-  documentFor: (
-    documentId: string | undefined,
+  entryFor: (
+    target: import("../types").NavNode & { kind: "page" },
     locale: string,
-  ) => PublicationDocument | undefined,
+  ) => NavContentItem | undefined,
 ): NavTreeSection[] {
   const items = navigationTree(manifest, targetLocale);
   if (!items) return [];
@@ -301,20 +307,20 @@ function buildNavTree(
         }
         continue;
       }
-      const documentId = node.target.documentId;
-      const document =
-        node.target.kind === "document" && typeof documentId === "string"
-          ? documentFor(documentId, targetLocale)
-          : undefined;
+      const resolved = entryFor(node, targetLocale);
       const targetKind =
-        node.target.kind === "faq" || node.target.kind === "api"
+        resolved?.targetKind ??
+        (node.target.kind === "faq" ||
+        node.target.kind === "api" ||
+        node.target.kind === "file" ||
+        node.target.kind === "board"
           ? node.target.kind
-          : undefined;
+          : undefined);
       out.push({
         kind: "page",
         id: node.id,
         label: node.label,
-        route: document ? document.route : null,
+        route: resolved ? resolved.route : null,
         ...(targetKind ? { targetKind } : {}),
         children,
       });
@@ -339,10 +345,10 @@ function buildNavTree(
 function buildBreadcrumbMaps(
   manifest: PublicationManifest,
   targetLocale: string,
-  documentFor: (
-    documentId: string,
+  entryFor: (
+    target: import("../types").NavNode & { kind: "page" },
     locale: string,
-  ) => PublicationDocument | undefined,
+  ) => NavContentItem | undefined,
 ): {
   labels: Map<string, string | null>;
   trails: Map<string, ReaderCrumb[]>;
@@ -358,13 +364,7 @@ function buildBreadcrumbMaps(
         if (contains(node.children)) return true;
         continue;
       }
-      if (
-        node.target.kind === "document" &&
-        typeof node.target.documentId === "string" &&
-        documentFor(node.target.documentId, targetLocale)
-      ) {
-        return true;
-      }
+      if (entryFor(node, targetLocale)) return true;
       if (node.children?.length && contains(node.children)) return true;
     }
     return false;
@@ -378,28 +378,17 @@ function buildBreadcrumbMaps(
         stack.push(...node.children);
         continue;
       }
-      const documentId = node.target.documentId;
-      if (
-        node.target.kind === "document" &&
-        typeof documentId === "string" &&
-        documentFor(documentId, targetLocale) &&
-        !labels.has(documentId)
-      ) {
-        labels.set(documentId, group.label);
+      const resolved = entryFor(node, targetLocale);
+      if (resolved && !labels.has(resolved.documentId)) {
+        labels.set(resolved.documentId, group.label);
       }
       if (node.children?.length) stack.push(...node.children);
     }
   }
 
   const routeOf = (node: import("../types").NavNode): string | null => {
-    if (
-      node.kind !== "page" ||
-      node.target.kind !== "document" ||
-      typeof node.target.documentId !== "string"
-    ) {
-      return null;
-    }
-    return documentFor(node.target.documentId, targetLocale)?.route ?? null;
+    if (node.kind !== "page") return null;
+    return entryFor(node, targetLocale)?.route ?? null;
   };
   const walk = (
     nodes: import("../types").NavNode[],
@@ -410,13 +399,9 @@ function buildBreadcrumbMaps(
         walk(node.children, [...trail, { label: node.label, route: null }]);
         continue;
       }
-      const documentId = node.target.documentId;
-      if (
-        node.target.kind === "document" &&
-        typeof documentId === "string" &&
-        documentFor(documentId, targetLocale)
-      ) {
-        if (!trails.has(documentId)) trails.set(documentId, trail);
+      const resolved = entryFor(node, targetLocale);
+      if (resolved && !trails.has(resolved.documentId)) {
+        trails.set(resolved.documentId, trail);
       }
       if (node.children?.length) {
         walk(node.children, [
@@ -477,6 +462,20 @@ function buildRoutes(
       slug: document.route.replace(/^\//, ""),
       props: { document },
     });
+  }
+  if (manifest.version === 3) {
+    for (const file of manifest.files ?? []) {
+      routes.push({
+        slug: file.route.replace(/^\//, ""),
+        props: { file },
+      });
+    }
+    for (const board of manifest.boards ?? []) {
+      routes.push({
+        slug: board.route.replace(/^\//, ""),
+        props: { board },
+      });
+    }
   }
   for (const api of manifest.apis) {
     routes.push({
@@ -556,6 +555,10 @@ export class ManifestIndex {
   readonly buildId: string | null;
   readonly docsByIdLocale = new Map<string, PublicationDocument>();
   readonly docsByLocale = new Map<string, PublicationDocument[]>();
+  readonly filesByIdLocale = new Map<string, PublicationFileDocument>();
+  readonly filesByLocale = new Map<string, PublicationFileDocument[]>();
+  readonly boardsByIdLocale = new Map<string, PublicationBoardDocument>();
+  readonly boardsByLocale = new Map<string, PublicationBoardDocument[]>();
   readonly assets = new Map<string, PublicationAsset>();
   readonly drawings = new Map<string, PublicationDrawing>();
   readonly snippets = new Map<string, PublicationSnippet>();
@@ -605,6 +608,26 @@ export class ManifestIndex {
       const key = identityKey(drawing.drawingId, drawing.version);
       if (!this.drawings.has(key)) this.drawings.set(key, drawing);
     }
+    if (manifest.version === 3 && Array.isArray(manifest.files)) {
+      for (const file of manifest.files) {
+        const key = identityKey(file.documentId, file.locale.target);
+        if (!this.filesByIdLocale.has(key)) this.filesByIdLocale.set(key, file);
+        const list = this.filesByLocale.get(file.locale.target) ?? [];
+        list.push(file);
+        this.filesByLocale.set(file.locale.target, list);
+      }
+    }
+    if (manifest.version === 3 && Array.isArray(manifest.boards)) {
+      for (const board of manifest.boards) {
+        const key = identityKey(board.documentId, board.locale.target);
+        if (!this.boardsByIdLocale.has(key)) {
+          this.boardsByIdLocale.set(key, board);
+        }
+        const list = this.boardsByLocale.get(board.locale.target) ?? [];
+        list.push(board);
+        this.boardsByLocale.set(board.locale.target, list);
+      }
+    }
     for (const snippet of manifest.snippets) {
       const key = identityKey(
         snippet.snippetId,
@@ -632,27 +655,56 @@ export class ManifestIndex {
       this.apisByLocale.set(api.locale.target, list);
     }
 
-    const documentFor = (
-      documentId: string | undefined,
+    const entryFor = (
+      node: import("../types").NavNode & { kind: "page" },
       locale: string,
-    ): PublicationDocument | undefined =>
-      documentId
-        ? this.docsByIdLocale.get(identityKey(documentId, locale))
-        : undefined;
+    ): NavContentItem | undefined => {
+      const documentId = node.target.documentId;
+      if (typeof documentId !== "string" || !documentId) return undefined;
+      if (node.target.kind === "document") {
+        const doc = this.docsByIdLocale.get(identityKey(documentId, locale));
+        return doc
+          ? { documentId: doc.documentId, route: doc.route }
+          : undefined;
+      }
+      if (node.target.kind === "file") {
+        const file = this.filesByIdLocale.get(identityKey(documentId, locale));
+        return file
+          ? {
+              documentId: file.documentId,
+              route: file.route,
+              targetKind: "file",
+            }
+          : undefined;
+      }
+      if (node.target.kind === "board") {
+        const board = this.boardsByIdLocale.get(
+          identityKey(documentId, locale),
+        );
+        return board
+          ? {
+              documentId: board.documentId,
+              route: board.route,
+              targetKind: "board",
+            }
+          : undefined;
+      }
+      return undefined;
+    };
     for (const locale of localeUnion(manifest)) {
       this.orderedPagesByLocale.set(
         locale,
-        buildOrderedPages(manifest, locale, documentFor),
+        buildOrderedPages(manifest, locale, entryFor),
       );
       this.navSectionsByLocale.set(
         locale,
-        buildNavSections(manifest, locale, documentFor),
+        buildNavSections(manifest, locale, entryFor),
       );
       this.navTreeByLocale.set(
         locale,
-        buildNavTree(manifest, locale, documentFor),
+        buildNavTree(manifest, locale, entryFor),
       );
-      const breadcrumbs = buildBreadcrumbMaps(manifest, locale, documentFor);
+      const breadcrumbs = buildBreadcrumbMaps(manifest, locale, entryFor);
       for (const [documentId, label] of breadcrumbs.labels) {
         const key = identityKey(documentId, locale);
         if (!this.breadcrumbLabels.has(key))
@@ -675,11 +727,15 @@ export class ManifestIndex {
         .map((route) =>
           route.props.document
             ? route.props.document.route
-            : route.props.faq
-              ? route.props.faq.route
-              : route.props.api
-                ? route.props.api.route
-                : "",
+            : route.props.file
+              ? route.props.file.route
+              : route.props.board
+                ? route.props.board.route
+                : route.props.faq
+                  ? route.props.faq.route
+                  : route.props.api
+                    ? route.props.api.route
+                    : "",
         )
         .filter(Boolean),
     );
@@ -700,6 +756,24 @@ export class ManifestIndex {
   ): PublicationDocument | undefined {
     return documentId
       ? this.docsByIdLocale.get(identityKey(documentId, targetLocale))
+      : undefined;
+  }
+
+  file(
+    documentId: string | undefined,
+    targetLocale: string,
+  ): PublicationFileDocument | undefined {
+    return documentId
+      ? this.filesByIdLocale.get(identityKey(documentId, targetLocale))
+      : undefined;
+  }
+
+  board(
+    documentId: string | undefined,
+    targetLocale: string,
+  ): PublicationBoardDocument | undefined {
+    return documentId
+      ? this.boardsByIdLocale.get(identityKey(documentId, targetLocale))
       : undefined;
   }
 
