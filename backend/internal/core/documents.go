@@ -27,6 +27,7 @@ type documentRow struct {
 	createdAt, updatedAt                            time.Time
 	deletedBy, deletedFromParent                    *string
 	id, project, space, version, docMode, spaceMode string
+	documentKind, description                       string
 	organization                                    string
 	projectArchived, spaceArchived                  bool
 	memberRole, grantRole, docGrant                 string
@@ -73,7 +74,7 @@ const documentRoleColumnsSQL = `COALESCE(core_project_role(d.project_id,$2),''),
 
 const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
  s.permission_mode,(s.lifecycle='archived'),(p.lifecycle='archived'),
- ` + documentRoleColumnsSQL + `,d.slug,d.deleted_at,d.deleted_by,d.deleted_from_parent_node_id,d.created_at,d.updated_at,p.organization_id
+ ` + documentRoleColumnsSQL + `,d.slug,d.deleted_at,d.deleted_by,d.deleted_from_parent_node_id,d.created_at,d.updated_at,p.organization_id,d.document_kind,d.description
  FROM documents d
  JOIN spaces s ON s.id=d.space_id JOIN projects p ON p.id=d.project_id
  LEFT JOIN document_role_grants dg ON dg.document_id=d.id AND dg.user_id=$2`
@@ -82,7 +83,10 @@ func scanDocument(row pgx.Row) (documentRow, error) {
 	var r documentRow
 	err := row.Scan(&r.owner, &r.reviewDate, &r.expirationDate, &r.id, &r.project, &r.space, &r.version, &r.docMode,
 		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant, &r.slug,
-		&r.deletedAt, &r.deletedBy, &r.deletedFromParent, &r.createdAt, &r.updatedAt, &r.organization)
+		&r.deletedAt, &r.deletedBy, &r.deletedFromParent, &r.createdAt, &r.updatedAt, &r.organization, &r.documentKind, &r.description)
+	if r.documentKind == "" {
+		r.documentKind = "kdoc"
+	}
 	return r, err
 }
 
@@ -106,10 +110,17 @@ func documentOf(r documentRow, organization, principal string, parentNodeID null
 			totalUnresolved += *variant.UnresolvedAnnotationCount
 		}
 	}
+	docKind := coreapi.DocumentKind(r.documentKind)
+	if docKind == "" {
+		docKind = coreapi.Kdoc
+	}
+	desc := r.description
 	return coreapi.Document{
 		TotalUnresolvedAnnotationCount: &totalUnresolved,
 		OwnerUserId:                    owner,
 		Slug:                           r.slug,
+		DocumentKind:                   &docKind,
+		Description:                    &desc,
 		CreatedAt:                      &createdAt,
 		UpdatedAt:                      &updatedAt,
 		DocumentId:                     r.id, ProjectId: r.project, SpaceId: r.space,
@@ -222,6 +233,9 @@ func (s *projectSession) documentRepresentation(r documentRow, organization stri
 		}
 	}
 	doc := documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants)
+	if err = applyNonKdocMetaTx(s.ctx, s.tx, []documentRow{r}, []*coreapi.Document{&doc}); err != nil {
+		return coreapi.Document{}, err
+	}
 	if len(deleted) > 0 {
 		deletedCopy := append([]coreapi.DeletedDocumentVariantSummary(nil), deleted...)
 		doc.DeletedVariants = &deletedCopy
@@ -488,6 +502,13 @@ func (s *projectSession) documentRepresentationsWithPlacements(rows []documentRo
 			doc.DeletedVariants = &deletedCopy
 		}
 		items = append(items, doc)
+	}
+	ptrs := make([]*coreapi.Document, len(items))
+	for i := range items {
+		ptrs[i] = &items[i]
+	}
+	if err = applyNonKdocMetaTx(s.ctx, s.tx, rows, ptrs); err != nil {
+		return nil, err
 	}
 	return items, nil
 }
@@ -903,12 +924,24 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	whereSQL := ` WHERE d.project_id=$1 AND d.deleted_at IS NULL AND ` + accessPred + `
 	  AND ($3='' OR d.space_id=$3)
 	  AND ($4='' OR d.id IN (SELECT document_id FROM sub WHERE document_id IS NOT NULL))
-	  AND ($5='' OR strpos(lower(d.id),lower($5))>0 OR EXISTS(
-	    SELECT 1 FROM document_working_copies w
-	    JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
-	    WHERE w.document_id=d.id AND v.deleted_at IS NULL
-	    AND strpos(lower(w.title),lower($5))>0))
-	  AND ($6='' OR EXISTS(SELECT 1 FROM document_variants v WHERE v.document_id=d.id AND v.deleted_at IS NULL AND v.editorial_state::text=$6))
+	  AND ($5='' OR strpos(lower(d.id),lower($5))>0
+	    OR strpos(lower(d.description),lower($5))>0
+	    OR EXISTS(
+	      SELECT 1 FROM document_working_copies w
+	      JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
+	      WHERE w.document_id=d.id AND v.deleted_at IS NULL
+	      AND strpos(lower(w.title),lower($5))>0)
+	    OR EXISTS(
+	      SELECT 1 FROM document_file_states fs
+	      LEFT JOIN document_file_versions fv ON fv.document_id=fs.document_id AND fv.version=fs.current_version
+	      WHERE fs.document_id=d.id
+	      AND (strpos(lower(fs.title),lower($5))>0 OR strpos(lower(coalesce(fv.original_filename,'')),lower($5))>0))
+	    OR EXISTS(
+	      SELECT 1 FROM document_board_states bs
+	      WHERE bs.document_id=d.id AND strpos(lower(bs.title),lower($5))>0))
+	  AND ($6='' OR EXISTS(SELECT 1 FROM document_variants v WHERE v.document_id=d.id AND v.deleted_at IS NULL AND v.editorial_state::text=$6)
+	    OR EXISTS(SELECT 1 FROM document_file_states fs WHERE fs.document_id=d.id AND fs.editorial_state::text=$6)
+	    OR EXISTS(SELECT 1 FROM document_board_states bs WHERE bs.document_id=d.id AND bs.editorial_state::text=$6))
 	  AND ($7='' OR EXISTS(SELECT 1 FROM document_working_copies w JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale WHERE w.document_id=d.id AND v.deleted_at IS NULL AND w.audience::text=$7))
 	  AND ($9='' OR ($9='unassigned' AND d.owner_user_id IS NULL) OR ($9<>'unassigned' AND d.owner_user_id=$9))
 	  AND (($8='' AND $10='' AND NOT $11) OR EXISTS(

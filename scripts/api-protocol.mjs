@@ -543,6 +543,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "activateSitePublication" ||
         operation === "rollbackSitePublication" ||
         operation === "deactivateSite" ||
+        // 0.109.0 (P2-T170): file upload requires Idempotency-Key replay.
+        operation === "uploadSpaceFile" ||
         // P2-T109/P2-T152: import commit/apply commands require Idempotency-Key.
         operation === "commitSpaceImport" ||
         operation === "applyDocumentImport" ||
@@ -594,6 +596,9 @@ export function checkResponseSemantics(operation, status, input) {
         "createDrawingRevision",
         "getDrawingRevisionSvg",
         "getDrawingRevisionSchema",
+        // 0.109.0 (P2-T170) file documents stream bytes to/from isolated object storage.
+        "uploadSpaceFile",
+        "getDocumentFileContent",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
     );
@@ -614,6 +619,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateProject",
         "updateSpace",
         "updateSpaceNode",
+        "updateFileDocument",
         "deleteSpaceFolder",
         "updateDocumentGovernance",
         "updateFaqCategory",

@@ -70,6 +70,9 @@ func (s *projectSession) revisionOperation(id string, q url.Values, op string) (
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	if r.documentKind != "kdoc" {
+		return problem("NOT_FOUND"), nil
+	}
 	action := "read"
 	if op == "revision-create" {
 		action = "submit_review"

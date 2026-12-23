@@ -272,6 +272,20 @@
       "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
     {
+      "path": "apps/admin-web/src/components/audit/AuditLogDetailDrawer.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "07e3c5fc78626bdf2e20bff87a74c0ea880e850ef96c0ea799f1364e18eb8372"
+    },
+    {
+      "path": "apps/admin-web/src/components/audit/AuditLogsView.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "3955da52e4b760d9e664117b7c3f8ec4e98360b2565c7104120fd2910b224575"
+    },
+    {
       "path": "apps/admin-web/src/components/auth/ForcePasswordChange.tsx",
       "issue": "P2-T057",
       "status": "Done",
@@ -902,6 +916,34 @@
       "p2_t057_note": "Migrated onto patterns PageShell/PageHeader/Section/StatusBadge and @docfabric/ui Progress/Alert/Button/ConsoleIcon with WCAG AA contrast fix for selected unverifiable/secondary items."
     },
     {
+      "path": "apps/admin-web/src/components/ops/OpsBulkReplayReceiptAlert.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "58ed2587f0322a658ecfcbf256f197aaf0481b61db537d8eb3482dbef96c3598"
+    },
+    {
+      "path": "apps/admin-web/src/components/ops/OutboxDlqDetailDialog.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "cd6059cf5e43b0b7bf2d0ea92a8dfd070e774babaea9838a479cc99ec3a39ea4"
+    },
+    {
+      "path": "apps/admin-web/src/components/ops/OutboxDlqDiscardDialog.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "6af851348e9ce4ea3545a916035c8eedead72412ca773290da7695c03f88e1f7"
+    },
+    {
+      "path": "apps/admin-web/src/components/ops/OutboxDlqView.tsx",
+      "issue": "P8-T038",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P8-T038.md",
+      "baseline_sha256": "11294fc04fffebf025a616a9a68b77a11f4dc226efd12852ba6a52568735e3ea"
+    },
+    {
       "path": "apps/admin-web/src/components/organizations/OrganizationAiSettingsTab.tsx",
       "issue": "P9-T002",
       "status": "Done",
@@ -1408,6 +1450,22 @@
       "status": "Done",
       "baseline_sha256": "934da3b26b3e8c3a46f52bf527db3a03bfab8ee3f21b060694fde766ec7ff10a",
       "evidence": "apps/admin-web/src/tests/space-management.test.ts"
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/FileDocumentView.tsx",
+      "issue": "P2-T170",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T170.md",
+      "note": "Friendly file document detail & sandbox download page with description editing, local-open guidance, and one-click .docx/.md conversion via existing import pipeline.",
+      "sha256": "b598f3d025d9e13fa3b1ab89690e67f6a7ced64f539914de522f002a453cc5ff"
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/FileUploadDialog.tsx",
+      "issue": "P2-T170",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T170.md",
+      "note": "Multi-file / drag-and-drop Space file upload dialog with client-side limit & blocked extension feedback and per-file upload status.",
+      "sha256": "c07253fc3fd9b5c3c79259c2f33f91193c64034bb22f52958a206bc0aa289706"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceDocumentsTab.tsx",
@@ -2090,48 +2148,6 @@
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T055.md",
       "baseline_sha256": "90a6bcf6e2d40f46b459b17efddc79d320e7e541cfe4645fdb29c1ba35ae1b60"
-    },
-    {
-      "path": "apps/admin-web/src/components/audit/AuditLogDetailDrawer.tsx",
-      "issue": "P8-T038",
-      "status": "Done",
-      "evidence": "docs/issues/evidence/P8-T038.md",
-      "baseline_sha256": "07e3c5fc78626bdf2e20bff87a74c0ea880e850ef96c0ea799f1364e18eb8372"
-    },
-    {
-      "path": "apps/admin-web/src/components/audit/AuditLogsView.tsx",
-      "issue": "P8-T038",
-      "status": "Done",
-      "evidence": "docs/issues/evidence/P8-T038.md",
-      "baseline_sha256": "3955da52e4b760d9e664117b7c3f8ec4e98360b2565c7104120fd2910b224575"
-    },
-    {
-      "path": "apps/admin-web/src/components/ops/OpsBulkReplayReceiptAlert.tsx",
-      "issue": "P8-T038",
-      "status": "Done",
-      "evidence": "docs/issues/evidence/P8-T038.md",
-      "baseline_sha256": "58ed2587f0322a658ecfcbf256f197aaf0481b61db537d8eb3482dbef96c3598"
-    },
-    {
-      "path": "apps/admin-web/src/components/ops/OutboxDlqDetailDialog.tsx",
-      "issue": "P8-T038",
-      "status": "Done",
-      "evidence": "docs/issues/evidence/P8-T038.md",
-      "baseline_sha256": "cd6059cf5e43b0b7bf2d0ea92a8dfd070e774babaea9838a479cc99ec3a39ea4"
-    },
-    {
-      "path": "apps/admin-web/src/components/ops/OutboxDlqDiscardDialog.tsx",
-      "issue": "P8-T038",
-      "status": "Done",
-      "evidence": "docs/issues/evidence/P8-T038.md",
-      "baseline_sha256": "6af851348e9ce4ea3545a916035c8eedead72412ca773290da7695c03f88e1f7"
-    },
-    {
-      "path": "apps/admin-web/src/components/ops/OutboxDlqView.tsx",
-      "issue": "P8-T038",
-      "status": "Done",
-      "evidence": "docs/issues/evidence/P8-T038.md",
-      "baseline_sha256": "11294fc04fffebf025a616a9a68b77a11f4dc226efd12852ba6a52568735e3ea"
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

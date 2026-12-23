@@ -44,6 +44,7 @@
     { "operationId": "getDrawingRevisionSvg", "operation": "drawing-revision-svg" },
     { "operationId": "getDrawingRevisionSchema", "operation": "drawing-revision-schema" },
     { "operationId": "getPublicationBuildContent", "operation": "publication-build-content" },
-    { "operationId": "getSitePreviewAssetContent", "operation": "site-preview-asset" }
+    { "operationId": "getSitePreviewAssetContent", "operation": "site-preview-asset" },
+    { "operationId": "getDocumentFileContent", "operation": "document-file-content" }
   ]
 }

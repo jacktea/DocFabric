@@ -83,6 +83,18 @@ const guards = [
   "document_template_categories_reset_templates",
   "document_templates_identity_guard",
   "document_variants_clear_assigned_at",
+  "documents_kind_immutable",
+  "document_variants_kdoc_only",
+  "document_working_copies_kdoc_only",
+  "document_revisions_kdoc_only",
+  "document_file_states_kind_guard",
+  "document_file_versions_monotonic_insert",
+  "document_file_versions_immutable",
+  "document_file_editorial_decisions_immutable",
+  "document_board_states_kind_guard",
+  "document_board_versions_monotonic_insert",
+  "document_board_versions_immutable",
+  "document_board_editorial_decisions_immutable",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1659,14 +1671,14 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: apply 0001..0018 first (135 tables), seed a document/variant,
-  // then upgrade 0018->0019 (136 tables) and replay idempotently.
+  // Upgrade path: apply 0001..0019 first (136 tables), seed a document/variant,
+  // then upgrade 0019->0020 (142 tables) and replay idempotently.
   console.log(
-    `Upgrade 0001..0018 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 18)))}`,
+    `Upgrade 0001..0019 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 19)))}`,
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "135",
+    "136",
   );
   query(
     UPGRADE,
@@ -1680,7 +1692,7 @@ try {
      INSERT INTO document_variants(document_id,locale) VALUES ('upg18_doc','en-US');`,
   );
   console.log(
-    `Upgrade 0018->0019 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
+    `Upgrade 0019->0020 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
   );
   console.log(
     `Upgrade replay history:\n${query(UPGRADE, migrationSQL(migrations))}`,
@@ -1690,14 +1702,20 @@ try {
       UPGRADE,
       `SELECT (SELECT count(*) FROM pg_tables WHERE schemaname='public')
            || '|' || (SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal)
-           || '|' || (SELECT count(*) FROM documents WHERE id='upg18_doc')
+           || '|' || (SELECT count(*) FROM documents WHERE id='upg18_doc' AND document_kind='kdoc' AND description='')
            || '|' || (SELECT count(*) FROM document_variants WHERE document_id='upg18_doc' AND assigned_reviewer_user_id IS NULL AND assigned_at IS NULL)
            || '|' || (SELECT count(*) FROM document_templates WHERE false)
            || '|' || (SELECT count(*) FROM document_template_categories WHERE false)
            || '|' || (SELECT count(*) FROM project_editorial_settings WHERE false)
-           || '|' || (SELECT count(*) FROM ops_replay_requests WHERE false);`,
+           || '|' || (SELECT count(*) FROM ops_replay_requests WHERE false)
+           || '|' || (SELECT count(*) FROM document_file_states WHERE false)
+           || '|' || (SELECT count(*) FROM document_file_versions WHERE false)
+           || '|' || (SELECT count(*) FROM document_file_editorial_decisions WHERE false)
+           || '|' || (SELECT count(*) FROM document_board_states WHERE false)
+           || '|' || (SELECT count(*) FROM document_board_versions WHERE false)
+           || '|' || (SELECT count(*) FROM document_board_editorial_decisions WHERE false);`,
     ),
-    "136|45|1|1|0|0|0|0",
+    "142|45|1|1|0|0|0|0|0|0|0|0|0|0",
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
@@ -1754,7 +1772,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b136\b/, // 0012 baseline 149; 0013..0016 add 0; 0017 drops 17 to 132; 0018 adds 3 to 135; 0019 adds ops_replay_requests to 136.
+      /\b142\b/, // 0019 baseline 136; 0020 adds 6 file/board tables to 142.
     );
     assert.equal(
       query(
@@ -4644,6 +4662,271 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0019_observability_audit_dlq enforces outbox/webhook replay and discard checks, ON DELETE SET NULL actor clearing without CHECK violations, immutable core change envelope protection, ops_replay_requests PK/operation/status/body constraints and the 14-operation organization audit whitelist.",
+    );
+
+    // P2-T170 / 0020_multi_type_documents: document_kind immutability, leaf
+    // constraint, KDoc table isolation, file/board version monotonicity,
+    // immutability, cascade deletion, drawing reference sync and zero new z_core_change triggers.
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_trigger
+          WHERE tgname = 'z_core_change' AND NOT tgisinternal
+            AND tgrelid = ANY(ARRAY[
+              'document_file_states'::regclass,
+              'document_file_versions'::regclass,
+              'document_file_editorial_decisions'::regclass,
+              'document_board_states'::regclass,
+              'document_board_versions'::regclass,
+              'document_board_editorial_decisions'::regclass
+            ]);`,
+      ),
+      "0",
+    );
+    query(
+      db,
+      `INSERT INTO organizations(id,name) VALUES ('mtype_org','MultiType Org');
+       INSERT INTO users(id,display_name) VALUES ('mtype_u','MultiType User');
+       INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+         VALUES ('mtype_proj','mtype_org','MultiType Project','en-US','mtype_p1');
+       INSERT INTO spaces(id,project_id,name) VALUES ('mtype_sp','mtype_proj','MultiType Space');
+       INSERT INTO documents(id,project_id,space_id,metadata_version,document_kind,description)
+         VALUES ('mtype_kdoc','mtype_proj','mtype_sp','mtype_d1','kdoc','KDoc desc'),
+                ('mtype_file','mtype_proj','mtype_sp','mtype_d2','file','File desc'),
+                ('mtype_board','mtype_proj','mtype_sp','mtype_d3','board','Board desc'),
+                ('mtype_child','mtype_proj','mtype_sp','mtype_d4','kdoc','');
+       INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version)
+         VALUES ('mtype_fld','mtype_sp','folder',NULL,1,'Docs','mtype_n0');
+       INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
+         VALUES ('mtype_kdoc','mtype_sp','document','mtype_fld',1,'mtype_kdoc','mtype_n1'),
+                ('mtype_file','mtype_sp','document','mtype_kdoc',1,'mtype_file','mtype_n2'),
+                ('mtype_board','mtype_sp','document','mtype_kdoc',2,'mtype_board','mtype_n3'),
+                ('mtype_child','mtype_sp','document',NULL,2,'mtype_child','mtype_n4');`,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO documents(id,project_id,space_id,metadata_version,document_kind)
+           VALUES ('mtype_bad','mtype_proj','mtype_sp','mtype_dx','wiki');`,
+        false,
+      ),
+      /documents_document_kind_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO documents(id,project_id,space_id,metadata_version,description)
+           VALUES ('mtype_longdesc','mtype_proj','mtype_sp','mtype_dl',repeat('x',2001));`,
+        false,
+      ),
+      /documents_description_check/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE documents SET document_kind='file' WHERE id='mtype_kdoc';`,
+        false,
+      ),
+      /document_kind is immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE documents SET document_kind='kdoc' WHERE id='mtype_file';`,
+        false,
+      ),
+      /document_kind is immutable/,
+    );
+    // Leaf constraint: forbid mounting any child under file/board.
+    for (const parent of ["mtype_file", "mtype_board"]) {
+      assert.match(
+        query(
+          db,
+          `UPDATE space_nodes SET parent_node_id='${parent}' WHERE id='mtype_child';`,
+          false,
+        ),
+        /File and board documents cannot have child nodes/,
+      );
+      assert.match(
+        query(
+          db,
+          `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version)
+             VALUES ('mtype_subfld_${parent}','mtype_sp','folder','${parent}',1,'Sub','mtype_sf');`,
+          false,
+        ),
+        /File and board documents cannot have child nodes/,
+      );
+    }
+    // KDoc table isolation: file and board cannot enter document_variants / document_working_copies / document_revisions.
+    for (const docId of ["mtype_file", "mtype_board"]) {
+      assert.match(
+        query(
+          db,
+          `INSERT INTO document_variants(document_id,locale) VALUES ('${docId}','en-US');`,
+          false,
+        ),
+        /Only kdoc documents/,
+      );
+      assert.match(
+        query(
+          db,
+          `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+             VALUES ('${docId}','en-US','wc1','T','Internal','{"type":"doc","content":[]}'::jsonb);`,
+          false,
+        ),
+        /Only kdoc documents/,
+      );
+      assert.match(
+        query(
+          db,
+          `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+             VALUES ('${docId}','en-US',1,'wc1','T','Internal','{"type":"doc","content":[]}'::jsonb);`,
+          false,
+        ),
+        /Only kdoc documents/,
+      );
+    }
+    // File domain tables: kind guard, monotonic version, immutability, object_key reuse for restore, editorial decisions, cascade delete.
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_file_states(document_id,project_id,title,current_version)
+           VALUES ('mtype_kdoc','mtype_proj','Wrong',1);`,
+        false,
+      ),
+      /Only file documents/,
+    );
+    query(
+      db,
+      `INSERT INTO document_file_states(document_id,project_id,title,current_version)
+         VALUES ('mtype_file','mtype_proj','Handbook',1);
+       INSERT INTO document_file_versions(document_id,version,project_id,object_key,original_filename,extension,declared_media_type,media_type,byte_size,sha256,note,created_by_user_id)
+         VALUES ('mtype_file',1,'mtype_proj','files/mtype_proj/mtype_file/v1','handbook.pdf','.pdf','application/pdf','application/pdf',1024,repeat('a',64),'Initial','mtype_u');
+       INSERT INTO document_file_versions(document_id,version,project_id,object_key,original_filename,extension,declared_media_type,media_type,byte_size,sha256,note,restored_from_version,created_by_user_id)
+         VALUES ('mtype_file',2,'mtype_proj','files/mtype_proj/mtype_file/v1','handbook.pdf','.pdf','application/pdf','application/pdf',1024,repeat('a',64),'Restored',1,'mtype_u');
+       UPDATE document_file_states SET current_version=2,editorial_state='in_review',review_version=2 WHERE document_id='mtype_file';
+       INSERT INTO document_file_editorial_decisions(id,document_id,sequence_no,action,version,actor_id)
+         VALUES ('mtype_fd1','mtype_file',1,'submit',2,'mtype_u');`,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_file_versions(document_id,version,project_id,object_key,original_filename,extension,declared_media_type,media_type,byte_size,sha256)
+           VALUES ('mtype_file',4,'mtype_proj','files/mtype_proj/mtype_file/v4','skip.pdf','.pdf','application/pdf','application/pdf',10,repeat('b',64));`,
+        false,
+      ),
+      /must be exactly the current maximum plus one/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_file_versions SET note='tamper' WHERE document_id='mtype_file' AND version=1;`,
+        false,
+      ),
+      /immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `DELETE FROM document_file_versions WHERE document_id='mtype_file' AND version=1;`,
+        false,
+      ),
+      /immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_file_editorial_decisions SET reason='x' WHERE id='mtype_fd1';`,
+        false,
+      ),
+      /immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `DELETE FROM document_file_editorial_decisions WHERE id='mtype_fd1';`,
+        false,
+      ),
+      /immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_file_editorial_decisions(id,document_id,sequence_no,action,version,actor_id,reason)
+           VALUES ('mtype_fd2','mtype_file',2,'return',2,'mtype_u','   ');`,
+        false,
+      ),
+      /document_file_editorial_decisions_return_reason_check/,
+    );
+    // Board domain tables: kind guard, draft fields, milestone drawing reference sync & cascade delete.
+    assert.match(
+      query(
+        db,
+        `INSERT INTO document_board_states(document_id,project_id,title,draft_schema_object_key,draft_schema_sha256,draft_schema_byte_size,draft_svg_object_key,draft_svg_sha256,draft_svg_byte_size,draft_width_px,draft_height_px)
+           VALUES ('mtype_file','mtype_proj','Wrong','s',repeat('a',64),10,'g',repeat('b',64),10,100,100);`,
+        false,
+      ),
+      /Only board documents/,
+    );
+    query(
+      db,
+      `INSERT INTO drawings(id,project_id,title,current_version,created_by_user_id)
+         VALUES ('mtype_drw','mtype_proj','Arch',1,'mtype_u');
+       INSERT INTO drawing_revisions(drawing_id,version,project_id,schema_object_key,schema_sha256,schema_byte_size,svg_object_key,svg_sha256,svg_byte_size,width_px,height_px,created_by_user_id)
+         VALUES ('mtype_drw',1,'mtype_proj','drawings/mtype_proj/mtype_drw/v1.schema.json',repeat('c',64),12,'drawings/mtype_proj/mtype_drw/v1.svg',repeat('d',64),14,320,240,'mtype_u');
+       INSERT INTO document_board_states(document_id,project_id,title,draft_schema_object_key,draft_schema_sha256,draft_schema_byte_size,draft_svg_object_key,draft_svg_sha256,draft_svg_byte_size,draft_width_px,draft_height_px)
+         VALUES ('mtype_board','mtype_proj','System Map','boards/mtype_proj/mtype_board/draft.schema.json',repeat('c',64),12,'boards/mtype_proj/mtype_board/draft.svg',repeat('d',64),14,320,240);
+       INSERT INTO document_board_versions(document_id,version,project_id,drawing_id,drawing_version,note,created_by_user_id)
+         VALUES ('mtype_board',1,'mtype_proj','mtype_drw',1,'Milestone 1','mtype_u');
+       UPDATE document_board_states SET current_version=1,editorial_state='in_review',review_version=1 WHERE document_id='mtype_board';
+       INSERT INTO document_board_editorial_decisions(id,document_id,sequence_no,action,version,actor_id)
+         VALUES ('mtype_bd1','mtype_board',1,'submit',1,'mtype_u');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM drawing_content_references
+          WHERE project_id='mtype_proj' AND drawing_id='mtype_drw' AND version=1 AND source_kind='document_board_versions';`,
+      ),
+      "1",
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE document_board_versions SET note='tamper' WHERE document_id='mtype_board' AND version=1;`,
+        false,
+      ),
+      /immutable/,
+    );
+    assert.match(
+      query(
+        db,
+        `DELETE FROM document_board_versions WHERE document_id='mtype_board' AND version=1;`,
+        false,
+      ),
+      /immutable/,
+    );
+    // Physical deletion of parent documents must cascade child rows and clean drawing_content_references.
+    query(
+      db,
+      `DELETE FROM space_nodes WHERE id IN ('mtype_file','mtype_board');
+       DELETE FROM documents WHERE id IN ('mtype_file','mtype_board');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM document_file_states WHERE document_id='mtype_file')
+             || '|' || (SELECT count(*) FROM document_file_versions WHERE document_id='mtype_file')
+             || '|' || (SELECT count(*) FROM document_file_editorial_decisions WHERE document_id='mtype_file')
+             || '|' || (SELECT count(*) FROM document_board_states WHERE document_id='mtype_board')
+             || '|' || (SELECT count(*) FROM document_board_versions WHERE document_id='mtype_board')
+             || '|' || (SELECT count(*) FROM document_board_editorial_decisions WHERE document_id='mtype_board')
+             || '|' || (SELECT count(*) FROM drawing_content_references WHERE project_id='mtype_proj' AND drawing_id='mtype_drw' AND source_kind='document_board_versions');`,
+      ),
+      "0|0|0|0|0|0|0",
+    );
+    console.log(
+      "PASS: 0020_multi_type_documents enforces immutable document_kind, file/board leaf constraint, KDoc table isolation, monotonic/immutable file & board versions with cascade delete, drawing_content_references sync and zero added z_core_change triggers.",
     );
 
     console.log(

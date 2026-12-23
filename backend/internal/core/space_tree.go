@@ -335,6 +335,9 @@ func (s *projectSession) validateTargetParent(spaceID, movingID, movingKind stri
 		if reject != nil || !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
 			return invalid("/parentNodeId"), nil
 		}
+		if doc.documentKind == "file" || doc.documentKind == "board" {
+			return invalid("/parentNodeId"), nil
+		}
 	}
 	if movingID != "" {
 		cyclic, e := s.spaceNodeInSubtree(spaceID, movingID, *newParent)
@@ -452,6 +455,11 @@ func (s *projectSession) renumberSiblingGroup(spaceID string, group []treeSiblin
 type rawTreeDocumentMeta struct {
 	role, ownerUserID *string
 	slug              *string
+	documentKind      string
+	description       string
+	title             string
+	editorialState    coreapi.EditorialState
+	file              *coreapi.DocumentFileSummary
 	variants          []coreapi.VariantSummary
 }
 
@@ -505,6 +513,9 @@ func selectDocumentDisplayTitle(variants []coreapi.VariantSummary, defaultLocale
 			}
 		}
 		return coreapi.VariantSummary{}, false
+	}
+	if len(variants) == 0 {
+		return "", false, coreapi.EditorialState("draft")
 	}
 	if requestedLocale != nil && *requestedLocale != "" {
 		if v, ok := find(*requestedLocale); ok {
@@ -602,13 +613,31 @@ func projectVisibleSpaceTree(
 			siblingCounts[pk]++
 			pos := siblingCounts[pk]
 			auth := spaceNodeAuth(organization, principal, n.project, n.space, stringOrEmpty(meta.role))
+			docKind := coreapi.DocumentKind(meta.documentKind)
+			if docKind == "" {
+				docKind = coreapi.Kdoc
+			}
+			desc := meta.description
 			title, missing, state := docID, false, coreapi.EditorialState("draft")
 			defaultTitle := docID
 			variants := meta.variants
 			if variants == nil {
 				variants = []coreapi.VariantSummary{}
 			}
-			if len(variants) > 0 {
+			if docKind == coreapi.File || docKind == coreapi.Board {
+				if strings.TrimSpace(meta.title) != "" {
+					title = meta.title
+					defaultTitle = meta.title
+				} else if meta.slug != nil && *meta.slug != "" {
+					title = *meta.slug
+					defaultTitle = *meta.slug
+				}
+				missing = false
+				if meta.editorialState != "" {
+					state = meta.editorialState
+				}
+				variants = []coreapi.VariantSummary{}
+			} else if len(variants) > 0 {
 				title, missing, state = selectDocumentDisplayTitle(variants, defaultLocale, requestedLocale)
 				defaultTitle, _, _ = selectDocumentDisplayTitle(variants, defaultLocale, nil)
 			}
@@ -630,6 +659,9 @@ func projectVisibleSpaceTree(
 			projected = append(projected, coreapi.SpaceTreeNode{
 				NodeId:                 n.id,
 				Kind:                   coreapi.SpaceNodeKind("document"),
+				DocumentKind:           &docKind,
+				Description:            &desc,
+				File:                   meta.file,
 				ParentNodeId:           nullableIDOf(visibleParent),
 				Position:               pos,
 				Etag:                   spaceNodeETag(n, auth),
@@ -903,9 +935,11 @@ func (s *projectSession) loadSpaceTreeInputsForSpaces(spaceIDs []string) ([]spac
 		}
 		rCopy := role
 		visibleDocs[d.id] = rawTreeDocumentMeta{
-			role:        &rCopy,
-			ownerUserID: d.owner,
-			slug:        d.slug,
+			role:         &rCopy,
+			ownerUserID:  d.owner,
+			slug:         d.slug,
+			documentKind: d.documentKind,
+			description:  d.description,
 		}
 	}
 	err = drows.Err()
@@ -954,6 +988,9 @@ func (s *projectSession) loadSpaceTreeInputsForSpaces(spaceIDs []string) ([]spac
 		err = vrows.Err()
 		vrows.Close()
 		if err != nil {
+			return nil, nil, err
+		}
+		if err = loadNonKdocTreeMetaTx(s.ctx, s.tx, visibleDocs); err != nil {
 			return nil, nil, err
 		}
 	}

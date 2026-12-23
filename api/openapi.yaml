@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.108.0
+  version: 0.109.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2607,6 +2607,45 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/CreationRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /spaces/{spaceId}/files:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    post:
+      tags: [Documents]
+      operationId: uploadSpaceFile
+      summary: Stream-upload a file as a leaf file document in the path Space
+      description: >-
+        Creates a language-independent leaf `file` document and its immutable
+        `v1` object under the isolated `files/<projectId>/<documentId>/v<n>`
+        storage prefix (never written to the Project asset library and never
+        returning S3 Presigned URLs). Requires Space edit permission and an
+        unarchived Project/Space. Rejects mounting under a `file` or `board`
+        document (`422`), blocked executable/script extensions (`422`), and
+        files exceeding the configured limit (default 100 MiB, `413`).
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/UploadSpaceFileRequest" }
+      responses:
+        "201":
+          description: File document and immutable v1 created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "413": { $ref: "#/components/responses/FilePayloadTooLarge" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
   /spaces/{spaceId}/tree:
     parameters:
       - { $ref: "#/components/parameters/SpaceId" }
@@ -3882,6 +3921,110 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/DocumentVariantCreateRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/file:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    patch:
+      tags: [Documents]
+      operationId: updateFileDocument
+      summary: Update title, description, or slug of a file document
+      description: >-
+        Updates mutable metadata of a `file` document under strong If-Match
+        optimistic concurrency control. Requires effective edit permission and
+        an unarchived Project/Space. Non-file or unreadable documents return
+        masked 404.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateFileDocumentRequest" }
+      responses:
+        "200":
+          description: File document metadata updated
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/file/content:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Documents]
+      operationId: getDocumentFileContent
+      summary: Stream file document bytes with HTTP Range support and sandbox download headers
+      description: >-
+        Streams exact bytes of a `file` document version (defaults to the
+        current version) through Core with live authorization and HTTP Range
+        support (`206 Partial Content` / `416 Range Not Satisfiable`). Never
+        issues S3 Presigned URLs. In P2-T170 all file responses enforce
+        `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`,
+        `Content-Security-Policy: sandbox`, and `Cache-Control: no-store`.
+      parameters:
+        - name: version
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - name: download
+          in: query
+          required: false
+          schema: { type: boolean }
+        - name: Range
+          in: header
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
+      responses:
+        "200":
+          description: Full file byte stream
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+            Accept-Ranges: { $ref: "#/components/headers/AcceptRanges" }
+            Content-Disposition:
+              { $ref: "#/components/headers/ContentDisposition" }
+            X-Content-Type-Options:
+              { $ref: "#/components/headers/XContentTypeOptionsNosniff" }
+            Content-Security-Policy:
+              { $ref: "#/components/headers/ContentSecurityPolicySandbox" }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "206":
+          description: Partial byte range stream
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+            Accept-Ranges: { $ref: "#/components/headers/AcceptRanges" }
+            Content-Range: { $ref: "#/components/headers/ContentRange" }
+            Content-Disposition:
+              { $ref: "#/components/headers/ContentDisposition" }
+            X-Content-Type-Options:
+              { $ref: "#/components/headers/XContentTypeOptionsNosniff" }
+            Content-Security-Policy:
+              { $ref: "#/components/headers/ContentSecurityPolicySandbox" }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "416": { $ref: "#/components/responses/RangeNotSatisfiable" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
   /documents/{documentId}/draft:
     parameters:
       - { $ref: "#/components/parameters/DocumentId" }
@@ -14272,6 +14415,17 @@ components:
       description: Sandbox CSP applied to streamed SVG documents
       required: true
       schema: { type: string, const: sandbox }
+    AcceptRanges:
+      description: Advertises byte-range streaming support
+      required: true
+      schema: { type: string, const: bytes }
+    ContentRange:
+      description: Byte range returned for 206 Partial Content or total size for 416
+      required: true
+      schema:
+        type: string
+        pattern: '^bytes ([0-9]+-[0-9]+/[0-9]+|\*/[0-9]+)$'
+        maxLength: 128
   responses:
     OrganizationProfileResult:
       description: Organization profile and its current representation validator
@@ -14689,6 +14843,23 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ImportPayloadTooLargeProblem" }
+    FilePayloadTooLarge:
+      description: >-
+        Uploaded file exceeds the configured per-file size ceiling (default
+        100 MiB, configurable via DOCFABRIC_FILE_MAX_BYTES).
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/FilePayloadTooLargeProblem" }
+    RangeNotSatisfiable:
+      description: Requested HTTP Range cannot be satisfied by the stored file size
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        Content-Range: { $ref: "#/components/headers/ContentRange" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     ImportPreviewExpired:
       description: >-
         The staged archive preview is unknown, belongs to another caller/scope,
@@ -16940,6 +17111,83 @@ components:
       description: >-
         Node kind inside a single-parent unified Space tree (`space_nodes`).
         `folder` nodes may only live at the Space root or under another `folder`.
+    DocumentKind:
+      type: string
+      enum: [kdoc, file, board]
+      description: >-
+        Immutable document identity kind inside `documents`. `file` and `board`
+        are language-independent strict leaf nodes.
+    DocumentFileSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          currentVersion,
+          editorialState,
+          reviewVersion,
+          approvedVersion,
+          originalFilename,
+          extension,
+          declaredMediaType,
+          mediaType,
+          byteSize,
+          sha256,
+          note,
+          createdAt,
+          createdByUserId,
+          canConvertToKdoc,
+        ]
+      properties:
+        currentVersion: { type: integer, minimum: 1 }
+        editorialState: { $ref: "#/components/schemas/EditorialState" }
+        reviewVersion: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        approvedVersion: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        originalFilename: { type: string, minLength: 1, maxLength: 255 }
+        extension: { type: string, maxLength: 32 }
+        declaredMediaType: { type: string, minLength: 1, maxLength: 255 }
+        mediaType: { type: string, minLength: 1, maxLength: 255 }
+        byteSize: { type: integer, minimum: 1 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        note: { type: string, maxLength: 500 }
+        createdAt: { type: string, format: date-time }
+        createdByUserId: { $ref: "#/components/schemas/NullableId" }
+        canConvertToKdoc: { type: boolean }
+    UploadSpaceFileRequest:
+      type: object
+      additionalProperties: false
+      required: [file]
+      properties:
+        file: { type: string, format: binary }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        parentNodeId: { $ref: "#/components/schemas/NullableId" }
+        position: { type: integer, minimum: 1 }
+        note: { type: string, maxLength: 500 }
+        slug: { $ref: "#/components/schemas/ContentSlug" }
+    UpdateFileDocumentRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        slug: { $ref: "#/components/schemas/ContentSlug" }
+    FilePayloadTooLargeProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, limitBytes]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:file-payload-too-large"
+        title: { type: string, const: "File payload too large" }
+        status: { type: integer, const: 413 }
+        code: { type: string, const: "FILE_PAYLOAD_TOO_LARGE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        limitBytes:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
     SpaceNodeAncestor:
       type: object
       additionalProperties: false
@@ -17053,6 +17301,9 @@ components:
           description: Optional per-locale display names for folder nodes.
         slug: { $ref: "#/components/schemas/ContentSlug" }
         documentId: { $ref: "#/components/schemas/NullableId" }
+        documentKind: { $ref: "#/components/schemas/DocumentKind" }
+        description: { type: string, maxLength: 2000 }
+        file: { $ref: "#/components/schemas/DocumentFileSummary" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         displayTitle:
           anyOf:
@@ -17087,7 +17338,18 @@ components:
               documentId: { $ref: "#/components/schemas/Id" }
               displayTitle: { $ref: "#/components/schemas/Name" }
               editorialState: { $ref: "#/components/schemas/EditorialState" }
-              variants: { type: array, minItems: 1 }
+              variants: { type: array, minItems: 0 }
+            allOf:
+              - if:
+                  properties:
+                    documentKind: { enum: [file, board] }
+                  required: [documentKind]
+                then:
+                  properties:
+                    variants: { type: array, maxItems: 0 }
+                else:
+                  properties:
+                    variants: { type: array, minItems: 1 }
     SpaceTreeSummary:
       type: object
       additionalProperties: false
@@ -17311,6 +17573,10 @@ components:
         revision references against this identity and Locale.
       properties:
         slug: { $ref: "#/components/schemas/ContentSlug" }
+        documentKind: { $ref: "#/components/schemas/DocumentKind" }
+        description: { type: string, maxLength: 2000 }
+        title: { type: string, maxLength: 200 }
+        file: { $ref: "#/components/schemas/DocumentFileSummary" }
         ownerUserId:
           $ref: "#/components/schemas/NullableId"
           description: Optional metadata label only; confers no permissions
@@ -17334,7 +17600,7 @@ components:
           description: Visible ancestor nodes ordered from Space root down to parentNodeId
         variants:
           type: array
-          minItems: 1
+          minItems: 0
           items: { $ref: "#/components/schemas/VariantSummary" }
         totalUnresolvedAnnotationCount:
           type: integer
@@ -17353,6 +17619,17 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+      allOf:
+        - if:
+            properties:
+              documentKind: { enum: [file, board] }
+            required: [documentKind]
+          then:
+            properties:
+              variants: { type: array, maxItems: 0 }
+          else:
+            properties:
+              variants: { type: array, minItems: 1 }
     BusinessDate:
       type: string
       format: date
@@ -19011,6 +19288,7 @@ components:
                     "ssrf_blocked",
                     "fetch_failed",
                     "file_too_large",
+                    "file_extension_blocked",
                   ],
               },
           },

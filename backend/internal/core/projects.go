@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -422,6 +423,11 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		response, err = s.document(id, query.Get("projectId"))
 	case "document-create":
 		response, err = s.createDocument(id)
+	case opUploadSpaceFile:
+		reader, _ := request.(*multipart.Reader)
+		response, err = s.uploadSpaceFile(id, reader)
+	case opUpdateFileDocument:
+		response, err = s.updateFileDocument(id)
 	case "document-duplicate":
 		response, err = s.duplicateDocument(id)
 	case "document-variant-create":

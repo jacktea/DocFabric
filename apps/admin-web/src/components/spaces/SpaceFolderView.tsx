@@ -19,6 +19,10 @@ import type {
   SpaceTreeNodeItem,
 } from "../../types.ts";
 import { buildAncestorBreadcrumbs, nodeLabel } from "./spaceTreeModel.ts";
+import {
+  resolveNodeKindLabel,
+  resolveTreeNodeIconName,
+} from "./fileDocumentModel.ts";
 
 const EDITORIAL_META: Record<
   EditorialState,
@@ -42,6 +46,7 @@ interface SpaceFolderViewProps {
   onSelectRoot: () => void;
   onCreateDocumentInFolder: (folderId: string) => void;
   onCreateSubfolder: (folderId: string) => void;
+  onUploadFilesToFolder?: (folderId: string) => void;
   onRenameFolder: (folder: SpaceTreeNodeItem) => void;
   onMoveFolder: (folder: SpaceTreeNodeItem) => void;
   onDeleteFolder: (folder: SpaceTreeNodeItem) => void;
@@ -60,6 +65,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
   onSelectRoot,
   onCreateDocumentInFolder,
   onCreateSubfolder,
+  onUploadFilesToFolder,
   onRenameFolder,
   onMoveFolder,
   onDeleteFolder,
@@ -93,7 +99,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
         cell: (item) => (
           <div className="flex min-w-52 items-center gap-2">
             <ConsoleIcon
-              name={item.kind === "folder" ? "folder" : "article"}
+              name={resolveTreeNodeIconName(item, false)}
               size={16}
               className="shrink-0 text-muted-foreground"
             />
@@ -116,7 +122,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
         header: "类型",
         cell: (item) => (
           <StatusBadge tone="neutral" variant="outline">
-            {item.kind === "folder" ? "文件夹" : "文档"}
+            {resolveNodeKindLabel(item)}
           </StatusBadge>
         ),
       },
@@ -341,6 +347,18 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                         <ConsoleIcon name="add" size={14} />
                         在此新建文档
                       </Button>
+                      {onUploadFilesToFolder && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          data-testid="folder-upload-file-btn"
+                          onClick={() => onUploadFilesToFolder(folder.nodeId)}
+                        >
+                          <ConsoleIcon name="file_upload" size={14} />
+                          上传文件
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         size="sm"
@@ -422,6 +440,17 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                       <ConsoleIcon name="add" size={14} />
                       在此新建文档
                     </Button>
+                    {onUploadFilesToFolder && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onUploadFilesToFolder(folder.nodeId)}
+                      >
+                        <ConsoleIcon name="file_upload" size={14} />
+                        上传文件
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"

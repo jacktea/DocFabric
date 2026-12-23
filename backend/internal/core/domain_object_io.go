@@ -124,6 +124,8 @@ func (e *objectWriteExecutor) objectReferenced(_ context.Context, key string) bo
 		err = e.db.QueryRow(checkCtx, `SELECT
  EXISTS(SELECT 1 FROM asset_versions WHERE object_key=$1)
  OR EXISTS(SELECT 1 FROM drawing_revisions WHERE svg_object_key=$1 OR png_object_key=$1 OR schema_object_key=$1)
+ OR EXISTS(SELECT 1 FROM document_file_versions WHERE object_key=$1)
+ OR EXISTS(SELECT 1 FROM document_board_states WHERE draft_schema_object_key=$1 OR draft_svg_object_key=$1)
  OR EXISTS(SELECT 1 FROM mermaid_render_cache WHERE object_key=$1)
  OR EXISTS(SELECT 1 FROM asset_preview_attempts WHERE thumbnail_key=$1 OR large_key=$1)
  OR EXISTS(SELECT 1 FROM document_transfer_jobs WHERE artifact_storage_key=$1 OR preview_payload->>'storageKey'=$1)

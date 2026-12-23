@@ -186,6 +186,10 @@ const NATIVE_INPUT_WHITELIST = new Map([
     "Native <input type=file> for Markdown / Word / ZIP import file selection.",
   ],
   [
+    "apps/admin-web/src/components/spaces/FileUploadDialog.tsx",
+    "Native <input type=file multiple> for Space leaf file document batch upload (P2-T170).",
+  ],
+  [
     "apps/admin-web/src/components/assets/AssetManagementView.tsx",
     "Native <input type=file> asset uploader and [data-asset-select] row/card batch-selection checkboxes.",
   ],

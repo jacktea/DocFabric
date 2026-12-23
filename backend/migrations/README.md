@@ -8,6 +8,16 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0020 — Multi-type documents and standalone board (`0020_multi_type_documents.sql`)
+
+Forward `0020_multi_type_documents.sql` (`P2-T170` / `ADR-082`) preserves `0001_core.sql` through `0019_observability_audit_dlq.sql` byte-for-byte and brings the manifest to **20 migrations / 142 public tables including `schema_migrations` / 45 `z_core_change` triggers** (no `z_core_change` triggers added). It adds:
+
+- `public.documents`: `document_kind text NOT NULL DEFAULT 'kdoc'` (`CHECK IN ('kdoc','file','board')`, immutable via `documents_kind_immutable` trigger) and `description text NOT NULL DEFAULT ''` (`CHECK char_length(description) <= 2000`).
+- `public.core_space_node_hierarchy()` upgraded to reject mounting any child node under a `document` whose `document_kind IN ('file','board')` (`ERRCODE '23514'`).
+- `public.core_require_document_kind()` triggers preventing non-`kdoc` documents from entering `document_variants`, `document_working_copies`, or `document_revisions`.
+- File document tables: `document_file_states`, `document_file_versions` (monotonic `+1`, immutable, cascade-only or confirmed-purge delete, non-unique `object_key` for restore-as-latest), and `document_file_editorial_decisions`.
+- Standalone board tables: `document_board_states` (mutable draft schema/SVG references + `draft_version` optimistic token), `document_board_versions` (monotonic `+1`, immutable, FK to `(drawing_id, drawing_version)`, `AFTER INSERT OR DELETE` trigger syncing `drawing_content_references` under `source_kind = 'document_board_versions'`), and `document_board_editorial_decisions`.
+
 ## 0019 — Observability audit export, Outbox DLQ and webhook replay (`0019_observability_audit_dlq.sql`)
 
 Forward `0019_observability_audit_dlq.sql` (`P8-T035` / `ADR-080`) preserves `0001_core.sql` through `0018_editorial_productivity.sql` byte-for-byte and brings the manifest to **19 migrations / 136 public tables including `schema_migrations` / 45 `z_core_change` triggers** (no triggers added). It adds:

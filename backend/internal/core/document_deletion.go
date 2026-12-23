@@ -1483,6 +1483,20 @@ func (s *projectSession) listSpaceTrash(spaceID string) (*projectResponse, error
 		}
 	}
 
+	var fileTrashIDs, boardTrashIDs []string
+	for _, r := range trashedDocs {
+		switch r.documentKind {
+		case "file":
+			fileTrashIDs = append(fileTrashIDs, r.id)
+		case "board":
+			boardTrashIDs = append(boardTrashIDs, r.id)
+		}
+	}
+	nonKdocTrashMeta, err := loadNonKdocMetaMapTx(s.ctx, s.tx, fileTrashIDs, boardTrashIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	docItems := make([]coreapi.TrashedDocumentItem, 0, len(trashedDocs))
 	for _, r := range trashedDocs {
 		if r.deletedAt == nil || r.deletedBy == nil {
@@ -1502,7 +1516,9 @@ func (s *projectSession) listSpaceTrash(spaceID string) (*projectResponse, error
 		}
 
 		title := r.id
-		if len(pairs) > 0 {
+		if nk, ok := nonKdocTrashMeta[r.id]; ok && strings.TrimSpace(nk.title) != "" {
+			title = nk.title
+		} else if len(pairs) > 0 {
 			title = pairs[0].title
 			for _, pair := range pairs {
 				if strings.EqualFold(pair.locale, defaultLocale) {

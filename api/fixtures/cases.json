@@ -28000,6 +28000,335 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "uploadSpaceFile-request",
+      "operationId": "uploadSpaceFile",
+      "direction": "request",
+      "input": {
+        "path": { "spaceId": "space-1" },
+        "headers": {
+          "idempotency-key": "file-upload-fixture-key-01"
+        },
+        "body": {
+          "file": "JVBERi0xLjQK",
+          "title": "Architecture Spec",
+          "description": "Q4 handbook",
+          "parentNodeId": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "uploadSpaceFile-response",
+      "operationId": "uploadSpaceFile",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-doc-etag-1\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentKind": "file",
+          "title": "Architecture Spec",
+          "description": "Q4 handbook",
+          "slug": "architecture-spec",
+          "ownerUserId": null,
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [],
+          "file": {
+            "currentVersion": 1,
+            "editorialState": "draft",
+            "reviewVersion": null,
+            "approvedVersion": null,
+            "originalFilename": "Architecture Spec.pdf",
+            "extension": ".pdf",
+            "declaredMediaType": "application/pdf",
+            "mediaType": "application/pdf",
+            "byteSize": 1024,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "note": "",
+            "createdAt": "2026-12-23T02:00:00Z",
+            "createdByUserId": "user-1",
+            "canConvertToKdoc": false
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "uploadSpaceFile-invalid-variants-nonempty",
+      "operationId": "uploadSpaceFile",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-doc-etag-1\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentKind": "file",
+          "variants": [
+            {
+              "locale": "en",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null,
+              "title": "Illegal"
+            }
+          ],
+          "ownerUserId": null,
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateFileDocument-request",
+      "operationId": "updateFileDocument",
+      "direction": "request",
+      "input": {
+        "path": { "documentId": "df_file_1" },
+        "headers": { "if-match": "\"file-doc-etag-1\"" },
+        "body": {
+          "title": "Updated Spec",
+          "description": "Revised overview"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateFileDocument-response",
+      "operationId": "updateFileDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-doc-etag-2\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentKind": "file",
+          "title": "Updated Spec",
+          "description": "Revised overview",
+          "slug": "architecture-spec",
+          "ownerUserId": null,
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileContent-request",
+      "operationId": "getDocumentFileContent",
+      "direction": "request",
+      "input": {
+        "path": { "documentId": "df_file_1" },
+        "query": { "version": 1, "download": true },
+        "headers": { "range": "bytes=0-15" }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileContent-response",
+      "operationId": "getDocumentFileContent",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/octet-stream",
+          "cache-control": "no-store",
+          "etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+          "accept-ranges": "bytes",
+          "content-disposition": "attachment; filename=\"spec.pdf\"",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox"
+        },
+        "body": "JVBERi0xLjQK"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileContent-response-206",
+      "operationId": "getDocumentFileContent",
+      "direction": "response",
+      "status": 206,
+      "input": {
+        "headers": {
+          "content-type": "application/octet-stream",
+          "cache-control": "no-store",
+          "etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+          "accept-ranges": "bytes",
+          "content-range": "bytes 0-15/1024",
+          "content-disposition": "attachment; filename=\"spec.pdf\"",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox"
+        },
+        "body": "JVBERi0xLjQK"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileContent-response-416",
+      "operationId": "getDocumentFileContent",
+      "direction": "response",
+      "status": 416,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store",
+          "content-range": "bytes */1024"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:range-not-satisfiable",
+          "title": "Range not satisfiable",
+          "status": 416,
+          "code": "RANGE_NOT_SATISFIABLE",
+          "traceId": "trace-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileContent-response-304",
+      "operationId": "getDocumentFileContent",
+      "direction": "response",
+      "status": 304,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "uploadSpaceFile-response-413",
+      "operationId": "uploadSpaceFile",
+      "direction": "response",
+      "status": 413,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:file-payload-too-large",
+          "title": "File payload too large",
+          "status": 413,
+          "code": "FILE_PAYLOAD_TOO_LARGE",
+          "traceId": "trace-1",
+          "limitBytes": 104857600
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-file-node-response",
+      "operationId": "getSpaceTree",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "defaultLocale": "en",
+          "requestedLocale": null,
+          "nodes": [
+            {
+              "nodeId": "df_file_1",
+              "kind": "document",
+              "documentKind": "file",
+              "description": "Q4 handbook",
+              "parentNodeId": null,
+              "position": 1,
+              "etag": "\"node-file-1\"",
+              "name": null,
+              "documentId": "df_file_1",
+              "ownerUserId": null,
+              "displayTitle": "Architecture Spec",
+              "missingRequestedLocale": false,
+              "editorialState": "draft",
+              "variants": [],
+              "file": {
+                "currentVersion": 1,
+                "editorialState": "draft",
+                "reviewVersion": null,
+                "approvedVersion": null,
+                "originalFilename": "Architecture Spec.pdf",
+                "extension": ".pdf",
+                "declaredMediaType": "application/pdf",
+                "mediaType": "application/pdf",
+                "byteSize": 1024,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "note": "",
+                "createdAt": "2026-12-23T02:00:00Z",
+                "createdByUserId": "user-1",
+                "canConvertToKdoc": false
+              }
+            }
+          ],
+          "summary": {
+            "totalNodes": 1,
+            "folderCount": 0,
+            "documentCount": 1
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

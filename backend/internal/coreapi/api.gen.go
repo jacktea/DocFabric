@@ -3135,6 +3135,27 @@ func (e DocumentImportPreviewFormat) Valid() bool {
 	}
 }
 
+// Defines values for DocumentKind.
+const (
+	Board DocumentKind = "board"
+	File  DocumentKind = "file"
+	Kdoc  DocumentKind = "kdoc"
+)
+
+// Valid indicates whether the value is a known member of the DocumentKind enum.
+func (e DocumentKind) Valid() bool {
+	switch e {
+	case Board:
+		return true
+	case File:
+		return true
+	case Kdoc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentPreconditionCode.
 const (
 	DocumentPreconditionCodeDOCUMENTCONFLICT DocumentPreconditionCode = "DOCUMENT_CONFLICT"
@@ -4503,6 +4524,66 @@ func (e FaqVariantSummaryEditorialState) Valid() bool {
 	}
 }
 
+// Defines values for FilePayloadTooLargeProblemCode.
+const (
+	FILEPAYLOADTOOLARGE FilePayloadTooLargeProblemCode = "FILE_PAYLOAD_TOO_LARGE"
+)
+
+// Valid indicates whether the value is a known member of the FilePayloadTooLargeProblemCode enum.
+func (e FilePayloadTooLargeProblemCode) Valid() bool {
+	switch e {
+	case FILEPAYLOADTOOLARGE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FilePayloadTooLargeProblemStatus.
+const (
+	FilePayloadTooLargeProblemStatusN413 FilePayloadTooLargeProblemStatus = 413
+)
+
+// Valid indicates whether the value is a known member of the FilePayloadTooLargeProblemStatus enum.
+func (e FilePayloadTooLargeProblemStatus) Valid() bool {
+	switch e {
+	case FilePayloadTooLargeProblemStatusN413:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FilePayloadTooLargeProblemTitle.
+const (
+	FilePayloadTooLargeProblemTitleFilePayloadTooLarge FilePayloadTooLargeProblemTitle = "File payload too large"
+)
+
+// Valid indicates whether the value is a known member of the FilePayloadTooLargeProblemTitle enum.
+func (e FilePayloadTooLargeProblemTitle) Valid() bool {
+	switch e {
+	case FilePayloadTooLargeProblemTitleFilePayloadTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FilePayloadTooLargeProblemType.
+const (
+	UrnDocfabricProblemFilePayloadTooLarge FilePayloadTooLargeProblemType = "urn:docfabric:problem:file-payload-too-large"
+)
+
+// Valid indicates whether the value is a known member of the FilePayloadTooLargeProblemType enum.
+func (e FilePayloadTooLargeProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemFilePayloadTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FolderNotEmptyProblemCode.
 const (
 	FOLDERNOTEMPTY FolderNotEmptyProblemCode = "FOLDER_NOT_EMPTY"
@@ -5493,6 +5574,7 @@ const (
 	InputIssueCodeAssetUnavailable     InputIssueCode = "asset_unavailable"
 	InputIssueCodeContentCorrupt       InputIssueCode = "content_corrupt"
 	InputIssueCodeFetchFailed          InputIssueCode = "fetch_failed"
+	InputIssueCodeFileExtensionBlocked InputIssueCode = "file_extension_blocked"
 	InputIssueCodeFileTooLarge         InputIssueCode = "file_too_large"
 	InputIssueCodeInconsistent         InputIssueCode = "inconsistent"
 	InputIssueCodeInvalid              InputIssueCode = "invalid"
@@ -5514,6 +5596,8 @@ func (e InputIssueCode) Valid() bool {
 	case InputIssueCodeContentCorrupt:
 		return true
 	case InputIssueCodeFetchFailed:
+		return true
+	case InputIssueCodeFileExtensionBlocked:
 		return true
 	case InputIssueCodeFileTooLarge:
 		return true
@@ -14332,11 +14416,16 @@ type Document struct {
 
 	// DeletedVariants Soft-deleted locale variants available for restore/purge while the Document remains active
 	DeletedVariants *[]DeletedDocumentVariantSummary `json:"deletedVariants,omitempty"`
+	Description     *string                          `json:"description,omitempty"`
 
 	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
 	// Examples: prj_01J9EXAMPLE
 	DocumentId Id `json:"documentId"`
+
+	// DocumentKind Immutable document identity kind inside `documents`. `file` and `board` are language-independent strict leaf nodes.
+	DocumentKind *DocumentKind        `json:"documentKind,omitempty"`
+	File         *DocumentFileSummary `json:"file,omitempty"`
 
 	// OwnerUserId Optional metadata label only; confers no permissions
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
@@ -14368,6 +14457,7 @@ type Document struct {
 
 	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
 	SpaceLifecycle *Lifecycle `json:"spaceLifecycle,omitempty"`
+	Title          *string    `json:"title,omitempty"`
 
 	// TotalUnresolvedAnnotationCount Aggregate sum of unresolved annotations across all live Locale variants; the root carries no singular reviewer field
 	TotalUnresolvedAnnotationCount *int             `json:"totalUnresolvedAnnotationCount,omitempty"`
@@ -14625,6 +14715,33 @@ type DocumentExportRequest struct {
 // DocumentExportSource Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
 type DocumentExportSource string
 
+// DocumentFileSummary defines model for DocumentFileSummary.
+type DocumentFileSummary struct {
+	// ApprovedVersion Exact revision for this Document/Locale, or null when none
+	ApprovedVersion  nullable.Nullable[NullableRevisionNumber] `json:"approvedVersion"`
+	ByteSize         int                                       `json:"byteSize"`
+	CanConvertToKdoc bool                                      `json:"canConvertToKdoc"`
+	CreatedAt        time.Time                                 `json:"createdAt"`
+
+	// CreatedByUserId Optional entity identifier (`Id`) or `null` when unset.
+	CreatedByUserId   nullable.Nullable[NullableId] `json:"createdByUserId"`
+	CurrentVersion    int                           `json:"currentVersion"`
+	DeclaredMediaType string                        `json:"declaredMediaType"`
+
+	// EditorialState Editorial display only; no global published state and no API-definition review state
+	EditorialState   EditorialState `json:"editorialState"`
+	Extension        string         `json:"extension"`
+	MediaType        string         `json:"mediaType"`
+	Note             string         `json:"note"`
+	OriginalFilename string         `json:"originalFilename"`
+
+	// ReviewVersion Exact revision for this Document/Locale, or null when none
+	ReviewVersion nullable.Nullable[NullableRevisionNumber] `json:"reviewVersion"`
+
+	// Sha256 Lowercase hex SHA-256 of the exact stored bytes
+	Sha256 Sha256 `json:"sha256"`
+}
+
 // DocumentGovernance Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match.
 type DocumentGovernance struct {
 	// DocumentId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
@@ -14728,6 +14845,9 @@ type DocumentImportPreviewRequest struct {
 	File     openapi_types.File `json:"file"`
 	FileName string             `json:"fileName"`
 }
+
+// DocumentKind Immutable document identity kind inside `documents`. `file` and `board` are language-independent strict leaf nodes.
+type DocumentKind string
 
 // DocumentList defines model for DocumentList.
 type DocumentList struct {
@@ -15905,6 +16025,32 @@ type FaqWorkingCopy struct {
 	// WorkingCopyVersion Opaque server-issued optimistic concurrency token for mutable metadata or drafts.
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
+
+// FilePayloadTooLargeProblem defines model for FilePayloadTooLargeProblem.
+type FilePayloadTooLargeProblem struct {
+	Code       FilePayloadTooLargeProblemCode   `json:"code"`
+	LimitBytes int                              `json:"limitBytes"`
+	Status     FilePayloadTooLargeProblemStatus `json:"status"`
+	Title      FilePayloadTooLargeProblemTitle  `json:"title"`
+
+	// TraceId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
+	//
+	// Examples: prj_01J9EXAMPLE
+	TraceId Id                             `json:"traceId"`
+	Type    FilePayloadTooLargeProblemType `json:"type"`
+}
+
+// FilePayloadTooLargeProblemCode defines model for FilePayloadTooLargeProblem.Code.
+type FilePayloadTooLargeProblemCode string
+
+// FilePayloadTooLargeProblemStatus defines model for FilePayloadTooLargeProblem.Status.
+type FilePayloadTooLargeProblemStatus int
+
+// FilePayloadTooLargeProblemTitle defines model for FilePayloadTooLargeProblem.Title.
+type FilePayloadTooLargeProblemTitle string
+
+// FilePayloadTooLargeProblemType defines model for FilePayloadTooLargeProblem.Type.
+type FilePayloadTooLargeProblemType string
 
 // FolderNotEmptyProblem defines model for FolderNotEmptyProblem.
 type FolderNotEmptyProblem struct {
@@ -21588,14 +21734,19 @@ type SpaceTrashList struct {
 
 // SpaceTreeNode Permission-masked node entry returned by GET /spaces/{spaceId}/tree. Carries strong ETag for If-Match operations and optional locale-projected summary metadata for document nodes.
 type SpaceTreeNode struct {
+	Description  *string                 `json:"description,omitempty"`
 	DisplayTitle nullable.Nullable[Name] `json:"displayTitle"`
 
 	// DocumentId Optional entity identifier (`Id`) or `null` when unset.
-	DocumentId     nullable.Nullable[NullableId]     `json:"documentId"`
+	DocumentId nullable.Nullable[NullableId] `json:"documentId"`
+
+	// DocumentKind Immutable document identity kind inside `documents`. `file` and `board` are language-independent strict leaf nodes.
+	DocumentKind   *DocumentKind                     `json:"documentKind,omitempty"`
 	EditorialState nullable.Nullable[EditorialState] `json:"editorialState"`
 
 	// Etag Quoted strong HTTP entity tag used with `If-Match` and `If-None-Match` preconditions.
-	Etag StrongETag `json:"etag"`
+	Etag StrongETag           `json:"etag"`
+	File *DocumentFileSummary `json:"file,omitempty"`
 
 	// Kind Node kind inside a single-parent unified Space tree (`space_nodes`). `folder` nodes may only live at the Space root or under another `folder`.
 	Kind SpaceNodeKind `json:"kind"`
@@ -22467,6 +22618,15 @@ type UpdateFaqCategory struct {
 	SortOrder *int  `json:"sortOrder,omitempty"`
 }
 
+// UpdateFileDocumentRequest defines model for UpdateFileDocumentRequest.
+type UpdateFileDocumentRequest struct {
+	Description *string `json:"description,omitempty"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug  *ContentSlug `json:"slug,omitempty"`
+	Title *string      `json:"title,omitempty"`
+}
+
 // UpdateOrganizationMember At least one of role, displayName, email, username or status. Profile, email, username and status changes are limited to a target whose only Organization is this one. The current ETag is required.
 type UpdateOrganizationMember struct {
 	DisplayName *string `json:"displayName,omitempty"`
@@ -22587,6 +22747,21 @@ type UpdateSpaceNode struct {
 type UpdateTeam struct {
 	Description *string `json:"description,omitempty"`
 	Name        *string `json:"name,omitempty"`
+}
+
+// UploadSpaceFileRequest defines model for UploadSpaceFileRequest.
+type UploadSpaceFileRequest struct {
+	Description *string            `json:"description,omitempty"`
+	File        openapi_types.File `json:"file"`
+	Note        *string            `json:"note,omitempty"`
+
+	// ParentNodeId Optional entity identifier (`Id`) or `null` when unset.
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+	Position     *int                          `json:"position,omitempty"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug  *ContentSlug `json:"slug,omitempty"`
+	Title *string      `json:"title,omitempty"`
 }
 
 // Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
@@ -23160,6 +23335,9 @@ type ExportRendererUnavailable = ExportRendererUnavailableProblem
 // ExportScopeRejected defines model for ExportScopeRejected.
 type ExportScopeRejected = ExportScopeProblem
 
+// FilePayloadTooLarge defines model for FilePayloadTooLarge.
+type FilePayloadTooLarge = FilePayloadTooLargeProblem
+
 // Forbidden Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged.
 type Forbidden = ForbiddenProblem
 
@@ -23222,6 +23400,9 @@ type OutboxDlqConflict = OutboxDlqConflictProblem
 
 // PreconditionRequired defines model for PreconditionRequired.
 type PreconditionRequired = PreconditionRequiredProblem
+
+// RangeNotSatisfiable Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description.
+type RangeNotSatisfiable = Problem
 
 // RendererUnauthenticated defines model for RendererUnauthenticated.
 type RendererUnauthenticated = UnauthenticatedProblem
@@ -23635,6 +23816,22 @@ type ListEditorialReviewerCandidatesParams struct {
 type CreateDocumentExportJobParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateFileDocumentParams defines parameters for UpdateFileDocument.
+type UpdateFileDocumentParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetDocumentFileContentParams defines parameters for GetDocumentFileContent.
+type GetDocumentFileContentParams struct {
+	Version  *int    `form:"version,omitempty" json:"version,omitempty"`
+	Download *bool   `form:"download,omitempty" json:"download,omitempty"`
+	Range    *string `json:"Range,omitempty"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // GetDocumentGovernanceParams defines parameters for GetDocumentGovernance.
@@ -25427,6 +25624,12 @@ type CreateSpaceExportJobParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// UploadSpaceFileParams defines parameters for UploadSpaceFile.
+type UploadSpaceFileParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CreateSpaceFolderParams defines parameters for CreateSpaceFolder.
 type CreateSpaceFolderParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
@@ -25567,6 +25770,9 @@ type ExportDocumentJSONRequestBody = DocumentExportRequest
 
 // CreateDocumentExportJobJSONRequestBody defines body for CreateDocumentExportJob for application/json ContentType.
 type CreateDocumentExportJobJSONRequestBody = DocumentPdfExportRequest
+
+// UpdateFileDocumentJSONRequestBody defines body for UpdateFileDocument for application/json ContentType.
+type UpdateFileDocumentJSONRequestBody = UpdateFileDocumentRequest
 
 // UpdateDocumentGovernanceJSONRequestBody defines body for UpdateDocumentGovernance for application/json ContentType.
 type UpdateDocumentGovernanceJSONRequestBody = ReplaceDocumentGovernance
@@ -25897,6 +26103,9 @@ type CreateDocumentJSONRequestBody = CreateDocument
 
 // CreateSpaceExportJobJSONRequestBody defines body for CreateSpaceExportJob for application/json ContentType.
 type CreateSpaceExportJobJSONRequestBody = SpaceExportRequest
+
+// UploadSpaceFileMultipartRequestBody defines body for UploadSpaceFile for multipart/form-data ContentType.
+type UploadSpaceFileMultipartRequestBody = UploadSpaceFileRequest
 
 // CreateSpaceFolderJSONRequestBody defines body for CreateSpaceFolder for application/json ContentType.
 type CreateSpaceFolderJSONRequestBody = CreateSpaceFolder
@@ -35706,6 +35915,12 @@ type ServerInterface interface {
 	// CreateDocumentExportJob Enqueue asynchronous Typst PDF export for one Document
 	// (POST /documents/{documentId}/export-jobs)
 	CreateDocumentExportJob(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentExportJobParams)
+	// UpdateFileDocument Update title, description, or slug of a file document
+	// (PATCH /documents/{documentId}/file)
+	UpdateFileDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateFileDocumentParams)
+	// GetDocumentFileContent Stream file document bytes with HTTP Range support and sandbox download headers
+	// (GET /documents/{documentId}/file/content)
+	GetDocumentFileContent(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentFileContentParams)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
 	// (GET /documents/{documentId}/governance)
 	GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentGovernanceParams)
@@ -36462,6 +36677,9 @@ type ServerInterface interface {
 	// CreateSpaceExportJob Enqueue asynchronous whole-Space or subtree export
 	// (POST /spaces/{spaceId}/export-jobs)
 	CreateSpaceExportJob(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceExportJobParams)
+	// UploadSpaceFile Stream-upload a file as a leaf file document in the path Space
+	// (POST /spaces/{spaceId}/files)
+	UploadSpaceFile(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params UploadSpaceFileParams)
 	// CreateSpaceFolder Create a folder node in the Space unified tree
 	// (POST /spaces/{spaceId}/folders)
 	CreateSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceFolderParams)
@@ -39520,6 +39738,155 @@ func (siw *ServerInterfaceWrapper) CreateDocumentExportJob(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateDocumentExportJob(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateFileDocument operation middleware
+func (siw *ServerInterfaceWrapper) UpdateFileDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateFileDocumentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateFileDocument(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentFileContent operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentFileContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentFileContentParams
+
+	// ------------- Optional query parameter "version" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "version", r.URL.Query(), &params.Version, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "version"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "download" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "download", r.URL.Query(), &params.Download, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "download"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "download", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Range" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Range")]; found {
+		var Range string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Range", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Range", valueList[0], &Range, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Range", Err: err})
+			return
+		}
+
+		params.Range = &Range
+
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentFileContent(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -54094,6 +54461,60 @@ func (siw *ServerInterfaceWrapper) CreateSpaceExportJob(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// UploadSpaceFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadSpaceFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadSpaceFileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadSpaceFile(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateSpaceFolder operation middleware
 func (siw *ServerInterfaceWrapper) CreateSpaceFolder(w http.ResponseWriter, r *http.Request) {
 
@@ -54922,6 +55343,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/editorial/reviewer-candidates", wrapper.ListEditorialReviewerCandidates)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/export", wrapper.ExportDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/export-jobs", wrapper.CreateDocumentExportJob)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/documents/{documentId}/file", wrapper.UpdateFileDocument)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/file/content", wrapper.GetDocumentFileContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.UpdateDocumentGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/health", wrapper.GetDocumentHealth)
@@ -55174,6 +55597,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.ListSpaceDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.CreateDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/export-jobs", wrapper.CreateSpaceExportJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/files", wrapper.UploadSpaceFile)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/folders", wrapper.CreateSpaceFolder)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/import/commit", wrapper.CommitSpaceImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/import/preview", wrapper.PreviewSpaceImport)
@@ -55414,6 +55838,15 @@ type ExportScopeRejectedApplicationProblemPlusJSONResponse struct {
 	Headers ExportScopeRejectedResponseHeaders
 }
 
+type FilePayloadTooLargeResponseHeaders struct {
+	CacheControl string
+}
+type FilePayloadTooLargeApplicationProblemPlusJSONResponse struct {
+	Body FilePayloadTooLargeProblem
+
+	Headers FilePayloadTooLargeResponseHeaders
+}
+
 type ForbiddenResponseHeaders struct {
 	CacheControl string
 }
@@ -55625,6 +56058,16 @@ type PreconditionRequiredApplicationProblemPlusJSONResponse struct {
 	Body PreconditionRequiredProblem
 
 	Headers PreconditionRequiredResponseHeaders
+}
+
+type RangeNotSatisfiableResponseHeaders struct {
+	CacheControl string
+	ContentRange string
+}
+type RangeNotSatisfiableApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers RangeNotSatisfiableResponseHeaders
 }
 
 type RendererUnauthenticatedResponseHeaders struct {
@@ -64296,6 +64739,390 @@ type CreateDocumentExportJob503ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateDocumentExportJob503ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     UpdateFileDocumentParams
+	Body       *UpdateFileDocumentJSONRequestBody
+}
+
+type UpdateFileDocumentResponseObject interface {
+	VisitUpdateFileDocumentResponse(w http.ResponseWriter) error
+}
+
+type UpdateFileDocument200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateFileDocument200JSONResponse struct {
+	Body    Document
+	Headers UpdateFileDocument200ResponseHeaders
+}
+
+func (response UpdateFileDocument200JSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument400ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument401ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument403ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument404ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument409ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument412ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument422ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFileDocument428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateFileDocument428ApplicationProblemPlusJSONResponse) VisitUpdateFileDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileContentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     GetDocumentFileContentParams
+}
+
+type GetDocumentFileContentResponseObject interface {
+	VisitGetDocumentFileContentResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentFileContent200ResponseHeaders struct {
+	AcceptRanges          string
+	CacheControl          string
+	ContentDisposition    string
+	ContentSecurityPolicy string
+	ETag                  StrongETag
+	XContentTypeOptions   string
+}
+
+type GetDocumentFileContent200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent200ApplicationoctetStreamResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent206ResponseHeaders struct {
+	AcceptRanges          string
+	CacheControl          string
+	ContentDisposition    string
+	ContentRange          string
+	ContentSecurityPolicy string
+	ETag                  StrongETag
+	XContentTypeOptions   string
+}
+
+type GetDocumentFileContent206ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       GetDocumentFileContent206ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDocumentFileContent206ApplicationoctetStreamResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Accept-Ranges", fmt.Sprint(response.Headers.AcceptRanges))
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDocumentFileContent304Response = NotModifiedResponse
+
+func (response GetDocumentFileContent304Response) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetDocumentFileContent400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileContent400ApplicationProblemPlusJSONResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileContent401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileContent401ApplicationProblemPlusJSONResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileContent403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileContent403ApplicationProblemPlusJSONResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileContent404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileContent404ApplicationProblemPlusJSONResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileContent416ApplicationProblemPlusJSONResponse struct {
+	RangeNotSatisfiableApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileContent416ApplicationProblemPlusJSONResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Range", fmt.Sprint(response.Headers.ContentRange))
+	w.WriteHeader(416)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileContent422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileContent422ApplicationProblemPlusJSONResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentFileContent503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentFileContent503ApplicationProblemPlusJSONResponse) VisitGetDocumentFileContentResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -98914,6 +99741,177 @@ func (response CreateSpaceExportJob503ApplicationProblemPlusJSONResponse) VisitC
 	return err
 }
 
+type UploadSpaceFileRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  UploadSpaceFileParams
+	Body    *multipart.Reader
+}
+
+type UploadSpaceFileResponseObject interface {
+	VisitUploadSpaceFileResponse(w http.ResponseWriter) error
+}
+
+type UploadSpaceFile201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UploadSpaceFile201JSONResponse struct {
+	Body    Document
+	Headers UploadSpaceFile201ResponseHeaders
+}
+
+func (response UploadSpaceFile201JSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile400ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile401ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile403ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile404ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile409ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile413ApplicationProblemPlusJSONResponse struct {
+	FilePayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile413ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile422ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSpaceFile503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response UploadSpaceFile503ApplicationProblemPlusJSONResponse) VisitUploadSpaceFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateSpaceFolderRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 	Params  CreateSpaceFolderParams
@@ -101262,6 +102260,12 @@ type StrictServerInterface interface {
 	// CreateDocumentExportJob Enqueue asynchronous Typst PDF export for one Document
 	// (POST /documents/{documentId}/export-jobs)
 	CreateDocumentExportJob(ctx context.Context, request CreateDocumentExportJobRequestObject) (CreateDocumentExportJobResponseObject, error)
+	// UpdateFileDocument Update title, description, or slug of a file document
+	// (PATCH /documents/{documentId}/file)
+	UpdateFileDocument(ctx context.Context, request UpdateFileDocumentRequestObject) (UpdateFileDocumentResponseObject, error)
+	// GetDocumentFileContent Stream file document bytes with HTTP Range support and sandbox download headers
+	// (GET /documents/{documentId}/file/content)
+	GetDocumentFileContent(ctx context.Context, request GetDocumentFileContentRequestObject) (GetDocumentFileContentResponseObject, error)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
 	// (GET /documents/{documentId}/governance)
 	GetDocumentGovernance(ctx context.Context, request GetDocumentGovernanceRequestObject) (GetDocumentGovernanceResponseObject, error)
@@ -102018,6 +103022,9 @@ type StrictServerInterface interface {
 	// CreateSpaceExportJob Enqueue asynchronous whole-Space or subtree export
 	// (POST /spaces/{spaceId}/export-jobs)
 	CreateSpaceExportJob(ctx context.Context, request CreateSpaceExportJobRequestObject) (CreateSpaceExportJobResponseObject, error)
+	// UploadSpaceFile Stream-upload a file as a leaf file document in the path Space
+	// (POST /spaces/{spaceId}/files)
+	UploadSpaceFile(ctx context.Context, request UploadSpaceFileRequestObject) (UploadSpaceFileResponseObject, error)
 	// CreateSpaceFolder Create a folder node in the Space unified tree
 	// (POST /spaces/{spaceId}/folders)
 	CreateSpaceFolder(ctx context.Context, request CreateSpaceFolderRequestObject) (CreateSpaceFolderResponseObject, error)
@@ -104014,6 +105021,67 @@ func (sh *strictHandler) CreateDocumentExportJob(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateDocumentExportJobResponseObject); ok {
 		if err := validResponse.VisitCreateDocumentExportJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateFileDocument operation middleware
+func (sh *strictHandler) UpdateFileDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateFileDocumentParams) {
+	var request UpdateFileDocumentRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body UpdateFileDocumentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateFileDocument(ctx, request.(UpdateFileDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateFileDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateFileDocumentResponseObject); ok {
+		if err := validResponse.VisitUpdateFileDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentFileContent operation middleware
+func (sh *strictHandler) GetDocumentFileContent(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentFileContentParams) {
+	var request GetDocumentFileContentRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentFileContent(ctx, request.(GetDocumentFileContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentFileContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentFileContentResponseObject); ok {
+		if err := validResponse.VisitGetDocumentFileContentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -111597,6 +112665,40 @@ func (sh *strictHandler) CreateSpaceExportJob(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSpaceExportJobResponseObject); ok {
 		if err := validResponse.VisitCreateSpaceExportJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadSpaceFile operation middleware
+func (sh *strictHandler) UploadSpaceFile(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params UploadSpaceFileParams) {
+	var request UploadSpaceFileRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UploadSpaceFile(ctx, request.(UploadSpaceFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadSpaceFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadSpaceFileResponseObject); ok {
+		if err := validResponse.VisitUploadSpaceFileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

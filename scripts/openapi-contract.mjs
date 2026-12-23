@@ -285,6 +285,9 @@ export const routes = {
   listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
   createDocument: ["/spaces/{spaceId}/documents", "post"],
   getDocument: ["/documents/{documentId}", "get"],
+  uploadSpaceFile: ["/spaces/{spaceId}/files", "post"],
+  updateFileDocument: ["/documents/{documentId}/file", "patch"],
+  getDocumentFileContent: ["/documents/{documentId}/file/content", "get"],
   getDocumentDeletePreflight: [
     "/documents/{documentId}/delete-preflight",
     "get",

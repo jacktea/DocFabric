@@ -264,6 +264,9 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 	if probeDoc.role() == "" || !slices.Contains(actionsFor(probeDoc.role()), coreapi.PermissionAction("read")) {
 		return problem("NOT_FOUND"), nil
 	}
+	if probeDoc.documentKind != "kdoc" {
+		return problem("NOT_FOUND"), nil
+	}
 
 	body := s.wire.body
 	for k := range body {
@@ -667,6 +670,9 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 	doc, reject, err := s.loadDocument(docID, true)
 	if reject != nil || err != nil {
 		return reject, err
+	}
+	if doc.documentKind != "kdoc" {
+		return problem("NOT_FOUND"), nil
 	}
 	if !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("edit")) {
 		return problem("FORBIDDEN"), nil
