@@ -11,14 +11,24 @@ import {
 } from "@docfabric/ui";
 import {
   AsyncState,
+  ConfirmAction,
   FormField,
+  ModalDialog,
   StatusBadge,
   type StatusTone,
 } from "../patterns/index.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
-import { httpFileDocumentService } from "../../services/fileDocumentService.ts";
+import { ReviewerPicker } from "../members/ProjectMemberPicker.tsx";
+import {
+  httpFileDocumentService,
+  type ReviewerCandidateItem,
+} from "../../services/fileDocumentService.ts";
 import { httpTransferService } from "../../services/transferService.ts";
-import type { CoreDocument } from "../../services/coreApiTypes.ts";
+import type {
+  CoreDocument,
+  CoreDocumentFileVersion,
+  CoreFileEditorial,
+} from "../../services/coreApiTypes.ts";
 import type { EditorialState, SpaceItem } from "../../types.ts";
 import {
   buildFileContentUrl,
@@ -28,7 +38,9 @@ import {
   resolveFileTypeLabel,
 } from "./fileDocumentModel.ts";
 import { FileImagePreview } from "./FileImagePreview.tsx";
+import { FileNewVersionDialog } from "./FileNewVersionDialog.tsx";
 import { FileTextPreview } from "./FileTextPreview.tsx";
+import { FileVersionsPanel } from "./FileVersionsPanel.tsx";
 
 const LazyPdfPreviewHost = lazy(() => import("./PdfPreviewHost.tsx"));
 
@@ -46,9 +58,12 @@ export interface FileDocumentViewProps {
   documentId: string;
   space: SpaceItem;
   canEdit: boolean;
+  canReview?: boolean;
+  projectArchived?: boolean;
   defaultLocale: string;
   leftToolbarSlot?: React.ReactNode;
   onMetadataUpdated: () => void;
+  onOpenReview?: () => void;
   onConvertedToOnlineDoc?: (newDocumentId: string, locale: string) => void;
   onOpenMoveModal?: () => void;
   onDeleteFile?: () => void;
@@ -58,9 +73,12 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
   documentId,
   space,
   canEdit,
+  canReview = false,
+  projectArchived = false,
   defaultLocale,
   leftToolbarSlot,
   onMetadataUpdated,
+  onOpenReview,
   onConvertedToOnlineDoc,
   onOpenMoveModal,
   onDeleteFile,
@@ -74,6 +92,55 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
+  const [versions, setVersions] = useState<CoreDocumentFileVersion[]>([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [versionsError, setVersionsError] = useState<string | null>(null);
+  const [editorial, setEditorial] = useState<CoreFileEditorial | null>(null);
+  const [editorialETag, setEditorialETag] = useState("");
+  const [reviewerCandidates, setReviewerCandidates] = useState<
+    ReviewerCandidateItem[]
+  >([]);
+  const [newVersionOpen, setNewVersionOpen] = useState(false);
+  const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [submitReviewerId, setSubmitReviewerId] = useState<string | null>(null);
+  const [editorialActing, setEditorialActing] = useState(false);
+  const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
+
+  const loadVersionsAndEditorial = useCallback(
+    async (signal?: AbortSignal) => {
+      setVersionsLoading(true);
+      setVersionsError(null);
+      try {
+        const [verRes, edRes] = await Promise.all([
+          httpFileDocumentService.listFileVersions(documentId, signal),
+          httpFileDocumentService.getFileEditorial(documentId, signal),
+        ]);
+        if (signal?.aborted) return;
+        setVersions(verRes.items);
+        setEditorial(edRes.editorial);
+        setEditorialETag(edRes.etag);
+      } catch (err) {
+        if (signal?.aborted) return;
+        setVersionsError(
+          err instanceof Error ? err.message : "加载版本历史失败，请重试",
+        );
+      } finally {
+        if (!signal?.aborted) setVersionsLoading(false);
+      }
+      if (canEdit || canReview) {
+        httpFileDocumentService
+          .listReviewerCandidates(documentId, "", signal)
+          .then((list) => {
+            if (!signal?.aborted) setReviewerCandidates(list);
+          })
+          .catch(() => {
+            // Optional directory lookup; ignore failures silently.
+          });
+      }
+    },
+    [documentId, canEdit, canReview],
+  );
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -93,6 +160,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
             res.document.documentId,
         );
         setDescription(res.document.description ?? "");
+        void loadVersionsAndEditorial(signal);
       } catch (err) {
         if (signal?.aborted) return;
         setLoadError(
@@ -104,7 +172,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
         }
       }
     },
-    [documentId],
+    [documentId, loadVersionsAndEditorial],
   );
 
   useEffect(() => {
@@ -114,6 +182,95 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
   }, [load]);
 
   const file = doc?.file;
+  const isArchivedContext =
+    projectArchived ||
+    space.lifecycle === "archived" ||
+    file?.editorialState === "archived";
+  const effectiveCanEdit = canEdit && !isArchivedContext;
+  const canSubmitForReview =
+    effectiveCanEdit &&
+    file !== undefined &&
+    (file.editorialState === "draft" || file.editorialState === "approved");
+
+  const handleRestoreVersion = async (version: number) => {
+    if (!doc || !effectiveCanEdit || restoringVersion !== null) return;
+    setRestoringVersion(version);
+    setSaveError(null);
+    try {
+      const res = await httpFileDocumentService.restoreFileVersion(
+        documentId,
+        version,
+        {},
+        etag,
+      );
+      setDoc(res.document);
+      setEtag(res.etag);
+      toast.success(
+        `已将 v${version} 恢复为最新版 v${res.document.file?.currentVersion}`,
+      );
+      void loadVersionsAndEditorial();
+      onMetadataUpdated();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "恢复版本失败");
+    } finally {
+      setRestoringVersion(null);
+    }
+  };
+
+  const handleSubmitForReview = async () => {
+    if (!doc || !file || !editorial || editorialActing) return;
+    setEditorialActing(true);
+    try {
+      const updated = await httpFileDocumentService.actOnFileEditorial(
+        documentId,
+        {
+          action: "submit",
+          version: file.currentVersion,
+          expectedApprovedVersion: editorial.approvedVersion ?? null,
+          reviewerUserId: submitReviewerId,
+        },
+        editorialETag,
+      );
+      setEditorial(updated.editorial);
+      setEditorialETag(updated.etag);
+      setSubmitOpen(false);
+      setSubmitReviewerId(null);
+      toast.success(`已提交 v${file.currentVersion} 进入审核`);
+      void load();
+      onMetadataUpdated();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "提交审核失败");
+    } finally {
+      setEditorialActing(false);
+    }
+  };
+
+  const handleArchiveFile = async () => {
+    if (!editorial || editorialActing) return;
+    setEditorialActing(true);
+    try {
+      const updated = await httpFileDocumentService.actOnFileEditorial(
+        documentId,
+        {
+          action: "archive",
+          version: null,
+          expectedApprovedVersion: editorial.approvedVersion ?? null,
+        },
+        editorialETag,
+      );
+      setEditorial(updated.editorial);
+      setEditorialETag(updated.etag);
+      setArchiveConfirmOpen(false);
+      toast.success("已归档该文件");
+      void load();
+      onMetadataUpdated();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "归档失败");
+    } finally {
+      setEditorialActing(false);
+    }
+  };
+
   const dirty =
     doc !== null &&
     (title.trim() !== (doc.title ?? file?.originalFilename ?? "").trim() ||
@@ -276,7 +433,64 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {onOpenMoveModal && canEdit && (
+          {effectiveCanEdit && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="file-toolbar-new-version-btn"
+              onClick={() => setNewVersionOpen(true)}
+            >
+              <ConsoleIcon name="file_upload" size={14} />
+              <span>上传新版本</span>
+            </Button>
+          )}
+          {canSubmitForReview && (
+            <Button
+              type="button"
+              size="sm"
+              data-testid="file-submit-review-btn"
+              onClick={() => setSubmitOpen(true)}
+            >
+              <ConsoleIcon name="send" size={14} />
+              <span>提交审核</span>
+            </Button>
+          )}
+          {onOpenReview &&
+            (file.editorialState === "in_review" ||
+              file.approvedVersion !== null) && (
+              <Button
+                type="button"
+                variant={
+                  file.editorialState === "in_review" && canReview
+                    ? "default"
+                    : "outline"
+                }
+                size="sm"
+                data-testid="file-open-review-btn"
+                onClick={onOpenReview}
+              >
+                <ConsoleIcon name="compare_arrows" size={14} />
+                <span>
+                  {file.editorialState === "in_review" && canReview
+                    ? "进入审阅"
+                    : "查看审阅对比"}
+                </span>
+              </Button>
+            )}
+          {effectiveCanEdit && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="file-archive-btn"
+              onClick={() => setArchiveConfirmOpen(true)}
+            >
+              <ConsoleIcon name="archive" size={14} />
+              <span>归档</span>
+            </Button>
+          )}
+          {onOpenMoveModal && effectiveCanEdit && (
             <Button
               type="button"
               variant="outline"
@@ -287,7 +501,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
               <span>移动</span>
             </Button>
           )}
-          {onDeleteFile && canEdit && (
+          {onDeleteFile && effectiveCanEdit && (
             <Button
               type="button"
               variant="outline"
@@ -444,7 +658,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
               <Input
                 id="file-doc-title"
                 value={title}
-                disabled={!canEdit || saving}
+                disabled={!effectiveCanEdit || saving}
                 maxLength={200}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="输入便于团队识别的标题"
@@ -460,14 +674,14 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
                 id="file-doc-description"
                 rows={4}
                 value={description}
-                disabled={!canEdit || saving}
+                disabled={!effectiveCanEdit || saving}
                 maxLength={2000}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="简要描述这份文件包含什么内容、面向哪些读者…"
               />
             </FormField>
 
-            {canEdit && (
+            {effectiveCanEdit && (
               <div className="flex justify-end">
                 <Button
                   type="button"
@@ -523,10 +737,111 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
                   <dd className="mt-0.5 text-foreground">{file.note}</dd>
                 </div>
               )}
+              {file.approvedVersion !== null && (
+                <div>
+                  <dt className="text-muted-foreground">已批准版本</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">
+                    v{file.approvedVersion}
+                  </dd>
+                </div>
+              )}
+              {file.reviewVersion !== null && (
+                <div>
+                  <dt className="text-muted-foreground">当前待审版本</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">
+                    v{file.reviewVersion}
+                  </dd>
+                </div>
+              )}
             </dl>
           </Card>
+
+          {/* 不可变版本历史 */}
+          <FileVersionsPanel
+            documentId={documentId}
+            versions={versions}
+            loading={versionsLoading}
+            error={versionsError}
+            canRestore={effectiveCanEdit}
+            isArchived={isArchivedContext}
+            restoringVersion={restoringVersion}
+            onRetry={() => void loadVersionsAndEditorial()}
+            onRestoreVersion={handleRestoreVersion}
+            onOpenNewVersion={() => setNewVersionOpen(true)}
+          />
         </div>
       </div>
+
+      <FileNewVersionDialog
+        open={newVersionOpen}
+        documentId={documentId}
+        currentFile={file}
+        etag={etag}
+        onClose={() => setNewVersionOpen(false)}
+        onUploaded={(nextDoc, nextETag) => {
+          setDoc(nextDoc);
+          setEtag(nextETag);
+          setNewVersionOpen(false);
+          toast.success(`已上传新版本 v${nextDoc.file?.currentVersion}`);
+          void loadVersionsAndEditorial();
+          onMetadataUpdated();
+        }}
+      />
+
+      {submitOpen && (
+        <ModalDialog
+          label={`提交 v${file.currentVersion} 进入审核`}
+          onClose={() => {
+            if (!editorialActing) setSubmitOpen(false);
+          }}
+          title={`提交 v${file.currentVersion} 进入审核`}
+          description="提交审核将锁定当前精确版本号，之后继续上传新版本不会改动本次待审目标或已批准版本指针。"
+          footer={
+            <div className="flex w-full justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={editorialActing}
+                onClick={() => setSubmitOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                disabled={editorialActing}
+                data-testid="file-confirm-submit-review-btn"
+                onClick={() => void handleSubmitForReview()}
+              >
+                {editorialActing ? "正在提交…" : "确认提交审核"}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              可选指派一位具备审核权限的项目成员：
+            </p>
+            <ReviewerPicker
+              id="file-submit-reviewer"
+              candidates={reviewerCandidates}
+              value={submitReviewerId ?? ""}
+              disabled={editorialActing}
+              onChange={(next) => setSubmitReviewerId(next || null)}
+            />
+          </div>
+        </ModalDialog>
+      )}
+
+      <ConfirmAction
+        open={archiveConfirmOpen}
+        onOpenChange={setArchiveConfirmOpen}
+        title="确认归档此文件？"
+        description="归档后将冻结上传新版本、恢复历史版本、提审与编辑操作，既有只读浏览、下载及已发布站点均不受影响。"
+        confirmLabel="确认归档"
+        onConfirm={async () => {
+          await handleArchiveFile();
+        }}
+      />
     </div>
   );
 };

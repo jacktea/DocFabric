@@ -53,6 +53,11 @@ import {
   type ReferenceSectionSource,
 } from "../../editor/documentReference.ts";
 import { canonicalJsonString } from "../../utils/canonicalJson.ts";
+import {
+  filterReferenceCandidatesByMode,
+  isWholeDocumentOnlyTarget,
+  resolveFileTypeLabel,
+} from "../spaces/fileDocumentModel.ts";
 
 const editorialLabel = {
   draft: "草稿",
@@ -829,81 +834,93 @@ export function DocumentReferencePicker({
             <p role="status" className="text-sm">
               正在读取文档…
             </p>
-          ) : page.items.length === 0 ? (
-            <p role="status" className="text-sm">
-              没有匹配的文档
-            </p>
           ) : (
-            <ul className="divide-y divide-border">
-              {page.items
-                .filter(
-                  (item) =>
-                    allowWholeDocument ||
-                    (item.documentKind !== "file" &&
-                      item.documentKind !== "board"),
-                )
-                .map((item) => {
-                  const variant =
-                    referenceVariant(item, locale) ?? item.variants[0];
-                  const space = spaces.find(
-                    (candidate) => candidate.spaceId === item.spaceId,
-                  );
-                  const isNonKdoc =
-                    item.documentKind === "file" ||
-                    item.documentKind === "board";
-                  const titleText = isNonKdoc
-                    ? (item.title ?? item.documentId)
-                    : (variant?.title ?? item.documentId);
-                  const hasDuplicate =
-                    page.items.filter((candidate) => {
-                      const candNonKdoc =
-                        candidate.documentKind === "file" ||
-                        candidate.documentKind === "board";
-                      const candVariant =
-                        referenceVariant(candidate, locale) ??
-                        candidate.variants[0];
-                      const candTitle = candNonKdoc
-                        ? (candidate.title ?? candidate.documentId)
-                        : (candVariant?.title ?? candidate.documentId);
-                      return (
-                        candTitle === titleText &&
-                        candidate.spaceId === item.spaceId
-                      );
-                    }).length > 1;
-                  const kindLabel =
-                    item.documentKind === "board"
-                      ? "独立画板"
-                      : item.documentKind === "file"
-                        ? "文件文档"
-                        : null;
-                  return (
-                    <li key={item.documentId}>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="h-auto w-full flex-col items-start justify-start gap-0.5 whitespace-normal break-words rounded px-2 py-2 text-left hover:bg-secondary"
-                        onClick={() => select(item.documentId)}
-                      >
-                        <span className="block text-sm font-medium">
-                          {titleText}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {space?.name ?? item.spaceId} ·{" "}
-                          {kindLabel ??
-                            `${variant?.locale ?? ""} · ${
-                              variant
-                                ? editorialLabel[variant.editorialState]
-                                : ""
-                            }`}
-                          {hasDuplicate
-                            ? ` · ${shortIdentifierHint(item.documentId)}`
-                            : ""}
-                        </span>
-                      </Button>
-                    </li>
-                  );
-                })}
-            </ul>
+            (() => {
+              const visibleItems = filterReferenceCandidatesByMode(
+                page.items,
+                allowWholeDocument,
+              );
+              if (visibleItems.length === 0) {
+                return (
+                  <p role="status" className="text-sm">
+                    没有匹配的文档
+                  </p>
+                );
+              }
+              return (
+                <ul className="divide-y divide-border">
+                  {visibleItems.map((item) => {
+                    const isFile = item.documentKind === "file";
+                    const isBoard = item.documentKind === "board";
+                    const isWholeOnly = isWholeDocumentOnlyTarget(
+                      item.documentKind,
+                    );
+                    const variant =
+                      referenceVariant(item, locale) ?? item.variants[0];
+                    const space = spaces.find(
+                      (candidate) => candidate.spaceId === item.spaceId,
+                    );
+                    const titleText = isWholeOnly
+                      ? (item.title ??
+                        (isFile ? item.file?.originalFilename : undefined) ??
+                        item.documentId)
+                      : (variant?.title ?? item.documentId);
+                    const hasDuplicate =
+                      visibleItems.filter((candidate) => {
+                        const candWhole = isWholeDocumentOnlyTarget(
+                          candidate.documentKind,
+                        );
+                        const candIsFile = candidate.documentKind === "file";
+                        const candVariant =
+                          referenceVariant(candidate, locale) ??
+                          candidate.variants[0];
+                        const candTitle = candWhole
+                          ? (candidate.title ??
+                            (candIsFile
+                              ? candidate.file?.originalFilename
+                              : undefined) ??
+                            candidate.documentId)
+                          : (candVariant?.title ?? candidate.documentId);
+                        return (
+                          candTitle === titleText &&
+                          candidate.spaceId === item.spaceId
+                        );
+                      }).length > 1;
+                    return (
+                      <li key={item.documentId}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="h-auto w-full flex-col items-start justify-start gap-0.5 whitespace-normal break-words rounded px-2 py-2 text-left hover:bg-secondary"
+                          onClick={() => {
+                            if (isWholeOnly && allowWholeDocument) {
+                              onPick(item.documentId, null);
+                              return;
+                            }
+                            select(item.documentId);
+                          }}
+                        >
+                          <span className="block text-sm font-medium">
+                            {titleText}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {space?.name ?? item.spaceId} ·{" "}
+                            {isFile && item.file
+                              ? `${resolveFileTypeLabel(item.file.extension)} · v${item.file.currentVersion} · ${editorialLabel[item.file.editorialState]}`
+                              : isBoard
+                                ? "独立画板"
+                                : `${variant?.locale ?? ""} · ${variant ? editorialLabel[variant.editorialState] : ""}`}
+                            {hasDuplicate
+                              ? ` · ${shortIdentifierHint(item.documentId)}`
+                              : ""}
+                          </span>
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })()
           )}
           {page && (cursors.length > 1 || page.nextCursor) && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

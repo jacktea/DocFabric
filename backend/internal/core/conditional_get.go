@@ -54,6 +54,7 @@ var conditionalGET = map[string]bool{
 	opNotificationSmtpSettingsGet: true,
 	opDocumentTemplateGet:         true,
 	opDocumentTemplateCategoryGet: true,
+	opGetDocumentFileEditorial:    true,
 	opGetBoardDraft:               true,
 	opGetBoardEditorial:           true,
 }

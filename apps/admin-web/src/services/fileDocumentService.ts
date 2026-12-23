@@ -1,6 +1,11 @@
 import { randomId } from "../utils/randomId.ts";
 import { DEFAULT_API_BASE_URL, apiFetch, requestJson } from "./http.ts";
-import type { CoreDocument } from "./coreApiTypes.ts";
+import type {
+  CoreDocument,
+  CoreDocumentFileVersionList,
+  CoreFileEditorial,
+  CoreFileEditorialAction,
+} from "./coreApiTypes.ts";
 import { formatFileSize } from "../components/spaces/fileDocumentModel.ts";
 
 export interface UploadSpaceFileOptions {
@@ -65,6 +70,21 @@ function formatUploadError(
     return "文件存储服务暂时不可用，请稍后重试";
   }
   return "操作失败，请稍后重试";
+}
+
+export interface FileEditorialResult {
+  editorial: CoreFileEditorial;
+  etag: string;
+}
+
+export interface FileVersionListResult {
+  data: CoreDocumentFileVersionList;
+}
+
+export interface ReviewerCandidateItem {
+  userId: string;
+  displayName: string;
+  username?: string | null;
 }
 
 export class FileDocumentService {
@@ -203,6 +223,207 @@ export class FileDocumentService {
       );
     }
     return res.blob();
+  }
+
+  async listFileVersions(
+    documentId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreDocumentFileVersionList> {
+    const res = await requestJson<CoreDocumentFileVersionList>(
+      `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/file/versions`,
+      { method: "GET", signal },
+    );
+    return res.data;
+  }
+
+  async uploadFileVersion(
+    documentId: string,
+    file: File,
+    options: { note?: string },
+    ifMatch: string,
+    signal?: AbortSignal,
+  ): Promise<FileDocumentResult> {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    if (options.note !== undefined && options.note.trim() !== "") {
+      form.append("note", options.note.trim());
+    }
+    const res = await apiFetch(
+      `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/file/versions`,
+      {
+        method: "POST",
+        headers: { "If-Match": ifMatch },
+        body: form,
+        signal,
+      },
+    );
+    const text = await res.text();
+    let body: Record<string, unknown> | null = null;
+    try {
+      body = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+    } catch {
+      body = null;
+    }
+    if (!res.ok) {
+      if (res.status === 412) {
+        throw new Error("文件版本已被他人更新，请刷新后重试");
+      }
+      if (res.status === 428) {
+        throw new Error("缺少并发校验标记，请刷新页面后重试");
+      }
+      throw new Error(formatUploadError(res.status, body));
+    }
+    return {
+      document: body as unknown as CoreDocument,
+      etag: res.headers.get("ETag") ?? "",
+    };
+  }
+
+  async restoreFileVersion(
+    documentId: string,
+    version: number,
+    options: { note?: string },
+    ifMatch: string,
+  ): Promise<FileDocumentResult> {
+    try {
+      const res = await requestJson<CoreDocument>(
+        `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/file/versions/${encodeURIComponent(String(version))}/restore`,
+        {
+          method: "POST",
+          headers: { "If-Match": ifMatch },
+          body: JSON.stringify(
+            options.note?.trim() ? { note: options.note.trim() } : {},
+          ),
+        },
+      );
+      return {
+        document: res.data,
+        etag: res.headers.get("ETag") ?? "",
+      };
+    } catch (err) {
+      const status =
+        typeof err === "object" && err !== null && "status" in err
+          ? Number((err as { status?: unknown }).status)
+          : 0;
+      if (status === 412) {
+        throw new Error("文件版本已被他人更新，请刷新后重试");
+      }
+      if (status === 409) {
+        throw new Error("当前项目、空间或文件已归档，无法恢复版本");
+      }
+      if (status === 403) {
+        throw new Error("当前账号无权恢复文件版本");
+      }
+      throw err;
+    }
+  }
+
+  async getFileEditorial(
+    documentId: string,
+    signal?: AbortSignal,
+  ): Promise<FileEditorialResult> {
+    const res = await requestJson<CoreFileEditorial>(
+      `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/file/editorial`,
+      { method: "GET", signal },
+    );
+    return {
+      editorial: res.data,
+      etag: res.headers.get("ETag") ?? "",
+    };
+  }
+
+  async actOnFileEditorial(
+    documentId: string,
+    input: CoreFileEditorialAction,
+    ifMatch: string,
+  ): Promise<FileEditorialResult> {
+    try {
+      const res = await requestJson<CoreFileEditorial>(
+        `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/file/editorial`,
+        {
+          method: "POST",
+          headers: { "If-Match": ifMatch },
+          body: JSON.stringify(input),
+        },
+      );
+      return {
+        editorial: res.data,
+        etag: res.headers.get("ETag") ?? "",
+      };
+    } catch (err) {
+      const status =
+        typeof err === "object" && err !== null && "status" in err
+          ? Number((err as { status?: unknown }).status)
+          : 0;
+      if (status === 412) {
+        throw new Error("审校状态已被他人更新，请刷新后重试");
+      }
+      if (status === 409) {
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? String((err as { code?: unknown }).code ?? "")
+            : "";
+        throw new Error(
+          code === "ARCHIVED"
+            ? "当前项目、空间或文件已归档，无法执行审校操作"
+            : "当前审校状态已变更，请刷新后重试",
+        );
+      }
+      if (status === 403) {
+        throw new Error("当前账号无权执行该审校操作");
+      }
+      throw err;
+    }
+  }
+
+  async assignFileReviewer(
+    documentId: string,
+    reviewerUserId: string | null,
+    ifMatch: string,
+  ): Promise<FileEditorialResult> {
+    try {
+      const res = await requestJson<CoreFileEditorial>(
+        `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/file/editorial/reviewer`,
+        {
+          method: "PUT",
+          headers: { "If-Match": ifMatch },
+          body: JSON.stringify({ reviewerUserId }),
+        },
+      );
+      return {
+        editorial: res.data,
+        etag: res.headers.get("ETag") ?? "",
+      };
+    } catch (err) {
+      const status =
+        typeof err === "object" && err !== null && "status" in err
+          ? Number((err as { status?: unknown }).status)
+          : 0;
+      if (status === 412) {
+        throw new Error("审校状态已被他人更新，请刷新后重试");
+      }
+      if (status === 409) {
+        throw new Error("仅审核中的未归档文件可指派审阅人");
+      }
+      if (status === 422) {
+        throw new Error("所选成员不具备此文件的审阅权限");
+      }
+      throw err;
+    }
+  }
+
+  async listReviewerCandidates(
+    documentId: string,
+    q = "",
+    signal?: AbortSignal,
+  ): Promise<ReviewerCandidateItem[]> {
+    const params = new URLSearchParams({ limit: "50" });
+    if (q.trim()) params.set("q", q.trim());
+    const res = await requestJson<{ items: ReviewerCandidateItem[] }>(
+      `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/editorial/reviewer-candidates?${params.toString()}`,
+      { method: "GET", signal },
+    );
+    return res.data.items ?? [];
   }
 }
 

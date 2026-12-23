@@ -428,6 +428,20 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		response, err = s.uploadSpaceFile(id, reader)
 	case opUpdateFileDocument:
 		response, err = s.updateFileDocument(id)
+	case opListDocumentFileVersions:
+		response, err = s.listDocumentFileVersions(id)
+	case opUploadDocumentFileVersion:
+		in, _ := request.(*fileVersionUploadInput)
+		response, err = s.uploadDocumentFileVersion(id, in)
+	case opRestoreDocumentFileVersion:
+		rawVer, _ := request.(string)
+		response, err = s.restoreDocumentFileVersion(id, rawVer)
+	case opGetDocumentFileEditorial:
+		response, err = s.getDocumentFileEditorial(id)
+	case opActOnDocumentFileEditorial:
+		response, err = s.actOnDocumentFileEditorial(id)
+	case opAssignDocumentFileReviewer:
+		response, err = s.assignDocumentFileReviewer(id)
 	case opCreateSpaceBoard:
 		response, err = s.createSpaceBoard(id)
 	case opGetBoardDraft:

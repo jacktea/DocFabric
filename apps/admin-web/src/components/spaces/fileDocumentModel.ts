@@ -230,3 +230,109 @@ export function validateTextPreviewPayload(
 export function isNonKdocDocumentKind(kind?: DocumentKind): boolean {
   return kind === "file" || kind === "board";
 }
+
+export const MAX_FILE_VERSION_NOTE_LENGTH = 500;
+
+export function isFileExtensionChanged(
+  previousExtOrFilename: string,
+  nextFilename: string,
+): boolean {
+  const prev = previousExtOrFilename.startsWith(".")
+    ? previousExtOrFilename.trim().toLowerCase()
+    : fileExtensionOf(previousExtOrFilename);
+  const next = fileExtensionOf(nextFilename);
+  return prev !== next;
+}
+
+export function validateFileVersionNote(note: string): string | null {
+  if ([...note.trim()].length > MAX_FILE_VERSION_NOTE_LENGTH) {
+    return `版本说明不能超过 ${MAX_FILE_VERSION_NOTE_LENGTH} 个字符`;
+  }
+  return null;
+}
+
+export interface FileVersionMetadataComparable {
+  version: number;
+  originalFilename: string;
+  extension: string;
+  byteSize: number;
+  sha256: string;
+  note: string;
+}
+
+export interface FileVersionDiffRow {
+  field: "originalFilename" | "extension" | "byteSize" | "sha256" | "note";
+  label: string;
+  previous: string;
+  current: string;
+  changed: boolean;
+}
+
+export function diffFileVersionMetadata(
+  candidate: FileVersionMetadataComparable,
+  baseline: FileVersionMetadataComparable | null,
+): FileVersionDiffRow[] {
+  const fmt = (value: string | undefined | null, fallback = "（无）") =>
+    value && value.trim().length > 0 ? value : fallback;
+  return [
+    {
+      field: "originalFilename",
+      label: "原始文件名",
+      previous: baseline ? baseline.originalFilename : "—（首次提交）",
+      current: candidate.originalFilename,
+      changed: baseline
+        ? baseline.originalFilename !== candidate.originalFilename
+        : true,
+    },
+    {
+      field: "extension",
+      label: "文件扩展名",
+      previous: baseline ? baseline.extension || "（无）" : "—",
+      current: candidate.extension || "（无）",
+      changed: baseline ? baseline.extension !== candidate.extension : false,
+    },
+    {
+      field: "byteSize",
+      label: "文件大小",
+      previous: baseline ? formatFileSize(baseline.byteSize) : "—",
+      current: formatFileSize(candidate.byteSize),
+      changed: baseline ? baseline.byteSize !== candidate.byteSize : true,
+    },
+    {
+      field: "sha256",
+      label: "校验指纹（SHA-256）",
+      previous: baseline ? baseline.sha256 : "—",
+      current: candidate.sha256,
+      changed: baseline ? baseline.sha256 !== candidate.sha256 : true,
+    },
+    {
+      field: "note",
+      label: "版本说明",
+      previous: baseline ? fmt(baseline.note) : "—",
+      current: fmt(candidate.note),
+      changed: baseline
+        ? baseline.note !== candidate.note
+        : candidate.note.length > 0,
+    },
+  ];
+}
+
+export function shortSha256(sha: string): string {
+  if (!sha || sha.length <= 16) return sha;
+  return `${sha.slice(0, 8)}…${sha.slice(-8)}`;
+}
+
+export function isWholeDocumentOnlyTarget(
+  documentKind?: DocumentKind,
+): boolean {
+  return documentKind === "file" || documentKind === "board";
+}
+
+export function filterReferenceCandidatesByMode<
+  T extends { documentKind?: DocumentKind },
+>(items: readonly T[], allowWholeDocument: boolean): T[] {
+  if (allowWholeDocument) return [...items];
+  return items.filter(
+    (item) => !item.documentKind || item.documentKind === "kdoc",
+  );
+}

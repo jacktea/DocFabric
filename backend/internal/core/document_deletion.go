@@ -957,6 +957,9 @@ func (s *projectSession) deleteDocument(docID string) (*projectResponse, error) 
 		if _, err = s.tx.Exec(s.ctx, `WITH cleared AS (
  UPDATE document_variants SET assigned_reviewer_user_id=NULL
  WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL
+), cleared_files AS (
+ UPDATE document_file_states SET assigned_reviewer_user_id=NULL, assigned_at=NULL
+ WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL
 ), cleared_board AS (
  UPDATE document_board_states SET assigned_reviewer_user_id=NULL
  WHERE document_id=$1 AND assigned_reviewer_user_id IS NOT NULL

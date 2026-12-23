@@ -28172,13 +28172,17 @@
       "operationId": "getDocumentFileContent",
       "direction": "request",
       "input": {
-        "path": { "documentId": "df_file_1" },
+        "path": {
+          "documentId": "df_file_1"
+        },
         "query": {
           "version": 1,
           "download": true,
           "disposition": "attachment"
         },
-        "headers": { "range": "bytes=0-15" }
+        "headers": {
+          "range": "bytes=0-15"
+        }
       },
       "expect": "valid"
     },
@@ -28889,6 +28893,433 @@
           "assignedAt": null,
           "hasUnapprovedChanges": true,
           "decisions": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentFileVersions-request",
+      "operationId": "listDocumentFileVersions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "df_file_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentFileVersions-response",
+      "operationId": "listDocumentFileVersions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "currentVersion": 2,
+          "editorialState": "in_review",
+          "reviewVersion": 2,
+          "approvedVersion": 1,
+          "items": [
+            {
+              "version": 2,
+              "originalFilename": "Architecture Spec v2.pdf",
+              "extension": ".pdf",
+              "declaredMediaType": "application/pdf",
+              "mediaType": "application/pdf",
+              "byteSize": 2048,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "note": "Updated appendix",
+              "restoredFromVersion": null,
+              "createdByUserId": "user-1",
+              "createdByDisplayName": "Editor",
+              "createdAt": "2026-12-23T03:00:00Z",
+              "previewKind": "pdf",
+              "previewDowngraded": false,
+              "isCurrent": true,
+              "isInReview": true,
+              "isApproved": false
+            },
+            {
+              "version": 1,
+              "originalFilename": "Architecture Spec v1.pdf",
+              "extension": ".pdf",
+              "declaredMediaType": "application/pdf",
+              "mediaType": "application/pdf",
+              "byteSize": 1024,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "note": "",
+              "restoredFromVersion": null,
+              "createdByUserId": "user-1",
+              "createdByDisplayName": "Editor",
+              "createdAt": "2026-12-23T02:00:00Z",
+              "previewKind": "pdf",
+              "previewDowngraded": false,
+              "isCurrent": false,
+              "isInReview": false,
+              "isApproved": true
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "uploadDocumentFileVersion-request",
+      "operationId": "uploadDocumentFileVersion",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "df_file_1"
+        },
+        "headers": {
+          "if-match": "\"file-etag-v1\""
+        },
+        "body": {
+          "file": "binary",
+          "note": "Updated appendix"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "uploadDocumentFileVersion-response",
+      "operationId": "uploadDocumentFileVersion",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-etag-v2\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentKind": "file",
+          "description": "Q4 handbook",
+          "title": "Architecture Spec",
+          "file": {
+            "currentVersion": 2,
+            "editorialState": "draft",
+            "reviewVersion": null,
+            "approvedVersion": 1,
+            "originalFilename": "Architecture Spec v2.pdf",
+            "extension": ".pdf",
+            "declaredMediaType": "application/pdf",
+            "mediaType": "application/pdf",
+            "byteSize": 2048,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "note": "Updated appendix",
+            "createdAt": "2026-12-23T03:00:00Z",
+            "createdByUserId": "user-1",
+            "canConvertToKdoc": false,
+            "previewKind": "pdf",
+            "previewDowngraded": false,
+            "assignedReviewerUserId": null,
+            "assignedReviewerDisplayName": null,
+            "assignedAt": null
+          },
+          "ownerUserId": null,
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "uploadDocumentFileVersion-response-413",
+      "operationId": "uploadDocumentFileVersion",
+      "direction": "response",
+      "status": 413,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:file-payload-too-large",
+          "title": "File payload too large",
+          "status": 413,
+          "code": "FILE_PAYLOAD_TOO_LARGE",
+          "traceId": "trace-1",
+          "limitBytes": 104857600
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentFileVersion-request",
+      "operationId": "restoreDocumentFileVersion",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "df_file_1",
+          "version": 1
+        },
+        "headers": {
+          "if-match": "\"file-etag-v2\""
+        },
+        "body": {
+          "note": "Restore v1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentFileVersion-response",
+      "operationId": "restoreDocumentFileVersion",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-etag-v2\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentKind": "file",
+          "description": "Q4 handbook",
+          "title": "Architecture Spec",
+          "file": {
+            "currentVersion": 2,
+            "editorialState": "draft",
+            "reviewVersion": null,
+            "approvedVersion": 1,
+            "originalFilename": "Architecture Spec v2.pdf",
+            "extension": ".pdf",
+            "declaredMediaType": "application/pdf",
+            "mediaType": "application/pdf",
+            "byteSize": 2048,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "note": "Updated appendix",
+            "createdAt": "2026-12-23T03:00:00Z",
+            "createdByUserId": "user-1",
+            "canConvertToKdoc": false,
+            "previewKind": "pdf",
+            "previewDowngraded": false,
+            "assignedReviewerUserId": null,
+            "assignedReviewerDisplayName": null,
+            "assignedAt": null
+          },
+          "ownerUserId": null,
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileEditorial-request",
+      "operationId": "getDocumentFileEditorial",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "df_file_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileEditorial-response",
+      "operationId": "getDocumentFileEditorial",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-etag-v2\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "currentVersion": 2,
+          "editorialState": "in_review",
+          "reviewVersion": 2,
+          "approvedVersion": 1,
+          "assignedReviewerUserId": "user-rev",
+          "assignedReviewerDisplayName": "Reviewer",
+          "assignedAt": "2026-12-23T03:10:00Z",
+          "decisions": [
+            {
+              "sequence": 1,
+              "action": "submit",
+              "revision": 2,
+              "actorId": "user-1",
+              "actorDisplayName": "Editor",
+              "reviewerUserId": "user-rev",
+              "reason": null,
+              "createdAt": "2026-12-23T03:10:00Z"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileEditorial-response-304",
+      "operationId": "getDocumentFileEditorial",
+      "direction": "response",
+      "status": 304,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "etag": "\"file-etag-v2\""
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnDocumentFileEditorial-request",
+      "operationId": "actOnDocumentFileEditorial",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "df_file_1"
+        },
+        "headers": {
+          "if-match": "\"file-etag-v2\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 2,
+          "expectedApprovedVersion": 1,
+          "reviewerUserId": "user-rev"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnDocumentFileEditorial-response",
+      "operationId": "actOnDocumentFileEditorial",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-etag-v2\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "currentVersion": 2,
+          "editorialState": "in_review",
+          "reviewVersion": 2,
+          "approvedVersion": 1,
+          "assignedReviewerUserId": "user-rev",
+          "assignedReviewerDisplayName": "Reviewer",
+          "assignedAt": "2026-12-23T03:10:00Z",
+          "decisions": [
+            {
+              "sequence": 1,
+              "action": "submit",
+              "revision": 2,
+              "actorId": "user-1",
+              "actorDisplayName": "Editor",
+              "reviewerUserId": "user-rev",
+              "reason": null,
+              "createdAt": "2026-12-23T03:10:00Z"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnDocumentFileEditorial-invalid-return-without-reason",
+      "operationId": "actOnDocumentFileEditorial",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "df_file_1"
+        },
+        "headers": {
+          "if-match": "\"file-etag-v2\""
+        },
+        "body": {
+          "action": "return",
+          "version": 2,
+          "expectedApprovedVersion": 1
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "assignDocumentFileReviewer-request",
+      "operationId": "assignDocumentFileReviewer",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "df_file_1"
+        },
+        "headers": {
+          "if-match": "\"file-etag-v2\""
+        },
+        "body": {
+          "reviewerUserId": "user-rev"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "assignDocumentFileReviewer-response",
+      "operationId": "assignDocumentFileReviewer",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"file-etag-v2\""
+        },
+        "body": {
+          "documentId": "df_file_1",
+          "currentVersion": 2,
+          "editorialState": "in_review",
+          "reviewVersion": 2,
+          "approvedVersion": 1,
+          "assignedReviewerUserId": "user-rev",
+          "assignedReviewerDisplayName": "Reviewer",
+          "assignedAt": "2026-12-23T03:10:00Z",
+          "decisions": [
+            {
+              "sequence": 1,
+              "action": "submit",
+              "revision": 2,
+              "actorId": "user-1",
+              "actorDisplayName": "Editor",
+              "reviewerUserId": "user-rev",
+              "reason": null,
+              "createdAt": "2026-12-23T03:10:00Z"
+            }
+          ]
         }
       },
       "expect": "valid"

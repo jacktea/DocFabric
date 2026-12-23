@@ -2768,6 +2768,213 @@ func (s *Server) GetDocumentFileContent(ctx context.Context, request coreapi.Get
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListDocumentFileVersions(ctx context.Context, request coreapi.ListDocumentFileVersionsRequestObject) (coreapi.ListDocumentFileVersionsResponseObject, error) {
+	e, err := prepare(ctx, "listDocumentFileVersions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListDocumentFileVersions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListDocumentFileVersions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListDocumentFileVersions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListDocumentFileVersions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListDocumentFileVersions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListDocumentFileVersions422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UploadDocumentFileVersion(ctx context.Context, request coreapi.UploadDocumentFileVersionRequestObject) (coreapi.UploadDocumentFileVersionResponseObject, error) {
+	e, err := prepare(ctx, "uploadDocumentFileVersion", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.UploadDocumentFileVersion201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UploadDocumentFileVersion400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UploadDocumentFileVersion401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UploadDocumentFileVersion403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UploadDocumentFileVersion404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UploadDocumentFileVersion409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UploadDocumentFileVersion412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.UploadDocumentFileVersion413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UploadDocumentFileVersion422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UploadDocumentFileVersion428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.UploadDocumentFileVersion503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) RestoreDocumentFileVersion(ctx context.Context, request coreapi.RestoreDocumentFileVersionRequestObject) (coreapi.RestoreDocumentFileVersionResponseObject, error) {
+	e, err := prepare(ctx, "restoreDocumentFileVersion", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.RestoreDocumentFileVersion201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreDocumentFileVersion400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreDocumentFileVersion401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreDocumentFileVersion403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreDocumentFileVersion404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreDocumentFileVersion409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.RestoreDocumentFileVersion412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreDocumentFileVersion422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.RestoreDocumentFileVersion428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetDocumentFileEditorial(ctx context.Context, request coreapi.GetDocumentFileEditorialRequestObject) (coreapi.GetDocumentFileEditorialResponseObject, error) {
+	e, err := prepare(ctx, "getDocumentFileEditorial", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDocumentFileEditorial200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDocumentFileEditorial304Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDocumentFileEditorial400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDocumentFileEditorial401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDocumentFileEditorial403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDocumentFileEditorial404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetDocumentFileEditorial422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ActOnDocumentFileEditorial(ctx context.Context, request coreapi.ActOnDocumentFileEditorialRequestObject) (coreapi.ActOnDocumentFileEditorialResponseObject, error) {
+	e, err := prepare(ctx, "actOnDocumentFileEditorial", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ActOnDocumentFileEditorial200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ActOnDocumentFileEditorial400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ActOnDocumentFileEditorial401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ActOnDocumentFileEditorial403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ActOnDocumentFileEditorial404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ActOnDocumentFileEditorial409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ActOnDocumentFileEditorial412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ActOnDocumentFileEditorial422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ActOnDocumentFileEditorial428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) AssignDocumentFileReviewer(ctx context.Context, request coreapi.AssignDocumentFileReviewerRequestObject) (coreapi.AssignDocumentFileReviewerResponseObject, error) {
+	e, err := prepare(ctx, "assignDocumentFileReviewer", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.AssignDocumentFileReviewer200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.AssignDocumentFileReviewer400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.AssignDocumentFileReviewer401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.AssignDocumentFileReviewer403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.AssignDocumentFileReviewer404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.AssignDocumentFileReviewer409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.AssignDocumentFileReviewer412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.AssignDocumentFileReviewer422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.AssignDocumentFileReviewer428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
 func (s *Server) GetBoardDraft(ctx context.Context, request coreapi.GetBoardDraftRequestObject) (coreapi.GetBoardDraftResponseObject, error) {
 	e, err := prepare(ctx, "getBoardDraft", request)
 	if err != nil {

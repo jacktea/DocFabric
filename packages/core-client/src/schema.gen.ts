@@ -1373,6 +1373,103 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/documents/{documentId}/file/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List immutable version history of a file document
+     * @description Returns the append-only version chain of a `file` document ordered newest first (`version DESC`), including file metadata, SHA-256 digest, change note, restore lineage, preview verification outcome, uploader display name, and current/in_review/approved markers. Non-file or unreadable documents return masked 404. There is intentionally no single-version delete endpoint.
+     */
+    get: operations["listDocumentFileVersions"];
+    put?: never;
+    /**
+     * Upload a new immutable version of a file document
+     * @description Streams a new immutable version (`max+1`) for an existing `file` document via `multipart/form-data` (or raw `application/octet-stream` with `X-File-Name` and optional `X-Change-Note` headers). Enforces `DOCFABRIC_FILE_MAX_BYTES`, dangerous extension blacklist, magic-byte preview inspection/downgrade, optional `note <= 500` chars, strong `If-Match` over the current Document ETag, and an unarchived Project/Space/file. Continuous uploads never trigger review or change `approvedVersion` / `reviewVersion` / `editorialState`.
+     */
+    post: operations["uploadDocumentFileVersion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/file/versions/{version}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        version: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restore a historical file version as a new latest immutable version
+     * @description Appends a new version (`max+1`) referencing the existing immutable object and copied metadata of the target historical version, recording `restoredFromVersion`. Never mutates or deletes historical rows, never triggers review, and preserves `approvedVersion` / `reviewVersion` / `editorialState`. Requires strong `If-Match` over the current Document ETag and an unarchived Project/Space/file.
+     */
+    post: operations["restoreDocumentFileVersion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/file/editorial": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read lightweight four-state editorial context for a file document
+     * @description Returns the locale-independent editorial state (`draft`, `in_review`, `approved`, `archived`), exact `reviewVersion` / `approvedVersion` pointers, active reviewer assignment, and immutable decision log for a `file` document. Emits a strong ETag excluding live display names.
+     */
+    get: operations["getDocumentFileEditorial"];
+    put?: never;
+    /**
+     * Submit, approve, return, or archive a file document version
+     * @description Executes a lightweight four-state editorial transition for a `file` document without any WorkingCopy copy. Requires strong `If-Match` from `getDocumentFileEditorial`. `submit` requires `submit_review` (editor+), `approve`/`return` require `approve` (reviewer+), `archive` requires `edit` (editor+). `return` requires a non-empty `reason`. Archived Project/Space/file rejects mutations with 409 ARCHIVED.
+     */
+    post: operations["actOnDocumentFileEditorial"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/file/editorial/reviewer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Assign, reassign, or clear the active reviewer for an in_review file document
+     * @description Requires `submit_review` permission, an active `in_review` `file` document, and strong `If-Match` from `getDocumentFileEditorial`. Assigning a non-null reviewer requires live `approve` permission on the document or returns 422. Archived Project/Space/file returns 409.
+     */
+    put: operations["assignDocumentFileReviewer"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/documents/{documentId}/board": {
     parameters: {
       query?: never;
@@ -6809,7 +6906,66 @@ export interface components {
       canConvertToKdoc: boolean;
       previewKind: components["schemas"]["DocumentFilePreviewKind"];
       previewDowngraded: boolean;
+      assignedReviewerUserId?: components["schemas"]["NullableId"];
+      assignedReviewerDisplayName?: string | null;
+      assignedAt?: string | null;
     };
+    DocumentFileVersion: {
+      version: number;
+      originalFilename: string;
+      extension: string;
+      declaredMediaType: string;
+      mediaType: string;
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      note: string;
+      restoredFromVersion: components["schemas"]["NullableRevisionNumber"];
+      createdByUserId: components["schemas"]["NullableId"];
+      createdByDisplayName?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      previewKind: components["schemas"]["DocumentFilePreviewKind"];
+      previewDowngraded: boolean;
+      isCurrent: boolean;
+      isInReview: boolean;
+      isApproved: boolean;
+    };
+    DocumentFileVersionList: {
+      documentId: components["schemas"]["Id"];
+      currentVersion: number;
+      editorialState: components["schemas"]["EditorialState"];
+      reviewVersion: components["schemas"]["NullableRevisionNumber"];
+      approvedVersion: components["schemas"]["NullableRevisionNumber"];
+      items: components["schemas"]["DocumentFileVersion"][];
+    };
+    UploadDocumentFileVersionRequest: {
+      /** Format: binary */
+      file: string;
+      note?: string;
+    };
+    RestoreDocumentFileVersionRequest: {
+      note?: string;
+    };
+    /** @description Locale-independent lightweight four-state editorial context for a `file` document. Write If-Match ETags are bound to stable editorial state and exclude live display names. */
+    FileEditorial: {
+      documentId: components["schemas"]["Id"];
+      currentVersion: number;
+      editorialState: components["schemas"]["EditorialState"];
+      reviewVersion: components["schemas"]["NullableRevisionNumber"];
+      approvedVersion: components["schemas"]["NullableRevisionNumber"];
+      assignedReviewerUserId?: components["schemas"]["NullableId"];
+      assignedReviewerDisplayName?: string | null;
+      assignedAt?: string | null;
+      decisions: components["schemas"]["EditorialDecision"][];
+    };
+    FileEditorialAction: {
+      /** @enum {string} */
+      action: "submit" | "approve" | "return" | "archive";
+      version: components["schemas"]["NullableRevisionNumber"];
+      expectedApprovedVersion: components["schemas"]["NullableRevisionNumber"];
+      reason?: string;
+      reviewerUserId?: components["schemas"]["NullableId"];
+    } & (unknown & unknown & unknown);
     DocumentBoardSummary: {
       title: string;
       draftVersion: string;
@@ -7947,7 +8103,8 @@ export interface components {
         | "ssrf_blocked"
         | "fetch_failed"
         | "file_too_large"
-        | "file_extension_blocked";
+        | "file_extension_blocked"
+        | "document_kind_not_supported";
     };
     /** @description Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description. */
     Problem: {
@@ -17411,6 +17568,258 @@ export interface operations {
       416: components["responses"]["RangeNotSatisfiable"];
       422: components["responses"]["Invalid"];
       503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  listDocumentFileVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description File version history */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentFileVersionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  uploadDocumentFileVersion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["UploadDocumentFileVersionRequest"];
+        "application/octet-stream": string;
+      };
+    };
+    responses: {
+      /** @description New immutable file version created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      /** @description File payload exceeds configured upload limit */
+      413: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["FilePayloadTooLargeProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  restoreDocumentFileVersion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["RestoreDocumentFileVersionRequest"];
+      };
+    };
+    responses: {
+      /** @description Restored version appended as latest */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getDocumentFileEditorial: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description File editorial context */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FileEditorial"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  actOnDocumentFileEditorial: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FileEditorialAction"];
+      };
+    };
+    responses: {
+      /** @description Updated file editorial context with rotated strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FileEditorial"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived or editorial state conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["EditorialProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  assignDocumentFileReviewer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignEditorialReviewer"];
+      };
+    };
+    responses: {
+      /** @description Updated file editorial context with rotated strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FileEditorial"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived or non-review editorial state conflict */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["EditorialProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   getBoardDraft: {

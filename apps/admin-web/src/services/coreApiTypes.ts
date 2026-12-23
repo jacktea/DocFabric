@@ -42,6 +42,14 @@ export type CoreUpdateSpaceNodeRequest =
   components["schemas"]["UpdateSpaceNode"];
 
 export type CoreEditorialState = components["schemas"]["EditorialState"];
+export type CoreEditorialDecision = components["schemas"]["EditorialDecision"];
+export type CoreDocumentFileVersion =
+  components["schemas"]["DocumentFileVersion"];
+export type CoreDocumentFileVersionList =
+  components["schemas"]["DocumentFileVersionList"];
+export type CoreFileEditorial = components["schemas"]["FileEditorial"];
+export type CoreFileEditorialAction =
+  components["schemas"]["FileEditorialAction"];
 export type CoreVariantSummary = components["schemas"]["VariantSummary"];
 export type CoreDocument = components["schemas"]["Document"];
 

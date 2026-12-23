@@ -177,6 +177,13 @@ func validKDocForWriteTx(inlineLinks bool, body any) bool {
 
 func validateInlineDocumentTargetsTx(ctx context.Context, tx pgx.Tx, principal, project string, body any, pointer string) error {
 	body = normalizeKDoc(body)
+	okRefKind, err := validateDocumentRefKindsTx(ctx, tx, project, body, pointer)
+	if err != nil {
+		return err
+	}
+	if !okRefKind {
+		return domainValidation(pointer, "document_kind_not_supported", "")
+	}
 	links, _ := kdoc.InspectDocumentLinks(body)
 	if len(links) == 0 {
 		return nil
@@ -1042,8 +1049,10 @@ func (rt *DomainRuntime) SaveDocumentWorkingCopy(ctx context.Context, auth Calle
 		if err := validateInlineDocumentTargetIDsTx(d.Context(), d.Tx(), d.Principal().UserID, doc.Project.ProjectId, preparedBody.InlineDocIDs, ptr); err != nil {
 			return zero, err
 		}
-		if err := validateDocumentRefTargetsTx(d.Context(), d.Tx(), doc.Project.ProjectId, preparedBody.DocumentRefIDs, ptr); err != nil {
-			return zero, err
+		if okRefKind, refErr := validateDocumentRefIDKindsTx(d.Context(), d.Tx(), doc.Project.ProjectId, preparedBody.DocumentRefIDs); refErr != nil {
+			return zero, refErr
+		} else if !okRefKind {
+			return zero, domainValidation(ptr, "document_kind_not_supported", "")
 		}
 		if err := validateSnippetRefsListTx(d.Context(), d.Tx(), doc.Project.ProjectId, targetLocale, preparedBody.SnippetRefs, ptr); err != nil {
 			return zero, err

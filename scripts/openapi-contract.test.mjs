@@ -83,13 +83,14 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.108.0 adds purgeOrganizationApiToken (revoked-record deletion) and 2 valid cases.
   // 0.109.0 (P2-T170) adds uploadSpaceFile, updateFileDocument, getDocumentFileContent and 11 valid + 1 invalid cases.
   // P2-T171 adds previewKind/previewDowngraded, disposition=inline|attachment, and 1 inline PDF response case.
-  // 0.110.0 (P2-T173) adds 10 standalone board operations and 20 valid + 1 invalid cases.
-  assert.equal(report.operations, 344);
-  assert.equal(report.cases, 1083);
+  // 0.110.0: P2-T172 adds 6 file version/editorial operations (14 valid + 1 invalid),
+  // P2-T173 adds 10 standalone board operations (20 valid + 1 invalid).
+  assert.equal(report.operations, 350);
+  assert.equal(report.cases, 1098);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    275,
+    276,
   );
 });
 
@@ -1305,7 +1306,7 @@ test("0.100.0 declares conditional GETs exactly where the server answers them", 
   const bytes = new Map(
     server.bytes.map((/** @type {any} */ e) => [e.operationId, e.operation]),
   );
-  assert.equal(document.size, 39);
+  assert.equal(document.size, 40);
   assert.equal(bytes.size, 9);
   const revalidatedBytes = [
     "getAssetVersionPreview",

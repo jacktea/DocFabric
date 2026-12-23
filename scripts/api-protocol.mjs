@@ -600,8 +600,9 @@ export function checkResponseSemantics(operation, status, input) {
         "createDrawingRevision",
         "getDrawingRevisionSvg",
         "getDrawingRevisionSchema",
-        // 0.109.0 (P2-T170) file documents stream bytes to/from isolated object storage.
+        // 0.109.0 (P2-T170/T172) file documents stream bytes to/from isolated object storage.
         "uploadSpaceFile",
+        "uploadDocumentFileVersion",
         "getDocumentFileContent",
         // 0.110.0 (P2-T173) standalone board documents read/write draft & snapshot artifacts.
         "createSpaceBoard",
@@ -631,6 +632,10 @@ export function checkResponseSemantics(operation, status, input) {
         "updateSpace",
         "updateSpaceNode",
         "updateFileDocument",
+        "uploadDocumentFileVersion",
+        "restoreDocumentFileVersion",
+        "actOnDocumentFileEditorial",
+        "assignDocumentFileReviewer",
         "saveBoardDraft",
         "actOnBoardEditorial",
         "deleteSpaceFolder",

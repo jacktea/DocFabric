@@ -78,6 +78,7 @@ import { SpaceTrashTab } from "./SpaceTrashTab.tsx";
 import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
 import { FileDocumentView } from "./FileDocumentView.tsx";
+import { FileReviewView } from "./FileReviewView.tsx";
 import { FileUploadDialog } from "./FileUploadDialog.tsx";
 import { BoardDocumentView } from "./BoardDocumentView.tsx";
 import { CreateBoardDialog } from "./CreateBoardDialog.tsx";
@@ -1611,32 +1612,69 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           {/* 右侧主画布 */}
           <main className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden bg-background">
             {selectedDocumentId && selectedTreeNode?.documentKind === "file" ? (
-              <FileDocumentView
-                key={`${selectedDocumentId}:${docMetaVersion}`}
-                documentId={selectedDocumentId}
-                space={space}
-                canEdit={canAuthor}
-                defaultLocale={effectiveSpaceLocale}
-                leftToolbarSlot={treeToggleControl}
-                onMetadataUpdated={() => {
-                  setDocMetaVersion((v) => v + 1);
-                  void refreshTreeOnly();
-                }}
-                onConvertedToOnlineDoc={(newDocId, nextLocale) => {
-                  void refreshTreeOnly();
-                  onSelectDocument(newDocId, { locale: nextLocale });
-                }}
-                onOpenMoveModal={
-                  canAuthor && selectedTreeNode
-                    ? () => setMoveNodeTarget(selectedTreeNode)
-                    : undefined
-                }
-                onDeleteFile={
-                  canAuthor && selectedTreeNode
-                    ? () => setDeleteDocTarget(selectedTreeNode)
-                    : undefined
-                }
-              />
+              reviewMode ? (
+                <FileReviewView
+                  key={`${selectedDocumentId}:review:${docMetaVersion}`}
+                  documentId={selectedDocumentId}
+                  space={space}
+                  canEdit={canAuthor}
+                  canReview={
+                    currentProject.role === "administrator" ||
+                    currentProject.role === "reviewer" ||
+                    space.role === "administrator" ||
+                    space.role === "reviewer"
+                  }
+                  isArchivedContext={
+                    currentProject.status === "archived" ||
+                    space.lifecycle === "archived"
+                  }
+                  leftToolbarSlot={treeToggleControl}
+                  onBackToDetail={() =>
+                    onSelectDocument(selectedDocumentId, { reviewMode: false })
+                  }
+                  onEditorialUpdated={() => {
+                    setDocMetaVersion((v) => v + 1);
+                    void refreshTreeOnly();
+                  }}
+                />
+              ) : (
+                <FileDocumentView
+                  key={`${selectedDocumentId}:${docMetaVersion}`}
+                  documentId={selectedDocumentId}
+                  space={space}
+                  canEdit={canAuthor}
+                  canReview={
+                    currentProject.role === "administrator" ||
+                    currentProject.role === "reviewer" ||
+                    space.role === "administrator" ||
+                    space.role === "reviewer"
+                  }
+                  projectArchived={currentProject.status === "archived"}
+                  defaultLocale={effectiveSpaceLocale}
+                  leftToolbarSlot={treeToggleControl}
+                  onMetadataUpdated={() => {
+                    setDocMetaVersion((v) => v + 1);
+                    void refreshTreeOnly();
+                  }}
+                  onOpenReview={() =>
+                    onSelectDocument(selectedDocumentId, { reviewMode: true })
+                  }
+                  onConvertedToOnlineDoc={(newDocId, nextLocale) => {
+                    void refreshTreeOnly();
+                    onSelectDocument(newDocId, { locale: nextLocale });
+                  }}
+                  onOpenMoveModal={
+                    canAuthor && selectedTreeNode
+                      ? () => setMoveNodeTarget(selectedTreeNode)
+                      : undefined
+                  }
+                  onDeleteFile={
+                    canAuthor && selectedTreeNode
+                      ? () => setDeleteDocTarget(selectedTreeNode)
+                      : undefined
+                  }
+                />
+              )
             ) : selectedDocumentId &&
               selectedTreeNode?.documentKind === "board" ? (
               <BoardDocumentView

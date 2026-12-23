@@ -88,6 +88,7 @@ export function siteCardSlots(count = OVERVIEW_SITE_SLOTS): SiteSlotState[] {
 export interface PendingReviewItem {
   documentId: string;
   spaceId: string;
+  documentKind?: "kdoc" | "file" | "board";
   locale: string;
   title: string;
   reviewRevision: number;
@@ -98,14 +99,43 @@ export interface PendingReviewItem {
 }
 
 /**
- * 待审聚合：仅 editorialState=in_review 且 reviewRevision 非空的变体；
- * 每个变体一行，无则空数组（不发明待办）。
+ * 待审聚合：仅 editorialState=in_review 且 reviewRevision 非空的变体或文件；
+ * 每个待审条目一行，无则空数组（不发明待办）。
  */
 export function collectPendingReviews(
   documents: CoreDocument[],
 ): PendingReviewItem[] {
   const items: PendingReviewItem[] = [];
   for (const document of documents) {
+    if (document.documentKind === "file" && document.file) {
+      if (
+        document.file.editorialState === "in_review" &&
+        document.file.reviewVersion !== null &&
+        document.file.reviewVersion !== undefined
+      ) {
+        items.push({
+          documentId: document.documentId,
+          spaceId: document.spaceId,
+          documentKind: "file",
+          locale: "",
+          title: document.title ?? document.file.originalFilename,
+          reviewRevision: document.file.reviewVersion,
+          approvedRevision: document.file.approvedVersion ?? null,
+          ...(document.file.assignedReviewerUserId !== undefined
+            ? {
+                assignedReviewerUserId: document.file.assignedReviewerUserId,
+              }
+            : {}),
+          ...(document.file.assignedReviewerDisplayName !== undefined
+            ? {
+                assignedReviewerDisplayName:
+                  document.file.assignedReviewerDisplayName,
+              }
+            : {}),
+        });
+      }
+      continue;
+    }
     for (const variant of document.variants) {
       if (variant.editorialState !== "in_review") continue;
       if (

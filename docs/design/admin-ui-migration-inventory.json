@@ -1470,8 +1470,29 @@
       "issue": "P2-T170",
       "status": "Done",
       "evidence": "docs/issues/phase-2/P2-T170.md",
-      "note": "Friendly file document detail & sandbox download page with description editing, local-open guidance, and one-click .docx/.md conversion via existing import pipeline. Extended in P2-T171 to dispatch lazy PDF, isolated image, safe text preview, and downgraded fallback banners.",
+      "note": "Friendly file document detail & sandbox download page with description editing, local-open guidance, and one-click .docx/.md conversion via existing import pipeline. Extended in P2-T171 to dispatch lazy PDF, isolated image, safe text preview, and downgraded fallback banners. Extended in P2-T172 with new version dialog, immutable version history panel, and lightweight editorial actions.",
       "sha256": "b598f3d025d9e13fa3b1ab89690e67f6a7ced64f539914de522f002a453cc5ff"
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/FileNewVersionDialog.tsx",
+      "issue": "P2-T172",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T172.md",
+      "note": "Upload new immutable file version dialog with 500-char change note validation and mandatory double-confirm step when file extension changes."
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/FileVersionsPanel.tsx",
+      "issue": "P2-T172",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T172.md",
+      "note": "Immutable file version history list with checksum copy, historical download, current/in-review/approved badges, and restore-as-latest confirmation (no single-version delete)."
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/FileReviewView.tsx",
+      "issue": "P2-T172",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T172.md",
+      "note": "File editorial review comparison workbench showing metadata diff, dual-version preview/download switching (reusing lazy PdfPreviewHost/FileImagePreview/FileTextPreview), reviewer assignment, approve, return-with-reason, archive, and decision log."
     },
     {
       "path": "apps/admin-web/src/components/spaces/FileImagePreview.tsx",

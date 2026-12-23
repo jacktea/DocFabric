@@ -209,6 +209,9 @@ export function bulkItemFailureDetail(item: BulkDocumentOperationItem): string {
     case "IDEMPOTENCY_IN_PROGRESS":
       return "同一请求正在处理中，请稍后核对结果";
     case "VALIDATION_FAILED":
+      if (item.detail?.includes("document_kind_not_supported")) {
+        return "文件文档不支持受众标签批量修改，已跳过";
+      }
       return item.detail?.trim()
         ? `参数校验失败（${item.detail.trim()}）`
         : "参数校验失败，请检查所选目标（受限文档的审阅人可能无权）";

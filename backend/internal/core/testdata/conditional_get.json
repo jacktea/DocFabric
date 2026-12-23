@@ -37,6 +37,7 @@
     { "operationId": "getOrganizationNotificationSmtpSettings", "operation": "notification-smtp-settings-get" },
     { "operationId": "getDocumentTemplate", "operation": "document-template-get" },
     { "operationId": "getDocumentTemplateCategory", "operation": "document-template-category-get" },
+    { "operationId": "getDocumentFileEditorial", "operation": "document-file-editorial-get" },
     { "operationId": "getBoardDraft", "operation": "document-board-get" },
     { "operationId": "getBoardEditorial", "operation": "document-board-editorial-get" }
   ],

@@ -368,6 +368,31 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
         if (controller.signal.aborted) return;
         const items: PendingReviewItem[] = [];
         for (const doc of page.documents) {
+          if (doc.documentKind === "file" && doc.file) {
+            if (
+              doc.file.editorialState === "in_review" &&
+              doc.file.reviewVersion !== null &&
+              doc.file.reviewVersion !== undefined &&
+              (demoMode ||
+                !aggregate?.project.authorization.principalId ||
+                doc.file.assignedReviewerUserId ===
+                  aggregate.project.authorization.principalId)
+            ) {
+              items.push({
+                documentId: doc.id,
+                spaceId: doc.spaceId,
+                documentKind: "file",
+                locale: "",
+                title: doc.title || doc.file.originalFilename,
+                reviewRevision: doc.file.reviewVersion,
+                approvedRevision: doc.file.approvedVersion ?? null,
+                assignedReviewerUserId: doc.file.assignedReviewerUserId,
+                assignedReviewerDisplayName:
+                  doc.file.assignedReviewerDisplayName,
+              });
+            }
+            continue;
+          }
           for (const variant of doc.variants) {
             if (variant.editorialState !== "in_review") continue;
             if (
@@ -564,7 +589,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       projectId: currentProject.id,
       spaceId: item.spaceId,
       documentId: item.documentId,
-      locale: item.locale,
+      ...(item.locale ? { locale: item.locale } : {}),
       review: true,
       revision: item.reviewRevision,
       demo: overview.demo ? "editor" : false,
@@ -876,7 +901,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           <ul className="divide-y divide-border">
             {activeReviewItems.map((item) => (
               <li
-                key={`${item.documentId}/${item.locale}`}
+                key={`${item.documentId}/${item.locale || "file"}`}
                 data-testid={`overview-review-item-${item.documentId}`}
                 className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"
               >
@@ -885,15 +910,25 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
                     {item.title}
                   </p>
                   <p className="text-muted-foreground text-xs mt-0.5 flex flex-wrap items-center gap-x-2">
-                    <span>{item.locale}</span>
+                    <span>
+                      {item.documentKind === "file" ? "文件" : item.locale}
+                    </span>
                     <span>·</span>
                     <span>
                       {aggregate.spaceNames.get(item.spaceId) ?? "未知空间"}
                     </span>
                     <span>·</span>
-                    <span>修订 #{item.reviewRevision} 待审</span>
+                    <span>
+                      {item.documentKind === "file"
+                        ? `版本 v${item.reviewRevision} 待审`
+                        : `修订 #${item.reviewRevision} 待审`}
+                    </span>
                     {item.approvedRevision !== null && (
-                      <span>· 已批准基准 #{item.approvedRevision}</span>
+                      <span>
+                        {item.documentKind === "file"
+                          ? `· 已批准基准 v${item.approvedRevision}`
+                          : `· 已批准基准 #${item.approvedRevision}`}
+                      </span>
                     )}
                     {(item.assignedReviewerDisplayName ||
                       item.assignedReviewerUserId) && (

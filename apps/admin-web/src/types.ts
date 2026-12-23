@@ -144,6 +144,9 @@ export interface DocumentFileSummary {
   canConvertToKdoc: boolean;
   previewKind?: DocumentFilePreviewKind;
   previewDowngraded?: boolean;
+  assignedReviewerUserId?: string | null;
+  assignedReviewerDisplayName?: string | null;
+  assignedAt?: string | null;
 }
 
 export interface DocumentBoardSummary {
