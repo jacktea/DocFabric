@@ -95,7 +95,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "136");
+  assert.equal(tableCount, "142");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
@@ -119,6 +119,12 @@ try {
     "document_annotation_threads",
     "document_annotation_comments",
     "document_annotation_mentions",
+    "document_board_versions",
+    "document_board_states",
+    "document_board_editorial_decisions",
+    "document_file_versions",
+    "document_file_states",
+    "document_file_editorial_decisions",
     "mermaid_render_cache",
     "document_transfer_jobs",
     "ai_chunk_embedding_cache",
@@ -666,7 +672,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "136",
+    "142",
   );
   assert.equal(
     forwardQuery(
