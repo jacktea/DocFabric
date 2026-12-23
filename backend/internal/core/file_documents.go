@@ -909,7 +909,7 @@ func (a *API) fileContentHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		} else {
 			// Streaming PDF and ranged raster images: verify leading magic bytes
-			// when serving offset 0 without buffering the full file in memory.
+			// without buffering the full file in memory, including offset > 0 requests.
 			rng, hasRange, rngErr := parseSingleByteRange(r.Header.Get("Range"), meta.byteSize)
 			if rngErr == nil {
 				offset := int64(0)
@@ -919,7 +919,20 @@ func (a *API) fileContentHTTP(w http.ResponseWriter, r *http.Request) {
 					length = rng.end - rng.start + 1
 				}
 				if offset > 0 {
-					headers = filePreviewResponseHeaders(meta.originalFilename, meta.extension, meta.mediaType, etag, true)
+					probeLen := min(meta.byteSize, 64)
+					probeRC, getErr := a.storage.GetRange(r.Context(), meta.objectKey, 0, probeLen)
+					if getErr != nil {
+						slog.Default().Warn("file object stream failed", "documentId", docID, "version", targetVersion, "error", fmt.Sprint(getErr))
+						_ = problem("STORAGE_UNAVAILABLE").write(w)
+						return
+					}
+					probe := make([]byte, probeLen)
+					n, _ := io.ReadFull(probeRC, probe)
+					_ = probeRC.Close()
+					probe = probe[:n]
+					if validateInlinePreviewBytes(meta.extension, meta.mediaType, probe, true) {
+						headers = filePreviewResponseHeaders(meta.originalFilename, meta.extension, meta.mediaType, etag, true)
+					}
 				} else {
 					rc, getErr := a.storage.GetRange(r.Context(), meta.objectKey, 0, length)
 					if getErr != nil {

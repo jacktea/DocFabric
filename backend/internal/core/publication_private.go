@@ -26,7 +26,7 @@ type publicResourceAcceptKey struct{}
 type publicResourceFormatKey struct{}
 type publicResourceRangeKey struct{}
 type publicResourceDownloadKey struct{}
-type publicResourceRequestKey struct{}
+type publicResourceMethodKey struct{}
 
 // WithIfNoneMatch stores the incoming If-None-Match header value on ctx so
 // strict server handlers can return 304 Not Modified without changing signatures.
@@ -102,8 +102,18 @@ func publicResourceDownloadFrom(ctx context.Context) bool {
 	return v
 }
 
-func publicResourceRequestFrom(ctx context.Context) *http.Request {
-	v, _ := ctx.Value(publicResourceRequestKey{}).(*http.Request)
+// WithPublicResourceMethod records the HTTP method string (without retaining
+// the full *http.Request in context) for byte-range HEAD/GET handling.
+func WithPublicResourceMethod(ctx context.Context, method string) context.Context {
+	method = strings.TrimSpace(method)
+	if method == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, publicResourceMethodKey{}, method)
+}
+
+func publicResourceMethodFrom(ctx context.Context) string {
+	v, _ := ctx.Value(publicResourceMethodKey{}).(string)
 	return v
 }
 
@@ -199,7 +209,7 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 		case "1", "true":
 			r = r.WithContext(WithPublicResourceDownload(r.Context(), true))
 		}
-		r = r.WithContext(context.WithValue(r.Context(), publicResourceRequestKey{}, r))
+		r = r.WithContext(WithPublicResourceMethod(r.Context(), r.Method))
 		if readerPost {
 			// Reader writes (analytics/ask POSTs) need the principal before the
 			// write-scope guard: a read_only Bearer token must stay blocked even

@@ -2,6 +2,8 @@ package core
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -159,5 +161,40 @@ func TestExpandSubtreeForManifestFilesAndBoards(t *testing.T) {
 	}
 	if children[0]["target"].(map[string]any)["kind"] != "file" || children[1]["target"].(map[string]any)["kind"] != "board" {
 		t.Fatalf("expected file and board nav targets, got %v", children)
+	}
+}
+
+func TestPublicResourceRawResponseAppliesSecurityHeadersAndVary(t *testing.T) {
+	headers := publicResourceSecurityHeaders("application/pdf", "guide.pdf", ".pdf", "pdf", "deadbeef", `"deadbeef"`, "no-store", true, true, false)
+	headers["Vary"] = "Cookie, Authorization"
+	resp := publicResourceRawResponse{
+		Headers: headers,
+		Length:  5,
+		Body:    []byte("%PDF-"),
+	}
+	rec := httptest.NewRecorder()
+	if err := resp.VisitGetPublicSitePublicationResourceResponse(rec); err != nil {
+		t.Fatalf("visit raw response: %v", err)
+	}
+	if rec.Header().Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(rec.Header().Get("Content-Disposition"), "attachment;") ||
+		rec.Header().Get("Content-Security-Policy") != "sandbox" ||
+		rec.Header().Get("X-Content-Type-Options") != "nosniff" ||
+		rec.Header().Get("Vary") != "Cookie, Authorization" ||
+		rec.Header().Get("X-DocFabric-Sha256") != "deadbeef" ||
+		rec.Header().Get("ETag") != `"deadbeef"` ||
+		rec.Header().Get("Cache-Control") != "no-store" ||
+		rec.Header().Get("Content-Length") != "5" {
+		t.Fatalf("unexpected raw fallback headers: %v", rec.Header())
+	}
+	if rec.Body.String() != "%PDF-" {
+		t.Fatalf("unexpected raw body: %q", rec.Body.String())
+	}
+}
+
+func TestPublicResourceMethodContextDoesNotStoreHTTPRequest(t *testing.T) {
+	ctx := WithPublicResourceMethod(httptest.NewRequest(http.MethodHead, "/", nil).Context(), http.MethodHead)
+	if got := publicResourceMethodFrom(ctx); got != http.MethodHead {
+		t.Fatalf("publicResourceMethodFrom = %q, want HEAD", got)
 	}
 }

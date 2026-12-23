@@ -545,10 +545,7 @@ func (rt *DomainRuntime) CreateAnnotationThread(ctx context.Context, auth Caller
 			return zero, err
 		}
 		if doc.Document.documentKind != "kdoc" {
-			if doc.Document.documentKind == "file" {
-				return zero, domainValidation("/documentId", "document_kind_not_supported", "")
-			}
-			return zero, domainProblem("NOT_FOUND")
+			return zero, domainValidation("/documentId", "document_kind_not_supported", "")
 		}
 		archived := doc.Project.Lifecycle == "archived" || doc.Document.projectArchived || doc.Document.spaceArchived
 		if archived {
@@ -750,10 +747,7 @@ func (rt *DomainRuntime) ReplyAnnotationComment(ctx context.Context, auth Caller
 			return zero, err
 		}
 		if doc.Document.documentKind != "kdoc" {
-			if doc.Document.documentKind == "file" {
-				return zero, domainValidation("/documentId", "document_kind_not_supported", "")
-			}
-			return zero, domainProblem("NOT_FOUND")
+			return zero, domainValidation("/documentId", "document_kind_not_supported", "")
 		}
 		if in.ParseRESTBody != nil && !idPattern.MatchString(in.ThreadID) {
 			return zero, domainInvalid("/threadId")

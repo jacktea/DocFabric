@@ -270,3 +270,25 @@ func TestDeriveFilePreviewAndValidateReadBytes(t *testing.T) {
 		t.Fatalf("expected unsafe svg rejected")
 	}
 }
+
+func TestPrepareImportedFileBlob(t *testing.T) {
+	policy := loadFileUploadPolicyFromEnv()
+	spoofPath := writeTempBytes(t, "spoof.pdf", []byte("<!doctype html><script>alert(1)</script>"))
+	if _, ext, insp, blocked := prepareImportedFileBlob(spoofPath, "spoof.pdf", ".pdf", 40, policy); blocked || ext != ".pdf" || insp.mediaType != "application/octet-stream" || !insp.downgraded {
+		t.Fatalf("spoofed pdf got ext=%q insp=%+v blocked=%v", ext, insp, blocked)
+	}
+	evilSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)
+	svgPath := writeTempBytes(t, "evil.svg", evilSVG)
+	if _, ext, insp, blocked := prepareImportedFileBlob(svgPath, "evil.svg", ".svg", int64(len(evilSVG)), policy); blocked || ext != ".svg" || insp.mediaType != "application/octet-stream" || !insp.downgraded {
+		t.Fatalf("evil svg got ext=%q insp=%+v blocked=%v", ext, insp, blocked)
+	}
+	validPDF := []byte("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n")
+	pdfPath := writeTempBytes(t, "valid.pdf", validPDF)
+	if _, ext, insp, blocked := prepareImportedFileBlob(pdfPath, "valid.pdf", ".pdf", int64(len(validPDF)), policy); blocked || ext != ".pdf" || insp.mediaType != "application/pdf" || insp.downgraded {
+		t.Fatalf("valid pdf got ext=%q insp=%+v blocked=%v", ext, insp, blocked)
+	}
+	exePath := writeTempBytes(t, "notes.txt", []byte("MZ"))
+	if _, _, _, blocked := prepareImportedFileBlob(exePath, "notes.txt", ".exe", 2, policy); !blocked {
+		t.Fatal("expected blocked raw extension .exe to be rejected")
+	}
+}

@@ -638,6 +638,14 @@ func TestFileDocumentsIntegration(t *testing.T) {
 		!strings.HasPrefix(tamperRes.Header.Get("Content-Disposition"), "attachment; ") {
 		t.Fatalf("read-time tamper check failed to downgrade: %d %v", tamperRes.StatusCode, tamperRes.Header)
 	}
+	tamperRangeRes, _ := downloadFile(tamperDocID, "mfdv", "?disposition=inline", map[string]string{"Range": "bytes=10-20"})
+	if tamperRangeRes.StatusCode != http.StatusPartialContent ||
+		tamperRangeRes.Header.Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(tamperRangeRes.Header.Get("Content-Disposition"), "attachment; ") ||
+		tamperRangeRes.Header.Get("Content-Security-Policy") != "sandbox" ||
+		tamperRangeRes.Header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("ranged inline tamper check (offset>0) failed to downgrade: %d %v", tamperRangeRes.StatusCode, tamperRangeRes.Header)
+	}
 	// Invalid disposition query rejected with 422.
 	badDispRes, _ := downloadFile(doc1ID, "mfdv", "?disposition=evil", nil)
 	if badDispRes.StatusCode != 422 {

@@ -123,11 +123,27 @@ type stagedNativeDrawing struct {
 }
 
 type stagedNativeFileDoc struct {
-	Entry     nativepkg.FileDocumentEntry
-	DocID     string
-	ObjectKey string
-	ByteSize  int64
-	MediaType string
+	Entry            nativepkg.FileDocumentEntry
+	DocID            string
+	ObjectKey        string
+	OriginalFilename string
+	Extension        string
+	ByteSize         int64
+	MediaType        string
+}
+
+func prepareImportedFileBlob(filePath, originalFilename, rawExt string, written int64, policy fileUploadPolicy) (safeName, safeExt string, inspection filePreviewInspection, blocked bool) {
+	safeName = sanitizeOriginalFilename(originalFilename)
+	rawExt = strings.TrimSpace(rawExt)
+	if policy.isBlockedExtension(originalFilename) || policy.isBlockedExtension(safeName) || (rawExt != "" && policy.isBlockedExtension("file"+rawExt)) {
+		return safeName, "", filePreviewInspection{}, true
+	}
+	safeExt = normalizedFileExtension(safeName)
+	if safeExt == "" && rawExt != "" {
+		safeExt = normalizedFileExtension("file" + rawExt)
+	}
+	inspection = inspectUploadedFilePreview(filePath, safeExt, written)
+	return safeName, safeExt, inspection, false
 }
 
 type stagedNativeBoardDoc struct {
@@ -353,7 +369,7 @@ func prepareNativeBlobsOutOfTx(
 			out.rollback()
 			return nil, ErrImportImageStorage
 		}
-		if filePolicy.isBlockedExtension(f.OriginalFilename) || f.ByteSize > filePolicy.maxBytes {
+		if filePolicy.isBlockedExtension(f.OriginalFilename) || filePolicy.isBlockedExtension(sanitizeOriginalFilename(f.OriginalFilename)) || (strings.TrimSpace(f.Extension) != "" && filePolicy.isBlockedExtension("file"+strings.TrimSpace(f.Extension))) || f.ByteSize > filePolicy.maxBytes {
 			out.rollback()
 			return nil, fmt.Errorf("%w: file %s violates upload policy", ErrImportBodyInvalid, f.DocumentID)
 		}
@@ -373,11 +389,14 @@ func prepareNativeBlobsOutOfTx(
 			}
 			return nil, ErrImportImageStorage
 		}
-		objKey := store.Key(fileStorageObjectKey(projectID, newDocID, 1))
-		mediaType := normalizeTransferMediaType(f.MediaType)
-		if mediaType == "" {
-			mediaType = "application/octet-stream"
+		safeName, safeExt, inspection, blocked := prepareImportedFileBlob(tmpPath, f.OriginalFilename, f.Extension, written, filePolicy)
+		if blocked {
+			_ = os.Remove(tmpPath)
+			out.rollback()
+			return nil, fmt.Errorf("%w: file %s violates upload policy", ErrImportBodyInvalid, f.DocumentID)
 		}
+		objKey := store.Key(fileStorageObjectKey(projectID, newDocID, 1))
+		mediaType := inspection.mediaType
 		putErr := storage.PutFile(ctx, store, objKey, tmpPath, written, f.SHA256, mediaType)
 		_ = os.Remove(tmpPath)
 		if putErr != nil {
@@ -387,11 +406,13 @@ func prepareNativeBlobsOutOfTx(
 		registerCleanup(objKey)
 		out.UploadedKeys = append(out.UploadedKeys, objKey)
 		out.Files[f.DocumentID] = stagedNativeFileDoc{
-			Entry:     f,
-			DocID:     newDocID,
-			ObjectKey: objKey,
-			ByteSize:  written,
-			MediaType: mediaType,
+			Entry:            f,
+			DocID:            newDocID,
+			ObjectKey:        objKey,
+			OriginalFilename: safeName,
+			Extension:        safeExt,
+			ByteSize:         written,
+			MediaType:        mediaType,
 		}
 	}
 
@@ -1354,14 +1375,17 @@ func CommitNativePackageImport(
 			}
 			declaredMedia := normalizeTransferMediaType(sf.Entry.DeclaredMediaType)
 			if declaredMedia == "" {
+				declaredMedia = normalizeTransferMediaType(sf.Entry.MediaType)
+			}
+			if declaredMedia == "" {
 				declaredMedia = sf.MediaType
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO document_file_versions(
  document_id, version, project_id, object_key, original_filename, extension,
  declared_media_type, media_type, byte_size, sha256, note, restored_from_version, created_by_user_id)
  VALUES($1,1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,$11)`,
-				docID, in.ProjectID, sf.ObjectKey, sanitizeOriginalFilename(sf.Entry.OriginalFilename),
-				sf.Entry.Extension, declaredMedia, sf.MediaType, sf.ByteSize, sf.Entry.SHA256, note, actorPtr); err != nil {
+				docID, in.ProjectID, sf.ObjectKey, sf.OriginalFilename,
+				sf.Extension, declaredMedia, sf.MediaType, sf.ByteSize, sf.Entry.SHA256, note, actorPtr); err != nil {
 				return "", "", "", "", "", err
 			}
 			stateTitle := normalizeNativeTitle(sf.Entry.Title)

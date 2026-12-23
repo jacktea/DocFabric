@@ -372,6 +372,52 @@ func TestPublicationMultiTypeDocumentsIntegration(t *testing.T) {
 	if r := doReq("PUT", "/sites/"+siteID+"/sources", "pmta", `{"sources":[{"kind":"space","label":"Public","spaceId":"pmts_pub","rootNodeId":null}]}`, map[string]string{"If-Match": src.etag}); r.status != 200 {
 		t.Fatalf("replace sources: %d %s", r.status, r.raw)
 	}
+	// Draft navigation preview matches formal snapshot inclusion rules for file/board.
+	findAvailDoc := func(res resp, docID string) map[string]any {
+		t.Helper()
+		for _, entryRaw := range res.body["available"].([]any) {
+			entry := entryRaw.(map[string]any)
+			for _, dRaw := range entry["documents"].([]any) {
+				d := dRaw.(map[string]any)
+				if d["documentId"] == docID {
+					return d
+				}
+			}
+		}
+		t.Fatalf("document %s missing from navigation resolution available palette: %s", docID, res.raw)
+		return nil
+	}
+	navTrue := doReq("GET", "/sites/"+siteID+"/navigation/resolution", "pmta", "", nil)
+	if navTrue.status != 200 {
+		t.Fatalf("navigation resolution (includeNonKdocFiles=true): %d %s", navTrue.status, navTrue.raw)
+	}
+	if d := findAvailDoc(navTrue, pdfDocID); d["publishable"] != true || d["fallback"] != false {
+		t.Fatalf("expected approved file publishable in draft nav preview, got %v", d)
+	}
+	if d := findAvailDoc(navTrue, boardID); d["publishable"] != true || d["fallback"] != false {
+		t.Fatalf("expected approved board publishable in draft nav preview, got %v", d)
+	}
+	if d := findAvailDoc(navTrue, draftFileID); d["publishable"] != false || d["unusableReason"] != "no_approved_revision" {
+		t.Fatalf("expected draft file unpublishable (no_approved_revision), got %v", d)
+	}
+	offDraft := doReq("PUT", "/sites/"+siteID+"/draft", "pmta", `{"name":"PMT Public","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en","zh-CN"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"help-center","includeNonKdocFiles":false}`, map[string]string{"If-Match": multiLocale.etag})
+	if offDraft.status != 200 {
+		t.Fatalf("toggle draft off for nav preview: %d %s", offDraft.status, offDraft.raw)
+	}
+	navFalse := doReq("GET", "/sites/"+siteID+"/navigation/resolution", "pmta", "", nil)
+	if navFalse.status != 200 {
+		t.Fatalf("navigation resolution (includeNonKdocFiles=false): %d %s", navFalse.status, navFalse.raw)
+	}
+	if d := findAvailDoc(navFalse, pdfDocID); d["publishable"] != false {
+		t.Fatalf("expected file unpublishable when includeNonKdocFiles=false, got %v", d)
+	}
+	if d := findAvailDoc(navFalse, boardID); d["publishable"] != false {
+		t.Fatalf("expected board unpublishable when includeNonKdocFiles=false, got %v", d)
+	}
+	onDraft := doReq("PUT", "/sites/"+siteID+"/draft", "pmta", `{"name":"PMT Public","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en","zh-CN"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"help-center","includeNonKdocFiles":true}`, map[string]string{"If-Match": offDraft.etag})
+	if onDraft.status != 200 {
+		t.Fatalf("toggle draft back on: %d %s", onDraft.status, onDraft.raw)
+	}
 
 	// 6. Generate snapshot 1 (includeNonKdocFiles=true): includes approved file & board across BOTH locales, omits draftFileID, resolves documentLinks!
 	pub1 := doReq("POST", "/sites/"+siteID+"/publications", "pmta", "{}", map[string]string{"Idempotency-Key": "pmt-pub-create-0001"})
@@ -656,5 +702,90 @@ func TestPublicationMultiTypeDocumentsIntegration(t *testing.T) {
 	member := doReq("GET", fmt.Sprintf("/public/sites/%s/publication/resources?path=%s", restSiteID, custPath), "pmtv", "", map[string]string{"Range": "bytes=0-15"})
 	if member.status != http.StatusPartialContent || member.header.Get("Cache-Control") != "no-store" || !bytes.Equal(member.raw, pdfV1[:16]) {
 		t.Fatalf("restricted authorized range read failed: %d headers=%v body=%q", member.status, member.header, member.raw)
+	}
+	// HEAD + Range on zip.Store exercises method-only context propagation.
+	headRange := doReq("HEAD", fmt.Sprintf("/public/sites/%s/publication/resources?path=%s", restSiteID, custPath), "pmtv", "", map[string]string{"Range": "bytes=0-15"})
+	if headRange.status != http.StatusPartialContent || headRange.header.Get("Content-Range") == "" || len(headRange.raw) != 0 {
+		t.Fatalf("restricted HEAD range failed: %d headers=%v body=%q", headRange.status, headRange.header, headRange.raw)
+	}
+
+	// Repack the restricted site's archive as zip.Deflate so resource serving hits
+	// the non-zip.Store publicResourceRawResponse fallback and verify security headers & Vary.
+	origKey := scalar("SELECT object_key FROM publication_build_artifacts WHERE build_id=$1", restBldID)
+	origZip, err := store.Get(ctx, origKey)
+	if err != nil {
+		t.Fatalf("get orig archive: %v", err)
+	}
+	zr, err = zip.NewReader(bytes.NewReader(origZip), int64(len(origZip)))
+	if err != nil {
+		t.Fatalf("open orig zip: %v", err)
+	}
+	var deflateBuf bytes.Buffer
+	zw := zip.NewWriter(&deflateBuf)
+	for _, f := range zr.File {
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(rc)
+		_ = rc.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: f.Name, Method: zip.Deflate})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	deflateBytes := deflateBuf.Bytes()
+	deflateSum := sha256.Sum256(deflateBytes)
+	deflateSHA := hex.EncodeToString(deflateSum[:])
+	deflateBld := doReq("POST", "/sites/"+restSiteID+"/publications/"+restPubID+"/builds", "pmta", `{"retryOf":null}`, map[string]string{"Idempotency-Key": "pmt-rest-deflate-bld-0001"})
+	if deflateBld.status != 201 {
+		t.Fatalf("create deflate build: %d %s", deflateBld.status, deflateBld.raw)
+	}
+	deflateBldID := deflateBld.body["buildId"].(string)
+	deflateKey := store.Key("publications/" + restSiteID + "/" + deflateBldID + ".zip")
+	if err := store.Put(ctx, deflateKey, deflateBytes, "application/zip"); err != nil {
+		t.Fatalf("put deflate archive: %v", err)
+	}
+	for _, st := range []string{"resolving", "validating", "building"} {
+		if _, err := pool.Exec(ctx, `UPDATE publication_builds SET state=$2 WHERE id=$1`, deflateBldID, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES($1,$2,$3,$4,'application/zip')`,
+		deflateBldID, deflateKey, deflateSHA, int64(len(deflateBytes))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE publication_builds SET state='succeeded' WHERE id=$1`, deflateBldID); err != nil {
+		t.Fatal(err)
+	}
+	activateBuild(restSiteID, deflateBldID, "pmt-rest-deflate-act-0001")
+
+	deflateRaw := doReq("GET", fmt.Sprintf("/public/sites/%s/publication/resources?path=%s&format=raw", restSiteID, custPath), "pmtv", "", nil)
+	if deflateRaw.status != http.StatusOK ||
+		deflateRaw.header.Get("Cache-Control") != "no-store" ||
+		deflateRaw.header.Get("X-Content-Type-Options") != "nosniff" ||
+		deflateRaw.header.Get("Content-Security-Policy") != "sandbox" ||
+		deflateRaw.header.Get("Vary") != "Cookie, Authorization" ||
+		!bytes.Equal(deflateRaw.raw, pdfV1) {
+		t.Fatalf("deflate fallback raw headers mismatch: status=%d headers=%v", deflateRaw.status, deflateRaw.header)
+	}
+	deflateDL := doReq("GET", fmt.Sprintf("/public/sites/%s/publication/resources?path=%s&download=1", restSiteID, custPath), "pmtv", "", nil)
+	if deflateDL.status != http.StatusOK ||
+		deflateDL.header.Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(deflateDL.header.Get("Content-Disposition"), "attachment;") ||
+		deflateDL.header.Get("Content-Security-Policy") != "sandbox" ||
+		deflateDL.header.Get("X-Content-Type-Options") != "nosniff" ||
+		deflateDL.header.Get("Vary") != "Cookie, Authorization" ||
+		!bytes.Equal(deflateDL.raw, pdfV1) {
+		t.Fatalf("deflate fallback download headers mismatch: status=%d headers=%v", deflateDL.status, deflateDL.header)
 	}
 }
