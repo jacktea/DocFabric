@@ -371,7 +371,14 @@ export function SiteManagementView({
     const isSelectedDirty = Boolean(
       selected &&
       draft &&
-      JSON.stringify(selected.value.draft) !== JSON.stringify(draft),
+      JSON.stringify({
+        ...selected.value.draft,
+        includeNonKdocFiles: selected.value.draft.includeNonKdocFiles ?? true,
+      }) !==
+        JSON.stringify({
+          ...draft,
+          includeNonKdocFiles: draft.includeNonKdocFiles ?? true,
+        }),
     );
     setSelected((prev) =>
       prev?.value.siteId === updated.value.siteId ? updated : prev,
@@ -482,10 +489,15 @@ export function SiteManagementView({
   );
   const conflict =
     (error as (Error & { status?: number }) | null)?.status === 412;
+  const normalizeDraftForCompare = (value: SiteDraft) => ({
+    ...value,
+    includeNonKdocFiles: value.includeNonKdocFiles ?? true,
+  });
   const dirty = Boolean(
     selected &&
     draft &&
-    JSON.stringify(selected.value.draft) !== JSON.stringify(draft),
+    JSON.stringify(normalizeDraftForCompare(selected.value.draft)) !==
+      JSON.stringify(normalizeDraftForCompare(draft)),
   );
   const pins = useMemo(
     () => context?.pins.value.siteIds ?? [],
@@ -1193,7 +1205,11 @@ export function SiteManagementView({
                     applySaved(
                       await client.save(
                         selected.value.siteId,
-                        draft,
+                        {
+                          ...draft,
+                          includeNonKdocFiles:
+                            draft.includeNonKdocFiles ?? true,
+                        },
                         selected.etag,
                       ),
                     ),
@@ -1358,6 +1374,26 @@ export function SiteManagementView({
                       </FieldDescription>
                     </Field>
                   </div>
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id="site-include-non-kdoc-files"
+                      checked={draft.includeNonKdocFiles ?? true}
+                      disabled={!canEdit || busy}
+                      onCheckedChange={(checked) =>
+                        patch("includeNonKdocFiles", checked === true)
+                      }
+                    />
+                    <div className="space-y-1">
+                      <FieldLabel htmlFor="site-include-non-kdoc-files">
+                        包含非 KDoc 文件
+                      </FieldLabel>
+                      <FieldDescription>
+                        默认开启。发布时自动包含内容来源中已批准的上传文件（PDF、Office、图片、文本等）与画板并固定到快照中，未批准草稿不会对外展示；关闭后仅发布
+                        KDoc 文档。单个文件上限 100
+                        MiB，且受站点发布包总大小上限限制。
+                      </FieldDescription>
+                    </div>
+                  </Field>
                 </fieldset>
                 <FormActions
                   status={message || undefined}

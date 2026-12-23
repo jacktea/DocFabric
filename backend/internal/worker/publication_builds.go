@@ -31,6 +31,8 @@ const buildConsumer = "publication-builder-v1"
 
 var resourcePath = regexp.MustCompile(`^assets/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/v[1-9][0-9]*\.[a-z0-9]+$`)
 var drawingResourcePath = regexp.MustCompile(`^assets/drawings/[A-Za-z0-9][A-Za-z0-9_-]{0,127}-v[1-9][0-9]*\.svg$`)
+var drawingPNGResourcePath = regexp.MustCompile(`^assets/drawings/[A-Za-z0-9][A-Za-z0-9_-]{0,127}-v[1-9][0-9]*\.png$`)
+var fileResourcePath = regexp.MustCompile(`^files/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/v[1-9][0-9]*\.[a-z0-9]+$`)
 var faqResourcePath = regexp.MustCompile(`^faqs/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
 var apiResourcePath = regexp.MustCompile(`^apis/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
 var resourceHash = regexp.MustCompile(`^[a-f0-9]{64}$`)
@@ -74,6 +76,33 @@ type buildManifest struct {
 			MediaType string `json:"mediaType"`
 		} `json:"resource"`
 	} `json:"drawings"`
+	Files []struct {
+		DocumentID string `json:"documentId"`
+		Version    int    `json:"version"`
+		Extension  string `json:"extension"`
+		ByteSize   int64  `json:"byteSize"`
+		Resource   struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"resource"`
+	} `json:"files"`
+	Boards []struct {
+		DocumentID     string `json:"documentId"`
+		Version        int    `json:"version"`
+		DrawingID      string `json:"drawingId"`
+		DrawingVersion int    `json:"drawingVersion"`
+		SVG            struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"svg"`
+		PNG *struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"png"`
+	} `json:"boards"`
 	APIs []struct {
 		ApiDefinitionID    string `json:"apiDefinitionId"`
 		DefinitionRevision int64  `json:"definitionRevision"`
@@ -310,21 +339,74 @@ func publicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 				path: r.Path, sha: meta.sha, size: meta.size, objectKey: meta.objectKey,
 			})
 		}
-		drawingWants := make([]buildWant, 0, len(m.Drawings))
+		drawingWants := make([]buildWant, 0, len(m.Drawings)+len(m.Boards))
+		seenDrawingEntry := map[string]bool{}
+		seenDrawingSHA := map[string]string{}
 		for _, d := range m.Drawings {
 			r := d.Resource
 			if _, dup := seenMedia[r.Path]; dup || d.Version < 1 || r.Path != core.PublicationDrawingPath(d.DrawingID, int64(d.Version)) || !drawingResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "image/svg+xml" {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
 			seenMedia[r.Path] = r.MediaType
+			seenDrawingSHA[r.Path] = r.SHA
+			seenDrawingEntry[r.Path] = true
 			drawingWants = append(drawingWants, buildWant{id: d.DrawingID, version: d.Version})
+		}
+		pngWants := make([]buildWant, 0, len(m.Boards))
+		seenPNGEntry := map[string]bool{}
+		seenPNGSHA := map[string]string{}
+		for _, b := range m.Boards {
+			if b.Version < 1 || b.DrawingVersion < 1 ||
+				b.SVG.Path != core.PublicationDrawingPath(b.DrawingID, int64(b.DrawingVersion)) ||
+				!drawingResourcePath.MatchString(b.SVG.Path) || !resourceHash.MatchString(b.SVG.SHA) || b.SVG.MediaType != "image/svg+xml" {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			if prevMedia, dup := seenMedia[b.SVG.Path]; dup {
+				if prevMedia != b.SVG.MediaType || seenDrawingSHA[b.SVG.Path] != b.SVG.SHA {
+					return finish("SNAPSHOT_INVALID", "", "", 0)
+				}
+			} else {
+				seenMedia[b.SVG.Path] = b.SVG.MediaType
+				seenDrawingSHA[b.SVG.Path] = b.SVG.SHA
+			}
+			if !seenDrawingEntry[b.SVG.Path] {
+				seenDrawingEntry[b.SVG.Path] = true
+				drawingWants = append(drawingWants, buildWant{id: b.DrawingID, version: b.DrawingVersion})
+			}
+			if b.PNG != nil {
+				p := b.PNG
+				if p.Path != core.PublicationDrawingPNGPath(b.DrawingID, int64(b.DrawingVersion)) ||
+					!drawingPNGResourcePath.MatchString(p.Path) || !resourceHash.MatchString(p.SHA) || p.MediaType == "" {
+					return finish("SNAPSHOT_INVALID", "", "", 0)
+				}
+				if prevMedia, dup := seenMedia[p.Path]; dup {
+					if prevMedia != p.MediaType || seenPNGSHA[p.Path] != p.SHA {
+						return finish("SNAPSHOT_INVALID", "", "", 0)
+					}
+				} else {
+					seenMedia[p.Path] = p.MediaType
+					seenPNGSHA[p.Path] = p.SHA
+				}
+				if !seenPNGEntry[p.Path] {
+					seenPNGEntry[p.Path] = true
+					pngWants = append(pngWants, buildWant{id: b.DrawingID, version: b.DrawingVersion})
+				}
+			}
 		}
 		drawingMetas, err := loadDrawingVersionMetas(ctx, conn, project, drawingWants)
 		if err != nil {
 			return err
 		}
+		pngMetas, err := loadDrawingPNGMetas(ctx, conn, project, pngWants)
+		if err != nil {
+			return err
+		}
+		addedArchivePath := map[string]bool{}
 		for _, d := range m.Drawings {
 			r := d.Resource
+			if addedArchivePath[r.Path] {
+				continue
+			}
 			meta, ok := drawingMetas[fmt.Sprintf("%s\x00%d", d.DrawingID, d.Version)]
 			if !ok {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
@@ -337,6 +419,100 @@ func publicationBuildHandlerWithMaxBytes(pool *pgxpool.Pool, store core.ObjectSt
 			if store == nil {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
+			addedArchivePath[r.Path] = true
+			entries = append(entries, buildArchiveEntry{
+				path: r.Path, sha: meta.sha, size: meta.size, objectKey: meta.objectKey,
+			})
+		}
+		for _, b := range m.Boards {
+			svg := b.SVG
+			if !addedArchivePath[svg.Path] {
+				meta, ok := drawingMetas[fmt.Sprintf("%s\x00%d", b.DrawingID, b.DrawingVersion)]
+				if !ok {
+					return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+				}
+				if meta.sha != svg.SHA || meta.size < 1 || meta.size > 4<<20 {
+					slog.Default().Warn("publication build board svg metadata mismatch",
+						"build_id", id, "path", svg.Path, "meta_sha", meta.sha, "want_sha", svg.SHA, "size", meta.size)
+					return finish("RESOURCE_INTEGRITY", "", "", 0)
+				}
+				if store == nil {
+					return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+				}
+				addedArchivePath[svg.Path] = true
+				entries = append(entries, buildArchiveEntry{
+					path: svg.Path, sha: meta.sha, size: meta.size, objectKey: meta.objectKey,
+				})
+			}
+			if b.PNG != nil && !addedArchivePath[b.PNG.Path] {
+				p := b.PNG
+				meta, ok := pngMetas[fmt.Sprintf("%s\x00%d", b.DrawingID, b.DrawingVersion)]
+				if !ok {
+					return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+				}
+				if meta.sha != p.SHA || meta.size < 1 || meta.size > 16<<20 {
+					slog.Default().Warn("publication build board png metadata mismatch",
+						"build_id", id, "path", p.Path, "meta_sha", meta.sha, "want_sha", p.SHA, "size", meta.size)
+					return finish("RESOURCE_INTEGRITY", "", "", 0)
+				}
+				if store == nil {
+					return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+				}
+				addedArchivePath[p.Path] = true
+				entries = append(entries, buildArchiveEntry{
+					path: p.Path, sha: meta.sha, size: meta.size, objectKey: meta.objectKey,
+				})
+			}
+		}
+		maxFileBytes := core.ActiveFileMaxBytes()
+		fileWants := make([]buildWant, 0, len(m.Files))
+		seenFileSHA := map[string]string{}
+		seenFileWant := map[string]bool{}
+		for _, f := range m.Files {
+			r := f.Resource
+			if f.Version < 1 || r.Path != core.PublicationFilePath(f.DocumentID, int64(f.Version), f.Extension) || !fileResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType == "" {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			if prevMedia, dup := seenMedia[r.Path]; dup {
+				if prevMedia != r.MediaType || seenFileSHA[r.Path] != r.SHA {
+					return finish("SNAPSHOT_INVALID", "", "", 0)
+				}
+			} else {
+				seenMedia[r.Path] = r.MediaType
+				seenFileSHA[r.Path] = r.SHA
+			}
+			if !seenFileWant[r.Path] {
+				seenFileWant[r.Path] = true
+				fileWants = append(fileWants, buildWant{id: f.DocumentID, version: f.Version})
+			}
+		}
+		fileMetas, err := loadFileVersionMetas(ctx, conn, project, fileWants)
+		if err != nil {
+			return err
+		}
+		for _, f := range m.Files {
+			r := f.Resource
+			if addedArchivePath[r.Path] {
+				continue
+			}
+			meta, ok := fileMetas[fmt.Sprintf("%s\x00%d", f.DocumentID, f.Version)]
+			if !ok {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			if meta.size > maxFileBytes {
+				slog.Default().Error("publication build file exceeds single-file limit",
+					"build_id", id, "path", r.Path, "file_bytes", meta.size, "max_file_bytes", maxFileBytes)
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			if meta.sha != r.SHA || meta.size < 1 {
+				slog.Default().Warn("publication build file metadata mismatch",
+					"build_id", id, "path", r.Path, "meta_sha", meta.sha, "want_sha", r.SHA, "size", meta.size)
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			if store == nil {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			addedArchivePath[r.Path] = true
 			entries = append(entries, buildArchiveEntry{
 				path: r.Path, sha: meta.sha, size: meta.size, objectKey: meta.objectKey,
 			})

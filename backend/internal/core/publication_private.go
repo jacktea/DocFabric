@@ -24,6 +24,9 @@ type publicReaderIfNoneMatchKey struct{}
 type publicReaderAuthStateKey struct{}
 type publicResourceAcceptKey struct{}
 type publicResourceFormatKey struct{}
+type publicResourceRangeKey struct{}
+type publicResourceDownloadKey struct{}
+type publicResourceRequestKey struct{}
 
 // WithIfNoneMatch stores the incoming If-None-Match header value on ctx so
 // strict server handlers can return 304 Not Modified without changing signatures.
@@ -67,6 +70,40 @@ func WithPublicResourceFormat(ctx context.Context, value string) context.Context
 
 func publicResourceFormatFrom(ctx context.Context) string {
 	v, _ := ctx.Value(publicResourceFormatKey{}).(string)
+	return v
+}
+
+// WithPublicResourceRange captures the incoming HTTP Range header for direct
+// byte-range serving of zip.Store publication entries.
+func WithPublicResourceRange(ctx context.Context, value string) context.Context {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, publicResourceRangeKey{}, value)
+}
+
+func publicResourceRangeFrom(ctx context.Context) string {
+	v, _ := ctx.Value(publicResourceRangeKey{}).(string)
+	return v
+}
+
+// WithPublicResourceDownload records ?download=1/true so responses force
+// Content-Disposition: attachment plus sandbox security headers.
+func WithPublicResourceDownload(ctx context.Context, value bool) context.Context {
+	if !value {
+		return ctx
+	}
+	return context.WithValue(ctx, publicResourceDownloadKey{}, true)
+}
+
+func publicResourceDownloadFrom(ctx context.Context) bool {
+	v, _ := ctx.Value(publicResourceDownloadKey{}).(bool)
+	return v
+}
+
+func publicResourceRequestFrom(ctx context.Context) *http.Request {
+	v, _ := ctx.Value(publicResourceRequestKey{}).(*http.Request)
 	return v
 }
 
@@ -135,7 +172,8 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 		// reader-scoped too, so a restricted Site can authorize them with the
 		// same live credential.
 		readerPost := r.Method == http.MethodPost && (isAnalyticsPath(r.URL.Path) || isPublicAskPath(r.URL.Path))
-		if a.db == nil || (!readerPost && r.Method != http.MethodGet) || !strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") {
+		readerRead := r.Method == http.MethodGet || r.Method == http.MethodHead
+		if a.db == nil || (!readerPost && !readerRead) || !strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -154,6 +192,14 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 		if format := strings.TrimSpace(r.URL.Query().Get("format")); format != "" {
 			r = r.WithContext(WithPublicResourceFormat(r.Context(), format))
 		}
+		if rng := strings.TrimSpace(r.Header.Get("Range")); rng != "" {
+			r = r.WithContext(WithPublicResourceRange(r.Context(), rng))
+		}
+		switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("download"))) {
+		case "1", "true":
+			r = r.WithContext(WithPublicResourceDownload(r.Context(), true))
+		}
+		r = r.WithContext(context.WithValue(r.Context(), publicResourceRequestKey{}, r))
 		if readerPost {
 			// Reader writes (analytics/ask POSTs) need the principal before the
 			// write-scope guard: a read_only Bearer token must stay blocked even

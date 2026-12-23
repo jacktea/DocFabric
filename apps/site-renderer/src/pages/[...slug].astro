@@ -6,8 +6,10 @@ import type {
   FaqPayload,
   KDocNode,
   PublicationApi,
+  PublicationBoardDocument,
   PublicationDocument,
   PublicationFaq,
+  PublicationFileDocument,
 } from "../types";
 import { snippetSummaryContext } from "../lib/kdoc";
 import type {
@@ -55,6 +57,8 @@ import DocumentArticle from "../components/DocumentArticle.astro";
 import KDocRenderer from "../components/KDocRenderer.astro";
 import ApiReference from "../components/ApiReference.astro";
 import ApiCatalog from "../components/ApiCatalog.astro";
+import FileLanding from "../components/FileLanding.astro";
+import BoardLanding from "../components/BoardLanding.astro";
 
 type Source = ReturnType<typeof loadReaderSource>;
 
@@ -70,6 +74,8 @@ export async function getStaticPaths() {
 
 interface Props {
   document?: PublicationDocument;
+  file?: PublicationFileDocument;
+  board?: PublicationBoardDocument;
   api?: PublicationApi;
   apiPage?: ApiSubpageTarget;
   faq?: PublicationFaq;
@@ -101,6 +107,8 @@ const props: Props = requestScoped
     })()
   : (Astro.props as Props);
 const document = props.document;
+const file = props.file;
+const board = props.board;
 const api = props.api;
 const apiPage = props.apiPage;
 const faq = props.faq;
@@ -115,6 +123,8 @@ const appearance = resolveSiteAppearance(manifest);
 // shown in the default language.
 const shellLocale =
   document?.locale.target ??
+  file?.locale.target ??
+  board?.locale.target ??
   api?.locale.target ??
   apiIndex?.locale ??
   faq?.locale.target ??
@@ -182,6 +192,72 @@ if (document) {
   ];
   isFallback = document.locale.fallback;
   pages = orderedPages(manifest, document.locale.target);
+} else if (file) {
+  title = file.title;
+  route = file.route;
+  targetLocale = file.locale.target;
+  actualLocale = file.locale.actual;
+  group = breadcrumbLabel(manifest, file.locale.target, file.documentId);
+  const fileCrumbs = documentBreadcrumb(
+    manifest,
+    file.locale.target,
+    file.documentId,
+  );
+  breadcrumbTrail = [
+    {
+      label: appearance.brandSubtitle,
+      href: withMountPrefix(mountPrefix, "/"),
+    },
+    ...fileCrumbs.map((crumb) => ({
+      label: crumb.label,
+      href: crumb.route ? withMountPrefix(mountPrefix, crumb.route) : undefined,
+    })),
+    { label: file.title },
+  ];
+  seoPageKind = "file";
+  seoDescription = file.description || file.originalFilename;
+  seoBreadcrumbs = [
+    { label: appearance.brandSubtitle, innerRoute: "/" },
+    ...fileCrumbs.map((crumb) => ({
+      label: crumb.label,
+      innerRoute: crumb.route,
+    })),
+    { label: file.title, innerRoute: file.route },
+  ];
+  pages = orderedPages(manifest, file.locale.target);
+} else if (board) {
+  title = board.title;
+  route = board.route;
+  targetLocale = board.locale.target;
+  actualLocale = board.locale.actual;
+  group = breadcrumbLabel(manifest, board.locale.target, board.documentId);
+  const boardCrumbs = documentBreadcrumb(
+    manifest,
+    board.locale.target,
+    board.documentId,
+  );
+  breadcrumbTrail = [
+    {
+      label: appearance.brandSubtitle,
+      href: withMountPrefix(mountPrefix, "/"),
+    },
+    ...boardCrumbs.map((crumb) => ({
+      label: crumb.label,
+      href: crumb.route ? withMountPrefix(mountPrefix, crumb.route) : undefined,
+    })),
+    { label: board.title },
+  ];
+  seoPageKind = "board";
+  seoDescription = board.description || board.title;
+  seoBreadcrumbs = [
+    { label: appearance.brandSubtitle, innerRoute: "/" },
+    ...boardCrumbs.map((crumb) => ({
+      label: crumb.label,
+      innerRoute: crumb.route,
+    })),
+    { label: board.title, innerRoute: board.route },
+  ];
+  pages = orderedPages(manifest, board.locale.target);
 } else if (api) {
   targetLocale = api.locale.target;
   actualLocale = api.locale.actual;
@@ -344,7 +420,7 @@ if (document) {
   }));
 } else {
   throw new Error(
-    "reader page requires a document, api, apiIndex, faq or faqIndex prop",
+    "reader page requires a document, file, board, api, apiIndex, faq or faqIndex prop",
   );
 }
 const { prev, next } = prevNext(pages, route);
@@ -378,10 +454,10 @@ function relatedDocsForPayload(
   currentDocument={document}
   contentLocale={actualLocale}
   hideNav={Boolean(faq || faqIndex || api || apiIndex)}
-  wide={Boolean(api || apiIndex)}
+  wide={Boolean(api || apiIndex || file?.previewKind === "pdf" || board)}
   breadcrumbTrail={breadcrumbTrail}
   uiLocale={shellLocale}
-  hideFeedback={Boolean(api || apiIndex)}
+  hideFeedback={Boolean(api || apiIndex || file || board)}
   seoPageKind={seoPageKind}
   seoCanonicalPath={route}
   seoDescription={seoDescription}
@@ -697,6 +773,24 @@ function relatedDocsForPayload(
         />
       </div>
     </article>
+  ) : file ? (
+    <FileLanding
+      file={file}
+      source={source}
+      mountPrefix={mountPrefix}
+      prev={prev}
+      next={next}
+      uiLocale={shellLocale}
+    />
+  ) : board ? (
+    <BoardLanding
+      board={board}
+      source={source}
+      mountPrefix={mountPrefix}
+      prev={prev}
+      next={next}
+      uiLocale={shellLocale}
+    />
   ) : document ? (
     <DocumentArticle
       document={document}

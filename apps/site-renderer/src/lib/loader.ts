@@ -28,9 +28,11 @@ import type {
   ApiBinding,
   PublicationSnippet,
   PublicationAsset,
+  PublicationBoardDocument,
   PublicationDrawing,
   PublicationApi,
   PublicationFaq,
+  PublicationFileDocument,
   FaqPayload,
   ApiPayload,
   RuntimeSiteDistribution,
@@ -220,6 +222,47 @@ export function publicationManifestProblem(
       }
     }
   }
+  if (manifest.version === 3 && manifest.files !== undefined) {
+    if (!Array.isArray(manifest.files)) {
+      return "malformed files array";
+    }
+    for (const file of manifest.files) {
+      if (
+        !file ||
+        typeof file.documentId !== "string" ||
+        typeof file.route !== "string" ||
+        typeof file.version !== "number" ||
+        !file.resource ||
+        typeof file.resource.path !== "string" ||
+        typeof file.resource.sha256 !== "string" ||
+        (file.previewKind !== "pdf" &&
+          file.previewKind !== "image" &&
+          file.previewKind !== "text" &&
+          file.previewKind !== "download")
+      ) {
+        return "malformed file entry";
+      }
+    }
+  }
+  if (manifest.version === 3 && manifest.boards !== undefined) {
+    if (!Array.isArray(manifest.boards)) {
+      return "malformed boards array";
+    }
+    for (const board of manifest.boards) {
+      if (
+        !board ||
+        typeof board.documentId !== "string" ||
+        typeof board.route !== "string" ||
+        typeof board.version !== "number" ||
+        !board.svg ||
+        typeof board.svg.path !== "string" ||
+        typeof board.svg.sha256 !== "string" ||
+        board.svg.mediaType !== "image/svg+xml"
+      ) {
+        return "malformed board entry";
+      }
+    }
+  }
   return manifest.version === 2 || manifest.version === 3
     ? excerptClosureProblem(manifest)
     : null;
@@ -269,16 +312,28 @@ export function syncVerifiedAssets(
     fs.writeFileSync(dest, buffer);
   }
 
-  // Sync V3 drawings when present
-  if (manifest.version === 3 && Array.isArray(manifest.drawings)) {
-    for (const drawing of manifest.drawings) {
-      const buffer = verifyAndReadResource(
-        drawing.resource.path,
-        drawing.resource.sha256,
-      );
-      const dest = path.join(publicDir, drawing.resource.path);
+  // Sync V3 drawings, files and boards when present (deduplicating shared paths).
+  if (manifest.version === 3) {
+    const synced = new Set<string>();
+    const syncRef = (ref: { path: string; sha256: string }) => {
+      if (synced.has(ref.path)) return;
+      synced.add(ref.path);
+      const buffer = verifyAndReadResource(ref.path, ref.sha256);
+      const dest = path.join(publicDir, ref.path);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, buffer);
+    };
+    if (Array.isArray(manifest.drawings)) {
+      for (const drawing of manifest.drawings) syncRef(drawing.resource);
+    }
+    if (Array.isArray(manifest.files)) {
+      for (const file of manifest.files) syncRef(file.resource);
+    }
+    if (Array.isArray(manifest.boards)) {
+      for (const board of manifest.boards) {
+        syncRef(board.svg);
+        if (board.png) syncRef(board.png);
+      }
     }
   }
 }
@@ -346,13 +401,21 @@ export function resolveDocumentRef(
   binding: DocumentBinding,
   blockId?: string,
 ): { route: string; title: string } | null {
-  const targetDoc = manifestIndexFor(manifest).document(
-    binding.documentId,
-    binding.targetLocale,
-  );
-  if (!targetDoc) return null;
-  const route = blockId ? `${targetDoc.route}#${blockId}` : targetDoc.route;
-  return { route, title: targetDoc.title };
+  const index = manifestIndexFor(manifest);
+  const targetDoc = index.document(binding.documentId, binding.targetLocale);
+  if (targetDoc) {
+    const route = blockId ? `${targetDoc.route}#${blockId}` : targetDoc.route;
+    return { route, title: targetDoc.title };
+  }
+  const targetFile = index.file(binding.documentId, binding.targetLocale);
+  if (targetFile) {
+    return { route: targetFile.route, title: targetFile.title };
+  }
+  const targetBoard = index.board(binding.documentId, binding.targetLocale);
+  if (targetBoard) {
+    return { route: targetBoard.route, title: targetBoard.title };
+  }
+  return null;
 }
 
 export function resolveApiRef(
@@ -385,6 +448,8 @@ export interface ReaderSource {
   assetPrefix: string;
   /** P7-T004 request-scoped FAQ/API payload bytes; absent for static builds. */
   payloads?: Map<string, Buffer>;
+  /** Materialized immutable build directory for on-disk text file previews. */
+  resourceDir?: string;
   /** Managed entrypoint prefix the Site is mounted under (P3-T021). */
   mountPrefix?: string;
   /** P3-T022: served by the managed runtime, so the reader page uses the
@@ -664,19 +729,40 @@ export async function syncRemoteReader(
       "API payload",
     );
   }
-  if (
-    envelope.manifest.version === 3 &&
-    Array.isArray(envelope.manifest.drawings)
-  ) {
-    for (const drawing of envelope.manifest.drawings) {
+  if (envelope.manifest.version === 3) {
+    const synced = new Set<string>();
+    const syncOnce = async (
+      ref: { path: string; sha256: string },
+      label: string,
+    ) => {
+      if (synced.has(ref.path)) return;
+      synced.add(ref.path);
       await syncPinnedResourceToDisk(
         base,
         config.siteId,
-        drawing.resource,
+        ref,
         syncRoot,
         fetchImpl,
-        "drawing",
+        label,
       );
+    };
+    if (Array.isArray(envelope.manifest.drawings)) {
+      for (const drawing of envelope.manifest.drawings) {
+        await syncOnce(drawing.resource, "drawing");
+      }
+    }
+    if (Array.isArray(envelope.manifest.files)) {
+      for (const file of envelope.manifest.files) {
+        await syncOnce(file.resource, "file");
+      }
+    }
+    if (Array.isArray(envelope.manifest.boards)) {
+      for (const board of envelope.manifest.boards) {
+        await syncOnce(board.svg, "board svg");
+        if (board.png) {
+          await syncOnce(board.png, "board png");
+        }
+      }
     }
   }
   fs.writeFileSync(remoteCachePath(config), JSON.stringify(envelope));
@@ -949,9 +1035,10 @@ function readPinnedPayload(
     bytes = memory;
   } else {
     const root =
-      source.mode === "remote" || source.mode === "private"
+      source.resourceDir ??
+      (source.mode === "remote" || source.mode === "private"
         ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
-        : getFixtureDirectory();
+        : getFixtureDirectory());
     const filePath = path.join(root, pinned.path);
     if (!fs.existsSync(filePath)) {
       throw new Error(`Payload does not exist: ${filePath}`);
@@ -1100,4 +1187,27 @@ export function readerAssetUrl(
   resourcePath: string,
 ): string {
   return `${source.assetPrefix}${resourcePath}`;
+}
+
+/** Read and digest-verify a safe <= 2 MiB UTF-8 text file preview. */
+export function loadFileTextPreview(
+  source: ReaderSource,
+  file: PublicationFileDocument,
+): string | null {
+  if (file.previewKind !== "text" || file.byteSize > 2 * 1024 * 1024) {
+    return null;
+  }
+  try {
+    const bytes = readPinnedPayload(source, file.resource);
+    if (bytes.length > 2 * 1024 * 1024) return null;
+    for (let i = 0; i < bytes.length; i += 1) {
+      const b = bytes[i];
+      if (b === 0 || (b < 0x20 && b !== 9 && b !== 10 && b !== 13)) {
+        return null;
+      }
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
 }

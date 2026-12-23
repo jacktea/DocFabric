@@ -32,7 +32,13 @@ func BuildAdmission(ctx context.Context, tx pgx.Tx, principal, site, publication
 	}
 	var archived bool
 	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM documents d JOIN spaces sp ON sp.id=d.space_id
- WHERE d.id IN (SELECT value->>'documentId' FROM jsonb_array_elements($1::jsonb->'documents')) AND sp.lifecycle='archived')`, row.manifest).Scan(&archived)
+ WHERE d.id IN (
+   SELECT value->>'documentId' FROM jsonb_array_elements(COALESCE($1::jsonb->'documents', '[]'::jsonb))
+   UNION
+   SELECT value->>'documentId' FROM jsonb_array_elements(COALESCE($1::jsonb->'files', '[]'::jsonb))
+   UNION
+   SELECT value->>'documentId' FROM jsonb_array_elements(COALESCE($1::jsonb->'boards', '[]'::jsonb))
+ ) AND sp.lifecycle='archived')`, row.manifest).Scan(&archived)
 	if err != nil {
 		return "", err
 	}

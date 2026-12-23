@@ -424,4 +424,100 @@ test("Publication V3 retires productVersion, keeps excerpts closure, and coexist
   const assetNegSize = structuredClone(assetRichV3);
   assetNegSize.assets[0].byteSize = -1;
   assert.equal(validator.validate(assetNegSize).verdict, "invalid");
+
+  // P2-T174: optional files[] and boards[] with navTarget file/board and inline documentLink
+  const multiType = structuredClone(v3);
+  multiType.files = [
+    {
+      documentId: "file-1",
+      spaceId: "space-1",
+      version: 1,
+      locale: { target: "en", actual: "en", fallback: false },
+      audience: "Public",
+      title: "Guide PDF",
+      description: "Reference manual",
+      route: "/en/guide-pdf",
+      originalFilename: "guide.pdf",
+      extension: ".pdf",
+      mediaType: "application/pdf",
+      byteSize: 128,
+      previewKind: "pdf",
+      resource: {
+        path: "files/file-1/v1.pdf",
+        sha256: "a".repeat(64),
+        mediaType: "application/pdf",
+      },
+    },
+  ];
+  multiType.boards = [
+    {
+      documentId: "board-1",
+      spaceId: "space-1",
+      version: 1,
+      drawingId: "drw-1",
+      drawingVersion: 1,
+      locale: { target: "en", actual: "en", fallback: false },
+      audience: "Public",
+      title: "Architecture Board",
+      description: "System diagram",
+      route: "/en/architecture-board",
+      extractedText: "Gateway Service",
+      svg: {
+        path: "assets/drawings/drw-1-v1.svg",
+        sha256: "b".repeat(64),
+        mediaType: "image/svg+xml",
+      },
+    },
+  ];
+  multiType.navigation[0].items.push(
+    {
+      kind: "page",
+      id: "nav-file-1",
+      label: "Guide PDF",
+      target: { kind: "file", documentId: "file-1" },
+    },
+    {
+      kind: "page",
+      id: "nav-board-1",
+      label: "Architecture Board",
+      target: { kind: "board", documentId: "board-1" },
+    },
+  );
+  multiType.documents[0].body.content.push({
+    type: "paragraph",
+    id: "p-multi-links",
+    content: [
+      {
+        type: "text",
+        text: "PDF",
+        marks: [
+          {
+            type: "documentLink",
+            attrs: { occurrenceId: "occ-file-1", documentId: "file-1" },
+          },
+        ],
+      },
+    ],
+  });
+  multiType.documents[0].bindings.documents.push({
+    blockId: "p-multi-links",
+    occurrenceId: "occ-file-1",
+    documentId: "file-1",
+    targetLocale: "en",
+  });
+  const mtResult = validator.validate(multiType);
+  assert.equal(mtResult.verdict, "valid", JSON.stringify(mtResult.issues));
+
+  const badNav = structuredClone(multiType);
+  badNav.navigation[0].items.push({
+    kind: "page",
+    id: "nav-file-missing",
+    label: "Missing File",
+    target: { kind: "file", documentId: "file-missing" },
+  });
+  assert.equal(validator.validate(badNav).verdict, "invalid");
+
+  const dupRoute = structuredClone(multiType);
+  dupRoute.boards[0].route = dupRoute.files[0].route;
+  assert.equal(validator.validate(dupRoute).verdict, "invalid");
 });

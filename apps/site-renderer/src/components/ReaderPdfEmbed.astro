@@ -1,0 +1,52 @@
+---
+interface Props {
+  src: string;
+  downloadHref: string;
+  filename: string;
+  locale: string;
+  loadingLabel: string;
+  fallbackTitle: string;
+  fallbackDesc: string;
+  downloadLabel: string;
+}
+
+const {
+  src,
+  downloadHref,
+  filename,
+  locale,
+  loadingLabel,
+  fallbackTitle,
+  fallbackDesc,
+  downloadLabel,
+} = Astro.props;
+const baseUrl = import.meta.env.BASE_URL || "/";
+---
+
+<div
+  class="file-pdf-shell"
+  data-reader-pdf-viewer
+  data-pdf-src={src}
+  data-pdf-locale={locale}
+  data-pdf-base-url={baseUrl}
+>
+  <div class="file-pdf-mount" data-pdf-mount></div>
+  <div class="file-pdf-status" data-pdf-status role="status" aria-live="polite">
+    {loadingLabel}
+  </div>
+  <div class="file-pdf-fallback" data-pdf-fallback hidden>
+    <h3>{fallbackTitle}</h3>
+    <p>{fallbackDesc}</p>
+    <a class="btn btn-primary btn-sm" href={downloadHref} download={filename}>
+      {downloadLabel}
+    </a>
+  </div>
+</div>
+
+<script>
+  if (document.querySelector("[data-reader-pdf-viewer]")) {
+    void import("../scripts/pdfViewerClient").then((mod) =>
+      mod.mountReaderPdfViewers(),
+    );
+  }
+</script>

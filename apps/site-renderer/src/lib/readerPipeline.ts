@@ -36,9 +36,11 @@ import {
   readerCredentialHeaders,
   isPrivateAnalyticsPath,
   isPrivateSearchPath,
+  type FetchPrivateResourceOptions,
   type PinnedPayloadRef,
   type PrivateAnalyticsResult,
   type PrivateReaderConfig,
+  type PrivateResourceResult,
   type PrivateSearchResult,
   type PublicationEnvelope,
 } from "./private.ts";
@@ -135,6 +137,11 @@ export interface ReaderPipelineAdapter {
     requestedBuildId: string,
     resourcePath: string,
     ifNoneMatch: string | null,
+    options?: {
+      range?: string | null;
+      download?: boolean;
+      method?: string;
+    },
   ): Promise<Response>;
   fetchRestrictedPublication(
     config: PrivateReaderConfig,
@@ -155,7 +162,8 @@ export interface ReaderPipelineAdapter {
     config: PrivateReaderConfig,
     credentials: Record<string, string>,
     resourcePath: string,
-  ): Promise<{ status: number; mediaType: string; bytes: Buffer }>;
+    options?: FetchPrivateResourceOptions,
+  ): Promise<PrivateResourceResult>;
   fetchLegacySearch(
     config: PrivateReaderConfig,
     credentials: Record<string, string>,
@@ -189,7 +197,11 @@ export interface ReaderPipelineAdapter {
 }
 
 export function isAstroAssetPath(pathname: string): boolean {
-  return pathname.startsWith("/_astro/") || pathname === "/favicon.ico";
+  return (
+    pathname.startsWith("/_astro/") ||
+    pathname.startsWith("/pdfjs/") ||
+    pathname === "/favicon.ico"
+  );
 }
 
 export function hasReaderCredential(request: Request): boolean {
@@ -775,11 +787,18 @@ export class ReaderRequestPipeline {
       return this.serveRestrictedResource(req, site, resourcePath);
     }
 
+    const dlParam = req.url.searchParams.get("download")?.toLowerCase();
+    const forceDownload = dlParam === "1" || dlParam === "true";
     return this.adapter.servePublicAsset(
       site,
       requestedBuildId,
       resourcePath,
       req.request.headers.get("if-none-match"),
+      {
+        range: req.request.headers.get("range"),
+        download: forceDownload,
+        method: req.request.method,
+      },
     );
   }
 
@@ -794,12 +813,19 @@ export class ReaderRequestPipeline {
       return this.privateDenial(req, null, site, 503, restrictedDenialHeaders);
     }
 
-    let resource: { status: number; mediaType: string; bytes: Buffer };
+    const dlParam = req.url.searchParams.get("download")?.toLowerCase();
+    const forceDownload = dlParam === "1" || dlParam === "true";
+    let resource: PrivateResourceResult;
     try {
       resource = await this.adapter.fetchRestrictedResource(
         config,
         readerCredentialHeaders(req.request),
         resourcePath,
+        {
+          range: req.request.headers.get("range"),
+          download: forceDownload,
+          method: req.request.method,
+        },
       );
     } catch {
       return this.privateDenial(
@@ -811,7 +837,26 @@ export class ReaderRequestPipeline {
       );
     }
 
-    if (resource.status !== 200) {
+    if (resource.status === 416) {
+      const headers: Record<string, string> = {
+        ...privateResponseHeaders(),
+        "content-type": resource.mediaType || "application/problem+json",
+        "x-robots-tag": "noindex, nofollow",
+      };
+      if (resource.headers?.["content-range"]) {
+        headers["content-range"] = resource.headers["content-range"];
+      }
+      return new Response(
+        req.request.method === "HEAD"
+          ? null
+          : resource.bytes
+            ? new Uint8Array(resource.bytes)
+            : null,
+        { status: 416, headers },
+      );
+    }
+
+    if (resource.status !== 200 && resource.status !== 206) {
       return this.privateDenial(
         req,
         config,
@@ -821,18 +866,27 @@ export class ReaderRequestPipeline {
       );
     }
 
-    return new Response(
-      req.request.method === "HEAD" ? null : new Uint8Array(resource.bytes),
-      {
-        status: 200,
-        headers: {
-          ...privateResponseHeaders(),
-          "content-type": resource.mediaType || "application/octet-stream",
-          "content-length": String(resource.bytes.length),
-          "x-robots-tag": "noindex, nofollow",
-        },
-      },
-    );
+    const headers: Record<string, string> = {
+      ...(resource.headers ?? {}),
+      ...privateResponseHeaders(),
+      "content-type": resource.mediaType || "application/octet-stream",
+      "x-robots-tag": "noindex, nofollow",
+    };
+    const body =
+      req.request.method === "HEAD"
+        ? null
+        : resource.stream !== undefined
+          ? resource.stream
+          : resource.bytes
+            ? new Uint8Array(resource.bytes)
+            : null;
+    if (resource.bytes && !headers["content-length"]) {
+      headers["content-length"] = String(resource.bytes.length);
+    }
+    return new Response(body, {
+      status: resource.status,
+      headers,
+    });
   }
 
   private handleRobotsTxt(

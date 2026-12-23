@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "node ../../scripts/sync-pdfjs-runtime-assets.mjs && astro dev",
+    "build": "node ../../scripts/sync-pdfjs-runtime-assets.mjs && astro build",
     "preview": "astro preview",
     "lint": "prettier --plugin=prettier-plugin-astro --check \"package.json\" \"tsconfig.json\" \"astro.config.mjs\" \"README.md\" \"src/**/*.{ts,astro,css}\" && tsc --noEmit",
     "format": "prettier --plugin=prettier-plugin-astro --write \"package.json\" \"tsconfig.json\" \"astro.config.mjs\" \"README.md\" \"src/**/*.{ts,astro,css}\"",
@@ -16,6 +16,8 @@
     "@astrojs/node": "11.2.1",
     "@docfabric/api-contract-model": "workspace:*",
     "@docfabric/kdoc-renderer": "workspace:*",
+    "@jacktea/pdf-viewer-component": "file:../../vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz",
+    "@jacktea/pdf-viewer-core": "file:../../vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz",
     "astro": "7.5.2"
   },
   "devDependencies": {

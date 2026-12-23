@@ -87,6 +87,18 @@
         "$ref": "#/$defs/drawing"
       }
     },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fileDocument"
+      }
+    },
+    "boards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/boardDocument"
+      }
+    },
     "resolution": {
       "$ref": "#/$defs/resolution"
     },
@@ -782,6 +794,144 @@
         }
       }
     },
+    "filePreviewKind": {
+      "enum": ["pdf", "image", "text", "download"]
+    },
+    "fileDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "spaceId",
+        "version",
+        "locale",
+        "audience",
+        "title",
+        "description",
+        "route",
+        "originalFilename",
+        "extension",
+        "mediaType",
+        "byteSize",
+        "previewKind",
+        "resource"
+      ],
+      "properties": {
+        "documentId": {
+          "$ref": "#/$defs/id"
+        },
+        "spaceId": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/revision"
+        },
+        "locale": {
+          "$ref": "#/$defs/localeResult"
+        },
+        "audience": {
+          "$ref": "#/$defs/audience"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "route": {
+          "$ref": "#/$defs/route"
+        },
+        "originalFilename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "extension": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "byteSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "previewKind": {
+          "$ref": "#/$defs/filePreviewKind"
+        },
+        "resource": {
+          "$ref": "#/$defs/resource"
+        }
+      }
+    },
+    "boardDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "spaceId",
+        "version",
+        "drawingId",
+        "drawingVersion",
+        "locale",
+        "audience",
+        "title",
+        "description",
+        "route",
+        "svg"
+      ],
+      "properties": {
+        "documentId": {
+          "$ref": "#/$defs/id"
+        },
+        "spaceId": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/revision"
+        },
+        "drawingId": {
+          "$ref": "#/$defs/id"
+        },
+        "drawingVersion": {
+          "$ref": "#/$defs/revision"
+        },
+        "locale": {
+          "$ref": "#/$defs/localeResult"
+        },
+        "audience": {
+          "$ref": "#/$defs/audience"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "route": {
+          "$ref": "#/$defs/route"
+        },
+        "extractedText": {
+          "type": "string"
+        },
+        "svg": {
+          "$ref": "#/$defs/drawingResource"
+        },
+        "png": {
+          "$ref": "#/$defs/resource"
+        }
+      }
+    },
     "snippet": {
       "type": "object",
       "additionalProperties": false,
@@ -981,6 +1131,32 @@
               "const": "api"
             },
             "apiDefinitionId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "documentId"],
+          "properties": {
+            "kind": {
+              "const": "file"
+            },
+            "documentId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "documentId"],
+          "properties": {
+            "kind": {
+              "const": "board"
+            },
+            "documentId": {
               "$ref": "#/$defs/id"
             }
           }

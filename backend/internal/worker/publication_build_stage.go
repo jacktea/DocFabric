@@ -408,6 +408,72 @@ WHERE dr.project_id=$3`, ids, versions, project)
 	return out, rows.Err()
 }
 
+func loadDrawingPNGMetas(ctx context.Context, q buildQuerier, project string, wants []buildWant) (map[string]stagedAssetMeta, error) {
+	out := make(map[string]stagedAssetMeta, len(wants))
+	if len(wants) == 0 {
+		return out, nil
+	}
+	ids := make([]string, len(wants))
+	versions := make([]int, len(wants))
+	for i, want := range wants {
+		ids[i], versions[i] = want.id, want.version
+	}
+	rows, err := q.Query(ctx, `
+SELECT dr.drawing_id,dr.version,dr.png_object_key,dr.png_sha256,dr.png_byte_size
+FROM drawing_revisions dr
+JOIN drawings d ON d.id=dr.drawing_id AND d.project_id=dr.project_id
+JOIN unnest($1::text[], $2::int[]) AS want(drawing_id,version)
+  ON want.drawing_id=dr.drawing_id AND want.version=dr.version
+WHERE dr.project_id=$3 AND dr.png_object_key IS NOT NULL AND dr.png_sha256 IS NOT NULL AND dr.png_byte_size IS NOT NULL`, ids, versions, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var version int
+		var meta stagedAssetMeta
+		if err = rows.Scan(&id, &version, &meta.objectKey, &meta.sha, &meta.size); err != nil {
+			return nil, err
+		}
+		meta.media = "image/png"
+		out[fmt.Sprintf("%s\x00%d", id, version)] = meta
+	}
+	return out, rows.Err()
+}
+
+func loadFileVersionMetas(ctx context.Context, q buildQuerier, project string, wants []buildWant) (map[string]stagedAssetMeta, error) {
+	out := make(map[string]stagedAssetMeta, len(wants))
+	if len(wants) == 0 {
+		return out, nil
+	}
+	ids := make([]string, len(wants))
+	versions := make([]int, len(wants))
+	for i, want := range wants {
+		ids[i], versions[i] = want.id, want.version
+	}
+	rows, err := q.Query(ctx, `
+SELECT fv.document_id,fv.version,fv.object_key,fv.sha256,fv.media_type,fv.byte_size
+FROM document_file_versions fv
+JOIN unnest($1::text[], $2::int[]) AS want(document_id,version)
+  ON want.document_id=fv.document_id AND want.version=fv.version
+WHERE fv.project_id=$3`, ids, versions, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var version int
+		var meta stagedAssetMeta
+		if err = rows.Scan(&id, &version, &meta.objectKey, &meta.sha, &meta.media, &meta.size); err != nil {
+			return nil, err
+		}
+		out[fmt.Sprintf("%s\x00%d", id, version)] = meta
+	}
+	return out, rows.Err()
+}
+
 type buildFaqWant struct {
 	id, locale, resourcePath string
 }

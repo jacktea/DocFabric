@@ -108,6 +108,7 @@ func (s *projectSession) audienceRiskRead(id, project string, draft coreapi.Site
 		if err != nil {
 			return nil, err
 		}
+		extras = append(extras, nonKdocAudienceExposures(funnel.files, funnel.boards)...)
 		for _, exposure := range audienceExposures(funnel.pinned, faqPins(funnel.faqs), extras) {
 			value := coreapi.SiteAudienceExposure{
 				Title: exposure.title, Audience: coreapi.Audience(exposure.audience),
@@ -231,6 +232,7 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 		if err != nil {
 			return nil, err
 		}
+		extras = append(extras, nonKdocAudienceExposures(funnel.files, funnel.boards)...)
 		current = audiencePairs(funnel.pinned, faqPins(funnel.faqs), extras)
 	}
 	known := make(map[audiencePair]bool, len(current))

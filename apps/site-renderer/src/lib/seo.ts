@@ -64,7 +64,15 @@ export interface SeoFaqItemInput {
 }
 
 export type SeoPageKind =
-  "home" | "document" | "faq" | "faq-index" | "api" | "api-index" | "other";
+  | "home"
+  | "document"
+  | "file"
+  | "board"
+  | "faq"
+  | "faq-index"
+  | "api"
+  | "api-index"
+  | "other";
 
 export interface BuildPageSeoMetaOptions {
   manifest: PublicationManifest;
@@ -286,6 +294,14 @@ export function buildSitemapXml(
   const candidates: string[] = ["/"];
   for (const doc of options.manifest.documents) {
     if (doc?.route) candidates.push(doc.route);
+  }
+  if (options.manifest.version === 3) {
+    for (const file of options.manifest.files ?? []) {
+      if (file?.route) candidates.push(file.route);
+    }
+    for (const board of options.manifest.boards ?? []) {
+      if (board?.route) candidates.push(board.route);
+    }
   }
   for (const locale of options.manifest.locales.targets) {
     const entries = faqEntriesForLocale(options.manifest, locale);

@@ -25,7 +25,9 @@ import {
   privateReaderConfig,
   privateReaderConfigForEntrypoint,
   privateResponseHeaders,
+  type FetchPrivateResourceOptions,
   type PrivateReaderConfig,
+  type PrivateResourceResult,
 } from "./private.ts";
 import type {
   ReaderPipelineAdapter,
@@ -163,6 +165,11 @@ export function createMultiSiteAdapter(
       requestedBuildId: string,
       resourcePath: string,
       ifNoneMatch: string | null,
+      options?: {
+        range?: string | null;
+        download?: boolean;
+        method?: string;
+      },
     ): Promise<Response> {
       if (!site.entrypoint) {
         return Promise.resolve(genericStatusResponse(404));
@@ -173,6 +180,9 @@ export function createMultiSiteAdapter(
         requestedBuildId,
         resourcePath,
         ifNoneMatch,
+        range: options?.range ?? null,
+        download: options?.download === true,
+        method: options?.method,
       });
     },
 
@@ -182,8 +192,13 @@ export function createMultiSiteAdapter(
       fetchPrivatePayloads(cfg, credentials, pins),
     fetchRestrictedRoutePayloads: (cfg, credentials, manifest, innerPath) =>
       fetchPrivateRoutePayloads(cfg, credentials, manifest, innerPath),
-    fetchRestrictedResource: (cfg, credentials, resourcePath) =>
-      fetchPrivateResource(cfg, credentials, resourcePath),
+    fetchRestrictedResource: (
+      cfg,
+      credentials,
+      resourcePath,
+      reqOptions?: FetchPrivateResourceOptions,
+    ): Promise<PrivateResourceResult> =>
+      fetchPrivateResource(cfg, credentials, resourcePath, fetch, reqOptions),
     fetchLegacySearch: (cfg, credentials, search) =>
       fetchPrivateSearch(cfg, credentials, search),
     fetchLegacyAnalytics: (cfg, credentials, request) =>
@@ -298,8 +313,13 @@ export function createLegacyPrivateAdapter(
       fetchPrivatePayloads(cfg, credentials, pins),
     fetchRestrictedRoutePayloads: (cfg, credentials, manifest, innerPath) =>
       fetchPrivateRoutePayloads(cfg, credentials, manifest, innerPath),
-    fetchRestrictedResource: (cfg, credentials, resourcePath) =>
-      fetchPrivateResource(cfg, credentials, resourcePath),
+    fetchRestrictedResource: (
+      cfg,
+      credentials,
+      resourcePath,
+      reqOptions?: FetchPrivateResourceOptions,
+    ): Promise<PrivateResourceResult> =>
+      fetchPrivateResource(cfg, credentials, resourcePath, fetch, reqOptions),
     fetchLegacySearch: (cfg, credentials, search) =>
       fetchPrivateSearch(cfg, credentials, search),
     fetchLegacyAnalytics: (cfg, credentials, request) =>

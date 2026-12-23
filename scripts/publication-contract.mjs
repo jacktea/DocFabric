@@ -125,32 +125,51 @@ export function createPublicationValidator() {
       (e) => key(e.drawingId, e.version),
       "/drawings",
     );
+    const files = index(
+      manifest.files ?? [],
+      (e) => key(e.documentId, e.locale.target),
+      "/files",
+    );
+    const boards = index(
+      manifest.boards ?? [],
+      (e) => key(e.documentId, e.locale.target),
+      "/boards",
+    );
     const targets = new Set(manifest.locales.targets);
     if (!targets.has(manifest.locales.default))
       issue("/locales/default", "default locale must be a target");
     const routes = new Set();
     const spaces = new Map();
     const resourcePaths = new Map();
-    for (const collection of ["assets", "drawings", "faqs", "apis"]) {
+    const checkResource = (
+      /** @type {any} */ resource,
+      /** @type {string} */ pointer,
+    ) => {
+      if (!resource) return;
+      const prior = resourcePaths.get(resource.path);
+      if (
+        prior &&
+        key(prior.sha256, prior.mediaType) !==
+          key(resource.sha256, resource.mediaType)
+      )
+        issue(pointer, "resource path has conflicting immutable metadata");
+      resourcePaths.set(resource.path, resource);
+    };
+    for (const collection of ["assets", "drawings", "faqs", "apis", "files"]) {
       (manifest[collection] ?? []).forEach(
         (/** @type {any} */ e, /** @type {number} */ i) => {
-          const resource = e.resource ?? e.payload;
-          const prior = resourcePaths.get(resource.path);
-          if (
-            prior &&
-            key(prior.sha256, prior.mediaType) !==
-              key(resource.sha256, resource.mediaType)
-          )
-            issue(
-              "/" + collection + "/" + i,
-              "resource path has conflicting immutable metadata",
-            );
-          resourcePaths.set(resource.path, resource);
+          checkResource(e.resource ?? e.payload, "/" + collection + "/" + i);
         },
       );
     }
-    for (const collection of ["documents", "faqs", "apis"]) {
-      manifest[collection].forEach(
+    (manifest.boards ?? []).forEach(
+      (/** @type {any} */ e, /** @type {number} */ i) => {
+        checkResource(e.svg, "/boards/" + i + "/svg");
+        if (e.png) checkResource(e.png, "/boards/" + i + "/png");
+      },
+    );
+    for (const collection of ["documents", "faqs", "apis", "files", "boards"]) {
+      (manifest[collection] ?? []).forEach(
         (/** @type {any} */ e, /** @type {number} */ i) => {
           const path = "/" + collection + "/" + i;
           const l = e.locale;
@@ -173,13 +192,19 @@ export function createPublicationValidator() {
             );
           if (
             collection !== "documents" &&
+            collection !== "files" &&
+            collection !== "boards" &&
             e.projectId !== manifest.site.projectId
           )
             issue(
               path + "/projectId",
               "source must belong to the manifest project",
             );
-          if (collection === "documents") {
+          if (
+            collection === "documents" ||
+            collection === "files" ||
+            collection === "boards"
+          ) {
             if (
               spaces.has(e.documentId) &&
               spaces.get(e.documentId) !== e.spaceId
@@ -294,7 +319,15 @@ export function createPublicationValidator() {
             else {
               const t = n.target;
               const table =
-                t.kind === "document" ? docs : t.kind === "faq" ? faqs : apis;
+                t.kind === "document"
+                  ? docs
+                  : t.kind === "file"
+                    ? files
+                    : t.kind === "board"
+                      ? boards
+                      : t.kind === "faq"
+                        ? faqs
+                        : apis;
               if (
                 !table.has(
                   key(
@@ -362,16 +395,26 @@ export function createPublicationValidator() {
           const boundOccurrences = new Set();
           /** @type {Map<string,any>} */
           const bound = new Map();
-          /** @param {any} binding @param {any} attrs @param {string} pointer */
-          const checkDocumentTarget = (binding, attrs, pointer) => {
+          /** @param {any} binding @param {any} attrs @param {string} pointer @param {boolean} [allowNonKdoc] */
+          const checkDocumentTarget = (
+            binding,
+            attrs,
+            pointer,
+            allowNonKdoc = false,
+          ) => {
             const target = docs.get(
               key(binding.documentId, binding.targetLocale),
             );
+            const nonKdocTarget = allowNonKdoc
+              ? (files.get(key(binding.documentId, binding.targetLocale)) ??
+                boards.get(key(binding.documentId, binding.targetLocale)))
+              : undefined;
             if (
-              !target ||
+              (!target && !nonKdocTarget) ||
               binding.targetLocale !== (entry.locale?.target ?? entry.locale) ||
               attrs.documentId !== binding.documentId ||
-              (attrs.blockId &&
+              (target &&
+                attrs.blockId &&
                 !nodes(target.body).some((n) => n.id === attrs.blockId))
             )
               issue(
@@ -408,7 +451,7 @@ export function createPublicationValidator() {
                     );
                     return;
                   }
-                  checkDocumentTarget(b, occurrence, p);
+                  checkDocumentTarget(b, occurrence, p, version >= 3);
                   return;
                 }
                 if (bound.has(b.blockId))

@@ -21,11 +21,13 @@ var v3ManifestKeys = []string{
 }
 
 var v3ManifestKeySet = func() map[string]bool {
-	set := make(map[string]bool, len(v3ManifestKeys)+2)
+	set := make(map[string]bool, len(v3ManifestKeys)+4)
 	for _, k := range v3ManifestKeys {
 		set[k] = true
 	}
 	set["drawings"] = true
+	set["files"] = true
+	set["boards"] = true
 	// Optional ADR-068 timestamp anchor for sitemap.xml <lastmod>. Historical
 	// snapshots without it stay valid.
 	set["generatedAt"] = true
@@ -77,6 +79,34 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 				return fmt.Errorf("drawing %d must be an object", i)
 			}
 			drawings = append(drawings, entry)
+		}
+	}
+	var fileEntries []map[string]any
+	if rawFiles, hasFiles := manifest["files"]; hasFiles {
+		items, ok := rawFiles.([]any)
+		if !ok {
+			return fmt.Errorf("publication V3 manifest field \"files\" is not an array")
+		}
+		for i, item := range items {
+			entry, ok := item.(map[string]any)
+			if !ok {
+				return fmt.Errorf("file %d must be an object", i)
+			}
+			fileEntries = append(fileEntries, entry)
+		}
+	}
+	var boardEntries []map[string]any
+	if rawBoards, hasBoards := manifest["boards"]; hasBoards {
+		items, ok := rawBoards.([]any)
+		if !ok {
+			return fmt.Errorf("publication V3 manifest field \"boards\" is not an array")
+		}
+		for i, item := range items {
+			entry, ok := item.(map[string]any)
+			if !ok {
+				return fmt.Errorf("board %d must be an object", i)
+			}
+			boardEntries = append(boardEntries, entry)
 		}
 	}
 
@@ -153,7 +183,103 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 		drawingKeys[key] = true
 	}
 
-	if err := validateV3Resources(assets, drawings, faqs, apis, files); err != nil {
+	nonKdocLocales := map[string]map[string]bool{}
+	seenNonKdocFile := map[string]bool{}
+	seenNonKdocBoard := map[string]bool{}
+	allowedFileKeys := map[string]bool{
+		"documentId": true, "spaceId": true, "version": true, "locale": true,
+		"audience": true, "title": true, "description": true, "route": true,
+		"originalFilename": true, "extension": true, "mediaType": true,
+		"byteSize": true, "previewKind": true, "resource": true,
+	}
+	allowedBoardKeys := map[string]bool{
+		"documentId": true, "spaceId": true, "version": true,
+		"drawingId": true, "drawingVersion": true, "locale": true,
+		"audience": true, "title": true, "description": true, "route": true,
+		"extractedText": true, "svg": true, "png": true,
+	}
+	for i, entry := range fileEntries {
+		if err := validateV3ClosedKeys(entry, allowedFileKeys, fmt.Sprintf("files[%d]", i)); err != nil {
+			return err
+		}
+		for _, req := range []string{"documentId", "spaceId", "version", "locale", "audience", "title", "description", "route", "originalFilename", "extension", "mediaType", "byteSize", "previewKind", "resource"} {
+			if _, ok := entry[req]; !ok {
+				return fmt.Errorf("file %d missing required field %q", i, req)
+			}
+		}
+		docID := text(entry["documentId"])
+		spaceID := text(entry["spaceId"])
+		ver := number(entry["version"])
+		loc := object(entry["locale"])
+		targetLocale := text(loc["target"])
+		if !v3IDPattern.MatchString(docID) || !v3IDPattern.MatchString(spaceID) || ver < 1 {
+			return fmt.Errorf("file %d has invalid identity or version", i)
+		}
+		if loc == nil || !targets[targetLocale] {
+			return fmt.Errorf("file %q carries an unconfigured target locale", docID)
+		}
+		dupKey := docID + "\x00" + targetLocale
+		if seenNonKdocFile[dupKey] {
+			return fmt.Errorf("duplicate file snapshot identity %q", dupKey)
+		}
+		seenNonKdocFile[dupKey] = true
+		pk := text(entry["previewKind"])
+		if pk != "pdf" && pk != "image" && pk != "text" && pk != "download" {
+			return fmt.Errorf("file %q has invalid previewKind %q", docID, pk)
+		}
+		if sizeVal, ok := entry["byteSize"].(float64); !ok || sizeVal < 1 || sizeVal != float64(int64(sizeVal)) {
+			return fmt.Errorf("file %q has invalid byteSize", docID)
+		}
+		if text(entry["title"]) == "" || text(entry["originalFilename"]) == "" || text(entry["mediaType"]) == "" || text(entry["route"]) == "" {
+			return fmt.Errorf("file %q has empty required metadata", docID)
+		}
+		if nonKdocLocales[docID] == nil {
+			nonKdocLocales[docID] = map[string]bool{}
+		}
+		nonKdocLocales[docID][targetLocale] = true
+	}
+	for i, entry := range boardEntries {
+		if err := validateV3ClosedKeys(entry, allowedBoardKeys, fmt.Sprintf("boards[%d]", i)); err != nil {
+			return err
+		}
+		for _, req := range []string{"documentId", "spaceId", "version", "drawingId", "drawingVersion", "locale", "audience", "title", "description", "route", "svg"} {
+			if _, ok := entry[req]; !ok {
+				return fmt.Errorf("board %d missing required field %q", i, req)
+			}
+		}
+		docID := text(entry["documentId"])
+		spaceID := text(entry["spaceId"])
+		drawingID := text(entry["drawingId"])
+		ver := number(entry["version"])
+		drawingVer := number(entry["drawingVersion"])
+		loc := object(entry["locale"])
+		targetLocale := text(loc["target"])
+		if !v3IDPattern.MatchString(docID) || !v3IDPattern.MatchString(spaceID) || !v3IDPattern.MatchString(drawingID) || ver < 1 || drawingVer < 1 {
+			return fmt.Errorf("board %d has invalid identity or version", i)
+		}
+		if loc == nil || !targets[targetLocale] {
+			return fmt.Errorf("board %q carries an unconfigured target locale", docID)
+		}
+		dupKey := docID + "\x00" + targetLocale
+		if seenNonKdocBoard[dupKey] {
+			return fmt.Errorf("duplicate board snapshot identity %q", dupKey)
+		}
+		seenNonKdocBoard[dupKey] = true
+		if text(entry["title"]) == "" || text(entry["route"]) == "" {
+			return fmt.Errorf("board %q has empty required metadata", docID)
+		}
+		if rawExt, hasExt := entry["extractedText"]; hasExt {
+			if _, ok := rawExt.(string); !ok {
+				return fmt.Errorf("board %q extractedText must be a string", docID)
+			}
+		}
+		if nonKdocLocales[docID] == nil {
+			nonKdocLocales[docID] = map[string]bool{}
+		}
+		nonKdocLocales[docID][targetLocale] = true
+	}
+
+	if err := validateV3Resources(assets, drawings, fileEntries, boardEntries, faqs, apis, files); err != nil {
 		return err
 	}
 
@@ -167,17 +293,17 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 
 	for _, entry := range documents {
 		locale := text(object(entry["locale"])["target"])
-		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
+		if err := validateEntryBindingsWithTargets(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, nonKdocLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
 			return fmt.Errorf("document %q: %w", text(entry["documentId"]), err)
 		}
 	}
 	for _, entry := range snippets {
 		locale := text(entry["locale"])
-		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
+		if err := validateEntryBindingsWithTargets(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, nonKdocLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
 			return fmt.Errorf("snippet %q: %w", text(entry["snippetId"]), err)
 		}
 	}
-	return validateV3Faqs(faqs, projectID, files, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys)
+	return validateV3Faqs(faqs, projectID, files, documentLocales, nonKdocLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys)
 }
 
 func validateV3Envelope(manifest map[string]any) (map[string]bool, string, error) {
@@ -244,7 +370,7 @@ func validateV3Envelope(manifest map[string]any) (map[string]bool, string, error
 	return targets, projectID, nil
 }
 
-func validateV3Resources(assets, drawings, faqs, apis []map[string]any, files map[string][]byte) error {
+func validateV3Resources(assets, drawings, fileEntries, boardEntries, faqs, apis []map[string]any, files map[string][]byte) error {
 	seen := map[string][2]string{}
 	record := func(kind string, resource map[string]any, verifyFile bool) error {
 		if resource == nil {
@@ -282,6 +408,25 @@ func validateV3Resources(assets, drawings, faqs, apis []map[string]any, files ma
 		}
 		if text(res["mediaType"]) != "image/svg+xml" {
 			return fmt.Errorf("drawing resource %q must use image/svg+xml mediaType", text(res["path"]))
+		}
+	}
+	for _, entry := range fileEntries {
+		if err := record("file", object(entry["resource"]), true); err != nil {
+			return err
+		}
+	}
+	for _, entry := range boardEntries {
+		svg := object(entry["svg"])
+		if err := record("board svg", svg, true); err != nil {
+			return err
+		}
+		if text(svg["mediaType"]) != "image/svg+xml" {
+			return fmt.Errorf("board svg resource %q must use image/svg+xml mediaType", text(svg["path"]))
+		}
+		if rawPng, hasPng := entry["png"]; hasPng && rawPng != nil {
+			if err := record("board png", object(rawPng), true); err != nil {
+				return err
+			}
 		}
 	}
 	for _, entry := range apis {
@@ -436,6 +581,7 @@ func validateV3Faqs(
 	projectID string,
 	files map[string][]byte,
 	documentLocales map[string]map[string]bool,
+	nonKdocLocales map[string]map[string]bool,
 	documentBodies map[string]map[string]map[string]any,
 	snippetKeys, assetKeys, apiKeys, drawingKeys map[string]bool,
 ) error {
@@ -500,7 +646,7 @@ func validateV3Faqs(
 		if bindings == nil {
 			return fmt.Errorf("FAQ %q payload has no bindings object", faqID)
 		}
-		if err := validateEntryBindings(answer, bindings, locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
+		if err := validateEntryBindingsWithTargets(answer, bindings, locale, documentLocales, nonKdocLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
 			return fmt.Errorf("FAQ %q: %w", faqID, err)
 		}
 	}

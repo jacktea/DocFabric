@@ -10,7 +10,7 @@
   "inputs": {
     "packages/publication-schema/schema.json": "72b05b4efd0544d93da93ae5067cc29999387bb9d8a7daa19add2050cca9219d",
     "packages/publication-schema/schema-v2.json": "4d3d0d5e241830c846081b9b0e61f8adb5d960b0ff9d6b910f6694dfe0f24b33",
-    "packages/publication-schema/schema-v3.json": "7e22773c3f4023c858e135b6b4a08ee4d6e057aeb5dbe844d4b0660d0d4d1e52",
+    "packages/publication-schema/schema-v3.json": "74f44bfa3eba40fa67c0e617e308917941508f72e012ef53ae9a5ad9e1bfcb2f",
     "packages/publication-schema/faq-payload.schema.json": "5009955cd22b73a0bd7748a95c774504af93ad006a76809c612fb6bc8d9acb12",
     "packages/publication-schema/faq-payload-v3.schema.json": "8bd45ab662969dc0ba4f665a80c0a0dcc9800b4f839ccc2bcb881dd3413171e1",
     "packages/package-schema/manifest.schema.json": "a5e5077726d5077e8a0b83ad2a4ff7e0cf7e957f1ce0042df8769d05019d6148",
@@ -18,14 +18,14 @@
     "packages/package-schema/document.schema.json": "f43a6dc4257453d861493322949dabcf45f8d1c1de4de484c6d9f7742cf65646",
     "packages/package-schema/variant.schema.json": "9c7fa1b350644231c3533d36040373b8b570e945963c9739ae1de674fd56e25d",
     "packages/package-schema/resources.schema.json": "0dea08209228864f78a4eb432f3aa9acb49646951a0d47c487d1d89818d8762e",
-    "api/openapi.yaml": "a6e82d4eab63c57a6886b848b515ada6942bbbfe5b167f7cfebe8acfe3899e81",
+    "api/openapi.yaml": "35370355a21f66d92c5ca6e3b4eed0ec5af6906048b00ce4a4f650c8475409af",
     "packages/kdoc-schema/schema.json": "a118811894178c77e2bc859d9a5efc13d7172c4e47229d372c6d408f58837612",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "d3e6b12af747d03ddd0362cb69acd069c5aa0a2d5d8981c6e18e1730a2158c4b",
     "tools/codegen/go.sum": "a7d735a736538478c64c990e3d15e11115654b0e5fb0f022f29e37c78e14996a",
     "package.json": "e32670d09ebaf1eddcac614ff49af467a70a008f606ac8cdbc92b4ff7ffc3450",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
-    "pnpm-lock.yaml": "bd56fc5874a4ba599863973dd170dda569ed6e2c5d5559c6b77ce4650daa6347",
+    "pnpm-lock.yaml": "ef7d59e2f3c668ef09b1a1473885089999306b78ab35c25296c792082337f5d6",
     "scripts/api-codegen.mjs": "d47632bcaa7c497a90a02b0201c958567edd9679b6dc0a9c3deec665d06f0f0c"
   }
 }

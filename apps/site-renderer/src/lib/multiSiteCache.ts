@@ -24,6 +24,11 @@ import type {
 import type { ReaderSource } from "./loader.ts";
 import { publicationManifestProblem } from "./loader.ts";
 import { getRendererMetrics } from "./metrics.ts";
+import {
+  buildResourceSecurityHeaders,
+  lookupManifestResourceMeta,
+  parseSingleByteRangeHeader,
+} from "./fileResources.ts";
 import { clearManifestIndexes } from "./manifestIndex.ts";
 import { mountAssetPrefix, normalizeMountPrefix } from "./routes.ts";
 import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
@@ -607,8 +612,19 @@ export function pinnedResources(
     });
   };
   for (const asset of manifest.assets) add(asset?.resource);
-  if (manifest.version === 3 && Array.isArray(manifest.drawings)) {
-    for (const drawing of manifest.drawings) add(drawing?.resource);
+  if (manifest.version === 3) {
+    if (Array.isArray(manifest.drawings)) {
+      for (const drawing of manifest.drawings) add(drawing?.resource);
+    }
+    if (Array.isArray(manifest.files)) {
+      for (const file of manifest.files) add(file?.resource);
+    }
+    if (Array.isArray(manifest.boards)) {
+      for (const board of manifest.boards) {
+        add(board?.svg);
+        if (board?.png) add(board.png);
+      }
+    }
   }
   for (const faq of manifest.faqs as PublicationFaq[]) add(faq?.payload);
   for (const api of manifest.apis as PublicationApi[]) add(api?.payload);
@@ -1224,6 +1240,7 @@ export function materializedReaderSource(
       `/_pub/${publication.buildId}/`,
     ),
     payloads: publication.payloads,
+    resourceDir: publication.directory,
     mountPrefix: entrypoint.mountPrefix,
     managed: true,
     readerQaEnabled: entrypoint.readerQaEnabled,
@@ -1232,13 +1249,16 @@ export function materializedReaderSource(
   };
 }
 
-/** Long-lived immutable serving of one verified resource. */
+/** Long-lived immutable serving of one verified resource (with HTTP Range & security headers). */
 export interface PublicResourceRequest {
   materializer: PublicationMaterializer;
   entrypoint: RuntimeEntrypoint;
   requestedBuildId: string;
   resourcePath: string;
   ifNoneMatch?: string | null;
+  range?: string | null;
+  download?: boolean;
+  method?: string;
 }
 
 export async function servePublicResource(
@@ -1251,6 +1271,9 @@ export async function servePublicResource(
   if (!isValidResourcePath(resourcePath)) {
     return genericStatusResponse(404);
   }
+  const hasRange = Boolean(request.range && request.range.trim() !== "");
+  const forceDownload = request.download === true;
+  const isHead = request.method === "HEAD";
   // P8-T020: a warm build answers the resource validator from in-memory
   // metadata; the immutable bytes are never opened for a 304.
   const peeked = materializer.peekResource(
@@ -1258,7 +1281,7 @@ export async function servePublicResource(
     requestedBuildId,
     resourcePath,
   );
-  if (peeked) {
+  if (peeked && !hasRange && !forceDownload) {
     const peekEtag = `"${peeked.sha256}"`;
     if (ifNoneMatchMatches(request.ifNoneMatch ?? null, peekEtag)) {
       return new Response(null, {
@@ -1309,7 +1332,11 @@ export async function servePublicResource(
   const resource = publication.resources.get(resourcePath);
   if (!resource) return genericStatusResponse(404);
   const etag = `"${resource.sha256}"`;
-  if (ifNoneMatchMatches(request.ifNoneMatch ?? null, etag)) {
+  if (
+    !hasRange &&
+    !forceDownload &&
+    ifNoneMatchMatches(request.ifNoneMatch ?? null, etag)
+  ) {
     return new Response(null, {
       status: 304,
       headers: {
@@ -1318,11 +1345,106 @@ export async function servePublicResource(
       },
     });
   }
+  const filePath = path.join(publication.directory, resourcePath);
+  const meta = lookupManifestResourceMeta(publication.manifest, resourcePath);
+  const securityHeaders = buildResourceSecurityHeaders({
+    mediaType: meta?.mediaType ?? resource.mediaType,
+    filename: meta?.filename ?? path.basename(resourcePath),
+    extension: meta?.extension,
+    previewKind: meta?.previewKind,
+    forceDownload,
+    isFile: meta?.kind === "file",
+    isBoardAsset: meta?.kind === "board_svg" || meta?.kind === "board_png",
+  });
+  let stat: fs.Stats;
+  try {
+    stat = await fs.promises.stat(filePath);
+  } catch {
+    materializer.evict(publication.buildId);
+    return genericStatusResponse(503);
+  }
+  const total = stat.size;
+  const parsedRange = parseSingleByteRangeHeader(request.range, total);
+  if (parsedRange.kind === "unsatisfiable") {
+    return new Response(
+      JSON.stringify({
+        type: "urn:docfabric:problem:range-not-satisfiable",
+        title: "Range not satisfiable",
+        status: 416,
+        code: "RANGE_NOT_SATISFIABLE",
+      }),
+      {
+        status: 416,
+        headers: {
+          "content-type": "application/problem+json",
+          "content-range": `bytes */${total}`,
+          "cache-control": "no-store",
+        },
+      },
+    );
+  }
+  if (parsedRange.kind === "range") {
+    const { start, end } = parsedRange.range;
+    const length = end - start + 1;
+    const headers: Record<string, string> = {
+      ...securityHeaders,
+      etag,
+      "cache-control": "public, max-age=31536000, immutable",
+      "accept-ranges": "bytes",
+      "content-range": `bytes ${start}-${end}/${total}`,
+      "content-length": String(length),
+    };
+    if (isHead) {
+      return new Response(null, { status: 206, headers });
+    }
+    const nodeStream = fs.createReadStream(filePath, { start, end });
+    const webStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        nodeStream.on("data", (chunk) => {
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          controller.enqueue(new Uint8Array(buf));
+        });
+        nodeStream.once("end", () => controller.close());
+        nodeStream.once("error", (err) => controller.error(err));
+      },
+      cancel() {
+        nodeStream.destroy();
+      },
+    });
+    return new Response(webStream, { status: 206, headers });
+  }
+  // Full 200 read: for large files (> 32 MiB) stream directly (already
+  // SHA-verified during materialization); for smaller resources re-verify SHA.
+  if (total > 32 * 1024 * 1024) {
+    const headers: Record<string, string> = {
+      ...securityHeaders,
+      etag,
+      "cache-control": "public, max-age=31536000, immutable",
+      "accept-ranges": "bytes",
+      "content-length": String(total),
+    };
+    if (isHead) {
+      return new Response(null, { status: 200, headers });
+    }
+    const nodeStream = fs.createReadStream(filePath);
+    const webStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        nodeStream.on("data", (chunk) => {
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          controller.enqueue(new Uint8Array(buf));
+        });
+        nodeStream.once("end", () => controller.close());
+        nodeStream.once("error", (err) => controller.error(err));
+      },
+      cancel() {
+        nodeStream.destroy();
+      },
+    });
+    return new Response(webStream, { status: 200, headers });
+  }
   let bytes: Buffer;
   try {
-    bytes = await fs.promises.readFile(
-      path.join(publication.directory, resourcePath),
-    );
+    bytes = await fs.promises.readFile(filePath);
   } catch {
     materializer.evict(publication.buildId);
     return genericStatusResponse(503);
@@ -1332,14 +1454,14 @@ export async function servePublicResource(
     materializer.evict(publication.buildId);
     return genericStatusResponse(503);
   }
-  return new Response(new Uint8Array(bytes), {
+  return new Response(isHead ? null : new Uint8Array(bytes), {
     status: 200,
     headers: {
+      ...securityHeaders,
       etag,
       "cache-control": "public, max-age=31536000, immutable",
-      "content-type": resource.mediaType,
+      "accept-ranges": "bytes",
       "content-length": String(bytes.length),
-      "x-content-type-options": "nosniff",
     },
   });
 }

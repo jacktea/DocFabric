@@ -247,7 +247,12 @@ function checkWorkspaceBoundaries(coreVersion, componentVersion) {
     if (!existsSync(scopeDir)) continue;
     for (const entry of readdirSync(scopeDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      if (scope === "apps" && entry.name === "admin-web") continue;
+      if (
+        scope === "apps" &&
+        (entry.name === "admin-web" || entry.name === "site-renderer")
+      ) {
+        continue;
+      }
       const pkgPath = join(scopeDir, entry.name, "package.json");
       if (!existsSync(pkgPath)) continue;
       const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));

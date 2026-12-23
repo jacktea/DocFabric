@@ -102,41 +102,9 @@ func expectedArchiveResources(manifest json.RawMessage) (map[string]string, erro
 	if json.Unmarshal(manifest, &m) != nil {
 		return nil, errors.New("publication manifest is not valid JSON")
 	}
-	expected := make(map[string]string, len(m.Assets)+len(m.Drawings)+len(m.Faqs)+len(m.Apis))
-	add := func(p, sha string) error {
-		if p == "" || p == "manifest.json" || p == "effective-theme.json" {
-			return fmt.Errorf("invalid manifest resource path %q", p)
-		}
-		if _, dup := expected[p]; dup {
-			return fmt.Errorf("duplicate manifest resource path %q", p)
-		}
-		expected[p] = sha
-		return nil
-	}
-	for _, a := range m.Assets {
-		if err := add(a.Resource.Path, a.Resource.SHA); err != nil {
-			return nil, err
-		}
-	}
-	for _, d := range m.Drawings {
-		if d.Resource.MediaType != "image/svg+xml" || d.Version < 1 ||
-			d.Resource.Path != PublicationDrawingPath(d.DrawingID, int64(d.Version)) ||
-			!sha256Pattern.MatchString(d.Resource.SHA) {
-			return nil, fmt.Errorf("invalid manifest drawing entry %q", d.DrawingID)
-		}
-		if err := add(d.Resource.Path, d.Resource.SHA); err != nil {
-			return nil, err
-		}
-	}
-	for _, f := range m.Faqs {
-		if err := add(f.Payload.Path, f.Payload.SHA); err != nil {
-			return nil, err
-		}
-	}
-	for _, a := range m.Apis {
-		if err := add(a.Payload.Path, a.Payload.SHA); err != nil {
-			return nil, err
-		}
+	expected, ok := collectExpectedResources(m)
+	if !ok {
+		return nil, errors.New("publication manifest contains invalid or conflicting resource entries")
 	}
 	return expected, nil
 }
