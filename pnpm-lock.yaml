@@ -216,6 +216,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  "@jacktea/pdf-viewer-core": file:./vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz
+
 importers:
   .:
     devDependencies:
@@ -282,6 +285,12 @@ importers:
       "@fontsource/inter":
         specifier: 5.3.0
         version: 5.3.0
+      "@jacktea/pdf-viewer-component":
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz(supports-color@10.2.2)
+      "@jacktea/pdf-viewer-core":
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)
       "@tanstack/react-table":
         specifier: 9.3.1
         version: 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1640,6 +1649,22 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  "@jacktea/pdf-viewer-component@file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz":
+    resolution:
+      {
+        integrity: sha512-g1W36jxe9F8ahWCgKYlIdg98Su+N1W4eHQPf4e5ykS+5ACxx/4zSD8t70ypjQm2zjjSEGh6pPbMUw3V0HFh4HA==,
+        tarball: file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz,
+      }
+    version: 0.1.29
+
+  "@jacktea/pdf-viewer-core@file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz":
+    resolution:
+      {
+        integrity: sha512-2Q5Px/Jo5xqMUl/+BRLeYFddOZLzCKkJGZ+/l4Zd/xJX1CUIPCtlJcY5YXcQ3QS1iG25+6uBs//54hxS4ZlZVQ==,
+        tarball: file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz,
+      }
+    version: 0.1.29
+
   "@jridgewell/gen-mapping@0.3.13":
     resolution:
       {
@@ -1691,6 +1716,117 @@ packages:
         integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==,
       }
     engines: { node: ">=20" }
+
+  "@napi-rs/canvas-android-arm64@0.1.100":
+    resolution:
+      {
+        integrity: sha512-hjhCKhntPv9+t4ckHymdx0phYNcVW+GKQR6Lzw2zE+pOVjOplSmtx9nNNknTjbEDLcuLZqA1y8ufKg1XfgftzQ==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [android]
+
+  "@napi-rs/canvas-darwin-arm64@0.1.100":
+    resolution:
+      {
+        integrity: sha512-2PcswRaC7Ly645DGt88///zuFDhJxJYdKAs1uU3mfk1atYkXufgcgLfBpk6Tm12nCQBaNt1wpybuPZ4qOhTo8A==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [darwin]
+
+  "@napi-rs/canvas-darwin-x64@0.1.100":
+    resolution:
+      {
+        integrity: sha512-ePNZtj7pNIva/siZMg+HmbeozkIjqUIYdoymH8HaA3qK7LfzFN4WMBM8G6HQ9ZC+H3+Dnn5pqtiXpgLykaPOhw==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [darwin]
+
+  "@napi-rs/canvas-linux-arm-gnueabihf@0.1.100":
+    resolution:
+      {
+        integrity: sha512-d5cDB48oWFGU8/XPhUOFAlySgb/VAu7D+s8fi55K1Pcfg8aPplHWqMgibhVLU8ky7Pyg/fuiVLz4Nf3JrSTuUA==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm]
+    os: [linux]
+
+  "@napi-rs/canvas-linux-arm64-gnu@0.1.100":
+    resolution:
+      {
+        integrity: sha512-rDxgxRu69RvDlX/bh9o22DxLsGr8EqsNgotL9+RwQE1S0b0cqeatqsw6aW45mukm0B42DIAaAacKaYQ8cqS1nw==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  "@napi-rs/canvas-linux-arm64-musl@0.1.100":
+    resolution:
+      {
+        integrity: sha512-K3mDW66N+xT2/V439u1alFANiBUjdEx2gLiNYnCmUsva5jZMxWTjafBYwTzYK+EMFMHrUoabuU+T1BIP5CgbYQ==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  "@napi-rs/canvas-linux-riscv64-gnu@0.1.100":
+    resolution:
+      {
+        integrity: sha512-mooqUBTIsccZpnoQC4NgrC1v6C1vof39etLNMnBwCY+p0gajWJvAHLGQ6g/gGyS5YrpDW+GefSN4+Cvcr08UWw==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  "@napi-rs/canvas-linux-x64-gnu@0.1.100":
+    resolution:
+      {
+        integrity: sha512-1eCvkDCazm7FFhsT7DfGOdSaHgZVK3bt/dSBl5EWHOWmnz+I7j8tPseJqqD81NF+MH21jKUK4wQSDjN0mdhnTg==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  "@napi-rs/canvas-linux-x64-musl@0.1.100":
+    resolution:
+      {
+        integrity: sha512-20arT6lnI19S68qNlii73TSEDbECNgzMz2EpldC1V3mZFuRkeujXkcebRk0LRJe9SEUAooYiLokfMViY8IX7yA==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  "@napi-rs/canvas-win32-arm64-msvc@0.1.100":
+    resolution:
+      {
+        integrity: sha512-DZFFT1wIAg37LJw37yhMRFfjATd3vTQzjZ1Yki8u2vhO6Hi5VE6BVaGQ1aaDu7xb4iMErz+9EOwjpS7xcxFeBw==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [win32]
+
+  "@napi-rs/canvas-win32-x64-msvc@0.1.100":
+    resolution:
+      {
+        integrity: sha512-MyT1j3mHC2+Lu4pBi9mKyMJhtP6U7k7EldY7sj/uS5gJA65gTXt8MefJQXLJo5d/vZbuWmfxzkEUNc/urV3pHA==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [win32]
+
+  "@napi-rs/canvas@0.1.100":
+    resolution:
+      {
+        integrity: sha512-xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA==,
+      }
+    engines: { node: ">= 10" }
 
   "@napi-rs/wasm-runtime@1.2.6":
     resolution:
@@ -3189,6 +3325,12 @@ packages:
         integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==,
       }
     engines: { node: ">=18" }
+
+  "@socket.io/component-emitter@3.1.2":
+    resolution:
+      {
+        integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==,
+      }
 
   "@tailwindcss/node@4.3.5":
     resolution:
@@ -4728,6 +4870,19 @@ packages:
       }
     engines: { node: ">= 0.8" }
 
+  engine.io-client@6.6.9:
+    resolution:
+      {
+        integrity: sha512-SW56tqPLLcpG30Jgq0wWmVrV7RPNmREu7H4u0OAxU8XBcuZW8QAZdILWX/tJlX1QrfzhbSU5Zdk5QQEuwuTqOQ==,
+      }
+
+  engine.io-parser@5.2.3:
+    resolution:
+      {
+        integrity: sha512-HqD3yTBfnBxIrbnM1DoD6Pcq8NECnh8d4As1Qgh0z5Gg3jRRIqijury0CL3ghu/edArpUYiYqQiDUQBIs4np3Q==,
+      }
+    engines: { node: ">=10.0.0" }
+
   enhanced-resolve@5.27.0:
     resolution:
       {
@@ -6060,6 +6215,13 @@ packages:
       }
     engines: { node: ">=12" }
 
+  pdfjs-dist@5.4.530:
+    resolution:
+      {
+        integrity: sha512-r1hWsSIGGmyYUAHR26zSXkxYWLXLMd6AwqcaFYG9YUZ0GBf5GvcjJSeo512tabM4GYFhxhl5pMCmPr7Q72Rq2Q==,
+      }
+    engines: { node: ">=20.16.0 || >=22.3.0" }
+
   piccolore@0.1.3:
     resolution:
       {
@@ -6667,6 +6829,20 @@ packages:
         integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==,
       }
     engines: { node: ">= 18" }
+
+  socket.io-client@4.8.3:
+    resolution:
+      {
+        integrity: sha512-uP0bpjWrjQmUt5DTHq9RuoCBdFJF10cdX9X+a368j/Ft0wmaVgxlrjvK3kjvgCODOMMOz9lcaRzxmso0bTWZ/g==,
+      }
+    engines: { node: ">=10.0.0" }
+
+  socket.io-parser@4.2.8:
+    resolution:
+      {
+        integrity: sha512-MaEK2iu9n/P98lbHyfUbP5nOHpHjH263/awehFrMBuWGFtyc9p+UkdNDZ0/lk+YAJQQC10832Kn3KG2DXyGvwg==,
+      }
+    engines: { node: ">=10.0.0" }
 
   socks@2.8.10:
     resolution:
@@ -7364,6 +7540,13 @@ packages:
         integrity: sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ==,
       }
     engines: { node: ">=20" }
+
+  xmlhttprequest-ssl@2.1.3:
+    resolution:
+      {
+        integrity: sha512-M6UMVO8dVCAxBudZ02FsKGXXxp//bKBqockRsXq81w4jfpvJuODR/6ZusSFeKma+5ozKgH3zeUKWyytaAP9eAA==,
+      }
+    engines: { node: ">=0.4.0" }
 
   xxhash-wasm@1.1.0:
     resolution:
@@ -8123,6 +8306,23 @@ snapshots:
   "@img/sharp-win32-x64@0.35.6":
     optional: true
 
+  "@jacktea/pdf-viewer-component@file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz(supports-color@10.2.2)":
+    dependencies:
+      "@jacktea/pdf-viewer-core": file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)
+      pdfjs-dist: 5.4.530
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  "@jacktea/pdf-viewer-core@file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)":
+    dependencies:
+      socket.io-client: 4.8.3(supports-color@10.2.2)
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
   "@jridgewell/gen-mapping@0.3.13":
     dependencies:
       "@jridgewell/sourcemap-codec": 1.6.0
@@ -8154,6 +8354,54 @@ snapshots:
     dependencies:
       "@modelcontextprotocol/core": 2.4.0
       zod: 4.6.7
+
+  "@napi-rs/canvas-android-arm64@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-darwin-arm64@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-darwin-x64@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-linux-arm-gnueabihf@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-linux-arm64-gnu@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-linux-arm64-musl@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-linux-riscv64-gnu@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-linux-x64-gnu@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-linux-x64-musl@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-win32-arm64-msvc@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas-win32-x64-msvc@0.1.100":
+    optional: true
+
+  "@napi-rs/canvas@0.1.100":
+    optionalDependencies:
+      "@napi-rs/canvas-android-arm64": 0.1.100
+      "@napi-rs/canvas-darwin-arm64": 0.1.100
+      "@napi-rs/canvas-darwin-x64": 0.1.100
+      "@napi-rs/canvas-linux-arm-gnueabihf": 0.1.100
+      "@napi-rs/canvas-linux-arm64-gnu": 0.1.100
+      "@napi-rs/canvas-linux-arm64-musl": 0.1.100
+      "@napi-rs/canvas-linux-riscv64-gnu": 0.1.100
+      "@napi-rs/canvas-linux-x64-gnu": 0.1.100
+      "@napi-rs/canvas-linux-x64-musl": 0.1.100
+      "@napi-rs/canvas-win32-arm64-msvc": 0.1.100
+      "@napi-rs/canvas-win32-x64-msvc": 0.1.100
+    optional: true
 
   "@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)":
     dependencies:
@@ -9206,6 +9454,8 @@ snapshots:
 
   "@sindresorhus/merge-streams@4.0.0": {}
 
+  "@socket.io/component-emitter@3.1.2": {}
+
   "@tailwindcss/node@4.3.5":
     dependencies:
       "@jridgewell/remapping": 2.3.5
@@ -10136,6 +10386,20 @@ snapshots:
 
   encodeurl@2.0.1: {}
 
+  engine.io-client@6.6.9(supports-color@10.2.2):
+    dependencies:
+      "@socket.io/component-emitter": 3.1.2
+      debug: 4.4.3(supports-color@10.2.2)
+      engine.io-parser: 5.2.3
+      ws: 8.23.0
+      xmlhttprequest-ssl: 2.1.3
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  engine.io-parser@5.2.3: {}
+
   enhanced-resolve@5.27.0:
     dependencies:
       graceful-fs: 4.2.11
@@ -10815,6 +11079,10 @@ snapshots:
 
   path-key@4.0.0: {}
 
+  pdfjs-dist@5.4.530:
+    optionalDependencies:
+      "@napi-rs/canvas": 0.1.100
+
   piccolore@0.1.3: {}
 
   picocolors@1.1.1: {}
@@ -11348,6 +11616,24 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
+  socket.io-client@4.8.3(supports-color@10.2.2):
+    dependencies:
+      "@socket.io/component-emitter": 3.1.2
+      debug: 4.4.3(supports-color@10.2.2)
+      engine.io-client: 6.6.9(supports-color@10.2.2)
+      socket.io-parser: 4.2.8(supports-color@10.2.2)
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  socket.io-parser@4.2.8(supports-color@10.2.2):
+    dependencies:
+      "@socket.io/component-emitter": 3.1.2
+      debug: 4.4.3(supports-color@10.2.2)
+    transitivePeerDependencies:
+      - supports-color
+
   socks@2.8.10:
     dependencies:
       ip-address: 10.7.6
@@ -11639,6 +11925,8 @@ snapshots:
     dependencies:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
+
+  xmlhttprequest-ssl@2.1.3: {}
 
   xxhash-wasm@1.1.0: {}
 

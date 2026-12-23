@@ -55,6 +55,7 @@ out/
 .vite/
 .astro/
 apps/site-renderer/public/
+apps/admin-web/public/pdfjs/
 *.tsbuildinfo
 .eslintcache
 .stylelintcache

@@ -28057,7 +28057,9 @@
             "note": "",
             "createdAt": "2026-12-23T02:00:00Z",
             "createdByUserId": "user-1",
-            "canConvertToKdoc": false
+            "canConvertToKdoc": false,
+            "previewKind": "pdf",
+            "previewDowngraded": false
           },
           "authorization": {
             "principalId": "user-1",
@@ -28165,8 +28167,31 @@
       "direction": "request",
       "input": {
         "path": { "documentId": "df_file_1" },
-        "query": { "version": 1, "download": true },
+        "query": {
+          "version": 1,
+          "download": true,
+          "disposition": "attachment"
+        },
         "headers": { "range": "bytes=0-15" }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentFileContent-inline-pdf-response",
+      "operationId": "getDocumentFileContent",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/pdf",
+          "cache-control": "no-store",
+          "etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+          "accept-ranges": "bytes",
+          "content-disposition": "inline; filename=\"spec.pdf\"",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox"
+        },
+        "body": "JVBERi0xLjQK"
       },
       "expect": "valid"
     },
@@ -28310,7 +28335,9 @@
                 "note": "",
                 "createdAt": "2026-12-23T02:00:00Z",
                 "createdByUserId": "user-1",
-                "canConvertToKdoc": false
+                "canConvertToKdoc": false,
+                "previewKind": "pdf",
+                "previewDowngraded": false
               }
             }
           ],

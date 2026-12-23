@@ -1182,13 +1182,14 @@ export function compileAPI(api) {
         const properties = {
           ...(hasContent
             ? {
-                // SSE, CSV and JSON responses may include an explicit UTF-8
-                // charset parameter; every other declared representation is
-                // matched by its bare media type.
+                // SSE, CSV, JSON and plain text responses may include an
+                // explicit UTF-8 charset parameter; every other declared
+                // representation is matched by its bare media type.
                 "content-type":
                   media === "text/event-stream" ||
                   media === "text/csv" ||
-                  media === "application/json"
+                  media === "application/json" ||
+                  media === "text/plain"
                     ? {
                         type: "string",
                         enum: [media, `${media}; charset=utf-8`],

@@ -11,3 +11,9 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - lucide-react@1.74.0
+
+# Pin @jacktea/pdf-viewer-core to the vendored offline tarball so pnpm 12
+# resolves the component's exact-version dependency locally without hitting
+# the public registry or duplicating the package graph.
+overrides:
+  "@jacktea/pdf-viewer-core": "file:./vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz"

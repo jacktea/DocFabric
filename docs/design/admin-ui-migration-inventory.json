@@ -1456,8 +1456,29 @@
       "issue": "P2-T170",
       "status": "Done",
       "evidence": "docs/issues/phase-2/P2-T170.md",
-      "note": "Friendly file document detail & sandbox download page with description editing, local-open guidance, and one-click .docx/.md conversion via existing import pipeline.",
+      "note": "Friendly file document detail & sandbox download page with description editing, local-open guidance, and one-click .docx/.md conversion via existing import pipeline. Extended in P2-T171 to dispatch lazy PDF, isolated image, safe text preview, and downgraded fallback banners.",
       "sha256": "b598f3d025d9e13fa3b1ab89690e67f6a7ced64f539914de522f002a453cc5ff"
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/FileImagePreview.tsx",
+      "issue": "P2-T171",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T171.md",
+      "note": "Isolated <img> preview and zoomable Dialog lightbox for raster images and server-sanitized SVGs with download fallback."
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/FileTextPreview.tsx",
+      "issue": "P2-T171",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T171.md",
+      "note": "Read-only monospace text/config/code preview enforcing 2 MiB safe UTF-8 validation, line-wrap toggle, copy, and download fallback."
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/PdfPreviewHost.tsx",
+      "issue": "P2-T171",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T171.md",
+      "note": "Lazy-loaded pure preview host for @jacktea/pdf-viewer-component with BASE_URL pdfjs resource wiring, capture-phase drag/drop blocking, host shortcut forwarding, and error download fallback."
     },
     {
       "path": "apps/admin-web/src/components/spaces/FileUploadDialog.tsx",
