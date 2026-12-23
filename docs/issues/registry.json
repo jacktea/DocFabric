@@ -7933,16 +7933,19 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "企业多类型文档与独立画板支持：功能规格与实施拆解入口",
-      "status": "Planned",
+      "status": "Done",
       "specification": "outline",
       "depends_on": [
         "P2-T126",
         "P2-T157",
         "P2-T168"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-2/P2-T169.md"
+      "owner": "orchestrator (P2-E36)",
+      "review": "self_review_passed",
+      "path": "phase-2/P2-T169.md",
+      "baseline": "codex/p2-e36-multi-type-documents@1ad7d648",
+      "evidence": "evidence/P2-E36-code-review.md",
+      "handoff": "handoffs/P2-E36-closeout-next-session.md"
     },
     {
       "id": "P2-T170",
@@ -8076,7 +8079,8 @@
       "baseline": "codex/p2-e36-multi-type-documents@bdf36d76",
       "review": "self_review_passed",
       "evidence": "evidence/P2-T177.md",
-      "path": "phase-2/P2-T177.md"
+      "path": "phase-2/P2-T177.md",
+      "handoff": "handoffs/P2-E36-closeout-next-session.md"
     }
   ],
   "gates": [

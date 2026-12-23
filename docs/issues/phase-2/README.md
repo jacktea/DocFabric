@@ -375,14 +375,14 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 
 ## P2-E36
 
-企业多类型文档与独立画板支持（2026-12-23 经 `/grill-me` 三轮共 18 项决策对齐与 `/to-spec` 发布功能规格，不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`；当前 `Planned` 待用户调度后编制正式 ADR、实施计划并拆解可执行子任务）。功能规格见 [multi-type-documents-spec.md](../../design/multi-type-documents-spec.md)。涵盖：统一扩展 `documents.document_kind`（`kdoc | file | board`）并保持 `file`/`board` 严格叶子节点与语言无关单版本链；流式上传/HTTP `Range` 下载与 100 MiB 上限、四重文件安全防线、不可变版本链与轻量编校审校；文档中心自研 `@jacktea/pdf-viewer-component` 纯预览（Vendored 离线 Tarball 懒加载）、图片/文本安全预览与 Office 友好下载引导（`.docx`/`.md` 一键转化在线文档）；独立画板高频可变草稿自动保存、手动里程碑快照与定稿低频提审；`site-renderer` 默认纳入非 KDoc（提供站点级忽略开关）并 `zip.Store` 冻结发布；`.dfpkg` 按需升级 `formatVersion: 2` 无损迁移及 PDF/Word/MD/EPUB 空间导出统一忽略。
+企业多类型文档与独立画板支持（2026-12-23 立项并完成全部本地交付，分支 `codex/p2-e36-multi-type-documents`，基线 `main@1ad7d648`；不重开历史 `P2-EXIT` 或 `P8-EXIT`，未 push / 未合并 `main` / 未打 tag）。架构决策与规格见 [ADR-082](../../adr/ADR-082-multi-type-documents-and-standalone-board.md) · [multi-type-documents-spec.md](../../design/multi-type-documents-spec.md) · [双轴审查与整改证据](../evidence/P2-E36-code-review.md) · [批次收口交接](../handoffs/P2-E36-closeout-next-session.md)。
 
-- [P2-T169 — 企业多类型文档与独立画板支持：功能规格与实施拆解入口](P2-T169.md)（`Planned` / triage: `ready-for-agent` · [Spec](../../design/multi-type-documents-spec.md)）
+- [P2-T169 — 企业多类型文档与独立画板支持：功能规格与实施拆解入口](P2-T169.md)（`Done` / `self_review_passed` 自审 · [Spec](../../design/multi-type-documents-spec.md) · [审查证据](../evidence/P2-E36-code-review.md) · [收口交接](../handoffs/P2-E36-closeout-next-session.md)）
 - [P2-T170 — 文件文档基础闭环：目录树叶子扩展、流式上传与安全友好下载页](P2-T170.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T170.md) · [ADR-082](../../adr/ADR-082-multi-type-documents-and-standalone-board.md) · 已合入 `codex/p2-e36-multi-type-documents@923a2303`）
 - [P2-T171 — 文档中心在线预览：自研 `pdf-viewer` 纯预览接入与图片/纯文本安全预览](P2-T171.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T171.md) · 已合入 `codex/p2-e36-multi-type-documents@d38e3cff`）
 - [P2-T172 — 文件不可变版本链、轻量编校审阅工作台与权限治理联动](P2-T172.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T172.md) · 已合入 `codex/p2-e36-multi-type-documents@e4bb65df`）
 - [P2-T173 — 独立画板（`board`）完整闭环：高频可变草稿、里程碑快照与低频审校](P2-T173.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T173.md) · 已合入 `codex/p2-e36-multi-type-documents@95659424`）
-- [P2-T174 — 发布站点（`site-renderer`）多类型发布、快照冻结与三模式读者端体验](P2-T174.md)（`Ready` / triage: `ready-for-agent` · 依赖 `P2-T171`/`P2-T172`/`P2-T173` 已完成）
-- [P2-T175 — `.dfpkg` v2 原生无损迁移、跨格式导出忽略与 CLI 适配](P2-T175.md)（`Ready` / triage: `ready-for-agent` · 依赖 `P2-T172`/`P2-T173` 已完成）
-- [P2-T176 — 双端全文搜索投影与 AI / RAG 隔离边界](P2-T176.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T174`）
-- [P2-T177 — 全闭环真实隔离栈端到端联合验收、存量升级演练与容器构建验证](P2-T177.md)（`Planned` / triage: `ready-for-agent` · 阻塞于 `P2-T174`/`P2-T175`/`P2-T176`）
+- [P2-T174 — 发布站点（`site-renderer`）多类型发布、快照冻结与三模式读者端体验](P2-T174.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T174.md) · 已合入 `codex/p2-e36-multi-type-documents@1fdc35f9`）
+- [P2-T175 — `.dfpkg` v2 原生无损迁移、跨格式导出忽略与 CLI 适配](P2-T175.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T175.md) · 已合入 `codex/p2-e36-multi-type-documents@5b987ca2`）
+- [P2-T176 — 双端全文搜索投影与 AI / RAG 隔离边界](P2-T176.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T176.md) · 已合入 `codex/p2-e36-multi-type-documents@0632e49c`）
+- [P2-T177 — 全闭环真实隔离栈端到端联合验收、存量升级演练与容器构建验证](P2-T177.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T177.md) · [收口交接](../handoffs/P2-E36-closeout-next-session.md) · 已合入 `codex/p2-e36-multi-type-documents@e158f185`）
