@@ -9095,6 +9095,11 @@ export interface components {
       spaceId?: components["schemas"]["Id"];
       spaceName?: string | null;
       documentId?: components["schemas"]["Id"];
+      /** @description Optional P2-T176 document subtype when kind=document. Omitted values are treated as 'kdoc'. */
+      documentKind?: components["schemas"]["DocumentKind"];
+      fileExtension?: string;
+      originalFilename?: string;
+      mediaType?: string;
       faqId?: components["schemas"]["Id"];
       apiDefinitionId?: components["schemas"]["Id"];
       apiDefinitionName?: string | null;
@@ -9161,6 +9166,11 @@ export interface components {
     /** @description One reader search hit of the current active publication. Derived from the closed reader projection document; it carries no siteId/publicationId/engine key and no editorial state. localeFallback=true means the hit is served from a fallback locale and must never be presented as translated. Document hits carry documentId; FAQ hits carry faqId; API definition hits carry apiDefinitionId, use revision as the exact published DefinitionRevision and use the frozen manifest route. */
     SiteSearchHit: {
       documentId?: components["schemas"]["Id"];
+      /** @description Optional P2-T176 document subtype when kind=document. Omitted values are treated as 'kdoc'. */
+      documentKind?: components["schemas"]["DocumentKind"];
+      fileExtension?: string;
+      originalFilename?: string;
+      mediaType?: string;
       faqId?: components["schemas"]["Id"];
       apiDefinitionId?: components["schemas"]["Id"];
       revision: components["schemas"]["RevisionNumber"];

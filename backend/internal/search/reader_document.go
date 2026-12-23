@@ -12,23 +12,27 @@ import (
 // index write, so an unknown field or a projection leak can never reach the
 // reader index.
 type ReaderDocument struct {
-	Schema         string `json:"schema"`
-	Version        int    `json:"version"`
-	Projection     string `json:"projection"`
-	DocumentKey    string `json:"documentKey"`
-	IndexID        string `json:"indexId"`
-	Kind           string `json:"kind"`
-	SiteID         string `json:"siteId"`
-	PublicationID  string `json:"publicationId"`
-	DocumentID     string `json:"documentId"`
-	Revision       int64  `json:"revision"`
-	Locale         string `json:"locale"`
-	ActualLocale   string `json:"actualLocale"`
-	LocaleFallback bool   `json:"localeFallback"`
-	Title          string `json:"title"`
-	BodyText       string `json:"bodyText"`
-	Route          string `json:"route"`
-	Audience       string `json:"audience"`
+	Schema           string `json:"schema"`
+	Version          int    `json:"version"`
+	Projection       string `json:"projection"`
+	DocumentKey      string `json:"documentKey"`
+	IndexID          string `json:"indexId"`
+	Kind             string `json:"kind"`
+	DocumentKind     string `json:"documentKind,omitempty"`
+	FileExtension    string `json:"fileExtension,omitempty"`
+	OriginalFilename string `json:"originalFilename,omitempty"`
+	MediaType        string `json:"mediaType,omitempty"`
+	SiteID           string `json:"siteId"`
+	PublicationID    string `json:"publicationId"`
+	DocumentID       string `json:"documentId"`
+	Revision         int64  `json:"revision"`
+	Locale           string `json:"locale"`
+	ActualLocale     string `json:"actualLocale"`
+	LocaleFallback   bool   `json:"localeFallback"`
+	Title            string `json:"title"`
+	BodyText         string `json:"bodyText"`
+	Route            string `json:"route"`
+	Audience         string `json:"audience"`
 }
 
 // ReaderDocumentKeyFormat builds the reader logical key. The manifest fixes the
@@ -79,6 +83,8 @@ type PublicationManifest struct {
 		ProjectID string `json:"projectId"`
 	} `json:"site"`
 	Documents []ManifestDocument `json:"documents"`
+	Files     []ManifestFile     `json:"files"`
+	Boards    []ManifestBoard    `json:"boards"`
 	Faqs      []ManifestFaq      `json:"faqs"`
 	Apis      []ManifestApi      `json:"apis"`
 }
@@ -118,6 +124,46 @@ type ManifestDocument struct {
 	Body     json.RawMessage `json:"body"`
 }
 
+// ManifestFile is one frozen approved file document entry in Publication V3.
+type ManifestFile struct {
+	DocumentID string `json:"documentId"`
+	SpaceID    string `json:"spaceId"`
+	Version    int64  `json:"version"`
+	Locale     struct {
+		Target   string `json:"target"`
+		Actual   string `json:"actual"`
+		Fallback bool   `json:"fallback"`
+	} `json:"locale"`
+	Audience         string `json:"audience"`
+	Title            string `json:"title"`
+	Description      string `json:"description"`
+	Route            string `json:"route"`
+	OriginalFilename string `json:"originalFilename"`
+	Extension        string `json:"extension"`
+	MediaType        string `json:"mediaType"`
+	ByteSize         int64  `json:"byteSize"`
+	PreviewKind      string `json:"previewKind"`
+}
+
+// ManifestBoard is one frozen approved standalone board entry in Publication V3.
+type ManifestBoard struct {
+	DocumentID     string `json:"documentId"`
+	SpaceID        string `json:"spaceId"`
+	Version        int64  `json:"version"`
+	DrawingID      string `json:"drawingId"`
+	DrawingVersion int64  `json:"drawingVersion"`
+	Locale         struct {
+		Target   string `json:"target"`
+		Actual   string `json:"actual"`
+		Fallback bool   `json:"fallback"`
+	} `json:"locale"`
+	Audience      string `json:"audience"`
+	Title         string `json:"title"`
+	Description   string `json:"description"`
+	Route         string `json:"route"`
+	ExtractedText string `json:"extractedText"`
+}
+
 // BuildReaderDocuments projects every Manifest (V1/V2/V3) document entry of one exact
 // active Publication. The publication and site identities are cross-checked
 // against the manifest header and the gate row, so a manifest from another
@@ -134,8 +180,8 @@ func BuildReaderDocumentsWithDrawings(siteID, publicationID string, manifestByte
 	if err != nil {
 		return nil, err
 	}
-	documents := make([]ReaderDocument, 0, len(manifest.Documents))
-	seen := make(map[string]bool, len(manifest.Documents))
+	documents := make([]ReaderDocument, 0, len(manifest.Documents)+len(manifest.Files)+len(manifest.Boards))
+	seen := make(map[string]bool, len(manifest.Documents)+len(manifest.Files)+len(manifest.Boards))
 	for _, entry := range manifest.Documents {
 		var body any
 		if len(entry.Body) > 0 {
@@ -159,6 +205,74 @@ func BuildReaderDocumentsWithDrawings(siteID, publicationID string, manifestByte
 			LocaleFallback: entry.Locale.Fallback,
 			Title:          entry.Title,
 			BodyText:       PlainTextWithDrawings(body, drawingTexts),
+			Route:          entry.Route,
+			Audience:       entry.Audience,
+		}
+		if seen[document.DocumentKey] {
+			return nil, fmt.Errorf("publication manifest carries duplicate reader document %q", document.DocumentKey)
+		}
+		seen[document.DocumentKey] = true
+		documents = append(documents, document)
+	}
+	for _, entry := range manifest.Files {
+		title := strings.TrimSpace(entry.Title)
+		if title == "" {
+			title = strings.TrimSpace(entry.OriginalFilename)
+		}
+		if title == "" {
+			title = entry.DocumentID
+		}
+		document := ReaderDocument{
+			Schema:           "search-projection",
+			Version:          1,
+			Projection:       "reader",
+			DocumentKey:      ReaderDocumentKeyFormat(siteID, publicationID, entry.DocumentID, entry.Locale.Target),
+			IndexID:          ReaderIndexKeyFormat(siteID, publicationID, entry.DocumentID, entry.Locale.Target),
+			Kind:             "document",
+			DocumentKind:     "file",
+			FileExtension:    strings.TrimSpace(entry.Extension),
+			OriginalFilename: strings.TrimSpace(entry.OriginalFilename),
+			MediaType:        strings.TrimSpace(entry.MediaType),
+			SiteID:           siteID,
+			PublicationID:    publicationID,
+			DocumentID:       entry.DocumentID,
+			Revision:         entry.Version,
+			Locale:           entry.Locale.Target,
+			ActualLocale:     entry.Locale.Actual,
+			LocaleFallback:   entry.Locale.Fallback,
+			Title:            title,
+			BodyText:         NormalizeFileSearchText(entry.OriginalFilename, entry.Description, entry.Extension, entry.MediaType),
+			Route:            entry.Route,
+			Audience:         entry.Audience,
+		}
+		if seen[document.DocumentKey] {
+			return nil, fmt.Errorf("publication manifest carries duplicate reader document %q", document.DocumentKey)
+		}
+		seen[document.DocumentKey] = true
+		documents = append(documents, document)
+	}
+	for _, entry := range manifest.Boards {
+		title := strings.TrimSpace(entry.Title)
+		if title == "" {
+			title = entry.DocumentID
+		}
+		document := ReaderDocument{
+			Schema:         "search-projection",
+			Version:        1,
+			Projection:     "reader",
+			DocumentKey:    ReaderDocumentKeyFormat(siteID, publicationID, entry.DocumentID, entry.Locale.Target),
+			IndexID:        ReaderIndexKeyFormat(siteID, publicationID, entry.DocumentID, entry.Locale.Target),
+			Kind:           "document",
+			DocumentKind:   "board",
+			SiteID:         siteID,
+			PublicationID:  publicationID,
+			DocumentID:     entry.DocumentID,
+			Revision:       entry.Version,
+			Locale:         entry.Locale.Target,
+			ActualLocale:   entry.Locale.Actual,
+			LocaleFallback: entry.Locale.Fallback,
+			Title:          title,
+			BodyText:       NormalizeBoardSearchText(entry.Description, entry.ExtractedText),
 			Route:          entry.Route,
 			Audience:       entry.Audience,
 		}

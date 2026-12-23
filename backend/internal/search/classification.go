@@ -41,7 +41,7 @@ const AdminIndexUID = "docfabric_admin_v1"
 // permission scoping, locale/editorialState/kind/faqCategoryIds for filters)
 // and rebuild needs projectId to enumerate a project's index documents.
 var AdminFilterableAttributes = []string{
-	"projectId", "spaceId", "documentId", "faqId", "apiDefinitionId", "locale", "editorialState", "kind",
+	"projectId", "spaceId", "documentId", "faqId", "apiDefinitionId", "locale", "editorialState", "kind", "documentKind",
 	"faqCategoryIds",
 }
 
@@ -65,7 +65,7 @@ var AdminClassification = []KindRule{
 	{Kind: "api_definition", Role: RoleTrigger, Operations: []string{"api-definition-create", "api-definition-update", "api-definition-archive", "api-definition-delete", "api-definition-restore", "api-definition-purge"}},
 	{Kind: "api_definition_revision", Role: RoleTrigger, Operations: []string{"api-definition-revision-import", "api-definition-purge"}},
 
-	{Kind: "document", Role: RoleTrigger, Operations: []string{"document-create", "document-duplicate", "document-delete", "document-restore", "document-purge", "mcp.create_document_draft", "mcp.update_document_draft"}},
+	{Kind: "document", Role: RoleTrigger, Operations: []string{"update", "document-create", "document-duplicate", "document-delete", "document-restore", "document-purge", "editorial-action", "document-assign-reviewer", "document-bulk-submit-review", "document-bulk-assign-owner", "mcp.create_document_draft", "mcp.update_document_draft"}},
 	{Kind: "document_variant", Role: RoleTrigger, Operations: []string{"create", "update", "document-variant-create", "document-duplicate", "document-delete", "document-restore", "document-purge", "document-variant-delete", "document-variant-restore", "document-variant-purge", "mcp.create_document_draft", "mcp.submit_document_for_review"}},
 	{Kind: "document_working_copy", Role: RoleTrigger, Operations: []string{"draft-save", "document-variant-create", "document-duplicate", "document-purge", "document-variant-delete", "document-variant-restore", "document-variant-purge", "mcp.create_document_draft", "mcp.update_document_draft"}},
 	{Kind: "document_revision", Role: RoleTrigger, Operations: []string{"revision-create", "mcp.submit_document_for_review"}},

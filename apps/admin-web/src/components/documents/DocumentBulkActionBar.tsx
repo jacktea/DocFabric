@@ -17,6 +17,7 @@ import {
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { MAX_FAQ_SOURCE_DOCUMENTS } from "../ai/faqDraftGenerationModel.ts";
+import { filterKdocDocuments } from "../spaces/fileDocumentModel.ts";
 import type { DocumentItem, SpaceItem } from "../../types.ts";
 import type {
   BulkDocumentAction,
@@ -98,6 +99,10 @@ export function DocumentBulkActionBar({
   const services = useConsoleServices();
   const documentService = injectedDocumentService ?? services.document;
   const projectId = documents[0]?.projectId ?? "";
+  const kdocDocuments = useMemo(
+    () => filterKdocDocuments(documents),
+    [documents],
+  );
   const [dialog, setDialog] = useState<BulkDocumentAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState("");
@@ -398,19 +403,21 @@ export function DocumentBulkActionBar({
             已选定 {documents.length} 篇文档
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            {canGenerateFaq && onGenerateFaq && (
+            {canGenerateFaq && onGenerateFaq && kdocDocuments.length > 0 && (
               <Button
                 ref={faqOpener}
                 variant="default"
                 size="sm"
                 data-testid="bulk-ai-generate-faq-btn"
-                disabled={busy || documents.length > MAX_FAQ_SOURCE_DOCUMENTS}
-                title={
-                  documents.length > MAX_FAQ_SOURCE_DOCUMENTS
-                    ? `单次最多选择 ${MAX_FAQ_SOURCE_DOCUMENTS} 篇文档`
-                    : "基于所选文档正文 AI 生成 FAQ 草稿"
+                disabled={
+                  busy || kdocDocuments.length > MAX_FAQ_SOURCE_DOCUMENTS
                 }
-                onClick={() => onGenerateFaq(documents, faqOpener.current)}
+                title={
+                  kdocDocuments.length > MAX_FAQ_SOURCE_DOCUMENTS
+                    ? `单次最多选择 ${MAX_FAQ_SOURCE_DOCUMENTS} 篇文档`
+                    : "基于所选在线文档正文 AI 生成 FAQ 草稿"
+                }
+                onClick={() => onGenerateFaq(kdocDocuments, faqOpener.current)}
               >
                 <ConsoleIcon name="snippet" size={16} />
                 AI 生成 FAQ

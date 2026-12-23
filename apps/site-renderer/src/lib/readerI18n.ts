@@ -262,6 +262,8 @@ const en = {
     kindFaq: "FAQ",
     kindApi: "API contract",
     kindDocument: "Document",
+    kindFile: "File",
+    kindBoard: "Board",
     fallbackChip: "Untranslated · explicit fallback",
     fallbackTitle: (locale: string, actual: string) =>
       `This content has no approved translation in ${locale}; the Site's policy explicitly falls back to ${actual}, which is not a translation.`,
@@ -503,6 +505,8 @@ const en = {
   quickSearch: {
     groups: {
       document: "Documents",
+      file: "Files",
+      board: "Boards",
       heading: "Sections",
       faq: "FAQ",
       api: "API references",
@@ -898,6 +902,8 @@ const zhCN: ReaderMessages = {
     kindFaq: "FAQ",
     kindApi: "API 契约",
     kindDocument: "文档",
+    kindFile: "文件",
+    kindBoard: "画板",
     fallbackChip: "未翻译 · 显式回退",
     fallbackTitle: (locale: string, actual: string) =>
       `该内容在 ${locale} 下暂无已批准翻译，已按站点语言策略显式回退至 ${actual} 呈现；这不是已翻译内容。`,
@@ -1125,6 +1131,8 @@ const zhCN: ReaderMessages = {
   quickSearch: {
     groups: {
       document: "文档",
+      file: "文件",
+      board: "画板",
       heading: "章节",
       faq: "常见问题",
       api: "API 接口",

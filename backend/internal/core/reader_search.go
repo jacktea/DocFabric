@@ -224,17 +224,39 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 			id := coreapi.Id(hit.APIDefinitionID)
 			apiDefinitionID = &id
 		}
+		var documentKind *coreapi.DocumentKind
+		var fileExtension, originalFilename, mediaType *string
+		if hit.Kind == "document" && hit.DocumentKind != "" {
+			dk := coreapi.DocumentKind(hit.DocumentKind)
+			documentKind = &dk
+			if hit.FileExtension != "" {
+				v := hit.FileExtension
+				fileExtension = &v
+			}
+			if hit.OriginalFilename != "" {
+				v := hit.OriginalFilename
+				originalFilename = &v
+			}
+			if hit.MediaType != "" {
+				v := hit.MediaType
+				mediaType = &v
+			}
+		}
 		items = append(items, coreapi.SiteSearchHit{
-			DocumentId:      documentID,
-			FaqId:           faqID,
-			ApiDefinitionId: apiDefinitionID,
-			Revision:        coreapi.RevisionNumber(hit.Revision),
-			Kind:            coreapi.SiteSearchHitKind(hit.Kind),
-			Locale:          coreapi.Locale(hit.Locale),
-			ActualLocale:    coreapi.Locale(hit.ActualLocale),
-			LocaleFallback:  hit.LocaleFallback,
-			Title:           hit.Title,
-			BodySnippet:     bodySnippet,
+			DocumentId:       documentID,
+			DocumentKind:     documentKind,
+			FileExtension:    fileExtension,
+			OriginalFilename: originalFilename,
+			MediaType:        mediaType,
+			FaqId:            faqID,
+			ApiDefinitionId:  apiDefinitionID,
+			Revision:         coreapi.RevisionNumber(hit.Revision),
+			Kind:             coreapi.SiteSearchHitKind(hit.Kind),
+			Locale:           coreapi.Locale(hit.Locale),
+			ActualLocale:     coreapi.Locale(hit.ActualLocale),
+			LocaleFallback:   hit.LocaleFallback,
+			Title:            hit.Title,
+			BodySnippet:      bodySnippet,
 			Highlights: coreapi.SiteSearchHighlights{
 				Title:    highTitle,
 				BodyText: highBody,

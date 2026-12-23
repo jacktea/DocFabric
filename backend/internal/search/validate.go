@@ -24,23 +24,34 @@ type Issue struct {
 }
 
 var (
-	idPattern      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
-	tokenPattern   = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
-	localePattern  = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
-	adminKeyShape  = regexp.MustCompile(`^adm:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
-	engineKeyShape = regexp.MustCompile(`^adm-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
-	timePattern    = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$`)
-	audienceValues = map[string]bool{"Public": true, "Customer": true, "Partner": true, "Internal": true, "Private": true}
-	stateValues    = map[string]bool{"draft": true, "in_review": true, "approved": true, "archived": true}
+	idPattern          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
+	tokenPattern       = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+	localePattern      = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
+	adminKeyShape      = regexp.MustCompile(`^adm:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
+	engineKeyShape     = regexp.MustCompile(`^adm-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
+	timePattern        = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$`)
+	audienceValues     = map[string]bool{"Public": true, "Customer": true, "Partner": true, "Internal": true, "Private": true}
+	stateValues        = map[string]bool{"draft": true, "in_review": true, "approved": true, "archived": true}
+	documentKindValues = map[string]bool{"kdoc": true, "file": true, "board": true}
 )
 
 // adminSchemaFields is the closed property set of admin-document.schema.json.
 var adminSchemaFields = []string{
 	"schema", "version", "projection", "documentKey", "indexId", "kind",
+	"documentKind", "fileExtension", "originalFilename", "mediaType",
 	"projectId", "spaceId", "documentId", "locale", "editorialState",
 	"workingCopyVersion", "approvedRevision", "reviewRevision", "title",
 	"bodyText", "audience", "ownerUserId",
 	"updatedAt",
+}
+
+func isOptionalDocumentField(field string) bool {
+	switch field {
+	case "indexId", "documentKind", "fileExtension", "originalFilename", "mediaType":
+		return true
+	default:
+		return false
+	}
 }
 
 // AdminDeclaredStates mirrors the manifest's declared admin editorial states.
@@ -91,7 +102,7 @@ func validateAdminIssues(input any) []Issue {
 	allowed := make(map[string]bool, len(adminSchemaFields))
 	for _, field := range adminSchemaFields {
 		allowed[field] = true
-		if field == "indexId" {
+		if isOptionalDocumentField(field) {
 			continue
 		}
 		if _, present := object[field]; !present {
@@ -126,6 +137,27 @@ func validateAdminIssues(input any) []Issue {
 	}
 	if value, ok := object["kind"].(string); !ok || ok && value != "document" {
 		add("/kind", "must be equal to constant")
+	}
+	if value, present := object["documentKind"]; present {
+		dk, ok := value.(string)
+		if !ok || !documentKindValues[dk] {
+			add("/documentKind", "must be equal to one of the allowed values")
+		}
+	}
+	if _, present := object["fileExtension"]; present {
+		if value, ok := text("fileExtension"); ok && utf16Length(value) > 32 {
+			add("/fileExtension", "must NOT have more than 32 characters")
+		}
+	}
+	if _, present := object["originalFilename"]; present {
+		if value, ok := text("originalFilename"); ok && (utf16Length(value) < 1 || utf16Length(value) > 255) {
+			add("/originalFilename", "must have length between 1 and 255")
+		}
+	}
+	if _, present := object["mediaType"]; present {
+		if value, ok := text("mediaType"); ok && (utf16Length(value) < 1 || utf16Length(value) > 255) {
+			add("/mediaType", "must have length between 1 and 255")
+		}
 	}
 	pattern("documentKey", adminKeyShape)
 	if _, present := object["indexId"]; present {

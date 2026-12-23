@@ -23228,6 +23228,15 @@ components:
             "spaceId": { "$ref": "#/components/schemas/Id" },
             "spaceName": { "type": ["string", "null"] },
             "documentId": { "$ref": "#/components/schemas/Id" },
+            "documentKind":
+              {
+                "$ref": "#/components/schemas/DocumentKind",
+                "description": "Optional P2-T176 document subtype when kind=document. Omitted values are treated as 'kdoc'.",
+              },
+            "fileExtension": { "type": "string", "maxLength": 32 },
+            "originalFilename":
+              { "type": "string", "minLength": 1, "maxLength": 255 },
+            "mediaType": { "type": "string", "minLength": 1, "maxLength": 255 },
             "faqId": { "$ref": "#/components/schemas/Id" },
             "apiDefinitionId": { "$ref": "#/components/schemas/Id" },
             "apiDefinitionName": { "type": ["string", "null"] },
@@ -23498,6 +23507,15 @@ components:
         "properties":
           {
             "documentId": { "$ref": "#/components/schemas/Id" },
+            "documentKind":
+              {
+                "$ref": "#/components/schemas/DocumentKind",
+                "description": "Optional P2-T176 document subtype when kind=document. Omitted values are treated as 'kdoc'.",
+              },
+            "fileExtension": { "type": "string", "maxLength": 32 },
+            "originalFilename":
+              { "type": "string", "minLength": 1, "maxLength": 255 },
+            "mediaType": { "type": "string", "minLength": 1, "maxLength": 255 },
             "faqId": { "$ref": "#/components/schemas/Id" },
             "apiDefinitionId": { "$ref": "#/components/schemas/Id" },
             "revision": { "$ref": "#/components/schemas/RevisionNumber" },

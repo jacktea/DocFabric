@@ -554,6 +554,62 @@
           "message": "localeFallback must match whether the actual locale differs"
         }
       ]
+    },
+    {
+      "file": "admin-file.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-board.json",
+      "projection": "admin",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-file.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-board.json",
+      "projection": "reader",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-file.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'admin' but is validated as 'reader'"
+        }
+      ]
+    },
+    {
+      "file": "reader-file.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'reader' but is validated as 'admin'"
+        }
+      ]
+    },
+    {
+      "file": "reader-file-with-editorial-state.json",
+      "projection": "reader",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/editorialState",
+          "code": "schema",
+          "message": "must NOT have additional properties"
+        }
+      ]
     }
   ]
 }

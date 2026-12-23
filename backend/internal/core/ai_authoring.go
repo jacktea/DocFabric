@@ -449,6 +449,9 @@ func (s *projectSession) authorizeAuthoringTarget(proj coreapi.Project, parsed p
 		if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
 			return "", nil, problem("FORBIDDEN"), nil
 		}
+		if docRow.documentKind != "kdoc" {
+			return "", nil, documentKindNotSupportedProblem("/entityId"), nil
+		}
 		if proj.Lifecycle == "archived" || docRow.projectArchived || docRow.spaceArchived {
 			return "", nil, problem("ARCHIVED"), nil
 		}

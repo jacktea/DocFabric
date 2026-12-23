@@ -482,20 +482,23 @@ func runCrossEntityChat[T any](
 func loadFaqDraftSourceDocuments(ctx context.Context, db aiDB, projectID string, input faqDraftsJobInput) ([]ai.CrossEntitySourceDocument, string, string, error) {
 	documents := make([]ai.CrossEntitySourceDocument, 0, len(input.SourceDocumentIDs))
 	for _, docID := range input.SourceDocumentIDs {
-		var projectLifecycle, spaceLifecycle string
+		var projectLifecycle, spaceLifecycle, documentKind string
 		var deletedAt *time.Time
 		err := db.QueryRow(ctx, `
-			SELECT p.lifecycle::text, s.lifecycle::text, d.deleted_at
+			SELECT p.lifecycle::text, s.lifecycle::text, d.document_kind, d.deleted_at
 			FROM documents d
 			JOIN projects p ON p.id = d.project_id
 			JOIN spaces s ON s.id = d.space_id
 			WHERE d.id = $1 AND d.project_id = $2`, docID, projectID,
-		).Scan(&projectLifecycle, &spaceLifecycle, &deletedAt)
+		).Scan(&projectLifecycle, &spaceLifecycle, &documentKind, &deletedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, "AI_SOURCE_SCOPE_INVALID", "a selected source document is unavailable", nil
 		}
 		if err != nil {
 			return nil, "", "", err
+		}
+		if documentKind != "kdoc" {
+			return nil, "DOCUMENT_KIND_NOT_SUPPORTED", "only kdoc documents can be used as FAQ draft sources", nil
 		}
 		if deletedAt != nil {
 			return nil, "CONTENT_DELETED", "a selected source document was deleted", nil

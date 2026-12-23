@@ -176,8 +176,8 @@ func TestClassificationMatchesManifest(t *testing.T) {
 	if _, ok := ClassifyAdmin("definitely_not_a_kind"); ok {
 		t.Fatal("unknown kinds must not classify")
 	}
-	if got := len(AdminFilterableAttributes); got != 9 {
-		t.Fatalf("expected 9 admin filterable attributes, got %d (%v)", got, AdminFilterableAttributes)
+	if got := len(AdminFilterableAttributes); got != 10 {
+		t.Fatalf("expected 10 admin filterable attributes, got %d (%v)", got, AdminFilterableAttributes)
 	}
 	if !AdmittedTrigger("document_working_copy", "draft-save") {
 		t.Fatal("draft-save must be an admitted trigger")
@@ -331,12 +331,19 @@ func TestBuildAdminDocumentProjectsWorkingCopyTruth(t *testing.T) {
 	encoded, _ := json.Marshal(document)
 	var fields map[string]any
 	_ = json.Unmarshal(encoded, &fields)
-	if len(fields) != len(adminSchemaFields) {
-		t.Fatalf("projection field set drifted: %v", fields)
-	}
+	allowed := make(map[string]bool, len(adminSchemaFields))
 	for _, field := range adminSchemaFields {
+		allowed[field] = true
+		if isOptionalDocumentField(field) && field != "indexId" {
+			continue
+		}
 		if _, ok := fields[field]; !ok {
 			t.Fatalf("projection is missing schema field %q", field)
+		}
+	}
+	for field := range fields {
+		if !allowed[field] {
+			t.Fatalf("projection field set drifted with unexpected %q: %v", field, fields)
 		}
 	}
 }

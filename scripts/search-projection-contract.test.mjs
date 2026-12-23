@@ -331,10 +331,10 @@ test("validation reports exact boundary values and never mutates input", () => {
 
 test("the shared fixture matrix pins every verdict on both projections", () => {
   const report = runMatrix();
-  assert.equal(report.entries, 59);
+  assert.equal(report.entries, 66);
   assert.deepEqual(
     [report.admin, report.reader, report.admin_chunk, report.reader_chunk],
-    [23, 20, 9, 7],
+    [26, 24, 9, 7],
   );
   assert.equal(
     report.admin + report.reader + report.admin_chunk + report.reader_chunk,
@@ -488,9 +488,9 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   // P2-T163 adds the three template-category CRUD operations.
   assert.equal(first.coreOperations, 121);
   assert.deepEqual(first.matrix, {
-    entries: 59,
-    admin: 23,
-    reader: 20,
+    entries: 66,
+    admin: 26,
+    reader: 24,
     admin_chunk: 9,
     reader_chunk: 7,
   });

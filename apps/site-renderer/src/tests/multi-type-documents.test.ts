@@ -36,6 +36,13 @@ import {
 } from "../lib/readerPdfViewer.ts";
 import { readerRouteProps, readerRoutes } from "../lib/routes.ts";
 import { buildSitemapXml } from "../lib/seo.ts";
+import {
+  groupQuickItems,
+  itemsFromSearchResponse,
+  parseQuickSearchIndex,
+  searchQuickIndex,
+} from "../lib/quickSearch.ts";
+import { buildQuickSearchIndex } from "../lib/quickSearchServer.ts";
 
 const sha = (buf: Buffer | string) =>
   crypto.createHash("sha256").update(buf).digest("hex");
@@ -497,4 +504,82 @@ test("readerPdfViewer pure preview config and file resource helpers", () => {
   });
   assert.ok(jsHeaders["content-disposition"]?.startsWith("attachment;"));
   assert.equal(jsHeaders["content-security-policy"], "sandbox");
+});
+
+test("static search index and managed quick search surface file and board hits with distinct badges", () => {
+  const pdf = Buffer.from("%PDF-1.4\n%%EOF\n");
+  const html = Buffer.from("<!doctype html>");
+  const txt = Buffer.from("alpha\nbeta\ngamma\n");
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`);
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const manifest = makeMultiTypeManifest(pdf, html, txt, svg, png);
+  const source: ReaderSource = {
+    mode: "fixture",
+    manifest,
+    effectiveTheme: null,
+    publicationId: manifest.publicationId,
+    buildId: "bld_mt_1",
+    assetPrefix: "/_pub/bld_mt_1/",
+    payloads: new Map(),
+  };
+
+  const rawIndex = buildQuickSearchIndex(source);
+  const parsed = parseQuickSearchIndex(rawIndex);
+
+  const pdfHits = searchQuickIndex(parsed, "manual.pdf", "en");
+  assert.equal(pdfHits.length, 1);
+  assert.equal(pdfHits[0].kind, "file");
+  assert.equal(pdfHits[0].route, "/en/manual-pdf");
+
+  const boardHits = searchQuickIndex(parsed, "gateway", "en");
+  assert.equal(boardHits.length, 1);
+  assert.equal(boardHits[0].kind, "board");
+  assert.equal(boardHits[0].route, "/en/arch-board");
+
+  const grouped = groupQuickItems([...pdfHits, ...boardHits], "zh-CN");
+  assert.deepEqual(
+    grouped.map((g) => ({ kind: g.kind, label: g.label })),
+    [
+      { kind: "file", label: "文件" },
+      { kind: "board", label: "画板" },
+    ],
+  );
+
+  const gatewayHits = itemsFromSearchResponse({
+    items: [
+      {
+        kind: "document",
+        documentKind: "file",
+        fileExtension: ".pdf",
+        originalFilename: "manual.pdf",
+        title: "Manual PDF",
+        bodySnippet: "Operations manual pdf",
+        route: "/en/manual-pdf",
+        locale: "en",
+      },
+      {
+        kind: "document",
+        documentKind: "board",
+        title: "Arch Board",
+        bodySnippet: "Ingress Gateway Worker",
+        route: "/en/arch-board",
+        locale: "en",
+      },
+      {
+        kind: "document",
+        title: "KDoc Page",
+        bodySnippet: "Normal doc",
+        route: "/en/doc-1",
+        locale: "en",
+      },
+    ],
+  });
+  assert.deepEqual(
+    gatewayHits.map((h) => [h.kind, h.route]),
+    [
+      ["file", "/en/manual-pdf"],
+      ["board", "/en/arch-board"],
+      ["document", "/en/doc-1"],
+    ],
+  );
 });

@@ -54,6 +54,7 @@ import { DocumentBulkActionBar } from "../documents/DocumentBulkActionBar.tsx";
 import { DocumentEmptyState } from "../documents/DocumentEmptyState.tsx";
 import { DeleteDocumentModal } from "../trash/DeleteDocumentModal.tsx";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
+import { filterKdocDocuments } from "./fileDocumentModel.ts";
 import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
 import { flattenSpaceTreeOptions } from "../sites/siteSources.ts";
 import { useProjectMembers } from "../members/useProjectMembers.ts";
@@ -720,8 +721,10 @@ export const SpaceDocumentsTab: React.FC<SpaceDocumentsTabProps> = ({
             supported
             canGenerateFaq={canGenerateFaq}
             onGenerateFaq={(docs, triggerEl) => {
+              const kdocs = filterKdocDocuments(docs);
+              if (kdocs.length === 0) return;
               faqGenTriggerRef.current = triggerEl;
-              setFaqGenDocs(docs);
+              setFaqGenDocs(kdocs);
             }}
             onClearSelection={() => setSelectedDocIds(new Set())}
             onSettled={(failedIds) => {

@@ -513,6 +513,16 @@ func AdminChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg C
 		if err != nil {
 			return err
 		}
+		if len(chunks) == 0 && len(missingFamilies) == 0 && len(missingVariants) == 0 {
+			_, _ = pool.Exec(ctx, `
+				INSERT INTO ai_chunk_projection_inbox(consumer, event_id, project_id, processed_at)
+				VALUES ($1, $2, $3, clock_timestamp())
+				ON CONFLICT (consumer, event_id)
+				DO UPDATE SET processed_at = clock_timestamp(), last_error = NULL`,
+				search.AdminChunkConsumer, event.ID, envelope.ProjectID,
+			)
+			return nil
+		}
 
 		if len(chunks) > 0 {
 			if err := attachAdminChunkVectors(ctx, pool, client, usageWriter, orgID, envelope.ProjectID, resolved, chunks); err != nil {
@@ -1114,6 +1124,7 @@ func AdminChunkDelayEnqueuer(pool *pgxpool.Pool, cfg ChunkProjectionConfig) Batc
 		enabledProjects := make(map[string]bool, len(projectIDs))
 		var active []adminProjectionEvent
 		var indirectTargets map[string][]string
+		nonKdocDocIDs := make(map[string]bool)
 
 		err := func() error {
 			readTx, err := pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
@@ -1158,6 +1169,44 @@ func AdminChunkDelayEnqueuer(pool *pgxpool.Pool, cfg ChunkProjectionConfig) Batc
 			indirectTargets, err = resolveAdminIndirectTargets(ctx, readTx, activeEnvs)
 			if err != nil {
 				return err
+			}
+			// P2-T176: explicitly exclude file/board documents so they produce
+			// zero dirty chunk queue rows, zero retries, and zero DLQ errors.
+			docIDSet := make(map[string]bool)
+			for _, env := range activeEnvs {
+				switch {
+				case search.IsApiEventKind(env.Target.Kind), search.IsFaqEventKind(env.Target.Kind):
+				case env.Target.Kind == "space" || env.Target.Kind == "space_node":
+					for _, id := range indirectTargets[env.Target.Kind+":"+env.Target.ID] {
+						docIDSet[id] = true
+					}
+				default:
+					docIDSet[env.Target.ID] = true
+				}
+			}
+			if len(docIDSet) > 0 {
+				ids := make([]string, 0, len(docIDSet))
+				for id := range docIDSet {
+					ids = append(ids, id)
+				}
+				kindRows, kErr := readTx.Query(ctx,
+					`SELECT id FROM documents WHERE id = ANY($1::text[]) AND document_kind <> 'kdoc'`, ids)
+				if kErr != nil {
+					return kErr
+				}
+				for kindRows.Next() {
+					var id string
+					if scanErr := kindRows.Scan(&id); scanErr != nil {
+						kindRows.Close()
+						return scanErr
+					}
+					nonKdocDocIDs[id] = true
+				}
+				if kErr := kindRows.Err(); kErr != nil {
+					kindRows.Close()
+					return kErr
+				}
+				kindRows.Close()
 			}
 			return readTx.Commit(ctx)
 		}()
@@ -1220,11 +1269,20 @@ func AdminChunkDelayEnqueuer(pool *pgxpool.Pool, cfg ChunkProjectionConfig) Batc
 				}
 			case env.Target.Kind == "space" || env.Target.Kind == "space_node":
 				for _, docID := range indirectTargets[env.Target.Kind+":"+env.Target.ID] {
+					if nonKdocDocIDs[docID] {
+						continue
+					}
 					addEntry(env.ProjectID, "document", docID, "", delayed, item.event.ID)
 				}
 			case env.Target.Kind == "document":
+				if nonKdocDocIDs[env.Target.ID] {
+					continue
+				}
 				addEntry(env.ProjectID, "document", env.Target.ID, "", delayed, item.event.ID)
 			default:
+				if nonKdocDocIDs[env.Target.ID] {
+					continue
+				}
 				locale := ""
 				if env.Target.Locale != nil {
 					locale = *env.Target.Locale

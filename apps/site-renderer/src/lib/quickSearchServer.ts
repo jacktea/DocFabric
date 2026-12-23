@@ -24,6 +24,70 @@ import {
 
 /** Label of the closest Folder around every document, per Locale (the most
  * specific one wins; a page outside every group has no entry). */
+function fileTypeTag(ext: string, mediaType: string): string {
+  switch (ext) {
+    case "pdf":
+      return "pdf";
+    case "doc":
+    case "docx":
+    case "rtf":
+    case "odt":
+      return "word document";
+    case "xls":
+    case "xlsx":
+    case "ods":
+      return "excel spreadsheet";
+    case "csv":
+      return "excel spreadsheet csv";
+    case "ppt":
+    case "pptx":
+    case "key":
+    case "odp":
+      return "powerpoint presentation";
+    case "png":
+    case "jpg":
+    case "jpeg":
+    case "webp":
+    case "gif":
+    case "svg":
+    case "bmp":
+    case "tif":
+    case "tiff":
+    case "avif":
+      return "image";
+    case "md":
+    case "markdown":
+      return "markdown text";
+    case "txt":
+    case "log":
+    case "json":
+    case "yaml":
+    case "yml":
+    case "toml":
+    case "ini":
+    case "conf":
+    case "xml":
+    case "html":
+    case "css":
+    case "js":
+    case "ts":
+    case "sql":
+      return "text";
+    case "zip":
+    case "tar":
+    case "gz":
+    case "tgz":
+    case "7z":
+    case "rar":
+      return "archive";
+    default:
+      if (mediaType.toLowerCase().startsWith("image/")) return "image";
+      if (mediaType.toLowerCase().startsWith("text/")) return "text";
+      if (mediaType.toLowerCase() === "application/pdf") return "pdf";
+      return "";
+  }
+}
+
 function groupLabels(
   manifest: PublicationManifest,
   locale: string,
@@ -129,6 +193,42 @@ export function buildQuickSearchIndex(source: ReaderSource): QuickSearchItem[] {
       route: faq.route,
       locale: faq.locale.target,
     });
+  }
+  if (manifest.version === 3) {
+    for (const file of manifest.files ?? []) {
+      const ext = file.extension.trim().toLowerCase();
+      const bareExt = ext.startsWith(".") ? ext.slice(1) : ext;
+      const typeTag = fileTypeTag(bareExt, file.mediaType);
+      const subtitle = [
+        file.originalFilename,
+        file.description,
+        ext,
+        bareExt && bareExt !== ext ? bareExt : "",
+        typeTag,
+      ]
+        .filter((part) => part && part.trim() !== "")
+        .join(" · ");
+      items.push({
+        kind: "file",
+        title: file.title,
+        subtitle,
+        route: file.route,
+        locale: file.locale.target,
+      });
+    }
+    for (const board of manifest.boards ?? []) {
+      const extracted = (board.extractedText ?? "").trim().slice(0, 2000);
+      const subtitle = [board.description, extracted]
+        .filter((part) => part && part.trim() !== "")
+        .join(" · ");
+      items.push({
+        kind: "board",
+        title: board.title,
+        subtitle,
+        route: board.route,
+        locale: board.locale.target,
+      });
+    }
   }
   for (const api of manifest.apis) {
     const locale = api.locale.target;

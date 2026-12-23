@@ -44,6 +44,24 @@
     "kind": {
       "const": "document"
     },
+    "documentKind": {
+      "enum": ["kdoc", "file", "board"],
+      "description": "Optional P2-T176 document subtype under kind=document. Omitted values are treated as 'kdoc' for backward compatibility."
+    },
+    "fileExtension": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "originalFilename": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "mediaType": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
     "siteId": {
       "$ref": "#/$defs/id"
     },

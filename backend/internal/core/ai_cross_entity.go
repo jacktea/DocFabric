@@ -183,6 +183,9 @@ func (s *projectSession) validateFaqSourceDocuments(projectID string, sourceIDs 
 		if !slices.Contains(actionsFor(row.role()), coreapi.PermissionAction("read")) {
 			return problem("AI_SOURCE_SCOPE_INVALID"), nil
 		}
+		if row.documentKind != "kdoc" {
+			return documentKindNotSupportedProblem("/sourceDocumentIds"), nil
+		}
 		if row.projectArchived || row.spaceArchived {
 			return problem("AI_SOURCE_SCOPE_INVALID"), nil
 		}

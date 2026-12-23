@@ -15,6 +15,7 @@ import {
 import { PROJECT_NAV_ITEMS } from "../../constants/navigation.ts";
 import type { Project, SpaceItem } from "../../types.ts";
 import type { ProjectSearchHit } from "../../services/searchService.ts";
+import { searchHitDisplayKind } from "../search/searchNavigation.ts";
 import { useConsoleServices } from "../../services/consoleServices.ts";
 import {
   COMMAND_PALETTE_SEARCH_DEBOUNCE_MS,
@@ -78,8 +79,14 @@ const DOCUMENT_GROUP_LIMIT = 8;
 
 function hitMeta(hit: ProjectSearchHit): string {
   const parts: string[] = [];
+  if (hit.documentKind === "file" || hit.documentKind === "board") {
+    parts.push(searchHitDisplayKind(hit).label);
+  }
   if (hit.spaceName) parts.push(hit.spaceName);
-  if (hit.locale) parts.push(hit.locale);
+  if (hit.locale && hit.locale !== "und") parts.push(hit.locale);
+  else if (hit.documentKind === "file" || hit.documentKind === "board") {
+    parts.push("语言无关");
+  }
   const stateLabel: Record<string, string> = {
     draft: "草稿",
     in_review: "审核中",
@@ -292,15 +299,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           for (const hit of docSearch.hits.slice(0, DOCUMENT_GROUP_LIMIT)) {
             if (hit.kind !== "document" || !hit.documentId) continue;
             const documentId = hit.documentId;
+            const displayKind = searchHitDisplayKind(hit);
             documentItems.push({
               id: `document:${hit.indexId}`,
               group: "document",
               label: hit.title,
               description: hitMeta(hit),
-              icon: "article",
+              icon: displayKind.icon,
               testId: `command-palette-document-${documentId}`,
               onSelect: () =>
-                onOpenDocument(documentId, hit.locale, hit.spaceId),
+                onOpenDocument(
+                  documentId,
+                  hit.locale === "und" ? undefined : hit.locale,
+                  hit.spaceId,
+                ),
             });
           }
         }

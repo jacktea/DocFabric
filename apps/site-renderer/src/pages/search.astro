@@ -377,6 +377,9 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
 
     type SearchHit = {
       documentId?: string;
+      documentKind?: "kdoc" | "file" | "board";
+      fileExtension?: string;
+      originalFilename?: string;
       faqId?: string;
       revision: number;
       kind: string;
@@ -757,8 +760,15 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
             ? t.searchPage.kindFaq
             : hit.kind === "api_contract"
               ? t.searchPage.kindApi
-              : t.searchPage.kindDocument;
+              : hit.documentKind === "file"
+                ? t.searchPage.kindFile
+                : hit.documentKind === "board"
+                  ? t.searchPage.kindBoard
+                  : t.searchPage.kindDocument;
         item.setAttribute("data-kind", hit.kind);
+        if (hit.documentKind) {
+          item.setAttribute("data-document-kind", hit.documentKind);
+        }
         item.appendChild(badge);
         const title = document.createElement("h3");
         title.className = "search-hit-title";

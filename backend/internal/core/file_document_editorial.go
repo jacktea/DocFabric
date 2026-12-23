@@ -303,6 +303,11 @@ SET editorial_state=$2, review_version=$3, approved_version=$4,
 WHERE document_id=$1`, docID, nextState, nextReview, nextApproved, assignedReviewer); err != nil {
 		return nil, err
 	}
+	// Touch documents.updated_at (without changing metadata_version) so the
+	// existing z_core_change trigger emits an admitted admin search event.
+	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, docID); err != nil {
+		return nil, err
+	}
 	updated, newTag, err := fileEditorialRepresentationTx(s.ctx, s.tx, docID, scope.Project.OrganizationId, s.principal, r.role(), false)
 	if err != nil {
 		return nil, err
@@ -392,6 +397,9 @@ VALUES($1,$2,$3,'assign_reviewer',$4,$5,$6,NULL)`, newEntityID("fed"), docID, le
 SET assigned_reviewer_user_id=$2,
     assigned_at=CASE WHEN $2::public.core_id IS NULL THEN NULL ELSE clock_timestamp() END
 WHERE document_id=$1`, docID, target); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, docID); err != nil {
 		return nil, err
 	}
 	updated, newTag, err := fileEditorialRepresentationTx(s.ctx, s.tx, docID, scope.Project.OrganizationId, s.principal, r.role(), false)

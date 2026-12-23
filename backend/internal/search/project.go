@@ -68,6 +68,23 @@ const truthSelect = `SELECT d.id,d.project_id,d.space_id,d.owner_user_id,
  JOIN document_variants v ON v.document_id=d.id
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale`
 
+const fileTruthSelect = `SELECT d.id,d.project_id,d.space_id,d.owner_user_id,
+ fs.editorial_state::text,fs.approved_version,fs.review_version,d.metadata_version,
+ fs.title,d.description,fv.original_filename,fv.extension,fv.media_type,
+ sp.default_audience::text,GREATEST(d.updated_at,fs.updated_at,fv.created_at)
+ FROM documents d
+ JOIN document_file_states fs ON fs.document_id=d.id
+ JOIN document_file_versions fv ON fv.document_id=fs.document_id AND fv.version=fs.current_version
+ JOIN spaces sp ON sp.id=d.space_id`
+
+const boardTruthSelect = `SELECT d.id,d.project_id,d.space_id,d.owner_user_id,
+ bs.editorial_state::text,bs.approved_version,bs.review_version,bs.draft_version,
+ bs.title,d.description,bs.draft_extracted_text,
+ sp.default_audience::text,GREATEST(d.updated_at,bs.draft_updated_at)
+ FROM documents d
+ JOIN document_board_states bs ON bs.document_id=d.id
+ JOIN spaces sp ON sp.id=d.space_id`
+
 // LoadTargetDocuments projects the current truth of the resolved targets.
 // A variant without a working copy cannot exist under the frozen write paths
 // (both rows are inserted together); the inner join keeps the projection from
@@ -102,7 +119,7 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 		return documents, missingFamilies, missingVariants, nil
 	}
 	rowsByDocument := map[string][]TruthRow{}
-	rows, e := q.Query(ctx, truthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, ids)
+	rows, e := q.Query(ctx, truthSelect+` WHERE d.id = ANY($1::text[]) AND d.document_kind = 'kdoc' AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, ids)
 	if e != nil {
 		return nil, nil, nil, fmt.Errorf("load admin projection truth: %w", e)
 	}
@@ -122,9 +139,81 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 	}
 	rows.Close()
 
+	fileDocsByID := map[string]AdminDocument{}
+	fileRows, e := q.Query(ctx, fileTruthSelect+` WHERE d.id = ANY($1::text[]) AND d.document_kind = 'file' AND d.deleted_at IS NULL ORDER BY d.id`, ids)
+	if e != nil {
+		return nil, nil, nil, fmt.Errorf("load admin file projection truth: %w", e)
+	}
+	for fileRows.Next() {
+		var fr FileTruthRow
+		if e := fileRows.Scan(&fr.DocumentID, &fr.ProjectID, &fr.SpaceID, &fr.OwnerUserID,
+			&fr.EditorialState, &fr.Approved, &fr.Review, &fr.MetadataVersion,
+			&fr.Title, &fr.Description, &fr.OriginalFilename, &fr.Extension, &fr.MediaType,
+			&fr.Audience, &fr.UpdatedAt); e != nil {
+			fileRows.Close()
+			return nil, nil, nil, fmt.Errorf("load admin file projection truth: %w", e)
+		}
+		doc, buildErr := BuildAdminFileDocument(fr)
+		if buildErr != nil {
+			fileRows.Close()
+			return nil, nil, nil, fmt.Errorf("build admin file projection: %w", buildErr)
+		}
+		fileDocsByID[fr.DocumentID] = doc
+	}
+	if e := fileRows.Err(); e != nil {
+		fileRows.Close()
+		return nil, nil, nil, fmt.Errorf("load admin file projection truth: %w", e)
+	}
+	fileRows.Close()
+
+	boardDocsByID := map[string]AdminDocument{}
+	boardRows, e := q.Query(ctx, boardTruthSelect+` WHERE d.id = ANY($1::text[]) AND d.document_kind = 'board' AND d.deleted_at IS NULL ORDER BY d.id`, ids)
+	if e != nil {
+		return nil, nil, nil, fmt.Errorf("load admin board projection truth: %w", e)
+	}
+	for boardRows.Next() {
+		var br BoardTruthRow
+		if e := boardRows.Scan(&br.DocumentID, &br.ProjectID, &br.SpaceID, &br.OwnerUserID,
+			&br.EditorialState, &br.Approved, &br.Review, &br.DraftVersion,
+			&br.Title, &br.Description, &br.ExtractedText,
+			&br.Audience, &br.UpdatedAt); e != nil {
+			boardRows.Close()
+			return nil, nil, nil, fmt.Errorf("load admin board projection truth: %w", e)
+		}
+		doc, buildErr := BuildAdminBoardDocument(br)
+		if buildErr != nil {
+			boardRows.Close()
+			return nil, nil, nil, fmt.Errorf("build admin board projection: %w", buildErr)
+		}
+		boardDocsByID[br.DocumentID] = doc
+	}
+	if e := boardRows.Err(); e != nil {
+		boardRows.Close()
+		return nil, nil, nil, fmt.Errorf("load admin board projection truth: %w", e)
+	}
+	boardRows.Close()
+
 	var collectedRows []TruthRow
 	seenRows := map[string]bool{}
 	for _, target := range targets {
+		if fDoc, ok := fileDocsByID[target.DocumentID]; ok {
+			if target.Locale == "" || target.Locale == "und" {
+				if !seenDocs[fDoc.DocumentKey] {
+					seenDocs[fDoc.DocumentKey] = true
+					documents = append(documents, fDoc)
+				}
+			}
+			continue
+		}
+		if bDoc, ok := boardDocsByID[target.DocumentID]; ok {
+			if target.Locale == "" || target.Locale == "und" {
+				if !seenDocs[bDoc.DocumentKey] {
+					seenDocs[bDoc.DocumentKey] = true
+					documents = append(documents, bDoc)
+				}
+			}
+			continue
+		}
 		variants := rowsByDocument[target.DocumentID]
 		matching := make([]TruthRow, 0, len(variants))
 		for _, truth := range variants {
@@ -220,11 +309,10 @@ func loadDrawingTextsByProjectForTruth(ctx context.Context, q Queryer, rows []Tr
 // Permissions are not consulted — they are query-time state and never narrow
 // the projection.
 func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]AdminDocument, error) {
-	rows, err := q.Query(ctx, truthSelect+` WHERE d.project_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, projectID)
+	rows, err := q.Query(ctx, truthSelect+` WHERE d.project_id=$1 AND d.document_kind = 'kdoc' AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load admin projection project truth: %w", err)
 	}
-	defer rows.Close()
 	var truthRows []TruthRow
 	var rawBodies [][]byte
 	for rows.Next() {
@@ -232,14 +320,17 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 		if err := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
 			&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
 			&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); err != nil {
+			rows.Close()
 			return nil, fmt.Errorf("load admin projection project truth: %w", err)
 		}
 		truthRows = append(truthRows, truth)
 		rawBodies = append(rawBodies, truth.Body)
 	}
 	if err := rows.Err(); err != nil {
+		rows.Close()
 		return nil, err
 	}
+	rows.Close()
 	drawingTexts, err := LoadDrawingTexts(ctx, q, projectID, CollectDrawingRefsFromRaw(rawBodies...))
 	if err != nil {
 		return nil, err
@@ -252,6 +343,58 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 		}
 		documents = append(documents, document)
 	}
+
+	fileRows, err := q.Query(ctx, fileTruthSelect+` WHERE d.project_id=$1 AND d.document_kind = 'file' AND d.deleted_at IS NULL ORDER BY d.id`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("load admin file projection project truth: %w", err)
+	}
+	for fileRows.Next() {
+		var fr FileTruthRow
+		if err := fileRows.Scan(&fr.DocumentID, &fr.ProjectID, &fr.SpaceID, &fr.OwnerUserID,
+			&fr.EditorialState, &fr.Approved, &fr.Review, &fr.MetadataVersion,
+			&fr.Title, &fr.Description, &fr.OriginalFilename, &fr.Extension, &fr.MediaType,
+			&fr.Audience, &fr.UpdatedAt); err != nil {
+			fileRows.Close()
+			return nil, fmt.Errorf("load admin file projection project truth: %w", err)
+		}
+		doc, buildErr := BuildAdminFileDocument(fr)
+		if buildErr != nil {
+			fileRows.Close()
+			return nil, fmt.Errorf("build admin file projection: %w", buildErr)
+		}
+		documents = append(documents, doc)
+	}
+	if err := fileRows.Err(); err != nil {
+		fileRows.Close()
+		return nil, err
+	}
+	fileRows.Close()
+
+	boardRows, err := q.Query(ctx, boardTruthSelect+` WHERE d.project_id=$1 AND d.document_kind = 'board' AND d.deleted_at IS NULL ORDER BY d.id`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("load admin board projection project truth: %w", err)
+	}
+	for boardRows.Next() {
+		var br BoardTruthRow
+		if err := boardRows.Scan(&br.DocumentID, &br.ProjectID, &br.SpaceID, &br.OwnerUserID,
+			&br.EditorialState, &br.Approved, &br.Review, &br.DraftVersion,
+			&br.Title, &br.Description, &br.ExtractedText,
+			&br.Audience, &br.UpdatedAt); err != nil {
+			boardRows.Close()
+			return nil, fmt.Errorf("load admin board projection project truth: %w", err)
+		}
+		doc, buildErr := BuildAdminBoardDocument(br)
+		if buildErr != nil {
+			boardRows.Close()
+			return nil, fmt.Errorf("build admin board projection: %w", buildErr)
+		}
+		documents = append(documents, doc)
+	}
+	if err := boardRows.Err(); err != nil {
+		boardRows.Close()
+		return nil, err
+	}
+	boardRows.Close()
 	return documents, nil
 }
 
