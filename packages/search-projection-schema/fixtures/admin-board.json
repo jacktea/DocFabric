@@ -1,0 +1,22 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "admin",
+  "documentKey": "adm:airplm:board-arch:und",
+  "indexId": "adm-6-airplm-10-board-arch-und",
+  "kind": "document",
+  "documentKind": "board",
+  "projectId": "airplm",
+  "spaceId": "airplm-help",
+  "documentId": "board-arch",
+  "locale": "und",
+  "editorialState": "approved",
+  "workingCopyVersion": "bd_draft_v1_token",
+  "approvedRevision": 2,
+  "reviewRevision": 2,
+  "title": "System Architecture",
+  "bodyText": "Service topology API Gateway Worker Queue",
+  "audience": "Internal",
+  "ownerUserId": "u_airplm_writer",
+  "updatedAt": "2026-12-23T05:12:44.123456Z"
+}

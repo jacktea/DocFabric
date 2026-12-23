@@ -8,7 +8,7 @@ import { withMountPrefix } from "./mountPrefix.ts";
 import { readerMessages } from "./readerI18n.ts";
 
 export type QuickSearchKind =
-  "document" | "heading" | "faq" | "api" | "api_operation";
+  "document" | "file" | "board" | "heading" | "faq" | "api" | "api_operation";
 
 /** One searchable target of the current Publication. Routes are Site-internal. */
 export interface QuickSearchItem {
@@ -24,6 +24,8 @@ export interface QuickSearchItem {
 /** Rows are listed group by group in this order. */
 export const QUICK_SEARCH_KIND_ORDER: readonly QuickSearchKind[] = [
   "document",
+  "file",
+  "board",
   "heading",
   "faq",
   "api",
@@ -40,6 +42,8 @@ export function quickSearchGroupLabels(
 /** Per-kind rows, so a broad query cannot crowd FAQ and API out of the list. */
 export const QUICK_SEARCH_KIND_LIMITS: Record<QuickSearchKind, number> = {
   document: 5,
+  file: 3,
+  board: 3,
   heading: 4,
   faq: 3,
   api: 3,
@@ -50,6 +54,8 @@ export const QUICK_SEARCH_KIND_LIMITS: Record<QuickSearchKind, number> = {
  * listed before it; a caller may pass a smaller limit to trim from the tail. */
 export const QUICK_SEARCH_LIMIT =
   QUICK_SEARCH_KIND_LIMITS.document +
+  QUICK_SEARCH_KIND_LIMITS.file +
+  QUICK_SEARCH_KIND_LIMITS.board +
   QUICK_SEARCH_KIND_LIMITS.heading +
   QUICK_SEARCH_KIND_LIMITS.faq +
   QUICK_SEARCH_KIND_LIMITS.api +
@@ -317,8 +323,14 @@ export function itemsFromSearchResponse(payload: unknown): QuickSearchItem[] {
   for (const hit of source.items) {
     if (!hit || typeof hit !== "object") continue;
     const record = hit as Record<string, unknown>;
-    const kind =
+    const baseKind =
       typeof record.kind === "string" ? HIT_KINDS[record.kind] : undefined;
+    const kind: QuickSearchKind | undefined =
+      baseKind === "document" && record.documentKind === "file"
+        ? "file"
+        : baseKind === "document" && record.documentKind === "board"
+          ? "board"
+          : baseKind;
     if (!kind) continue;
     if (typeof record.title !== "string" || !record.title.trim()) continue;
     if (!isSiteInternalRoute(record.route)) continue;

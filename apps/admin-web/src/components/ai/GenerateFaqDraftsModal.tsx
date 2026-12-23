@@ -51,6 +51,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
+import { filterKdocDocuments } from "../spaces/fileDocumentModel.ts";
 import {
   buildCommitFaqDraftsPayload,
   DEFAULT_FAQ_ITEMS,
@@ -272,7 +273,7 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
       )
       .then((res) => {
         if (!live) return;
-        const activeDocs = res.documents
+        const activeDocs = filterKdocDocuments(res.documents)
           .filter(
             (doc) =>
               doc.editorialState !== "archived" &&
@@ -319,7 +320,7 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
         cursor: docsNextCursor,
         ...(appliedDocSearch ? { search: appliedDocSearch } : {}),
       });
-      const activeDocs = res.documents
+      const activeDocs = filterKdocDocuments(res.documents)
         .filter(
           (doc) =>
             doc.editorialState !== "archived" &&

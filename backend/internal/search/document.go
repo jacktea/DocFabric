@@ -17,6 +17,10 @@ type AdminDocument struct {
 	DocumentKey        string  `json:"documentKey"`
 	IndexID            string  `json:"indexId"`
 	Kind               string  `json:"kind"`
+	DocumentKind       string  `json:"documentKind,omitempty"`
+	FileExtension      string  `json:"fileExtension,omitempty"`
+	OriginalFilename   string  `json:"originalFilename,omitempty"`
+	MediaType          string  `json:"mediaType,omitempty"`
 	ProjectID          string  `json:"projectId"`
 	SpaceID            string  `json:"spaceId"`
 	DocumentID         string  `json:"documentId"`

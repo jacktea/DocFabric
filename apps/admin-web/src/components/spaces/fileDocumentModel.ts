@@ -328,11 +328,17 @@ export function isWholeDocumentOnlyTarget(
   return documentKind === "file" || documentKind === "board";
 }
 
+export function filterKdocDocuments<T extends { documentKind?: DocumentKind }>(
+  items: readonly T[],
+): T[] {
+  return items.filter(
+    (item) => !item.documentKind || item.documentKind === "kdoc",
+  );
+}
+
 export function filterReferenceCandidatesByMode<
   T extends { documentKind?: DocumentKind },
 >(items: readonly T[], allowWholeDocument: boolean): T[] {
   if (allowWholeDocument) return [...items];
-  return items.filter(
-    (item) => !item.documentKind || item.documentKind === "kdoc",
-  );
+  return filterKdocDocuments(items);
 }

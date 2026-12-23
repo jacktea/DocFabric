@@ -1134,8 +1134,27 @@ func buildAdminBM25SearchHits(hits []search.AdminSearchResultHit, spaceNames, ap
 				audience = &value
 			}
 		}
+		var documentKind *coreapi.DocumentKind
+		var fileExtension, originalFilename, mediaType *string
+		if hit.Kind == "document" && hit.DocumentKind != "" {
+			dk := coreapi.DocumentKind(hit.DocumentKind)
+			documentKind = &dk
+			if hit.FileExtension != "" {
+				v := hit.FileExtension
+				fileExtension = &v
+			}
+			if hit.OriginalFilename != "" {
+				v := hit.OriginalFilename
+				originalFilename = &v
+			}
+			if hit.MediaType != "" {
+				v := hit.MediaType
+				mediaType = &v
+			}
+		}
 		items = append(items, coreapi.ProjectSearchHit{
 			IndexId: hit.IndexID, DocumentKey: hit.DocumentKey, Kind: coreapi.ProjectSearchHitKind(hit.Kind),
+			DocumentKind: documentKind, FileExtension: fileExtension, OriginalFilename: originalFilename, MediaType: mediaType,
 			ProjectId: coreapi.Id(hit.ProjectID), SpaceId: spaceID, SpaceName: spaceName,
 			DocumentId: documentID, FaqId: faqID, FaqCategoryIds: faqCategoryIDs, FaqCategoryNames: faqCategoryNames,
 			ApiDefinitionId: apiDefinitionID, ApiDefinitionName: apiDefinitionName, DefinitionRevision: definitionRevision,

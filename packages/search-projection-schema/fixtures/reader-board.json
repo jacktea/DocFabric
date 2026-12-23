@@ -1,0 +1,20 @@
+{
+  "schema": "search-projection",
+  "version": 1,
+  "projection": "reader",
+  "documentKey": "rdr:airplm-help-center:airplm-v3-normal:board-arch:en",
+  "indexId": "rdr-18-airplm-help-center-16-airplm-v3-normal-10-board-arch-en",
+  "kind": "document",
+  "documentKind": "board",
+  "siteId": "airplm-help-center",
+  "publicationId": "airplm-v3-normal",
+  "documentId": "board-arch",
+  "revision": 3,
+  "locale": "en",
+  "actualLocale": "en",
+  "localeFallback": false,
+  "title": "System Architecture",
+  "bodyText": "Service topology API Gateway Worker Queue",
+  "route": "/en/boards/system-architecture",
+  "audience": "Public"
+}

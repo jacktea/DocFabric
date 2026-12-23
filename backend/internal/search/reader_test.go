@@ -223,12 +223,19 @@ func TestBuildReaderDocumentsProjectsManifest(t *testing.T) {
 		encoded, _ := json.Marshal(document)
 		var fields map[string]any
 		_ = json.Unmarshal(encoded, &fields)
-		if len(fields) != len(readerSchemaFields) {
-			t.Fatalf("projection field set drifted: %v", fields)
-		}
+		allowed := make(map[string]bool, len(readerSchemaFields))
 		for _, field := range readerSchemaFields {
+			allowed[field] = true
+			if isOptionalDocumentField(field) && field != "indexId" {
+				continue
+			}
 			if _, ok := fields[field]; !ok {
 				t.Fatalf("projection is missing schema field %q", field)
+			}
+		}
+		for field := range fields {
+			if !allowed[field] {
+				t.Fatalf("projection field set drifted with unexpected %q: %v", field, fields)
 			}
 		}
 		for _, forbidden := range []string{"spaceId", "projectId", "editorialState", "workingCopyVersion", "approvedRevision", "reviewRevision"} {

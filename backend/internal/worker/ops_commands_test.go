@@ -403,9 +403,11 @@ func (q *rebuildMockQueryer) Query(_ context.Context, sql string, args ...any) (
 			rows[i] = []any{id}
 		}
 		return &mockRows{data: rows}, nil
-	case strings.Contains(sql, "FROM documents d"):
+	case strings.Contains(sql, "FROM documents d") && strings.Contains(sql, "document_kind = 'kdoc'"):
 		pid := args[0].(string)
 		return &mockRows{data: q.docRows[pid]}, nil
+	case strings.Contains(sql, "FROM documents d"):
+		return &mockRows{}, nil
 	default:
 		return &mockRows{}, nil
 	}

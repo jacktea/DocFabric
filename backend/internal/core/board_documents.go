@@ -849,6 +849,15 @@ func (s *projectSession) saveBoardDraft(docID string) (*projectResponse, error) 
 			docID, finalDesc, finalSlug, randomSecretToken()); err != nil {
 			return contentSlugWriteError(err)
 		}
+	} else {
+		// Emit core.change.v1 via documents.z_core_change without mutating
+		// documents.metadata_version so board optimistic ETags stay clean.
+		if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','update',true)`); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, docID); err != nil {
+			return nil, err
+		}
 	}
 
 	newDraftVersion := randomSecretToken()
@@ -1309,6 +1318,12 @@ func (s *projectSession) createBoardVersion(docID string, prefetch *boardSnapsho
 			return nil, err
 		}
 	}
+	if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','update',true)`); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, docID); err != nil {
+		return nil, err
+	}
 
 	var creatorName *string
 	_ = s.tx.QueryRow(s.ctx, `SELECT NULLIF(btrim(u.display_name),'')
@@ -1462,6 +1477,12 @@ WHERE bv.document_id=$1 AND bv.version=$2`, docID, targetVersion).
 		svgKey, svgSha, svgSize,
 		widthPx, heightPx, extractedText,
 		s.principal, hasUnapproved); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','update',true)`); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, docID); err != nil {
 		return nil, err
 	}
 
@@ -1953,6 +1974,11 @@ func (s *projectSession) actOnBoardEditorial(docID string) (*projectResponse, er
 	default:
 		return invalid("/action"), nil
 	}
+	// Preserve the editorial operation context set above and emit a document
+	// change event for admin search without disturbing metadata_version.
+	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, docID); err != nil {
+		return nil, err
+	}
 
 	detail, etag, err := s.loadBoardEditorialDetailTx(docID, scope.Project.OrganizationId)
 	if err != nil {
@@ -2284,6 +2310,12 @@ func (s *projectSession) bulkSubmitBoardReview(doc documentRow, req bulkDocument
      assigned_reviewer_user_id=$3,
      assigned_at=CASE WHEN $3::public.core_id IS NULL THEN NULL ELSE clock_timestamp() END
  WHERE document_id=$1`, doc.id, *row.currentVersion, req.reviewer); err != nil {
+		return nil, "", err
+	}
+	if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','document-bulk-submit-review',true)`); err != nil {
+		return nil, "", err
+	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, doc.id); err != nil {
 		return nil, "", err
 	}
 	resp, err := bulkOK("")

@@ -22,7 +22,7 @@ import { HighlightText } from "./HighlightText.tsx";
 import {
   projectSearchHitHref,
   projectSearchHref,
-  searchKindCopy,
+  searchHitDisplayKind,
 } from "./searchNavigation.ts";
 
 interface ProjectQuickSearchProps {
@@ -57,7 +57,7 @@ function hitStatusBadge(
 }
 
 function hitMetaSummary(hit: ProjectSearchHit): string {
-  const kind = searchKindCopy[hit.kind];
+  const kind = searchHitDisplayKind(hit);
   if (hit.kind === "api_contract") {
     const parts = [kind.label];
     if (hit.apiVersion) parts.push(`v${hit.apiVersion}`);
@@ -70,10 +70,16 @@ function hitMetaSummary(hit: ProjectSearchHit): string {
     return parts.join(" · ");
   }
   const parts = [hit.kind === "faq" ? "项目 FAQ" : kind.label];
+  if (hit.kind === "document" && hit.documentKind === "file") {
+    if (hit.originalFilename) parts.push(hit.originalFilename);
+  }
   if (hit.headingPath && hit.headingPath.length > 0) {
     parts.push(hit.headingPath.join(" › "));
   }
-  if (hit.locale) parts.push(hit.locale);
+  if (hit.locale && hit.locale !== "und") parts.push(hit.locale);
+  else if (hit.documentKind === "file" || hit.documentKind === "board") {
+    parts.push("语言无关");
+  }
   if (hit.spaceId) parts.push(hit.spaceId);
   return parts.join(" · ");
 }
@@ -552,7 +558,7 @@ function QuickSearchResultsBody({
           className="min-h-0 divide-y divide-border/60 overflow-y-auto p-1.5"
         >
           {results.map(({ hit, href }) => {
-            const kind = searchKindCopy[hit.kind];
+            const kind = searchHitDisplayKind(hit);
             const status = hitStatusBadge(hit);
             const titleText = hit.highlights.title || hit.title;
             const bodyContext =

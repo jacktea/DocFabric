@@ -355,22 +355,27 @@ func loadAdminProjectionFingerprints(
 SELECT d.id, d.space_id, COALESCE(d.owner_user_id, ''), d.metadata_version, COALESCE(d.deleted_at::text, ''), COALESCE(v.locale, ''),
        COALESCE(v.deleted_at::text, ''), COALESCE(v.editorial_state::text, ''),
        COALESCE(v.approved_revision::text, ''), COALESCE(v.review_revision::text, ''),
-       COALESCE(w.version, ''), COALESCE(w.updated_at::text, '')
+       COALESCE(w.version, ''), COALESCE(w.updated_at::text, ''),
+       d.document_kind, d.updated_at::text,
+       COALESCE(fs.current_version::text, ''), COALESCE(fs.editorial_version, ''),
+       COALESCE(bs.draft_version, ''), COALESCE(bs.editorial_version, '')
 FROM documents d
 LEFT JOIN document_variants v ON v.document_id = d.id
 LEFT JOIN document_working_copies w ON w.document_id = v.document_id AND w.locale = v.locale
+LEFT JOIN document_file_states fs ON fs.document_id = d.id
+LEFT JOIN document_board_states bs ON bs.document_id = d.id
 WHERE d.id = ANY($1::text[])
 ORDER BY d.id, v.locale`, docIDs)
 		if err != nil {
 			return "", fmt.Errorf("load document projection fingerprints: %w", err)
 		}
 		for rows.Next() {
-			var a, b, owner, mv, c, d, e, f, g, h, i, j string
-			if scanErr := rows.Scan(&a, &b, &owner, &mv, &c, &d, &e, &f, &g, &h, &i, &j); scanErr != nil {
+			var a, b, owner, mv, c, d, e, f, g, h, i, j, dk, du, fcv, fev, bdv, bev string
+			if scanErr := rows.Scan(&a, &b, &owner, &mv, &c, &d, &e, &f, &g, &h, &i, &j, &dk, &du, &fcv, &fev, &bdv, &bev); scanErr != nil {
 				rows.Close()
 				return "", fmt.Errorf("scan document projection fingerprint: %w", scanErr)
 			}
-			for _, field := range []string{"D", a, b, owner, mv, c, d, e, f, g, h, i, j} {
+			for _, field := range []string{"D", a, b, owner, mv, c, d, e, f, g, h, i, j, dk, du, fcv, fev, bdv, bev} {
 				sb.WriteString(field)
 				sb.WriteByte('|')
 			}

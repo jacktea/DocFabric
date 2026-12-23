@@ -41,6 +41,9 @@ func (s *projectSession) translateDocumentVariant(docID string) (*projectRespons
 	if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
 		return problem("FORBIDDEN"), nil
 	}
+	if docRow.documentKind != "kdoc" {
+		return documentKindNotSupportedProblem("/documentId"), nil
+	}
 	if proj.Lifecycle == "archived" || docRow.projectArchived || docRow.spaceArchived {
 		return problem("ARCHIVED"), nil
 	}
@@ -801,6 +804,9 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 		}
 		if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
 			return problem("FORBIDDEN"), nil
+		}
+		if docRow.documentKind != "kdoc" {
+			return documentKindNotSupportedProblem("/documentId"), nil
 		}
 		if proj.Lifecycle == "archived" || docRow.projectArchived || docRow.spaceArchived {
 			return problem("ARCHIVED"), nil

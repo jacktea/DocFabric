@@ -16,6 +16,7 @@ var (
 // readerSchemaFields is the closed property set of reader-document.schema.json.
 var readerSchemaFields = []string{
 	"schema", "version", "projection", "documentKey", "indexId", "kind",
+	"documentKind", "fileExtension", "originalFilename", "mediaType",
 	"siteId", "publicationId", "documentId", "revision", "locale",
 	"actualLocale", "localeFallback", "title", "bodyText", "route", "audience",
 }
@@ -65,7 +66,7 @@ func validateReaderIssues(input any) []Issue {
 	allowed := make(map[string]bool, len(readerSchemaFields))
 	for _, field := range readerSchemaFields {
 		allowed[field] = true
-		if field == "indexId" {
+		if isOptionalDocumentField(field) {
 			continue
 		}
 		if _, present := object[field]; !present {
@@ -100,6 +101,27 @@ func validateReaderIssues(input any) []Issue {
 	}
 	if value, ok := object["kind"].(string); !ok || ok && value != "document" {
 		add("/kind", "must be equal to constant")
+	}
+	if value, present := object["documentKind"]; present {
+		dk, ok := value.(string)
+		if !ok || !documentKindValues[dk] {
+			add("/documentKind", "must be equal to one of the allowed values")
+		}
+	}
+	if _, present := object["fileExtension"]; present {
+		if value, ok := text("fileExtension"); ok && utf16Length(value) > 32 {
+			add("/fileExtension", "must NOT have more than 32 characters")
+		}
+	}
+	if _, present := object["originalFilename"]; present {
+		if value, ok := text("originalFilename"); ok && (utf16Length(value) < 1 || utf16Length(value) > 255) {
+			add("/originalFilename", "must have length between 1 and 255")
+		}
+	}
+	if _, present := object["mediaType"]; present {
+		if value, ok := text("mediaType"); ok && (utf16Length(value) < 1 || utf16Length(value) > 255) {
+			add("/mediaType", "must have length between 1 and 255")
+		}
 	}
 	pattern("documentKey", readerKeyShape)
 	if _, present := object["indexId"]; present {

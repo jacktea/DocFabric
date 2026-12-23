@@ -16,7 +16,10 @@ import {
   type ProjectSearchResult,
 } from "../../services/searchService.ts";
 import { useConsoleServices } from "../../services/consoleServices.ts";
-import { projectSearchHitHref, searchKindCopy } from "./searchNavigation.ts";
+import {
+  projectSearchHitHref,
+  searchHitDisplayKind,
+} from "./searchNavigation.ts";
 import { HighlightText } from "./HighlightText.tsx";
 
 interface ProjectSearchViewProps {
@@ -400,7 +403,7 @@ interface HitCardProps {
 }
 
 const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
-  const kind = searchKindCopy[hit.kind] || { label: hit.kind, icon: "article" };
+  const kind = searchHitDisplayKind(hit);
   const isApi = hit.kind === "api_contract";
 
   const stateCopy: Record<string, { label: string; tone: StatusTone }> = {
@@ -571,8 +574,21 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
               )}
               <span>
                 语言:{" "}
-                <span className="font-mono text-foreground">{hit.locale}</span>
+                <span className="font-mono text-foreground">
+                  {hit.locale === "und" ? "语言无关" : hit.locale}
+                </span>
               </span>
+              {hit.documentKind === "file" && hit.originalFilename && (
+                <>
+                  <span className="text-border">•</span>
+                  <span>
+                    文件:{" "}
+                    <span className="font-mono text-foreground">
+                      {hit.originalFilename}
+                    </span>
+                  </span>
+                </>
+              )}
               <span className="text-border">•</span>
               <span>
                 受众: <span className="text-foreground">{hit.audience}</span>

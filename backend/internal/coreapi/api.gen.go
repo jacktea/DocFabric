@@ -19300,7 +19300,10 @@ type ProjectSearchHit struct {
 	DocumentId *Id `json:"documentId,omitempty"`
 
 	// DocumentKey Logical projection identity. Documents use adm:<projectId>:<documentId>:<locale>; FAQs use admf:<projectId>:<faqId>:<locale>; API definitions use the locale-neutral adma:<projectId>:<apiDefinitionId> family.
-	DocumentKey    string                          `json:"documentKey"`
+	DocumentKey string `json:"documentKey"`
+
+	// DocumentKind Optional P2-T176 document subtype when kind=document. Omitted values are treated as 'kdoc'.
+	DocumentKind   *DocumentKind                   `json:"documentKind,omitempty"`
 	EditorialState *ProjectSearchHitEditorialState `json:"editorialState,omitempty"`
 
 	// FaqCategoryIds FAQ-only: active Project category memberships carried by the admin projection.
@@ -19312,9 +19315,10 @@ type ProjectSearchHit struct {
 	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
 	// Examples: prj_01J9EXAMPLE
-	FaqId       *Id                     `json:"faqId,omitempty"`
-	HeadingPath *[]string               `json:"headingPath,omitempty"`
-	Highlights  ProjectSearchHighlights `json:"highlights"`
+	FaqId         *Id                     `json:"faqId,omitempty"`
+	FileExtension *string                 `json:"fileExtension,omitempty"`
+	HeadingPath   *[]string               `json:"headingPath,omitempty"`
+	Highlights    ProjectSearchHighlights `json:"highlights"`
 
 	// IndexId Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs, adma-… for API definitions).
 	IndexId string               `json:"indexId"`
@@ -19324,8 +19328,10 @@ type ProjectSearchHit struct {
 	Lifecycle *ProjectSearchHitLifecycle `json:"lifecycle,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale         *Locale `json:"locale,omitempty"`
-	OpenapiVersion *string `json:"openapiVersion,omitempty"`
+	Locale           *Locale `json:"locale,omitempty"`
+	MediaType        *string `json:"mediaType,omitempty"`
+	OpenapiVersion   *string `json:"openapiVersion,omitempty"`
+	OriginalFilename *string `json:"originalFilename,omitempty"`
 
 	// OwnerUserId Optional entity identifier (`Id`) or `null` when unset.
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
@@ -21593,11 +21599,15 @@ type SiteSearchHit struct {
 	// Examples: prj_01J9EXAMPLE
 	DocumentId *Id `json:"documentId,omitempty"`
 
+	// DocumentKind Optional P2-T176 document subtype when kind=document. Omitted values are treated as 'kdoc'.
+	DocumentKind *DocumentKind `json:"documentKind,omitempty"`
+
 	// FaqId Immutable server-assigned entity identifier (`[A-Za-z0-9][A-Za-z0-9_-]{0,127}`).
 	//
 	// Examples: prj_01J9EXAMPLE
-	FaqId       *Id       `json:"faqId,omitempty"`
-	HeadingPath *[]string `json:"headingPath,omitempty"`
+	FaqId         *Id       `json:"faqId,omitempty"`
+	FileExtension *string   `json:"fileExtension,omitempty"`
+	HeadingPath   *[]string `json:"headingPath,omitempty"`
 
 	// Highlights Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering.
 	Highlights SiteSearchHighlights `json:"highlights"`
@@ -21606,8 +21616,10 @@ type SiteSearchHit struct {
 	Kind SiteSearchHitKind `json:"kind"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale         Locale `json:"locale"`
-	LocaleFallback bool   `json:"localeFallback"`
+	Locale           Locale  `json:"locale"`
+	LocaleFallback   bool    `json:"localeFallback"`
+	MediaType        *string `json:"mediaType,omitempty"`
+	OriginalFilename *string `json:"originalFilename,omitempty"`
 
 	// Revision 1-based monotonic immutable revision sequence number within a Document, FAQ, or API Definition.
 	Revision RevisionNumber  `json:"revision"`

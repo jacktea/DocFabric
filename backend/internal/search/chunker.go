@@ -404,7 +404,7 @@ func BuildAdminAPIChunks(row AdminAPITruthRow, modelKey string) []AdminChunkDocu
 func LoadAdminProjectChunks(ctx context.Context, q Queryer, projectID, modelKey string, opts ChunkOptions) ([]AdminChunkDocument, error) {
 	chunks := []AdminChunkDocument{}
 
-	docRows, err := q.Query(ctx, truthSelect+` WHERE d.project_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, projectID)
+	docRows, err := q.Query(ctx, truthSelect+` WHERE d.project_id=$1 AND d.document_kind = 'kdoc' AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load admin chunk document truth: %w", err)
 	}
@@ -960,8 +960,29 @@ func LoadAdminDocumentTargetChunks(ctx context.Context, q Queryer, targets []Pro
 		ids = append(ids, target.DocumentID)
 	}
 	rowsByDocument := map[string][]TruthRow{}
+	nonKdocDocs := map[string]bool{}
 	if len(ids) > 0 {
-		rows, e := q.Query(ctx, truthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, ids)
+		kindRows, ke := q.Query(ctx, `SELECT id, document_kind FROM documents WHERE id = ANY($1::text[])`, ids)
+		if ke != nil {
+			return nil, nil, nil, ke
+		}
+		for kindRows.Next() {
+			var did, dk string
+			if se := kindRows.Scan(&did, &dk); se != nil {
+				kindRows.Close()
+				return nil, nil, nil, se
+			}
+			if dk != "kdoc" {
+				nonKdocDocs[did] = true
+			}
+		}
+		if ke := kindRows.Err(); ke != nil {
+			kindRows.Close()
+			return nil, nil, nil, ke
+		}
+		kindRows.Close()
+
+		rows, e := q.Query(ctx, truthSelect+` WHERE d.id = ANY($1::text[]) AND d.document_kind = 'kdoc' AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, ids)
 		if e != nil {
 			return nil, nil, nil, e
 		}
@@ -992,6 +1013,9 @@ func LoadAdminDocumentTargetChunks(ctx context.Context, q Queryer, targets []Pro
 		collectedDocs = append(collectedDocs, truth)
 	}
 	for _, target := range targets {
+		if nonKdocDocs[target.DocumentID] {
+			continue
+		}
 		variants := rowsByDocument[target.DocumentID]
 		matching := make([]TruthRow, 0, len(variants))
 		for _, truth := range variants {

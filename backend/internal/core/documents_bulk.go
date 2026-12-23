@@ -675,6 +675,9 @@ func (s *projectSession) bulkSubmitReview(projectID, docID, requestKey, fingerpr
  WHERE document_id=$1`, doc.id, curVer, reviewer); err != nil {
 			return nil, "", err
 		}
+		if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET updated_at = clock_timestamp() WHERE id=$1`, doc.id); err != nil {
+			return nil, "", err
+		}
 		resp, err := bulkOK("")
 		return resp, "", err
 	}
