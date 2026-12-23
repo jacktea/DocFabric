@@ -26,7 +26,10 @@ import {
 } from "../lib/loader.ts";
 import { mountCopyMarkdown } from "../lib/readerInteractions.ts";
 import { readerMessages } from "../lib/readerI18n.ts";
-import { ensureSiteRendererBuild } from "./_build-cache.ts";
+import {
+  clearGeneratedPublicDir,
+  ensureSiteRendererBuild,
+} from "./_build-cache.ts";
 
 const THEME = {
   brandPrimary: "#1A5E48",
@@ -1249,7 +1252,7 @@ test("DOCFABRIC_RENDERER_MODE=export generates robots.txt, sitemap.xml (only wit
   const publicDir = path.join(siteRendererDir, "public");
 
   const runExport = async (outDir: string, siteBaseUrl?: string) => {
-    fs.rmSync(publicDir, { recursive: true, force: true });
+    clearGeneratedPublicDir(publicDir);
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       DOCFABRIC_RENDERER_MODE: "export",
@@ -1284,7 +1287,7 @@ test("DOCFABRIC_RENDERER_MODE=export generates robots.txt, sitemap.xml (only wit
         });
       });
     } finally {
-      fs.rmSync(publicDir, { recursive: true, force: true });
+      clearGeneratedPublicDir(publicDir);
     }
   };
 
