@@ -1452,6 +1452,20 @@
       "evidence": "apps/admin-web/src/tests/space-management.test.ts"
     },
     {
+      "path": "apps/admin-web/src/components/spaces/BoardDocumentView.tsx",
+      "issue": "P2-T173",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T173.md",
+      "note": "Standalone board document view with first-frame SVG placeholder, lazy-loaded designer editing with debounced draft autosave and If-Match conflict protection, readonly zero-JS SVG pan/zoom/fullscreen/export viewer, milestone snapshots, version history/restore, and side-by-side dual-SVG editorial review comparison."
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/CreateBoardDialog.tsx",
+      "issue": "P2-T173",
+      "status": "Done",
+      "evidence": "docs/issues/phase-2/P2-T173.md",
+      "note": "Create standalone leaf board dialog with parent target context and plain-text description."
+    },
+    {
       "path": "apps/admin-web/src/components/spaces/FileDocumentView.tsx",
       "issue": "P2-T170",
       "status": "Done",

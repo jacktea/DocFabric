@@ -545,6 +545,10 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "deactivateSite" ||
         // 0.109.0 (P2-T170): file upload requires Idempotency-Key replay.
         operation === "uploadSpaceFile" ||
+        // 0.110.0 (P2-T173): standalone board create/snapshot/restore require Idempotency-Key replay.
+        operation === "createSpaceBoard" ||
+        operation === "createBoardVersion" ||
+        operation === "restoreBoardVersion" ||
         // P2-T109/P2-T152: import commit/apply commands require Idempotency-Key.
         operation === "commitSpaceImport" ||
         operation === "applyDocumentImport" ||
@@ -600,6 +604,13 @@ export function checkResponseSemantics(operation, status, input) {
         "uploadSpaceFile",
         "uploadDocumentFileVersion",
         "getDocumentFileContent",
+        // 0.110.0 (P2-T173) standalone board documents read/write draft & snapshot artifacts.
+        "createSpaceBoard",
+        "getBoardDraft",
+        "saveBoardDraft",
+        "getBoardDraftSvg",
+        "createBoardVersion",
+        "getBoardVersionContent",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
     );
@@ -625,6 +636,8 @@ export function checkResponseSemantics(operation, status, input) {
         "restoreDocumentFileVersion",
         "actOnDocumentFileEditorial",
         "assignDocumentFileReviewer",
+        "saveBoardDraft",
+        "actOnBoardEditorial",
         "deleteSpaceFolder",
         "updateDocumentGovernance",
         "updateFaqCategory",

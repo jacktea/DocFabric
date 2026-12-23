@@ -268,6 +268,17 @@ export function DocumentReferencePicker({
         if (signal.aborted || n !== refreshSeq) return;
         setTarget(document);
         setTargetError("");
+        if (
+          document.documentKind === "file" ||
+          document.documentKind === "board"
+        ) {
+          setSections(null);
+          setActiveSource(null);
+          setSectionState("ready");
+          setChoice("");
+          if (n === refreshSeq) inFlight = false;
+          return;
+        }
       } catch (error) {
         if (signal.aborted || n !== refreshSeq) return;
         if (
@@ -840,6 +851,7 @@ export function DocumentReferencePicker({
                 <ul className="divide-y divide-border">
                   {visibleItems.map((item) => {
                     const isFile = item.documentKind === "file";
+                    const isBoard = item.documentKind === "board";
                     const isWholeOnly = isWholeDocumentOnlyTarget(
                       item.documentKind,
                     );
@@ -848,20 +860,25 @@ export function DocumentReferencePicker({
                     const space = spaces.find(
                       (candidate) => candidate.spaceId === item.spaceId,
                     );
-                    const titleText = isFile
+                    const titleText = isWholeOnly
                       ? (item.title ??
-                        item.file?.originalFilename ??
+                        (isFile ? item.file?.originalFilename : undefined) ??
                         item.documentId)
                       : (variant?.title ?? item.documentId);
                     const hasDuplicate =
                       visibleItems.filter((candidate) => {
+                        const candWhole = isWholeDocumentOnlyTarget(
+                          candidate.documentKind,
+                        );
                         const candIsFile = candidate.documentKind === "file";
                         const candVariant =
                           referenceVariant(candidate, locale) ??
                           candidate.variants[0];
-                        const candTitle = candIsFile
+                        const candTitle = candWhole
                           ? (candidate.title ??
-                            candidate.file?.originalFilename ??
+                            (candIsFile
+                              ? candidate.file?.originalFilename
+                              : undefined) ??
                             candidate.documentId)
                           : (candVariant?.title ?? candidate.documentId);
                         return (
@@ -890,7 +907,9 @@ export function DocumentReferencePicker({
                             {space?.name ?? item.spaceId} ·{" "}
                             {isFile && item.file
                               ? `${resolveFileTypeLabel(item.file.extension)} · v${item.file.currentVersion} · ${editorialLabel[item.file.editorialState]}`
-                              : `${variant?.locale ?? ""} · ${variant ? editorialLabel[variant.editorialState] : ""}`}
+                              : isBoard
+                                ? "独立画板"
+                                : `${variant?.locale ?? ""} · ${variant ? editorialLabel[variant.editorialState] : ""}`}
                             {hasDuplicate
                               ? ` · ${shortIdentifierHint(item.documentId)}`
                               : ""}
@@ -963,150 +982,164 @@ export function DocumentReferencePicker({
           ) : (
             <>
               <h3 className="break-words font-medium">
-                {targetVariant?.title}
+                {target.documentKind === "file" ||
+                target.documentKind === "board"
+                  ? (target.title ?? target.documentId)
+                  : targetVariant?.title}
               </h3>
               {allowWholeDocument && (
                 <p className="text-xs text-muted-foreground">
-                  行内文档链接可以不指定段落：使用「链接整篇文档」直接跳到目标文档顶部。
+                  {target.documentKind === "board"
+                    ? "独立画板支持整篇链接：点击「链接整篇文档」即可在正文中引用此画板。"
+                    : target.documentKind === "file"
+                      ? "文件文档支持整篇链接：点击「链接整篇文档」即可在正文中引用此文件。"
+                      : "行内文档链接可以不指定段落：使用「链接整篇文档」直接跳到目标文档顶部。"}
                 </p>
               )}
-              <fieldset
-                className="min-w-0 space-y-3 text-sm"
-                disabled={confirming}
-              >
-                <legend className="mb-2 text-xs">引用块</legend>
-                {sectionState === "loading" ? (
-                  <p role="status">正在读取 {locale} 文本块…</p>
-                ) : sectionState === "error" ? (
-                  <div role="alert" className="space-y-2">
-                    <p>无法读取目标文本块。</p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={retryTarget}
-                    >
-                      重试文本块读取
-                    </Button>
-                  </div>
-                ) : !sections || !sections.hasVariant ? (
-                  <p>
-                    {locale}{" "}
-                    尚无该语言变体，无法选择引用块；请先创建并批准目标语言。
-                  </p>
-                ) : sections.variantArchived && activeSource !== "live" ? (
-                  <p>{locale} 变体已归档，无法新建段落引用。</p>
-                ) : (
-                  <>
-                    {canSwitchSource &&
-                      draftOrLiveSource &&
-                      sections.approved && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Button
-                            type="button"
-                            variant={
-                              activeSource === draftOrLiveSource
-                                ? "secondary"
-                                : "outline"
-                            }
-                            size="xs"
-                            onClick={() => switchSource(draftOrLiveSource)}
-                          >
-                            {draftOrLiveSource === "live"
-                              ? "当前实时草稿"
-                              : "最新草稿"}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant={
-                              activeSource === "approved"
-                                ? "secondary"
-                                : "outline"
-                            }
-                            size="xs"
-                            onClick={() => switchSource("approved")}
-                          >
-                            已批准修订 #{sections.approved.revision}
-                          </Button>
+              {target.documentKind === "file" ||
+              target.documentKind === "board" ? null : (
+                <fieldset
+                  className="min-w-0 space-y-3 text-sm"
+                  disabled={confirming}
+                >
+                  <legend className="mb-2 text-xs">引用块</legend>
+                  {sectionState === "loading" ? (
+                    <p role="status">正在读取 {locale} 文本块…</p>
+                  ) : sectionState === "error" ? (
+                    <div role="alert" className="space-y-2">
+                      <p>无法读取目标文本块。</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={retryTarget}
+                      >
+                        重试文本块读取
+                      </Button>
+                    </div>
+                  ) : !sections || !sections.hasVariant ? (
+                    <p>
+                      {locale}{" "}
+                      尚无该语言变体，无法选择引用块；请先创建并批准目标语言。
+                    </p>
+                  ) : sections.variantArchived && activeSource !== "live" ? (
+                    <p>{locale} 变体已归档，无法新建段落引用。</p>
+                  ) : (
+                    <>
+                      {canSwitchSource &&
+                        draftOrLiveSource &&
+                        sections.approved && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant={
+                                activeSource === draftOrLiveSource
+                                  ? "secondary"
+                                  : "outline"
+                              }
+                              size="xs"
+                              onClick={() => switchSource(draftOrLiveSource)}
+                            >
+                              {draftOrLiveSource === "live"
+                                ? "当前实时草稿"
+                                : "最新草稿"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={
+                                activeSource === "approved"
+                                  ? "secondary"
+                                  : "outline"
+                              }
+                              size="xs"
+                              onClick={() => switchSource("approved")}
+                            >
+                              已批准修订 #{sections.approved.revision}
+                            </Button>
+                          </div>
+                        )}
+                      {activeSource === "live" ? (
+                        <div className="space-y-0.5 text-xs text-muted-foreground">
+                          <p>{locale} · 当前编辑草稿（实时）</p>
+                          <p>
+                            可直接引用本页刚编写的文本块，无需先走审批流程。
+                          </p>
                         </div>
+                      ) : activeSource === "draft" ? (
+                        <div className="space-y-0.5 text-xs text-muted-foreground">
+                          <p>{locale} · 最新草稿</p>
+                          <p>
+                            草稿块可先建立引用；目标文档批准前，站点发布时该摘录不可用。
+                          </p>
+                        </div>
+                      ) : (
+                        sections.approved && (
+                          <p className="text-xs text-muted-foreground">
+                            {locale} · 已批准修订 #{sections.approved.revision}
+                          </p>
+                        )
                       )}
-                    {activeSource === "live" ? (
-                      <div className="space-y-0.5 text-xs text-muted-foreground">
-                        <p>{locale} · 当前编辑草稿（实时）</p>
-                        <p>可直接引用本页刚编写的文本块，无需先走审批流程。</p>
-                      </div>
-                    ) : activeSource === "draft" ? (
-                      <div className="space-y-0.5 text-xs text-muted-foreground">
-                        <p>{locale} · 最新草稿</p>
-                        <p>
-                          草稿块可先建立引用；目标文档批准前，站点发布时该摘录不可用。
-                        </p>
-                      </div>
-                    ) : (
-                      sections.approved && (
-                        <p className="text-xs text-muted-foreground">
-                          {locale} · 已批准修订 #{sections.approved.revision}
-                        </p>
-                      )
-                    )}
-                    {blocks.length === 0 && <p>当前版本没有可引用的文本块。</p>}
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                        <p className="text-xs text-muted-foreground">
-                          点击正文中的文本块选择引用范围；图片、片段与引用卡片不可作为段落引用。
-                        </p>
-                        {choiceBlock && (
+                      {blocks.length === 0 && (
+                        <p>当前版本没有可引用的文本块。</p>
+                      )}
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <p className="text-xs text-muted-foreground">
+                            点击正文中的文本块选择引用范围；图片、片段与引用卡片不可作为段落引用。
+                          </p>
+                          {choiceBlock && (
+                            <p
+                              role="status"
+                              className="min-w-0 max-w-full truncate text-xs text-foreground"
+                            >
+                              已选择 · {choiceSummary}
+                            </p>
+                          )}
+                        </div>
+                        {previewState === "error" ? (
+                          <div role="alert" className="space-y-2 text-sm">
+                            <p>{previewError || "无法准备内容预览。"}</p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setPreviewAttempt((value) => value + 1)
+                              }
+                            >
+                              重试内容预览
+                            </Button>
+                          </div>
+                        ) : previewState === "ready" ? (
+                          <div className="reference-preview">
+                            <div
+                              ref={previewContainer}
+                              role="group"
+                              aria-label="目标文档只读预览"
+                              data-testid="reference-block-preview"
+                              className="kdoc-body max-h-[52vh] min-h-[200px] select-text overflow-y-auto rounded-lg border border-border p-4 text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+                              onClick={handlePreviewClick}
+                              onKeyDown={handlePreviewKeyDown}
+                              dangerouslySetInnerHTML={{ __html: previewHtml }}
+                            />
+                          </div>
+                        ) : previewState === "loading" ? (
                           <p
                             role="status"
-                            className="min-w-0 max-w-full truncate text-xs text-foreground"
+                            className="text-sm text-muted-foreground"
                           >
-                            已选择 · {choiceSummary}
+                            正在准备内容预览…
+                          </p>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            当前来源没有可显示的正文内容。
                           </p>
                         )}
                       </div>
-                      {previewState === "error" ? (
-                        <div role="alert" className="space-y-2 text-sm">
-                          <p>{previewError || "无法准备内容预览。"}</p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setPreviewAttempt((value) => value + 1)
-                            }
-                          >
-                            重试内容预览
-                          </Button>
-                        </div>
-                      ) : previewState === "ready" ? (
-                        <div className="reference-preview">
-                          <div
-                            ref={previewContainer}
-                            role="group"
-                            aria-label="目标文档只读预览"
-                            data-testid="reference-block-preview"
-                            className="kdoc-body max-h-[52vh] min-h-[200px] select-text overflow-y-auto rounded-lg border border-border p-4 text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
-                            onClick={handlePreviewClick}
-                            onKeyDown={handlePreviewKeyDown}
-                            dangerouslySetInnerHTML={{ __html: previewHtml }}
-                          />
-                        </div>
-                      ) : previewState === "loading" ? (
-                        <p
-                          role="status"
-                          className="text-sm text-muted-foreground"
-                        >
-                          正在准备内容预览…
-                        </p>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          当前来源没有可显示的正文内容。
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
-              </fieldset>
+                    </>
+                  )}
+                </fieldset>
+              )}
             </>
           )}
         </>

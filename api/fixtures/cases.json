@@ -28368,6 +28368,536 @@
       "expect": "valid"
     },
     {
+      "id": "createSpaceBoard-request",
+      "operationId": "createSpaceBoard",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "board-create-fixture-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "description": "Core overview",
+          "parentNodeId": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-response",
+      "operationId": "createSpaceBoard",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentKind": "board",
+          "title": "System Architecture",
+          "description": "Core overview",
+          "slug": "system-architecture",
+          "ownerUserId": null,
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [],
+          "board": {
+            "title": "System Architecture",
+            "draftVersion": "tok-draft-1",
+            "draftWidthPx": 800,
+            "draftHeightPx": 600,
+            "draftUpdatedAt": "2026-12-23T02:00:00Z",
+            "draftUpdatedByUserId": "user-1",
+            "hasUnapprovedChanges": true,
+            "currentVersion": null,
+            "editorialState": "draft",
+            "reviewVersion": null,
+            "approvedVersion": null,
+            "editorialVersion": "tok-ed-1",
+            "assignedReviewerUserId": null,
+            "assignedReviewerDisplayName": null,
+            "assignedAt": null
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceBoard-invalid-variants-nonempty",
+      "operationId": "createSpaceBoard",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentKind": "board",
+          "title": "System Architecture",
+          "description": "Core overview",
+          "slug": "system-architecture",
+          "ownerUserId": null,
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [
+            {
+              "locale": "en",
+              "title": "x",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "board": {
+            "title": "System Architecture",
+            "draftVersion": "tok-draft-1",
+            "draftWidthPx": 800,
+            "draftHeightPx": 600,
+            "draftUpdatedAt": "2026-12-23T02:00:00Z",
+            "draftUpdatedByUserId": "user-1",
+            "hasUnapprovedChanges": true,
+            "currentVersion": null,
+            "editorialState": "draft",
+            "reviewVersion": null,
+            "approvedVersion": null,
+            "editorialVersion": "tok-ed-1",
+            "assignedReviewerUserId": null,
+            "assignedReviewerDisplayName": null,
+            "assignedAt": null
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "editor"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getBoardDraft-request",
+      "operationId": "getBoardDraft",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraft-response",
+      "operationId": "getBoardDraft",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "title": "System Architecture",
+          "description": "Core overview",
+          "slug": "system-architecture",
+          "draftVersion": "tok-draft-1",
+          "schemaJson": "{\"version\":1,\"nodes\":[],\"edges\":[]}",
+          "schemaSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "svgSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "widthPx": 800,
+          "heightPx": 600,
+          "extractedText": "",
+          "hasUnapprovedChanges": true,
+          "currentVersion": null,
+          "editorialState": "draft",
+          "reviewVersion": null,
+          "approvedVersion": null,
+          "editorialVersion": "tok-ed-1",
+          "updatedAt": "2026-12-23T02:00:00Z",
+          "updatedByUserId": "user-1",
+          "spaceLifecycle": "active"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-request",
+      "operationId": "saveBoardDraft",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"version\":1,\"nodes\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 600\"></svg>",
+          "widthPx": 800,
+          "heightPx": 600
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "saveBoardDraft-response",
+      "operationId": "saveBoardDraft",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "title": "System Architecture",
+          "description": "Core overview",
+          "slug": "system-architecture",
+          "draftVersion": "tok-draft-1",
+          "schemaJson": "{\"version\":1,\"nodes\":[],\"edges\":[]}",
+          "schemaSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "svgSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "widthPx": 800,
+          "heightPx": 600,
+          "extractedText": "",
+          "hasUnapprovedChanges": true,
+          "currentVersion": null,
+          "editorialState": "draft",
+          "reviewVersion": null,
+          "approvedVersion": null,
+          "editorialVersion": "tok-ed-1",
+          "updatedAt": "2026-12-23T02:00:00Z",
+          "updatedByUserId": "user-1",
+          "spaceLifecycle": "active"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-request",
+      "operationId": "getBoardDraftSvg",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardDraftSvg-response",
+      "operationId": "getBoardDraftSvg",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "image/svg+xml",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\"",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox"
+        },
+        "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg=="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listBoardVersions-request",
+      "operationId": "listBoardVersions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listBoardVersions-response",
+      "operationId": "listBoardVersions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "currentVersion": 1,
+          "approvedVersion": null,
+          "reviewVersion": null,
+          "items": [
+            {
+              "documentId": "bd_board_1",
+              "version": 1,
+              "drawingId": "drw_board_1",
+              "drawingVersion": 1,
+              "title": "System Architecture",
+              "widthPx": 800,
+              "heightPx": 600,
+              "svgSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "hasPng": false,
+              "note": "Initial milestone",
+              "restoredFromVersion": null,
+              "createdByUserId": "user-1",
+              "createdByDisplayName": "Alice",
+              "createdAt": "2026-12-23T02:00:00Z"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-request",
+      "operationId": "createBoardVersion",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "idempotency-key": "board-ver-fixture-01"
+        },
+        "body": {
+          "note": "Initial milestone"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createBoardVersion-response",
+      "operationId": "createBoardVersion",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "version": 1,
+          "drawingId": "drw_board_1",
+          "drawingVersion": 1,
+          "title": "System Architecture",
+          "widthPx": 800,
+          "heightPx": 600,
+          "svgSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasPng": false,
+          "note": "Initial milestone",
+          "restoredFromVersion": null,
+          "createdByUserId": "user-1",
+          "createdByDisplayName": "Alice",
+          "createdAt": "2026-12-23T02:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-request",
+      "operationId": "restoreBoardVersion",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "headers": {
+          "idempotency-key": "board-rest-fixture-01"
+        },
+        "body": {
+          "note": "Restore v1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreBoardVersion-response",
+      "operationId": "restoreBoardVersion",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "version": 2,
+          "drawingId": "drw_board_1",
+          "drawingVersion": 1,
+          "title": "System Architecture",
+          "widthPx": 800,
+          "heightPx": 600,
+          "svgSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasPng": false,
+          "note": "Restore v1",
+          "restoredFromVersion": 1,
+          "createdByUserId": "user-1",
+          "createdByDisplayName": "Alice",
+          "createdAt": "2026-12-23T02:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-request",
+      "operationId": "getBoardVersionContent",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1",
+          "version": 1
+        },
+        "query": {
+          "format": "svg",
+          "download": true
+        },
+        "headers": {}
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardVersionContent-response",
+      "operationId": "getBoardVersionContent",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "image/svg+xml",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\"",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox"
+        },
+        "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg=="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardEditorial-request",
+      "operationId": "getBoardEditorial",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {}
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getBoardEditorial-response",
+      "operationId": "getBoardEditorial",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "editorialState": "draft",
+          "editorialVersion": "tok-ed-1",
+          "currentVersion": 1,
+          "reviewVersion": null,
+          "approvedVersion": null,
+          "assignedReviewerUserId": null,
+          "assignedReviewerDisplayName": null,
+          "assignedAt": null,
+          "hasUnapprovedChanges": true,
+          "decisions": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-request",
+      "operationId": "actOnBoardEditorial",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "bd_board_1"
+        },
+        "headers": {
+          "if-match": "\"board-etag-1\""
+        },
+        "body": {
+          "action": "submit",
+          "version": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnBoardEditorial-response",
+      "operationId": "actOnBoardEditorial",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"board-etag-1\""
+        },
+        "body": {
+          "documentId": "bd_board_1",
+          "editorialState": "in_review",
+          "editorialVersion": "tok-ed-1",
+          "currentVersion": 1,
+          "reviewVersion": 1,
+          "approvedVersion": null,
+          "assignedReviewerUserId": null,
+          "assignedReviewerDisplayName": null,
+          "assignedAt": null,
+          "hasUnapprovedChanges": true,
+          "decisions": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "listDocumentFileVersions-request",
       "operationId": "listDocumentFileVersions",
       "direction": "request",

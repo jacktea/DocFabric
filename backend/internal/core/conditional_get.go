@@ -55,6 +55,8 @@ var conditionalGET = map[string]bool{
 	opDocumentTemplateGet:         true,
 	opDocumentTemplateCategoryGet: true,
 	opGetDocumentFileEditorial:    true,
+	opGetBoardDraft:               true,
+	opGetBoardEditorial:           true,
 }
 
 // immutableCacheControl lets the caller's own cache keep content-addressed

@@ -1455,6 +1455,42 @@ func (s *Server) UploadSpaceFile(ctx context.Context, request coreapi.UploadSpac
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) CreateSpaceBoard(ctx context.Context, request coreapi.CreateSpaceBoardRequestObject) (coreapi.CreateSpaceBoardResponseObject, error) {
+	e, err := prepare(ctx, "createSpaceBoard", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSpaceBoard201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSpaceBoard400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSpaceBoard401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSpaceBoard403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSpaceBoard404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSpaceBoard409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.CreateSpaceBoard413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSpaceBoard422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.CreateSpaceBoard503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetSpaceTree(ctx context.Context, request coreapi.GetSpaceTreeRequestObject) (coreapi.GetSpaceTreeResponseObject, error) {
 	e, err := prepare(ctx, "getSpaceTree", request)
 	if err != nil {
@@ -2938,6 +2974,301 @@ func (s *Server) AssignDocumentFileReviewer(ctx context.Context, request coreapi
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) GetBoardDraft(ctx context.Context, request coreapi.GetBoardDraftRequestObject) (coreapi.GetBoardDraftResponseObject, error) {
+	e, err := prepare(ctx, "getBoardDraft", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetBoardDraft200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetBoardDraft304Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetBoardDraft400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetBoardDraft401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetBoardDraft403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetBoardDraft404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetBoardDraft503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) SaveBoardDraft(ctx context.Context, request coreapi.SaveBoardDraftRequestObject) (coreapi.SaveBoardDraftResponseObject, error) {
+	e, err := prepare(ctx, "saveBoardDraft", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SaveBoardDraft200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SaveBoardDraft400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SaveBoardDraft401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SaveBoardDraft403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SaveBoardDraft404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.SaveBoardDraft409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.SaveBoardDraft412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.SaveBoardDraft413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SaveBoardDraft422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.SaveBoardDraft428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.SaveBoardDraft503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) GetBoardDraftSvg(ctx context.Context, request coreapi.GetBoardDraftSvgRequestObject) (coreapi.GetBoardDraftSvgResponseObject, error) {
+	e, err := prepare(ctx, "getBoardDraftSvg", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetBoardDraftSvg200ImagesvgXmlResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetBoardDraftSvg304Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetBoardDraftSvg400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetBoardDraftSvg401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetBoardDraftSvg403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetBoardDraftSvg404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetBoardDraftSvg503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ListBoardVersions(ctx context.Context, request coreapi.ListBoardVersionsRequestObject) (coreapi.ListBoardVersionsResponseObject, error) {
+	e, err := prepare(ctx, "listBoardVersions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListBoardVersions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListBoardVersions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListBoardVersions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListBoardVersions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListBoardVersions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateBoardVersion(ctx context.Context, request coreapi.CreateBoardVersionRequestObject) (coreapi.CreateBoardVersionResponseObject, error) {
+	e, err := prepare(ctx, "createBoardVersion", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateBoardVersion201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateBoardVersion400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateBoardVersion401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateBoardVersion403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateBoardVersion404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateBoardVersion409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.CreateBoardVersion413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateBoardVersion422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.CreateBoardVersion503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) RestoreBoardVersion(ctx context.Context, request coreapi.RestoreBoardVersionRequestObject) (coreapi.RestoreBoardVersionResponseObject, error) {
+	e, err := prepare(ctx, "restoreBoardVersion", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.RestoreBoardVersion201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreBoardVersion400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreBoardVersion401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreBoardVersion403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreBoardVersion404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreBoardVersion409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreBoardVersion422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetBoardVersionContent(ctx context.Context, request coreapi.GetBoardVersionContentRequestObject) (coreapi.GetBoardVersionContentResponseObject, error) {
+	e, err := prepare(ctx, "getBoardVersionContent", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		switch responseContentType(e) {
+		case "image/svg+xml":
+			var response coreapi.GetBoardVersionContent200ImagesvgXmlResponse
+			return response, populate(&response, e)
+		case "image/png":
+			var response coreapi.GetBoardVersionContent200ImagepngResponse
+			return response, populate(&response, e)
+		}
+		return nil, fmt.Errorf("unhandled fixture content type %q for getBoardVersionContent", responseContentType(e))
+	case 304:
+		var response coreapi.GetBoardVersionContent304Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetBoardVersionContent400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetBoardVersionContent401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetBoardVersionContent403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetBoardVersionContent404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetBoardVersionContent422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetBoardVersionContent503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetBoardEditorial(ctx context.Context, request coreapi.GetBoardEditorialRequestObject) (coreapi.GetBoardEditorialResponseObject, error) {
+	e, err := prepare(ctx, "getBoardEditorial", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetBoardEditorial200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetBoardEditorial304Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetBoardEditorial400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetBoardEditorial401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetBoardEditorial403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetBoardEditorial404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ActOnBoardEditorial(ctx context.Context, request coreapi.ActOnBoardEditorialRequestObject) (coreapi.ActOnBoardEditorialResponseObject, error) {
+	e, err := prepare(ctx, "actOnBoardEditorial", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ActOnBoardEditorial200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ActOnBoardEditorial400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ActOnBoardEditorial401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ActOnBoardEditorial403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ActOnBoardEditorial404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ActOnBoardEditorial409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ActOnBoardEditorial412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ActOnBoardEditorial422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ActOnBoardEditorial428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
 func (s *Server) GetWorkingCopy(ctx context.Context, request coreapi.GetWorkingCopyRequestObject) (coreapi.GetWorkingCopyResponseObject, error) {
 	e, err := prepare(ctx, "getWorkingCopy", request)

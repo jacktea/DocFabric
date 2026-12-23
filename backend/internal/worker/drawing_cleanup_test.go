@@ -478,3 +478,146 @@ func TestDrawingCleanupTombstoneRetriesAfterStorageFailure(t *testing.T) {
 		t.Fatalf("expected tombstones cleared after retry, got %d", tombCount)
 	}
 }
+
+// TestProcessDrawingCleanupProtectsBoardVersionsAndDraftObjects verifies:
+//  1. drawing revisions referenced by document_board_versions (via
+//     drawing_content_references source_kind='document_board_versions') older
+//     than 24h are never reclaimed;
+//  2. standalone board mutable draft objects stored under boards/... are never
+//     touched by orphan drawing cleanup;
+//  3. once the referencing board document is purged, the trigger removes the
+//     ledger row and the unreferenced revision past grace is cleanly reclaimed.
+func TestProcessDrawingCleanupProtectsBoardVersionsAndDraftObjects(t *testing.T) {
+	pool := requireDatabase(t)
+	_, fProject, fSpace, fOperator, _ := seedImportFixture(t, pool, "bdc")
+	ctx := context.Background()
+
+	boardDocID := "bd_cleanup_1"
+	drawingID := "drw_bdc_1"
+	draftSchemaKey := fmt.Sprintf("boards/%s/%s/draft-aaa.schema.json", fProject, boardDocID)
+	draftSvgKey := fmt.Sprintf("boards/%s/%s/draft-bbb.svg", fProject, boardDocID)
+	revSchemaKey := fmt.Sprintf("drawings/%s/%s/v1-ccc.schema.json", fProject, drawingID)
+	revSvgKey := fmt.Sprintf("drawings/%s/%s/v1-ddd.svg", fProject, drawingID)
+	shaA := strings.Repeat("a", 64)
+	shaB := strings.Repeat("b", 64)
+	shaC := strings.Repeat("c", 64)
+	shaD := strings.Repeat("d", 64)
+
+	if _, err := pool.Exec(ctx, `INSERT INTO documents(id, project_id, space_id, metadata_version, slug, document_kind)
+		VALUES($1, $2, $3, 'bdc1', 'board-cleanup-doc', 'board')`, boardDocID, fProject, fSpace); err != nil {
+		t.Fatalf("insert board document: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO document_board_states(
+		document_id, project_id, title,
+		draft_schema_object_key, draft_schema_sha256, draft_schema_byte_size,
+		draft_svg_object_key, draft_svg_sha256, draft_svg_byte_size,
+		draft_width_px, draft_height_px, draft_updated_by_user_id
+	) VALUES($1, $2, 'Cleanup Board', $3, $4, 32, $5, $6, 48, 800, 600, $7)`,
+		boardDocID, fProject, draftSchemaKey, shaA, draftSvgKey, shaB, fOperator); err != nil {
+		t.Fatalf("insert board state: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO drawings(id, project_id, title, current_version, created_by_user_id)
+		VALUES($1, $2, 'Cleanup Board', 1, $3)`, drawingID, fProject, fOperator); err != nil {
+		t.Fatalf("insert drawing: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO drawing_revisions(
+		drawing_id, version, project_id,
+		schema_object_key, schema_sha256, schema_byte_size,
+		svg_object_key, svg_sha256, svg_byte_size,
+		width_px, height_px, extracted_text, created_by_user_id, created_at
+	) VALUES($1, 1, $2, $3, $4, 32, $5, $6, 48, 800, 600, '', $7, clock_timestamp() - interval '48 hours')`,
+		drawingID, fProject, revSchemaKey, shaC, revSvgKey, shaD, fOperator); err != nil {
+		t.Fatalf("insert drawing revision: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO document_board_versions(
+		document_id, version, project_id, drawing_id, drawing_version, note, created_by_user_id
+	) VALUES($1, 1, $2, $3, 1, 'milestone', $4)`, boardDocID, fProject, drawingID, fOperator); err != nil {
+		t.Fatalf("insert board version: %v", err)
+	}
+
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM object_cleanup_tombstones WHERE object_key IN ($1, $2, $3, $4)`, draftSchemaKey, draftSvgKey, revSchemaKey, revSvgKey)
+		tx, err := pool.Begin(ctx)
+		if err == nil {
+			_, _ = tx.Exec(ctx, `SELECT set_config('docfabric.purge_confirmed', 'true', true)`)
+			_, _ = tx.Exec(ctx, `SELECT set_config('docfabric.drawing_cleanup', 'true', true)`)
+			_, _ = tx.Exec(ctx, `UPDATE document_board_states SET current_version=NULL, review_version=NULL, approved_version=NULL WHERE document_id=$1`, boardDocID)
+			_, _ = tx.Exec(ctx, `UPDATE documents SET deleted_at=clock_timestamp(), deleted_by=$2 WHERE id=$1 AND deleted_at IS NULL`, boardDocID, fOperator)
+			_, _ = tx.Exec(ctx, `DELETE FROM document_board_versions WHERE document_id=$1`, boardDocID)
+			_, _ = tx.Exec(ctx, `DELETE FROM document_board_states WHERE document_id=$1`, boardDocID)
+			_, _ = tx.Exec(ctx, `DELETE FROM documents WHERE id=$1`, boardDocID)
+			_, _ = tx.Exec(ctx, `DELETE FROM drawing_content_references WHERE project_id=$1`, fProject)
+			_, _ = tx.Exec(ctx, `DELETE FROM drawing_revisions WHERE project_id=$1`, fProject)
+			_, _ = tx.Exec(ctx, `DELETE FROM drawings WHERE project_id=$1`, fProject)
+			_ = tx.Commit(ctx)
+		}
+	})
+
+	store := &failingDrawingDeleteStore{}
+	_, err := ProcessDrawingCleanup(ctx, pool, store, NewLogger("error"), DefaultDrawingGracePeriod)
+	if err != nil {
+		t.Fatalf("cleanup while board version referenced failed: %v", err)
+	}
+	var count int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM drawing_revisions WHERE drawing_id=$1 AND version=1`, drawingID).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("expected referenced board drawing revision to remain protected, got count=%d", count)
+	}
+	for _, k := range store.keys {
+		if k == draftSchemaKey || k == draftSvgKey || k == revSchemaKey || k == revSvgKey {
+			t.Fatalf("unexpected deletion of protected board object %s", k)
+		}
+	}
+
+	// Simulate confirmed trash purge: trigger removes drawing_content_references.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = tx.Exec(ctx, `SELECT set_config('docfabric.purge_confirmed', 'true', true)`); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err = tx.Exec(ctx, `UPDATE document_board_states SET current_version=NULL, review_version=NULL, approved_version=NULL WHERE document_id=$1`, boardDocID); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err = tx.Exec(ctx, `UPDATE documents SET deleted_at=clock_timestamp(), deleted_by=$2 WHERE id=$1`, boardDocID, fOperator); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM document_board_versions WHERE document_id=$1`, boardDocID); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM document_board_states WHERE document_id=$1`, boardDocID); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM documents WHERE id=$1`, boardDocID); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	store.keys = nil
+	worked, err := ProcessDrawingCleanup(ctx, pool, store, NewLogger("error"), DefaultDrawingGracePeriod)
+	if err != nil || !worked {
+		t.Fatalf("expected unreferenced revision past grace to be cleaned, got worked=%v err=%v", worked, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM drawing_revisions WHERE drawing_id=$1 AND version=1`, drawingID).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("expected drawing revision reclaimed after purge, got %d", count)
+	}
+	for _, k := range store.keys {
+		if k == draftSchemaKey || k == draftSvgKey {
+			t.Fatalf("draft object %s must never be deleted by drawing_cleanup", k)
+		}
+	}
+}

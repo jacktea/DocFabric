@@ -37,7 +37,9 @@
     { "operationId": "getOrganizationNotificationSmtpSettings", "operation": "notification-smtp-settings-get" },
     { "operationId": "getDocumentTemplate", "operation": "document-template-get" },
     { "operationId": "getDocumentTemplateCategory", "operation": "document-template-category-get" },
-    { "operationId": "getDocumentFileEditorial", "operation": "document-file-editorial-get" }
+    { "operationId": "getDocumentFileEditorial", "operation": "document-file-editorial-get" },
+    { "operationId": "getBoardDraft", "operation": "document-board-get" },
+    { "operationId": "getBoardEditorial", "operation": "document-board-editorial-get" }
   ],
   "bytes": [
     { "operationId": "getAssetVersionContent", "operation": "asset-version-content" },
@@ -46,6 +48,8 @@
     { "operationId": "getDrawingRevisionSchema", "operation": "drawing-revision-schema" },
     { "operationId": "getPublicationBuildContent", "operation": "publication-build-content" },
     { "operationId": "getSitePreviewAssetContent", "operation": "site-preview-asset" },
-    { "operationId": "getDocumentFileContent", "operation": "document-file-content" }
+    { "operationId": "getDocumentFileContent", "operation": "document-file-content" },
+    { "operationId": "getBoardDraftSvg", "operation": "document-board-draft-svg" },
+    { "operationId": "getBoardVersionContent", "operation": "document-board-version-content" }
   ]
 }

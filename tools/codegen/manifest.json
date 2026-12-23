@@ -1,5 +1,5 @@
 {
-  "inputVersion": "0.109.0",
+  "inputVersion": "0.110.0",
   "openapi": "3.1.0",
   "generators": {
     "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",
@@ -18,7 +18,7 @@
     "packages/package-schema/document.schema.json": "f43a6dc4257453d861493322949dabcf45f8d1c1de4de484c6d9f7742cf65646",
     "packages/package-schema/variant.schema.json": "9c7fa1b350644231c3533d36040373b8b570e945963c9739ae1de674fd56e25d",
     "packages/package-schema/resources.schema.json": "0dea08209228864f78a4eb432f3aa9acb49646951a0d47c487d1d89818d8762e",
-    "api/openapi.yaml": "5cc612516f8fd74000ee4cfc62b34111371573bf5b58615ae14d6e9c77d8a49f",
+    "api/openapi.yaml": "a6e82d4eab63c57a6886b848b515ada6942bbbfe5b167f7cfebe8acfe3899e81",
     "packages/kdoc-schema/schema.json": "a118811894178c77e2bc859d9a5efc13d7172c4e47229d372c6d408f58837612",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "d3e6b12af747d03ddd0362cb69acd069c5aa0a2d5d8981c6e18e1730a2158c4b",

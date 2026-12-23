@@ -493,6 +493,15 @@ func documentRepresentationTx(ctx context.Context, tx pgx.Tx, principal string, 
 	if err = applyNonKdocMetaTx(ctx, tx, []documentRow{r}, []*coreapi.Document{&doc}); err != nil {
 		return coreapi.Document{}, err
 	}
+	if r.documentKind == "board" {
+		summaries, bErr := loadBoardSummariesQueryTx(ctx, tx, []string{r.id}, organization)
+		if bErr != nil {
+			return coreapi.Document{}, bErr
+		}
+		if summary, ok := summaries[r.id]; ok {
+			doc.Board = summary
+		}
+	}
 	if len(deleted) > 0 {
 		deletedCopy := append([]coreapi.DeletedDocumentVariantSummary(nil), deleted...)
 		doc.DeletedVariants = &deletedCopy

@@ -7998,13 +7998,14 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "独立画板（board）完整闭环：高频可变草稿、里程碑快照与低频审校",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T170"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T173)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T173.md",
       "path": "phase-2/P2-T173.md"
     },
     {

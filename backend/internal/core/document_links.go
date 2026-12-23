@@ -156,3 +156,24 @@ func (s *projectSession) validateInlineDocumentTargets(project string, body any,
 	}
 	return nil, nil
 }
+
+// validateDocumentRefTargetsTx blocks KDoc block-level excerpts (documentRef)
+// from pointing at non-KDoc leaf documents (file / board). Inline navigation
+// links (documentLink) remain allowed for any readable same-Project document.
+func validateDocumentRefTargetsTx(ctx context.Context, tx pgx.Tx, project string, docRefIDs []string, pointer string) error {
+	if len(docRefIDs) == 0 {
+		return nil
+	}
+	var hasNonKdoc bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(
+		SELECT 1 FROM documents
+		WHERE id = ANY($1) AND project_id=$2 AND deleted_at IS NULL AND document_kind <> 'kdoc'
+	)`, docRefIDs, project).Scan(&hasNonKdoc)
+	if err != nil {
+		return err
+	}
+	if hasNonKdoc {
+		return domainInvalid(pointer)
+	}
+	return nil
+}

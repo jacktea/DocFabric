@@ -267,6 +267,9 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 	if probeDoc.documentKind == "file" {
 		return s.duplicateFileDocument(scope, probeDoc, docID, srcSpaceID)
 	}
+	if probeDoc.documentKind == "board" {
+		return s.duplicateBoardDocument(docID, projectID, srcSpaceID, scope, p, probeDoc)
+	}
 	if probeDoc.documentKind != "kdoc" {
 		return problem("NOT_FOUND"), nil
 	}

@@ -442,6 +442,29 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 		response, err = s.actOnDocumentFileEditorial(id)
 	case opAssignDocumentFileReviewer:
 		response, err = s.assignDocumentFileReviewer(id)
+	case opCreateSpaceBoard:
+		response, err = s.createSpaceBoard(id)
+	case opGetBoardDraft:
+		response, err = s.getBoardDraft(id)
+	case opSaveBoardDraft:
+		response, err = s.saveBoardDraft(id)
+	case opGetBoardDraftSvg:
+		response, err = s.getBoardDraftSvg(id)
+	case opListBoardVersions:
+		response, err = s.listBoardVersions(id)
+	case opCreateBoardVersion:
+		prefetch, _ := request.(*boardSnapshotPrefetch)
+		response, err = s.createBoardVersion(id, prefetch)
+	case opRestoreBoardVersion:
+		ver, _ := request.(int)
+		response, err = s.restoreBoardVersion(id, ver)
+	case opGetBoardVersionContent:
+		ver, _ := request.(int)
+		response, err = s.getBoardVersionContent(id, ver, query)
+	case opGetBoardEditorial:
+		response, err = s.getBoardEditorial(id)
+	case opActOnBoardEditorial:
+		response, err = s.actOnBoardEditorial(id)
 	case "document-duplicate":
 		response, err = s.duplicateDocument(id)
 	case "document-variant-create":

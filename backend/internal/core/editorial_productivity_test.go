@@ -54,13 +54,16 @@ func TestParseBulkDocumentRequestRejectsForbiddenAndLimits(t *testing.T) {
 	if reject != nil {
 		t.Fatalf("valid all-variant audience rejected: %+v", reject)
 	}
-	_, reject = parseBulkDocumentRequest(bulkBody(t, map[string]any{
+	// P2-T173: submit_review allows omitting locale at parse time for
+	// language-independent standalone boards; KDoc missing-locale rejection is
+	// enforced per document kind in bulkSubmitReview.
+	req, reject := parseBulkDocumentRequest(bulkBody(t, map[string]any{
 		"action": "submit_review", "documentIds": []string{"doc-1"},
 	}))
-	if reject == nil || reject.status != 422 {
-		t.Fatalf("submit without locale must be rejected, got %+v", reject)
+	if reject != nil || req.hasLocale {
+		t.Fatalf("board-compatible submit without locale must parse with hasLocale=false, got %+v %+v", req, reject)
 	}
-	req, reject := parseBulkDocumentRequest(bulkBody(t, map[string]any{
+	req, reject = parseBulkDocumentRequest(bulkBody(t, map[string]any{
 		"action": "set_governance_dates", "documentIds": []string{"doc-1"},
 		"reviewDate": "2026-12-31", "clearFields": []string{"expiration_date"},
 	}))
