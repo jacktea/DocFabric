@@ -7967,13 +7967,15 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "文档中心在线预览：自研 pdf-viewer 纯预览接入与图片/纯文本安全预览",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T170"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T171)",
+      "baseline": "codex/p2-e36-multi-type-documents@b0de713b",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T171.md",
       "path": "phase-2/P2-T171.md"
     },
     {
@@ -7981,7 +7983,7 @@
       "phase": 2,
       "epic": "P2-E36",
       "title": "文件不可变版本链、轻量编校审阅工作台与权限治理联动",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T170",
