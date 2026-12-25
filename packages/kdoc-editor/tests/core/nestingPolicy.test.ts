@@ -1,23 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { getSchema, type JSONContent } from "@tiptap/core";
+import { getSchema, Node as TiptapNode, type JSONContent } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { undo } from "@tiptap/pm/history";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import type { KdocStructureConstraint } from "@docfabric/kdoc-tiptap/permissions";
 import {
   MAX_STRUCTURAL_NESTING_DEPTH as TIPTAP_MAX_DEPTH,
   STRUCTURAL_CONTAINERS as TIPTAP_STRUCTURAL_CONTAINERS,
 } from "../../../kdoc-tiptap/src/nesting.mjs";
 import {
+  EXPANDED_INNER_CONTAINERS,
   FAQ_ANSWER_RESTRICTION,
   MAX_STRUCTURAL_NESTING_DEPTH,
+  NON_EMPTY_CONTAINER_PARENTS,
   STRUCTURAL_CONTAINERS,
   allowedConvertTargetsAt,
   blockContent,
   canConvertBlockAt,
   canInsertBlockKindAt,
+  canInsertNodesAt,
   computeDualTrackHandlePositions,
   createEditorExtensions,
   createTableContent,
@@ -39,6 +43,7 @@ import {
   planSnippetCopyInsertTransaction,
   planSnippetDetachTransaction,
   removeTable,
+  sanitizeSliceForPos,
   sanitizeTablePasteSlice,
   selectionDeepestBlockPos,
   selectionSubBlockPos,
@@ -1013,4 +1018,355 @@ test("tableEditingPlugin handlePaste sanitizes nested tables inside pasted cells
   );
   assert.ok(curState.doc.textContent.includes("PASTED_OUTER"));
   assert.ok(curState.doc.textContent.includes("PASTED_INNER"));
+});
+
+test("P2-T179: section container sets, allowedChildTypesByParent, and generic KdocStructureConstraint work across all nestingPolicy entrypoints", () => {
+  assert.equal(NON_EMPTY_CONTAINER_PARENTS.has("section"), true);
+  assert.equal(EXPANDED_INNER_CONTAINERS.has("section"), true);
+  assert.equal(STRUCTURAL_CONTAINERS.has("section"), false);
+
+  // Build an isolated test schema with top-level `section` without mutating production extensions.
+  const sectionTestDoc = TiptapNode.create({
+    name: "doc",
+    topNode: true,
+    content: "(section | block)*",
+  });
+  const sectionTestNode = TiptapNode.create({
+    name: "section",
+    content: "block+",
+    defining: true,
+    isolating: true,
+    addAttributes() {
+      return { id: { default: null } };
+    },
+    parseHTML() {
+      return [{ tag: "section" }];
+    },
+    renderHTML() {
+      return ["section", 0];
+    },
+  });
+  const testSchema = getSchema([
+    ...editorExtensions.filter((ext) => ext.name !== "doc"),
+    sectionTestDoc,
+    sectionTestNode,
+  ]);
+
+  const docWithSection = testSchema.nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "section",
+        attrs: { id: "s1" },
+        content: [
+          {
+            type: "heading",
+            attrs: { id: "h1", level: 2 },
+            content: [{ type: "text", text: "Leading heading" }],
+          },
+          {
+            type: "paragraph",
+            attrs: { id: "p1" },
+            content: [{ type: "text", text: "Body paragraph" }],
+          },
+        ],
+      },
+      {
+        type: "section",
+        attrs: { id: "s2" },
+        content: [
+          {
+            type: "paragraph",
+            attrs: { id: "p2" },
+            content: [{ type: "text", text: "Empty heading section" }],
+          },
+        ],
+      },
+    ],
+  });
+  const state = EditorState.create({ doc: docWithSection, schema: testSchema });
+
+  const h1Pos = findBlockPosById(state, "h1");
+  const p1Pos = findBlockPosById(state, "p1");
+  const p2Pos = findBlockPosById(state, "p2");
+
+  // Without injected constraint, `section` allows multiple headings freely and does not consume nesting depth.
+  assert.equal(canInsertBlockKindAt(state, p1Pos, "heading-2"), true);
+  assert.equal(canInsertBlockKindAt(state, p1Pos, "details"), true);
+  assert.equal(canConvertBlockAt(state, p1Pos, "heading-3"), true);
+
+  // Generic `allowedChildTypesByParent: { doc: ["section"] }` applies at root boundaries and inside top-level textblocks.
+  const rootRestriction = { allowedChildTypesByParent: { doc: ["section"] } };
+  assert.equal(
+    canInsertBlockKindAt(state, 0, "paragraph", rootRestriction),
+    false,
+  );
+  assert.equal(
+    canInsertBlockKindAt(state, 0, "heading-1", rootRestriction),
+    false,
+  );
+  assert.equal(
+    canInsertBlockKindAt(state, 0, "section", rootRestriction),
+    true,
+  );
+  assert.equal(
+    canInsertBlockKindAt(state, p1Pos, "paragraph", rootRestriction),
+    true,
+  );
+
+  const rootParaState = EditorState.create({
+    doc: testSchema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "root_p" },
+          content: [{ type: "text", text: "root text" }],
+        },
+      ],
+    }),
+    schema: testSchema,
+  });
+  // Cursor inside top-level paragraph still resolves parent as `doc`
+  assert.equal(
+    canInsertBlockKindAt(rootParaState, 2, "heading-1", rootRestriction),
+    false,
+  );
+  assert.equal(
+    canInsertBlockKindAt(rootParaState, 2, "section", rootRestriction),
+    true,
+  );
+  assert.equal(
+    canInsertNodesAt(
+      rootParaState,
+      0,
+      [testSchema.nodeFromJSON({ type: "paragraph", attrs: { id: "x1" } })],
+      rootRestriction,
+    ),
+    false,
+  );
+  assert.equal(
+    canInsertNodesAt(
+      rootParaState,
+      0,
+      [
+        testSchema.nodeFromJSON({
+          type: "section",
+          attrs: { id: "sx" },
+          content: [{ type: "paragraph", attrs: { id: "px" } }],
+        }),
+      ],
+      rootRestriction,
+    ),
+    true,
+  );
+  assert.equal(
+    canConvertBlockAt(rootParaState, 0, "heading-2", rootRestriction),
+    false,
+  );
+
+  // sanitizeSliceForPos drops disallowed root nodes when allowedChildTypesByParent forbids them.
+  const disallowedRootSlice = new Slice(
+    Fragment.from([
+      testSchema.nodeFromJSON({
+        type: "paragraph",
+        attrs: { id: "bad_p" },
+        content: [{ type: "text", text: "forbidden" }],
+      }),
+    ]),
+    0,
+    0,
+  );
+  const sanitizedRoot = sanitizeSliceForPos(
+    disallowedRootSlice,
+    rootParaState,
+    0,
+    undefined,
+    rootRestriction,
+  );
+  assert.equal(sanitizedRoot.modified, true);
+  assert.equal(sanitizedRoot.slice.size, 0);
+  assert.ok(sanitizedRoot.flattenedKinds.includes("paragraph"));
+
+  // Same check when cursor is inside the top-level paragraph textblock (pos = 2).
+  const sanitizedInsideTextblock = sanitizeSliceForPos(
+    disallowedRootSlice,
+    rootParaState,
+    2,
+    undefined,
+    rootRestriction,
+  );
+  assert.equal(sanitizedInsideTextblock.modified, true);
+  assert.equal(sanitizedInsideTextblock.slice.size, 0);
+  assert.ok(sanitizedInsideTextblock.flattenedKinds.includes("paragraph"));
+
+  // Nested section pasted inside a section is flattened even without custom restriction.
+  const nestedSectionSlice = new Slice(
+    Fragment.from([
+      testSchema.nodeFromJSON({
+        type: "section",
+        attrs: { id: "inner_sec" },
+        content: [
+          {
+            type: "paragraph",
+            attrs: { id: "inner_p" },
+            content: [{ type: "text", text: "UNWRAPPED" }],
+          },
+        ],
+      }),
+    ]),
+    0,
+    0,
+  );
+  const sanitizedNested = sanitizeSliceForPos(nestedSectionSlice, state, p1Pos);
+  assert.equal(sanitizedNested.modified, true);
+  assert.equal(sanitizedNested.slice.content.child(0).type.name, "paragraph");
+  assert.ok(sanitizedNested.flattenedKinds.includes("section"));
+
+  // Host-supplied generic constraint example (single leading heading per section, injected by caller).
+  const singleLeadingHeading: KdocStructureConstraint = {
+    canInsertAt({ doc, parentType, parentId, index, candidateType }) {
+      if (parentType !== "section" || candidateType !== "heading") return true;
+      const pmDoc = doc as import("@tiptap/pm/model").Node;
+      let hasHeading = false;
+      pmDoc.descendants((node) => {
+        if (node.type.name === "section" && node.attrs?.id === parentId) {
+          for (let i = 0; i < node.childCount; i += 1) {
+            if (node.child(i).type.name === "heading") hasHeading = true;
+          }
+          return false;
+        }
+        return true;
+      });
+      if (index !== 0 || hasHeading) {
+        return {
+          allowed: false,
+          code: "section_heading_position",
+          reason: "single leading heading only",
+        };
+      }
+      return true;
+    },
+    canConvertBlock({ doc, pos, targetType }) {
+      if (targetType !== "heading") return true;
+      const pmDoc = doc as import("@tiptap/pm/model").Node;
+      const $pos = pmDoc.resolve(pos);
+      if ($pos.parent.type.name !== "section") return true;
+      const idx = $pos.index($pos.depth);
+      const current = $pos.nodeAfter;
+      if (idx !== 0) {
+        return { allowed: false, code: "section_heading_position" };
+      }
+      let otherHeading = false;
+      for (let i = 0; i < $pos.parent.childCount; i += 1) {
+        const child = $pos.parent.child(i);
+        if (child !== current && child.type.name === "heading") {
+          otherHeading = true;
+        }
+      }
+      return otherHeading ? false : true;
+    },
+  };
+
+  // s1 already has a leading heading: reject inserting another heading at index 0 or 1.
+  assert.equal(
+    canInsertBlockKindAt(
+      state,
+      h1Pos,
+      "heading-2",
+      undefined,
+      singleLeadingHeading,
+    ),
+    false,
+  );
+  assert.equal(
+    canInsertBlockKindAt(
+      state,
+      p1Pos,
+      "heading-2",
+      undefined,
+      singleLeadingHeading,
+    ),
+    false,
+  );
+  // s2 has no heading and p2 is at index 0: allow heading insertion.
+  assert.equal(
+    canInsertBlockKindAt(
+      state,
+      p2Pos,
+      "heading-2",
+      undefined,
+      singleLeadingHeading,
+    ),
+    true,
+  );
+  assert.equal(
+    canInsertNodesAt(
+      state,
+      p1Pos,
+      [
+        testSchema.nodeFromJSON({
+          type: "heading",
+          attrs: { id: "h_bad", level: 2 },
+          content: [{ type: "text", text: "Second" }],
+        }),
+      ],
+      undefined,
+      singleLeadingHeading,
+    ),
+    false,
+  );
+  assert.equal(
+    canConvertBlockAt(
+      state,
+      h1Pos,
+      "heading-3",
+      undefined,
+      singleLeadingHeading,
+    ),
+    true,
+  );
+  assert.equal(
+    canConvertBlockAt(
+      state,
+      p1Pos,
+      "heading-2",
+      undefined,
+      singleLeadingHeading,
+    ),
+    false,
+  );
+
+  // sanitizeSliceForPos applies structureConstraint.canInsertAt to pasted heading + paragraph.
+  const mixedSlice = new Slice(
+    Fragment.from([
+      testSchema.nodeFromJSON({
+        type: "heading",
+        attrs: { id: "h_paste", level: 2 },
+        content: [{ type: "text", text: "Drop me" }],
+      }),
+      testSchema.nodeFromJSON({
+        type: "paragraph",
+        attrs: { id: "p_paste" },
+        content: [{ type: "text", text: "Keep me" }],
+      }),
+    ]),
+    0,
+    0,
+  );
+  const sanitizedConstrained = sanitizeSliceForPos(
+    mixedSlice,
+    state,
+    p1Pos,
+    undefined,
+    undefined,
+    singleLeadingHeading,
+  );
+  assert.equal(sanitizedConstrained.modified, true);
+  assert.equal(sanitizedConstrained.slice.content.childCount, 1);
+  assert.equal(
+    sanitizedConstrained.slice.content.child(0).type.name,
+    "paragraph",
+  );
+  assert.ok(sanitizedConstrained.flattenedKinds.includes("heading"));
 });
