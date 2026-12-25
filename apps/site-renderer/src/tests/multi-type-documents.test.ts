@@ -32,6 +32,7 @@ import {
 } from "../lib/multiSiteCache.ts";
 import { privatePayloadPlan } from "../lib/private.ts";
 import {
+  READER_PDF_IGNORED_SHORTCUTS,
   buildReaderPdfViewerConfig,
   resolveReaderPdfJsPaths,
 } from "../lib/readerPdfViewer.ts";
@@ -475,11 +476,30 @@ test("readerPdfViewer pure preview config and file resource helpers", () => {
   assert.equal(cfg.initialMode, "preview");
   assert.equal(cfg.persistence, "none");
   assert.deepEqual(cfg.collaboration, { enabled: false });
-  assert.equal(cfg.layoutMode?.layout, "simple");
+  assert.equal(cfg.layoutMode?.layout, "full");
+  assert.equal(cfg.layoutMode?.header?.visible, false);
+  assert.deepEqual(cfg.ignoredShortcuts, READER_PDF_IGNORED_SHORTCUTS);
+  const toolbar = cfg.layoutMode?.modes?.preview?.toolbar ?? [];
+  const flatKeys = toolbar.flatMap((item) =>
+    item.children ? item.children.map((c) => c.key) : [item.key],
+  );
+  assert.deepEqual(flatKeys, [
+    "sidebar",
+    "select",
+    "pan",
+    "zoomControls",
+    "fitPage",
+    "fitWidth",
+    "fitActual",
+    "rotate",
+    "fullScreen",
+    "info",
+  ]);
   assert.equal(cfg.features?.annotations, false);
   assert.equal(cfg.features?.watermarks, false);
   assert.equal(cfg.features?.pageEditing, false);
   assert.equal(cfg.features?.dragAndDrop, false);
+  assert.equal(cfg.features?.export, false);
 
   assert.deepEqual(resolveReaderPdfJsPaths("/"), {
     workerSrc: "/pdfjs/pdf.worker.min.mjs",

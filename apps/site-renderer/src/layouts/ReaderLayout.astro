@@ -1,5 +1,10 @@
 ---
-import type { PublicationManifest, PublicationDocument } from "../types";
+import type {
+  PublicationBoardDocument,
+  PublicationDocument,
+  PublicationFileDocument,
+  PublicationManifest,
+} from "../types";
 import type { ReaderHeading } from "../lib/site";
 import {
   isExternalAppearanceUrl,
@@ -14,6 +19,7 @@ import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import ReaderFeedback from "../components/ReaderFeedback.astro";
+import DocSubheaderActions from "../components/DocSubheaderActions.astro";
 import { readerAssetUrl, remoteReaderConfig } from "../lib/loader";
 import { readerMessages, resolveUiLocale } from "../lib/readerI18n";
 import {
@@ -54,6 +60,8 @@ interface Props {
   breadcrumbGroup?: string | null;
   isFallback?: boolean;
   currentDocument?: PublicationDocument;
+  currentFile?: PublicationFileDocument;
+  currentBoard?: PublicationBoardDocument;
   /** Actual content Locale for pages without a PublicationDocument (FAQ). */
   contentLocale?: string;
   /** FAQ pages own their category navigation, not the document tree. */
@@ -92,6 +100,8 @@ const {
   breadcrumbGroup = null,
   isFallback = false,
   currentDocument,
+  currentFile,
+  currentBoard,
   contentLocale,
   hideNav = false,
   wide = false,
@@ -120,6 +130,13 @@ const pageTitle = currentRoute
   : `${siteName} · ${appearance.brandSubtitle}`;
 const hasDocTree = !hideNav && navSections(manifest, currentLocale).length > 0;
 const showDesktopNav = hasDocTree && !isHome;
+const isDocSurface = Boolean(currentDocument || currentFile || currentBoard);
+const isStageSurface = Boolean(currentFile || currentBoard);
+const isScrollableStage = Boolean(
+  currentFile &&
+  currentFile.previewKind !== "pdf" &&
+  currentFile.previewKind !== "image",
+);
 const faviconUrl = appearance.faviconPath
   ? readerAssetUrl(source, appearance.faviconPath)
   : null;
@@ -343,255 +360,544 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       currentLocale={currentLocale}
       currentRoute={currentRoute}
       currentDocument={currentDocument}
+      currentFile={currentFile}
+      currentBoard={currentBoard}
       hideNav={!hasDocTree}
       isHome={isHome}
       qaEnabled={qaEnabled}
     />
 
-    {/* 滚动外壳：公告与头部固定在顶部，滚动条只出现在下面的正文区，
-        不再穿过固定头部（与管理后台的 app-shell 滚动模型一致）。
-        data-reader-scroll 供 scrollspy 与测试定位真实滚动容器。 */}
-    <div class="reader-shell" data-reader-scroll>
-      <div
-        class:list={["layout-container", isHome && "layout-container-portal"]}
-      >
-        {hasDocTree && (
-          <NavTree
-            manifest={manifest}
-            currentLocale={currentLocale}
-            currentRoute={currentRoute}
-            mountPrefix={mountPrefix}
-            navId="reader-nav"
-            idPrefix="reader-nav"
-            drawerBar
-            mobileOnly={isHome}
-          />
-        )}
-        {showDesktopNav && (
-          <div
-            class="nav-resizer-shell"
-            role="region"
-            aria-label={t.layout.resizeNav}
-          >
-            <button
-              type="button"
-              class="nav-panel-toggle"
-              data-nav-panel-toggle
-              aria-controls="reader-nav"
-              aria-expanded="true"
-              aria-label={t.header.collapseNav}
-              title={t.header.collapseNav}
-            >
-              <svg
-                class="nav-panel-icon nav-panel-icon-expanded"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="2.75"
-                  y="3.75"
-                  width="14.5"
-                  height="12.5"
-                  rx="2"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                ></rect>
-                <path
-                  d="M7.5 3.75v12.5"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                ></path>
-                <path
-                  d="m13.5 8-2.25 2 2.25 2"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                ></path>
-              </svg>
-              <svg
-                class="nav-panel-icon nav-panel-icon-collapsed"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="2.75"
-                  y="3.75"
-                  width="14.5"
-                  height="12.5"
-                  rx="2"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                ></rect>
-                <path
-                  d="M7.5 3.75v12.5"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                ></path>
-                <path
-                  d="m10.5 8 2.25 2-2.25 2"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                ></path>
-              </svg>
-            </button>
+    {isDocSurface ? (
+      <div class="reader-shell reader-shell-doc">
+        <div class="layout-container layout-container-doc">
+          {hasDocTree && (
+            <NavTree
+              manifest={manifest}
+              currentLocale={currentLocale}
+              currentRoute={currentRoute}
+              mountPrefix={mountPrefix}
+              navId="reader-nav"
+              idPrefix="reader-nav"
+              drawerBar
+              mobileOnly={isHome}
+            />
+          )}
+          {showDesktopNav && (
             <div
-              class="nav-resizer"
-              data-nav-resizer
-              role="separator"
-              aria-orientation="vertical"
+              class="nav-resizer-shell"
+              role="region"
               aria-label={t.layout.resizeNav}
-              aria-valuemin={NAV_WIDTH_MIN}
-              aria-valuemax={NAV_WIDTH_MAX}
-              aria-valuenow="260"
-              tabindex="0"
-              title={t.layout.resizeNavHint}
             >
-              <span aria-hidden="true"></span>
+              <div
+                class="nav-resizer"
+                data-nav-resizer
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={t.layout.resizeNav}
+                aria-valuemin={NAV_WIDTH_MIN}
+                aria-valuemax={NAV_WIDTH_MAX}
+                aria-valuenow="260"
+                tabindex="0"
+                title={t.layout.resizeNavHint}
+              >
+                <span aria-hidden="true"></span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {hasDocTree && (
-          <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
-        )}
-        {hasDocTree && <script is:inline set:html={restoreNavScript} />}
-        {hasDocTree && <script is:inline set:html={restoreNavScrollScript} />}
+          {hasDocTree && (
+            <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
+          )}
+          {hasDocTree && <script is:inline set:html={restoreNavScript} />}
+          {hasDocTree && <script is:inline set:html={restoreNavScrollScript} />}
 
-        <main
-          class:list={[
-            "main-content",
-            isHome && "main-content-portal",
-            wide && "main-content-wide",
-            !isHome && !wide && showDesktopNav && "has-left-nav",
-            !isHome && !wide && headings.length > 0 && "has-right-toc",
-          ]}
-          id="reader-main"
-          tabindex="-1"
-        >
-          <div
-            class:list={[
-              "article-container",
-              wide && "article-container-wide",
-              isHome && "home-container",
-              Boolean(currentDocument) && "article-container-doc",
-            ]}
-          >
-            {currentRoute && breadcrumbTrail ? (
-              <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
-                {breadcrumbTrail.map((crumb, index) => (
+          <div class="doc-workspace">
+            <div class="doc-subheader">
+              <div class="doc-subheader-left">
+                {showDesktopNav && (
                   <>
-                    {index > 0 && <span class="separator">/</span>}
-                    {crumb.href && index < breadcrumbTrail.length - 1 ? (
-                      <a href={crumb.href}>{crumb.label}</a>
-                    ) : (
-                      <span class="current">{crumb.label}</span>
-                    )}
+                    <button
+                      type="button"
+                      class="nav-panel-toggle"
+                      data-nav-panel-toggle
+                      aria-controls="reader-nav"
+                      aria-expanded="true"
+                      aria-label={t.header.collapseNav}
+                      title={t.header.collapseNav}
+                    >
+                      <svg
+                        class="nav-panel-icon nav-panel-icon-expanded"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <rect
+                          x="2.75"
+                          y="3.75"
+                          width="14.5"
+                          height="12.5"
+                          rx="2"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                        ></rect>
+                        <path
+                          d="M7.5 3.75v12.5"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                        ></path>
+                        <path
+                          d="m13.5 8-2.25 2 2.25 2"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </svg>
+                      <svg
+                        class="nav-panel-icon nav-panel-icon-collapsed"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <rect
+                          x="2.75"
+                          y="3.75"
+                          width="14.5"
+                          height="12.5"
+                          rx="2"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                        ></rect>
+                        <path
+                          d="M7.5 3.75v12.5"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                        ></path>
+                        <path
+                          d="m10.5 8 2.25 2-2.25 2"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </svg>
+                    </button>
+                    <span class="doc-subheader-sep" aria-hidden="true"></span>
                   </>
-                ))}
-              </nav>
-            ) : (
-              currentRoute && (
-                <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
-                  <a href={withMountPrefix(mountPrefix, "/")}>
-                    {appearance.brandSubtitle}
-                  </a>
-                  {breadcrumbGroup && (
-                    <>
+                )}
+                {currentRoute && breadcrumbTrail ? (
+                  <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
+                    {breadcrumbTrail.map((crumb, index) => (
+                      <>
+                        {index > 0 && <span class="separator">/</span>}
+                        {crumb.href && index < breadcrumbTrail.length - 1 ? (
+                          <a href={crumb.href}>{crumb.label}</a>
+                        ) : (
+                          <span class="current">{crumb.label}</span>
+                        )}
+                      </>
+                    ))}
+                  </nav>
+                ) : (
+                  currentRoute && (
+                    <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
+                      <a href={withMountPrefix(mountPrefix, "/")}>
+                        {appearance.brandSubtitle}
+                      </a>
+                      {breadcrumbGroup && (
+                        <>
+                          <span class="separator">/</span>
+                          <span class="current">{breadcrumbGroup}</span>
+                        </>
+                      )}
                       <span class="separator">/</span>
-                      <span class="current">{breadcrumbGroup}</span>
-                    </>
-                  )}
-                  <span class="separator">/</span>
-                  <span class="current">{title}</span>
-                </nav>
-              )
-            )}
+                      <span class="current">{title}</span>
+                    </nav>
+                  )
+                )}
+              </div>
+              <div class="doc-subheader-right">
+                <DocSubheaderActions
+                  document={currentDocument}
+                  file={currentFile}
+                  board={currentBoard}
+                  source={source}
+                  uiLocale={shellLocale}
+                />
+              </div>
+            </div>
 
-            {isFallback && (
-              <div class="fallback-alert" data-test="fallback-alert">
-                <div class="fallback-alert-title">
-                  <span aria-hidden="true">⚠️</span>
-                  <span>{t.layout.fallbackTitle}</span>
+            {isStageSurface ? (
+              <div
+                class:list={[
+                  "doc-stage",
+                  "doc-stage-media",
+                  isScrollableStage && "doc-stage-scroll",
+                ]}
+              >
+                <main
+                  class="main-content main-content-stage main-content-wide"
+                  id="reader-main"
+                  tabindex="-1"
+                >
+                  <div class="article-container article-container-stage">
+                    {isFallback && (
+                      <div class="fallback-alert" data-test="fallback-alert">
+                        <div class="fallback-alert-title">
+                          <span aria-hidden="true">⚠️</span>
+                          <span>{t.layout.fallbackTitle}</span>
+                        </div>
+                        <div class="fallback-alert-desc">
+                          {t.layout.fallbackDesc}
+                        </div>
+                      </div>
+                    )}
+                    <slot />
+                  </div>
+                </main>
+              </div>
+            ) : (
+              <div class="doc-stage doc-stage-kdoc">
+                <div class="doc-scroll" data-reader-scroll>
+                  <main
+                    class:list={[
+                      "main-content",
+                      "doc-main",
+                      !isHome && !wide && showDesktopNav && "has-left-nav",
+                      !isHome &&
+                        !wide &&
+                        headings.length > 0 &&
+                        "has-right-toc",
+                    ]}
+                    id="reader-main"
+                    tabindex="-1"
+                  >
+                    <div class="article-container article-container-doc">
+                      {isFallback && (
+                        <div class="fallback-alert" data-test="fallback-alert">
+                          <div class="fallback-alert-title">
+                            <span aria-hidden="true">⚠️</span>
+                            <span>{t.layout.fallbackTitle}</span>
+                          </div>
+                          <div class="fallback-alert-desc">
+                            {t.layout.fallbackDesc}
+                          </div>
+                        </div>
+                      )}
+                      <slot />
+                      {currentDocument && !hideFeedback && (
+                        <ReaderFeedback
+                          config={analyticsConfig}
+                          route={currentRoute}
+                          demoMode={source.mode === "fixture"}
+                          locale={shellLocale}
+                        />
+                      )}
+                    </div>
+                  </main>
                 </div>
-                <div class="fallback-alert-desc">{t.layout.fallbackDesc}</div>
+
+                {headings.length > 0 && (
+                  <TOC headings={headings} locale={shellLocale} />
+                )}
+                {headings.length > 0 && (
+                  <button
+                    type="button"
+                    class="toc-drawer-toggle"
+                    data-toc-open
+                    aria-haspopup="dialog"
+                    aria-controls="toc-drawer"
+                    aria-label={t.layout.tocOpen}
+                  >
+                    {t.layout.tocToggle}
+                  </button>
+                )}
+                <div class="toc-drawer-backdrop" data-toc-backdrop hidden></div>
+                <div
+                  class="toc-drawer"
+                  id="toc-drawer"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={t.layout.tocDrawerLabel}
+                  hidden
+                >
+                  <div class="nav-drawer-bar">
+                    <span>{t.layout.tocDrawerTitle}</span>
+                    <button
+                      type="button"
+                      data-toc-close
+                      aria-label={t.layout.closeTocDrawer}
+                    >
+                      <svg
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        aria-hidden="true"
+                        width="14"
+                        height="14"
+                      >
+                        <path
+                          d="m5 5 10 10M15 5 5 15"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          stroke-linecap="round"
+                        ></path>
+                      </svg>
+                    </button>
+                  </div>
+                  <TOC
+                    headings={headings}
+                    variant="drawer"
+                    locale={shellLocale}
+                  />
+                </div>
               </div>
             )}
-
-            <slot />
-
-            {currentDocument && !hideFeedback && (
-              <ReaderFeedback
-                config={analyticsConfig}
-                route={currentRoute}
-                demoMode={source.mode === "fixture"}
-                locale={shellLocale}
-              />
-            )}
           </div>
-        </main>
-
-        {headings.length > 0 && (
-          <TOC headings={headings} locale={shellLocale} />
-        )}
-        {headings.length > 0 && (
-          <button
-            type="button"
-            class="toc-drawer-toggle"
-            data-toc-open
-            aria-haspopup="dialog"
-            aria-controls="toc-drawer"
-            aria-label={t.layout.tocOpen}
-          >
-            {t.layout.tocToggle}
-          </button>
-        )}
-        <div class="toc-drawer-backdrop" data-toc-backdrop hidden></div>
-        <div
-          class="toc-drawer"
-          id="toc-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t.layout.tocDrawerLabel}
-          hidden
-        >
-          <div class="nav-drawer-bar">
-            <span>{t.layout.tocDrawerTitle}</span>
-            <button
-              type="button"
-              data-toc-close
-              aria-label={t.layout.closeTocDrawer}
-            >
-              <svg
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-                width="14"
-                height="14"
-              >
-                <path
-                  d="m5 5 10 10M15 5 5 15"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                ></path>
-              </svg>
-            </button>
-          </div>
-          <TOC headings={headings} variant="drawer" locale={shellLocale} />
         </div>
       </div>
+    ) : (
+      <div class="reader-shell" data-reader-scroll>
+        <div
+          class:list={["layout-container", isHome && "layout-container-portal"]}
+        >
+          {hasDocTree && (
+            <NavTree
+              manifest={manifest}
+              currentLocale={currentLocale}
+              currentRoute={currentRoute}
+              mountPrefix={mountPrefix}
+              navId="reader-nav"
+              idPrefix="reader-nav"
+              drawerBar
+              mobileOnly={isHome}
+            />
+          )}
+          {showDesktopNav && (
+            <div
+              class="nav-resizer-shell"
+              role="region"
+              aria-label={t.layout.resizeNav}
+            >
+              <button
+                type="button"
+                class="nav-panel-toggle"
+                data-nav-panel-toggle
+                aria-controls="reader-nav"
+                aria-expanded="true"
+                aria-label={t.header.collapseNav}
+                title={t.header.collapseNav}
+              >
+                <svg
+                  class="nav-panel-icon nav-panel-icon-expanded"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="2.75"
+                    y="3.75"
+                    width="14.5"
+                    height="12.5"
+                    rx="2"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  ></rect>
+                  <path
+                    d="M7.5 3.75v12.5"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  ></path>
+                  <path
+                    d="m13.5 8-2.25 2 2.25 2"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  ></path>
+                </svg>
+                <svg
+                  class="nav-panel-icon nav-panel-icon-collapsed"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="2.75"
+                    y="3.75"
+                    width="14.5"
+                    height="12.5"
+                    rx="2"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  ></rect>
+                  <path
+                    d="M7.5 3.75v12.5"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  ></path>
+                  <path
+                    d="m10.5 8 2.25 2-2.25 2"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  ></path>
+                </svg>
+              </button>
+              <div
+                class="nav-resizer"
+                data-nav-resizer
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={t.layout.resizeNav}
+                aria-valuemin={NAV_WIDTH_MIN}
+                aria-valuemax={NAV_WIDTH_MAX}
+                aria-valuenow="260"
+                tabindex="0"
+                title={t.layout.resizeNavHint}
+              >
+                <span aria-hidden="true"></span>
+              </div>
+            </div>
+          )}
 
-      <Footer
-        manifest={manifest}
-        mountPrefix={mountPrefix}
-        currentLocale={currentLocale}
-      />
-    </div>
+          {hasDocTree && (
+            <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
+          )}
+          {hasDocTree && <script is:inline set:html={restoreNavScript} />}
+          {hasDocTree && <script is:inline set:html={restoreNavScrollScript} />}
+
+          <main
+            class:list={[
+              "main-content",
+              isHome && "main-content-portal",
+              wide && "main-content-wide",
+              !isHome && !wide && showDesktopNav && "has-left-nav",
+              !isHome && !wide && headings.length > 0 && "has-right-toc",
+            ]}
+            id="reader-main"
+            tabindex="-1"
+          >
+            <div
+              class:list={[
+                "article-container",
+                wide && "article-container-wide",
+                isHome && "home-container",
+                Boolean(currentDocument) && "article-container-doc",
+              ]}
+            >
+              {currentRoute && breadcrumbTrail ? (
+                <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
+                  {breadcrumbTrail.map((crumb, index) => (
+                    <>
+                      {index > 0 && <span class="separator">/</span>}
+                      {crumb.href && index < breadcrumbTrail.length - 1 ? (
+                        <a href={crumb.href}>{crumb.label}</a>
+                      ) : (
+                        <span class="current">{crumb.label}</span>
+                      )}
+                    </>
+                  ))}
+                </nav>
+              ) : (
+                currentRoute && (
+                  <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
+                    <a href={withMountPrefix(mountPrefix, "/")}>
+                      {appearance.brandSubtitle}
+                    </a>
+                    {breadcrumbGroup && (
+                      <>
+                        <span class="separator">/</span>
+                        <span class="current">{breadcrumbGroup}</span>
+                      </>
+                    )}
+                    <span class="separator">/</span>
+                    <span class="current">{title}</span>
+                  </nav>
+                )
+              )}
+
+              {isFallback && (
+                <div class="fallback-alert" data-test="fallback-alert">
+                  <div class="fallback-alert-title">
+                    <span aria-hidden="true">⚠️</span>
+                    <span>{t.layout.fallbackTitle}</span>
+                  </div>
+                  <div class="fallback-alert-desc">{t.layout.fallbackDesc}</div>
+                </div>
+              )}
+
+              <slot />
+
+              {currentDocument && !hideFeedback && (
+                <ReaderFeedback
+                  config={analyticsConfig}
+                  route={currentRoute}
+                  demoMode={source.mode === "fixture"}
+                  locale={shellLocale}
+                />
+              )}
+            </div>
+          </main>
+
+          {headings.length > 0 && (
+            <TOC headings={headings} locale={shellLocale} />
+          )}
+          {headings.length > 0 && (
+            <button
+              type="button"
+              class="toc-drawer-toggle"
+              data-toc-open
+              aria-haspopup="dialog"
+              aria-controls="toc-drawer"
+              aria-label={t.layout.tocOpen}
+            >
+              {t.layout.tocToggle}
+            </button>
+          )}
+          <div class="toc-drawer-backdrop" data-toc-backdrop hidden></div>
+          <div
+            class="toc-drawer"
+            id="toc-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.layout.tocDrawerLabel}
+            hidden
+          >
+            <div class="nav-drawer-bar">
+              <span>{t.layout.tocDrawerTitle}</span>
+              <button
+                type="button"
+                data-toc-close
+                aria-label={t.layout.closeTocDrawer}
+              >
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                >
+                  <path
+                    d="m5 5 10 10M15 5 5 15"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                  ></path>
+                </svg>
+              </button>
+            </div>
+            <TOC headings={headings} variant="drawer" locale={shellLocale} />
+          </div>
+        </div>
+
+        <Footer
+          manifest={manifest}
+          mountPrefix={mountPrefix}
+          currentLocale={currentLocale}
+        />
+      </div>
+    )}
 
     {/* P3-T041: the Cmd/Ctrl+K quick-search palette and the image lightbox are
         native modal <dialog> elements (top layer, focus kept inside, Escape
@@ -856,6 +1162,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       import type { ReaderQaConfig } from "../lib/readerQa";
       import {
         mountCopyMarkdown,
+        mountDocPopovers,
         mountHeadingAnchors,
         mountLightbox,
         mountNavLayout,
@@ -1187,6 +1494,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       mountNavLayout(document, { scope, locale: uiLocale });
       mountScrollspy(document);
       mountCopyMarkdown(document, uiLocale);
+      mountDocPopovers(document);
       mountHeadingAnchors(document, uiLocale);
       mountLightbox(document, uiLocale);
 

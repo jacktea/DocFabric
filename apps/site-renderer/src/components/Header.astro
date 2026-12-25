@@ -1,5 +1,10 @@
 ---
-import type { PublicationManifest, PublicationDocument } from "../types";
+import type {
+  PublicationBoardDocument,
+  PublicationDocument,
+  PublicationFileDocument,
+  PublicationManifest,
+} from "../types";
 import {
   faqIndexRoute,
   isExternalAppearanceUrl,
@@ -10,6 +15,7 @@ import {
 } from "../lib/site";
 import { apiAlternative, apiEntriesForLocale, apiIndexRoute } from "../lib/api";
 import { readerAssetUrl } from "../lib/loader";
+import { manifestIndexFor } from "../lib/manifestIndex";
 import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
 
@@ -19,6 +25,8 @@ interface Props {
   currentLocale: string;
   currentRoute: string | null;
   currentDocument?: PublicationDocument;
+  currentFile?: PublicationFileDocument;
+  currentBoard?: PublicationBoardDocument;
   hideNav?: boolean;
   isHome?: boolean;
   qaEnabled?: boolean;
@@ -30,10 +38,13 @@ const {
   currentLocale,
   currentRoute,
   currentDocument,
+  currentFile,
+  currentBoard,
   hideNav = false,
   isHome = false,
   qaEnabled = false,
 } = Astro.props;
+const isDocSurface = Boolean(currentDocument || currentFile || currentBoard);
 
 const siteName = manifest.site.name;
 const t = readerMessages(currentLocale);
@@ -132,6 +143,25 @@ const apiLocaleAlternative = (
   return null;
 };
 
+const multiTypeAlternative = (
+  locale: string,
+): { route: string; fallback: boolean } | null => {
+  const index = manifestIndexFor(manifest);
+  if (currentFile) {
+    const entry = index.file(currentFile.documentId, locale);
+    return entry
+      ? { route: entry.route, fallback: entry.locale.fallback }
+      : null;
+  }
+  if (currentBoard) {
+    const entry = index.board(currentBoard.documentId, locale);
+    return entry
+      ? { route: entry.route, fallback: entry.locale.fallback }
+      : null;
+  }
+  return null;
+};
+
 // The switcher shows the BCP-47 tag (language-neutral and what the manifest
 // stores); the accessible name keeps a spelled-out language name resolved in
 // the Locale being read, so "en-US" is not the only cue for a screen reader.
@@ -154,7 +184,10 @@ const localeName = (locale: string): string => {
 };
 ---
 
-<header class="site-header" data-test="site-header">
+<header
+  class:list={["site-header", isDocSurface && "site-header-doc"]}
+  data-test="site-header"
+>
   <div class="header-inner">
     <a href={withMountPrefix(mountPrefix, "/")} class="header-brand">
       {logoUrl && darkLogoUrl ? (
@@ -216,7 +249,7 @@ const localeName = (locale: string): string => {
         <a
           href={withMountPrefix(mountPrefix, docsHref)}
           class="nav-link"
-          aria-current={currentDocument ? "page" : undefined}
+          aria-current={isDocSurface ? "page" : undefined}
         >
           {t.nav.documentation}
         </a>
@@ -407,7 +440,9 @@ const localeName = (locale: string): string => {
               const active = locale === currentLocale;
               const alternative = currentDocument
                 ? alternatives.find((a) => a.locale === locale)
-                : (faqAlternative(locale) ?? apiLocaleAlternative(locale));
+                : (multiTypeAlternative(locale) ??
+                  faqAlternative(locale) ??
+                  apiLocaleAlternative(locale));
               const unavailable = !active && !alternative?.route;
               const suffix =
                 alternative?.fallback && !active

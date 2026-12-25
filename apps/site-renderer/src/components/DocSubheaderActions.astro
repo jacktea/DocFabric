@@ -1,0 +1,270 @@
+---
+import type {
+  PublicationBoardDocument,
+  PublicationDocument,
+  PublicationFileDocument,
+} from "../types";
+import {
+  appendDownloadQuery,
+  fileTypeIconLabel,
+  formatFileByteSize,
+} from "../lib/fileResources";
+import { readerAssetUrl, type ReaderSource } from "../lib/loader";
+import { readerMessages } from "../lib/readerI18n";
+import CopyMarkdownButton from "./CopyMarkdownButton.astro";
+
+interface Props {
+  document?: PublicationDocument;
+  file?: PublicationFileDocument;
+  board?: PublicationBoardDocument;
+  source: ReaderSource;
+  uiLocale: string;
+}
+
+const { document: docEntry, file, board, source, uiLocale } = Astro.props;
+const t = readerMessages(uiLocale);
+
+const fileResourceUrl = file ? readerAssetUrl(source, file.resource.path) : "";
+const fileDownloadUrl = file
+  ? source.managed
+    ? appendDownloadQuery(fileResourceUrl)
+    : fileResourceUrl
+  : "";
+const fileIconLabel = file ? fileTypeIconLabel(file) : "";
+const fileSizeText = file ? formatFileByteSize(file.byteSize) : "";
+
+const boardSvgUrl = board ? readerAssetUrl(source, board.svg.path) : "";
+const boardSvgDownloadUrl = board
+  ? source.managed
+    ? appendDownloadQuery(boardSvgUrl)
+    : boardSvgUrl
+  : "";
+const boardBaseFilename = board
+  ? (board.title || "board").trim().replace(/[\\/:*?"<>|]+/g, "_") || "board"
+  : "board";
+const boardPngUrl = board?.png ? readerAssetUrl(source, board.png.path) : null;
+const boardPngDownloadUrl =
+  boardPngUrl && source.managed
+    ? appendDownloadQuery(boardPngUrl)
+    : boardPngUrl;
+---
+
+{docEntry ? (
+  <CopyMarkdownButton
+    source={source}
+    route={docEntry.route}
+    uiLocale={uiLocale}
+  />
+) : file ? (
+  <div class="doc-subheader-actions">
+    <a
+      class="doc-action-btn"
+      href={fileDownloadUrl}
+      download={file.originalFilename}
+      data-test="file-download-btn"
+      title={t.file.download}
+      aria-label={t.file.download}
+    >
+      <svg
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.75 12.75h10.5"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+    </a>
+    <div class="doc-popover-root" data-doc-popover-root>
+      <button
+        type="button"
+        class="doc-action-btn"
+        data-doc-popover-toggle
+        aria-expanded="false"
+        aria-controls="doc-info-popover"
+        title={t.file.info}
+        aria-label={t.file.info}
+      >
+        <svg
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle
+            cx="8"
+            cy="8"
+            r="5.75"
+            stroke="currentColor"
+            stroke-width="1.35"
+          ></circle>
+          <path
+            d="M8 7.25v3.5"
+            stroke="currentColor"
+            stroke-width="1.35"
+            stroke-linecap="round"
+          ></path>
+          <circle cx="8" cy="5.1" r="0.75" fill="currentColor"></circle>
+        </svg>
+      </button>
+      <div
+        class="doc-popover doc-info-popover"
+        id="doc-info-popover"
+        data-doc-popover-panel
+        hidden
+      >
+        <div class="doc-info-header">
+          <span class="doc-info-badge">{fileIconLabel}</span>
+          <span class="doc-info-title">{file.title}</span>
+        </div>
+        {file.description && <p class="doc-info-desc">{file.description}</p>}
+        <dl class="doc-info-list">
+          <div class="doc-info-row">
+            <dt>{t.file.fileType}</dt>
+            <dd>{fileIconLabel}</dd>
+          </div>
+          <div class="doc-info-row">
+            <dt>{t.file.fileSize}</dt>
+            <dd class="tabular">{fileSizeText}</dd>
+          </div>
+          <div class="doc-info-row">
+            <dt>{t.file.originalFilename}</dt>
+            <dd class="doc-info-break">{file.originalFilename}</dd>
+          </div>
+          <div class="doc-info-row">
+            <dt>{t.file.badge}</dt>
+            <dd class="tabular">{t.file.version(file.version)}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+) : board ? (
+  <div class="doc-subheader-actions">
+    <div class="doc-popover-root" data-doc-popover-root>
+      <button
+        type="button"
+        class="doc-action-btn"
+        data-doc-popover-toggle
+        aria-expanded="false"
+        aria-controls="board-download-menu"
+        title={t.board.downloadMenu}
+        aria-label={t.board.downloadMenu}
+      >
+        <svg
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.75 12.75h10.5"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          ></path>
+        </svg>
+      </button>
+      <div
+        class="doc-popover doc-action-menu"
+        id="board-download-menu"
+        data-doc-popover-panel
+        hidden
+      >
+        <a
+          class="doc-action-menu-item"
+          href={boardSvgDownloadUrl}
+          download={`${boardBaseFilename}.svg`}
+          data-test="board-download-svg"
+        >
+          {t.board.downloadSvg}
+        </a>
+        {boardPngDownloadUrl ? (
+          <a
+            class="doc-action-menu-item"
+            href={boardPngDownloadUrl}
+            download={`${boardBaseFilename}.png`}
+            data-test="board-download-png"
+          >
+            {t.board.downloadPng}
+          </a>
+        ) : (
+          <button
+            type="button"
+            class="doc-action-menu-item"
+            data-board-export-png
+            data-board-svg-url={boardSvgUrl}
+            data-board-filename={`${boardBaseFilename}.png`}
+            data-board-png-error={t.board.pngFailed}
+            data-test="board-download-png"
+          >
+            {t.board.downloadPng}
+          </button>
+        )}
+      </div>
+    </div>
+    <div class="doc-popover-root" data-doc-popover-root>
+      <button
+        type="button"
+        class="doc-action-btn"
+        data-doc-popover-toggle
+        aria-expanded="false"
+        aria-controls="doc-info-popover"
+        title={t.board.info}
+        aria-label={t.board.info}
+      >
+        <svg
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle
+            cx="8"
+            cy="8"
+            r="5.75"
+            stroke="currentColor"
+            stroke-width="1.35"
+          ></circle>
+          <path
+            d="M8 7.25v3.5"
+            stroke="currentColor"
+            stroke-width="1.35"
+            stroke-linecap="round"
+          ></path>
+          <circle cx="8" cy="5.1" r="0.75" fill="currentColor"></circle>
+        </svg>
+      </button>
+      <div
+        class="doc-popover doc-info-popover"
+        id="doc-info-popover"
+        data-doc-popover-panel
+        hidden
+      >
+        <div class="doc-info-header">
+          <span class="doc-info-badge doc-info-badge-board">
+            {t.board.badge}
+          </span>
+          <span class="doc-info-title">{board.title}</span>
+        </div>
+        {board.description && <p class="doc-info-desc">{board.description}</p>}
+        <dl class="doc-info-list">
+          <div class="doc-info-row">
+            <dt>{t.board.badge}</dt>
+            <dd class="tabular">{t.board.version(board.version)}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+) : null}

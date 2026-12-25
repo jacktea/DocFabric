@@ -8,7 +8,6 @@ import type {
 import type { ReaderPage } from "../lib/site";
 import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
-import CopyMarkdownButton from "./CopyMarkdownButton.astro";
 import KDocRenderer from "./KDocRenderer.astro";
 
 interface Props {
@@ -48,19 +47,35 @@ const titleAnchor =
 const bodyNodes = duplicateTitle
   ? document.body.content.slice(1)
   : document.body.content;
+
+const rawGeneratedAt = (manifest as unknown as { generatedAt?: unknown })
+  ?.generatedAt;
+let updatedAtLabel: string | null = null;
+if (typeof rawGeneratedAt === "string" && rawGeneratedAt.trim()) {
+  const parsedDate = new Date(rawGeneratedAt);
+  if (!Number.isNaN(parsedDate.getTime())) {
+    try {
+      updatedAtLabel = new Intl.DateTimeFormat(document.locale.target, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }).format(parsedDate);
+    } catch {
+      updatedAtLabel = rawGeneratedAt.slice(0, 10);
+    }
+  }
+}
 ---
 
 <article class="article-view" lang={document.locale.actual}>
   <header class="article-header">
+    {updatedAtLabel && (
+      <p class="doc-updated-at">{t.document.updatedAt(updatedAtLabel)}</p>
+    )}
     <div class="article-title-row">
       <h1 class="article-title" id={titleAnchor}>
         {document.title}
       </h1>
-      <CopyMarkdownButton
-        source={source}
-        route={document.route}
-        uiLocale={document.locale.target}
-      />
     </div>
     {document.locale.fallback && (
       <div class="article-meta">

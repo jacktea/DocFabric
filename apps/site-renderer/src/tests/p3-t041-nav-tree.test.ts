@@ -164,16 +164,14 @@ test("a parent document is a link plus its own fold button; a leaf is only a lin
       desktop,
     )?.[1];
   assert(parent, "the parent document renders a two-control row");
-  assert.equal(
+  assert.match(
     parent,
-    '<a href="/s/tree/en/guide" class="nav-link active" aria-current="page" title="Guide"><span class="nav-label">Guide</span></a>' +
-      '<button type="button" class="nav-branch-toggle" data-nav-toggle aria-expanded="true" aria-controls="reader-nav-s2-0" aria-label="展开或折叠 Guide 的子文档">' +
-      '<span class="nav-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>',
+    /^<a href="\/s\/tree\/en\/guide" class="nav-link active" aria-current="page" title="Guide"><span class="nav-item-icon" data-nav-icon="document" aria-hidden="true"><svg[\s\S]*?<\/svg><\/span><span class="nav-label">Guide<\/span><\/a><button type="button" class="nav-branch-toggle" data-nav-toggle aria-expanded="true" aria-controls="reader-nav-s2-0" aria-label="展开或折叠 Guide 的子文档"><span class="nav-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><\/path><\/svg><\/span><\/button>$/,
     "the link opens the page; the separate button only names the fold action",
   );
   assert.match(
     desktop,
-    /<li class="nav-tree-item nav-page-item"><a href="\/s\/tree\/en\/intro" class="nav-link" title="Introduction"><span class="nav-label">Introduction<\/span><\/a><\/li>/,
+    /<li class="nav-tree-item nav-page-item"><a href="\/s\/tree\/en\/intro" class="nav-link" title="Introduction"><span class="nav-item-icon" data-nav-icon="document" aria-hidden="true"><svg[\s\S]*?<\/svg><\/span><span class="nav-label">Introduction<\/span><\/a><\/li>/,
     "a leaf document has a link and no fold control",
   );
   const retiredRow =
@@ -187,7 +185,56 @@ test("a parent document is a link plus its own fold button; a leaf is only a lin
   assert.match(retiredRow, /title="内容未包含在当前发布中"/);
   assert.match(
     desktop,
-    /title="请通过站点 FAQ 导航进入"><span class="nav-label" title="Reset password">Reset password<\/span><\/span>/,
+    /title="请通过站点 FAQ 导航进入"><span class="nav-item-icon" data-nav-icon="document" aria-hidden="true"><svg[\s\S]*?<\/svg><\/span><span class="nav-label" title="Reset password">Reset password<\/span><\/span>/,
+  );
+});
+
+test("nav tree renders distinct accessible outline icons for folder, document, file, and board", () => {
+  const html = renderNavTreeHtml(
+    [
+      {
+        id: "folder-1",
+        label: "Docs",
+        children: [
+          {
+            kind: "page",
+            id: "p-doc",
+            label: "Article",
+            route: "/en/article",
+            children: [],
+          },
+          {
+            kind: "page",
+            id: "p-file",
+            label: "Spec PDF",
+            route: "/en/spec-pdf",
+            targetKind: "file",
+            children: [],
+          },
+          {
+            kind: "page",
+            id: "p-board",
+            label: "Architecture",
+            route: "/en/arch",
+            targetKind: "board",
+            children: [],
+          },
+        ],
+      },
+    ],
+    {
+      idPrefix: "reader-nav",
+      mountPrefix: "",
+      currentRoute: "/en/article",
+      locale: "en",
+    },
+  );
+  const icons = [...html.matchAll(/data-nav-icon="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(icons, ["folder", "document", "file", "board"]);
+  // Chevron precedes folder icon and label in group toggle.
+  assert.match(
+    html,
+    /<button type="button" class="nav-group-toggle"[^>]*><span class="nav-chevron" aria-hidden="true">[\s\S]*?<\/span><span class="nav-item-icon" data-nav-icon="folder" aria-hidden="true">[\s\S]*?<\/span><span class="nav-toggle-label">Docs<\/span><\/button>/,
   );
 });
 

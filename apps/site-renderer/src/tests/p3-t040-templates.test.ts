@@ -971,6 +971,10 @@ test("help-center renders appearance, frozen logos/favicon, dynamic nav, and upg
   assert.equal(doc.status, 200);
   assert.match(doc.body, /class="tok-kw">const</);
   assert.match(doc.body, /class="tok-str">&#039;dark&#039;</);
+  assert.ok(
+    !doc.body.includes('data-test="site-footer"'),
+    "document page omits the site footer",
+  );
 });
 
 test("developer-portal renders dual-column hero, CLI bar, and degrades gracefully without API/FAQ", async () => {

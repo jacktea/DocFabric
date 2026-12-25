@@ -11,20 +11,19 @@ import {
   type ReaderSource,
 } from "../lib/loader";
 import { readerMessages } from "../lib/readerI18n";
-import { withMountPrefix } from "../lib/routes";
 import type { ReaderPage } from "../lib/site";
 import ReaderPdfEmbed from "./ReaderPdfEmbed.astro";
 
 interface Props {
   file: PublicationFileDocument;
   source: ReaderSource;
-  mountPrefix: string;
-  prev: ReaderPage | null;
-  next: ReaderPage | null;
+  mountPrefix?: string;
+  prev?: ReaderPage | null;
+  next?: ReaderPage | null;
   uiLocale: string;
 }
 
-const { file, source, mountPrefix, prev, next, uiLocale } = Astro.props;
+const { file, source, uiLocale } = Astro.props;
 const t = readerMessages(uiLocale);
 const resourceUrl = readerAssetUrl(source, file.resource.path);
 const downloadUrl = source.managed
@@ -37,39 +36,11 @@ const textContent =
 ---
 
 <article
-  class="file-landing"
+  class:list={["file-landing", `file-landing-${file.previewKind}`]}
   data-test="file-landing"
   data-preview-kind={file.previewKind}
 >
-  <header class="article-header file-landing-header">
-    <div class="file-landing-title-row">
-      <span class="file-type-badge" aria-hidden="true">
-        {iconLabel}
-      </span>
-      <div class="file-landing-heading">
-        <h1 class="article-title">{file.title}</h1>
-        {file.description && (
-          <p class="file-landing-desc">{file.description}</p>
-        )}
-      </div>
-    </div>
-    <div class="article-meta-bar file-meta-bar">
-      <div class="article-meta">
-        <span class="meta-chip">{t.file.badge}</span>
-        <span class="meta-chip tabular">{t.file.version(file.version)}</span>
-        <span class="meta-chip tabular">{sizeText}</span>
-        <span class="meta-chip file-orig-name">{file.originalFilename}</span>
-      </div>
-      <a
-        class="btn btn-primary btn-sm"
-        href={downloadUrl}
-        download={file.originalFilename}
-        data-test="file-download-btn"
-      >
-        {t.file.download}
-      </a>
-    </div>
-  </header>
+  <h1 class="sr-only">{file.title}</h1>
 
   <section class="file-preview-surface">
     {file.previewKind === "pdf" ? (
@@ -116,31 +87,4 @@ const textContent =
       </div>
     )}
   </section>
-
-  {(prev || next) && (
-    <nav class="article-pager" aria-label={t.file.prevNextLabel}>
-      {prev ? (
-        <a
-          class="pager-link pager-prev"
-          href={withMountPrefix(mountPrefix, prev.route)}
-        >
-          <span class="pager-dir">{t.common.prev}</span>
-          <span class="pager-title">{prev.label}</span>
-        </a>
-      ) : (
-        <span class="pager-placeholder" />
-      )}
-      {next ? (
-        <a
-          class="pager-link pager-next"
-          href={withMountPrefix(mountPrefix, next.route)}
-        >
-          <span class="pager-dir">{t.common.next}</span>
-          <span class="pager-title">{next.label}</span>
-        </a>
-      ) : (
-        <span class="pager-placeholder" />
-      )}
-    </nav>
-  )}
 </article>

@@ -22,15 +22,29 @@ export function resolveReaderPdfJsPaths(baseUrl = "/"): PdfJsResourceOptions {
   };
 }
 
+export const READER_PDF_IGNORED_SHORTCUTS = [
+  "Mod-k",
+  "Mod-Shift-k",
+  "Mod-\\",
+  "Mod-s",
+] as const;
+
 export interface ReaderPdfConfigOptions {
-  theme?: "light" | "dark";
+  theme?:
+    | "light"
+    | "dark"
+    | {
+        mode: "light" | "dark";
+        primaryColor: string;
+      };
   locale?: string;
 }
 
 /**
- * Pure read-only simple preview config for published site PDF pages:
+ * Pure read-only preview config for published site PDF pages:
  * disables annotations, comments, page editing, watermarks, collaboration,
- * local persistence, export, and drag-and-drop.
+ * local persistence, export, and drag-and-drop while keeping the compact
+ * preview toolbar and floating page indicator.
  */
 export function buildReaderPdfViewerConfig(
   options: ReaderPdfConfigOptions = {},
@@ -39,8 +53,14 @@ export function buildReaderPdfViewerConfig(
     initialMode: "preview",
     persistence: "none",
     collaboration: { enabled: false },
-    theme: options.theme === "dark" ? "dark" : "light",
+    theme:
+      typeof options.theme === "object" && options.theme !== null
+        ? options.theme
+        : options.theme === "dark"
+          ? "dark"
+          : "light",
     locale: options.locale ?? "zh-CN",
+    ignoredShortcuts: READER_PDF_IGNORED_SHORTCUTS,
     features: {
       annotations: false,
       comments: false,
@@ -59,7 +79,7 @@ export function buildReaderPdfViewerConfig(
       keyboardShortcuts: true,
     },
     layoutMode: {
-      layout: "simple",
+      layout: "full",
       pageIndicator: {
         items: ["pageNo", "sep", "pageTotal"],
       },
@@ -75,6 +95,14 @@ export function buildReaderPdfViewerConfig(
           },
           toolbar: [
             { key: "sidebar", pos: "left" },
+            {
+              pos: "center",
+              container: "segment",
+              children: [
+                { key: "select", pos: "center" },
+                { key: "pan", pos: "center" },
+              ],
+            },
             { key: "zoomControls", pos: "center" },
             {
               pos: "center",
@@ -85,8 +113,9 @@ export function buildReaderPdfViewerConfig(
                 { key: "fitActual", pos: "center" },
               ],
             },
-            { key: "fullScreen", pos: "center" },
-            { key: "download", pos: "right" },
+            { key: "rotate", pos: "center" },
+            { key: "fullScreen", pos: "right" },
+            { key: "info", pos: "right" },
           ],
         },
       },

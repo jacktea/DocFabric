@@ -245,24 +245,27 @@ const pinnedCards = [
 ];
 
 const firstDocHeadings = firstDoc ? tocOf(firstDoc.body.content) : [];
+const firstDocCrumbs = firstDoc
+  ? documentBreadcrumb(manifest, firstDoc.locale.target, firstDoc.documentId)
+  : [];
 const firstDocTrail = firstDoc
-  ? [
-      {
-        label: appearance.brandSubtitle,
-        href: withMountPrefix(mountPrefix, "/"),
-      },
-      ...documentBreadcrumb(
-        manifest,
-        firstDoc.locale.target,
-        firstDoc.documentId,
-      ).map((crumb) => ({
-        label: crumb.label,
-        href: crumb.route
-          ? withMountPrefix(mountPrefix, crumb.route)
-          : undefined,
-      })),
-      { label: firstDoc.title },
-    ]
+  ? firstDocCrumbs.length > 0
+    ? [
+        ...firstDocCrumbs.map((crumb) => ({
+          label: crumb.label,
+          href: crumb.route
+            ? withMountPrefix(mountPrefix, crumb.route)
+            : undefined,
+        })),
+        { label: firstDoc.title },
+      ]
+    : [
+        {
+          label: appearance.brandSubtitle,
+          href: withMountPrefix(mountPrefix, "/"),
+        },
+        { label: firstDoc.title },
+      ]
   : null;
 const firstDocNeighbors = firstDoc
   ? prevNext(pages, firstDoc.route)

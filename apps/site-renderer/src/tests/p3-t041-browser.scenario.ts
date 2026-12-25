@@ -913,12 +913,12 @@ async function main(): Promise<void> {
         assert.deepEqual(
           tocLabelStyle,
           {
-            whiteSpace: "nowrap",
+            whiteSpace: "normal",
             overflow: "hidden",
-            textOverflow: "ellipsis",
+            textOverflow: "clip",
             title: "Overview",
           },
-          "TOC labels stay on one line, truncate and keep the full title",
+          "TOC labels wrap cleanly and keep the full title attribute",
         );
         assert.deepEqual(await active(), []);
         for (const id of ["g-requirements", "g-verify", "g-troubleshoot"]) {

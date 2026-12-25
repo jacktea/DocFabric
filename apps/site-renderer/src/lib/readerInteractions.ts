@@ -543,8 +543,12 @@ export function mountScrollspy(doc: Document): ScrollspyController | null {
 
   const activationLine = (): number => {
     const header = doc.querySelector(".site-header");
-    const bottom = header ? header.getBoundingClientRect().bottom : 0;
-    return Math.max(0, bottom) + SCROLLSPY_OFFSET;
+    const subheader = doc.querySelector(".doc-subheader");
+    const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+    const subheaderBottom = subheader
+      ? subheader.getBoundingClientRect().bottom
+      : 0;
+    return Math.max(0, headerBottom, subheaderBottom) + SCROLLSPY_OFFSET;
   };
 
   /** True when the page cannot scroll any further, so the last section counts
@@ -632,10 +636,12 @@ export function mountScrollspy(doc: Document): ScrollspyController | null {
   };
 
   observe();
-  // Without IntersectionObserver the scroll position itself drives the update.
+  // Keep scroll updates wired on an inner scroll container even when
+  // IntersectionObserver is present so short trailing sections trigger reliably.
+  scroller?.addEventListener("scroll", schedule, { passive: true });
+  // Without IntersectionObserver the window scroll position itself drives updates.
   if (!observer) {
     view.addEventListener("scroll", schedule, { passive: true });
-    scroller?.addEventListener("scroll", schedule, { passive: true });
   }
   view.addEventListener("resize", onResize);
   view.addEventListener("hashchange", schedule);
@@ -2851,4 +2857,86 @@ export function mountReaderQaDrawer(
   });
 
   return { open, openWithQuery, close };
+}
+
+// ---------------------------------------------------------------------------
+// Document subheader popovers (info panel & board download menu)
+// ---------------------------------------------------------------------------
+
+const mountedDocPopoverDocs = new WeakSet<Document>();
+
+/**
+ * Progressive enhancement for disclosure popovers inside `.doc-subheader`
+ * (file/board info panels and the board download dropdown). Ensures mutual
+ * exclusion, outside-click dismissal, menu-item auto-close, and Escape with
+ * focus return to the opening trigger.
+ */
+export function mountDocPopovers(doc: Document): void {
+  if (mountedDocPopoverDocs.has(doc)) return;
+  mountedDocPopoverDocs.add(doc);
+
+  const roots = (): HTMLElement[] =>
+    Array.from(doc.querySelectorAll<HTMLElement>("[data-doc-popover-root]"));
+
+  const controlsOf = (
+    root: HTMLElement,
+  ): { toggle: HTMLElement | null; panel: HTMLElement | null } => {
+    const toggle = root.querySelector<HTMLElement>("[data-doc-popover-toggle]");
+    const panelId = toggle?.getAttribute("aria-controls") ?? "";
+    const panel = panelId
+      ? doc.getElementById(panelId)
+      : root.querySelector<HTMLElement>("[data-doc-popover-panel]");
+    return { toggle, panel };
+  };
+
+  const setOpen = (root: HTMLElement, open: boolean, restore = false): void => {
+    const { toggle, panel } = controlsOf(root);
+    if (!toggle || !panel) return;
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) panel.removeAttribute("hidden");
+    else panel.setAttribute("hidden", "");
+    if (!open && restore) restoreFocus(doc, toggle, null);
+  };
+
+  const closeOthers = (except?: HTMLElement): void => {
+    for (const root of roots()) {
+      if (root === except) continue;
+      setOpen(root, false, false);
+    }
+  };
+
+  doc.addEventListener("click", (event) => {
+    const target = asElement(event.target);
+    const toggle = target?.closest<HTMLElement>("[data-doc-popover-toggle]");
+    if (toggle) {
+      const root = toggle.closest<HTMLElement>("[data-doc-popover-root]");
+      if (!root) return;
+      event.preventDefault();
+      const willOpen = toggle.getAttribute("aria-expanded") !== "true";
+      closeOthers(root);
+      setOpen(root, willOpen, false);
+      return;
+    }
+    const menuItem = target?.closest<HTMLElement>(".doc-action-menu-item");
+    if (menuItem) {
+      const root = menuItem.closest<HTMLElement>("[data-doc-popover-root]");
+      if (root) setOpen(root, false, false);
+      return;
+    }
+    const insideRoot = target?.closest<HTMLElement>("[data-doc-popover-root]");
+    if (!insideRoot) {
+      closeOthers();
+    }
+  });
+
+  doc.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    for (const root of roots()) {
+      const { toggle, panel } = controlsOf(root);
+      if (toggle && panel && !panel.hasAttribute("hidden")) {
+        event.preventDefault();
+        setOpen(root, false, true);
+      }
+    }
+  });
 }

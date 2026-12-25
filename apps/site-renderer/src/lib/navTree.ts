@@ -182,6 +182,21 @@ const escapeHtml = (value: string): string =>
 const CHEVRON =
   '<span class="nav-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>';
 
+const NAV_ICON_PATHS: Record<"folder" | "document" | "file" | "board", string> =
+  {
+    folder:
+      '<path d="M2.25 4.25A1.25 1.25 0 0 1 3.5 3h3l1.35 1.5H12.5A1.25 1.25 0 0 1 13.75 5.75v6A1.25 1.25 0 0 1 12.5 13h-9a1.25 1.25 0 0 1-1.25-1.25v-7.5Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"></path>',
+    document:
+      '<path d="M4.25 2.25h5.2l3.3 3.3v7.2a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path><path d="M9.25 2.4v3.25h3.25M5.75 8h4.5M5.75 10.5h3.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"></path>',
+    file: '<path d="M4.25 2.25h5.2l3.3 3.3v7.2a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path><path d="M9.25 2.4v3.25h3.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"></path>',
+    board:
+      '<path d="M10.4 3.1a1.5 1.5 0 0 1 2.12 2.12L6.6 11.15l-3.1.9.9-3.1L10.4 3.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path><path d="M9.1 4.4l2.1 2.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></path>',
+  };
+
+function navIconHtml(kind: "folder" | "document" | "file" | "board"): string {
+  return `<span class="nav-item-icon" data-nav-icon="${kind}" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" focusable="false">${NAV_ICON_PATHS[kind]}</svg></span>`;
+}
+
 /**
  * Markup of the whole tree. Every foldable node renders a `data-nav-toggle`
  * button with `aria-expanded` + `aria-controls` and a panel `<ul>` carrying
@@ -198,19 +213,26 @@ export function renderNavTreeHtml(
   const t = readerMessages(options.locale);
 
   const linkOrState = (page: NavTreePage): string => {
+    const iconKind =
+      page.targetKind === "file"
+        ? "file"
+        : page.targetKind === "board"
+          ? "board"
+          : "document";
+    const icon = navIconHtml(iconKind);
     const label = `<span class="nav-label">${escapeHtml(page.label)}</span>`;
     if (page.route === null) {
       // The row title explains why it cannot open; the label keeps the full
       // title available when the row truncates.
-      return `<span class="nav-page-unavailable" title="${escapeHtml(unavailableTitle(page.targetKind, options.locale))}"><span class="nav-label" title="${escapeHtml(page.label)}">${escapeHtml(page.label)}</span></span>`;
+      return `<span class="nav-page-unavailable" title="${escapeHtml(unavailableTitle(page.targetKind, options.locale))}">${icon}<span class="nav-label" title="${escapeHtml(page.label)}">${escapeHtml(page.label)}</span></span>`;
     }
     const active = page.route === currentRoute;
-    return `<a href="${escapeHtml(withMountPrefix(mountPrefix, page.route))}" class="nav-link${active ? " active" : ""}"${active ? ' aria-current="page"' : ""} title="${escapeHtml(page.label)}">${label}</a>`;
+    return `<a href="${escapeHtml(withMountPrefix(mountPrefix, page.route))}" class="nav-link${active ? " active" : ""}"${active ? ' aria-current="page"' : ""} title="${escapeHtml(page.label)}">${icon}${label}</a>`;
   };
 
   const groupToggle = (label: string, ariaControls: string): string =>
     `<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="${ariaControls}" title="${escapeHtml(label)}">` +
-    `<span class="nav-toggle-label">${escapeHtml(label)}</span>${CHEVRON}</button>`;
+    `${CHEVRON}${navIconHtml("folder")}<span class="nav-toggle-label">${escapeHtml(label)}</span></button>`;
 
   const renderNodes = (nodes: NavTreeNode[], path: string): string =>
     nodes

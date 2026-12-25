@@ -156,6 +156,7 @@ const en = {
     revision: (n: number) => `Revision r${n}`,
     audience: (value: string) => `Audience: ${value}`,
     language: (value: string) => `Language: ${value}`,
+    updatedAt: (date: string) => `Updated ${date}`,
     fallbackChip: "Untranslated (fallback to the default language)",
     copyMarkdown: "Copy as Markdown",
     copiedMarkdown: "Copied Markdown",
@@ -166,6 +167,7 @@ const en = {
   file: {
     badge: "File",
     download: "Download file",
+    info: "File details",
     version: (n: number) => `v${n}`,
     originalFilename: "Original filename",
     fileSize: "File size",
@@ -183,6 +185,8 @@ const en = {
   },
   board: {
     badge: "Board",
+    info: "Board details",
+    downloadMenu: "Download board",
     version: (n: number) => `v${n}`,
     downloadSvg: "Download SVG",
     downloadPng: "Download PNG",
@@ -743,7 +747,7 @@ const zhCN: ReaderMessages = {
     unavailable: "内容未包含在当前发布中",
   },
   toc: {
-    title: "本页内容",
+    title: "本页目录",
     empty: "本页无章节标题",
   },
   layout: {
@@ -756,7 +760,7 @@ const zhCN: ReaderMessages = {
     resizeNav: "调整文档目录宽度",
     resizeNavHint: "拖拽调整宽度，双击恢复默认，或按左右方向键微调",
     tocOpen: "打开本页目录",
-    tocDrawerTitle: "本页内容",
+    tocDrawerTitle: "本页目录",
     closeTocDrawer: "关闭本页目录",
     tocToggle: "目录",
     breadcrumb: "面包屑",
@@ -801,6 +805,7 @@ const zhCN: ReaderMessages = {
     revision: (n: number) => `修订 r${n}`,
     audience: (value: string) => `受众：${value}`,
     language: (value: string) => `语言：${value}`,
+    updatedAt: (date: string) => `更新于 ${date}`,
     fallbackChip: "未翻译（回退默认语言）",
     copyMarkdown: "复制为 Markdown",
     copiedMarkdown: "已复制 Markdown",
@@ -811,6 +816,7 @@ const zhCN: ReaderMessages = {
   file: {
     badge: "文件",
     download: "下载文件",
+    info: "文件信息",
     version: (n: number) => `v${n}`,
     originalFilename: "原始文件名",
     fileSize: "文件大小",
@@ -825,6 +831,8 @@ const zhCN: ReaderMessages = {
   },
   board: {
     badge: "画板",
+    info: "画板信息",
+    downloadMenu: "下载画板",
     version: (n: number) => `v${n}`,
     downloadSvg: "下载 SVG",
     downloadPng: "下载 PNG",

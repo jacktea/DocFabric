@@ -180,7 +180,7 @@ test("a document page renders one merged tree with unique ids and the scoped res
 
   assert.match(
     body,
-    /<a href="\/s\/tree\/en\/guide\/advanced\/deep-dive" class="nav-link active" aria-current="page" title="Deep dive"><span class="nav-label">Deep dive<\/span><\/a>/,
+    /<a href="\/s\/tree\/en\/guide\/advanced\/deep-dive" class="nav-link active" aria-current="page" title="Deep dive"><span class="nav-item-icon" data-nav-icon="document" aria-hidden="true"><svg[\s\S]*?<\/svg><\/span><span class="nav-label">Deep dive<\/span><\/a>/,
     "the active page is marked on its link, inside the mount prefix",
   );
   assert.equal(

@@ -13,6 +13,7 @@ import {
   renderNavTreeHtml,
 } from "../lib/navTree.ts";
 import {
+  mountDocPopovers,
   mountHeadingAnchors,
   mountLightbox,
   mountNavLayout,
@@ -1178,4 +1179,118 @@ test("reader-figure-trigger preserves figure text-align instead of forcing UA bu
     interactionsCss,
     /\.reader-figure-trigger\s*\{[^}]*display:\s*inline-block;[^}]*text-align:\s*inherit;/,
   );
+});
+
+test("mountDocPopovers enforces toggle, mutual exclusion, menu close, outside click and Escape focus return", () => {
+  const window = new Window({
+    url: "https://tree.example.test/s/tree/en/board",
+  });
+  const document = window.document as unknown as Document;
+  document.body.innerHTML = `
+    <div class="doc-subheader">
+      <div class="doc-popover-root" data-doc-popover-root>
+        <button type="button" id="dl-btn" data-doc-popover-toggle aria-expanded="false" aria-controls="dl-panel">Download</button>
+        <div id="dl-panel" data-doc-popover-panel hidden>
+          <a href="/board.svg" id="dl-svg" class="doc-action-menu-item">Download SVG</a>
+        </div>
+      </div>
+      <div class="doc-popover-root" data-doc-popover-root>
+        <button type="button" id="info-btn" data-doc-popover-toggle aria-expanded="false" aria-controls="info-panel">Info</button>
+        <div id="info-panel" data-doc-popover-panel hidden>Board details</div>
+      </div>
+      <div id="outside">Outside</div>
+    </div>
+  `;
+  mountDocPopovers(document);
+  const dlBtn = document.getElementById("dl-btn")!;
+  const dlPanel = document.getElementById("dl-panel")!;
+  const dlSvg = document.getElementById("dl-svg")!;
+  const infoBtn = document.getElementById("info-btn")!;
+  const infoPanel = document.getElementById("info-panel")!;
+  const outside = document.getElementById("outside")!;
+
+  const click = (el: Element): void => {
+    el.dispatchEvent(
+      new window.MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event,
+    );
+  };
+
+  click(dlBtn);
+  assert.equal(dlBtn.getAttribute("aria-expanded"), "true");
+  assert.equal(dlPanel.hasAttribute("hidden"), false);
+
+  // Opening a sibling popover closes the first one.
+  click(infoBtn);
+  assert.equal(dlBtn.getAttribute("aria-expanded"), "false");
+  assert.equal(dlPanel.hasAttribute("hidden"), true);
+  assert.equal(infoBtn.getAttribute("aria-expanded"), "true");
+  assert.equal(infoPanel.hasAttribute("hidden"), false);
+
+  // Escape closes the open popover and restores focus to its toggle.
+  document.dispatchEvent(
+    new window.KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(infoBtn.getAttribute("aria-expanded"), "false");
+  assert.equal(infoPanel.hasAttribute("hidden"), true);
+  assert.ok(document.activeElement === infoBtn);
+
+  // Outside click closes an open popover.
+  click(dlBtn);
+  assert.equal(dlPanel.hasAttribute("hidden"), false);
+  click(outside);
+  assert.equal(dlPanel.hasAttribute("hidden"), true);
+  assert.equal(dlBtn.getAttribute("aria-expanded"), "false");
+
+  // Menu item click auto-closes without preventing default navigation/download.
+  click(dlBtn);
+  const itemEv = new window.MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+  }) as unknown as Event;
+  dlSvg.dispatchEvent(itemEv);
+  assert.equal(itemEv.defaultPrevented, false);
+  assert.equal(dlPanel.hasAttribute("hidden"), true);
+});
+
+test("scrollspy activation line respects .doc-subheader bottom edge", () => {
+  const page = loadPage();
+  const subheader = page.document.createElement("div");
+  subheader.className = "doc-subheader";
+  const rect = (top: number, bottom: number): DOMRect =>
+    ({
+      top,
+      bottom,
+      left: 0,
+      right: 300,
+      width: 300,
+      height: bottom - top,
+      x: 0,
+      y: top,
+    }) as DOMRect;
+  subheader.getBoundingClientRect = () => rect(48, 92);
+  page.document.body.appendChild(subheader);
+
+  const spy = mountScrollspy(page.document)!;
+  setGeometry(page, {
+    headerBottom: 48,
+    tops: {
+      "g-overview": 100, // <= 92 + 24 (116) -> active under subheader
+      "g-install": 200,
+      "g-requirements": 400,
+      "g-checks": 700,
+    },
+    scrollY: 120,
+    innerHeight: 800,
+    scrollHeight: 2000,
+  });
+  spy.update();
+  assert.deepEqual(activeIds(page, ".toc-aside"), ["g-overview"]);
+  spy.dispose();
 });
