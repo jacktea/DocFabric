@@ -9,6 +9,10 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { canJoin } from "@tiptap/pm/transform";
+import {
+  canEditBlockAt,
+  getBlockPermissionVersion,
+} from "./blockPermission.ts";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { openNumberingPopover } from "./numberingPopover.ts";
 import { shortId } from "./shortId.ts";
@@ -307,8 +311,9 @@ export function buildOrderedListDecorations(
   const markers = computeOrderedListMarkers(state.doc);
   if (markers.length === 0) return DecorationSet.empty;
 
-  const decorations = markers.map((info) =>
-    Decoration.widget(
+  const decorations = markers.map((info) => {
+    const canEdit = canEditBlockAt(state, info.itemPos);
+    return Decoration.widget(
       info.itemPos + 1,
       (view: EditorView, getPos: () => number | undefined) => {
         const button = view.dom.ownerDocument.createElement("button");
@@ -325,7 +330,7 @@ export function buildOrderedListDecorations(
           `列表编号 ${info.markerText}，点击调整编号`,
         );
         button.textContent = info.markerText;
-        if (!view.editable) {
+        if (!view.editable || !canEdit) {
           button.disabled = true;
           button.tabIndex = -1;
         }
@@ -339,7 +344,7 @@ export function buildOrderedListDecorations(
           const widgetPos = getPos();
           if (typeof widgetPos !== "number") return;
           const ctx = resolveLiveOrderedItemContext(view.state.doc, widgetPos);
-          if (!ctx) return;
+          if (!ctx || !canEditBlockAt(view.state, ctx.itemPos)) return;
 
           const actions = [
             {
@@ -403,14 +408,14 @@ export function buildOrderedListDecorations(
       {
         side: -1,
         ignoreSelection: true,
-        key: `ol-${info.itemId}-${info.markerText}-${info.orderedDepth}-${info.canContinue ? 1 : 0}`,
+        key: `ol-${info.itemId}-${info.markerText}-${info.orderedDepth}-${info.canContinue ? 1 : 0}-${canEdit ? 1 : 0}`,
         stopEvent: (event) => {
           const target = event.target as HTMLElement | null;
           return Boolean(target?.closest?.(".kdoc-ol-marker-btn"));
         },
       },
-    ),
-  );
+    );
+  });
 
   return DecorationSet.create(state.doc, decorations);
 }
@@ -428,8 +433,14 @@ export function orderedListNumberingPlugin(
     // must reuse the cached set instead of walking every list on each key.
     state: {
       init: (_config, state) => buildOrderedListDecorations(state, generateId),
-      apply(tr, value, _oldState, newState) {
-        if (!tr.docChanged) return value;
+      apply(tr, value, oldState, newState) {
+        if (
+          !tr.docChanged &&
+          getBlockPermissionVersion(oldState) ===
+            getBlockPermissionVersion(newState)
+        ) {
+          return value;
+        }
         return buildOrderedListDecorations(newState, generateId);
       },
     },

@@ -14,16 +14,19 @@ import {
   prefixLines,
   serializeCalloutMarkdown,
   serializeDetailsMarkdown,
+  serializeDocumentIncludeMarkdown,
+  serializeSectionMarkdown,
   serializeStepsMarkdown,
   serializeTabsMarkdown,
   wrapInlineCode,
   codeFenceFor,
 } from "@docfabric/kdoc-markdown";
 import { safeHref, tableSpan } from "./contract.ts";
-import type {
-  KdocDocumentResolution,
-  KdocExcerptTarget,
-  KdocRenderContext,
+import {
+  MAX_INCLUDE_DEPTH,
+  type KdocDocumentResolution,
+  type KdocExcerptTarget,
+  type KdocRenderContext,
 } from "./context.ts";
 import {
   KDOC_ZH_LABELS,
@@ -31,7 +34,16 @@ import {
   kdocUiLabels,
   type KdocUiLabels,
 } from "./labels.ts";
-import { computeHeadingNumbers, normalizeHeadingLevel } from "./numbering.ts";
+import {
+  advanceIncludeGuard,
+  checkIncludeCycleOrDepth,
+  computeHeadingNumbers,
+  createInitialIncludeGuard,
+  headingNumberLookupKey,
+  normalizeHeadingLevel,
+  readIncludeTarget,
+  type IncludeGuardState,
+} from "./numbering.ts";
 import {
   isSafeRenderImageSrc,
   resolveImageSrcPolicy,
@@ -56,6 +68,10 @@ export interface KdocMarkdownOptions extends KdocImageSrcPolicy {
   suppressLinks?: boolean;
   /** Maximum nested snippet expansion depth; default 32. */
   maxSnippetDepth?: number;
+  /** Maximum nested documentInclude expansion depth; default MAX_INCLUDE_DEPTH (16). */
+  maxIncludeDepth?: number;
+  /** Whether resolved documentInclude headings join main heading numbering; default true. */
+  includeEmbeddedHeadings?: boolean;
   /** UI/fallback labels; defaults to KDOC_ZH_LABELS unless `locale` is set. */
   labels?: KdocUiLabels;
   /** Convenience locale to derive UI/fallback labels when `labels` is omitted. */
@@ -325,6 +341,7 @@ function renderTableCell(
   options: KdocMarkdownOptions,
   depth: number,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
 ): string {
   const parts: string[] = [];
   for (const child of cell.content ?? []) {
@@ -356,7 +373,13 @@ function renderTableCell(
         parts.push(`$${escapeTableCellPipes(latex.replace(/\r?\n/g, " "))}$`);
       }
     } else {
-      const md = renderBlock(child, options, depth, headingNumbers).trim();
+      const md = renderBlock(
+        child,
+        options,
+        depth,
+        headingNumbers,
+        includeGuard,
+      ).trim();
       if (md) {
         parts.push(escapeTableCellPipes(md.replace(/\r?\n+/g, "<br>")));
       }
@@ -370,6 +393,7 @@ function renderTableMarkdown(
   options: KdocMarkdownOptions,
   depth: number,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
 ): string {
   const rows = node.content ?? [];
   if (rows.length === 0) {
@@ -386,7 +410,13 @@ function renderTableMarkdown(
       while (occupied.has(`${rIdx}:${cIdx}`)) cIdx += 1;
       const colspan = tableSpan(cell.attrs?.colspan) ?? 1;
       const rowspan = tableSpan(cell.attrs?.rowspan) ?? 1;
-      const cellText = renderTableCell(cell, options, depth, headingNumbers);
+      const cellText = renderTableCell(
+        cell,
+        options,
+        depth,
+        headingNumbers,
+        includeGuard,
+      );
       for (let dr = 0; dr < rowspan; dr += 1) {
         const rr = rIdx + dr;
         while (grid.length <= rr) grid.push([]);
@@ -425,11 +455,18 @@ function renderListItemBody(
   options: KdocMarkdownOptions,
   depth: number,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
 ): string {
   if (!children || children.length === 0) return "";
   const parts: string[] = [];
   for (const child of children) {
-    const rendered = renderBlock(child, options, depth, headingNumbers);
+    const rendered = renderBlock(
+      child,
+      options,
+      depth,
+      headingNumbers,
+      includeGuard,
+    );
     if (rendered !== "") parts.push(rendered);
   }
   return parts.join("\n\n");
@@ -440,6 +477,7 @@ function renderBlock(
   options: KdocMarkdownOptions,
   depth: number,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState = createInitialIncludeGuard(),
 ): string {
   const attrs = (node.attrs ?? {}) as Record<string, unknown>;
   const context = options.context ?? {};
@@ -455,15 +493,31 @@ function renderBlock(
     );
 
   switch (node.type) {
+    case "section":
+      return serializeSectionMarkdown({
+        body: renderBlocksInternal(
+          node.content,
+          options,
+          depth,
+          headingNumbers,
+          includeGuard,
+        ),
+      });
+
     case "paragraph":
       return inline();
 
     case "heading": {
-      const level = normalizeHeadingLevel(attrs.level);
+      const level = Math.min(
+        6,
+        Math.max(
+          1,
+          normalizeHeadingLevel(attrs.level) + includeGuard.headingOffset,
+        ),
+      );
       const text = inline();
       const isNumbered = attrs.numbering === true;
-      const numberKey =
-        typeof node.id === "string" && node.id.length > 0 ? node.id : node;
+      const numberKey = headingNumberLookupKey(node, includeGuard.headingScope);
       const headingNumber = isNumbered
         ? headingNumbers.get(numberKey)
         : undefined;
@@ -482,6 +536,7 @@ function renderBlock(
         options,
         depth,
         headingNumbers,
+        includeGuard,
       );
       return inner ? prefixLines(inner, "> ") : ">";
     }
@@ -512,6 +567,7 @@ function renderBlock(
             options,
             depth,
             headingNumbers,
+            includeGuard,
           );
           return indentContinuationLines(body, "- ", "  ");
         })
@@ -535,6 +591,7 @@ function renderBlock(
             options,
             depth,
             headingNumbers,
+            includeGuard,
           );
           return indentContinuationLines(body, marker, contIndent);
         })
@@ -552,6 +609,7 @@ function renderBlock(
             options,
             depth,
             headingNumbers,
+            includeGuard,
           );
           return indentContinuationLines(body, marker, "  ");
         })
@@ -561,7 +619,13 @@ function renderBlock(
     case "listItem":
     case "taskItem":
     case "step":
-      return renderListItemBody(node.content, options, depth, headingNumbers);
+      return renderListItemBody(
+        node.content,
+        options,
+        depth,
+        headingNumbers,
+        includeGuard,
+      );
 
     case "image": {
       const blockId = node.id ?? "";
@@ -614,7 +678,13 @@ function renderBlock(
     }
 
     case "table":
-      return renderTableMarkdown(node, options, depth, headingNumbers);
+      return renderTableMarkdown(
+        node,
+        options,
+        depth,
+        headingNumbers,
+        includeGuard,
+      );
 
     case "callout": {
       const inner = renderBlocksInternal(
@@ -622,6 +692,7 @@ function renderBlock(
         options,
         depth,
         headingNumbers,
+        includeGuard,
       );
       return serializeCalloutMarkdown({
         kind: attrs.kind,
@@ -634,7 +705,13 @@ function renderBlock(
       const steps = node.content ?? [];
       return serializeStepsMarkdown({
         steps: steps.map((step) =>
-          renderListItemBody(step.content, options, depth, headingNumbers),
+          renderListItemBody(
+            step.content,
+            options,
+            depth,
+            headingNumbers,
+            includeGuard,
+          ),
         ),
       });
     }
@@ -649,6 +726,7 @@ function renderBlock(
             options,
             depth,
             headingNumbers,
+            includeGuard,
           ),
         })),
       });
@@ -664,6 +742,7 @@ function renderBlock(
               options,
               depth,
               headingNumbers,
+              includeGuard,
             ),
           },
         ],
@@ -679,6 +758,7 @@ function renderBlock(
           options,
           depth,
           headingNumbers,
+          includeGuard,
         ),
       });
     }
@@ -688,14 +768,26 @@ function renderBlock(
       const columns = children.filter((child) => child?.type === "column");
       const parts: string[] = [];
       for (const col of columns) {
-        const rendered = renderBlock(col, options, depth, headingNumbers);
+        const rendered = renderBlock(
+          col,
+          options,
+          depth,
+          headingNumbers,
+          includeGuard,
+        );
         if (rendered) parts.push(rendered);
       }
       return parts.join("\n\n");
     }
 
     case "column":
-      return renderBlocksInternal(node.content, options, depth, headingNumbers);
+      return renderBlocksInternal(
+        node.content,
+        options,
+        depth,
+        headingNumbers,
+        includeGuard,
+      );
 
     case "snippetRef": {
       const blockId = node.id ?? "";
@@ -738,6 +830,77 @@ function renderBlock(
         return `> [${t.missingDocument}]`;
       }
       return `[${escapeBracketText(t.relatedDocument)}: ${escapeBracketText(resolved.title)}](${href})`;
+    }
+
+    case "documentInclude": {
+      const blockId = node.id ?? "";
+      const maxIncludeDepth = options.maxIncludeDepth ?? MAX_INCLUDE_DEPTH;
+      const target = readIncludeTarget(attrs);
+      if (!target) {
+        return serializeDocumentIncludeMarkdown({
+          documentId: "",
+          placeholder: t.missingInclude,
+        });
+      }
+      const blocked = checkIncludeCycleOrDepth(
+        target,
+        includeGuard,
+        maxIncludeDepth,
+      );
+      if (blocked) {
+        return serializeDocumentIncludeMarkdown({
+          documentId: target.documentId,
+          blockId: target.blockId,
+          revision: target.revision,
+          placeholder: t.missingInclude,
+        });
+      }
+      const resolved = context.resolveInclude?.(blockId, attrs) ?? null;
+      if (!resolved) {
+        return serializeDocumentIncludeMarkdown({
+          documentId: target.documentId,
+          blockId: target.blockId,
+          revision: target.revision,
+          fallbackLabel: t.includeLabel,
+        });
+      }
+      if (resolved.unavailableReason || !Array.isArray(resolved.content)) {
+        return serializeDocumentIncludeMarkdown({
+          documentId: target.documentId,
+          blockId: target.blockId,
+          revision: target.revision,
+          placeholder: t.missingInclude,
+        });
+      }
+      const scopeToken = blockId || target.refKey;
+      const childGuard = advanceIncludeGuard(includeGuard, target, scopeToken);
+      const childContext = resolved.context ?? context;
+      const includeEmbeddedHeadings = options.includeEmbeddedHeadings !== false;
+      const effectiveNumbers = includeEmbeddedHeadings
+        ? headingNumbers
+        : computeHeadingNumbers(resolved.content, {
+            headingOffset: childGuard.headingOffset,
+            includeEmbeddedHeadings: true,
+            resolveInclude: childContext.resolveInclude,
+            maxIncludeDepth,
+          });
+      const numbersGuard = includeEmbeddedHeadings
+        ? childGuard
+        : { ...childGuard, headingScope: "" };
+      const body = renderBlocksInternal(
+        resolved.content,
+        { ...options, context: childContext },
+        depth + 1,
+        effectiveNumbers,
+        numbersGuard,
+      );
+      return serializeDocumentIncludeMarkdown({
+        documentId: target.documentId,
+        blockId: target.blockId,
+        revision: target.revision,
+        body,
+        fallbackLabel: t.includeLabel,
+      });
     }
 
     case "apiRef": {
@@ -820,11 +983,18 @@ function renderBlocksInternal(
   options: KdocMarkdownOptions,
   depth: number,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState = createInitialIncludeGuard(),
 ): string {
   if (!nodes || nodes.length === 0) return "";
   const parts: string[] = [];
   for (const node of nodes) {
-    const rendered = renderBlock(node, options, depth, headingNumbers);
+    const rendered = renderBlock(
+      node,
+      options,
+      depth,
+      headingNumbers,
+      includeGuard,
+    );
     if (rendered !== "") {
       parts.push(rendered);
     }
@@ -842,8 +1012,18 @@ export function renderKdocToMarkdown(
 ): string {
   const nodes = extractBlocks(docOrNodes);
   if (nodes.length === 0) return "";
-  const headingNumbers = computeHeadingNumbers(nodes);
-  return renderBlocksInternal(nodes, options, 0, headingNumbers);
+  const headingNumbers = computeHeadingNumbers(nodes, {
+    includeEmbeddedHeadings: options.includeEmbeddedHeadings,
+    resolveInclude: options.context?.resolveInclude,
+    maxIncludeDepth: options.maxIncludeDepth,
+  });
+  return renderBlocksInternal(
+    nodes,
+    options,
+    0,
+    headingNumbers,
+    createInitialIncludeGuard(),
+  );
 }
 
 /* ----------------------------------------------------------------- summary */
@@ -881,6 +1061,7 @@ const SKIP_SUMMARY_BLOCKS = new Set([
   "embed",
   "apiRef",
   "documentRef",
+  "documentInclude",
   "table",
 ]);
 

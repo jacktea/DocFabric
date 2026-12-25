@@ -1,0 +1,24 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "section",
+      "id": "sec-outer",
+      "content": [
+        {
+          "type": "section",
+          "id": "sec-inner",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "sec-inner-p",
+              "content": [{ "type": "text", "text": "Nested section" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

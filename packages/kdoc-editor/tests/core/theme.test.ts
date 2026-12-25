@@ -22,6 +22,26 @@ test("package exposes standalone editor theme.css and styles.css imports it", ()
 });
 
 test("editor theme defines light/dark semantic tokens and bridges all KDoc blocks", () => {
+  let parenDepth = 0;
+  let braceDepth = 0;
+  const stripped = themeCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (let i = 0; i < stripped.length; i += 1) {
+    const ch = stripped[i];
+    if (ch === "(") parenDepth += 1;
+    else if (ch === ")") parenDepth -= 1;
+    else if (ch === "{") braceDepth += 1;
+    else if (ch === "}") braceDepth -= 1;
+    assert.ok(parenDepth >= 0, `unmatched ')' in theme.css at offset ${i}`);
+    assert.ok(braceDepth >= 0, `unmatched '}' in theme.css at offset ${i}`);
+  }
+  assert.equal(parenDepth, 0, "unclosed '(' in theme.css");
+  assert.equal(braceDepth, 0, "unclosed '{' in theme.css");
+  assert.match(
+    themeCss,
+    /:where\(\s*\[data-console-appearance="dark"\],/,
+    "dark appearance selector must open :where(...)",
+  );
+
   for (const token of [
     "--kdoc-editor-page",
     "--kdoc-editor-surface",
@@ -139,4 +159,32 @@ test("diff and comparison styles fall back to --kdoc-editor-* instead of hardcod
       `styles.css should fall back to --kdoc-editor-* instead of ${literalFallback}`,
     );
   }
+});
+
+test("readonly blocks share editable visual layout and section hover uses non-layout outline", () => {
+  const readonlyRule = stylesCss.match(
+    /\.tiptap \.kdoc-block-readonly,\s*\.tiptap \[data-kdoc-readonly="true"\]\s*\{([^}]*)\}/,
+  );
+  assert.ok(readonlyRule, "readonly block hook rule must remain defined");
+  assert.doesNotMatch(
+    readonlyRule[1],
+    /(^|[;\s])(border|padding|background|margin)(-[\w-]+)?\s*:/,
+    "readonly blocks must not add left border, background, or indentation",
+  );
+
+  const sectionHoverRule = stylesCss.match(
+    /\.kdoc-section:hover\s*\{([^}]*)\}/,
+  );
+  assert.ok(sectionHoverRule, "section hover rule must be defined");
+  assert.match(sectionHoverRule[1], /outline-color:/);
+  assert.doesNotMatch(sectionHoverRule[1], /(^|[;\s])border(-[\w-]+)?\s*:/);
+  assert.match(
+    stylesCss,
+    /\.kdoc-section\s*\{[^}]*border-radius:\s*0;/,
+    "section hover frame must use sharp corners (no border-radius)",
+  );
+  assert.match(
+    stylesCss,
+    /\.kdoc-section\s*\{[^}]*outline:\s*1px solid transparent;/,
+  );
 });

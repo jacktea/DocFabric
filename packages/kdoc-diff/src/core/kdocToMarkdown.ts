@@ -14,6 +14,8 @@ import {
   prefixLines,
   serializeCalloutMarkdown,
   serializeDetailsMarkdown,
+  serializeDocumentIncludeMarkdown,
+  serializeSectionMarkdown,
   serializeStepsMarkdown,
   serializeTabsMarkdown,
   wrapInlineCode,
@@ -616,6 +618,35 @@ export function kdocNodeToMarkdown(
           : "";
       const suffix = formatBlockMetaSuffix(node, options);
       return `::document[${documentId}${blockId}]${suffix}`;
+    }
+
+    case "section": {
+      const body = kdocBlocksToMarkdown(node.content ?? [], options);
+      return serializeSectionMarkdown({
+        body,
+        suffix: formatBlockMetaSuffix(node, options) || undefined,
+      });
+    }
+
+    case "documentInclude": {
+      const labels = options.locale
+        ? kdocUiLabels(options.locale)
+        : KDOC_ZH_LABELS;
+      const documentId =
+        typeof attrs.documentId === "string" ? attrs.documentId : "";
+      const blockId =
+        typeof attrs.blockId === "string" && attrs.blockId
+          ? attrs.blockId
+          : undefined;
+      const revision =
+        typeof attrs.revision === "number" ? attrs.revision : undefined;
+      return serializeDocumentIncludeMarkdown({
+        documentId,
+        blockId,
+        revision,
+        fallbackLabel: labels.includeLabel,
+        suffix: formatBlockMetaSuffix(node, options) || undefined,
+      });
     }
 
     case "apiRef": {

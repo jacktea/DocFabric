@@ -57,6 +57,11 @@ export interface BlockHandleMenuProps {
   tableControls?: TableMenuControls | null;
   canMoveUp: boolean;
   canMoveDown: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canMove?: boolean;
+  canInsertBefore?: boolean;
+  canInsertAfter?: boolean;
   aiEnabled?: boolean;
   canAnnotate?: boolean;
   onOpenAi?: () => void;
@@ -276,6 +281,11 @@ export function BlockHandleMenu({
   tableControls = null,
   canMoveUp,
   canMoveDown,
+  canEdit = true,
+  canDelete = true,
+  canMove = true,
+  canInsertBefore = true,
+  canInsertAfter = true,
   aiEnabled = false,
   canAnnotate = false,
   onOpenAi,
@@ -507,6 +517,7 @@ export function BlockHandleMenu({
       className={`editor-menu editor-block-menu editor-block-menu--${mode}`}
       ref={menuRef}
       role="menu"
+      tabIndex={-1}
       aria-label={mode === "insert" ? "插入内容" : "块操作"}
       data-menu-mode={mode}
       style={{
@@ -523,7 +534,7 @@ export function BlockHandleMenu({
             : undefined
         }
       >
-        {aiEnabled && onOpenAi && (
+        {aiEnabled && canEdit && onOpenAi && (
           <>
             <div className="editor-menu-list">
               <Button
@@ -587,7 +598,7 @@ export function BlockHandleMenu({
                           aria-label={entry.label}
                           title={entry.label}
                           aria-pressed={active}
-                          disabled={active && !toggleable}
+                          disabled={!canEdit || (active && !toggleable)}
                           className={`editor-menu-grid-btn${
                             active ? " is-active" : ""
                           }`}
@@ -621,18 +632,23 @@ export function BlockHandleMenu({
                     type="button"
                     role="menuitem"
                     aria-haspopup="menu"
-                    aria-expanded={subMenu === "align-indent"}
+                    aria-expanded={canEdit && subMenu === "align-indent"}
+                    disabled={!canEdit}
                     className={`editor-menu-list-btn${
-                      subMenu === "align-indent" ? " is-submenu-open" : ""
+                      canEdit && subMenu === "align-indent"
+                        ? " is-submenu-open"
+                        : ""
                     }`}
                     onMouseDown={(e) => e.preventDefault()}
                     onMouseEnter={() => {
+                      if (!canEdit) return;
                       cancelPendingClose();
                       setPickerFlyout(null);
                       setSubMenu("align-indent");
                     }}
                     onMouseLeave={scheduleSubmenuClose}
                     onClick={() => {
+                      if (!canEdit) return;
                       cancelPendingClose();
                       setPickerFlyout(null);
                       setSubMenu((prev) =>
@@ -661,6 +677,7 @@ export function BlockHandleMenu({
                     type="button"
                     role="switch"
                     aria-checked={tableControls.headerRow}
+                    disabled={!canEdit}
                     className="editor-menu-list-btn"
                     onMouseEnter={scheduleSubmenuClose}
                     onMouseDown={(e) => e.preventDefault()}
@@ -682,6 +699,7 @@ export function BlockHandleMenu({
                     type="button"
                     role="switch"
                     aria-checked={tableControls.headerCol}
+                    disabled={!canEdit}
                     className="editor-menu-list-btn"
                     onMouseEnter={scheduleSubmenuClose}
                     onMouseDown={(e) => e.preventDefault()}
@@ -702,6 +720,7 @@ export function BlockHandleMenu({
                     variant="ghost"
                     type="button"
                     role="menuitem"
+                    disabled={!canEdit}
                     className="editor-menu-list-btn"
                     onMouseEnter={scheduleSubmenuClose}
                     onMouseDown={(e) => e.preventDefault()}
@@ -718,18 +737,23 @@ export function BlockHandleMenu({
                     type="button"
                     role="menuitem"
                     aria-haspopup="dialog"
-                    aria-expanded={subMenu === "table-border"}
+                    aria-expanded={canEdit && subMenu === "table-border"}
+                    disabled={!canEdit}
                     className={`editor-menu-list-btn${
-                      subMenu === "table-border" ? " is-submenu-open" : ""
+                      canEdit && subMenu === "table-border"
+                        ? " is-submenu-open"
+                        : ""
                     }`}
                     onMouseDown={(e) => e.preventDefault()}
                     onMouseEnter={() => {
+                      if (!canEdit) return;
                       cancelPendingClose();
                       setPickerFlyout(null);
                       setSubMenu("table-border");
                     }}
                     onMouseLeave={scheduleSubmenuClose}
                     onClick={() => {
+                      if (!canEdit) return;
                       cancelPendingClose();
                       setPickerFlyout(null);
                       setSubMenu((prev) =>
@@ -755,6 +779,7 @@ export function BlockHandleMenu({
                 variant="ghost"
                 type="button"
                 role="menuitem"
+                disabled={!canEdit || !canDelete}
                 className="editor-menu-list-btn"
                 onMouseEnter={scheduleSubmenuClose}
                 onMouseDown={(e) => e.preventDefault()}
@@ -783,6 +808,7 @@ export function BlockHandleMenu({
                 variant="ghost"
                 type="button"
                 role="menuitem"
+                disabled={!canInsertAfter}
                 className="editor-menu-list-btn"
                 onMouseEnter={scheduleSubmenuClose}
                 onMouseDown={(e) => e.preventDefault()}
@@ -798,7 +824,7 @@ export function BlockHandleMenu({
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
-                disabled={!canMoveUp}
+                disabled={!canMoveUp || !canMove}
                 onMouseEnter={scheduleSubmenuClose}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onMoveUp}
@@ -813,7 +839,7 @@ export function BlockHandleMenu({
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
-                disabled={!canMoveDown}
+                disabled={!canMoveDown || !canMove}
                 onMouseEnter={scheduleSubmenuClose}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onMoveDown}
@@ -827,6 +853,7 @@ export function BlockHandleMenu({
                 variant="ghost"
                 type="button"
                 role="menuitem"
+                disabled={!canDelete}
                 className="editor-menu-list-btn is-danger"
                 onMouseEnter={scheduleSubmenuClose}
                 onMouseDown={(e) => e.preventDefault()}
@@ -884,18 +911,23 @@ export function BlockHandleMenu({
                 type="button"
                 role="menuitem"
                 aria-haspopup="menu"
-                aria-expanded={subMenu === "insert-above"}
+                aria-expanded={canInsertBefore && subMenu === "insert-above"}
+                disabled={!canInsertBefore}
                 className={`editor-menu-list-btn${
-                  subMenu === "insert-above" ? " is-submenu-open" : ""
+                  canInsertBefore && subMenu === "insert-above"
+                    ? " is-submenu-open"
+                    : ""
                 }`}
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => {
+                  if (!canInsertBefore) return;
                   cancelPendingClose();
                   setPickerFlyout(null);
                   setSubMenu("insert-above");
                 }}
                 onMouseLeave={scheduleSubmenuClose}
                 onClick={() => {
+                  if (!canInsertBefore) return;
                   cancelPendingClose();
                   setPickerFlyout(null);
                   setSubMenu((prev) =>
@@ -917,18 +949,23 @@ export function BlockHandleMenu({
                 type="button"
                 role="menuitem"
                 aria-haspopup="menu"
-                aria-expanded={subMenu === "insert-below"}
+                aria-expanded={canInsertAfter && subMenu === "insert-below"}
+                disabled={!canInsertAfter}
                 className={`editor-menu-list-btn${
-                  subMenu === "insert-below" ? " is-submenu-open" : ""
+                  canInsertAfter && subMenu === "insert-below"
+                    ? " is-submenu-open"
+                    : ""
                 }`}
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => {
+                  if (!canInsertAfter) return;
                   cancelPendingClose();
                   setPickerFlyout(null);
                   setSubMenu("insert-below");
                 }}
                 onMouseLeave={scheduleSubmenuClose}
                 onClick={() => {
+                  if (!canInsertAfter) return;
                   cancelPendingClose();
                   setPickerFlyout(null);
                   setSubMenu((prev) =>

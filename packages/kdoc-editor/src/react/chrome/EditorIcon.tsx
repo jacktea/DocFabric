@@ -27,6 +27,7 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="5" y1="5" x2="5" y2="19"/>\n  <line x1="9" y1="7" x2="20" y2="7"/>\n  <line x1="9" y1="12" x2="18" y2="12"/>\n  <line x1="9" y1="17" x2="15" y2="17"/>\n</svg>',
   "caret-down":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" fill="currentColor">\n  <path d="M2.25 4 L6 8.25 L9.75 4 Z"/>\n</svg>',
+  lock: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="4" y="11" width="16" height="10" rx="2"/>\n  <path d="M8 11V7a4 4 0 0 1 8 0v4"/>\n</svg>',
   check:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="20 6 9 17 4 12"/>\n</svg>',
   "chevron-down":
@@ -113,6 +114,8 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="14" rx="2"/>\n  <path d="M7 21h10"/>\n  <path d="M12 17v4"/>\n  <rect x="6.5" y="6.5" width="4.5" height="3.5" rx="0.8"/>\n  <circle cx="15.5" cy="11.5" r="2"/>\n  <path d="M11 8.5h2.5v3"/>\n</svg>',
   settings:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>\n  <circle cx="12" cy="12" r="3"/>\n</svg>',
+  section:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="4" width="18" height="16"/>\n  <line x1="3" y1="9" x2="21" y2="9"/>\n  <line x1="7" y1="13" x2="15" y2="13"/>\n  <line x1="7" y1="16.5" x2="12" y2="16.5"/>\n</svg>',
   snippet:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m12 2 3.5 3.5L12 9 8.5 5.5Z"/>\n  <path d="m12 15 3.5 3.5L12 22l-3.5-3.5Z"/>\n  <path d="m5.5 8.5 3.5 3.5-3.5 3.5L2 12Z"/>\n  <path d="m18.5 8.5 3.5 3.5-3.5 3.5L15 12Z"/>\n</svg>',
   "split-cells":

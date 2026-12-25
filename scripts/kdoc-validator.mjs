@@ -221,18 +221,60 @@ const branchConst = (resolvedBranch, key) =>
   resolvedBranch?.properties?.[key]?.const;
 
 /**
+ * Recursively flatten pure `oneOf` wrapper branches (for example root
+ * `content.items = oneOf[$defs/section, $defs/block]`) while guarding against
+ * cyclic `$ref` chains. Must stay identical to flattenOneOfBranches in
+ * pkg/kdoc/kdoc.go.
+ * @param {any} root
+ * @param {any[]} branches
+ * @param {Set<string>} [seenRefs]
+ * @returns {any[]}
+ */
+function flattenOneOfBranches(root, branches, seenRefs = new Set()) {
+  /** @type {any[]} */
+  const flat = [];
+  for (const branch of branches) {
+    let resolved = branch;
+    let nextSeen = seenRefs;
+    if (branch?.$ref) {
+      if (seenRefs.has(branch.$ref)) continue;
+      nextSeen = new Set(seenRefs);
+      nextSeen.add(branch.$ref);
+      resolved = resolveRef(root, branch.$ref);
+    }
+    if (
+      resolved !== null &&
+      typeof resolved === "object" &&
+      Array.isArray(resolved.oneOf) &&
+      Object.keys(resolved).length === 1
+    ) {
+      flat.push(...flattenOneOfBranches(root, resolved.oneOf, nextSeen));
+    } else {
+      flat.push(branch);
+    }
+  }
+  return flat;
+}
+
+/**
  * All oneOf branches in schema.json discriminate on a const under "type" or
- * "provider"; return that key when every branch carries the same one.
+ * "provider"; return that key when every branch carries a unique value for it.
  * @param {any} root
  * @param {any[]} branches
  * @returns {string | null}
  */
 function discriminatorKey(root, branches) {
+  const flat = flattenOneOfBranches(root, branches);
   /** @type {string | null} */
   let key = null;
-  for (const branch of branches) {
-    const branchKey = branchDiscriminator(resolveBranch(root, branch));
+  const seen = new Set();
+  for (const branch of flat) {
+    const resolved = resolveBranch(root, branch);
+    const branchKey = branchDiscriminator(resolved);
     if (!branchKey || (key !== null && key !== branchKey)) return null;
+    const constant = branchConst(resolved, branchKey);
+    if (seen.has(constant)) return null;
+    seen.add(constant);
     key = branchKey;
   }
   return key;
@@ -265,10 +307,11 @@ function resolveOneOf(root, start, data, instancePath) {
    * @returns {any}
    */
   const descendOneOf = (schema, node) => {
-    const key = discriminatorKey(root, schema.oneOf);
+    const flat = flattenOneOfBranches(root, schema.oneOf);
+    const key = discriminatorKey(root, flat);
     if (node === null || typeof node !== "object" || !key) return undefined;
     const wanted = node[key];
-    for (const branch of schema.oneOf) {
+    for (const branch of flat) {
       const resolved = resolveBranch(root, branch);
       if (branchConst(resolved, key) === wanted) return branch;
     }
@@ -319,6 +362,22 @@ export function createKDocValidator(
   });
   /** @type {WeakMap<any[], any[]>} */
   const branchCache = new WeakMap();
+  /** @type {WeakMap<any[], any[]>} */
+  const flatBranchCache = new WeakMap();
+
+  /**
+   * @param {any} root
+   * @param {any[]} branches
+   * @returns {any[]}
+   */
+  function getFlatBranches(root, branches) {
+    let cached = flatBranchCache.get(branches);
+    if (!cached) {
+      cached = flattenOneOfBranches(root, branches);
+      flatBranchCache.set(branches, cached);
+    }
+    return cached;
+  }
 
   /**
    * Branch validators share $defs so fragment refs keep resolving; caching by
@@ -353,12 +412,13 @@ export function createKDocValidator(
    */
   function filterOneOf(error, data, root, schemaAtPoint) {
     const subtree = pointerGet(data, error.instancePath);
-    const branches = resolveOneOf(
+    const rawBranches = resolveOneOf(
       root,
       schemaAtPoint,
       data,
       error.instancePath,
     );
+    const branches = getFlatBranches(root, rawBranches);
     const outcomes = branches.map((branch, index) => {
       const validate = branchValidator(branches, index);
       const ok = validate(subtree);
@@ -443,11 +503,18 @@ export function createKDocValidator(
       oneOfPaths.some((one) => path.startsWith(`${one}/`));
     /** @type {Issue[]} */
     const issues = [];
+    const seenOneOfPaths = new Set();
     for (const error of rawErrors) {
       if (error.keyword === "oneOf") {
         // With allErrors, branches that never matched still report their own
-        // nested oneOf failures; only the top-most oneOf errors are real.
-        if (strictlyUnderAny(error.instancePath)) continue;
+        // nested oneOf failures (including at the same instancePath for nested
+        // wrappers like oneOf[section, block]); only evaluate the outer site once.
+        if (
+          strictlyUnderAny(error.instancePath) ||
+          seenOneOfPaths.has(error.instancePath)
+        )
+          continue;
+        seenOneOfPaths.add(error.instancePath);
         issues.push(...filterOneOf(error, data, root, schemaAtPoint));
       } else if (!underAny(error.instancePath)) issues.push(toIssue(error));
     }

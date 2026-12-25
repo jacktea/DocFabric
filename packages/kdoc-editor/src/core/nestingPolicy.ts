@@ -11,6 +11,10 @@ import {
   type Schema,
 } from "@tiptap/pm/model";
 import type { EditorState } from "@tiptap/pm/state";
+import type {
+  KdocStructureConstraint,
+  KdocStructureInsertContext,
+} from "@docfabric/kdoc-tiptap/permissions";
 import {
   convertBlock,
   isConvertibleBlock,
@@ -35,6 +39,7 @@ export const STRUCTURAL_CONTAINERS: ReadonlySet<string> = new Set([
 
 /** 展开态内部允许渲染子块悬浮 `+` 与 `[类型图标 + 6点]` 手柄的容器集合。 */
 export const EXPANDED_INNER_CONTAINERS: ReadonlySet<string> = new Set([
+  "section",
   "details",
   "tab",
   "column",
@@ -48,6 +53,7 @@ export const EXPANDED_INNER_CONTAINERS: ReadonlySet<string> = new Set([
 /** 删除最后一个子块时必须在同一事务内原地补回空段落的 `block+` / 根父容器集合。 */
 export const NON_EMPTY_CONTAINER_PARENTS: ReadonlySet<string> = new Set([
   "doc",
+  "section",
   "details",
   "tab",
   "column",
@@ -207,6 +213,77 @@ export function isKindAllowedByRestriction(
   return true;
 }
 
+interface InsertSlotInfo {
+  parentType: string;
+  parentId: string | null;
+  parentPos: number | null;
+  parentDepth: number;
+  index: number;
+}
+
+function isStructureDecisionAllowed(
+  decision: boolean | { allowed: false; reason?: string; code?: string },
+): boolean {
+  return (
+    decision !== false &&
+    !(
+      typeof decision === "object" &&
+      decision !== null &&
+      decision.allowed === false
+    )
+  );
+}
+
+function isChildAllowedByParent(
+  parentType: string,
+  childType: string,
+  restriction?: EditorBlockRestriction,
+): boolean {
+  if (childType === "section" && parentType !== "doc") return false;
+  const allowMap = restriction?.allowedChildTypesByParent;
+  if (!allowMap || !Object.hasOwn(allowMap, parentType)) return true;
+  const allowed = allowMap[parentType];
+  return allowed.includes(childType);
+}
+
+function resolveInsertSlotAt(
+  doc: ProseMirrorNode,
+  pos: number,
+): InsertSlotInfo {
+  const size = doc.content.size;
+  const clamped = Number.isFinite(pos) ? Math.max(0, Math.min(pos, size)) : 0;
+  const $pos = doc.resolve(clamped);
+  const parentDepth =
+    $pos.depth > 0 && $pos.parent.isTextblock ? $pos.depth - 1 : $pos.depth;
+  if (parentDepth === 0) {
+    return {
+      parentType: "doc",
+      parentId: null,
+      parentPos: null,
+      parentDepth: 0,
+      index: $pos.index(0),
+    };
+  }
+  const parentNode = $pos.node(parentDepth);
+  return {
+    parentType: parentNode.type.name,
+    parentId:
+      typeof parentNode.attrs?.id === "string" ? parentNode.attrs.id : null,
+    parentPos: $pos.before(parentDepth),
+    parentDepth,
+    index: $pos.index(parentDepth),
+  };
+}
+
+function blockContextForSlot(
+  ctx: NestingContext,
+  slot: InsertSlotInfo,
+): NestingContext {
+  return ctx.ancestors.length === slot.parentDepth
+    ? ctx
+    : { ...ctx, ancestors: ctx.ancestors.slice(0, slot.parentDepth) };
+}
+
 /** 检查单个 JSON/ProseMirror 节点树在给定上下文 `ctx` 中是否合法（R1/R2/R3）。 */
 export function canJsonTreeFitContext(
   node: JSONContent,
@@ -221,6 +298,13 @@ export function canJsonTreeFitContext(
   }
   if (type === "inlineMath") {
     return !schema || Boolean(schema.nodes.inlineMath);
+  }
+  const parentType = ctx.ancestors.at(-1) ?? "doc";
+  if (
+    type !== "doc" &&
+    !isChildAllowedByParent(parentType, type, restriction)
+  ) {
+    return false;
   }
   if (
     type !== "doc" &&
@@ -267,6 +351,8 @@ export function canPmNodeFitContext(
   ctx: NestingContext,
 ): boolean {
   const type = node.type.name;
+  const parentType = ctx.ancestors.at(-1) ?? "doc";
+  if (type === "section" && parentType !== "doc") return false;
   if (type === "table" && ctx.inTable) return false;
   if (type === "tabs" && ctx.inTabs) return false;
   if (type === "columns" && (ctx.inColumns || ctx.inTable)) return false;
@@ -295,13 +381,15 @@ export function canPmNodeFitContext(
 
 /**
  * 统一判定给定位置 `pos` 是否允许插入目标块 `kind`
- * （同时叠加宿主 `restriction` 与 R1/R2/R3 嵌套规则）。
+ * （同时叠加宿主 `restriction`、`allowedChildTypesByParent`、`KdocStructureConstraint` 与 R1/R2/R3 嵌套规则）。
  */
 export function canInsertBlockKindAt(
   state: EditorState,
   pos: number,
   kind: string,
   restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
+  options?: { source?: KdocStructureInsertContext["source"] },
 ): boolean {
   if (!isKindAllowedByRestriction(kind, restriction, state.schema)) {
     return false;
@@ -310,6 +398,14 @@ export function canInsertBlockKindAt(
     return true;
   }
   const nodeType = kindToNodeType(kind);
+  const slot = resolveInsertSlotAt(state.doc, pos);
+  // section 仅允许平铺于文档顶层，不得嵌套进其他容器或另一 section。
+  if (nodeType === "section" && slot.parentType !== "doc") {
+    return false;
+  }
+  if (!isChildAllowedByParent(slot.parentType, nodeType, restriction)) {
+    return false;
+  }
   const ctx = resolveNestingContext(state.doc, pos);
   if (nodeType === "table" && ctx.inTable) return false;
   if (nodeType === "tabs" && ctx.inTabs) return false;
@@ -320,6 +416,18 @@ export function canInsertBlockKindAt(
   ) {
     return false;
   }
+  if (structureConstraint?.canInsertAt) {
+    const decision = structureConstraint.canInsertAt({
+      doc: state.doc,
+      parentType: slot.parentType,
+      parentId: slot.parentId,
+      parentPos: slot.parentPos,
+      index: slot.index,
+      candidateType: nodeType,
+      source: options?.source ?? "command",
+    });
+    if (!isStructureDecisionAllowed(decision)) return false;
+  }
   return true;
 }
 
@@ -329,23 +437,46 @@ export function canInsertNodesAt(
   pos: number,
   nodes: readonly ProseMirrorNode[] | Fragment,
   restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
+  options?: { source?: KdocStructureInsertContext["source"] },
 ): boolean {
   const ctx = resolveNestingContext(state.doc, pos);
+  const slot = resolveInsertSlotAt(state.doc, pos);
+  const blockCtx = blockContextForSlot(ctx, slot);
   const list: ProseMirrorNode[] = [];
   if (nodes instanceof Fragment) {
     nodes.forEach((n) => list.push(n));
   } else {
     list.push(...nodes);
   }
+  let blockOffset = 0;
   return list.every((node) => {
-    if (!canPmNodeFitContext(node, ctx)) return false;
+    if (!canPmNodeFitContext(node, blockCtx)) return false;
     if (restriction) {
-      return canJsonTreeFitContext(
-        node.toJSON() as JSONContent,
-        ctx,
-        restriction,
-        state.schema,
-      );
+      if (
+        !canJsonTreeFitContext(
+          node.toJSON() as JSONContent,
+          blockCtx,
+          restriction,
+          state.schema,
+        )
+      ) {
+        return false;
+      }
+    }
+    if (structureConstraint?.canInsertAt && !node.isInline) {
+      const decision = structureConstraint.canInsertAt({
+        doc: state.doc,
+        parentType: slot.parentType,
+        parentId: slot.parentId,
+        parentPos: slot.parentPos,
+        index: slot.index + blockOffset,
+        candidateType: node.type.name,
+        candidateNode: node,
+        source: options?.source ?? "transform",
+      });
+      blockOffset += 1;
+      if (!isStructureDecisionAllowed(decision)) return false;
     }
     return true;
   });
@@ -357,6 +488,7 @@ export function canConvertBlockAt(
   pos: number,
   target: BlockConvertTarget,
   restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
 ): boolean {
   const node = safeNodeAt(state.doc, pos);
   if (!node || !isConvertibleBlock(node.type.name)) return false;
@@ -364,6 +496,21 @@ export function canConvertBlockAt(
   const targetType = target.startsWith("heading-") ? "heading" : target;
   if (!isKindAllowedByRestriction(targetType, restriction, state.schema)) {
     return false;
+  }
+
+  const slot = resolveInsertSlotAt(state.doc, pos);
+  if (!isChildAllowedByParent(slot.parentType, targetType, restriction)) {
+    return false;
+  }
+
+  if (structureConstraint?.canConvertBlock) {
+    const decision = structureConstraint.canConvertBlock({
+      doc: state.doc,
+      pos,
+      node,
+      targetType,
+    });
+    if (!isStructureDecisionAllowed(decision)) return false;
   }
 
   const ctx = resolveNestingContext(state.doc, pos);
@@ -383,6 +530,7 @@ export function canConvertBlockAt(
 }
 
 const FLATTENED_CONTAINER_TYPES = new Set([
+  "section",
   "columns",
   "column",
   "details",
@@ -440,6 +588,8 @@ function flattenDisallowedContainer(
   schema: Schema,
   allocateId: () => string,
   flattenedKinds: Set<string>,
+  restriction?: EditorBlockRestriction,
+  constraintCtx?: SanitizeConstraintContext,
 ): JSONContent[] {
   const type = node.type ?? "";
   if (type) flattenedKinds.add(type);
@@ -459,10 +609,27 @@ function flattenDisallowedContainer(
   const children = Array.isArray(node.content) ? node.content : [];
   for (const child of children) {
     out.push(
-      ...sanitizeSingleJsonNode(child, ctx, schema, allocateId, flattenedKinds),
+      ...sanitizeSingleJsonNode(
+        child,
+        ctx,
+        schema,
+        allocateId,
+        flattenedKinds,
+        restriction,
+        constraintCtx,
+      ),
     );
   }
   return out;
+}
+
+interface SanitizeConstraintContext {
+  doc: ProseMirrorNode;
+  constraint?: KdocStructureConstraint;
+  parentId: string | null;
+  parentPos: number | null;
+  nextIndex: number;
+  source: KdocStructureInsertContext["source"];
 }
 
 function sanitizeSingleJsonNode(
@@ -471,6 +638,8 @@ function sanitizeSingleJsonNode(
   schema: Schema,
   allocateId: () => string,
   flattenedKinds: Set<string>,
+  restriction?: EditorBlockRestriction,
+  constraintCtx?: SanitizeConstraintContext,
 ): JSONContent[] {
   const type = node.type ?? "";
   if (!type) return [];
@@ -483,10 +652,16 @@ function sanitizeSingleJsonNode(
     return [node];
   }
 
+  const parentType = ctx.ancestors.at(-1) ?? "doc";
   const nodeType = schema.nodes[type];
   const violatesTable = type === "table" && ctx.inTable;
   const violatesTabs = type === "tabs" && ctx.inTabs;
   const violatesColumns = type === "columns" && (ctx.inColumns || ctx.inTable);
+  const violatesParentAllowList = !isChildAllowedByParent(
+    parentType,
+    type,
+    restriction,
+  );
   const nextDepth = STRUCTURAL_CONTAINERS.has(type)
     ? ctx.structuralDepth + 1
     : ctx.structuralDepth;
@@ -495,20 +670,37 @@ function sanitizeSingleJsonNode(
 
   // 孤立表行/单元格/tab/step/column 碎片在无法整体放置时一律降级展平内部合法子块
   const isOrphanStructuralSubNode =
-    (type === "tableRow" && ctx.ancestors.at(-1) !== "table") ||
+    (type === "tableRow" && parentType !== "table") ||
     ((type === "tableCell" || type === "tableHeader") &&
-      ctx.ancestors.at(-1) !== "tableRow") ||
-    (type === "tab" && ctx.ancestors.at(-1) !== "tabs") ||
-    (type === "step" && ctx.ancestors.at(-1) !== "steps") ||
-    (type === "column" && ctx.ancestors.at(-1) !== "columns");
+      parentType !== "tableRow") ||
+    (type === "tab" && parentType !== "tabs") ||
+    (type === "step" && parentType !== "steps") ||
+    (type === "column" && parentType !== "columns");
+
+  const violatesConstraint =
+    constraintCtx?.constraint?.canInsertAt !== undefined &&
+    !isStructureDecisionAllowed(
+      constraintCtx.constraint.canInsertAt({
+        doc: constraintCtx.doc,
+        parentType,
+        parentId: constraintCtx.parentId,
+        parentPos: constraintCtx.parentPos,
+        index: constraintCtx.nextIndex,
+        candidateType: type,
+        candidateNode: node,
+        source: constraintCtx.source,
+      }),
+    );
 
   if (
     !nodeType ||
     violatesTable ||
     violatesTabs ||
     violatesColumns ||
+    violatesParentAllowList ||
     violatesDepth ||
-    isOrphanStructuralSubNode
+    isOrphanStructuralSubNode ||
+    violatesConstraint
   ) {
     if (FLATTENED_CONTAINER_TYPES.has(type)) {
       return flattenDisallowedContainer(
@@ -517,6 +709,8 @@ function sanitizeSingleJsonNode(
         schema,
         allocateId,
         flattenedKinds,
+        restriction,
+        constraintCtx,
       );
     }
     if (type) flattenedKinds.add(type);
@@ -524,6 +718,7 @@ function sanitizeSingleJsonNode(
   }
 
   if (!Array.isArray(node.content)) {
+    if (constraintCtx) constraintCtx.nextIndex += 1;
     return [node];
   }
 
@@ -535,6 +730,18 @@ function sanitizeSingleJsonNode(
     ancestors: [...ctx.ancestors, type],
   };
 
+  const childConstraintCtx: SanitizeConstraintContext | undefined =
+    constraintCtx
+      ? {
+          doc: constraintCtx.doc,
+          constraint: constraintCtx.constraint,
+          parentId: typeof node.attrs?.id === "string" ? node.attrs.id : null,
+          parentPos: null,
+          nextIndex: 0,
+          source: constraintCtx.source,
+        }
+      : undefined;
+
   const sanitizedChildren: JSONContent[] = [];
   for (const child of node.content) {
     sanitizedChildren.push(
@@ -544,6 +751,8 @@ function sanitizeSingleJsonNode(
         schema,
         allocateId,
         flattenedKinds,
+        restriction,
+        childConstraintCtx,
       ),
     );
   }
@@ -577,9 +786,11 @@ function sanitizeSingleJsonNode(
         Array.isArray(col.content) ? col.content : [],
       );
     }
+    if (constraintCtx) constraintCtx.nextIndex += 1;
     return [{ ...node, content: columnsOnly.slice(0, 6) }];
   }
 
+  if (constraintCtx) constraintCtx.nextIndex += 1;
   return [{ ...node, content: sanitizedChildren }];
 }
 
@@ -589,12 +800,22 @@ export function sanitizeJsonNodesForContext(
   ctx: NestingContext,
   schema: Schema,
   allocateId: () => string = newBlockId,
+  restriction?: EditorBlockRestriction,
+  constraintCtx?: SanitizeConstraintContext,
 ): { nodes: JSONContent[]; flattenedKinds: string[] } {
   const flattenedKinds = new Set<string>();
   const out: JSONContent[] = [];
   for (const node of nodes) {
     out.push(
-      ...sanitizeSingleJsonNode(node, ctx, schema, allocateId, flattenedKinds),
+      ...sanitizeSingleJsonNode(
+        node,
+        ctx,
+        schema,
+        allocateId,
+        flattenedKinds,
+        restriction,
+        constraintCtx,
+      ),
     );
   }
   return {
@@ -603,10 +824,42 @@ export function sanitizeJsonNodesForContext(
   };
 }
 
-function sliceHasViolation(fragment: Fragment, ctx: NestingContext): boolean {
+function sliceHasViolation(
+  fragment: Fragment,
+  ctx: NestingContext,
+  schema?: Schema,
+  restriction?: EditorBlockRestriction,
+  constraintCtx?: SanitizeConstraintContext,
+): boolean {
+  let blockOffset = 0;
   for (let i = 0; i < fragment.childCount; i += 1) {
     const child = fragment.child(i);
     if (!canPmNodeFitContext(child, ctx)) return true;
+    if (
+      restriction?.allowedChildTypesByParent &&
+      !canJsonTreeFitContext(
+        child.toJSON() as JSONContent,
+        ctx,
+        { allowedChildTypesByParent: restriction.allowedChildTypesByParent },
+        schema,
+      )
+    ) {
+      return true;
+    }
+    if (constraintCtx?.constraint?.canInsertAt && !child.isInline) {
+      const decision = constraintCtx.constraint.canInsertAt({
+        doc: constraintCtx.doc,
+        parentType: ctx.ancestors.at(-1) ?? "doc",
+        parentId: constraintCtx.parentId,
+        parentPos: constraintCtx.parentPos,
+        index: constraintCtx.nextIndex + blockOffset,
+        candidateType: child.type.name,
+        candidateNode: child,
+        source: constraintCtx.source,
+      });
+      blockOffset += 1;
+      if (!isStructureDecisionAllowed(decision)) return true;
+    }
     // 同时检查来自表格选区切片的 tableRow / tableCell 在不可用上下文下的冲突
     const name = child.type.name;
     if (
@@ -621,18 +874,43 @@ function sliceHasViolation(fragment: Fragment, ctx: NestingContext): boolean {
 }
 
 /**
- * 对即将插入 `state` 指定位置 `pos` 的 `Slice` 执行嵌套合法性净化。
- * 若不存在任何嵌套违规，原样返回 `slice` 以保留 ProseMirror 的 `openStart`/`openEnd` 文本拼接体验；
- * 若存在 `table`-in-`table` / `tabs`-in-`tabs` / 深度 > 3 违规，则确定性展平违规容器并重建安全 `Slice`。
+ * 对即将插入 `state` 指定位置 `pos` 的 `Slice` 执行嵌套与通用结构合法性净化。
+ * 若不存在任何违规，原样返回 `slice` 以保留 ProseMirror 的 `openStart`/`openEnd` 文本拼接体验；
+ * 若存在 `table`-in-`table` / `tabs`-in-`tabs` / 深度 > 3 / 嵌套 `section` / 白名单或结构约束违规，
+ * 则确定性展平违规容器或丢弃非法节点并重建安全 `Slice`。
  */
 export function sanitizeSliceForPos(
   slice: Slice,
   state: EditorState,
   pos: number,
   allocateId: () => string = newBlockId,
+  restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
+  options?: { source?: KdocStructureInsertContext["source"] },
 ): { slice: Slice; modified: boolean; flattenedKinds: string[] } {
   const ctx = resolveNestingContext(state.doc, pos);
-  if (!sliceHasViolation(slice.content, ctx)) {
+  const slot = resolveInsertSlotAt(state.doc, pos);
+  const blockCtx = blockContextForSlot(ctx, slot);
+  const checkConstraintCtx: SanitizeConstraintContext | undefined =
+    structureConstraint?.canInsertAt
+      ? {
+          doc: state.doc,
+          constraint: structureConstraint,
+          parentId: slot.parentId,
+          parentPos: slot.parentPos,
+          nextIndex: slot.index,
+          source: options?.source ?? "paste",
+        }
+      : undefined;
+  if (
+    !sliceHasViolation(
+      slice.content,
+      blockCtx,
+      state.schema,
+      restriction,
+      checkConstraintCtx,
+    )
+  ) {
     return { slice, modified: false, flattenedKinds: [] };
   }
 
@@ -643,9 +921,11 @@ export function sanitizeSliceForPos(
 
   const { nodes: sanitizedJson, flattenedKinds } = sanitizeJsonNodesForContext(
     rawJson,
-    ctx,
+    blockCtx,
     state.schema,
     allocateId,
+    restriction,
+    checkConstraintCtx ? { ...checkConstraintCtx } : undefined,
   );
 
   const pmNodes: ProseMirrorNode[] = [];

@@ -1,0 +1,1582 @@
+{
+  "description": "Shared cross-language fixture matrix for @docfabric/kdoc-tiptap/permissions and pkg/kdoc/permissions.go. TS and Go must produce identical resolvedPermissions and violations (blockId, code, path) for every entry.",
+  "entries": [
+    {
+      "name": "spec-5-2-editable-body-locked-section",
+      "policy": {
+        "blocks": {
+          "req1": {
+            "edit": true,
+            "delete": false,
+            "move": false,
+            "insertBefore": false,
+            "insertAfter": true,
+            "insertChild": true
+          }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p1",
+                "content": [{ "type": "text", "text": "body" }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p2",
+                "content": [{ "type": "text", "text": "new child" }]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_after",
+            "content": [{ "type": "text", "text": "after" }]
+          }
+        ]
+      },
+      "expectResolved": {
+        "req1": {
+          "edit": true,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": true,
+          "insertChild": true
+        },
+        "p1": {
+          "edit": true,
+          "delete": true,
+          "move": true,
+          "insertBefore": true,
+          "insertAfter": true,
+          "insertChild": true
+        }
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "spec-5-2-readonly-parent-editable-child-valid",
+      "policy": {
+        "blocks": {
+          "req2": "readonly",
+          "t1": { "edit": true }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req2",
+            "content": [
+              {
+                "type": "table",
+                "id": "t1",
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "r1",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "c1",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "p_cell",
+                            "content": [{ "type": "text", "text": "old cell" }]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_other",
+                "content": [{ "type": "text", "text": "locked sibling" }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req2",
+            "content": [
+              {
+                "type": "table",
+                "id": "t1",
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "r1",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "c1",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "p_cell",
+                            "content": [{ "type": "text", "text": "new cell" }]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_other",
+                "content": [{ "type": "text", "text": "locked sibling" }]
+              }
+            ]
+          }
+        ]
+      },
+      "expectResolved": {
+        "req2": {
+          "edit": false,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "t1": {
+          "edit": true,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "r1": {
+          "edit": true,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "c1": {
+          "edit": true,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "p_cell": {
+          "edit": true,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "p_other": {
+          "edit": false,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        }
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "spec-5-2-readonly-parent-editable-child-tamper-sibling",
+      "policy": {
+        "blocks": {
+          "req2": "readonly",
+          "t1": { "edit": true }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req2",
+            "content": [
+              {
+                "type": "table",
+                "id": "t1",
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "r1",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "c1",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "p_cell",
+                            "content": [{ "type": "text", "text": "old cell" }]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_other",
+                "content": [{ "type": "text", "text": "locked sibling" }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req2",
+            "content": [
+              {
+                "type": "table",
+                "id": "t1",
+                "content": [
+                  {
+                    "type": "tableRow",
+                    "id": "r1",
+                    "content": [
+                      {
+                        "type": "tableCell",
+                        "id": "c1",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "id": "p_cell",
+                            "content": [{ "type": "text", "text": "new cell" }]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_other",
+                "content": [{ "type": "text", "text": "tampered sibling" }]
+              }
+            ]
+          }
+        ]
+      },
+      "expectViolations": [
+        {
+          "blockId": "p_other",
+          "code": "edit_forbidden",
+          "path": "/content/0/content/1"
+        }
+      ]
+    },
+    {
+      "name": "spec-5-2-editable-parent-readonly-child",
+      "policy": {
+        "blocks": {
+          "req3": "editable",
+          "c1": "readonly"
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req3",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_free",
+                "content": [{ "type": "text", "text": "free" }]
+              },
+              {
+                "type": "callout",
+                "id": "c1",
+                "attrs": { "kind": "info" },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "p_locked",
+                    "content": [{ "type": "text", "text": "locked" }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req3",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_added",
+                "content": [{ "type": "text", "text": "added" }]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_free",
+                "content": [{ "type": "text", "text": "updated" }]
+              },
+              {
+                "type": "callout",
+                "id": "c1",
+                "attrs": { "kind": "info" },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "p_locked",
+                    "content": [{ "type": "text", "text": "locked" }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectResolved": {
+        "req3": {
+          "edit": true,
+          "delete": true,
+          "move": true,
+          "insertBefore": true,
+          "insertAfter": true,
+          "insertChild": true
+        },
+        "p_free": {
+          "edit": true,
+          "delete": true,
+          "move": true,
+          "insertBefore": true,
+          "insertAfter": true,
+          "insertChild": true
+        },
+        "c1": {
+          "edit": false,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "p_locked": {
+          "edit": false,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        }
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "spec-5-2-editable-parent-readonly-child-delete-violation",
+      "policy": {
+        "blocks": {
+          "req3": "editable",
+          "c1": "readonly"
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req3",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_free",
+                "content": [{ "type": "text", "text": "free" }]
+              },
+              {
+                "type": "callout",
+                "id": "c1",
+                "attrs": { "kind": "info" },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "p_locked",
+                    "content": [{ "type": "text", "text": "locked" }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req3",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_free",
+                "content": [{ "type": "text", "text": "free" }]
+              }
+            ]
+          }
+        ]
+      },
+      "expectViolations": [
+        {
+          "blockId": "c1",
+          "code": "delete_forbidden",
+          "path": "/content/0/content/1"
+        },
+        {
+          "blockId": "p_locked",
+          "code": "delete_forbidden",
+          "path": "/content/0/content/1/content/0"
+        }
+      ]
+    },
+    {
+      "name": "spec-5-2-editable-parent-readonly-child-insert-after-violation",
+      "policy": {
+        "blocks": {
+          "req3": "editable",
+          "c1": "readonly"
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req3",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_free",
+                "content": [{ "type": "text", "text": "free" }]
+              },
+              {
+                "type": "callout",
+                "id": "c1",
+                "attrs": { "kind": "info" },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "p_locked",
+                    "content": [{ "type": "text", "text": "locked" }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req3",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_free",
+                "content": [{ "type": "text", "text": "free" }]
+              },
+              {
+                "type": "callout",
+                "id": "c1",
+                "attrs": { "kind": "info" },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "id": "p_locked",
+                    "content": [{ "type": "text", "text": "locked" }]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_added",
+                "content": [{ "type": "text", "text": "after locked" }]
+              }
+            ]
+          }
+        ]
+      },
+      "expectViolations": [
+        {
+          "blockId": "p_added",
+          "code": "insert_after_forbidden",
+          "path": "/content/0/content/2"
+        }
+      ]
+    },
+    {
+      "name": "spec-5-2-default-readonly-allowlist",
+      "policy": {
+        "defaultPermission": "readonly",
+        "blocks": {
+          "req9": "editable"
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req0",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p0",
+                "content": [{ "type": "text", "text": "locked" }]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "id": "req9",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p9",
+                "content": [{ "type": "text", "text": "open" }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req0",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p0",
+                "content": [{ "type": "text", "text": "locked" }]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "id": "req9",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p9",
+                "content": [{ "type": "text", "text": "open edited" }]
+              }
+            ]
+          }
+        ]
+      },
+      "expectResolved": {
+        "req0": {
+          "edit": false,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "p0": {
+          "edit": false,
+          "delete": false,
+          "move": false,
+          "insertBefore": false,
+          "insertAfter": false,
+          "insertChild": false
+        },
+        "req9": {
+          "edit": true,
+          "delete": true,
+          "move": true,
+          "insertBefore": true,
+          "insertAfter": true,
+          "insertChild": true
+        },
+        "p9": {
+          "edit": true,
+          "delete": true,
+          "move": true,
+          "insertBefore": true,
+          "insertAfter": true,
+          "insertChild": true
+        }
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "violation-edit-forbidden-text-and-attrs",
+      "policy": {
+        "blocks": {
+          "h1": "readonly",
+          "p1": "readonly"
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "heading",
+            "id": "h1",
+            "attrs": { "level": 1 },
+            "content": [{ "type": "text", "text": "Title" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [{ "type": "text", "text": "Original" }]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "heading",
+            "id": "h1",
+            "attrs": { "level": 2 },
+            "content": [{ "type": "text", "text": "Title" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [{ "type": "text", "text": "Modified" }]
+          }
+        ]
+      },
+      "expectViolations": [
+        { "blockId": "h1", "code": "edit_forbidden", "path": "/content/0" },
+        { "blockId": "p1", "code": "edit_forbidden", "path": "/content/1" }
+      ]
+    },
+    {
+      "name": "violation-move-forbidden-cross-parent",
+      "policy": {
+        "blocks": {
+          "p_a": { "move": false }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "s1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_a",
+                "content": [{ "type": "text", "text": "A" }]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_keep",
+                "content": [{ "type": "text", "text": "keep" }]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "id": "s2",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_b",
+                "content": [{ "type": "text", "text": "B" }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "s1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_keep",
+                "content": [{ "type": "text", "text": "keep" }]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "id": "s2",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p_a",
+                "content": [{ "type": "text", "text": "A" }]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_b",
+                "content": [{ "type": "text", "text": "B" }]
+              }
+            ]
+          }
+        ]
+      },
+      "expectViolations": [
+        {
+          "blockId": "p_a",
+          "code": "move_forbidden",
+          "path": "/content/1/content/0"
+        }
+      ]
+    },
+    {
+      "name": "violation-move-forbidden-protected-siblings-swapped",
+      "policy": {
+        "blocks": {
+          "p_a": { "move": false },
+          "p_b": { "move": false }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p_a",
+            "content": [{ "type": "text", "text": "A" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_b",
+            "content": [{ "type": "text", "text": "B" }]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p_b",
+            "content": [{ "type": "text", "text": "B" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_a",
+            "content": [{ "type": "text", "text": "A" }]
+          }
+        ]
+      },
+      "expectViolations": [
+        { "blockId": "p_b", "code": "move_forbidden", "path": "/content/0" }
+      ]
+    },
+    {
+      "name": "valid-protected-siblings-order-with-writable-churn",
+      "policy": {
+        "blocks": {
+          "p_a": { "move": false },
+          "p_b": { "move": false }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p_a",
+            "content": [{ "type": "text", "text": "A" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_mid1",
+            "content": [{ "type": "text", "text": "M1" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_b",
+            "content": [{ "type": "text", "text": "B" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_mid2",
+            "content": [{ "type": "text", "text": "M2" }]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p_new",
+            "content": [{ "type": "text", "text": "N" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_a",
+            "content": [{ "type": "text", "text": "A" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_mid3",
+            "content": [{ "type": "text", "text": "M3" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_b",
+            "content": [{ "type": "text", "text": "B" }]
+          }
+        ]
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "valid-move-true-delete-false-reorder",
+      "policy": {
+        "blocks": {
+          "p_a": { "move": true, "delete": false },
+          "p_b": { "move": true, "delete": false }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p_a",
+            "content": [{ "type": "text", "text": "A" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_b",
+            "content": [{ "type": "text", "text": "B" }]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p_b",
+            "content": [{ "type": "text", "text": "B" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_a",
+            "content": [{ "type": "text", "text": "A" }]
+          }
+        ]
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "violation-insert-child-forbidden-root",
+      "policy": {
+        "documentRoot": { "insertChild": false },
+        "blocks": {
+          "p1": {
+            "edit": true,
+            "delete": true,
+            "move": true,
+            "insertBefore": true,
+            "insertAfter": true,
+            "insertChild": true
+          }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [{ "type": "text", "text": "root" }]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [{ "type": "text", "text": "root" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_new",
+            "content": [{ "type": "text", "text": "new" }]
+          }
+        ]
+      },
+      "expectViolations": [
+        {
+          "blockId": "p_new",
+          "code": "insert_child_forbidden",
+          "path": "/content/1"
+        }
+      ]
+    },
+    {
+      "name": "violation-insert-child-forbidden-container-and-insert-after",
+      "policy": {
+        "blocks": {
+          "s1": { "edit": true, "insertChild": false }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "s1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p1",
+                "content": [{ "type": "text", "text": "existing" }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "s1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p1",
+                "content": [{ "type": "text", "text": "existing" }]
+              },
+              {
+                "type": "paragraph",
+                "id": "p_new",
+                "content": [{ "type": "text", "text": "smuggled" }]
+              }
+            ]
+          }
+        ]
+      },
+      "expectViolations": [
+        {
+          "blockId": "p_new",
+          "code": "insert_after_forbidden",
+          "path": "/content/0/content/1"
+        },
+        {
+          "blockId": "p_new",
+          "code": "insert_child_forbidden",
+          "path": "/content/0/content/1"
+        }
+      ]
+    },
+    {
+      "name": "violation-insert-before-and-after-forbidden",
+      "policy": {
+        "blocks": {
+          "req1": {
+            "edit": true,
+            "delete": false,
+            "move": false,
+            "insertBefore": false,
+            "insertAfter": true,
+            "insertChild": true
+          },
+          "req2": {
+            "edit": false,
+            "delete": false,
+            "move": false,
+            "insertBefore": true,
+            "insertAfter": false,
+            "insertChild": false
+          }
+        }
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "section",
+            "id": "req1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p1",
+                "content": [{ "type": "text", "text": "one" }]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "id": "req2",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p2",
+                "content": [{ "type": "text", "text": "two" }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p_before",
+            "content": [{ "type": "text", "text": "before req1" }]
+          },
+          {
+            "type": "section",
+            "id": "req1",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p1",
+                "content": [{ "type": "text", "text": "one" }]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_mid",
+            "content": [{ "type": "text", "text": "between allowed" }]
+          },
+          {
+            "type": "section",
+            "id": "req2",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "p2",
+                "content": [{ "type": "text", "text": "two" }]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "p_after",
+            "content": [{ "type": "text", "text": "after req2" }]
+          }
+        ]
+      },
+      "expectViolations": [
+        {
+          "blockId": "p_before",
+          "code": "insert_before_forbidden",
+          "path": "/content/0"
+        },
+        {
+          "blockId": "p_after",
+          "code": "insert_after_forbidden",
+          "path": "/content/4"
+        }
+      ]
+    },
+    {
+      "name": "valid-canonical-default-attrs-and-hex-case",
+      "policy": {
+        "defaultPermission": "readonly"
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [
+              {
+                "type": "text",
+                "text": "color",
+                "marks": [
+                  {
+                    "type": "highlight",
+                    "attrs": { "color": "#aabbcc", "opacity": 100 }
+                  },
+                  {
+                    "type": "textStyle",
+                    "attrs": { "color": "#1122ff" }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "table",
+            "id": "t1",
+            "attrs": { "borderColor": "#00aa99", "borderOpacity": 100 },
+            "content": [
+              {
+                "type": "tableRow",
+                "id": "tr1",
+                "content": [
+                  {
+                    "type": "tableCell",
+                    "id": "tc1",
+                    "attrs": {
+                      "colspan": 1,
+                      "rowspan": 1,
+                      "backgroundColor": "#ffee00",
+                      "backgroundOpacity": 100,
+                      "borderColor": "#334455",
+                      "borderOpacity": 100
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "id": "p_cell",
+                        "attrs": { "align": "left" },
+                        "content": [{ "type": "text", "text": "cell" }]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "id": "img1",
+            "attrs": { "assetId": "ast_1", "align": "left" }
+          },
+          {
+            "type": "mathBlock",
+            "id": "m1",
+            "attrs": { "latex": "x=1", "align": "center" }
+          },
+          {
+            "type": "codeBlock",
+            "id": "cb1",
+            "attrs": { "wrap": false, "collapsed": false },
+            "content": [{ "type": "text", "text": "const a = 1;" }]
+          },
+          {
+            "type": "documentInclude",
+            "id": "inc1",
+            "attrs": { "documentId": "doc_2", "headingOffset": 0 }
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "attrs": { "align": "left" },
+            "content": [
+              {
+                "type": "text",
+                "text": "color",
+                "marks": [
+                  {
+                    "type": "textStyle",
+                    "attrs": { "color": "#1122FF" }
+                  },
+                  {
+                    "type": "highlight",
+                    "attrs": { "color": "#AABBCC" }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "table",
+            "id": "t1",
+            "attrs": { "borderColor": "#00AA99" },
+            "content": [
+              {
+                "type": "tableRow",
+                "id": "tr1",
+                "content": [
+                  {
+                    "type": "tableCell",
+                    "id": "tc1",
+                    "attrs": {
+                      "backgroundColor": "#FFEE00",
+                      "borderColor": "#334455"
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "id": "p_cell",
+                        "content": [{ "type": "text", "text": "cell" }]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "id": "img1",
+            "attrs": { "assetId": "ast_1" }
+          },
+          {
+            "type": "mathBlock",
+            "id": "m1",
+            "attrs": { "latex": "x=1" }
+          },
+          {
+            "type": "codeBlock",
+            "id": "cb1",
+            "attrs": {},
+            "content": [{ "type": "text", "text": "const a = 1;" }]
+          },
+          {
+            "type": "documentInclude",
+            "id": "inc1",
+            "attrs": { "documentId": "doc_2" }
+          }
+        ]
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "valid-canonical-adjacent-text-merge-and-empty-text-style",
+      "policy": {
+        "defaultPermission": "readonly"
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hel",
+                "marks": [
+                  { "type": "bold" },
+                  { "type": "italic" },
+                  { "type": "textStyle", "attrs": {} }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "lo",
+                "marks": [{ "type": "italic" }, { "type": "bold" }]
+              },
+              {
+                "type": "text",
+                "text": "!",
+                "marks": [{ "type": "textStyle", "attrs": {} }]
+              }
+            ]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hello",
+                "marks": [{ "type": "bold" }, { "type": "italic" }]
+              },
+              {
+                "type": "text",
+                "text": "!"
+              }
+            ]
+          }
+        ]
+      },
+      "expectViolations": []
+    },
+    {
+      "name": "violation-edit-forbidden-document-include-offset-change",
+      "policy": {
+        "defaultPermission": "readonly"
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "documentInclude",
+            "id": "inc1",
+            "attrs": { "documentId": "doc_2" }
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "documentInclude",
+            "id": "inc1",
+            "attrs": { "documentId": "doc_2", "headingOffset": 2 }
+          }
+        ]
+      },
+      "expectViolations": [
+        { "blockId": "inc1", "code": "edit_forbidden", "path": "/content/0" }
+      ]
+    },
+    {
+      "name": "violation-deterministic-numeric-path-sort",
+      "policy": {
+        "defaultPermission": "readonly"
+      },
+      "baseDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p0",
+            "content": [{ "type": "text", "text": "0" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [{ "type": "text", "text": "1" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p2",
+            "content": [{ "type": "text", "text": "2" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p3",
+            "content": [{ "type": "text", "text": "3" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p4",
+            "content": [{ "type": "text", "text": "4" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p5",
+            "content": [{ "type": "text", "text": "5" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p6",
+            "content": [{ "type": "text", "text": "6" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p7",
+            "content": [{ "type": "text", "text": "7" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p8",
+            "content": [{ "type": "text", "text": "8" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p9",
+            "content": [{ "type": "text", "text": "9" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p10",
+            "content": [{ "type": "text", "text": "10" }]
+          }
+        ]
+      },
+      "nextDoc": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p0",
+            "content": [{ "type": "text", "text": "0!" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p1",
+            "content": [{ "type": "text", "text": "1" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p2",
+            "content": [{ "type": "text", "text": "2!" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p3",
+            "content": [{ "type": "text", "text": "3" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p4",
+            "content": [{ "type": "text", "text": "4" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p5",
+            "content": [{ "type": "text", "text": "5" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p6",
+            "content": [{ "type": "text", "text": "6" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p7",
+            "content": [{ "type": "text", "text": "7" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p8",
+            "content": [{ "type": "text", "text": "8" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p9",
+            "content": [{ "type": "text", "text": "9" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "p10",
+            "content": [{ "type": "text", "text": "10!" }]
+          }
+        ]
+      },
+      "expectViolations": [
+        { "blockId": "p0", "code": "edit_forbidden", "path": "/content/0" },
+        { "blockId": "p2", "code": "edit_forbidden", "path": "/content/2" },
+        { "blockId": "p10", "code": "edit_forbidden", "path": "/content/10" }
+      ]
+    }
+  ]
+}

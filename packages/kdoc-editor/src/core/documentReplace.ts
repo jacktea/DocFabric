@@ -9,6 +9,7 @@ import type { KdocImageSourceMode } from "@docfabric/kdoc-renderer";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import { aiLiveStreamKey, parseKdocPreviewToNodes } from "./aiAuthoring.ts";
 import { annotationHighlightKey } from "./annotationHighlight.ts";
+import { BLOCK_PERMISSION_BYPASS_META } from "./blockPermission.ts";
 import { newBlockId } from "./extensions.ts";
 import { kdocNodesToTiptapDoc } from "./valueCodec.ts";
 
@@ -327,7 +328,8 @@ export function replaceKdocDocumentInEditor(
 
     let tr = editor.state.tr
       .replaceWith(0, editor.state.doc.content.size, nodes)
-      .setMeta(aiLiveStreamKey, null);
+      .setMeta(aiLiveStreamKey, null)
+      .setMeta(BLOCK_PERMISSION_BYPASS_META, "host");
 
     if (addToHistory) {
       tr = closeHistory(tr);

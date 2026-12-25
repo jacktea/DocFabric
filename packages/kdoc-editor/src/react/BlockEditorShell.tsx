@@ -22,6 +22,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import {
   blockFoldKey,
   blockPosAtY,
+  canEditBlockAt,
   canFoldNodeAt,
   collectCollapsedFoldAnchors,
   computeFloatingMenuPlacement,
@@ -45,6 +46,7 @@ import {
   measureNestedSubBlock,
   moveSlashIndex,
   nestedSubBlockPosAtPoint,
+  resolveBlockPermissionAt,
   safeNodeAt,
   sameBlock,
   sameNestedBlock,
@@ -57,6 +59,7 @@ import {
   shouldOpenSlashOnKey,
   slashContextAtCursor,
   slashInsertTarget,
+  subscribeBlockPermissionSync,
   toggleFoldAt,
   type BlockBox,
   type BlockInsertPlacement,
@@ -385,6 +388,35 @@ function sameHoverMediaTarget(
  * 承载内外双轨块手柄、拖拽排序、斜杠命令面板、选区气泡、表格插入辅助线与
  * 块上下文浮层。
  */
+const CONTEXT_TOOLBAR_NODE_TYPES: ReadonlySet<string> = new Set([
+  "callout",
+  "attachment",
+  "snippetRef",
+  "mathBlock",
+  "tabs",
+  "details",
+  "columns",
+]);
+
+function selectionContextToolbarBlockPos(
+  state: Editor["state"],
+): number | null {
+  const sel = state.selection;
+  if (
+    sel instanceof NodeSelection &&
+    CONTEXT_TOOLBAR_NODE_TYPES.has(sel.node.type.name)
+  ) {
+    return sel.from;
+  }
+  const { $from } = sel;
+  for (let depth = $from.depth; depth >= 1; depth -= 1) {
+    if (CONTEXT_TOOLBAR_NODE_TYPES.has($from.node(depth).type.name)) {
+      return $from.before(depth);
+    }
+  }
+  return null;
+}
+
 export function BlockEditorShell({
   editor,
   rootRef,
@@ -448,6 +480,8 @@ export function BlockEditorShell({
   const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
   const selectionBlockRef = useRef<BlockBox | null>(null);
   selectionBlockRef.current = selectionBlock;
+  const [contextToolbarBlock, setContextToolbarBlock] =
+    useState<BlockBox | null>(null);
   const [hoverSubBlock, setHoverSubBlock] = useState<NestedBlockBox | null>(
     null,
   );
@@ -615,6 +649,12 @@ export function BlockEditorShell({
       );
       const next = measureBlock(e, page, selectionBlockPos(e));
       setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      const ctxPos = selectionContextToolbarBlockPos(e.state);
+      const nextCtxBlock =
+        ctxPos === null ? null : measureBlock(e, page, ctxPos);
+      setContextToolbarBlock((prev) =>
+        sameBlock(prev, nextCtxBlock) ? prev : nextCtxBlock,
+      );
       const nextCollapsed = collectCollapsedFoldAnchors(e, page);
       if (!sameFoldAnchors(collapsedFoldAnchorsRef.current, nextCollapsed)) {
         setCollapsedFoldAnchors(nextCollapsed);
@@ -963,9 +1003,7 @@ export function BlockEditorShell({
 
   useEffect(() => {
     if (menu) {
-      menuRef.current
-        ?.querySelector<HTMLButtonElement>("button:not([disabled])")
-        ?.focus();
+      menuRef.current?.focus({ preventScroll: true });
     }
     if (editor && !editor.isDestroyed) {
       setInsertAnchorHighlight(
@@ -1997,9 +2035,60 @@ export function BlockEditorShell({
       ? measureFoldAnchor(editor, pageEl, hoverListItemPos)
       : null;
 
+  const [permVersion, setPermVersion] = useState(0);
+  const prevBlockMenuEditRef = useRef<{
+    blockPos: number;
+    canEdit: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!menu || !editor || editor.isDestroyed) {
+      prevBlockMenuEditRef.current = null;
+      return;
+    }
+    prevBlockMenuEditRef.current = {
+      blockPos: menu.blockPos,
+      canEdit: resolveBlockPermissionAt(editor.state, menu.blockPos).edit,
+    };
+  }, [menu, editor]);
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    return subscribeBlockPermissionSync(editor.view, () => {
+      if (editor.isDestroyed) return;
+      setMenu((prev) => {
+        if (!prev) return prev;
+        const perm = resolveBlockPermissionAt(editor.state, prev.blockPos);
+        const editTightened =
+          prevBlockMenuEditRef.current?.blockPos === prev.blockPos &&
+          prevBlockMenuEditRef.current.canEdit &&
+          !perm.edit;
+        const locked =
+          prev.kind === "insert"
+            ? !perm.insertBefore && !perm.insertAfter && !perm.insertChild
+            : editTightened ||
+              (!perm.edit &&
+                !perm.delete &&
+                !perm.move &&
+                !perm.insertBefore &&
+                !perm.insertAfter);
+        return locked ? null : prev;
+      });
+      setFloatingPicker((prev) => {
+        if (!prev) return prev;
+        const pos = prev.anchorPos ?? editor.state.selection.from;
+        return canEditBlockAt(editor.state, pos) ? prev : null;
+      });
+      if (!canEditBlockAt(editor.state, editor.state.selection.from)) {
+        setSlash(null);
+        setSlashAnchor(null);
+      }
+      setPermVersion((v) => v + 1);
+    });
+  }, [editor]);
+  void permVersion;
+
   return (
     <>
-      {!disabled && chrome.blockRail && (
+      {!preview && chrome.blockRail && (
         <NestedBlockHandles
           editor={editor}
           outerBlock={handleBlock}
@@ -2010,7 +2099,9 @@ export function BlockEditorShell({
           activeMenuLayer={menu?.layer ?? null}
           activeMenuMode={menu?.kind ?? null}
           activeMenuPos={menu?.blockPos ?? null}
-          dragEnabled={chrome.drag}
+          dragEnabled={chrome.drag && !disabled}
+          editorReadOnly={disabled}
+          onCopyBlockLink={onCopyBlockLink}
           outerFoldPos={outerFoldPos}
           outerFoldVisible={outerFoldVisible}
           innerFoldPos={innerFoldPos}
@@ -2033,14 +2124,14 @@ export function BlockEditorShell({
         chrome.blockToolbar &&
         contextual &&
         selectionVisible &&
-        selectionBlock && (
+        (contextToolbarBlock ?? selectionBlock) && (
           <div
             className="block-toolbar"
             role="toolbar"
             aria-label="当前块设置"
             style={{
-              top: selectionBlock.top - 6,
-              left: selectionBlock.left,
+              top: (contextToolbarBlock ?? selectionBlock)!.top - 6,
+              left: (contextToolbarBlock ?? selectionBlock)!.left,
             }}
           >
             {renderContextualToolbar()}

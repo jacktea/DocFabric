@@ -8,15 +8,29 @@ import {
   NodeSelection,
   Plugin,
   TextSelection,
+  type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import {
+  canInsertChildAt,
+  resolveBlockPermissionAt,
+} from "./blockPermission.ts";
 
 const isEmptyParagraph = (
   node:
     { type: { name: string }; content: { size: number } } | null | undefined,
 ): boolean =>
   Boolean(node && node.type.name === "paragraph" && node.content.size === 0);
+
+function canAppendTrailingBlock(state: EditorState): boolean {
+  if (!canInsertChildAt(state, null)) return false;
+  const last = state.doc.lastChild;
+  if (!last) return true;
+  const lastPos = state.doc.content.size - last.nodeSize;
+  if (lastPos < 0) return false;
+  return resolveBlockPermissionAt(state, lastPos).insertAfter;
+}
 
 /**
  * 在事务末尾确保存在一个可操作的空段落块（若末尾已为空段落则不做修改）。
@@ -64,6 +78,7 @@ export function trailingLinePlugin(newId: () => string, ensureOnEdit = false) {
           if (transactions.some((t) => Boolean(t.getMeta("history$")))) {
             return null;
           }
+          if (!canAppendTrailingBlock(newState)) return null;
           const last = newState.doc.lastChild;
           if (isEmptyParagraph(last)) return null;
           const removedTrailingEmpty =
@@ -84,6 +99,7 @@ export function trailingLinePlugin(newId: () => string, ensureOnEdit = false) {
         if (!last) return null;
         if (last.type.name === "paragraph" && last.content.size === 0)
           return null;
+        if (!canAppendTrailingBlock(state)) return null;
         const dom = document.createElement("div");
         dom.className = "kdoc-trailing-line";
         dom.setAttribute("data-kdoc-trailing-line", "");
@@ -98,6 +114,7 @@ export function trailingLinePlugin(newId: () => string, ensureOnEdit = false) {
           const target = event.target as HTMLElement | null;
           if (!view.editable) return false;
           if (!target?.closest("[data-kdoc-trailing-line]")) return false;
+          if (!canAppendTrailingBlock(view.state)) return false;
           event.preventDefault();
           const paragraph = view.state.schema.nodes.paragraph?.createAndFill({
             id: newId(),

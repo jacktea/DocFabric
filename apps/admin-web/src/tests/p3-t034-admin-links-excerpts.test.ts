@@ -184,7 +184,10 @@ test("P3-T034: the editor documentRef node is a block marker with a content popo
     "hover is not an opener/close trigger",
   );
   assert.match(nodeView, /trigger\?\.focus\(\)/);
-  assert.match(nodeView, /if \(!this\.view\.editable\) return;/);
+  assert.match(
+    nodeView,
+    /if \(!isBlockEditableInView\(this\.view, this\.getPos\)\) return;/,
+  );
 
   const editor = read(
     "apps/admin-web/src/components/editor/DocumentEditor.tsx",

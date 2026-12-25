@@ -11,11 +11,12 @@
 
 import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
+import type { KdocStructureConstraint } from "@docfabric/kdoc-tiptap/permissions";
 import {
   normalizeSafeHref,
   planPasteSliceTransaction,
 } from "./clipboardPaste.ts";
-import { newBlockId } from "./extensions.ts";
+import { newBlockId, type EditorBlockRestriction } from "./extensions.ts";
 
 const LIST_ITEM = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const HEADING = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -449,6 +450,8 @@ export function planMarkdownPasteTransaction(
   markdown: string,
   parseHtmlBody: (html: string) => globalThis.Node,
   allocateId: () => string = newBlockId,
+  restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
 ): { tr: Transaction; flattenedKinds: string[] } | null {
   const html = markdownToHtml(markdown);
   if (!html) return null;
@@ -456,7 +459,13 @@ export function planMarkdownPasteTransaction(
   const rawSlice = PMDOMParser.fromSchema(state.schema).parseSlice(dom, {
     preserveWhitespace: "full",
   });
-  const planned = planPasteSliceTransaction(state, rawSlice, allocateId);
+  const planned = planPasteSliceTransaction(
+    state,
+    rawSlice,
+    allocateId,
+    restriction,
+    structureConstraint,
+  );
   if (planned.slice.content.size === 0) return null;
   return { tr: planned.tr, flattenedKinds: planned.flattenedKinds };
 }

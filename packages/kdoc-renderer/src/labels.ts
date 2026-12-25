@@ -47,6 +47,8 @@ export interface KdocUiLabels {
   missingSnippet: string;
   missingDocument: string;
   missingExcerpt: string;
+  includeLabel: string;
+  missingInclude: string;
   missingEmbed: string;
   apiRefUnavailable: string;
   unsupportedContent: string;
@@ -91,6 +93,8 @@ export const KDOC_ZH_LABELS: KdocUiLabels = {
   missingSnippet: "固定引用不可用。",
   missingDocument: "固定文档引用不可用。",
   missingExcerpt: "段落摘录不可用。",
+  includeLabel: "文档展开",
+  missingInclude: "此展开引用不可用。",
   missingEmbed: "此嵌入内容暂不支持。",
   apiRefUnavailable: "API 引用阅读将在 Developer Portal 阶段开放。",
   unsupportedContent: "此内容类型暂不在读者端呈现。",
@@ -140,6 +144,8 @@ export const KDOC_EN_LABELS: KdocUiLabels = {
   missingSnippet: "This fixed reference is unavailable.",
   missingDocument: "This fixed document reference is unavailable.",
   missingExcerpt: "The excerpt is unavailable.",
+  includeLabel: "Included document",
+  missingInclude: "This included document is unavailable.",
   missingEmbed: "This embedded content is not supported.",
   apiRefUnavailable:
     "API references open in the Developer Portal reader surface.",

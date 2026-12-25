@@ -17,7 +17,14 @@
     "content": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/block"
+        "oneOf": [
+          {
+            "$ref": "#/$defs/section"
+          },
+          {
+            "$ref": "#/$defs/block"
+          }
+        ]
       },
       "minItems": 0
     }
@@ -84,6 +91,9 @@
           "$ref": "#/$defs/documentRef"
         },
         {
+          "$ref": "#/$defs/documentInclude"
+        },
+        {
           "$ref": "#/$defs/apiRef"
         },
         {
@@ -118,6 +128,26 @@
           "$ref": "#/$defs/inlineMath"
         }
       ]
+    },
+    "section": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "section"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["type", "id", "content"],
+      "additionalProperties": false
     },
     "heading": {
       "type": "object",
@@ -986,6 +1016,44 @@
             },
             "blockId": {
               "$ref": "#/$defs/id"
+            }
+          },
+          "required": ["documentId"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "id", "attrs"],
+      "additionalProperties": false
+    },
+    "documentInclude": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "documentInclude"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "documentId": {
+              "$ref": "#/$defs/id"
+            },
+            "blockId": {
+              "$ref": "#/$defs/id"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Optional pinned revision number; omitted means live latest content."
+            },
+            "headingOffset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "description": "Optional heading level offset when expanding included headings; omitted means 0."
             }
           },
           "required": ["documentId"],

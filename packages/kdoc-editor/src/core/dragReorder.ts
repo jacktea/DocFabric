@@ -12,6 +12,12 @@
 import type { Editor } from "@tiptap/core";
 import type { Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
+import type { KdocStructureConstraint } from "@docfabric/kdoc-tiptap/permissions";
+import {
+  BLOCK_PERMISSION_MOVE_META,
+  canMoveBlockAt,
+  type BlockPermissionMoveMeta,
+} from "./blockPermission.ts";
 import { safeNodeAt } from "./blockRail.ts";
 import { newBlockId } from "./extensions.ts";
 import {
@@ -83,11 +89,24 @@ export function planBlockDragMove(
   slice: Slice,
   dropPoint: number,
   paragraphId: () => string = newBlockId,
+  structureConstraint?: KdocStructureConstraint,
 ): Transaction | null {
   if (from < 0 || to <= from || to > state.doc.content.size) return null;
   if (dropPoint >= from && dropPoint <= to) return null;
   if (slice.content.size === 0) return null;
-  if (!canInsertNodesAt(state, dropPoint, slice.content)) {
+  if (!canMoveBlockAt(state, from)) return null;
+  if (
+    !canInsertNodesAt(
+      state,
+      dropPoint,
+      slice.content,
+      undefined,
+      structureConstraint,
+      {
+        source: "drop",
+      },
+    )
+  ) {
     return null;
   }
 
@@ -100,6 +119,26 @@ export function planBlockDragMove(
     from === parentStart &&
     to === parentEnd &&
     NON_EMPTY_CONTAINER_PARENTS.has(parent.type.name);
+
+  const sourceBlockIds: string[] = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (pos < from || pos + node.nodeSize > to || !node.isBlock) return true;
+    const id = typeof node.attrs?.id === "string" ? node.attrs.id : "";
+    if (id) sourceBlockIds.push(id);
+    return false;
+  });
+  const sourceParentId =
+    $from.depth > 0 && typeof parent.attrs?.id === "string"
+      ? parent.attrs.id
+      : null;
+  const $drop = state.doc.resolve(
+    Math.max(0, Math.min(dropPoint, state.doc.content.size)),
+  );
+  const targetParent = $drop.parent;
+  const targetParentId =
+    $drop.depth > 0 && typeof targetParent.attrs?.id === "string"
+      ? targetParent.attrs.id
+      : null;
 
   const tr = state.tr;
   if (dropPoint > to) {
@@ -126,6 +165,15 @@ export function planBlockDragMove(
     const mapped = tr.mapping.map(dropPoint);
     tr.replace(mapped, mapped, slice);
   }
+  const moveMeta: BlockPermissionMoveMeta = {
+    kind: "move",
+    sourceBlockId: sourceBlockIds[0] ?? null,
+    sourceBlockIds,
+    sourceParentId,
+    targetParentId,
+    targetIndex: $drop.index(),
+  };
+  tr.setMeta(BLOCK_PERMISSION_MOVE_META, moveMeta);
   return tr;
 }
 

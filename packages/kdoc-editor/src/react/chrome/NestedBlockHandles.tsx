@@ -9,6 +9,7 @@ import {
   endBlockDrag,
   isEmptyParagraphBlock,
   isNodeFolded,
+  resolveBlockPermissionAt,
   safeNodeAt,
   type BlockBox,
   type FoldAnchorBox,
@@ -29,6 +30,8 @@ export interface NestedBlockHandlesProps {
   activeMenuMode: "insert" | "block" | null;
   activeMenuPos?: number | null;
   dragEnabled: boolean;
+  editorReadOnly?: boolean;
+  onCopyBlockLink?: (blockId?: string) => void;
   outerFoldPos?: number | null;
   outerFoldVisible?: boolean;
   innerFoldPos?: number | null;
@@ -55,6 +58,8 @@ interface SingleHandleProps {
   activeMenuMode: "insert" | "block" | null;
   isActiveLayer: boolean;
   dragEnabled: boolean;
+  editorReadOnly?: boolean;
+  onCopyBlockLink?: (blockId?: string) => void;
   foldPos?: number | null;
   foldVisible?: boolean;
   onToggleFold?: (pos: number) => void;
@@ -63,6 +68,39 @@ interface SingleHandleProps {
     mode: "insert" | "block",
     block: BlockBox,
   ) => void;
+}
+
+function isFullyLockedPermission(
+  perm: ReturnType<typeof resolveBlockPermissionAt>,
+): boolean {
+  return (
+    !perm.edit &&
+    !perm.delete &&
+    !perm.move &&
+    !perm.insertBefore &&
+    !perm.insertAfter
+  );
+}
+
+function hasLockedSectionAncestor(
+  state: Editor["state"],
+  pos: number,
+  editorReadOnly: boolean,
+): boolean {
+  const clamped = Math.min(Math.max(0, pos), state.doc.content.size);
+  const $pos = state.doc.resolve(clamped);
+  for (let depth = $pos.depth; depth >= 1; depth -= 1) {
+    if ($pos.node(depth).type.name === "section") {
+      if (editorReadOnly) return true;
+      const ancestorPos = $pos.before(depth);
+      if (
+        isFullyLockedPermission(resolveBlockPermissionAt(state, ancestorPos))
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function SingleBlockHandle({
@@ -77,6 +115,8 @@ function SingleBlockHandle({
   activeMenuMode,
   isActiveLayer,
   dragEnabled,
+  editorReadOnly = false,
+  onCopyBlockLink: _onCopyBlockLink,
   foldPos = null,
   foldVisible = false,
   onToggleFold,
@@ -95,10 +135,19 @@ function SingleBlockHandle({
     visible &&
     (foldVisible || isFolded) &&
     Boolean(onToggleFold);
+  const perm = resolveBlockPermissionAt(editor.state, block.pos);
+  const allLocked = editorReadOnly || isFullyLockedPermission(perm);
+  const suppressLockBadge =
+    allLocked &&
+    hasLockedSectionAncestor(editor.state, block.pos, editorReadOnly);
+  const showHandleBtn = !allLocked || !suppressLockBadge;
+  if (allLocked && !showHandleBtn && !showFoldBtn) {
+    return null;
+  }
 
   return (
     <div
-      className={`block-handle block-handle--${layer}${visible ? " is-visible" : ""}${raised ? " is-raised" : ""}${compact ? " is-compact" : ""}`}
+      className={`block-handle block-handle--${layer}${visible ? " is-visible" : ""}${raised ? " is-raised" : ""}${compact ? " is-compact" : ""}${allLocked ? " is-readonly" : ""}`}
       data-handle-layer={layer}
       data-testid={
         layer === "inner"
@@ -108,72 +157,97 @@ function SingleBlockHandle({
             : undefined
       }
       aria-label={
-        layer === "inner"
-          ? "子块操作"
-          : layer === "mid"
-            ? "嵌套容器操作"
-            : "当前块操作"
+        allLocked
+          ? "只读块操作"
+          : layer === "inner"
+            ? "子块操作"
+            : layer === "mid"
+              ? "嵌套容器操作"
+              : "当前块操作"
       }
       style={{ top, left }}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        className={`block-handle-btn${isEmpty ? " is-empty" : " is-block"}${isOpen ? " is-open" : ""}`}
-        data-handle-mode={isEmpty ? "empty" : "block"}
-        data-handle-layer={layer}
-        aria-label={
-          isEmpty
-            ? layer === "inner"
-              ? "在容器内插入内容块"
-              : "插入内容块"
-            : layer === "inner"
-              ? "子块菜单"
-              : layer === "mid"
-                ? "嵌套容器菜单"
-                : "块菜单"
-        }
-        aria-expanded={isOpen}
-        title={
-          isEmpty ? "点击选择当前块类型" : "点击弹出块菜单；按住拖动可移动该块"
-        }
-        draggable={dragEnabled && !isEmpty}
-        onMouseDown={(e) => e.preventDefault()}
-        onDragStart={(e) => {
-          if (isEmpty) {
-            e.preventDefault();
-            return;
+      {showHandleBtn && (
+        <Button
+          type="button"
+          variant="ghost"
+          className={`block-handle-btn${allLocked ? " is-readonly" : isEmpty ? " is-empty" : " is-block"}${isOpen && !editorReadOnly ? " is-open" : ""}`}
+          data-handle-mode={
+            allLocked ? "readonly" : isEmpty ? "empty" : "block"
           }
-          const range = dragBlockRange(
-            editor.state.doc,
-            editor.state.selection.from,
-            editor.state.selection.to,
-            block.pos,
-          );
-          if (!range) {
-            e.preventDefault();
-            return;
+          data-handle-layer={layer}
+          data-testid={allLocked ? "block-readonly-lock" : undefined}
+          disabled={editorReadOnly}
+          aria-label={
+            allLocked
+              ? "只读块菜单"
+              : isEmpty
+                ? layer === "inner"
+                  ? "在容器内插入内容块"
+                  : "插入内容块"
+                : layer === "inner"
+                  ? "子块菜单"
+                  : layer === "mid"
+                    ? "嵌套容器菜单"
+                    : "块菜单"
           }
-          if (!beginBlockDrag(editor, range, e.nativeEvent)) {
-            e.preventDefault();
+          aria-expanded={!editorReadOnly && isOpen}
+          title={
+            editorReadOnly
+              ? "只读模式"
+              : allLocked
+                ? "只读块，点击弹出菜单（可复制或复制块链接）"
+                : isEmpty
+                  ? "点击选择当前块类型"
+                  : perm.move
+                    ? "点击弹出块菜单；按住拖动可移动该块"
+                    : "点击弹出块菜单"
           }
-        }}
-        onDragEnd={() => endBlockDrag(editor)}
-        onClick={() => onToggleMenu(layer, targetMode, block)}
-      >
-        {isEmpty ? (
-          <EditorIcon name="plus" size={14} />
-        ) : (
-          <>
-            <span className={`block-handle-type tone-${handleTone}`}>
-              <EditorIcon name={handleIcon as EditorIconName} size={14} />
+          draggable={dragEnabled && !allLocked && !isEmpty && perm.move}
+          onMouseDown={(e) => e.preventDefault()}
+          onDragStart={(e) => {
+            if (allLocked || isEmpty || !perm.move) {
+              e.preventDefault();
+              return;
+            }
+            const range = dragBlockRange(
+              editor.state.doc,
+              editor.state.selection.from,
+              editor.state.selection.to,
+              block.pos,
+            );
+            if (!range) {
+              e.preventDefault();
+              return;
+            }
+            if (!beginBlockDrag(editor, range, e.nativeEvent)) {
+              e.preventDefault();
+            }
+          }}
+          onDragEnd={() => endBlockDrag(editor)}
+          onClick={() => {
+            if (editorReadOnly) return;
+            onToggleMenu(layer, allLocked ? "block" : targetMode, block);
+          }}
+        >
+          {allLocked ? (
+            <span className="block-handle-type is-readonly">
+              <EditorIcon name="lock" size={13} />
             </span>
-            <span className="block-handle-grip">
-              <EditorIcon name="grip-vertical" size={12} />
-            </span>
-          </>
-        )}
-      </Button>
+          ) : isEmpty ? (
+            <EditorIcon name="plus" size={14} />
+          ) : (
+            <>
+              <span className={`block-handle-type tone-${handleTone}`}>
+                <EditorIcon name={handleIcon as EditorIconName} size={14} />
+              </span>
+              <span className="block-handle-grip">
+                <EditorIcon name="grip-vertical" size={12} />
+              </span>
+            </>
+          )}
+        </Button>
+      )}
       {showFoldBtn && foldPos !== null && (
         <Button
           type="button"
@@ -215,6 +289,8 @@ export function NestedBlockHandles({
   activeMenuMode,
   activeMenuPos = null,
   dragEnabled,
+  editorReadOnly = false,
+  onCopyBlockLink,
   outerFoldPos = null,
   outerFoldVisible = false,
   innerFoldPos = null,
@@ -285,6 +361,8 @@ export function NestedBlockHandles({
           activeMenuMode={activeMenuMode}
           isActiveLayer={activeMenuLayer === "outer"}
           dragEnabled={dragEnabled}
+          editorReadOnly={editorReadOnly}
+          onCopyBlockLink={onCopyBlockLink}
           foldPos={outerFoldPos}
           foldVisible={outerFoldVisible}
           onToggleFold={onToggleFold}
@@ -310,6 +388,8 @@ export function NestedBlockHandles({
               activeMenuLayer === "mid" && activeMenuPos === placement.pos
             }
             dragEnabled={dragEnabled}
+            editorReadOnly={editorReadOnly}
+            onCopyBlockLink={onCopyBlockLink}
             onToggleMenu={onToggleMenu}
           />
         );
@@ -327,6 +407,8 @@ export function NestedBlockHandles({
           activeMenuMode={activeMenuMode}
           isActiveLayer={activeMenuLayer === "inner"}
           dragEnabled={dragEnabled}
+          editorReadOnly={editorReadOnly}
+          onCopyBlockLink={onCopyBlockLink}
           foldPos={innerFoldPos}
           foldVisible={innerFoldVisible}
           onToggleFold={onToggleFold}

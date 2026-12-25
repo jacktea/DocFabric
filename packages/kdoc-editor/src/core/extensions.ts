@@ -15,6 +15,27 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import * as transformModule from "@tiptap/pm/transform";
+import {
+  BLOCK_PERMISSION_BYPASS_META,
+  BLOCK_PERMISSION_SESSION_IDS_META,
+  canEditBlockAt,
+  canInsertAtPos,
+  canMoveBlockAt,
+  createBlockPermissionPlugin,
+  type BlockChromeAdapter,
+  type BlockCreatedEvent,
+  type BlockPermissionDeniedEvent,
+  type SectionLifecycleEvent,
+} from "./blockPermission.ts";
+import {
+  SectionNodeView,
+  createSectionChromeSyncPlugin,
+} from "./sectionNodeView.ts";
+import { splitBlock } from "@tiptap/pm/commands";
+import type {
+  BlockPermissionConfig,
+  KdocStructureConstraint,
+} from "@docfabric/kdoc-tiptap/permissions";
 import { shortId } from "./shortId.ts";
 import { planBlockDragMove, type BlockDragPayload } from "./dragReorder.ts";
 import { history, undo, redo } from "@tiptap/pm/history";
@@ -86,9 +107,11 @@ import { AttachmentNodeView } from "./attachmentNodeView.ts";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
 import {
   ApiRefNodeView,
+  DocumentIncludeNodeView,
   DocumentRefNodeView,
   SnippetRefNodeView,
 } from "./kdocRefNodeViews.ts";
+import { createDocumentIncludeSyncPlugin } from "./documentIncludeState.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
   DEFAULT_TABLE_COL_WIDTH,
@@ -241,6 +264,7 @@ export const leaves: Record<string, string[]> = {
   attachment: ["assetId"],
   snippetRef: ["snippetId", "revision"],
   documentRef: ["documentId", "blockId"],
+  documentInclude: ["documentId", "blockId", "revision", "headingOffset"],
   apiRef: ["apiDefinitionId", "operationId"],
   embed: ["provider", "resourceId"],
   mathBlock: ["latex", "align"],
@@ -723,6 +747,8 @@ export interface EditorBlockRestriction {
   allowMention?: boolean;
   /** false 时排除表格编辑与列宽插件（FAQ 无表格节点时必须为 false）。 */
   allowTables?: boolean;
+  /** 领域无关的父节点 -> 允许直接子节点类型白名单（如 { doc: ["section"] }）。 */
+  allowedChildTypesByParent?: Readonly<Record<string, readonly string[]>>;
 }
 
 export const tableScrollTabIndexKey = new PluginKey<{
@@ -813,10 +839,34 @@ function transactionTouchesBlockStructure(transaction: Transaction): boolean {
   return false;
 }
 
+export interface EditorPermissionOptions {
+  blockPermissions?: BlockPermissionConfig;
+  structureConstraint?: KdocStructureConstraint;
+  onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
+  onBlockCreated?: (events: BlockCreatedEvent[]) => void;
+  onSectionInserted?: (event: SectionLifecycleEvent) => void;
+  onSectionUpdated?: (event: SectionLifecycleEvent) => void;
+  onSectionDeleted?: (event: SectionLifecycleEvent) => void;
+  blockChrome?: BlockChromeAdapter;
+  includeEmbeddedHeadingsRef?: { current: boolean };
+}
+
 export const editorStatePlugins = (
   hooks: EditorHostHooks = {},
   restriction: EditorBlockRestriction = {},
+  permissionOptions: EditorPermissionOptions = {},
 ) => [
+  createBlockPermissionPlugin({
+    config: permissionOptions.blockPermissions,
+    structureConstraint: permissionOptions.structureConstraint,
+    onPermissionDenied: permissionOptions.onPermissionDenied,
+    onBlockCreated: permissionOptions.onBlockCreated,
+    onSectionInserted: permissionOptions.onSectionInserted,
+    onSectionUpdated: permissionOptions.onSectionUpdated,
+    onSectionDeleted: permissionOptions.onSectionDeleted,
+  }),
+  createSectionChromeSyncPlugin(),
+  createDocumentIncludeSyncPlugin(),
   history(),
   new Plugin({
     appendTransaction(transactions, _oldState, state) {
@@ -869,7 +919,9 @@ export const editorStatePlugins = (
   codeHighlightPlugin(),
   // P2-T146: 编辑态有序列表点击重排编号与 Heading 多级编号交互装饰（contenteditable="false" Widget）。
   orderedListNumberingPlugin(newBlockId),
-  headingNumberingPlugin(),
+  headingNumberingPlugin({
+    includeEmbeddedHeadingsRef: permissionOptions.includeEmbeddedHeadingsRef,
+  }),
   blockFoldPlugin(),
   // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）；
   // 开启 ensureTrailingBlock 时，在编辑/操作末尾块后自动补齐真实可操作空段落。
@@ -887,6 +939,7 @@ export const editorStatePlugins = (
       )
         return;
       const seen = new Set<string>();
+      const assignedIds: string[] = [];
       const tr = state.tr;
       state.doc.descendants((node, pos) => {
         if (!node.isBlock) return;
@@ -896,10 +949,19 @@ export const editorStatePlugins = (
             id = newBlockId();
           } while (seen.has(id));
           tr.setNodeMarkup(pos, undefined, { ...node.attrs, id });
+          assignedIds.push(id);
         }
         seen.add(id);
       });
-      return tr.docChanged ? tr : undefined;
+      if (!tr.docChanged) return;
+      const fromUserEdit = transactions.some(
+        (t) => t.docChanged && !t.getMeta(BLOCK_PERMISSION_BYPASS_META),
+      );
+      tr.setMeta(BLOCK_PERMISSION_BYPASS_META, "system");
+      if (fromUserEdit && assignedIds.length > 0) {
+        tr.setMeta(BLOCK_PERMISSION_SESSION_IDS_META, assignedIds);
+      }
+      return tr;
     },
     props: {
       handleDOMEvents: {
@@ -1023,6 +1085,23 @@ export const editorStatePlugins = (
           event.preventDefault();
           return true;
         }
+        const selFrom = view.state.selection.from;
+        const selTo = view.state.selection.to;
+        const canPasteHere =
+          canEditBlockAt(view.state, selFrom) &&
+          (selTo === selFrom || canEditBlockAt(view.state, selTo));
+        if (!canPasteHere) {
+          event.preventDefault();
+          permissionOptions.onPermissionDenied?.({
+            action: "paste",
+            blockId: null,
+            blockType: view.state.selection.$from.parent.type.name,
+            reason: "Pasting into readonly block is forbidden",
+            requiredPermission: "edit",
+            source: "paste",
+          });
+          return true;
+        }
         // P2-T025: 剪贴板里的图片文件先于文本规则——直传为 Asset 再插引用。
         const files = event.clipboardData?.files;
         if (files && files.length > 0 && imageFilesOf(files).length > 0) {
@@ -1049,6 +1128,8 @@ export const editorStatePlugins = (
             html &&
             pasteHtmlIntoView(view, html, {
               onExternalImages: hooks.onExternalImages,
+              restriction,
+              structureConstraint: permissionOptions.structureConstraint,
             })
           )
             return true;
@@ -1058,6 +1139,8 @@ export const editorStatePlugins = (
             markdown &&
             pasteHtmlIntoView(view, markdown, {
               onExternalImages: hooks.onExternalImages,
+              restriction,
+              structureConstraint: permissionOptions.structureConstraint,
             })
           )
             return true;
@@ -1077,6 +1160,19 @@ export const editorStatePlugins = (
         const dragging = view.dragging as BlockDragPayload | null;
         if (dragging && dragging.from !== undefined) {
           view.dragging = null;
+          if (!canMoveBlockAt(view.state, dragging.from)) {
+            event.preventDefault();
+            permissionOptions.onPermissionDenied?.({
+              action: "drop",
+              blockId: null,
+              blockType:
+                view.state.doc.nodeAt(dragging.from)?.type.name ?? null,
+              reason: "Moving protected block is forbidden",
+              requiredPermission: "move",
+              source: "drop",
+            });
+            return true;
+          }
           const drop = view.posAtCoords({
             left: event.clientX,
             top: event.clientY,
@@ -1102,6 +1198,7 @@ export const editorStatePlugins = (
             dragging.slice,
             dropPoint,
             newBlockId,
+            permissionOptions.structureConstraint,
           );
           if (!tr) return true;
           view.dispatch(tr.scrollIntoView());
@@ -1109,6 +1206,26 @@ export const editorStatePlugins = (
         }
         void sliceFromPm;
         void move;
+        const dropCoords = view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        });
+        const checkPos = dropCoords?.pos ?? view.state.selection.from;
+        if (
+          !canEditBlockAt(view.state, checkPos) &&
+          !canInsertAtPos(view.state, checkPos)
+        ) {
+          event.preventDefault();
+          permissionOptions.onPermissionDenied?.({
+            action: "drop",
+            blockId: null,
+            blockType: null,
+            reason: "Dropping onto readonly block is forbidden",
+            requiredPermission: "insertChild",
+            source: "drop",
+          });
+          return true;
+        }
         // P2-T025: 外部图片文件拖入——光标锚到落点后直传（插入位置与拖放
         // 手势一致）；其余拖放（外部元素/文本）保持一律阻断。
         const files = event.dataTransfer?.files;
@@ -1165,6 +1282,24 @@ export interface EditorExtensionOptions extends KdocImageSrcPolicy {
   onHostShortcut?: KdocHostShortcutHandler;
   /** 动态 onHostShortcut 引用。 */
   onHostShortcutRef?: { current: KdocHostShortcutHandler | undefined };
+  /** Block 级运行时权限配置（缺省全可写）。 */
+  blockPermissions?: BlockPermissionConfig;
+  /** 领域无关的通用结构约束回调。 */
+  structureConstraint?: KdocStructureConstraint;
+  /** 块头/块尾 DOM 定制插槽适配器。 */
+  blockChrome?: BlockChromeAdapter;
+  /** 事务被权限总闸拦截时回调（内部轻量节流）。 */
+  onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
+  /** 事务放行后产生新 blockId 时回调。 */
+  onBlockCreated?: (events: BlockCreatedEvent[]) => void;
+  /** 顶层 section 插入/更新/删除生命周期回调。 */
+  onSectionInserted?: (event: SectionLifecycleEvent) => void;
+  onSectionUpdated?: (event: SectionLifecycleEvent) => void;
+  onSectionDeleted?: (event: SectionLifecycleEvent) => void;
+  /** 是否将已解析 documentInclude 内标题汇入 TOC 与连续编号（默认 true）。 */
+  includeEmbeddedHeadings?: boolean;
+  /** 动态 includeEmbeddedHeadings 引用。 */
+  includeEmbeddedHeadingsRef?: { current: boolean };
 }
 
 export const createEditorExtensions = (
@@ -1186,7 +1321,21 @@ export const createEditorExtensions = (
     imageSrcPolicyRef,
     ignoredShortcuts,
     ignoredShortcutsRef,
+    blockPermissions,
+    structureConstraint,
+    blockChrome,
+    onPermissionDenied,
+    onBlockCreated,
+    onSectionInserted,
+    onSectionUpdated,
+    onSectionDeleted,
+    includeEmbeddedHeadings,
+    includeEmbeddedHeadingsRef,
   } = options;
+  const effectiveIncludeHeadingsRef: { current: boolean } =
+    includeEmbeddedHeadingsRef ?? {
+      current: includeEmbeddedHeadings !== false,
+    };
   const effectiveImageSourceMode: KdocImageSourceMode =
     imageSourceMode ?? resourceAdapter?.imageSourceMode ?? "asset-only";
   const staticImageSrcPolicy = resolveImageSrcPolicy(
@@ -1217,7 +1366,40 @@ export const createEditorExtensions = (
     ([name]) => !restriction?.leaves || restriction.leaves.includes(name),
   );
   return [
-    Node.create({ name: "doc", topNode: true, content: "block*" }),
+    Node.create({ name: "doc", topNode: true, content: "(section | block)+" }),
+    // 平铺分段容器 `section`：严禁加入 `block` group，从 Schema 层保持仅顶层平铺、
+    // 不嵌套 section、不落入任意其他容器内部。
+    Node.create({
+      name: "section",
+      content: "block+",
+      defining: true,
+      isolating: true,
+      addAttributes: () => attrs(["id"], { id: null }),
+      parseHTML: () => [
+        { tag: "section.kdoc-section" },
+        { tag: "section[data-node='section']" },
+      ],
+      addNodeView:
+        () =>
+        (props: {
+          node: ProseMirrorNode;
+          view: EditorView;
+          getPos: () => number | undefined;
+        }) =>
+          new SectionNodeView({
+            ...props,
+            adapter: blockChrome,
+          }),
+      renderHTML: ({ node }) => [
+        "section",
+        {
+          class: "kdoc-section",
+          "data-node": "section",
+          ...(node.attrs.id ? { "data-block-id": node.attrs.id } : {}),
+        },
+        ["div", { class: "kdoc-section-body" }, 0],
+      ],
+    }),
     Node.create({ name: "text", group: "inline" }),
     // P2-T024: prosemirror-tables 节点角色注入——getSchema 的白名单机制不认
     // tableRole 字段，必须经 extendNodeSchema 钩子进 spec（见上方 tableRoles 注）。
@@ -1773,7 +1955,15 @@ export const createEditorExtensions = (
                   : name === "image" &&
                       effectiveImageSourceMode === "external-allowed"
                     ? { id: null, assetId: null, src: null }
-                    : { id: null },
+                    : name === "documentInclude"
+                      ? {
+                          id: null,
+                          documentId: "",
+                          blockId: null,
+                          revision: null,
+                          headingOffset: null,
+                        }
+                      : { id: null },
           ),
         ...(name === "mathBlock"
           ? {
@@ -1945,7 +2135,12 @@ export const createEditorExtensions = (
           ? {
               // P2-T034 / P2-T096：按精确修订展开片段正文；编辑态提供解绑/查看源动作。
               addNodeView:
-                () => (props: { node: ProseMirrorNode; view: EditorView }) =>
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos?: () => number | undefined;
+                }) =>
                   new SnippetRefNodeView(props, previewHost),
             }
           : {}),
@@ -1953,8 +2148,25 @@ export const createEditorExtensions = (
           ? {
               // P2-T034：解析目标文档标题，卡片框架与读者端一致。
               addNodeView:
-                () => (props: { node: ProseMirrorNode; view: EditorView }) =>
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos?: () => number | undefined;
+                }) =>
                   new DocumentRefNodeView(props, previewHost),
+            }
+          : {}),
+        ...(name === "documentInclude" && previewHost
+          ? {
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos?: () => number | undefined;
+                }) =>
+                  new DocumentIncludeNodeView(props, previewHost),
             }
           : {}),
         ...(name === "apiRef" && previewHost
@@ -2059,6 +2271,38 @@ export const createEditorExtensions = (
                 missing(uiLabels.missingSnippet),
               ],
             ];
+          if (name === "documentInclude") {
+            const docId =
+              typeof node.attrs.documentId === "string"
+                ? node.attrs.documentId
+                : "";
+            const incBlockId =
+              typeof node.attrs.blockId === "string" ? node.attrs.blockId : "";
+            const rev =
+              typeof node.attrs.revision === "number"
+                ? node.attrs.revision
+                : null;
+            const offset =
+              typeof node.attrs.headingOffset === "number"
+                ? node.attrs.headingOffset
+                : null;
+            return [
+              "div",
+              {
+                class: "kdoc-missing kdoc-document-include",
+                "data-block-id": blockId,
+                "data-node": name,
+                "data-document-id": docId,
+                ...(incBlockId ? { "data-include-block-id": incBlockId } : {}),
+                ...(rev !== null ? { "data-revision": String(rev) } : {}),
+                ...(offset !== null
+                  ? { "data-heading-offset": String(offset) }
+                  : {}),
+                contenteditable: "false",
+              },
+              docId || uiLabels.relatedDocument,
+            ];
+          }
           if (name === "documentRef") {
             const title = String(node.attrs.documentId ?? "");
             return [
@@ -2465,22 +2709,37 @@ export const createEditorExtensions = (
             splitTableCells(this.editor),
           "Shift-Enter": () =>
             this.editor.commands.insertContent({ type: "hardBreak" }),
-          Enter: () =>
-            (listItem &&
-              splitListItem(listItem)(
-                this.editor.state,
-                this.editor.view.dispatch,
-              )) ||
-            (taskItem &&
-              splitListItem(taskItem)(
-                this.editor.state,
-                this.editor.view.dispatch,
-              )) ||
-            (stepItem &&
-              splitListItem(stepItem)(
-                this.editor.state,
-                this.editor.view.dispatch,
-              )),
+          Enter: () => {
+            if (
+              (listItem &&
+                splitListItem(listItem)(
+                  this.editor.state,
+                  this.editor.view.dispatch,
+                )) ||
+              (taskItem &&
+                splitListItem(taskItem)(
+                  this.editor.state,
+                  this.editor.view.dispatch,
+                )) ||
+              (stepItem &&
+                splitListItem(stepItem)(
+                  this.editor.state,
+                  this.editor.view.dispatch,
+                ))
+            ) {
+              return true;
+            }
+            const { $from } = this.editor.state.selection;
+            if (
+              $from.depth >= 2 &&
+              $from.parent.isTextblock &&
+              $from.parent.type.name !== "codeBlock" &&
+              $from.node($from.depth - 1).type.name === "section"
+            ) {
+              return splitBlock(this.editor.state, this.editor.view.dispatch);
+            }
+            return false;
+          },
           Tab: () =>
             sinkList(1) ||
             // P2-T024: 列表 sink 之后的表格兜底——光标在单元格内时 Tab 跳到
@@ -2562,7 +2821,18 @@ export const createEditorExtensions = (
           ]),
         );
       },
-      addProseMirrorPlugins: () => editorStatePlugins(hostHooks, restriction),
+      addProseMirrorPlugins: () =>
+        editorStatePlugins(hostHooks, restriction, {
+          blockPermissions,
+          structureConstraint,
+          blockChrome,
+          onPermissionDenied,
+          onBlockCreated,
+          onSectionInserted,
+          onSectionUpdated,
+          onSectionDeleted,
+          includeEmbeddedHeadingsRef: effectiveIncludeHeadingsRef,
+        }),
     }),
     createMarkdownInputExtension(newBlockId),
   ];
@@ -3107,6 +3377,14 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
     value.attrs = attrs;
     copiedAttrs = true;
   }
+  if (type === "documentInclude" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    for (const key of ["blockId", "revision", "headingOffset"] as const) {
+      if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
+    }
+    value.attrs = attrs;
+    copiedAttrs = true;
+  }
   if (value.attrs) {
     value.attrs = omitUndefinedAttrs(value.attrs, copiedAttrs);
   } else if ("attrs" in value && value.attrs === undefined) {
@@ -3333,6 +3611,11 @@ export function blockContent(kind: string): JSONContent {
     return {
       ...base,
       attrs: { ...base.attrs, summary: "详情" },
+      content: [p()],
+    };
+  if (kind === "section")
+    return {
+      ...base,
       content: [p()],
     };
   return {

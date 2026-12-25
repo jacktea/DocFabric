@@ -45,6 +45,7 @@ import {
 
 import { deleteBlockTransaction } from "./blockMenu.ts";
 import { borderAttrsOf, readBorder, type BorderState } from "./border.ts";
+import { canDeleteBlockAt, canEditBlockAt } from "./blockPermission.ts";
 import { newBlockId } from "./extensions.ts";
 import { sanitizeTablePasteSlice } from "./nestingPolicy.ts";
 import {
@@ -75,7 +76,12 @@ export const tableEditingPlugin = () => {
       "input, textarea, [contenteditable='true']",
     );
     if (editableTarget && editableTarget !== view.dom) return false;
-    if (!view.editable || !isInTable(view.state)) return false;
+    if (
+      !view.editable ||
+      !isInTable(view.state) ||
+      !canEditBlockAt(view.state, view.state.selection.from)
+    )
+      return false;
     const files = event?.clipboardData?.files;
     if (files && files.length > 0) return false;
     const html = event?.clipboardData?.getData?.("text/html") ?? "";
@@ -144,6 +150,15 @@ export const tableMetrics = (state: EditorState): TableMetrics | null => {
   };
 };
 
+const isCurrentTableEditable = (state: EditorState): boolean => {
+  const tbl = tableOf(state);
+  if (!tbl) return canEditBlockAt(state, state.selection.from);
+  return (
+    canEditBlockAt(state, tbl.pos) &&
+    canEditBlockAt(state, state.selection.from)
+  );
+};
+
 const wrap =
   (
     fn: (
@@ -153,6 +168,7 @@ const wrap =
     ) => boolean,
   ): EditorCommand =>
   (editor) =>
+    isCurrentTableEditable(editor.state) &&
     fn(editor.state, editor.view.dispatch);
 
 /**
@@ -402,7 +418,7 @@ const insertColumnAtSelection =
   (side: "before" | "after"): EditorCommand =>
   (editor) => {
     const { state, view } = editor;
-    if (!isInTable(state)) return false;
+    if (!isInTable(state) || !isCurrentTableEditable(state)) return false;
     const rect = selectedRect(state);
     const insertCol = side === "before" ? rect.left : rect.right;
     const oldWidths = extractTableColumnWidths(rect.table);
@@ -438,12 +454,14 @@ export const insertTableColumnAfter: EditorCommand =
   insertColumnAtSelection("after");
 
 export const deleteTableRow: EditorCommand = (editor) => {
+  if (!isCurrentTableEditable(editor.state)) return false;
   const metrics = tableMetrics(editor.state);
   if (!metrics || metrics.rows <= 1) return false;
   return deleteRow(editor.state, editor.view.dispatch);
 };
 
 export const deleteTableColumn: EditorCommand = (editor) => {
+  if (!isCurrentTableEditable(editor.state)) return false;
   const metrics = tableMetrics(editor.state);
   if (!metrics || metrics.cols <= 1) return false;
   return deleteColumn(editor.state, editor.view.dispatch);
@@ -468,6 +486,7 @@ export const removeTable: EditorCommand = (editor) => {
     if (table) tablePos = table.pos;
   }
   if (tablePos === null) return false;
+  if (!canDeleteBlockAt(state, tablePos)) return false;
   const tr = deleteBlockTransaction(state, tablePos);
   if (!tr) return false;
   view.dispatch(closeHistory(tr).scrollIntoView());
@@ -937,6 +956,7 @@ export const moveTableRow = (
   const { state, view } = editor;
   const tableNode = state.doc.nodeAt(tablePos);
   if (!tableNode || tableNode.type.name !== "table") return false;
+  if (!canEditBlockAt(state, tablePos)) return false;
   const rowCount = tableNode.childCount;
   if (
     fromIndex < 0 ||
@@ -979,6 +999,7 @@ export const moveTableColumn = (
   const { state, view } = editor;
   const tableNode = state.doc.nodeAt(tablePos);
   if (!tableNode || tableNode.type.name !== "table") return false;
+  if (!canEditBlockAt(state, tablePos)) return false;
   let merged = false;
   tableNode.descendants((node) => {
     if (
@@ -1031,6 +1052,7 @@ export const insertTableColumnAtIndex = (
   const { state, view } = editor;
   const tableNode = state.doc.nodeAt(tablePos);
   if (!tableNode || tableNode.type.name !== "table") return false;
+  if (!canEditBlockAt(state, tablePos)) return false;
   const map = TableMap.get(tableNode);
   const safeCol = Math.max(0, Math.min(colIndex, map.width - 1));
   const cellOffset = map.positionAt(0, safeCol, tableNode);
@@ -1058,6 +1080,7 @@ export const insertTableRowAtIndex = (
   const { state, view } = editor;
   const tableNode = state.doc.nodeAt(tablePos);
   if (!tableNode || tableNode.type.name !== "table") return false;
+  if (!canEditBlockAt(state, tablePos)) return false;
   const map = TableMap.get(tableNode);
   const safeRow = Math.max(0, Math.min(rowIndex, map.height - 1));
   const cellOffset = map.positionAt(safeRow, 0, tableNode);
@@ -1183,6 +1206,7 @@ export const distributeTableColumnsEvenly = (
   const { state, view } = editor;
   const tableNode = state.doc.nodeAt(tablePos);
   if (!tableNode || tableNode.type.name !== "table") return false;
+  if (!canEditBlockAt(state, tablePos)) return false;
   let tr = state.tr;
   const oldWidths = extractTableColumnWidths(tableNode);
   if (oldWidths !== null) {

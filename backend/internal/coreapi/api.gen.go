@@ -17325,10 +17325,15 @@ type InvalidProblemType string
 
 // KDoc Editor-independent document body. Closed nodes/attrs; references use IDs, not storage URLs. See README for semantic validation boundaries.
 type KDoc struct {
-	Content []KDocBlock `json:"content"`
-	Schema  interface{} `json:"schema"`
-	Type    interface{} `json:"type"`
-	Version interface{} `json:"version"`
+	Content []KDoc_Content_Item `json:"content"`
+	Schema  interface{}         `json:"schema"`
+	Type    interface{}         `json:"type"`
+	Version interface{}         `json:"version"`
+}
+
+// KDoc_Content_Item defines model for KDoc.content.Item.
+type KDoc_Content_Item struct {
+	union json.RawMessage
 }
 
 // KDocApiRef defines model for KDoc_apiRef.
@@ -17463,6 +17468,27 @@ type KDocDetails struct {
 
 // KDocDivider defines model for KDoc_divider.
 type KDocDivider struct {
+	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+	Id   KDocId      `json:"id"`
+	Type interface{} `json:"type"`
+}
+
+// KDocDocumentInclude defines model for KDoc_documentInclude.
+type KDocDocumentInclude struct {
+	Attrs struct {
+		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+		BlockId *KDocId `json:"blockId,omitempty"`
+
+		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+		DocumentId KDocId `json:"documentId"`
+
+		// HeadingOffset Optional heading level offset when expanding included headings; omitted means 0.
+		HeadingOffset *int `json:"headingOffset,omitempty"`
+
+		// Revision Optional pinned revision number; omitted means live latest content.
+		Revision *int `json:"revision,omitempty"`
+	} `json:"attrs"`
+
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
 	Id   KDocId      `json:"id"`
 	Type interface{} `json:"type"`
@@ -17705,6 +17731,15 @@ type KDocParagraph struct {
 		Indent *int        `json:"indent,omitempty"`
 	} `json:"attrs,omitempty"`
 	Content []KDocInline `json:"content"`
+
+	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+	Id   KDocId      `json:"id"`
+	Type interface{} `json:"type"`
+}
+
+// KDocSection defines model for KDoc_section.
+type KDocSection struct {
+	Content []KDocBlock `json:"content"`
 
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
 	Id   KDocId      `json:"id"`
@@ -29125,6 +29160,68 @@ func (t *ImportRejectedProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsKDocSection returns the union data inside the KDoc_Content_Item as a KDocSection
+func (t KDoc_Content_Item) AsKDocSection() (KDocSection, error) {
+	var body KDocSection
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocSection overwrites any union data inside the KDoc_Content_Item as the provided KDocSection
+func (t *KDoc_Content_Item) FromKDocSection(v KDocSection) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocSection performs a merge with any union data inside the KDoc_Content_Item, using the provided KDocSection
+func (t *KDoc_Content_Item) MergeKDocSection(v KDocSection) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocBlock returns the union data inside the KDoc_Content_Item as a KDocBlock
+func (t KDoc_Content_Item) AsKDocBlock() (KDocBlock, error) {
+	var body KDocBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocBlock overwrites any union data inside the KDoc_Content_Item as the provided KDocBlock
+func (t *KDoc_Content_Item) FromKDocBlock(v KDocBlock) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocBlock performs a merge with any union data inside the KDoc_Content_Item, using the provided KDocBlock
+func (t *KDoc_Content_Item) MergeKDocBlock(v KDocBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KDoc_Content_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KDoc_Content_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsKDocHeading returns the union data inside the KDocBlock as a KDocHeading
 func (t KDocBlock) AsKDocHeading() (KDocHeading, error) {
 	var body KDocHeading
@@ -29557,6 +29654,32 @@ func (t *KDocBlock) FromKDocDocumentRef(v KDocDocumentRef) error {
 
 // MergeKDocDocumentRef performs a merge with any union data inside the KDocBlock, using the provided KDocDocumentRef
 func (t *KDocBlock) MergeKDocDocumentRef(v KDocDocumentRef) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocDocumentInclude returns the union data inside the KDocBlock as a KDocDocumentInclude
+func (t KDocBlock) AsKDocDocumentInclude() (KDocDocumentInclude, error) {
+	var body KDocDocumentInclude
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocDocumentInclude overwrites any union data inside the KDocBlock as the provided KDocDocumentInclude
+func (t *KDocBlock) FromKDocDocumentInclude(v KDocDocumentInclude) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocDocumentInclude performs a merge with any union data inside the KDocBlock, using the provided KDocDocumentInclude
+func (t *KDocBlock) MergeKDocDocumentInclude(v KDocDocumentInclude) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

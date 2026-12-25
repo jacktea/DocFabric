@@ -14,6 +14,8 @@ import {
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
+import type { KdocStructureConstraint } from "@docfabric/kdoc-tiptap/permissions";
+import { canEditBlockAt, canInsertAtPos } from "./blockPermission.ts";
 import { newBlockId } from "./extensions.ts";
 import {
   activeBlockAnchor,
@@ -53,6 +55,7 @@ export function planBlockInsert(
   content: JSONContent | readonly JSONContent[],
   paragraphId: () => string = newBlockId,
   placement: boolean | BlockInsertPlacement = false,
+  structureConstraint?: KdocStructureConstraint,
 ): Transaction | null {
   let nodes: ProseMirrorNode[];
   try {
@@ -64,7 +67,25 @@ export function planBlockInsert(
   }
   if (nodes.length === 0) return null;
   const range = insertRangeAt(state.doc, pos, placement);
-  if (!canInsertNodesAt(state, range.from, nodes)) {
+  if (range.from < range.to) {
+    if (!canEditBlockAt(state, pos)) return null;
+  } else {
+    const side =
+      placement === "before" || placement === true ? "before" : "after";
+    if (!canInsertAtPos(state, pos, side)) return null;
+  }
+  if (
+    !canInsertNodesAt(
+      state,
+      range.from,
+      nodes,
+      undefined,
+      structureConstraint,
+      {
+        source: "menu",
+      },
+    )
+  ) {
     return null;
   }
   const tr = state.tr;

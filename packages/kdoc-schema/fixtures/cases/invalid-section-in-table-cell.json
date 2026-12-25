@@ -1,0 +1,36 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "tbl-sec",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "tr-sec",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "tc-sec",
+              "content": [
+                {
+                  "type": "section",
+                  "id": "sec-in-cell",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "sec-in-cell-p",
+                      "content": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
