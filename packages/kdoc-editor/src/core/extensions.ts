@@ -106,9 +106,11 @@ import { AttachmentNodeView } from "./attachmentNodeView.ts";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
 import {
   ApiRefNodeView,
+  DocumentIncludeNodeView,
   DocumentRefNodeView,
   SnippetRefNodeView,
 } from "./kdocRefNodeViews.ts";
+import { createDocumentIncludeSyncPlugin } from "./documentIncludeState.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
   DEFAULT_TABLE_COL_WIDTH,
@@ -842,6 +844,7 @@ export interface EditorPermissionOptions {
   onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
   onBlockCreated?: (events: BlockCreatedEvent[]) => void;
   blockChrome?: BlockChromeAdapter;
+  includeEmbeddedHeadingsRef?: { current: boolean };
 }
 
 export const editorStatePlugins = (
@@ -856,6 +859,7 @@ export const editorStatePlugins = (
     onBlockCreated: permissionOptions.onBlockCreated,
   }),
   createSectionChromeSyncPlugin(),
+  createDocumentIncludeSyncPlugin(),
   history(),
   new Plugin({
     appendTransaction(transactions, _oldState, state) {
@@ -908,7 +912,9 @@ export const editorStatePlugins = (
   codeHighlightPlugin(),
   // P2-T146: 编辑态有序列表点击重排编号与 Heading 多级编号交互装饰（contenteditable="false" Widget）。
   orderedListNumberingPlugin(newBlockId),
-  headingNumberingPlugin(),
+  headingNumberingPlugin({
+    includeEmbeddedHeadingsRef: permissionOptions.includeEmbeddedHeadingsRef,
+  }),
   blockFoldPlugin(),
   // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）；
   // 开启 ensureTrailingBlock 时，在编辑/操作末尾块后自动补齐真实可操作空段落。
@@ -1279,6 +1285,10 @@ export interface EditorExtensionOptions extends KdocImageSrcPolicy {
   onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
   /** 事务放行后产生新 blockId 时回调。 */
   onBlockCreated?: (events: BlockCreatedEvent[]) => void;
+  /** 是否将已解析 documentInclude 内标题汇入 TOC 与连续编号（默认 true）。 */
+  includeEmbeddedHeadings?: boolean;
+  /** 动态 includeEmbeddedHeadings 引用。 */
+  includeEmbeddedHeadingsRef?: { current: boolean };
 }
 
 export const createEditorExtensions = (
@@ -1305,7 +1315,13 @@ export const createEditorExtensions = (
     blockChrome,
     onPermissionDenied,
     onBlockCreated,
+    includeEmbeddedHeadings,
+    includeEmbeddedHeadingsRef,
   } = options;
+  const effectiveIncludeHeadingsRef: { current: boolean } =
+    includeEmbeddedHeadingsRef ?? {
+      current: includeEmbeddedHeadings !== false,
+    };
   const effectiveImageSourceMode: KdocImageSourceMode =
     imageSourceMode ?? resourceAdapter?.imageSourceMode ?? "asset-only";
   const staticImageSrcPolicy = resolveImageSrcPolicy(
@@ -2127,6 +2143,18 @@ export const createEditorExtensions = (
                   new DocumentRefNodeView(props, previewHost),
             }
           : {}),
+        ...(name === "documentInclude" && previewHost
+          ? {
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos?: () => number | undefined;
+                }) =>
+                  new DocumentIncludeNodeView(props, previewHost),
+            }
+          : {}),
         ...(name === "apiRef" && previewHost
           ? {
               // P9-T015：当宿主提供 apiRefs 解析器时渲染端点卡片，否则保持标准降级。
@@ -2786,6 +2814,7 @@ export const createEditorExtensions = (
           blockChrome,
           onPermissionDenied,
           onBlockCreated,
+          includeEmbeddedHeadingsRef: effectiveIncludeHeadingsRef,
         }),
     }),
     createMarkdownInputExtension(newBlockId),

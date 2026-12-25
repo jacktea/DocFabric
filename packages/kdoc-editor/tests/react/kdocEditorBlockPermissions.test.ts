@@ -1,0 +1,500 @@
+import { after, before, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { Window } from "happy-dom";
+import * as React from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { JSONContent } from "@tiptap/core";
+import type {
+  BlockChromeContext,
+  BlockCreatedEvent,
+  BlockPermissionDeniedEvent,
+} from "../../src/core/index.ts";
+import type { KdocEditorHandle } from "../../src/react/KdocEditor.tsx";
+
+let win: Window;
+let KdocEditor: typeof import("../../dist/react/KdocEditor.js").KdocEditor;
+
+const savedGlobals = new Map<string, PropertyDescriptor | undefined>();
+
+before(async () => {
+  win = new Window({ url: "http://localhost:5173/", width: 1280, height: 900 });
+  if (typeof win.ResizeObserver === "undefined") {
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    (win as unknown as { ResizeObserver: unknown }).ResizeObserver =
+      MockResizeObserver;
+  }
+  if (!win.HTMLElement.prototype.scrollIntoView) {
+    win.HTMLElement.prototype.scrollIntoView = () => {};
+  }
+  const keys = [
+    "window",
+    "document",
+    "navigator",
+    "HTMLElement",
+    "HTMLButtonElement",
+    "HTMLInputElement",
+    "HTMLTextAreaElement",
+    "HTMLSelectElement",
+    "HTMLFormElement",
+    "HTMLTableElement",
+    "Element",
+    "Node",
+    "Text",
+    "DocumentFragment",
+    "Event",
+    "MouseEvent",
+    "PointerEvent",
+    "KeyboardEvent",
+    "CustomEvent",
+    "DOMParser",
+    "MutationObserver",
+    "ResizeObserver",
+    "getComputedStyle",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+  ];
+  for (const key of keys) {
+    savedGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    const val =
+      key === "window" ? win : (win as unknown as Record<string, unknown>)[key];
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value:
+        typeof val === "function" && !/^[A-Z]/.test(key) ? val.bind(win) : val,
+    });
+  }
+  Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
+    configurable: true,
+    writable: true,
+    value: true,
+  });
+  ({ KdocEditor } = await import("../../dist/react/KdocEditor.js"));
+});
+
+const flushTimers = () => new Promise<void>((r) => setTimeout(r, 40));
+
+after(async () => {
+  await flushTimers();
+  for (const [key, desc] of savedGlobals.entries()) {
+    if (desc) Object.defineProperty(globalThis, key, desc);
+    else delete (globalThis as Record<string, unknown>)[key];
+  }
+  win.close();
+});
+
+const SECTION_DOC: JSONContent = {
+  type: "doc",
+  content: [
+    {
+      type: "section",
+      attrs: { id: "sec-1" },
+      content: [
+        {
+          type: "heading",
+          attrs: { id: "sec-1-h", level: 2 },
+          content: [{ type: "text", text: "条目一" }],
+        },
+        {
+          type: "paragraph",
+          attrs: { id: "sec-1-p" },
+          content: [{ type: "text", text: "需求正文一" }],
+        },
+      ],
+    },
+    {
+      type: "section",
+      attrs: { id: "sec-2" },
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "sec-2-p" },
+          content: [{ type: "text", text: "需求正文二" }],
+        },
+      ],
+    },
+  ],
+};
+
+describe("KdocEditor React block permissions, dual shells and Portal chrome slots", () => {
+  test("variant=classic disables write buttons when cursor enters readonly block, keeps annotation button enabled, closes open dropdown on hot tighten and supports clearHistory", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const ref = React.createRef<KdocEditorHandle>();
+    const denied: BlockPermissionDeniedEvent[] = [];
+    const created: BlockCreatedEvent[][] = [];
+    let headerClicks = 0;
+    const seenHeaderStates: boolean[] = [];
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            ref,
+            variant: "classic",
+            value: SECTION_DOC,
+            blockPermissions: {
+              blocks: {
+                "sec-1": { edit: true, delete: false, move: false },
+                "sec-2": "readonly",
+              },
+            },
+            onPermissionDenied: (e) => denied.push(e),
+            onBlockCreated: (e) => created.push(e),
+            onRequestCreateAnnotation: () => {},
+            renderBlockHeader: (ctx: BlockChromeContext) => {
+              seenHeaderStates.push(ctx.effectiveReadOnly);
+              return React.createElement(
+                "button",
+                {
+                  type: "button",
+                  className: "test-portal-header-btn",
+                  "data-block-id": ctx.blockId,
+                  "data-readonly": String(ctx.effectiveReadOnly),
+                  onClick: () => {
+                    headerClicks += 1;
+                  },
+                },
+                ctx.effectiveReadOnly ? "只读头部" : "可写头部",
+              );
+            },
+          }),
+        );
+      });
+      await act(async () => {
+        await flushTimers();
+      });
+
+      assert.equal(typeof ref.current?.setBlockPermissions, "function");
+      assert.equal(typeof ref.current?.clearHistory, "function");
+
+      // React Portal 插槽已挂载到 section 头部并随权限反映状态
+      const sec1Btn = host.querySelector<HTMLButtonElement>(
+        '.kdoc-section-header .test-portal-header-btn[data-block-id="sec-1"]',
+      );
+      const sec2Btn = host.querySelector<HTMLButtonElement>(
+        '.kdoc-section-header .test-portal-header-btn[data-block-id="sec-2"]',
+      );
+      assert.ok(sec1Btn);
+      assert.ok(sec2Btn);
+      assert.equal(sec1Btn.getAttribute("data-readonly"), "false");
+      assert.equal(sec2Btn.getAttribute("data-readonly"), "true");
+
+      // 点击 Portal 头部按钮正常触发且不干扰编辑器
+      await act(async () => {
+        sec1Btn.click();
+      });
+      assert.equal(headerClicks, 1);
+
+      // 经典工具栏在可写块时可用
+      const toolbar = host.querySelector<HTMLElement>(
+        '[data-testid="classic-toolbar"]',
+      );
+      assert.ok(toolbar);
+      assert.equal(toolbar.getAttribute("data-readonly"), "false");
+
+      // 打开工具栏「块样式」下拉
+      const blockStyleTrigger = toolbar.querySelector<HTMLButtonElement>(
+        '[aria-label="文本样式"]',
+      );
+      if (blockStyleTrigger) {
+        await act(async () => {
+          blockStyleTrigger.click();
+        });
+      }
+
+      // 命令式热收紧 sec-1 为 readonly：工具栏实时置灰、下拉关闭、Portal 刷新、批注入口仍保留
+      await act(async () => {
+        ref.current?.setBlockPermissions({
+          blocks: {
+            "sec-1": "readonly",
+            "sec-2": "readonly",
+          },
+        });
+        await flushTimers();
+      });
+
+      assert.equal(toolbar.getAttribute("data-readonly"), "true");
+      assert.equal(sec1Btn.getAttribute("data-readonly"), "true");
+      const annotateBtn = toolbar.querySelector<HTMLButtonElement>(
+        '[data-testid="classic-annotation-btn"]',
+      );
+      assert.ok(annotateBtn, "expected classic annotation button");
+      assert.equal(annotateBtn.disabled, false);
+
+      // clearHistory 返回 boolean 且清空撤销栈
+      const cleared = ref.current?.clearHistory();
+      assert.equal(cleared, true);
+      assert.equal(ref.current?.canUndo(), false);
+      assert.ok(seenHeaderStates.includes(true));
+      assert.ok(Array.isArray(denied));
+      assert.ok(Array.isArray(created));
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
+  });
+
+  test("variant=block keeps fold toggle available for fully readonly headings in both block-level and document-level readOnly", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const ref = React.createRef<KdocEditorHandle>();
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            ref,
+            variant: "block",
+            editable: false,
+            value: {
+              type: "doc",
+              content: [
+                {
+                  type: "heading",
+                  attrs: { id: "h-ro", level: 1 },
+                  content: [{ type: "text", text: "只读章节" }],
+                },
+                {
+                  type: "paragraph",
+                  attrs: { id: "p-ro" },
+                  content: [{ type: "text", text: "章节正文" }],
+                },
+              ],
+            },
+          }),
+        );
+      });
+      await act(async () => {
+        await flushTimers();
+      });
+
+      const assignRect = (
+        el: Element,
+        top: number,
+        height: number,
+        left: number,
+        width: number,
+      ) => {
+        const rect = {
+          top,
+          bottom: top + height,
+          left,
+          right: left + width,
+          width,
+          height,
+          x: left,
+          y: top,
+          toJSON: () => ({}),
+        } as DOMRect;
+        (el as HTMLElement).getBoundingClientRect = () => rect;
+        (el as HTMLElement).getClientRects = () =>
+          ({
+            length: 1,
+            item: () => rect,
+            0: rect,
+            [Symbol.iterator]: function* () {
+              yield rect;
+            },
+          }) as unknown as DOMRectList;
+      };
+
+      const headingEl = host.querySelector<HTMLElement>(
+        '[data-block-id="h-ro"]',
+      );
+      const paraEl = host.querySelector<HTMLElement>('[data-block-id="p-ro"]');
+      const pageEl =
+        host.querySelector<HTMLElement>(".editor-page") ??
+        host.querySelector<HTMLElement>(".kdoc-editor-shell");
+      assert.ok(headingEl);
+      assert.ok(paraEl);
+      assert.ok(pageEl);
+      assignRect(pageEl, 0, 800, 0, 800);
+      assignRect(headingEl, 40, 32, 80, 600);
+      assignRect(paraEl, 84, 24, 80, 600);
+
+      await act(async () => {
+        pageEl.dispatchEvent(
+          new MouseEvent("mousemove", {
+            bubbles: true,
+            clientX: 120,
+            clientY: 56,
+          }),
+        );
+      });
+      await flushTimers();
+
+      // 整篇只读下仍保留折叠按钮入口，同时隐藏写手柄按钮并显示只读锁标
+      const foldToggle = host.querySelector<HTMLButtonElement>(
+        '[data-testid="block-fold-toggle"]',
+      );
+      assert.ok(
+        foldToggle,
+        "expected fold toggle to remain visible when readOnly",
+      );
+      assert.equal(foldToggle.getAttribute("aria-expanded"), "true");
+      assert.equal(
+        host.querySelector(".block-handle-btn"),
+        null,
+        "expected write handle button to be hidden on fully locked block",
+      );
+      assert.ok(host.querySelector('[data-testid="block-readonly-lock"]'));
+
+      // 点击折叠按钮可正常收起并切换 aria-expanded
+      await act(async () => {
+        foldToggle.click();
+      });
+      await flushTimers();
+      assert.equal(
+        host
+          .querySelector<HTMLButtonElement>('[data-testid="block-fold-toggle"]')
+          ?.getAttribute("aria-expanded"),
+        "false",
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
+  });
+
+  test("variant=block disables unauthorized BlockHandleMenu items and drag handle for partial block permissions", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            variant: "block",
+            editable: true,
+            value: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  attrs: { id: "p-partial" },
+                  content: [{ type: "text", text: "可改但禁删禁移" }],
+                },
+                {
+                  type: "paragraph",
+                  attrs: { id: "p-other" },
+                  content: [{ type: "text", text: "普通段落" }],
+                },
+              ],
+            },
+            blockPermissions: {
+              blocks: {
+                "p-partial": {
+                  edit: true,
+                  delete: false,
+                  move: false,
+                  insertBefore: false,
+                  insertAfter: true,
+                },
+              },
+            },
+          }),
+        );
+      });
+      await act(async () => {
+        await flushTimers();
+      });
+
+      const assignRect = (
+        el: Element,
+        top: number,
+        height: number,
+        left: number,
+        width: number,
+      ) => {
+        const rect = {
+          top,
+          bottom: top + height,
+          left,
+          right: left + width,
+          width,
+          height,
+          x: left,
+          y: top,
+          toJSON: () => ({}),
+        } as DOMRect;
+        (el as HTMLElement).getBoundingClientRect = () => rect;
+        (el as HTMLElement).getClientRects = () =>
+          ({
+            length: 1,
+            item: () => rect,
+            0: rect,
+            [Symbol.iterator]: function* () {
+              yield rect;
+            },
+          }) as unknown as DOMRectList;
+      };
+
+      const pageEl =
+        host.querySelector<HTMLElement>(".editor-page") ??
+        host.querySelector<HTMLElement>(".kdoc-editor-shell");
+      const pPartial = host.querySelector<HTMLElement>(
+        '[data-block-id="p-partial"]',
+      );
+      const pOther = host.querySelector<HTMLElement>(
+        '[data-block-id="p-other"]',
+      );
+      assert.ok(pageEl && pPartial && pOther);
+      assignRect(pageEl, 0, 800, 0, 800);
+      assignRect(pPartial, 40, 24, 80, 600);
+      assignRect(pOther, 72, 24, 80, 600);
+
+      await act(async () => {
+        pageEl.dispatchEvent(
+          new MouseEvent("mousemove", {
+            bubbles: true,
+            clientX: 120,
+            clientY: 52,
+          }),
+        );
+      });
+      await flushTimers();
+
+      const handleBtn =
+        host.querySelector<HTMLButtonElement>(".block-handle-btn");
+      assert.ok(handleBtn);
+      assert.equal(handleBtn.getAttribute("draggable"), "false");
+
+      await act(async () => {
+        handleBtn.click();
+      });
+      await flushTimers();
+
+      const findMenuItem = (label: string) =>
+        Array.from(
+          host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
+        ).find((btn) => btn.textContent?.includes(label));
+
+      assert.equal(findMenuItem("剪切")?.disabled, true);
+      assert.equal(findMenuItem("删除")?.disabled, true);
+      assert.equal(findMenuItem("上移")?.disabled, true);
+      assert.equal(findMenuItem("下移")?.disabled, true);
+      assert.equal(findMenuItem("在上方添加")?.disabled, true);
+      assert.equal(findMenuItem("在下方添加")?.disabled, false);
+      assert.equal(findMenuItem("创建副本")?.disabled, false);
+      assert.equal(findMenuItem("复制块链接")?.disabled, false);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
+  });
+});

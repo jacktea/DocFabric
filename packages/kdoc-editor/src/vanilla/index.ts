@@ -17,7 +17,12 @@ import type {
   KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import type {
+  BlockChromeAdapter,
+  BlockCreatedEvent,
+  BlockPermissionConfig,
+  BlockPermissionDeniedEvent,
   KdocHostShortcutHandler,
+  KdocStructureConstraint,
   ReplaceDocumentOptions,
   ScrollToBlockOptions,
 } from "../core/index.ts";
@@ -79,6 +84,11 @@ export interface KdocEditorInstance {
   redo(): void;
   canUndo(): boolean;
   canRedo(): boolean;
+  clearHistory(): boolean;
+  setBlockPermissions(
+    config: BlockPermissionConfig,
+    structureConstraint?: KdocStructureConstraint,
+  ): void;
   destroy(): void;
 }
 
@@ -239,6 +249,17 @@ export function mountKdocEditor(
     canRedo() {
       return handleRef.current?.canRedo() ?? false;
     },
+    clearHistory() {
+      return handleRef.current?.clearHistory() ?? false;
+    },
+    setBlockPermissions(config, structureConstraint) {
+      currentOptions = {
+        ...currentOptions,
+        blockPermissions: config,
+        ...(structureConstraint !== undefined ? { structureConstraint } : {}),
+      };
+      handleRef.current?.setBlockPermissions(config, structureConstraint);
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
@@ -258,6 +279,10 @@ export function mountKdocEditor(
 export type {
   AttachmentActions,
   AttachmentDisplayRef,
+  BlockChromeAdapter,
+  BlockCreatedEvent,
+  BlockPermissionConfig,
+  BlockPermissionDeniedEvent,
   EditorBlockRestriction,
   ImageAssetSizeHint,
   ImageDisplayRef,
@@ -278,6 +303,7 @@ export type {
   KdocInsertKind,
   KdocPreviewHostRef,
   KdocResourceAdapter,
+  KdocStructureConstraint,
   ReplaceDocumentOptions,
   ScrollToBlockOptions,
 };

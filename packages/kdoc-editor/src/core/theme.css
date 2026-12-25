@@ -156,10 +156,13 @@
   --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.08);
   --kdoc-editor-annotation-block-active-border: #b45309;
   --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.18);
+  --kdoc-editor-readonly-bg: var(
+    --console-surface-muted,
+    rgb(100 116 139 / 0.06)
+  );
+  --kdoc-editor-readonly-border: var(--console-border, rgb(100 116 139 / 0.36));
 }
-
-:where(
-    [data-console-appearance="dark"],
+[data-console-appearance="dark"],
     [data-mode="dark"],
     [data-theme="dark"],
     .dark,
@@ -280,6 +283,11 @@
   --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.12);
   --kdoc-editor-annotation-block-active-border: #fbbf24;
   --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.24);
+  --kdoc-editor-readonly-bg: var(
+    --console-surface-muted,
+    rgb(148 163 184 / 0.08)
+  );
+  --kdoc-editor-readonly-border: var(--console-border, rgb(148 163 184 / 0.32));
 }
 
 /* Bridge standalone editor theme variables into `.kdoc-body` inside editor,
@@ -567,6 +575,14 @@ html[data-console-appearance="dark"] .kdoc-body,
     --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.12);
     --kdoc-editor-annotation-block-active-border: #fbbf24;
     --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.24);
+    --kdoc-editor-readonly-bg: var(
+      --console-surface-muted,
+      rgb(148 163 184 / 0.08)
+    );
+    --kdoc-editor-readonly-border: var(
+      --console-border,
+      rgb(148 163 184 / 0.32)
+    );
   }
 
   [data-kdoc-editor-theme="auto"] .kdoc-body {
@@ -766,6 +782,11 @@ html[data-console-appearance="dark"] .kdoc-body,
   --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.08);
   --kdoc-editor-annotation-block-active-border: #b45309;
   --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.18);
+  --kdoc-editor-readonly-bg: var(
+    --console-surface-muted,
+    rgb(100 116 139 / 0.06)
+  );
+  --kdoc-editor-readonly-border: var(--console-border, rgb(100 116 139 / 0.36));
 }
 
 [data-kdoc-editor][data-kdoc-editor-theme="light"] .kdoc-body,
@@ -1021,6 +1042,8 @@ html[data-console-appearance="dark"]
   --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.08);
   --kdoc-editor-annotation-block-active-border: #b45309;
   --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.18);
+  --kdoc-editor-readonly-bg: rgb(100 116 139 / 0.06);
+  --kdoc-editor-readonly-border: rgb(100 116 139 / 0.36);
 }
 
 /* @shadow-host-light-isolated-body */

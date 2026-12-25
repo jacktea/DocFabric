@@ -8,7 +8,9 @@ import {
   useState,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { EditorContent } from "@tiptap/react";
 import {
   Button,
@@ -51,10 +53,12 @@ import {
   blockContent,
   blockHighlightKey,
   bubbleView,
+  canEditBlockAt,
   canInsertBlockKindAt,
   canMoveBlockAt,
   captureAiAnchor,
   changeIndent,
+  clearEditorHistory,
   closeActiveNumberingPopover,
   collapseAiSelection,
   columnsMetrics,
@@ -71,6 +75,7 @@ import {
   describeUploadFailure,
   detectEditorValueFormat,
   distributeTableColumnsEvenly,
+  DOCUMENT_INCLUDE_UPDATE_META,
   duplicateBlockTransaction,
   editorJSON,
   EXTERNAL_IMAGE_IMPORT_CONCURRENCY,
@@ -83,7 +88,9 @@ import {
   fontSizeOptions,
   getActiveElementInRoot,
   getAnnotationHighlightState,
+  getDocumentIncludeResolvedMap,
   getImageImportSlotPos,
+  HEADING_NUMBERING_REFRESH_META,
   highlightColor,
   imageAlignAttr,
   imageAlignLabels,
@@ -97,6 +104,15 @@ import {
   isSafeRenderImageSrc,
   matchIgnoredShortcut,
   dispatchHostShortcutOnce,
+  resolveBlockPermissionAt,
+  setBlockPermissions,
+  subscribeBlockPermissionSync,
+  type BlockChromeAdapter,
+  type BlockChromeContext,
+  type BlockCreatedEvent,
+  type BlockPermissionConfig,
+  type BlockPermissionDeniedEvent,
+  type KdocStructureConstraint,
   moveBlockTransaction,
   newBlockId,
   normalizeEditorInputToTiptap,
@@ -435,6 +451,22 @@ export interface KdocEditorProps {
   onAnnotationsTextDeleted?: (threadIds: readonly string[]) => void;
   /** 用户编辑正文将正在起草的划词批注文字全部删除时触发。 */
   onDraftAnnotationTextDeleted?: () => void;
+  /** Block 级运行时权限配置（缺省全可写，支持受控热更新）。 */
+  blockPermissions?: BlockPermissionConfig;
+  /** 领域无关的通用结构约束回调。 */
+  structureConstraint?: KdocStructureConstraint;
+  /** 块头/块尾 DOM 定制插槽适配器（Light DOM / Shadow DOM 通用）。 */
+  blockChrome?: BlockChromeAdapter;
+  /** React 便捷块头插槽（通过 createPortal 挂载至 NodeView 容器）。 */
+  renderBlockHeader?: (ctx: BlockChromeContext) => ReactNode;
+  /** React 便捷块尾插槽（通过 createPortal 挂载至 NodeView 容器）。 */
+  renderBlockFooter?: (ctx: BlockChromeContext) => ReactNode;
+  /** 是否将已解析 documentInclude 内的标题汇入主文档目录与连续编号（默认 true）。 */
+  includeEmbeddedHeadings?: boolean;
+  /** 事务被权限总闸拦截时触发。 */
+  onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
+  /** 事务产生新 blockId 时触发。 */
+  onBlockCreated?: (events: BlockCreatedEvent[]) => void;
 }
 
 export interface KdocEditorHandle {
@@ -494,6 +526,13 @@ export interface KdocEditorHandle {
   redo(): void;
   canUndo(): boolean;
   canRedo(): boolean;
+  /** 显式清空 ProseMirror history 撤销/重做栈。 */
+  clearHistory(): boolean;
+  /** 命令式热更新 Block 级运行时权限（与可选结构约束）。 */
+  setBlockPermissions(
+    config: BlockPermissionConfig,
+    structureConstraint?: KdocStructureConstraint,
+  ): void;
 }
 
 interface UploadCard {
@@ -626,6 +665,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onAnnotationAnchorsResolved,
       onAnnotationsTextDeleted,
       onDraftAnnotationTextDeleted,
+      blockPermissions,
+      structureConstraint,
+      blockChrome,
+      renderBlockHeader,
+      renderBlockFooter,
+      includeEmbeddedHeadings = true,
+      onPermissionDenied,
+      onBlockCreated,
     },
     ref,
   ) {
@@ -842,6 +889,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onAnnotationAnchorsResolved,
       onAnnotationsTextDeleted,
       onDraftAnnotationTextDeleted,
+      onPermissionDenied,
+      onBlockCreated,
     });
     callbacksRef.current = {
       onChange,
@@ -862,7 +911,147 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onAnnotationAnchorsResolved,
       onAnnotationsTextDeleted,
       onDraftAnnotationTextDeleted,
+      onPermissionDenied,
+      onBlockCreated,
     };
+    const blockChromeRef = useRef(blockChrome);
+    blockChromeRef.current = blockChrome;
+    const renderBlockHeaderRef = useRef(renderBlockHeader);
+    renderBlockHeaderRef.current = renderBlockHeader;
+    const renderBlockFooterRef = useRef(renderBlockFooter);
+    renderBlockFooterRef.current = renderBlockFooter;
+    const includeEmbeddedHeadingsRef = useRef(
+      includeEmbeddedHeadings !== false,
+    );
+    includeEmbeddedHeadingsRef.current = includeEmbeddedHeadings !== false;
+
+    interface ChromePortalEntry {
+      key: string;
+      slot: "header" | "footer";
+      container: HTMLElement;
+      ctx: BlockChromeContext;
+    }
+    const isRenderingRef = useRef(true);
+    isRenderingRef.current = true;
+    const mountedRef = useRef(false);
+    const portalSeqRef = useRef(0);
+    const portalFlushScheduledRef = useRef(false);
+    const portalEntriesMapRef = useRef(new Map<string, ChromePortalEntry>());
+    const portalElToKeyRef = useRef(new WeakMap<HTMLElement, string>());
+    const [portalEntries, setPortalEntries] = useState<ChromePortalEntry[]>([]);
+    const flushChromePortals = useCallback(() => {
+      if (!mountedRef.current) return;
+      if (isRenderingRef.current) {
+        if (portalFlushScheduledRef.current) return;
+        portalFlushScheduledRef.current = true;
+        queueMicrotask(() => {
+          portalFlushScheduledRef.current = false;
+          if (!mountedRef.current) return;
+          setPortalEntries(Array.from(portalEntriesMapRef.current.values()));
+        });
+        return;
+      }
+      setPortalEntries(Array.from(portalEntriesMapRef.current.values()));
+    }, []);
+    useEffect(() => {
+      isRenderingRef.current = false;
+      mountedRef.current = true;
+      setPortalEntries(Array.from(portalEntriesMapRef.current.values()));
+      return () => {
+        mountedRef.current = false;
+      };
+    }, []);
+    useEffect(() => {
+      isRenderingRef.current = false;
+    });
+    const chromeAdapterProxy = useMemo<BlockChromeAdapter>(
+      () => ({
+        renderHeader(ctx) {
+          if (renderBlockHeaderRef.current) {
+            const container = ctx.dom.ownerDocument.createElement("div");
+            container.className = "kdoc-block-chrome-portal";
+            container.setAttribute("data-chrome-slot", "header");
+            const key = `hdr-${++portalSeqRef.current}`;
+            portalElToKeyRef.current.set(container, key);
+            portalEntriesMapRef.current.set(key, {
+              key,
+              slot: "header",
+              container,
+              ctx,
+            });
+            flushChromePortals();
+            return container;
+          }
+          return blockChromeRef.current?.renderHeader?.(ctx);
+        },
+        updateHeader(el, ctx) {
+          const key = portalElToKeyRef.current.get(el);
+          if (key) {
+            const existing = portalEntriesMapRef.current.get(key);
+            if (existing) {
+              portalEntriesMapRef.current.set(key, { ...existing, ctx });
+              flushChromePortals();
+            }
+            return;
+          }
+          blockChromeRef.current?.updateHeader?.(el, ctx);
+        },
+        destroyHeader(el, ctx) {
+          const key = portalElToKeyRef.current.get(el);
+          if (key) {
+            portalElToKeyRef.current.delete(el);
+            portalEntriesMapRef.current.delete(key);
+            flushChromePortals();
+            return;
+          }
+          blockChromeRef.current?.destroyHeader?.(el, ctx);
+        },
+        renderFooter(ctx) {
+          if (renderBlockFooterRef.current) {
+            const container = ctx.dom.ownerDocument.createElement("div");
+            container.className = "kdoc-block-chrome-portal";
+            container.setAttribute("data-chrome-slot", "footer");
+            const key = `ftr-${++portalSeqRef.current}`;
+            portalElToKeyRef.current.set(container, key);
+            portalEntriesMapRef.current.set(key, {
+              key,
+              slot: "footer",
+              container,
+              ctx,
+            });
+            flushChromePortals();
+            return container;
+          }
+          return blockChromeRef.current?.renderFooter?.(ctx);
+        },
+        updateFooter(el, ctx) {
+          const key = portalElToKeyRef.current.get(el);
+          if (key) {
+            const existing = portalEntriesMapRef.current.get(key);
+            if (existing) {
+              portalEntriesMapRef.current.set(key, { ...existing, ctx });
+              flushChromePortals();
+            }
+            return;
+          }
+          blockChromeRef.current?.updateFooter?.(el, ctx);
+        },
+        destroyFooter(el, ctx) {
+          const key = portalElToKeyRef.current.get(el);
+          if (key) {
+            portalElToKeyRef.current.delete(el);
+            portalEntriesMapRef.current.delete(key);
+            flushChromePortals();
+            return;
+          }
+          blockChromeRef.current?.destroyFooter?.(el, ctx);
+        },
+        getBlockAttributes(ctx) {
+          return blockChromeRef.current?.getBlockAttributes?.(ctx);
+        },
+      }),
+      [flushChromePortals],
+    );
     const previewHostPropRef = useRef(previewHost);
     previewHostPropRef.current = previewHost;
     const detachSnippetRefFnRef = useRef<
@@ -1085,7 +1274,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     tocEnabledRef.current = chromeOptions.toc;
     const syncToc = useCallback((e: Editor) => {
       if (!tocEnabledRef.current) return;
-      const next = extractDocumentToc(e.state.doc);
+      const next = extractDocumentToc(e.state.doc, {
+        includeEmbeddedHeadings: includeEmbeddedHeadingsRef.current,
+        resolvedIncludes: getDocumentIncludeResolvedMap(e.state),
+      });
       setTocItems((prev) => (tocItemsEqual(prev, next) ? prev : next));
     }, []);
 
@@ -1113,6 +1305,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         ignoredShortcutsRef,
         onHostShortcut,
         onHostShortcutRef,
+        blockPermissions,
+        structureConstraint,
+        blockChrome: chromeAdapterProxy,
+        includeEmbeddedHeadingsRef,
+        onPermissionDenied: (event) =>
+          callbacksRef.current.onPermissionDenied?.(event),
+        onBlockCreated: (events) =>
+          callbacksRef.current.onBlockCreated?.(events),
         hostHooks: {
           onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
           onExternalImages:
@@ -1244,7 +1444,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         onSelectionUpdate: ({ editor: e }) => {
           syncContextual(e);
         },
-        onTransaction: ({ transaction }) => {
+        onTransaction: ({ editor: e, transaction }) => {
+          if (transaction.getMeta(DOCUMENT_INCLUDE_UPDATE_META)) {
+            syncToc(e);
+          }
           if (
             variantRef.current === "classic" &&
             (transaction.docChanged ||
@@ -1294,7 +1497,63 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setLinkOpen(false);
       setLinkPreview(null);
       setCropTarget(null);
+      setAiSession(null);
+      blockShellCloseOverlaysRef.current?.();
     }, [disabled]);
+
+    const permMountSkipRef = useRef(true);
+    useEffect(() => {
+      if (!editor || editor.isDestroyed) return;
+      if (permMountSkipRef.current) {
+        permMountSkipRef.current = false;
+        return;
+      }
+      setBlockPermissions(
+        editor.view,
+        blockPermissions ?? {},
+        structureConstraint,
+      );
+    }, [editor, blockPermissions, structureConstraint]);
+
+    const includeHeadingsSkipRef = useRef(true);
+    useEffect(() => {
+      if (!editor || editor.isDestroyed) return;
+      if (includeHeadingsSkipRef.current) {
+        includeHeadingsSkipRef.current = false;
+        return;
+      }
+      includeEmbeddedHeadingsRef.current = includeEmbeddedHeadings !== false;
+      editor.view.dispatch(
+        editor.view.state.tr
+          .setMeta(HEADING_NUMBERING_REFRESH_META, true)
+          .setMeta("addToHistory", false),
+      );
+      syncToc(editor);
+    }, [editor, includeEmbeddedHeadings, syncToc]);
+
+    useEffect(() => {
+      if (!editor || editor.isDestroyed) return;
+      return subscribeBlockPermissionSync(editor.view, () => {
+        if (editor.isDestroyed) return;
+        const canEditCurrent = canEditBlockAt(
+          editor.state,
+          editor.state.selection.from,
+        );
+        if (!canEditCurrent) {
+          // 权限热收紧：自动收口所有落在该块上的写浮层并保留光标只读浏览
+          inlineMathPopoverCloseRef.current?.();
+          closeActiveNumberingPopover(false);
+          setColorPickerOpen(false);
+          setFontSizeMenuOpen(false);
+          setLinkOpen(false);
+          setLinkPreview(null);
+          setCropTarget(null);
+          setAiSession(null);
+          blockShellCloseOverlaysRef.current?.();
+        }
+        setToolbarVersion((v) => v + 1);
+      });
+    }, [editor]);
 
     // 字号下拉点击面板/触发器之外时收起（与 TablePopToolbar 下拉同规则）。
     useEffect(() => {
@@ -2947,6 +3206,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         canRedo() {
           return editor ? redo(editor.state) : false;
         },
+        clearHistory() {
+          return editor ? clearEditorHistory(editor) : false;
+        },
+        setBlockPermissions(config, nextConstraint) {
+          if (!editor || editor.isDestroyed) return;
+          setBlockPermissions(editor.view, config, nextConstraint);
+        },
       }),
       [editor],
     );
@@ -3385,6 +3651,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       };
       const isToggleConvertTarget = (target: BlockConvertTarget) =>
         target === "orderedList" && currentBlock?.type.name === "heading";
+      const blockPerm = resolveBlockPermissionAt(editor.state, blockPos);
       return (
         <BlockHandleMenu
           mode={kind}
@@ -3402,6 +3669,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           tableControls={tableControls}
           canMoveUp={canMoveBlockAt(editor.state.doc, blockPos, "up")}
           canMoveDown={canMoveBlockAt(editor.state.doc, blockPos, "down")}
+          canEdit={blockPerm.edit}
+          canDelete={blockPerm.delete}
+          canMove={blockPerm.move}
+          canInsertBefore={blockPerm.insertBefore}
+          canInsertAfter={blockPerm.insertAfter}
           aiEnabled={
             aiEnabled &&
             (kind === "insert" || supportsBlockAiMenu(currentBlock?.type.name))
@@ -5056,6 +5328,18 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   }}
                 />
               )}
+              {portalEntries.map((entry) => {
+                const renderer =
+                  entry.slot === "header"
+                    ? renderBlockHeaderRef.current
+                    : renderBlockFooterRef.current;
+                if (!renderer) return null;
+                return createPortal(
+                  renderer(entry.ctx),
+                  entry.container,
+                  entry.key,
+                );
+              })}
             </div>
           </KdocEditorIsolateThemeContext.Provider>
         </KdocEditorThemeContext.Provider>

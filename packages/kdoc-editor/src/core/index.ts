@@ -42,6 +42,7 @@ export {
   getBlockPermissionVersion,
   resolveBlockPermissionAt,
   setBlockPermissions,
+  subscribeBlockPermissionSync,
   type BlockChromeAdapter,
   type BlockChromeContext,
   type BlockCreatedEvent,
@@ -112,6 +113,7 @@ export * from "./imageImport.ts";
 export * from "./imageDisplay.ts";
 export * from "./attachmentDisplay.ts";
 export * from "./kdocPreview.ts";
+export * from "./documentIncludeState.ts";
 export * from "./kdocRefNodeViews.ts";
 export * from "./tabsNodeView.ts";
 export * from "./calloutNodeView.ts";

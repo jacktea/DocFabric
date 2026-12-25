@@ -126,4 +126,76 @@ describe("@docfabric/kdoc-editor/vanilla (mountKdocEditor)", () => {
       container.remove();
     }
   });
+
+  test("forwards blockPermissions/blockChrome/onPermissionDenied/onBlockCreated and exposes setBlockPermissions & clearHistory", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const denied: unknown[] = [];
+    const created: unknown[] = [];
+    const chromeUpdates: boolean[] = [];
+
+    const instance = mountKdocEditor(container, {
+      value: {
+        type: "doc",
+        content: [
+          {
+            type: "section",
+            attrs: { id: "v-sec-1" },
+            content: [
+              {
+                type: "paragraph",
+                attrs: { id: "v-p-1" },
+                content: [{ type: "text", text: "Vanilla section text" }],
+              },
+            ],
+          },
+        ],
+      },
+      blockPermissions: {
+        blocks: {
+          "v-sec-1": "editable",
+        },
+      },
+      includeEmbeddedHeadings: true,
+      blockChrome: {
+        renderHeader(ctx) {
+          const el = document.createElement("div");
+          el.className = "vanilla-chrome-hdr";
+          el.setAttribute("data-ro", String(ctx.effectiveReadOnly));
+          chromeUpdates.push(ctx.effectiveReadOnly);
+          return el;
+        },
+        updateHeader(el, ctx) {
+          el.setAttribute("data-ro", String(ctx.effectiveReadOnly));
+          chromeUpdates.push(ctx.effectiveReadOnly);
+        },
+      },
+      onPermissionDenied: (e) => denied.push(e),
+      onBlockCreated: (e) => created.push(e),
+    });
+
+    try {
+      await flushTimers();
+      const hdr = container.querySelector(".vanilla-chrome-hdr");
+      assert.ok(hdr);
+      assert.equal(hdr.getAttribute("data-ro"), "false");
+
+      instance.setBlockPermissions({
+        blocks: {
+          "v-sec-1": "readonly",
+        },
+      });
+      await flushTimers();
+      assert.equal(hdr.getAttribute("data-ro"), "true");
+      assert.ok(chromeUpdates.includes(true));
+      assert.equal(instance.clearHistory(), true);
+      assert.equal(instance.canUndo(), false);
+      assert.ok(Array.isArray(denied));
+      assert.ok(Array.isArray(created));
+    } finally {
+      instance.destroy();
+      await flushTimers();
+      container.remove();
+    }
+  });
 });
