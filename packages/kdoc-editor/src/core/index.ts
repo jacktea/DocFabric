@@ -108,3 +108,5 @@ export type {
   NestingNormalizeContext,
   PreviewHostResourceAdapterOptions,
 } from "@docfabric/kdoc-renderer";
+export * from "@docfabric/kdoc-tiptap/permissions";
+export * from "@docfabric/kdoc-tiptap/compose";

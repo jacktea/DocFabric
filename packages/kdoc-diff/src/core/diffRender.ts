@@ -196,6 +196,7 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   orderedList: "有序列表",
   taskList: "任务列表",
   steps: "步骤",
+  section: "分段",
   callout: "高亮块",
   blockquote: "引用",
   details: "折叠块",
@@ -206,6 +207,7 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   attachment: "附件",
   snippetRef: "引用片段",
   documentRef: "文档引用",
+  documentInclude: "文档展开",
   apiRef: "API 引用",
   embed: "嵌入内容",
   mathBlock: "数学公式",
@@ -1369,6 +1371,10 @@ function renderContainerDiffHtml(
     )
     .join("");
 
+  if (detail.containerType === "section") {
+    return `<section class="kdoc-section kdoc-diff-container">${childrenHtml}</section>`;
+  }
+
   if (detail.containerType === "blockquote") {
     return `<blockquote class="kdoc-blockquote kdoc-diff-container">${childrenHtml}</blockquote>`;
   }
@@ -1883,6 +1889,32 @@ function renderDocumentRefCardHtml(
   )}${blockId ? ` <span class="kdoc-diff-ref-anchor">#${escapeHtml(blockId)}</span>` : ""}</span></div>`;
 }
 
+function renderDocumentIncludeCardHtml(
+  attrs: Record<string, unknown>,
+  options: KdocDiffRenderOptions,
+): string {
+  const documentId =
+    typeof attrs.documentId === "string" ? attrs.documentId : "";
+  const blockId = typeof attrs.blockId === "string" ? attrs.blockId : "";
+  const revision =
+    typeof attrs.revision === "number" ? attrs.revision : undefined;
+  const headingOffset =
+    typeof attrs.headingOffset === "number" && attrs.headingOffset > 0
+      ? attrs.headingOffset
+      : 0;
+  const resolved = lookupAsset(options.resolvedAssets?.documents, documentId);
+  const title = resolved?.title || documentId || "未指定文档";
+  const revLabel = revision !== undefined ? `#${revision}` : "Live";
+  const metaParts = [
+    blockId ? `#${blockId}` : "",
+    revLabel,
+    headingOffset > 0 ? `+${headingOffset}` : "",
+  ].filter(Boolean);
+  return `<div class="kdoc-ref-card kdoc-diff-resource-card kdoc-include"><span class="kdoc-ref-badge">文档展开</span><span class="kdoc-ref-title">${escapeHtml(
+    title,
+  )} <span class="kdoc-diff-ref-anchor">${escapeHtml(metaParts.join(" · "))}</span></span></div>`;
+}
+
 function renderApiRefCardHtml(attrs: Record<string, unknown>): string {
   const apiId =
     typeof attrs.apiDefinitionId === "string" ? attrs.apiDefinitionId : "";
@@ -2038,6 +2070,57 @@ function renderResourceDiffHtml(
         }
       }
       return renderDocumentRefCardHtml(attrs, options);
+    }
+
+    case "documentInclude": {
+      if (side === "unified" && detail.leftAttrs && detail.rightAttrs) {
+        const lDoc =
+          typeof detail.leftAttrs.documentId === "string"
+            ? detail.leftAttrs.documentId
+            : "";
+        const rDoc =
+          typeof detail.rightAttrs.documentId === "string"
+            ? detail.rightAttrs.documentId
+            : "";
+        const lBlk =
+          typeof detail.leftAttrs.blockId === "string"
+            ? detail.leftAttrs.blockId
+            : "";
+        const rBlk =
+          typeof detail.rightAttrs.blockId === "string"
+            ? detail.rightAttrs.blockId
+            : "";
+        const lRev =
+          typeof detail.leftAttrs.revision === "number"
+            ? detail.leftAttrs.revision
+            : undefined;
+        const rRev =
+          typeof detail.rightAttrs.revision === "number"
+            ? detail.rightAttrs.revision
+            : undefined;
+        const lOffset =
+          typeof detail.leftAttrs.headingOffset === "number"
+            ? detail.leftAttrs.headingOffset
+            : 0;
+        const rOffset =
+          typeof detail.rightAttrs.headingOffset === "number"
+            ? detail.rightAttrs.headingOffset
+            : 0;
+        if (
+          lDoc !== rDoc ||
+          lBlk !== rBlk ||
+          lRev !== rRev ||
+          lOffset !== rOffset
+        ) {
+          return renderResourcePairHtml(
+            "- 原文档展开",
+            renderDocumentIncludeCardHtml(detail.leftAttrs, options),
+            "+ 新文档展开",
+            renderDocumentIncludeCardHtml(detail.rightAttrs, options),
+          );
+        }
+      }
+      return renderDocumentIncludeCardHtml(attrs, options);
     }
 
     case "apiRef": {
