@@ -1169,3 +1169,175 @@ test("columns and column render equal-width, explicit fractional widths, custom 
     /<span class="kdoc-heading-number">1\.1<\/span>Left Section/,
   );
 });
+
+test("image and drawing blocks render left/center/right, short/long/empty captions, and table-cell nesting consistently", () => {
+  const longCaption =
+    "这是一段明显超出图片或画板宽度的长说明文字，用于确认在只读渲染与表格单元格中仍保留完整说明并按图形宽度居中折行";
+  const context: KdocRenderContext = {
+    resolveImage: (_id, attrs) => ({
+      src: `https://cdn.example/${String(attrs.assetId ?? "img")}.png`,
+      alt: "默认说明",
+    }),
+    resolveDrawing: (_id, attrs) => ({
+      src: `/assets/drawings/${String(attrs.drawingId)}-v${String(attrs.version)}.svg`,
+      title: "",
+    }),
+  };
+
+  const html = renderKdocHtml(
+    [
+      {
+        type: "image",
+        id: "img-left-short",
+        attrs: {
+          assetId: "a1",
+          width: 240,
+          align: "left",
+          altText: "短说明",
+        },
+      },
+      {
+        type: "image",
+        id: "img-center-long",
+        attrs: {
+          assetId: "a2",
+          width: 240,
+          align: "center",
+          altText: longCaption,
+        },
+      },
+      {
+        type: "image",
+        id: "img-right-nocap",
+        attrs: { assetId: "a3", width: 240, align: "right", altText: "" },
+      },
+      {
+        type: "drawingBlock",
+        id: "drw-left-short",
+        attrs: {
+          drawingId: "d1",
+          version: 1,
+          width: 260,
+          align: "left",
+          title: "画板短说明",
+        },
+      },
+      {
+        type: "drawingBlock",
+        id: "drw-center-long",
+        attrs: {
+          drawingId: "d2",
+          version: 1,
+          width: 260,
+          align: "center",
+          title: longCaption,
+        },
+      },
+      {
+        type: "drawingBlock",
+        id: "drw-right-nocap",
+        attrs: { drawingId: "d3", version: 1, width: 260, align: "right" },
+      },
+      {
+        type: "table",
+        id: "tbl-media",
+        content: [
+          {
+            type: "tableRow",
+            id: "tr-head",
+            content: [
+              {
+                type: "tableHeader",
+                id: "th-img",
+                content: [
+                  {
+                    type: "image",
+                    id: "img-in-th",
+                    attrs: {
+                      assetId: "a4",
+                      width: 480,
+                      align: "center",
+                      altText: "表头内图片",
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "tableRow",
+            id: "tr-body",
+            content: [
+              {
+                type: "tableCell",
+                id: "td-img",
+                content: [
+                  {
+                    type: "image",
+                    id: "img-in-td",
+                    attrs: {
+                      assetId: "a5",
+                      width: 480,
+                      align: "right",
+                      altText: longCaption,
+                    },
+                  },
+                  {
+                    type: "drawingBlock",
+                    id: "drw-in-td",
+                    attrs: {
+                      drawingId: "d4",
+                      version: 2,
+                      width: 480,
+                      align: "left",
+                      title: "单元格内画板",
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    { context },
+  );
+
+  // Image: left (no style), center, right (without caption)
+  assert.match(
+    html,
+    /<figure id="img-left-short" data-block-id="img-left-short" class="kdoc-image"><img class="kdoc-image-img"[^>]*style="width: 240px"><figcaption class="kdoc-image-caption">短说明<\/figcaption><\/figure>/,
+  );
+  assert.match(
+    html,
+    /<figure id="img-center-long" data-block-id="img-center-long" class="kdoc-image" style="text-align: center"><img class="kdoc-image-img"[^>]*style="width: 240px"><figcaption class="kdoc-image-caption">这是一段明显超出图片或画板宽度的长说明文字/,
+  );
+  assert.match(
+    html,
+    /<figure id="img-right-nocap" data-block-id="img-right-nocap" class="kdoc-image" style="text-align: right"><img class="kdoc-image-img"[^>]*alt=""[^>]*style="width: 240px"><\/figure>/,
+  );
+
+  // Drawing: left, center, right (without caption)
+  assert.match(
+    html,
+    /<figure id="drw-left-short" data-block-id="drw-left-short" class="kdoc-drawing" data-node="drawingBlock" data-drawing-align="left"><div class="kdoc-drawing-surface"><img class="kdoc-drawing-img"[^>]*style="width: 260px"><\/div><figcaption class="kdoc-drawing-caption">画板短说明<\/figcaption><\/figure>/,
+  );
+  assert.match(
+    html,
+    /<figure id="drw-center-long" data-block-id="drw-center-long" class="kdoc-drawing" data-node="drawingBlock" data-drawing-align="center"><div class="kdoc-drawing-surface"><img class="kdoc-drawing-img"[^>]*style="width: 260px"><\/div><figcaption class="kdoc-drawing-caption">这是一段明显超出图片或画板宽度的长说明文字/,
+  );
+  assert.match(
+    html,
+    /<figure id="drw-right-nocap" data-block-id="drw-right-nocap" class="kdoc-drawing" data-node="drawingBlock" data-drawing-align="right"><div class="kdoc-drawing-surface"><img class="kdoc-drawing-img"[^>]*style="width: 260px"><\/div><\/figure>/,
+  );
+
+  // Table header and body cells with embedded image & drawing
+  assert.match(
+    html,
+    /<th scope="col" class="kdoc-th"><figure id="img-in-th"[^>]*class="kdoc-image" style="text-align: center">[\s\S]*?<figcaption class="kdoc-image-caption">表头内图片<\/figcaption><\/figure><\/th>/,
+  );
+  assert.match(
+    html,
+    /<td class="kdoc-td"><figure id="img-in-td"[^>]*class="kdoc-image" style="text-align: right">[\s\S]*?<figure id="drw-in-td"[^>]*class="kdoc-drawing" data-node="drawingBlock" data-drawing-align="left">[\s\S]*?<figcaption class="kdoc-drawing-caption">单元格内画板<\/figcaption><\/figure><\/td>/,
+  );
+});

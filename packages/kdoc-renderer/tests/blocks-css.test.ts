@@ -113,3 +113,61 @@ test("columns prevent horizontal blowout and collapse to a single column at <= 7
     /@media \(max-width:\s*720px\)\s*\{[\s\S]*?\.kdoc-body \.kdoc-columns \{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important;/,
   );
 });
+
+test("image figures shrink-wrap to media width, align via margins, and center captions without widening", () => {
+  assert.match(
+    styles,
+    /\.kdoc-body figure\.kdoc-image \{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*align-items:\s*center;[^}]*width:\s*fit-content;[^}]*max-width:\s*100%;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body figure\.kdoc-image\[style\*="text-align: center" i\][\s\S]*?\{[^}]*margin-left:\s*auto;[^}]*margin-right:\s*auto;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body figure\.kdoc-image\[style\*="text-align: right" i\][\s\S]*?\{[^}]*margin-left:\s*auto;[^}]*margin-right:\s*0;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-image-img \{[^}]*display:\s*block;[^}]*max-width:\s*100%;[^}]*height:\s*auto;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-image-caption \{[^}]*text-align:\s*center;[^}]*overflow-wrap:\s*break-word;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body figure\.kdoc-image > \.kdoc-image-caption \{[^}]*width:\s*0;[^}]*min-width:\s*100%;[^}]*box-sizing:\s*border-box;/,
+  );
+});
+
+test("drawing figures shrink-wrap to surface width, align via margins, and keep captions centered across all alignments", () => {
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-drawing \{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*align-items:\s*center;[^}]*width:\s*fit-content;[^}]*max-width:\s*100%;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-drawing\[data-drawing-align="left"\] \{[^}]*margin-left:\s*0;[^}]*margin-right:\s*0;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-drawing\[data-drawing-align="center"\] \{[^}]*margin-left:\s*auto;[^}]*margin-right:\s*auto;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-drawing\[data-drawing-align="right"\] \{[^}]*margin-left:\s*auto;[^}]*margin-right:\s*0;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-drawing-surface \{[^}]*display:\s*block;[^}]*max-width:\s*100%;[^}]*box-sizing:\s*border-box;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-drawing-caption \{[^}]*width:\s*0;[^}]*min-width:\s*100%;[^}]*box-sizing:\s*border-box;[^}]*text-align:\s*center;[^}]*overflow-wrap:\s*break-word;/,
+  );
+  assert.doesNotMatch(
+    styles,
+    /\.kdoc-drawing\[data-drawing-align="(?:left|right)"\] \.kdoc-drawing-caption/,
+  );
+});

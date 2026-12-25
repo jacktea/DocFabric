@@ -1158,7 +1158,14 @@
   gap: 0.75rem;
 }
 
-.kdoc-diff-image-card {
+.kdoc-diff-image-card,
+.kdoc-body figure.kdoc-diff-image-card,
+.kdoc-body figure.kdoc-diff-image-card[style*="text-align:" i],
+.kdoc-body figure.kdoc-diff-image-card[data-drawing-align] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: auto;
   margin: 0;
   padding: 0.5rem;
   border: 1px solid var(--kdoc-diff-border);

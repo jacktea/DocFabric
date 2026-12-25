@@ -1085,12 +1085,32 @@
   text-align: left;
 }
 
+.kdoc-body figure.kdoc-image {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.kdoc-body figure.kdoc-image[style*="text-align: center" i],
+.kdoc-body figure.kdoc-image[style*="text-align:center" i] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.kdoc-body figure.kdoc-image[style*="text-align: right" i],
+.kdoc-body figure.kdoc-image[style*="text-align:right" i] {
+  margin-left: auto;
+  margin-right: 0;
+}
+
 .kdoc-body .kdoc-image-img {
-  display: inline-block;
+  display: block;
   max-width: 100%;
   height: auto;
   border-radius: 6px;
-  vertical-align: top;
 }
 
 .kdoc-body .kdoc-image-caption {
@@ -1098,7 +1118,14 @@
   line-height: 1.5;
   color: var(--kdoc-muted);
   margin-top: 0.5rem;
-  text-align: inherit;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.kdoc-body figure.kdoc-image > .kdoc-image-caption {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
 }
 
 /* ------------------------------------------------------------ attachments */
@@ -1747,30 +1774,39 @@
 /* ---------------------------------------------------------- drawing block */
 
 .kdoc-body .kdoc-drawing {
-  margin: var(--kdoc-gap-block) 0;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--kdoc-gap-block) auto;
+  box-sizing: border-box;
 }
 
 .kdoc-body .kdoc-drawing[data-drawing-align="left"] {
-  text-align: left;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 .kdoc-body .kdoc-drawing[data-drawing-align="center"] {
-  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .kdoc-body .kdoc-drawing[data-drawing-align="right"] {
-  text-align: right;
+  margin-left: auto;
+  margin-right: 0;
 }
 
 .kdoc-body .kdoc-drawing-surface {
-  display: inline-block;
+  display: block;
   max-width: 100%;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
   line-height: 0;
+  box-sizing: border-box;
 }
 
 [data-mode="dark"] .kdoc-body .kdoc-drawing-surface,
@@ -1789,19 +1825,15 @@
 }
 
 .kdoc-body .kdoc-drawing-caption {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
   font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--kdoc-muted);
   margin-top: 0.5rem;
   text-align: center;
-}
-
-.kdoc-body .kdoc-drawing[data-drawing-align="left"] .kdoc-drawing-caption {
-  text-align: left;
-}
-
-.kdoc-body .kdoc-drawing[data-drawing-align="right"] .kdoc-drawing-caption {
-  text-align: right;
+  overflow-wrap: break-word;
 }
 
 /* Read-only surfaces keep interactive code-bar affordances (collapse / copy / wrap) clickable. */

@@ -472,7 +472,11 @@ test("shared stylesheet tokens, container collapse, cell flow and editor caption
   );
   assert.match(
     rendererCss,
-    /\.kdoc-body \.kdoc-image-img \{\s*display: inline-block;/,
+    /\.kdoc-body figure\.kdoc-image \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*align-items: center;[^}]*width: fit-content;[^}]*max-width: 100%;/,
+  );
+  assert.match(
+    rendererCss,
+    /\.kdoc-body \.kdoc-image-img \{\s*display: block;/,
   );
   assert.doesNotMatch(
     rendererCss,
@@ -480,7 +484,7 @@ test("shared stylesheet tokens, container collapse, cell flow and editor caption
   );
   assert.match(
     rendererCss,
-    /\.kdoc-body \.kdoc-image-caption \{[^}]*text-align: inherit;/,
+    /\.kdoc-body \.kdoc-image-caption \{[^}]*text-align: center;/,
   );
   assert.doesNotMatch(
     rendererCss,

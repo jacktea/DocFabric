@@ -2527,22 +2527,35 @@
 }
 
 /* 画板内容块编辑器视图（drawingBlock） */
+.kdoc-body .kdoc-drawing.kdoc-drawing-editor,
 .kdoc-drawing-editor {
   position: relative;
+  display: block;
+  width: auto;
+  max-width: none;
   margin: 0.75rem 0;
   text-align: center;
   cursor: default;
 }
 
+.kdoc-body .kdoc-drawing.kdoc-drawing-editor[data-drawing-align="left"],
 .kdoc-drawing-editor[data-drawing-align="left"] {
+  margin-left: 0;
+  margin-right: 0;
   text-align: left;
 }
 
+.kdoc-body .kdoc-drawing.kdoc-drawing-editor[data-drawing-align="center"],
 .kdoc-drawing-editor[data-drawing-align="center"] {
+  margin-left: 0;
+  margin-right: 0;
   text-align: center;
 }
 
+.kdoc-body .kdoc-drawing.kdoc-drawing-editor[data-drawing-align="right"],
 .kdoc-drawing-editor[data-drawing-align="right"] {
+  margin-left: 0;
+  margin-right: 0;
   text-align: right;
 }
 

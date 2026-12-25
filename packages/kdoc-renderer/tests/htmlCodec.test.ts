@@ -928,3 +928,100 @@ test("htmlToKdoc flattens nested columns, columns in table, depth > 3, and orpha
   assert.equal(lastCols?.type, "columns");
   assert.equal(lastCols?.content?.length, 6);
 });
+
+test("kdocToHtml -> htmlToKdoc preserves image alignment (left/center/right), captions, empty alt, and table-cell images", () => {
+  const doc: KDocDocument = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "image",
+        id: "img-l",
+        attrs: {
+          src: PNG_1X1_DATA_URL,
+          altText: "短说明",
+          width: 200,
+        },
+      },
+      {
+        type: "image",
+        id: "img-c",
+        attrs: {
+          src: PNG_1X1_DATA_URL,
+          altText:
+            "这是一段明显长于图片宽度的说明文字，验证 HTML 编解码往返解析保持完整无损",
+          width: 200,
+          align: "center",
+        },
+      },
+      {
+        type: "image",
+        id: "img-r-empty",
+        attrs: {
+          src: PNG_1X1_DATA_URL,
+          altText: "",
+          width: 200,
+          align: "right",
+        },
+      },
+      {
+        type: "table",
+        id: "tbl-img-rt",
+        content: [
+          {
+            type: "tableRow",
+            id: "tr-img-rt",
+            content: [
+              {
+                type: "tableCell",
+                id: "td-img-rt",
+                content: [
+                  {
+                    type: "image",
+                    id: "img-td-rt",
+                    attrs: {
+                      src: PNG_1X1_DATA_URL,
+                      altText: "表格内图片说明",
+                      width: 320,
+                      align: "right",
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  const html = kdocToHtml(doc, {
+    resourceAdapter: createInlineBase64ResourceAdapter(),
+  });
+  const roundTripped = htmlToKdoc(html, {
+    imageSourceMode: "external-allowed",
+  });
+  assert.deepEqual(roundTripped.warnings, []);
+  const stripTableInnerIds = (d: KDocDocument) => ({
+    ...d,
+    content: d.content.map((node) =>
+      node.type === "table"
+        ? {
+            ...node,
+            content: (node.content ?? []).map((row) => ({
+              type: row.type,
+              content: (row.content ?? []).map((cell) => ({
+                type: cell.type,
+                content: cell.content,
+              })),
+            })),
+          }
+        : node,
+    ),
+  });
+  assert.deepEqual(
+    stripTableInnerIds(roundTripped.document),
+    stripTableInnerIds(doc),
+  );
+});
