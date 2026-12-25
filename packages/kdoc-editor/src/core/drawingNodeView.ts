@@ -184,6 +184,55 @@ async function rasterizeSvgUrlToPngBlob(
   }
 }
 
+export interface DrawingToolbarPlacementResult {
+  placement: "above" | "below" | "inside";
+  pinnedTop: number | null;
+}
+
+export function computeDrawingToolbarPlacement(input: {
+  wrapTop: number;
+  wrapBottom: number;
+  wrapHeight: number;
+  toolbarHeight: number;
+  viewTop: number;
+  viewBottom: number;
+}): DrawingToolbarPlacementResult {
+  const height = Math.max(28, input.toolbarHeight || 36);
+  const gap = 8;
+  const aboveTop = input.wrapTop - height - gap;
+  const belowBottom = input.wrapBottom + gap + height;
+  if (aboveTop >= input.viewTop) {
+    return { placement: "above", pinnedTop: null };
+  }
+  if (belowBottom <= input.viewBottom) {
+    return { placement: "below", pinnedTop: null };
+  }
+  const maxInsideTop = Math.max(gap, input.wrapHeight - height - gap);
+  const pinnedTop = Math.max(
+    gap,
+    Math.min(maxInsideTop, Math.round(input.viewTop - input.wrapTop + gap)),
+  );
+  return { placement: "inside", pinnedTop };
+}
+
+function findDrawingScrollParent(el: HTMLElement | null): HTMLElement | null {
+  if (typeof window === "undefined") return null;
+  let cur = el?.parentElement ?? null;
+  while (cur) {
+    const overflowY = window.getComputedStyle(cur).overflowY;
+    if (
+      (overflowY === "auto" ||
+        overflowY === "scroll" ||
+        overflowY === "overlay") &&
+      cur.scrollHeight > cur.clientHeight
+    ) {
+      return cur;
+    }
+    cur = cur.parentElement;
+  }
+  return null;
+}
+
 export class DrawingBlockNodeView {
   dom: HTMLElement;
   private node: ProseMirrorNode;
@@ -227,6 +276,9 @@ export class DrawingBlockNodeView {
   private onDocPointerDown: ((e: PointerEvent) => void) | null = null;
   private onDocKeyDown: ((e: KeyboardEvent) => void) | null = null;
   private onVisibilitySync: (() => void) | null = null;
+  private isHovered = false;
+  private placementRaf = 0;
+  private onScrollOrResize: (() => void) | null = null;
 
   constructor(
     props: NodeViewConstructorProps,
@@ -280,8 +332,40 @@ export class DrawingBlockNodeView {
     this.mountResizeHandles();
 
     this.surfaceWrap.addEventListener("mouseenter", () => {
+      this.isHovered = true;
       this.updateToolbarPlacement();
     });
+    this.surfaceWrap.addEventListener("mouseleave", () => {
+      this.isHovered = false;
+    });
+    if (typeof document !== "undefined" && typeof window !== "undefined") {
+      this.onScrollOrResize = () => {
+        if (this.destroyed || this.placementRaf) return;
+        const active =
+          this.isHovered ||
+          this.dom.classList.contains("ProseMirror-selectednode") ||
+          this.dom.classList.contains("is-menu-open") ||
+          (typeof this.dom.matches === "function" &&
+            this.dom.matches(":focus-within"));
+        if (!active) return;
+        const raf =
+          typeof window.requestAnimationFrame === "function"
+            ? window.requestAnimationFrame.bind(window)
+            : (cb: FrameRequestCallback) =>
+                window.setTimeout(() => cb(Date.now()), 0);
+        this.placementRaf = raf(() => {
+          this.placementRaf = 0;
+          if (!this.destroyed) {
+            this.updateToolbarPlacement();
+          }
+        });
+      };
+      document.addEventListener("scroll", this.onScrollOrResize, {
+        capture: true,
+        passive: true,
+      });
+      window.addEventListener("resize", this.onScrollOrResize);
+    }
     this.dom.addEventListener("mousedown", (event) => {
       if (event.button !== 0 || event.target !== this.dom) return;
       event.preventDefault();
@@ -747,10 +831,42 @@ export class DrawingBlockNodeView {
       return;
     }
     const wrapRect = this.surfaceWrap.getBoundingClientRect();
-    const canvas = this.dom.closest<HTMLElement>(".editor-canvas");
-    const topLimit = canvas ? canvas.getBoundingClientRect().top : 0;
-    const nearTop = wrapRect.top - topLimit < 52;
-    this.toolbar.classList.toggle("is-toolbar-inside", nearTop);
+    const scrollContainer =
+      this.dom.closest<HTMLElement>(".editor-canvas") ??
+      findDrawingScrollParent(this.dom);
+    const boundsRect = scrollContainer?.getBoundingClientRect();
+    const shell = this.dom.closest<HTMLElement>("[data-kdoc-editor]");
+    const classicToolbar = shell?.querySelector<HTMLElement>(
+      ".kdoc-classic-toolbar",
+    );
+    const toolbarBottom = classicToolbar
+      ? classicToolbar.getBoundingClientRect().bottom
+      : 0;
+    const viewTop = Math.min(
+      Math.max(boundsRect ? boundsRect.top : 0, toolbarBottom, 0),
+      window.innerHeight,
+    );
+    const viewBottom = Math.min(
+      boundsRect ? boundsRect.bottom : window.innerHeight,
+      window.innerHeight,
+    );
+    const toolbarHeight =
+      this.toolbar.offsetHeight ||
+      this.toolbar.getBoundingClientRect().height ||
+      36;
+    const { placement, pinnedTop } = computeDrawingToolbarPlacement({
+      wrapTop: wrapRect.top,
+      wrapBottom: wrapRect.bottom,
+      wrapHeight: wrapRect.height,
+      toolbarHeight,
+      viewTop,
+      viewBottom,
+    });
+    this.toolbar.dataset.placement = placement;
+    this.toolbar.classList.toggle("is-toolbar-below", placement === "below");
+    this.toolbar.classList.toggle("is-toolbar-inside", placement === "inside");
+    this.toolbar.style.top =
+      placement === "inside" && pinnedTop !== null ? `${pinnedTop}px` : "";
   }
 
   private mountResizeHandles() {
@@ -1552,6 +1668,23 @@ export class DrawingBlockNodeView {
   destroy() {
     this.destroyed = true;
     this.closeMenus();
+    if (this.placementRaf) {
+      if (typeof window !== "undefined" && window.cancelAnimationFrame) {
+        window.cancelAnimationFrame(this.placementRaf);
+      } else if (typeof window !== "undefined") {
+        window.clearTimeout(this.placementRaf);
+      }
+      this.placementRaf = 0;
+    }
+    if (this.onScrollOrResize) {
+      if (typeof document !== "undefined") {
+        document.removeEventListener("scroll", this.onScrollOrResize, true);
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("resize", this.onScrollOrResize);
+      }
+      this.onScrollOrResize = null;
+    }
     if (
       this.onVisibilitySync &&
       this.view?.dom &&

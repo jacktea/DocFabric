@@ -28,6 +28,7 @@ import {
 import type { Editor, JSONContent } from "@tiptap/core";
 import {
   KDOC_ZH_LABELS,
+  detectMermaidDiagramType,
   kdocUiLabels,
   type KdocImageSourceMode,
   type KdocImageSrcPolicy,
@@ -3047,7 +3048,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       editor.isActive("attachment") ||
       editor.isActive("snippetRef") ||
       editor.isActive("mathBlock") ||
-      editor.isActive("mermaidBlock") ||
       editor.isActive("tab") ||
       editor.isActive("details") ||
       inColumns;
@@ -3233,83 +3233,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 </div>
               );
             })()}
-          {editor.isActive("mermaidBlock") &&
-            (() => {
-              const attrs = editor.getAttributes("mermaidBlock");
-              const currentAlign =
-                attrs.align === "left" ||
-                attrs.align === "center" ||
-                attrs.align === "right"
-                  ? attrs.align
-                  : "center";
-              return (
-                <div
-                  className="kdoc-context-row"
-                  data-testid="mermaid-block-toolbar"
-                >
-                  <span className="kdoc-context-title">Mermaid 图表</span>
-                  <div className="kdoc-context-align-group">
-                    {(["left", "center", "right"] as const).map((align) => (
-                      <Button
-                        key={align}
-                        type="button"
-                        size="icon-xs"
-                        variant={currentAlign === align ? "secondary" : "ghost"}
-                        aria-pressed={currentAlign === align}
-                        aria-label={
-                          align === "left"
-                            ? "图表左对齐"
-                            : align === "center"
-                              ? "图表居中"
-                              : "图表右对齐"
-                        }
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() =>
-                          editor.commands.updateAttributes("mermaidBlock", {
-                            align: align === "center" ? null : align,
-                          })
-                        }
-                      >
-                        <EditorIcon name={`align-${align}`} size={13} />
-                      </Button>
-                    ))}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      const id = attrs.id;
-                      const page = stageOf(rootRef.current);
-                      const el =
-                        typeof id === "string" && id && page
-                          ? page.querySelector<HTMLElement>(
-                              `.tiptap .kdoc-mermaid-block[data-block-id="${id}"]`,
-                            )
-                          : null;
-                      el?.dispatchEvent(new CustomEvent("start-edit-mermaid"));
-                    }}
-                  >
-                    编辑源码
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() =>
-                      convertBlockAtPos(
-                        selectionDeepestBlockPos(editor),
-                        "codeBlock",
-                      )
-                    }
-                  >
-                    转为代码块
-                  </Button>
-                </div>
-              );
-            })()}
           {editor.isActive("snippetRef") && (
             <div className="kdoc-context-row">
               <span className="kdoc-context-title">复用片段:</span>
@@ -3373,7 +3296,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             (editor.isActive("callout") ||
               editor.isActive("attachment") ||
               editor.isActive("mathBlock") ||
-              editor.isActive("mermaidBlock") ||
               editor.isActive("snippetRef")) && (
               <div className="kdoc-context-annotate-slot">
                 <IconButton
@@ -3528,6 +3450,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       bubbleRef,
       bubbleAnchor,
       bubbleIdle,
+      hoveredMedia,
+      onToolbarMouseEnter,
+      onToolbarMouseLeave,
       onBlurOutside,
     }: SelectionBubbleRenderParams) => {
       const sel = editor.state.selection;
@@ -3535,17 +3460,59 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         editable: !disabled,
         canAnnotate,
       });
-      const bubbleContext = view.context;
-      const inlineMarks = view.inlineMarks;
+      const hoveredMediaNode =
+        hoveredMedia != null
+          ? safeNodeAt(editor.state.doc, hoveredMedia.pos)
+          : null;
+      const isHoveredImage =
+        hoveredMedia?.kind === "image" &&
+        hoveredMediaNode?.type.name === "image" &&
+        !view.annotationOnly;
+      const isHoveredMermaid =
+        hoveredMedia?.kind === "mermaidBlock" &&
+        hoveredMediaNode?.type.name === "mermaidBlock" &&
+        !view.annotationOnly;
+      const isHoveredMedia = isHoveredImage || isHoveredMermaid;
+      const bubbleContext = isHoveredImage
+        ? "image"
+        : isHoveredMermaid
+          ? "mermaid"
+          : view.context;
+      const inlineMarks = isHoveredMedia ? false : view.inlineMarks;
+      const targetImagePos = isHoveredImage
+        ? hoveredMedia!.pos
+        : sel instanceof NodeSelection && sel.node.type.name === "image"
+          ? sel.from
+          : null;
+      const targetImageNode = isHoveredImage
+        ? hoveredMediaNode
+        : sel instanceof NodeSelection && sel.node.type.name === "image"
+          ? sel.node
+          : null;
+      const targetMermaidPos = isHoveredMermaid
+        ? hoveredMedia!.pos
+        : sel instanceof NodeSelection && sel.node.type.name === "mermaidBlock"
+          ? sel.from
+          : null;
+      const targetMermaidNode = isHoveredMermaid
+        ? hoveredMediaNode
+        : sel instanceof NodeSelection && sel.node.type.name === "mermaidBlock"
+          ? sel.node
+          : null;
       const labels = {
         text: "文本格式",
         table: "表格操作",
         image: "图片操作",
+        mermaid: "Mermaid 图表操作",
         attachment: "附件操作",
         annotation: "添加批注",
       } as const;
       const attrsOf = () => {
-        const node = sel instanceof NodeSelection ? sel.node : null;
+        const node = isHoveredImage
+          ? targetImageNode
+          : sel instanceof NodeSelection
+            ? sel.node
+            : null;
         return {
           id: node?.attrs?.id,
           assetId: node?.attrs?.assetId,
@@ -3814,9 +3781,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           role="toolbar"
           aria-label={labels[bubbleContext]}
           data-bubble-context={bubbleContext}
+          data-hover-toolbar={isHoveredMedia ? "true" : undefined}
           data-inline-marks={inlineMarks ? "true" : "false"}
           data-font-menu-open={fontSizeMenuOpen ? "true" : undefined}
           style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
+          onMouseEnter={onToolbarMouseEnter}
+          onMouseLeave={onToolbarMouseLeave}
           onPointerDownCapture={(e) => {
             const el = e.currentTarget;
             el.dataset.pointerActive = "true";
@@ -3902,21 +3872,20 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     label="编辑描述"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
-                      const { state } = editor;
-                      const { selection: currentSelection } = state;
                       let dispatched = false;
-                      if (
-                        currentSelection instanceof NodeSelection &&
-                        currentSelection.node.type.name === "image"
-                      ) {
-                        const nodeDOM = editor.view.nodeDOM(
-                          currentSelection.from,
-                        ) as HTMLElement | null;
-                        if (nodeDOM) {
-                          nodeDOM.dispatchEvent(
-                            new CustomEvent("start-edit-caption"),
-                          );
-                          dispatched = true;
+                      if (targetImagePos !== null) {
+                        try {
+                          const nodeDOM = editor.view.nodeDOM(
+                            targetImagePos,
+                          ) as HTMLElement | null;
+                          if (nodeDOM) {
+                            nodeDOM.dispatchEvent(
+                              new CustomEvent("start-edit-caption"),
+                            );
+                            dispatched = true;
+                          }
+                        } catch {
+                          dispatched = false;
                         }
                       }
                       const page = stageOf(rootRef.current);
@@ -3966,11 +3935,31 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                         title={`图片${imageAlignLabels[align]}`}
                         aria-label={imageAlignLabels[align]}
                         className={`kdoc-image-align-btn${current === align ? " is-active" : ""}`}
-                        onClick={() =>
+                        onClick={() => {
+                          if (targetImagePos !== null) {
+                            const liveNode = safeNodeAt(
+                              editor.state.doc,
+                              targetImagePos,
+                            );
+                            if (liveNode && liveNode.type.name === "image") {
+                              editor.view.dispatch(
+                                editor.state.tr.setNodeMarkup(
+                                  targetImagePos,
+                                  undefined,
+                                  {
+                                    ...liveNode.attrs,
+                                    align: imageAlignAttr(align),
+                                  },
+                                ),
+                              );
+                              setToolbarVersion((v) => v + 1);
+                              return;
+                            }
+                          }
                           editor.commands.updateAttributes("image", {
                             align: imageAlignAttr(align),
-                          })
-                        }
+                          });
+                        }}
                       >
                         <EditorIcon name={`align-${align}`} size={14} />
                       </Button>
@@ -4048,7 +4037,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     label="删除图片"
                     tone="danger"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={deleteSelectedBlock}
+                    onClick={() =>
+                      targetImagePos !== null
+                        ? blockActionAt(targetImagePos, "delete")
+                        : deleteSelectedBlock()
+                    }
                   />
                 </div>
               );
@@ -4111,6 +4104,191 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     onClick={deleteSelectedBlock}
                   />
                 </>
+              );
+            })()}
+          {!view.annotationOnly &&
+            bubbleContext === "mermaid" &&
+            targetMermaidPos !== null &&
+            targetMermaidNode &&
+            (() => {
+              const attrs = targetMermaidNode.attrs as Record<string, unknown>;
+              const currentAlign: ImageAlign = imageAlignOf(attrs.align);
+              const resolveLiveCode = () => {
+                const id = attrs.id;
+                const page = stageOf(rootRef.current);
+                let el: HTMLElement | null = null;
+                try {
+                  const dom = editor.view.nodeDOM(targetMermaidPos);
+                  if (dom instanceof HTMLElement) el = dom;
+                } catch {
+                  el = null;
+                }
+                if (!el && typeof id === "string" && id && page) {
+                  el = page.querySelector<HTMLElement>(
+                    `.tiptap .kdoc-mermaid-block[data-block-id="${id}"]`,
+                  );
+                }
+                const panel = el?.querySelector<HTMLElement>(
+                  ".kdoc-mermaid-editor-panel",
+                );
+                const input = el?.querySelector<HTMLTextAreaElement>(
+                  ".kdoc-mermaid-source-input",
+                );
+                if (panel && !panel.hidden && input) {
+                  return input.value;
+                }
+                const liveNode = safeNodeAt(editor.state.doc, targetMermaidPos);
+                if (
+                  liveNode?.type.name === "mermaidBlock" &&
+                  typeof liveNode.attrs?.code === "string"
+                ) {
+                  return liveNode.attrs.code;
+                }
+                return typeof attrs.code === "string" ? attrs.code : "";
+              };
+              const liveCode = resolveLiveCode();
+              return (
+                <div
+                  className="kdoc-mermaid-bubble editor-floating-toolbar"
+                  data-testid="mermaid-block-toolbar"
+                >
+                  <IconButton
+                    icon="edit"
+                    label="编辑源码"
+                    title="编辑 Mermaid 源码"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      let el: HTMLElement | null = null;
+                      try {
+                        const dom = editor.view.nodeDOM(targetMermaidPos);
+                        if (dom instanceof HTMLElement) el = dom;
+                      } catch {
+                        el = null;
+                      }
+                      if (!el) {
+                        const id = attrs.id;
+                        const page = stageOf(rootRef.current);
+                        el =
+                          typeof id === "string" && id && page
+                            ? page.querySelector<HTMLElement>(
+                                `.tiptap .kdoc-mermaid-block[data-block-id="${id}"]`,
+                              )
+                            : null;
+                      }
+                      el?.dispatchEvent(new CustomEvent("start-edit-mermaid"));
+                    }}
+                  />
+                  {chromeOptions.imageLightbox && (
+                    <IconButton
+                      icon="maximize"
+                      label="全屏查看"
+                      title="全屏查看 Mermaid 图表"
+                      data-testid="mermaid-fullscreen-btn"
+                      disabled={!liveCode.trim()}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        const code = resolveLiveCode();
+                        if (!code.trim()) return;
+                        setLightbox({
+                          assetId: "",
+                          blockId: String(attrs.id ?? ""),
+                          altText: detectMermaidDiagramType(code).labelZh,
+                          mermaidCode: code,
+                          caliberLabel: "Mermaid 图表",
+                        });
+                      }}
+                    />
+                  )}
+                  <span className="kdoc-toolbar-sep" />
+                  <div
+                    className="kdoc-image-align-group"
+                    data-mermaid-align-group=""
+                  >
+                    {imageAligns.map((align: ImageAlign) => (
+                      <Button
+                        key={align}
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onMouseDown={(e) => e.preventDefault()}
+                        aria-pressed={currentAlign === align}
+                        data-mermaid-align={align}
+                        title={
+                          align === "left"
+                            ? "图表左对齐"
+                            : align === "center"
+                              ? "图表居中"
+                              : "图表右对齐"
+                        }
+                        aria-label={
+                          align === "left"
+                            ? "图表左对齐"
+                            : align === "center"
+                              ? "图表居中"
+                              : "图表右对齐"
+                        }
+                        className={`kdoc-image-align-btn${currentAlign === align ? " is-active" : ""}`}
+                        onClick={() => {
+                          const liveNode = safeNodeAt(
+                            editor.state.doc,
+                            targetMermaidPos,
+                          );
+                          if (
+                            !liveNode ||
+                            liveNode.type.name !== "mermaidBlock"
+                          ) {
+                            return;
+                          }
+                          editor.view.dispatch(
+                            editor.state.tr.setNodeMarkup(
+                              targetMermaidPos,
+                              undefined,
+                              {
+                                ...liveNode.attrs,
+                                align: align === "center" ? null : align,
+                              },
+                            ),
+                          );
+                          setToolbarVersion((v) => v + 1);
+                        }}
+                      >
+                        <EditorIcon name={`align-${align}`} size={14} />
+                      </Button>
+                    ))}
+                  </div>
+                  <span className="kdoc-toolbar-sep" />
+                  <IconButton
+                    icon="code-block"
+                    label="转为代码块"
+                    title="转为代码块"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() =>
+                      convertBlockAtPos(targetMermaidPos, "codeBlock")
+                    }
+                  />
+                  {canAnnotate && (
+                    <IconButton
+                      icon="comment"
+                      label="添加批注"
+                      title="对该图表添加整块批注"
+                      data-testid="mermaid-bubble-annotation-btn"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() =>
+                        triggerBlockAnnotation(
+                          targetMermaidPos,
+                          "block_toolbar",
+                        )
+                      }
+                    />
+                  )}
+                  <IconButton
+                    icon="trash"
+                    label="删除图表"
+                    tone="danger"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => blockActionAt(targetMermaidPos, "delete")}
+                  />
+                </div>
               );
             })()}
         </div>
@@ -4904,12 +5082,6 @@ function contextualStateKey(editor: Editor): string {
     const attrs = editor.getAttributes("mathBlock");
     parts.push(
       `mathBlock:${String(attrs.id ?? "")}:${String(attrs.align ?? "")}`,
-    );
-  }
-  if (editor.isActive("mermaidBlock")) {
-    const attrs = editor.getAttributes("mermaidBlock");
-    parts.push(
-      `mermaidBlock:${String(attrs.id ?? "")}:${String(attrs.align ?? "")}`,
     );
   }
   if (editor.isActive("tab")) {

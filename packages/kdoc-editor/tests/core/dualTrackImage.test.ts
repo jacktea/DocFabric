@@ -143,6 +143,77 @@ test("external-allowed mode supports safe external URL & Base64 images in schema
     if (badState.kind === "placeholder") {
       assert.equal(badState.reason, "denied");
     }
+    assert.equal(badState.source, "resource-adapter");
+
+    // Verify source tagging across asset-service, resource-adapter, and external channels
+    const externalOnlyRef = createImageDisplayRef(null, {
+      imageSourceMode: "external-allowed",
+    });
+    const externalResolved = await resolveImageNodeDisplay(
+      externalOnlyRef.current,
+      { src: "https://cdn.example.com/only-external.png", altText: "Ext" },
+      "img_ext_only",
+    );
+    assert.equal(externalResolved.kind, "image");
+    assert.equal(externalResolved.source, "external");
+
+    const assetOnlyAdapterRef = createImageDisplayRef(null, {
+      imageSourceMode: "asset-only",
+      allowedImageSchemes: ["mygo"],
+      resourceAdapter: {
+        imageSourceMode: "asset-only",
+        allowedImageSchemes: ["mygo"],
+        async resolveImage(ref) {
+          assert.equal("altText" in ref, false, "null altText must not leak");
+          return {
+            status: "ready",
+            src: `mygo://asset/${ref.assetId}`,
+            mediaType: "image/png",
+            altText: "Adapter default",
+          };
+        },
+      },
+    });
+    const adapterResolved = await resolveImageNodeDisplay(
+      assetOnlyAdapterRef.current,
+      {
+        assetId: "sha256-abc",
+        altText: null as unknown as string | undefined,
+      },
+      "img_adapter_only",
+    );
+    assert.equal(adapterResolved.kind, "image");
+    assert.equal(adapterResolved.source, "resource-adapter");
+    if (adapterResolved.kind === "image") {
+      assert.equal(adapterResolved.url, "mygo://asset/sha256-abc");
+      assert.equal(adapterResolved.alt, "Adapter default");
+    }
+
+    const assetServiceRef = createImageDisplayRef({
+      getAsset: async (assetId) => ({
+        value: {
+          name: assetId,
+          defaultAltText: "Service default",
+          currentVersion: 3,
+        },
+      }),
+      getAssetVersion: async () => ({ mediaType: "image/png" }),
+      getAssetVersionContent: async () => ({
+        mediaType: "image/png",
+        content:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      }),
+    });
+    const serviceResolved = await resolveImageNodeDisplay(
+      assetServiceRef.current,
+      { assetId: "ast-source-check" },
+      "img_service_only",
+    );
+    assert.equal(serviceResolved.kind, "image");
+    assert.equal(serviceResolved.source, "asset-service");
+    if (serviceResolved.kind === "image") {
+      assert.equal(serviceResolved.version, 3);
+    }
 
     // Re-exports from @docfabric/kdoc-editor/core work end-to-end with Base64 adapter
     const inlineAdapter = createInlineBase64ResourceAdapter();

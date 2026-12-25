@@ -97,6 +97,19 @@ export interface BlockMenuRenderParams {
   ) => void;
 }
 
+export interface HoverToolbarTarget {
+  kind: "image" | "mermaidBlock";
+  pos: number;
+  blockId: string;
+  anchor: {
+    top: number;
+    bottom: number;
+    left: number;
+    blockLeft: number;
+    tableLeft?: number;
+  };
+}
+
 export interface SelectionBubbleRenderParams {
   bubbleRef: RefObject<HTMLDivElement | null>;
   bubbleAnchor: {
@@ -106,6 +119,9 @@ export interface SelectionBubbleRenderParams {
     tableLeft?: number;
   };
   bubbleIdle: boolean;
+  hoveredMedia?: { kind: "image" | "mermaidBlock"; pos: number } | null;
+  onToolbarMouseEnter?: () => void;
+  onToolbarMouseLeave?: () => void;
   onBlurOutside: (next: Node | null) => void;
 }
 
@@ -249,6 +265,121 @@ const findScrollParent = (el: HTMLElement | null): HTMLElement | null => {
   return null;
 };
 
+const HOVER_TOOLBAR_LEAVE_DELAY_MS = 180;
+
+function resolveMediaBlockPosFromDom(
+  editor: Editor,
+  blockEl: HTMLElement,
+  expectedType: "image" | "mermaidBlock",
+): number | null {
+  try {
+    const raw = editor.view.posAtDOM(blockEl, 0);
+    for (const candidate of [raw, raw - 1]) {
+      if (candidate >= 0 && candidate < editor.state.doc.content.size) {
+        const node = safeNodeAt(editor.state.doc, candidate);
+        if (node?.type.name === expectedType) {
+          const dom = editor.view.nodeDOM(candidate);
+          if (
+            dom === blockEl ||
+            (dom instanceof HTMLElement && dom.contains(blockEl))
+          ) {
+            return candidate;
+          }
+        }
+      }
+    }
+  } catch {
+    // fall through to descendant scan
+  }
+  const blockId = blockEl.getAttribute("data-block-id");
+  let found: number | null = null;
+  editor.state.doc.descendants((node, pos) => {
+    if (found !== null) return false;
+    if (node.type.name !== expectedType) return true;
+    try {
+      const dom = editor.view.nodeDOM(pos);
+      if (dom === blockEl) {
+        found = pos;
+        return false;
+      }
+    } catch {
+      // ignore transient nodeDOM mismatch
+    }
+    if (blockId && node.attrs?.id === blockId) {
+      found = pos;
+      return false;
+    }
+    return true;
+  });
+  return found;
+}
+
+function measureMediaBlockAnchor(
+  editor: Editor,
+  page: HTMLElement,
+  pos: number,
+  kind: "image" | "mermaidBlock",
+): HoverToolbarTarget | null {
+  const node = safeNodeAt(editor.state.doc, pos);
+  if (!node || node.type.name !== kind) return null;
+  try {
+    const nodeDOM = editor.view.nodeDOM(pos);
+    if (!(nodeDOM instanceof HTMLElement)) return null;
+    if (!isDomNodeVisibleInEditor(nodeDOM, page)) return null;
+    const pageRect = page.getBoundingClientRect();
+    const targetDOM =
+      kind === "image"
+        ? (nodeDOM.querySelector<HTMLElement>(".image-figure") ?? nodeDOM)
+        : nodeDOM;
+    const rect = targetDOM.getBoundingClientRect();
+    const nodeRect = nodeDOM.getBoundingClientRect();
+    const tableDOM = nodeDOM.closest("table");
+    if (tableDOM && !isDomNodeVisibleInEditor(tableDOM, page)) return null;
+    const top = Math.round((rect.top - pageRect.top) * 10) / 10;
+    const bottom = Math.round((rect.bottom - pageRect.top) * 10) / 10;
+    const left =
+      Math.round(((rect.left + rect.right) / 2 - pageRect.left) * 10) / 10;
+    const blockLeft = Math.round((nodeRect.left - pageRect.left) * 10) / 10;
+    const tableLeft = tableDOM
+      ? Math.round(
+          (tableDOM.getBoundingClientRect().left - pageRect.left) * 10,
+        ) / 10
+      : undefined;
+    return {
+      kind,
+      pos,
+      blockId: typeof node.attrs?.id === "string" ? node.attrs.id : "",
+      anchor: {
+        top,
+        bottom,
+        left,
+        blockLeft,
+        ...(tableLeft !== undefined ? { tableLeft } : {}),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+function sameHoverMediaTarget(
+  a: HoverToolbarTarget | null,
+  b: HoverToolbarTarget | null,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.kind === b.kind &&
+    a.pos === b.pos &&
+    a.blockId === b.blockId &&
+    a.anchor.top === b.anchor.top &&
+    a.anchor.bottom === b.anchor.bottom &&
+    a.anchor.left === b.anchor.left &&
+    a.anchor.blockLeft === b.anchor.blockLeft &&
+    a.anchor.tableLeft === b.anchor.tableLeft
+  );
+}
+
 /**
  * 现代块式编辑外壳（P2-T134 从 KdocEditor 拆分）：
  * 承载内外双轨块手柄、拖拽排序、斜杠命令面板、选区气泡、表格插入辅助线与
@@ -354,6 +485,40 @@ export function BlockEditorShell({
     left: number;
     tableLeft?: number;
   } | null>(null);
+  const [hoverMediaTarget, setHoverMediaTarget] =
+    useState<HoverToolbarTarget | null>(null);
+  const hoverMediaTargetRef = useRef<HoverToolbarTarget | null>(null);
+  hoverMediaTargetRef.current = hoverMediaTarget;
+  const hoverMediaLeaveTimerRef = useRef<number | null>(null);
+  const pointerInsideToolbarRef = useRef(false);
+  const clearHoverMediaLeaveTimer = useCallback(() => {
+    if (hoverMediaLeaveTimerRef.current !== null) {
+      window.clearTimeout(hoverMediaLeaveTimerRef.current);
+      hoverMediaLeaveTimerRef.current = null;
+    }
+  }, []);
+  const clearHoverMediaNow = useCallback(() => {
+    clearHoverMediaLeaveTimer();
+    pointerInsideToolbarRef.current = false;
+    setHoverMediaTarget((prev) => (prev === null ? prev : null));
+  }, [clearHoverMediaLeaveTimer]);
+  const scheduleHoverMediaClear = useCallback(() => {
+    if (hoverMediaLeaveTimerRef.current !== null) return;
+    hoverMediaLeaveTimerRef.current = window.setTimeout(() => {
+      hoverMediaLeaveTimerRef.current = null;
+      if (pointerInsideToolbarRef.current) return;
+      setHoverMediaTarget((prev) => (prev === null ? prev : null));
+    }, HOVER_TOOLBAR_LEAVE_DELAY_MS);
+  }, []);
+  const onHoverToolbarMouseEnter = useCallback(() => {
+    pointerInsideToolbarRef.current = true;
+    clearHoverMediaLeaveTimer();
+  }, [clearHoverMediaLeaveTimer]);
+  const onHoverToolbarMouseLeave = useCallback(() => {
+    pointerInsideToolbarRef.current = false;
+    scheduleHoverMediaClear();
+  }, [scheduleHoverMediaClear]);
+  useEffect(() => clearHoverMediaLeaveTimer, [clearHoverMediaLeaveTimer]);
   const menuRef = useRef<HTMLDivElement>(null);
   const slashMenuRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -515,6 +680,7 @@ export function BlockEditorShell({
           (preview || !editable) && canAnnotate && sel.node.isBlock;
         if (
           name !== "image" &&
+          name !== "mermaidBlock" &&
           name !== "attachment" &&
           !allowReadonlyBlockBubble
         ) {
@@ -701,6 +867,37 @@ export function BlockEditorShell({
       if (!transaction.docChanged || !editor.isEditable) return;
       syncSlash(editor);
       scheduleFloating(editor);
+      const currentHover = hoverMediaTargetRef.current;
+      const page = stageOf(rootRef.current);
+      if (currentHover && page) {
+        let nextHover = measureMediaBlockAnchor(
+          editor,
+          page,
+          currentHover.pos,
+          currentHover.kind,
+        );
+        if (!nextHover && currentHover.blockId) {
+          editor.state.doc.descendants((node, pos) => {
+            if (nextHover) return false;
+            if (
+              node.type.name === currentHover.kind &&
+              node.attrs?.id === currentHover.blockId
+            ) {
+              nextHover = measureMediaBlockAnchor(
+                editor,
+                page,
+                pos,
+                currentHover.kind,
+              );
+              return false;
+            }
+            return true;
+          });
+        }
+        setHoverMediaTarget((prev) =>
+          sameHoverMediaTarget(prev, nextHover) ? prev : nextHover,
+        );
+      }
     };
     const onSelectionUpdate = () => {
       setSelection(!editor.state.selection.empty);
@@ -747,8 +944,9 @@ export function BlockEditorShell({
     setHoverBlock(null);
     setHoverSubBlock(null);
     setHoverListItemPos(null);
+    clearHoverMediaNow();
     setHandlesSuppressed(false);
-  }, [disabled]);
+  }, [disabled, clearHoverMediaNow]);
 
   useEffect(() => {
     if (!editor) return;
@@ -788,13 +986,28 @@ export function BlockEditorShell({
       syncFloating(editor);
     };
     measure();
-    const resize = () => syncFloating(editor);
+    const resize = () => {
+      syncFloating(editor);
+      const cur = hoverMediaTargetRef.current;
+      const page = stageOf(rootRef.current);
+      if (cur && page) {
+        const nextHover = measureMediaBlockAnchor(
+          editor,
+          page,
+          cur.pos,
+          cur.kind,
+        );
+        setHoverMediaTarget((prev) =>
+          sameHoverMediaTarget(prev, nextHover) ? prev : nextHover,
+        );
+      }
+    };
     window.addEventListener("resize", resize);
     return () => {
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [editor, syncFloating]);
+  }, [editor, syncFloating, rootRef]);
 
   useEffect(() => {
     if (!editor) return;
@@ -806,7 +1019,21 @@ export function BlockEditorShell({
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        if (!editor.isDestroyed) syncFloating(editor);
+        if (!editor.isDestroyed) {
+          syncFloating(editor);
+          const cur = hoverMediaTargetRef.current;
+          if (cur) {
+            const nextHover = measureMediaBlockAnchor(
+              editor,
+              page,
+              cur.pos,
+              cur.kind,
+            );
+            setHoverMediaTarget((prev) =>
+              sameHoverMediaTarget(prev, nextHover) ? prev : nextHover,
+            );
+          }
+        }
       });
     };
     canvas?.addEventListener("scroll", schedule, { passive: true });
@@ -826,9 +1053,61 @@ export function BlockEditorShell({
     let frame = 0;
     const move = (event: MouseEvent) => {
       const target = event.target as Element | null;
+      const inHoverMediaChrome = Boolean(
+        target?.closest(
+          '.editor-bubble[data-bubble-context="image"], .editor-bubble[data-bubble-context="mermaid"]',
+        ),
+      );
+      if (inHoverMediaChrome) {
+        clearHoverMediaLeaveTimer();
+        lastPointerPosRef.current = { x: event.clientX, y: event.clientY };
+        return;
+      }
       if (target?.closest(".block-handle, .block-fold-standalone")) {
         lastPointerPosRef.current = { x: event.clientX, y: event.clientY };
         return;
+      }
+      if (editor.isEditable && !menu && !dragging) {
+        const figureEl = target?.closest<HTMLElement>(
+          ".tiptap .image-block .image-figure",
+        );
+        const imageEl = figureEl?.closest<HTMLElement>(".image-block") ?? null;
+        const mermaidEl = !imageEl
+          ? (target?.closest<HTMLElement>(
+              ".tiptap .kdoc-mermaid-block-editor",
+            ) ?? null)
+          : null;
+        if (imageEl) {
+          const imgPos = resolveMediaBlockPosFromDom(editor, imageEl, "image");
+          const nextHover =
+            imgPos !== null
+              ? measureMediaBlockAnchor(editor, page, imgPos, "image")
+              : null;
+          if (nextHover) {
+            clearHoverMediaLeaveTimer();
+            setHoverMediaTarget((prev) =>
+              sameHoverMediaTarget(prev, nextHover) ? prev : nextHover,
+            );
+          }
+        } else if (mermaidEl) {
+          const mmdPos = resolveMediaBlockPosFromDom(
+            editor,
+            mermaidEl,
+            "mermaidBlock",
+          );
+          const nextHover =
+            mmdPos !== null
+              ? measureMediaBlockAnchor(editor, page, mmdPos, "mermaidBlock")
+              : null;
+          if (nextHover) {
+            clearHoverMediaLeaveTimer();
+            setHoverMediaTarget((prev) =>
+              sameHoverMediaTarget(prev, nextHover) ? prev : nextHover,
+            );
+          }
+        } else if (hoverMediaTargetRef.current) {
+          scheduleHoverMediaClear();
+        }
       }
       const prevPtr = lastPointerPosRef.current;
       if (
@@ -979,13 +1258,21 @@ export function BlockEditorShell({
       setHoverBlock(null);
       setHoverSubBlock(null);
       setHoverListItemPos(null);
+      if (hoverMediaTargetRef.current) {
+        scheduleHoverMediaClear();
+      }
     };
-    const dismissOnEdit = () => {
+    const dismissOnEdit = (event?: Event) => {
+      const target = event?.target as Element | null;
+      if (target?.closest?.(".kdoc-mermaid-editor-panel")) {
+        return;
+      }
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       setHoverBlock((prev) => (prev === null ? prev : null));
       setHoverSubBlock((prev) => (prev === null ? prev : null));
       setHoverListItemPos((prev) => (prev === null ? prev : null));
+      clearHoverMediaNow();
       setHandlesSuppressed((prev) => (prev ? prev : true));
     };
     const keyDown = (event: KeyboardEvent) => {
@@ -997,7 +1284,7 @@ export function BlockEditorShell({
       ) {
         return;
       }
-      dismissOnEdit();
+      dismissOnEdit(event);
     };
     const mouseDown = (event: MouseEvent) => {
       const target = event.target as Element | null;
@@ -1035,6 +1322,12 @@ export function BlockEditorShell({
         prev !== null && safeDomVisible(prev) ? prev : null,
       );
       setMenu((prev) => (prev && safeDomVisible(prev.blockPos) ? prev : null));
+      setHoverMediaTarget((prev) => {
+        if (!prev) return prev;
+        return safeDomVisible(prev.pos)
+          ? measureMediaBlockAnchor(editor, page, prev.pos, prev.kind)
+          : null;
+      });
       syncFloating(editor);
     };
     page.addEventListener("mousemove", move);
@@ -1056,7 +1349,16 @@ export function BlockEditorShell({
       dom.removeEventListener("mousedown", mouseDown, true);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [editor, syncFloating, rootRef]);
+  }, [
+    editor,
+    syncFloating,
+    rootRef,
+    menu,
+    dragging,
+    clearHoverMediaLeaveTimer,
+    clearHoverMediaNow,
+    scheduleHoverMediaClear,
+  ]);
 
   useEffect(() => {
     if (!editor) return;
@@ -1290,25 +1592,46 @@ export function BlockEditorShell({
     };
   }, [menu, slash?.open, placeBlockMenu, placeSlashMenu, rootRef]);
 
+  const documentLinkRange = hasDocumentLinkRequest
+    ? documentLinkSelection(editor.state)
+    : null;
+  const hasActiveTextOrTableSelection =
+    (selection && !(editor.state.selection instanceof NodeSelection)) ||
+    Boolean(documentLinkRange?.occurrenceId);
+  const hoverBubbleTarget =
+    !disabled &&
+    chrome.selectionBubble &&
+    !menu &&
+    !dragging &&
+    !hasActiveTextOrTableSelection &&
+    hoverMediaTarget
+      ? hoverMediaTarget
+      : null;
+  const effectiveBubbleAnchor = hoverBubbleTarget
+    ? hoverBubbleTarget.anchor
+    : bubbleAnchor;
+
   useLayoutEffect(() => {
     const el = bubbleRef.current;
     const page = stageOf(rootRef.current);
-    if (!el || !page || !bubbleAnchor) return;
+    if (!el || !page || !effectiveBubbleAnchor) return;
+    const scrollContainer =
+      page.closest<HTMLElement>(".editor-canvas") ??
+      findScrollParent(rootRef.current);
     const place = () => {
       const pageRect = page.getBoundingClientRect();
-      const canvas = page.closest<HTMLElement>(".editor-canvas");
-      const bounds = canvas?.getBoundingClientRect() ?? pageRect;
+      const bounds = scrollContainer?.getBoundingClientRect() ?? pageRect;
       const half = el.offsetWidth / 2;
       const visibleLeft = Math.max(pageRect.left, bounds.left);
       const visibleRight = Math.min(pageRect.right, bounds.right);
       const min = Math.max(
         visibleLeft - pageRect.left + half + 4,
-        bubbleAnchor.tableLeft !== undefined
-          ? bubbleAnchor.tableLeft + half + 12
+        effectiveBubbleAnchor.tableLeft !== undefined
+          ? effectiveBubbleAnchor.tableLeft + half + 12
           : Number.NEGATIVE_INFINITY,
       );
       const max = Math.max(min, visibleRight - pageRect.left - half - 4);
-      el.style.left = `${Math.min(Math.max(bubbleAnchor.left, min), max)}px`;
+      el.style.left = `${Math.min(Math.max(effectiveBubbleAnchor.left, min), max)}px`;
 
       const height = el.offsetHeight;
       const classicToolbar = rootRef.current?.querySelector<HTMLElement>(
@@ -1322,28 +1645,47 @@ export function BlockEditorShell({
         window.innerHeight,
       );
       const viewBottom = Math.min(bounds.bottom, window.innerHeight);
-      const aboveTop = pageRect.top + bubbleAnchor.top - height - 8;
-      const belowBottom = pageRect.top + bubbleAnchor.bottom + 8 + height;
+      const aboveTop = pageRect.top + effectiveBubbleAnchor.top - height - 8;
+      const belowBottom =
+        pageRect.top + effectiveBubbleAnchor.bottom + 8 + height;
       let placement: "above" | "below" = "above";
       if (aboveTop < viewTop && belowBottom <= viewBottom) {
         placement = "below";
       }
       const anchorVisible =
-        pageRect.top + bubbleAnchor.bottom >= viewTop &&
-        pageRect.top + bubbleAnchor.top <= viewBottom;
+        pageRect.top + effectiveBubbleAnchor.bottom >= viewTop &&
+        pageRect.top + effectiveBubbleAnchor.top <= viewBottom;
       el.dataset.placement = anchorVisible ? placement : "hidden";
       const inlineTop =
         placement === "below"
-          ? bubbleAnchor.bottom
-          : bubbleAnchor.top + Math.max(0, viewTop - aboveTop);
+          ? effectiveBubbleAnchor.bottom
+          : effectiveBubbleAnchor.top + Math.max(0, viewTop - aboveTop);
       el.style.top = `${inlineTop}px`;
       el.dataset.placed = "true";
     };
     place();
+    let frame = 0;
+    const schedulePlace = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        place();
+      });
+    };
     const observer = new ResizeObserver(place);
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [bubbleAnchor, menu, selection, dragging, disabled, rootRef]);
+    document.addEventListener("scroll", schedulePlace, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("resize", schedulePlace);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      document.removeEventListener("scroll", schedulePlace, true);
+      window.removeEventListener("resize", schedulePlace);
+      observer.disconnect();
+    };
+  }, [effectiveBubbleAnchor, menu, selection, dragging, disabled, rootRef]);
 
   const closeMenu = useCallback(
     (focusEditor = true) => {
@@ -1497,6 +1839,7 @@ export function BlockEditorShell({
       setHoverBlock(null);
       setHoverSubBlock(null);
       setHoverListItemPos(null);
+      clearHoverMediaNow();
       setHandlesSuppressed(false);
       setSlash(null);
       setSlashAnchor(null);
@@ -1561,18 +1904,19 @@ export function BlockEditorShell({
     restriction,
   );
 
-  const documentLinkRange = hasDocumentLinkRequest
-    ? documentLinkSelection(editor.state)
-    : null;
   const bubbleMounted =
-    !!bubbleAnchor &&
-    selectionVisible &&
-    (selection || Boolean(documentLinkRange?.occurrenceId)) &&
-    !dragging &&
-    !menu &&
-    (!disabled || canAnnotate);
-  const bubbleIdle =
-    disabled && canAnnotate ? false : !(editorFocused || bubbleFocusHold);
+    Boolean(hoverBubbleTarget) ||
+    (!!bubbleAnchor &&
+      selectionVisible &&
+      (selection || Boolean(documentLinkRange?.occurrenceId)) &&
+      !dragging &&
+      !menu &&
+      (!disabled || canAnnotate));
+  const bubbleIdle = hoverBubbleTarget
+    ? false
+    : disabled && canAnnotate
+      ? false
+      : !(editorFocused || bubbleFocusHold);
 
   const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
   const outerHandleNode = handleBlock
@@ -1861,11 +2205,20 @@ export function BlockEditorShell({
       )}
       {bubbleMounted &&
         chrome.selectionBubble &&
-        bubbleAnchor &&
+        effectiveBubbleAnchor &&
         renderSelectionBubble({
           bubbleRef,
-          bubbleAnchor,
+          bubbleAnchor: effectiveBubbleAnchor,
           bubbleIdle,
+          hoveredMedia: hoverBubbleTarget
+            ? { kind: hoverBubbleTarget.kind, pos: hoverBubbleTarget.pos }
+            : null,
+          onToolbarMouseEnter: hoverBubbleTarget
+            ? onHoverToolbarMouseEnter
+            : undefined,
+          onToolbarMouseLeave: hoverBubbleTarget
+            ? onHoverToolbarMouseLeave
+            : undefined,
           onBlurOutside: (next) => {
             if (
               next &&

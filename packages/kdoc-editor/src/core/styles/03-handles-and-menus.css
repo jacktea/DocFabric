@@ -471,18 +471,34 @@ button.block-fold-standalone:hover {
   visibility: hidden;
 }
 .editor-bubble[data-bubble-context="table"],
-.editor-bubble[data-bubble-context="image"] {
+.editor-bubble[data-bubble-context="image"],
+.editor-bubble[data-bubble-context="mermaid"] {
   background: transparent;
   border: none;
   box-shadow: none;
   padding: 0;
 }
-/* 表格/图片气泡内含绝对定位下拉菜单（文本类型、对齐、更多），不能被
+/* 表格/图片/Mermaid 气泡内含绝对定位下拉菜单（文本类型、对齐、更多），不能被
    单行滚动用的 overflow 裁掉；单行约束只作用于正文文本气泡。 */
 .editor-bubble[data-bubble-context="table"],
 .editor-bubble[data-bubble-context="image"],
+.editor-bubble[data-bubble-context="mermaid"],
 .editor-bubble[data-bubble-context="attachment"] {
   overflow: visible;
+}
+.editor-bubble[data-bubble-context="image"][data-hover-toolbar="true"]::after,
+.editor-bubble[data-bubble-context="mermaid"][data-hover-toolbar="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+}
+.editor-bubble[data-bubble-context="image"][data-hover-toolbar="true"][data-placement="below"]::after,
+.editor-bubble[data-bubble-context="mermaid"][data-hover-toolbar="true"][data-placement="below"]::after {
+  top: auto;
+  bottom: 100%;
 }
 /* 正文字号下拉与文字类型下拉同构（气泡内绝对定位面板），展开时同样要
    临时放开单行裁剪，收起后恢复 overflow 滚动约束。 */
@@ -774,8 +790,9 @@ button.block-fold-standalone:hover {
   font-weight: 500;
 }
 
-/* 图片悬浮气泡工具栏 */
-.kdoc-image-bubble {
+/* 图片 / Mermaid 悬浮气泡工具栏 */
+.kdoc-image-bubble,
+.kdoc-mermaid-bubble {
   box-sizing: border-box;
   position: relative;
   z-index: 30;

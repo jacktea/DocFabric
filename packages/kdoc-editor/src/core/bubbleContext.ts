@@ -12,7 +12,7 @@ import { NodeSelection, type Selection } from "@tiptap/pm/state";
 import { isCellSelection } from "./tableCommands.ts";
 
 export type BubbleContext =
-  "text" | "table" | "image" | "attachment" | "annotation";
+  "text" | "table" | "image" | "mermaid" | "attachment" | "annotation";
 
 export interface BubbleViewOptions {
   /** 是否处于可编辑状态（默认 true）。只读/Viewer 态若允许批注则仅渲染轻量「批注」气泡。 */
@@ -61,6 +61,8 @@ export function bubbleView(
   if (selection instanceof NodeSelection) {
     if (selection.node.type.name === "image")
       return withAnnotate({ context: "image", inlineMarks: false });
+    if (selection.node.type.name === "mermaidBlock")
+      return withAnnotate({ context: "mermaid", inlineMarks: false });
     if (selection.node.type.name === "attachment")
       return withAnnotate({ context: "attachment", inlineMarks: false });
   }

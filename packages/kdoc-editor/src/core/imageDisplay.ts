@@ -231,8 +231,13 @@ export async function resolveImageDisplay(
   }
 }
 
+export type ImageNodeDisplaySource =
+  "asset-service" | "resource-adapter" | "external";
+
 export type ImageNodeDisplayResolution = ImageDisplayState & {
   release?: () => void;
+  /** 实际命中的解析通道：仅 `asset-service` 返回真实素材版本并持有 `assetPreviews` 引用。 */
+  source?: ImageNodeDisplaySource;
 };
 
 /**
@@ -250,7 +255,13 @@ export async function resolveImageNodeDisplay(
     "asset-only";
 
   if (attrs.assetId && context.assetService) {
-    return resolveImageDisplay(context, attrs.assetId, attrs.altText, blockId);
+    const resolved = await resolveImageDisplay(
+      context,
+      attrs.assetId,
+      attrs.altText,
+      blockId,
+    );
+    return { ...resolved, source: "asset-service" };
   }
 
   const imageSrcPolicy = resolveImageSrcPolicy(
@@ -259,13 +270,20 @@ export async function resolveImageNodeDisplay(
   );
   if (context.resourceAdapter) {
     if (mode === "asset-only" && !attrs.assetId) {
-      return { kind: "placeholder", reason: "unavailable", pinned: false };
+      return {
+        kind: "placeholder",
+        reason: "unavailable",
+        pinned: false,
+        source: "resource-adapter",
+      };
     }
     try {
       const resolved = await context.resourceAdapter.resolveImage({
         ...(attrs.assetId ? { assetId: attrs.assetId } : {}),
         ...(mode === "external-allowed" && attrs.src ? { src: attrs.src } : {}),
-        ...(attrs.altText !== undefined ? { altText: attrs.altText } : {}),
+        ...(typeof attrs.altText === "string"
+          ? { altText: attrs.altText }
+          : {}),
       });
       if (resolved.status === "ready" && resolved.src) {
         const safe = isSafeRenderImageSrc(resolved.src, {
@@ -274,7 +292,12 @@ export async function resolveImageNodeDisplay(
         });
         if (!safe) {
           resolved.release?.();
-          return { kind: "placeholder", reason: "denied", pinned: false };
+          return {
+            kind: "placeholder",
+            reason: "denied",
+            pinned: false,
+            source: "resource-adapter",
+          };
         }
         const semantics = imageAltSemantics(
           attrs.altText,
@@ -288,6 +311,7 @@ export async function resolveImageNodeDisplay(
           pinned: false,
           alt: semantics.alt,
           altSource: semantics.source,
+          source: "resource-adapter",
           ...(resolved.release ? { release: resolved.release } : {}),
         };
       }
@@ -301,9 +325,15 @@ export async function resolveImageNodeDisplay(
               ? "failed"
               : "unavailable",
         pinned: false,
+        source: "resource-adapter",
       };
     } catch {
-      return { kind: "placeholder", reason: "failed", pinned: false };
+      return {
+        kind: "placeholder",
+        reason: "failed",
+        pinned: false,
+        source: "resource-adapter",
+      };
     }
   }
 
@@ -313,7 +343,12 @@ export async function resolveImageNodeDisplay(
       ...imageSrcPolicy,
     });
     if (!safe) {
-      return { kind: "placeholder", reason: "denied", pinned: false };
+      return {
+        kind: "placeholder",
+        reason: "denied",
+        pinned: false,
+        source: "external",
+      };
     }
     const semantics = imageAltSemantics(attrs.altText, "");
     return {
@@ -324,6 +359,7 @@ export async function resolveImageNodeDisplay(
       pinned: false,
       alt: semantics.alt,
       altSource: semantics.source,
+      source: "external",
     };
   }
 

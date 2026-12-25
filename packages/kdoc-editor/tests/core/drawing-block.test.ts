@@ -22,7 +22,10 @@ import {
   type KdocPreviewHost,
   type KdocPreviewHostRef,
 } from "../../src/core/index.ts";
-import { DrawingBlockNodeView } from "../../src/core/drawingNodeView.ts";
+import {
+  DrawingBlockNodeView,
+  computeDrawingToolbarPlacement,
+} from "../../src/core/drawingNodeView.ts";
 
 function installDom() {
   const win = new Window({ url: "https://docfabric.local/" });
@@ -589,4 +592,155 @@ test("drawingBlock supports block annotation anchor, KdocDiffView pair rendering
   assert.match(preview.html, /<figure[^>]*class="kdoc-drawing"/);
   assert.match(preview.html, /\/drawings\/drw_99-v2\.svg/);
   preview.release();
+});
+
+test("computeDrawingToolbarPlacement flips below when top leaves viewport and falls back inside when too tall", () => {
+  assert.deepEqual(
+    computeDrawingToolbarPlacement({
+      wrapTop: 200,
+      wrapBottom: 420,
+      wrapHeight: 220,
+      toolbarHeight: 36,
+      viewTop: 100,
+      viewBottom: 700,
+    }),
+    { placement: "above", pinnedTop: null },
+  );
+
+  // Top edge near/past viewTop while bottom still fits -> below
+  assert.deepEqual(
+    computeDrawingToolbarPlacement({
+      wrapTop: 120,
+      wrapBottom: 380,
+      wrapHeight: 260,
+      toolbarHeight: 36,
+      viewTop: 100,
+      viewBottom: 700,
+    }),
+    { placement: "below", pinnedTop: null },
+  );
+
+  // Very tall drawing exceeding both top and bottom -> pinned inside
+  assert.deepEqual(
+    computeDrawingToolbarPlacement({
+      wrapTop: 20,
+      wrapBottom: 900,
+      wrapHeight: 880,
+      toolbarHeight: 36,
+      viewTop: 100,
+      viewBottom: 700,
+    }),
+    { placement: "inside", pinnedTop: 88 },
+  );
+});
+
+test("DrawingBlockNodeView updates toolbar placement on scroll for hovered/selected drawings", async () => {
+  const restore = installDom();
+  try {
+    const schema = getSchema(createEditorExtensions());
+    const node = schema.nodes.drawingBlock!.create({
+      id: "b_drw_scroll",
+      drawingId: "drw_scroll",
+      version: 1,
+    });
+    const canvas = document.createElement("div");
+    canvas.className = "editor-canvas";
+    document.body.appendChild(canvas);
+    Object.defineProperty(canvas, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({
+        top: 100,
+        bottom: 700,
+        left: 0,
+        right: 900,
+        width: 900,
+        height: 600,
+        x: 0,
+        y: 100,
+        toJSON: () => ({}),
+      }),
+    });
+
+    const view = new DrawingBlockNodeView(
+      {
+        node,
+        view: {
+          editable: true,
+          dom: document.createElement("div"),
+          state: EditorState.create({
+            doc: schema.nodes.doc!.create({}, [node]),
+          }),
+          dispatch() {},
+        } as unknown as ConstructorParameters<
+          typeof DrawingBlockNodeView
+        >[0]["view"],
+        getPos: () => 0,
+      },
+      {
+        current: {
+          locale: "zh-CN",
+          assetService: makeHost().assetService,
+          documentTitles: makeHost().documentTitles,
+          snippets: makeHost().snippets,
+          drawings: {
+            getRevisionSvgUrl: () => "data:image/svg+xml,<svg/>",
+          },
+        },
+      },
+    );
+
+    canvas.appendChild(view.dom);
+    const wrap = view.dom.querySelector<HTMLElement>(
+      ".kdoc-drawing-surface-wrap",
+    )!;
+    const toolbar = view.dom.querySelector<HTMLElement>(
+      ".kdoc-drawing-toolbar",
+    )!;
+    let rectTop = 200;
+    let rectBottom = 420;
+    Object.defineProperty(wrap, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({
+        top: rectTop,
+        bottom: rectBottom,
+        left: 100,
+        right: 700,
+        width: 600,
+        height: rectBottom - rectTop,
+        x: 100,
+        y: rectTop,
+        toJSON: () => ({}),
+      }),
+    });
+
+    // Hover -> above
+    wrap.dispatchEvent(new window.Event("mouseenter"));
+    assert.equal(toolbar.dataset.placement, "above");
+    assert.equal(toolbar.classList.contains("is-toolbar-below"), false);
+    assert.equal(toolbar.classList.contains("is-toolbar-inside"), false);
+
+    // Scroll so top leaves viewport while bottom fits -> below
+    rectTop = 80;
+    rectBottom = 320;
+    canvas.dispatchEvent(new window.Event("scroll"));
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(toolbar.dataset.placement, "below");
+    assert.equal(toolbar.classList.contains("is-toolbar-below"), true);
+    assert.equal(toolbar.classList.contains("is-toolbar-inside"), false);
+    assert.equal(toolbar.style.top, "");
+
+    // Scroll on tall drawing spanning viewport -> inside
+    rectTop = 20;
+    rectBottom = 860;
+    canvas.dispatchEvent(new window.Event("scroll"));
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(toolbar.dataset.placement, "inside");
+    assert.equal(toolbar.classList.contains("is-toolbar-inside"), true);
+    assert.equal(toolbar.style.top, "88px");
+
+    view.destroy();
+    canvas.remove();
+  } finally {
+    restore();
+  }
 });
