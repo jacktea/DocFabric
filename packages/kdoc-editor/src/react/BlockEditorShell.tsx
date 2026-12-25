@@ -57,6 +57,7 @@ import {
   shouldOpenSlashOnKey,
   slashContextAtCursor,
   slashInsertTarget,
+  subscribeBlockPermissionSync,
   toggleFoldAt,
   type BlockBox,
   type BlockInsertPlacement,
@@ -1997,9 +1998,18 @@ export function BlockEditorShell({
       ? measureFoldAnchor(editor, pageEl, hoverListItemPos)
       : null;
 
+  const [permVersion, setPermVersion] = useState(0);
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    return subscribeBlockPermissionSync(editor.view, () => {
+      setPermVersion((v) => v + 1);
+    });
+  }, [editor]);
+  void permVersion;
+
   return (
     <>
-      {!disabled && chrome.blockRail && (
+      {!preview && chrome.blockRail && (
         <NestedBlockHandles
           editor={editor}
           outerBlock={handleBlock}
@@ -2010,7 +2020,9 @@ export function BlockEditorShell({
           activeMenuLayer={menu?.layer ?? null}
           activeMenuMode={menu?.kind ?? null}
           activeMenuPos={menu?.blockPos ?? null}
-          dragEnabled={chrome.drag}
+          dragEnabled={chrome.drag && !disabled}
+          editorReadOnly={disabled}
+          onCopyBlockLink={onCopyBlockLink}
           outerFoldPos={outerFoldPos}
           outerFoldVisible={outerFoldVisible}
           innerFoldPos={innerFoldPos}

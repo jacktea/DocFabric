@@ -1,10 +1,31 @@
 import {
+  MAX_INCLUDE_DEPTH,
   advanceHeadingCounters,
   normalizeHeadingLevel,
+  type KDocNode,
 } from "@docfabric/kdoc-renderer";
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import {
+  advanceIncludeRecursionGuard,
+  applyHeadingOffset,
+  checkIncludeGuardViolation,
+  createIncludeRecursionGuard,
+  extractKdocHeadingPlainText,
+  readDocumentIncludeTarget,
+  type DocumentIncludeCacheEntry,
+  type IncludeRecursionGuard,
+} from "./documentIncludeState.ts";
 import { computeHeadingNumbersFromPmDoc } from "./headingNumbering.ts";
+
+export interface DocumentTocOptions {
+  /** Whether headings from resolved documentInclude blocks join the TOC (default true). */
+  includeEmbeddedHeadings?: boolean;
+  /** Optional map of resolved documentInclude cache entries keyed by target refKey. */
+  resolvedIncludes?: ReadonlyMap<string, DocumentIncludeCacheEntry>;
+  /** Maximum documentInclude recursion depth (default MAX_INCLUDE_DEPTH = 16). */
+  maxIncludeDepth?: number;
+}
 
 export interface DocumentTocItem {
   /** React key and navigation identifier; falls back when `blockId` is absent. */
@@ -109,17 +130,101 @@ function buildTocItems(rawItems: readonly RawTocItem[]): DocumentTocItem[] {
   });
 }
 
+function collectEmbeddedTocHeadings(
+  nodes: readonly KDocNode[],
+  anchorPos: number | null,
+  scopePrefix: string,
+  counters: number[],
+  guard: IncludeRecursionGuard,
+  resolvedIncludes: ReadonlyMap<string, DocumentIncludeCacheEntry>,
+  maxIncludeDepth: number,
+  out: RawTocItem[],
+) {
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i];
+    if (node.type === "codeBlock") continue;
+    if (node.type === "heading") {
+      const level = applyHeadingOffset(node.attrs?.level, guard.headingOffset);
+      const num =
+        node.attrs?.numbering === true
+          ? advanceHeadingCounters(counters, level, node.attrs?.numberingStart)
+          : undefined;
+      const text = extractKdocHeadingPlainText(node);
+      if (text.length > 0) {
+        const rawId = typeof node.id === "string" && node.id ? node.id : null;
+        out.push({
+          blockId: rawId
+            ? `${scopePrefix}::${rawId}`
+            : `${scopePrefix}::h-${i}`,
+          pos: anchorPos,
+          level,
+          text,
+          ...(num ? { number: num } : {}),
+        });
+      }
+      continue;
+    }
+    if (node.type === "documentInclude") {
+      const target = readDocumentIncludeTarget(
+        (node.attrs ?? {}) as Record<string, unknown>,
+      );
+      if (!target) continue;
+      if (checkIncludeGuardViolation(target, guard, maxIncludeDepth)) continue;
+      const entry = resolvedIncludes.get(target.refKey);
+      if (!entry || entry.unavailableReason || !Array.isArray(entry.content)) {
+        continue;
+      }
+      const nextScope = `${scopePrefix}/${node.id || `inc-${i}`}`;
+      collectEmbeddedTocHeadings(
+        entry.content,
+        anchorPos,
+        nextScope,
+        counters,
+        advanceIncludeRecursionGuard(guard, target),
+        resolvedIncludes,
+        maxIncludeDepth,
+        out,
+      );
+      continue;
+    }
+    if (Array.isArray(node.content) && node.content.length > 0) {
+      collectEmbeddedTocHeadings(
+        node.content,
+        anchorPos,
+        scopePrefix,
+        counters,
+        guard,
+        resolvedIncludes,
+        maxIncludeDepth,
+        out,
+      );
+    }
+  }
+}
+
 /** Extract heading-type blocks from a live ProseMirror document in order. */
-export function extractDocumentToc(doc: ProseMirrorNode): DocumentTocItem[] {
-  const headingNumbers = computeHeadingNumbersFromPmDoc(doc);
+export function extractDocumentToc(
+  doc: ProseMirrorNode,
+  options?: DocumentTocOptions,
+): DocumentTocItem[] {
+  const includeEmbeddedHeadings = options?.includeEmbeddedHeadings !== false;
+  const resolvedIncludes = options?.resolvedIncludes;
+  const maxIncludeDepth = options?.maxIncludeDepth ?? MAX_INCLUDE_DEPTH;
+  const headingNumbers = computeHeadingNumbersFromPmDoc(doc, options);
+  const counters = [0, 0, 0, 0, 0, 0];
   const raw: RawTocItem[] = [];
   doc.descendants((node, pos) => {
     if (node.type.name === "codeBlock") return false;
     if (node.type.name === "heading") {
+      const level = normalizeHeadingLevel(node.attrs?.level);
+      const liveNum =
+        node.attrs?.numbering === true
+          ? advanceHeadingCounters(counters, level, node.attrs?.numberingStart)
+          : undefined;
       const text = extractHeadingTextFromNode(node);
       if (text.length > 0) {
         const rawId = node.attrs?.id;
-        const num = headingNumbers.get(pos)?.label;
+        const num = headingNumbers.get(pos)?.label ?? liveNum;
         raw.push({
           blockId: typeof rawId === "string" && rawId ? rawId : null,
           pos,
@@ -127,6 +232,43 @@ export function extractDocumentToc(doc: ProseMirrorNode): DocumentTocItem[] {
           text,
           ...(num ? { number: num } : {}),
         });
+      }
+      return false;
+    }
+    if (
+      node.type.name === "documentInclude" &&
+      includeEmbeddedHeadings &&
+      resolvedIncludes &&
+      resolvedIncludes.size > 0
+    ) {
+      const target = readDocumentIncludeTarget(
+        node.attrs as Record<string, unknown>,
+      );
+      if (target) {
+        const guard = createIncludeRecursionGuard(0);
+        if (!checkIncludeGuardViolation(target, guard, maxIncludeDepth)) {
+          const entry = resolvedIncludes.get(target.refKey);
+          if (
+            entry &&
+            !entry.unavailableReason &&
+            Array.isArray(entry.content)
+          ) {
+            const scopePrefix =
+              typeof node.attrs?.id === "string" && node.attrs.id
+                ? node.attrs.id
+                : `inc-${pos}`;
+            collectEmbeddedTocHeadings(
+              entry.content,
+              pos,
+              scopePrefix,
+              counters,
+              advanceIncludeRecursionGuard(guard, target),
+              resolvedIncludes,
+              maxIncludeDepth,
+              raw,
+            );
+          }
+        }
       }
       return false;
     }
@@ -138,8 +280,12 @@ export function extractDocumentToc(doc: ProseMirrorNode): DocumentTocItem[] {
 /** Extract heading-type blocks from a KDoc/Tiptap JSON document in order. */
 export function extractDocumentTocFromJson(
   doc: JSONContent | null | undefined,
+  options?: DocumentTocOptions,
 ): DocumentTocItem[] {
   if (!doc) return [];
+  const includeEmbeddedHeadings = options?.includeEmbeddedHeadings !== false;
+  const resolvedIncludes = options?.resolvedIncludes;
+  const maxIncludeDepth = options?.maxIncludeDepth ?? MAX_INCLUDE_DEPTH;
   const raw: RawTocItem[] = [];
   const counters = [0, 0, 0, 0, 0, 0];
   const walk = (node: JSONContent) => {
@@ -160,6 +306,42 @@ export function extractDocumentTocFromJson(
           text,
           ...(num ? { number: num } : {}),
         });
+      }
+      return;
+    }
+    if (
+      node.type === "documentInclude" &&
+      includeEmbeddedHeadings &&
+      resolvedIncludes &&
+      resolvedIncludes.size > 0
+    ) {
+      const target = readDocumentIncludeTarget(
+        (node.attrs ?? {}) as Record<string, unknown>,
+      );
+      if (target) {
+        const guard = createIncludeRecursionGuard(0);
+        if (!checkIncludeGuardViolation(target, guard, maxIncludeDepth)) {
+          const entry = resolvedIncludes.get(target.refKey);
+          if (
+            entry &&
+            !entry.unavailableReason &&
+            Array.isArray(entry.content)
+          ) {
+            const rawId = node.attrs?.id ?? (node as { id?: unknown }).id;
+            const scopePrefix =
+              typeof rawId === "string" && rawId ? rawId : "inc";
+            collectEmbeddedTocHeadings(
+              entry.content,
+              null,
+              scopePrefix,
+              counters,
+              advanceIncludeRecursionGuard(guard, target),
+              resolvedIncludes,
+              maxIncludeDepth,
+              raw,
+            );
+          }
+        }
       }
       return;
     }

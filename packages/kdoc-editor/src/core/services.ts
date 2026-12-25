@@ -142,6 +142,31 @@ export interface KdocDrawingService {
   ): Promise<KdocDrawingPreview | null>;
 }
 
+export interface KdocDocumentIncludeResolution {
+  title: string;
+  content: KDocNode[];
+  /** 实际解析到的修订号（Pinned 时等于请求 revision，Live 时为当前最新修订号）。 */
+  resolvedRevision?: number;
+  isLive: boolean;
+  /** 无权、缺失、命中环路或超出深度上限时返回中性提示。 */
+  unavailableReason?: "missing" | "forbidden" | "cycle" | "max_depth" | "error";
+}
+
+export interface KdocDocumentIncludeHost {
+  resolveInclude(req: {
+    documentId: string;
+    blockId?: string;
+    revision?: number;
+    locale: string;
+    signal?: AbortSignal;
+  }): Promise<KdocDocumentIncludeResolution | null>;
+  onOpenIncludedDocument?(req: {
+    documentId: string;
+    blockId?: string;
+    revision?: number;
+  }): void;
+}
+
 export interface KdocPreviewHost {
   locale: string;
   assetService: KdocAssetService;
@@ -149,6 +174,7 @@ export interface KdocPreviewHost {
   snippets: KdocSnippetResolver;
   apiRefs?: KdocApiRefResolver;
   drawings?: KdocDrawingService;
+  documentIncludes?: KdocDocumentIncludeHost;
   /** 编辑态点击「转为可编辑内容」时将指定 snippetRef 替换为展开后的普通块。 */
   onDetachSnippetRef?: (
     blockId: string,

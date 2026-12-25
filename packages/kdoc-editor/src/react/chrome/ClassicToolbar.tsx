@@ -26,6 +26,7 @@ import {
   applyTextStyle,
   blockAlignLabels,
   blockAligns,
+  canEditBlockAt,
   changeIndent,
   classicOverflowItemsForBreakpoint,
   clearClassicFormatting,
@@ -53,6 +54,7 @@ import {
   setCellBackground,
   setCellBorder,
   splitTableCells,
+  subscribeBlockPermissionSync,
   toggleTableHeaderColumn,
   toggleTableHeaderRow,
   UNSET_BORDER,
@@ -145,7 +147,7 @@ export function ClassicToolbar({
   editor,
   preset = "classic-standard",
   stickyHeader = true,
-  readOnly = false,
+  readOnly: propReadOnly = false,
   ignoredShortcuts,
   onHostShortcut,
   restriction,
@@ -175,7 +177,24 @@ export function ClassicToolbar({
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const activePopoverRef = useRef<HTMLDivElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
+  const [permVersion, setPermVersion] = useState<number>(0);
   const [openDropdown, setOpenDropdown] = useState<ClassicDropdownId>(null);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    return subscribeBlockPermissionSync(editor.view, () => {
+      setPermVersion((v) => v + 1);
+    });
+  }, [editor]);
+
+  // permVersion & toolbarVersion intentionally invalidate block permission checks.
+  void permVersion;
+  void toolbarVersion;
+  const selectionCanEdit =
+    editor && !editor.isDestroyed
+      ? canEditBlockAt(editor.state, editor.state.selection.from)
+      : true;
+  const readOnly = propReadOnly || !selectionCanEdit;
   const [columnsPickerPos, setColumnsPickerPos] = useState<{
     top: number;
     left: number;

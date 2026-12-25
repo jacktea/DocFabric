@@ -9,7 +9,12 @@ import type {
   KdocResourceAdapter,
 } from "@docfabric/kdoc-renderer";
 import type {
+  BlockChromeAdapter,
+  BlockCreatedEvent,
+  BlockPermissionConfig,
+  BlockPermissionDeniedEvent,
   KdocHostShortcutHandler,
+  KdocStructureConstraint,
   ReplaceDocumentOptions,
   ScrollToBlockOptions,
 } from "../core/index.ts";
@@ -95,6 +100,7 @@ export class KdocEditorElement extends BaseHTMLElement {
       "allow-loopback-http",
       "allowed-image-schemes",
       "sticky-header",
+      "include-embedded-headings",
     ];
   }
 
@@ -134,6 +140,13 @@ export class KdocEditorElement extends BaseHTMLElement {
   private _uploadImage: KdocEditorVanillaOptions["uploadImage"];
   private _importExternalImage: KdocEditorVanillaOptions["importExternalImage"];
   private _onRequestAsset: KdocEditorVanillaOptions["onRequestAsset"];
+  private _blockPermissions: BlockPermissionConfig | undefined;
+  private _structureConstraint: KdocStructureConstraint | undefined;
+  private _blockChrome: BlockChromeAdapter | undefined;
+  private _includeEmbeddedHeadings: boolean | undefined;
+  private _onPermissionDenied:
+    ((event: BlockPermissionDeniedEvent) => void) | undefined;
+  private _onBlockCreated: ((events: BlockCreatedEvent[]) => void) | undefined;
 
   constructor() {
     super();
@@ -221,6 +234,13 @@ export class KdocEditorElement extends BaseHTMLElement {
         break;
       case "sticky-header":
         this._stickyHeader = parseBooleanAttr(this, "sticky-header", true);
+        break;
+      case "include-embedded-headings":
+        this._includeEmbeddedHeadings = parseBooleanAttr(
+          this,
+          "include-embedded-headings",
+          true,
+        );
         break;
     }
     this.syncMount();
@@ -470,6 +490,64 @@ export class KdocEditorElement extends BaseHTMLElement {
     this.syncMount();
   }
 
+  get blockPermissions(): BlockPermissionConfig | undefined {
+    return this._blockPermissions;
+  }
+  set blockPermissions(val: BlockPermissionConfig | undefined) {
+    this._blockPermissions = val;
+    if (this._instance) {
+      this._instance.setBlockPermissions(val ?? {}, this._structureConstraint);
+    } else {
+      this.syncMount();
+    }
+  }
+
+  get structureConstraint(): KdocStructureConstraint | undefined {
+    return this._structureConstraint;
+  }
+  set structureConstraint(val: KdocStructureConstraint | undefined) {
+    this._structureConstraint = val;
+    this.syncMount();
+  }
+
+  get blockChrome(): BlockChromeAdapter | undefined {
+    return this._blockChrome;
+  }
+  set blockChrome(val: BlockChromeAdapter | undefined) {
+    this._blockChrome = val;
+    this.syncMount();
+  }
+
+  get includeEmbeddedHeadings(): boolean {
+    if (this._includeEmbeddedHeadings !== undefined) {
+      return this._includeEmbeddedHeadings;
+    }
+    return parseBooleanAttr(this, "include-embedded-headings", true);
+  }
+  set includeEmbeddedHeadings(val: boolean | undefined) {
+    this._includeEmbeddedHeadings = val;
+    this.syncMount();
+  }
+
+  get onPermissionDenied():
+    ((event: BlockPermissionDeniedEvent) => void) | undefined {
+    return this._onPermissionDenied;
+  }
+  set onPermissionDenied(
+    val: ((event: BlockPermissionDeniedEvent) => void) | undefined,
+  ) {
+    this._onPermissionDenied = val;
+    this.syncMount();
+  }
+
+  get onBlockCreated(): ((events: BlockCreatedEvent[]) => void) | undefined {
+    return this._onBlockCreated;
+  }
+  set onBlockCreated(val: ((events: BlockCreatedEvent[]) => void) | undefined) {
+    this._onBlockCreated = val;
+    this.syncMount();
+  }
+
   getJSON(): JSONContent | null {
     return this._instance?.getJSON() ?? null;
   }
@@ -553,6 +631,21 @@ export class KdocEditorElement extends BaseHTMLElement {
 
   canRedo(): boolean {
     return this._instance?.canRedo() ?? false;
+  }
+
+  clearHistory(): boolean {
+    return this._instance?.clearHistory() ?? false;
+  }
+
+  setBlockPermissions(
+    config: BlockPermissionConfig,
+    structureConstraint?: KdocStructureConstraint,
+  ): void {
+    this._blockPermissions = config;
+    if (structureConstraint !== undefined) {
+      this._structureConstraint = structureConstraint;
+    }
+    this._instance?.setBlockPermissions(config, structureConstraint);
   }
 
   private emitEvent<T>(name: string, detail: T): void {
@@ -644,6 +737,26 @@ export class KdocEditorElement extends BaseHTMLElement {
       ...(this._onRequestAsset !== undefined
         ? { onRequestAsset: this._onRequestAsset }
         : {}),
+      ...(this._blockPermissions !== undefined
+        ? { blockPermissions: this._blockPermissions }
+        : {}),
+      ...(this._structureConstraint !== undefined
+        ? { structureConstraint: this._structureConstraint }
+        : {}),
+      ...(this._blockChrome !== undefined
+        ? { blockChrome: this._blockChrome }
+        : {}),
+      ...(this._includeEmbeddedHeadings !== undefined
+        ? { includeEmbeddedHeadings: this._includeEmbeddedHeadings }
+        : {}),
+      onPermissionDenied: (event: BlockPermissionDeniedEvent) => {
+        this._onPermissionDenied?.(event);
+        this.emitEvent("kdoc-permission-denied", event);
+      },
+      onBlockCreated: (events: BlockCreatedEvent[]) => {
+        this._onBlockCreated?.(events);
+        this.emitEvent("kdoc-blocks-created", { events });
+      },
       onReady: () => {
         this.emitEvent("kdoc-ready", { ready: true });
       },
@@ -699,8 +812,13 @@ export type {
   KdocEditorVanillaOptions,
 } from "../vanilla/index.ts";
 export type {
+  BlockChromeAdapter,
+  BlockCreatedEvent,
+  BlockPermissionConfig,
+  BlockPermissionDeniedEvent,
   KdocHostShortcutHandler,
   KdocImageSrcPolicy,
+  KdocStructureConstraint,
   ReplaceDocumentOptions,
   ScrollToBlockOptions,
 };

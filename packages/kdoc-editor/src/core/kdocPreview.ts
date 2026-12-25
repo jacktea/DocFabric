@@ -9,10 +9,12 @@
 
 import {
   KDOC_ZH_LABELS,
+  MAX_INCLUDE_DEPTH,
   collectBlockRefs,
   kdocUiLabels,
   renderKdocHtml,
   type KDocNode,
+  type KdocIncludeResolution,
   type KdocRenderContext,
 } from "@docfabric/kdoc-renderer";
 import { assetPreviews } from "./assetPreviewStore.ts";
@@ -20,6 +22,13 @@ import {
   createAttachmentDisplayContext,
   resolveAttachmentMeta,
 } from "./attachmentDisplay.ts";
+import {
+  advanceIncludeRecursionGuard,
+  checkIncludeGuardViolation,
+  createIncludeRecursionGuard,
+  readDocumentIncludeTarget,
+  type IncludeRecursionGuard,
+} from "./documentIncludeState.ts";
 import {
   createImageDisplayRecord,
   resolveImageDisplay,
@@ -30,6 +39,23 @@ import type { KdocPreviewHost } from "./services.ts";
 export type { KdocPreviewHost, KdocPreviewHostRef } from "./services.ts";
 
 const MAX_SNIPPET_DEPTH = 32;
+
+function collectDocumentIncludeNodes(nodes: readonly KDocNode[]): KDocNode[] {
+  const result: KDocNode[] = [];
+  const walk = (list: readonly KDocNode[]) => {
+    for (const node of list) {
+      if (node.type === "documentInclude") {
+        result.push(node);
+        continue;
+      }
+      if (Array.isArray(node.content) && node.content.length > 0) {
+        walk(node.content);
+      }
+    }
+  };
+  walk(nodes);
+  return result;
+}
 
 export interface PreparedKdocPreview {
   html: string;
@@ -52,8 +78,10 @@ async function buildContext(
   depth: number,
   acquired: string[],
   drawingCleanups: Array<() => void>,
+  includeGuard: IncludeRecursionGuard = createIncludeRecursionGuard(),
 ): Promise<KdocRenderContext> {
   const refs = collectBlockRefs(nodes);
+  const includeNodes = collectDocumentIncludeNodes(nodes);
   const images = new Map<string, { src: string; alt: string }>();
   const drawings = new Map<string, { src: string; title?: string }>();
   const attachments = new Map<
@@ -65,6 +93,7 @@ async function buildContext(
     { content: KDocNode[]; context: KdocRenderContext }
   >();
   const documents = new Map<string, { href: string; title: string }>();
+  const includes = new Map<string, KdocIncludeResolution>();
 
   const imageContext: ImageDisplayContext = {
     assetService: host.assetService,
@@ -163,6 +192,7 @@ async function buildContext(
         depth + 1,
         acquired,
         drawingCleanups,
+        includeGuard,
       );
       snippets.set(blockId, { content, context });
     }),
@@ -182,6 +212,67 @@ async function buildContext(
         // Unauthorized/missing targets render the shared missing card.
       }
     }),
+    ...includeNodes.map(async (node) => {
+      const blockId = node.id ?? "";
+      if (!blockId) return;
+      const target = readDocumentIncludeTarget(
+        (node.attrs ?? {}) as Record<string, unknown>,
+      );
+      if (!target) {
+        includes.set(blockId, { content: [], unavailableReason: "missing" });
+        return;
+      }
+      const blocked = checkIncludeGuardViolation(
+        target,
+        includeGuard,
+        MAX_INCLUDE_DEPTH,
+      );
+      if (blocked) {
+        includes.set(blockId, { content: [], unavailableReason: blocked });
+        return;
+      }
+      if (!host.documentIncludes) {
+        includes.set(blockId, { content: [], unavailableReason: "missing" });
+        return;
+      }
+      try {
+        const resolved = await host.documentIncludes.resolveInclude({
+          documentId: target.documentId,
+          ...(target.blockId ? { blockId: target.blockId } : {}),
+          ...(target.revision !== undefined
+            ? { revision: target.revision }
+            : {}),
+          locale: host.locale,
+        });
+        if (!resolved || resolved.unavailableReason) {
+          includes.set(blockId, {
+            content: [],
+            unavailableReason: resolved?.unavailableReason ?? "missing",
+          });
+          return;
+        }
+        const childGuard = advanceIncludeRecursionGuard(includeGuard, target);
+        const childContext = await buildContext(
+          resolved.content,
+          host,
+          depth + 1,
+          acquired,
+          drawingCleanups,
+          childGuard,
+        );
+        includes.set(blockId, {
+          title: resolved.title,
+          content: resolved.content,
+          ...(resolved.resolvedRevision !== undefined
+            ? { resolvedRevision: resolved.resolvedRevision }
+            : {}),
+          isLive: resolved.isLive,
+          context: childContext,
+        });
+      } catch {
+        includes.set(blockId, { content: [], unavailableReason: "error" });
+      }
+    }),
   ]);
 
   return {
@@ -190,6 +281,7 @@ async function buildContext(
     resolveAttachment: (blockId) => attachments.get(blockId) ?? null,
     resolveSnippet: (blockId) => snippets.get(blockId) ?? null,
     resolveDocument: (blockId) => documents.get(blockId) ?? null,
+    resolveInclude: (blockId) => includes.get(blockId) ?? null,
   };
 }
 

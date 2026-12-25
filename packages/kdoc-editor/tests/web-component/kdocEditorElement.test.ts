@@ -237,4 +237,139 @@ describe("@docfabric/kdoc-editor/web-component (<kdoc-editor>)", () => {
       await flushTimers();
     }
   });
+
+  test("maps blockPermissions/structureConstraint/blockChrome/includeEmbeddedHeadings, exposes setBlockPermissions & clearHistory, and dispatches composed kdoc-permission-denied & kdoc-blocks-created events", async () => {
+    const el = document.createElement("kdoc-editor") as KdocEditorElementType;
+    el.imageSourceMode = "external-allowed";
+    el.value = {
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          attrs: { id: "wc-sec-1" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "wc-p-1" },
+              content: [{ type: "text", text: "WC section text" }],
+            },
+          ],
+        },
+      ],
+    };
+    el.blockPermissions = {
+      blocks: {
+        "wc-sec-1": "editable",
+      },
+    };
+    el.includeEmbeddedHeadings = false;
+    el.blockChrome = {
+      renderHeader(ctx) {
+        const div = document.createElement("div");
+        div.className = "wc-chrome-hdr";
+        div.setAttribute("data-ro", String(ctx.effectiveReadOnly));
+        return div;
+      },
+      updateHeader(div, ctx) {
+        div.setAttribute("data-ro", String(ctx.effectiveReadOnly));
+      },
+    };
+
+    const deniedEvents: CustomEvent[] = [];
+    const createdEvents: CustomEvent[] = [];
+    const onDenied = (ev: Event) => deniedEvents.push(ev as CustomEvent);
+    const onCreated = (ev: Event) => createdEvents.push(ev as CustomEvent);
+    document.body.addEventListener("kdoc-permission-denied", onDenied);
+    document.body.addEventListener("kdoc-blocks-created", onCreated);
+
+    document.body.append(el);
+    await flushTimers();
+
+    try {
+      assert.equal(el.includeEmbeddedHeadings, false);
+      const hdr = el.shadowRoot?.querySelector(".wc-chrome-hdr");
+      assert.ok(hdr);
+      assert.equal(hdr.getAttribute("data-ro"), "false");
+
+      el.imageSourceMode = "external-allowed";
+      el.setBlockPermissions({
+        blocks: {
+          "wc-sec-1": "editable",
+        },
+      });
+      await flushTimers();
+      el.insertExternalImage("https://example.com/demo.png", "demo");
+      await flushTimers();
+
+      el.setBlockPermissions({
+        blocks: {
+          "wc-sec-1": "readonly",
+        },
+      });
+      await flushTimers();
+      assert.equal(hdr.getAttribute("data-ro"), "true");
+      assert.equal(el.clearHistory(), true);
+
+      // 触发真实受控写操作（粘贴被阻断）验证 Shadow DOM 事件穿透（bubbles + composed）
+      const pmEl = el.shadowRoot?.querySelector<HTMLElement>(".tiptap");
+      assert.ok(pmEl);
+      const pasteEvent = new win.Event("paste", {
+        bubbles: true,
+        cancelable: true,
+      }) as Event & { clipboardData?: unknown };
+      Object.defineProperty(pasteEvent, "clipboardData", {
+        value: {
+          files: [],
+          items: [],
+          types: ["text/plain"],
+          getData: (fmt: string) => (fmt === "text/plain" ? "forbidden" : ""),
+        },
+      });
+      pmEl.dispatchEvent(pasteEvent);
+      await flushTimers();
+
+      assert.ok(
+        deniedEvents.length > 0,
+        "expected kdoc-permission-denied to bubble out of Shadow DOM",
+      );
+      assert.equal(deniedEvents[0].bubbles, true);
+      assert.equal(deniedEvents[0].composed, true);
+      assert.equal(deniedEvents[0].detail.action, "paste");
+
+      assert.ok(
+        createdEvents.length > 0,
+        "expected kdoc-blocks-created to bubble out of Shadow DOM",
+      );
+      assert.equal(createdEvents[0].bubbles, true);
+      assert.equal(createdEvents[0].composed, true);
+      assert.ok(
+        createdEvents.some((ev) =>
+          (
+            ev.detail.events as Array<{ blockId: string; nodeType: string }>
+          ).some(
+            (item) =>
+              typeof item.blockId === "string" &&
+              item.blockId.length > 0 &&
+              item.nodeType.length > 0,
+          ),
+        ),
+      );
+
+      // 同时确认 shadow 样式包含只读变量与 section/documentInclude 规则
+      const shadowStyle = el.shadowRoot?.querySelector(
+        "style[data-kdoc-editor-shadow-style]",
+      );
+      const css = shadowStyle?.textContent ?? "";
+      assert.match(css, /--kdoc-editor-readonly-bg/);
+      assert.match(css, /--kdoc-editor-readonly-border/);
+      assert.match(css, /\.kdoc-block-readonly/);
+      assert.match(css, /\.kdoc-include/);
+      assert.match(css, /\.kdoc-section/);
+    } finally {
+      document.body.removeEventListener("kdoc-permission-denied", onDenied);
+      document.body.removeEventListener("kdoc-blocks-created", onCreated);
+      el.remove();
+      await flushTimers();
+    }
+  });
 });
