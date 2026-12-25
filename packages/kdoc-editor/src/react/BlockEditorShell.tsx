@@ -388,6 +388,35 @@ function sameHoverMediaTarget(
  * 承载内外双轨块手柄、拖拽排序、斜杠命令面板、选区气泡、表格插入辅助线与
  * 块上下文浮层。
  */
+const CONTEXT_TOOLBAR_NODE_TYPES: ReadonlySet<string> = new Set([
+  "callout",
+  "attachment",
+  "snippetRef",
+  "mathBlock",
+  "tabs",
+  "details",
+  "columns",
+]);
+
+function selectionContextToolbarBlockPos(
+  state: Editor["state"],
+): number | null {
+  const sel = state.selection;
+  if (
+    sel instanceof NodeSelection &&
+    CONTEXT_TOOLBAR_NODE_TYPES.has(sel.node.type.name)
+  ) {
+    return sel.from;
+  }
+  const { $from } = sel;
+  for (let depth = $from.depth; depth >= 1; depth -= 1) {
+    if (CONTEXT_TOOLBAR_NODE_TYPES.has($from.node(depth).type.name)) {
+      return $from.before(depth);
+    }
+  }
+  return null;
+}
+
 export function BlockEditorShell({
   editor,
   rootRef,
@@ -451,6 +480,8 @@ export function BlockEditorShell({
   const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
   const selectionBlockRef = useRef<BlockBox | null>(null);
   selectionBlockRef.current = selectionBlock;
+  const [contextToolbarBlock, setContextToolbarBlock] =
+    useState<BlockBox | null>(null);
   const [hoverSubBlock, setHoverSubBlock] = useState<NestedBlockBox | null>(
     null,
   );
@@ -618,6 +649,12 @@ export function BlockEditorShell({
       );
       const next = measureBlock(e, page, selectionBlockPos(e));
       setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      const ctxPos = selectionContextToolbarBlockPos(e.state);
+      const nextCtxBlock =
+        ctxPos === null ? null : measureBlock(e, page, ctxPos);
+      setContextToolbarBlock((prev) =>
+        sameBlock(prev, nextCtxBlock) ? prev : nextCtxBlock,
+      );
       const nextCollapsed = collectCollapsedFoldAnchors(e, page);
       if (!sameFoldAnchors(collapsedFoldAnchorsRef.current, nextCollapsed)) {
         setCollapsedFoldAnchors(nextCollapsed);
@@ -966,9 +1003,7 @@ export function BlockEditorShell({
 
   useEffect(() => {
     if (menu) {
-      menuRef.current
-        ?.querySelector<HTMLButtonElement>("button:not([disabled])")
-        ?.focus();
+      menuRef.current?.focus({ preventScroll: true });
     }
     if (editor && !editor.isDestroyed) {
       setInsertAnchorHighlight(
@@ -2089,14 +2124,14 @@ export function BlockEditorShell({
         chrome.blockToolbar &&
         contextual &&
         selectionVisible &&
-        selectionBlock && (
+        (contextToolbarBlock ?? selectionBlock) && (
           <div
             className="block-toolbar"
             role="toolbar"
             aria-label="当前块设置"
             style={{
-              top: selectionBlock.top - 6,
-              left: selectionBlock.left,
+              top: (contextToolbarBlock ?? selectionBlock)!.top - 6,
+              left: (contextToolbarBlock ?? selectionBlock)!.left,
             }}
           >
             {renderContextualToolbar()}

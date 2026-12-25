@@ -20,6 +20,8 @@ import {
   BLOCK_PERMISSION_BYPASS_META,
   BLOCK_PERMISSION_MOVE_META,
   blockPermissionPluginKey,
+  blockTypeIcon,
+  blockContent,
   canDeleteBlockAt,
   canEditBlockAt,
   canInsertAtPos,
@@ -52,6 +54,7 @@ import {
   type BlockChromeAdapter,
   type BlockCreatedEvent,
   type BlockPermissionDeniedEvent,
+  type SectionLifecycleEvent,
 } from "../../src/core/index.ts";
 import { SectionNodeView } from "../../src/core/sectionNodeView.ts";
 import { undo, undoDepth, redoDepth } from "@tiptap/pm/history";
@@ -134,6 +137,9 @@ function createHeadlessEditor(
     ensureTrailingBlock?: boolean;
     onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
     onBlockCreated?: (events: BlockCreatedEvent[]) => void;
+    onSectionInserted?: (event: SectionLifecycleEvent) => void;
+    onSectionUpdated?: (event: SectionLifecycleEvent) => void;
+    onSectionDeleted?: (event: SectionLifecycleEvent) => void;
   } = {},
 ) {
   const el = document.createElement("div");
@@ -148,6 +154,9 @@ function createHeadlessEditor(
         : undefined,
     onPermissionDenied: options.onPermissionDenied,
     onBlockCreated: options.onBlockCreated,
+    onSectionInserted: options.onSectionInserted,
+    onSectionUpdated: options.onSectionUpdated,
+    onSectionDeleted: options.onSectionDeleted,
   });
   const editor = new Editor({
     element: el,
@@ -2276,6 +2285,128 @@ test("default-readonly initial mount syncs DrawingBlockNodeView and InlineMathNo
       7,
     );
     assert.equal(inlineMathEl.getAttribute("role"), "button");
+  } finally {
+    cleanup();
+  }
+});
+
+test("section icon, opt-in insert gating, and insert/update/delete lifecycle callbacks work with undo and remote origin", () => {
+  const inserted: SectionLifecycleEvent[] = [];
+  const updated: SectionLifecycleEvent[] = [];
+  const deleted: SectionLifecycleEvent[] = [];
+
+  const { editor, cleanup } = createHeadlessEditor(
+    {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "top_p" },
+          content: [{ type: "text", text: "Top paragraph" }],
+        },
+        {
+          type: "section",
+          attrs: { id: "sec_1" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "sec_1_p" },
+              content: [{ type: "text", text: "Hello" }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      onSectionInserted: (ev) => inserted.push(ev),
+      onSectionUpdated: (ev) => updated.push(ev),
+      onSectionDeleted: (ev) => deleted.push(ev),
+    },
+  );
+
+  try {
+    // 1. Default insertKinds does NOT include section
+    assert.equal(
+      insertKinds.some(([kind]) => kind === "section"),
+      false,
+    );
+
+    // 2. blockTypeIcon returns dedicated "section" icon instead of paragraph "text-type"
+    const sec1Pos = findBlockPosById(editor.state, "sec_1");
+    assert.equal(blockTypeIcon(editor.state.doc.nodeAt(sec1Pos)), "section");
+
+    // 3. Opt-in insertKinds allows section at doc root, blocks it inside a section
+    const optInItems: (readonly [string, string])[] = [
+      ...insertKinds,
+      ["section", "分段容器"],
+    ];
+    const topPos = findBlockPosById(editor.state, "top_p");
+    const insideSecPos = findBlockPosById(editor.state, "sec_1_p");
+    assert.equal(
+      filterInsertItemsForPos(optInItems, editor.state, topPos).some(
+        ([k]) => k === "section",
+      ),
+      true,
+    );
+    assert.equal(
+      filterInsertItemsForPos(optInItems, editor.state, insideSecPos).some(
+        ([k]) => k === "section",
+      ),
+      false,
+    );
+
+    // 4. Insert a new section -> fires onSectionInserted
+    const newSecJson = blockContent("section");
+    const newSecId = String(newSecJson.attrs?.id ?? "");
+    assert.equal(newSecJson.type, "section");
+    assert.ok(newSecId);
+    const insTr = planBlockInsert(
+      editor.state,
+      sec1Pos,
+      newSecJson,
+      undefined,
+      "after",
+    );
+    assert.ok(insTr);
+    editor.view.dispatch(insTr);
+    assert.equal(inserted.length, 1);
+    assert.equal(inserted[0].type, "inserted");
+    assert.equal(inserted[0].sectionId, newSecId);
+    assert.equal(inserted[0].index, 2);
+    assert.equal(inserted[0].origin, "user");
+
+    // 5. Edit child text inside sec_1 -> fires onSectionUpdated with previousNode
+    const sec1PPos = findBlockPosById(editor.state, "sec_1_p");
+    editor.view.dispatch(editor.state.tr.insertText(" world", sec1PPos + 6));
+    assert.equal(updated.length, 1);
+    assert.equal(updated[0].type, "updated");
+    assert.equal(updated[0].sectionId, "sec_1");
+    assert.equal(updated[0].origin, "user");
+    assert.ok(updated[0].previousNode);
+
+    // 6. Remote bypass edit -> origin is "remote"
+    editor.view.dispatch(
+      editor.state.tr
+        .insertText("!", sec1PPos + 12)
+        .setMeta(BLOCK_PERMISSION_BYPASS_META, "remote"),
+    );
+    assert.equal(updated.length, 2);
+    assert.equal(updated[1].origin, "remote");
+
+    // 7. Delete whole sec_1 -> fires onSectionDeleted with previous snapshot & index
+    const delTr = deleteBlockTransaction(editor.state, sec1Pos);
+    assert.ok(delTr);
+    editor.view.dispatch(delTr);
+    assert.equal(deleted.length, 1);
+    assert.equal(deleted[0].type, "deleted");
+    assert.equal(deleted[0].sectionId, "sec_1");
+    assert.equal(deleted[0].index, 1);
+    assert.equal(deleted[0].node.type, "section");
+
+    // 8. Undo deletion -> fires onSectionInserted for sec_1 again
+    undo(editor.state, editor.view.dispatch);
+    assert.equal(inserted.length, 2);
+    assert.equal(inserted[1].sectionId, "sec_1");
   } finally {
     cleanup();
   }

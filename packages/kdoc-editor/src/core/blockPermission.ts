@@ -8,7 +8,7 @@
 // - 维护单调递增 `permissionVersion`、`sessionCreatedRootIds` 与只读 `DecorationSet`；
 // - 高频边界快捷键：`Mod-a` 分层全选、边界 `Backspace`/`Delete` 防误合并。
 
-import type { Editor } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import { history } from "@tiptap/pm/history";
 import type { Node as ProseMirrorNode, Slice } from "@tiptap/pm/model";
 import {
@@ -107,11 +107,23 @@ export interface BlockCreatedEvent {
   origin: "user" | "paste" | "drop" | "system";
 }
 
+export interface SectionLifecycleEvent {
+  type: "inserted" | "updated" | "deleted";
+  sectionId: string;
+  index: number;
+  node: JSONContent;
+  origin: "user" | "paste" | "drop" | "host" | "remote" | "system";
+  previousNode?: JSONContent;
+}
+
 export interface BlockPermissionPluginOptions {
   config?: BlockPermissionConfig;
   structureConstraint?: KdocStructureConstraint;
   onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
   onBlockCreated?: (events: BlockCreatedEvent[]) => void;
+  onSectionInserted?: (event: SectionLifecycleEvent) => void;
+  onSectionUpdated?: (event: SectionLifecycleEvent) => void;
+  onSectionDeleted?: (event: SectionLifecycleEvent) => void;
   throttleMs?: number;
 }
 
@@ -1958,6 +1970,65 @@ function isBoundaryCrossReadonlyKey(
   return { blocked: false };
 }
 
+function collectTopLevelSections(
+  doc: ProseMirrorNode,
+): Map<string, { node: ProseMirrorNode; index: number }> {
+  const map = new Map<string, { node: ProseMirrorNode; index: number }>();
+  for (let i = 0; i < doc.childCount; i += 1) {
+    const child = doc.child(i);
+    if (child.type.name !== "section") continue;
+    const id = typeof child.attrs?.id === "string" ? child.attrs.id : "";
+    if (!id) continue;
+    map.set(id, { node: child, index: i });
+  }
+  return map;
+}
+
+function diffSectionLifecycleEvents(
+  oldDoc: ProseMirrorNode,
+  newDoc: ProseMirrorNode,
+  origin: SectionLifecycleEvent["origin"],
+): SectionLifecycleEvent[] {
+  const oldSections = collectTopLevelSections(oldDoc);
+  const newSections = collectTopLevelSections(newDoc);
+  const events: SectionLifecycleEvent[] = [];
+
+  for (const [id, oldEntry] of oldSections) {
+    const nextEntry = newSections.get(id);
+    if (!nextEntry) {
+      events.push({
+        type: "deleted",
+        sectionId: id,
+        index: oldEntry.index,
+        node: oldEntry.node.toJSON() as JSONContent,
+        origin,
+      });
+    } else if (!oldEntry.node.eq(nextEntry.node)) {
+      events.push({
+        type: "updated",
+        sectionId: id,
+        index: nextEntry.index,
+        node: nextEntry.node.toJSON() as JSONContent,
+        previousNode: oldEntry.node.toJSON() as JSONContent,
+        origin,
+      });
+    }
+  }
+
+  for (const [id, nextEntry] of newSections) {
+    if (oldSections.has(id)) continue;
+    events.push({
+      type: "inserted",
+      sectionId: id,
+      index: nextEntry.index,
+      node: nextEntry.node.toJSON() as JSONContent,
+      origin,
+    });
+  }
+
+  return events;
+}
+
 export function createBlockPermissionPlugin(
   options: BlockPermissionPluginOptions = {},
 ): Plugin<BlockPermissionPluginState> {
@@ -1969,6 +2040,17 @@ export function createBlockPermissionPlugin(
     BlockPermissionPluginState,
     ReadonlyArray<{ seq: number; event: BlockCreatedEvent }>
   >();
+  let nextSectionSeq = 0;
+  let consumedSectionSeq = 0;
+  const pendingSectionByState = new WeakMap<
+    BlockPermissionPluginState,
+    ReadonlyArray<{ seq: number; event: SectionLifecycleEvent }>
+  >();
+  const hasSectionLifecycle = Boolean(
+    options.onSectionInserted ||
+    options.onSectionUpdated ||
+    options.onSectionDeleted,
+  );
 
   const emitDenied = (event: BlockPermissionDeniedEvent) => {
     if (!options.onPermissionDenied) return;
@@ -2163,6 +2245,34 @@ export function createBlockPermissionPlugin(
         if (options.onBlockCreated && nextPending.length > 0) {
           pendingCreatedByState.set(nextState, nextPending);
         }
+        if (hasSectionLifecycle) {
+          const prevSectionPending = (
+            pendingSectionByState.get(value) ?? []
+          ).filter((item) => item.seq > consumedSectionSeq);
+          const sectionEvents = tr.docChanged
+            ? diffSectionLifecycleEvents(
+                oldState.doc,
+                newState.doc,
+                bypass === "host" || bypass === "remote" || bypass === "system"
+                  ? bypass
+                  : tr.getMeta("paste")
+                    ? "paste"
+                    : tr.getMeta("uiEvent") === "drop"
+                      ? "drop"
+                      : "user",
+              )
+            : [];
+          const nextSectionPending = [
+            ...prevSectionPending,
+            ...sectionEvents.map((event) => ({
+              seq: ++nextSectionSeq,
+              event,
+            })),
+          ];
+          if (nextSectionPending.length > 0) {
+            pendingSectionByState.set(nextState, nextSectionPending);
+          }
+        }
         return nextState;
       },
     },
@@ -2218,6 +2328,24 @@ export function createBlockPermissionPlugin(
             if (fresh.length > 0) {
               consumedCreatedSeq = fresh[fresh.length - 1].seq;
               options.onBlockCreated(fresh.map((item) => item.event));
+            }
+          }
+          if (hasSectionLifecycle) {
+            const pending = pendingSectionByState.get(nextPs);
+            const fresh = pending
+              ? pending.filter((item) => item.seq > consumedSectionSeq)
+              : [];
+            if (fresh.length > 0) {
+              consumedSectionSeq = fresh[fresh.length - 1].seq;
+              for (const { event } of fresh) {
+                if (event.type === "inserted") {
+                  options.onSectionInserted?.(event);
+                } else if (event.type === "updated") {
+                  options.onSectionUpdated?.(event);
+                } else if (event.type === "deleted") {
+                  options.onSectionDeleted?.(event);
+                }
+              }
             }
           }
         },

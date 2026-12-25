@@ -302,6 +302,7 @@ import {
   setBlockPermissions,
   canEditBlockAt,
   blockPermissionPluginKey,
+  insertKinds,
 } from "@docfabric/kdoc-editor/core";
 import { mountKdocEditor } from "@docfabric/kdoc-editor/vanilla";
 import "@docfabric/kdoc-editor/web-component";
@@ -1704,6 +1705,30 @@ function mountAll() {
 
     const freeHost = document.getElementById("free-section-host");
     if (freeHost) {
+      const sectionEvents = [];
+      const logSectionEvent = (ev) => {
+        const label =
+          ev.type === "inserted"
+            ? "INSERT"
+            : ev.type === "updated"
+              ? "UPDATE"
+              : "DELETE";
+        sectionEvents.unshift(
+          label +
+            " id=" +
+            ev.sectionId +
+            " index=" +
+            ev.index +
+            " origin=" +
+            ev.origin,
+        );
+        if (sectionEvents.length > 6) sectionEvents.length = 6;
+        const logEl = document.getElementById("section-lifecycle-log");
+        if (logEl) {
+          logEl.textContent =
+            "section 生命周期回调：" + sectionEvents.join(" ｜ ");
+        }
+      };
       freeRoot = createRoot(freeHost);
       freeRoot.render(
         createElement(KdocEditor, {
@@ -1711,6 +1736,10 @@ function mountAll() {
           valueFormat: "kdoc",
           variant: "block",
           theme: currentTheme,
+          insertKinds: [...insertKinds, ["section", "分段容器"]],
+          onSectionInserted: logSectionEvent,
+          onSectionUpdated: logSectionEvent,
+          onSectionDeleted: logSectionEvent,
           ariaLabel: "无约束普通 section 对照编辑器",
         }),
       );
@@ -2449,8 +2478,11 @@ function demoPage(wcOnly) {
 
   <section class="demo-pane" id="free-section-pane">
     <header class="demo-pane-head">
-      <strong>场景 1 对照 · 无约束普通 section（未注入 allowedChildTypesByParent / KdocStructureConstraint，允许多标题）</strong>
+      <strong>场景 1 对照 · 无约束普通 section（未注入结构约束 · 已显式开启 insertKinds: section 与插入/编辑/删除回调）</strong>
     </header>
+    <div class="demo-note-bar">
+      <span id="section-lifecycle-log">section 生命周期回调：尚未触发（可在下方顶层「+」/「在下方添加」选择「分段容器」，编辑内容或删除整段查看回调）</span>
+    </div>
     <div class="demo-pane-body" id="free-section-host"></div>
   </section>
 

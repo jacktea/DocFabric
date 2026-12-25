@@ -517,6 +517,7 @@ export function BlockHandleMenu({
       className={`editor-menu editor-block-menu editor-block-menu--${mode}`}
       ref={menuRef}
       role="menu"
+      tabIndex={-1}
       aria-label={mode === "insert" ? "插入内容" : "块操作"}
       data-menu-mode={mode}
       style={{

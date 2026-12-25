@@ -160,3 +160,31 @@ test("diff and comparison styles fall back to --kdoc-editor-* instead of hardcod
     );
   }
 });
+
+test("readonly blocks share editable visual layout and section hover uses non-layout outline", () => {
+  const readonlyRule = stylesCss.match(
+    /\.tiptap \.kdoc-block-readonly,\s*\.tiptap \[data-kdoc-readonly="true"\]\s*\{([^}]*)\}/,
+  );
+  assert.ok(readonlyRule, "readonly block hook rule must remain defined");
+  assert.doesNotMatch(
+    readonlyRule[1],
+    /(^|[;\s])(border|padding|background|margin)(-[\w-]+)?\s*:/,
+    "readonly blocks must not add left border, background, or indentation",
+  );
+
+  const sectionHoverRule = stylesCss.match(
+    /\.kdoc-section:hover\s*\{([^}]*)\}/,
+  );
+  assert.ok(sectionHoverRule, "section hover rule must be defined");
+  assert.match(sectionHoverRule[1], /outline-color:/);
+  assert.doesNotMatch(sectionHoverRule[1], /(^|[;\s])border(-[\w-]+)?\s*:/);
+  assert.match(
+    stylesCss,
+    /\.kdoc-section\s*\{[^}]*border-radius:\s*0;/,
+    "section hover frame must use sharp corners (no border-radius)",
+  );
+  assert.match(
+    stylesCss,
+    /\.kdoc-section\s*\{[^}]*outline:\s*1px solid transparent;/,
+  );
+});

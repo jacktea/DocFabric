@@ -25,6 +25,7 @@ import {
   type BlockChromeAdapter,
   type BlockCreatedEvent,
   type BlockPermissionDeniedEvent,
+  type SectionLifecycleEvent,
 } from "./blockPermission.ts";
 import {
   SectionNodeView,
@@ -843,6 +844,9 @@ export interface EditorPermissionOptions {
   structureConstraint?: KdocStructureConstraint;
   onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
   onBlockCreated?: (events: BlockCreatedEvent[]) => void;
+  onSectionInserted?: (event: SectionLifecycleEvent) => void;
+  onSectionUpdated?: (event: SectionLifecycleEvent) => void;
+  onSectionDeleted?: (event: SectionLifecycleEvent) => void;
   blockChrome?: BlockChromeAdapter;
   includeEmbeddedHeadingsRef?: { current: boolean };
 }
@@ -857,6 +861,9 @@ export const editorStatePlugins = (
     structureConstraint: permissionOptions.structureConstraint,
     onPermissionDenied: permissionOptions.onPermissionDenied,
     onBlockCreated: permissionOptions.onBlockCreated,
+    onSectionInserted: permissionOptions.onSectionInserted,
+    onSectionUpdated: permissionOptions.onSectionUpdated,
+    onSectionDeleted: permissionOptions.onSectionDeleted,
   }),
   createSectionChromeSyncPlugin(),
   createDocumentIncludeSyncPlugin(),
@@ -1285,6 +1292,10 @@ export interface EditorExtensionOptions extends KdocImageSrcPolicy {
   onPermissionDenied?: (event: BlockPermissionDeniedEvent) => void;
   /** 事务放行后产生新 blockId 时回调。 */
   onBlockCreated?: (events: BlockCreatedEvent[]) => void;
+  /** 顶层 section 插入/更新/删除生命周期回调。 */
+  onSectionInserted?: (event: SectionLifecycleEvent) => void;
+  onSectionUpdated?: (event: SectionLifecycleEvent) => void;
+  onSectionDeleted?: (event: SectionLifecycleEvent) => void;
   /** 是否将已解析 documentInclude 内标题汇入 TOC 与连续编号（默认 true）。 */
   includeEmbeddedHeadings?: boolean;
   /** 动态 includeEmbeddedHeadings 引用。 */
@@ -1315,6 +1326,9 @@ export const createEditorExtensions = (
     blockChrome,
     onPermissionDenied,
     onBlockCreated,
+    onSectionInserted,
+    onSectionUpdated,
+    onSectionDeleted,
     includeEmbeddedHeadings,
     includeEmbeddedHeadingsRef,
   } = options;
@@ -2814,6 +2828,9 @@ export const createEditorExtensions = (
           blockChrome,
           onPermissionDenied,
           onBlockCreated,
+          onSectionInserted,
+          onSectionUpdated,
+          onSectionDeleted,
           includeEmbeddedHeadingsRef: effectiveIncludeHeadingsRef,
         }),
     }),
@@ -3594,6 +3611,11 @@ export function blockContent(kind: string): JSONContent {
     return {
       ...base,
       attrs: { ...base.attrs, summary: "详情" },
+      content: [p()],
+    };
+  if (kind === "section")
+    return {
+      ...base,
       content: [p()],
     };
   return {

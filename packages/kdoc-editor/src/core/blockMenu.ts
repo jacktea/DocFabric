@@ -55,6 +55,7 @@ export type BlockMenuIconName =
   | "tabs"
   | "details"
   | "columns"
+  | "section"
   | "sigma"
   | "mermaid"
   | "drawing"
@@ -140,6 +141,10 @@ export function blockTypeIcon(
       return "details";
     case "columns":
       return "columns";
+    case "section":
+      return "section";
+    case "documentInclude":
+      return "file-text";
     case "snippetRef":
       return "snippet";
     case "documentRef":
@@ -210,6 +215,7 @@ const INSERT_META: Record<
   tabs: { icon: "tabs", tone: "indigo" },
   details: { icon: "details", tone: "indigo" },
   columns: { icon: "columns", hasSubmenu: true, tone: "indigo" },
+  section: { icon: "section", tone: "indigo" },
   snippetRef: { icon: "snippet", tone: "indigo" },
   documentRef: { icon: "file-text", tone: "sky" },
   inlineMath: { icon: "sigma", tone: "indigo" },
@@ -231,6 +237,7 @@ const COMMON_ORDER: readonly string[] = [
   "tabs",
   "details",
   "columns",
+  "section",
   "snippetRef",
   "documentRef",
 ];

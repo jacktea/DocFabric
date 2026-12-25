@@ -25,6 +25,7 @@ import type {
   KdocStructureConstraint,
   ReplaceDocumentOptions,
   ScrollToBlockOptions,
+  SectionLifecycleEvent,
 } from "../core/index.ts";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { JSONContent } from "@tiptap/core";
@@ -306,4 +307,5 @@ export type {
   KdocStructureConstraint,
   ReplaceDocumentOptions,
   ScrollToBlockOptions,
+  SectionLifecycleEvent,
 };

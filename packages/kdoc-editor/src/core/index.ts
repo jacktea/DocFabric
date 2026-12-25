@@ -51,6 +51,7 @@ export {
   type BlockPermissionMoveMeta,
   type BlockPermissionPluginOptions,
   type BlockPermissionPluginState,
+  type SectionLifecycleEvent,
 } from "./blockPermission.ts";
 export function canMoveBlockAt(
   doc: ProseMirrorNode,

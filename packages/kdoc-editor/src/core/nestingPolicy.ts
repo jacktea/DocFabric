@@ -399,6 +399,10 @@ export function canInsertBlockKindAt(
   }
   const nodeType = kindToNodeType(kind);
   const slot = resolveInsertSlotAt(state.doc, pos);
+  // section 仅允许平铺于文档顶层，不得嵌套进其他容器或另一 section。
+  if (nodeType === "section" && slot.parentType !== "doc") {
+    return false;
+  }
   if (!isChildAllowedByParent(slot.parentType, nodeType, restriction)) {
     return false;
   }

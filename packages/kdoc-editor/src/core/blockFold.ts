@@ -77,6 +77,59 @@ function nodeIdOf(node: ProseMirrorNode | null | undefined): string | null {
  * - `listItem` / `taskItem`：直接子元素中包含嵌套列表（`bulletList` / `orderedList` / `taskList`）时，
  *   隐藏该列表项内的下级列表子节点。
  */
+/**
+ * 在文档顶层序列中从 `startIndex` 开始向后扫描，把被 `level` 标题覆盖的范围
+ * 写入 `out`；透明穿透 `section` 容器（仅当整个 `section` 均位于折叠范围内时
+ * 整块隐藏以同时收起其头尾插槽，中途遇到停止标题则仅隐藏其前方的子块）。
+ */
+function appendFollowingDocFoldRanges(
+  doc: ProseMirrorNode,
+  startIndex: number,
+  startCursor: number,
+  level: number,
+  out: HiddenRange[],
+): void {
+  let cursor = startCursor;
+  for (let k = startIndex; k < doc.childCount; k += 1) {
+    const nextTop = doc.child(k);
+    if (nextTop.type.name === "section") {
+      const childRanges: HiddenRange[] = [];
+      let stopInsideSection = false;
+      let childCursor = cursor + 1;
+      for (let m = 0; m < nextTop.childCount; m += 1) {
+        const sub = nextTop.child(m);
+        if (
+          sub.type.name === "heading" &&
+          normalizeHeadingLevel(sub.attrs?.level) <= level
+        ) {
+          stopInsideSection = true;
+          break;
+        }
+        childRanges.push({
+          from: childCursor,
+          to: childCursor + sub.nodeSize,
+        });
+        childCursor += sub.nodeSize;
+      }
+      if (stopInsideSection) {
+        out.push(...childRanges);
+        return;
+      }
+      out.push({ from: cursor, to: cursor + nextTop.nodeSize });
+      cursor += nextTop.nodeSize;
+      continue;
+    }
+    if (
+      nextTop.type.name === "heading" &&
+      normalizeHeadingLevel(nextTop.attrs?.level) <= level
+    ) {
+      return;
+    }
+    out.push({ from: cursor, to: cursor + nextTop.nodeSize });
+    cursor += nextTop.nodeSize;
+  }
+}
+
 export function foldableRangeAt(
   doc: ProseMirrorNode,
   pos: number,
@@ -95,58 +148,45 @@ export function foldableRangeAt(
     const index = $pos.index();
     const level = normalizeHeadingLevel(node.attrs?.level);
     const hiddenRanges: HiddenRange[] = [];
-    let stoppedByHeading = false;
-    let cursor = pos + node.nodeSize;
-    for (let j = index + 1; j < parent.childCount; j += 1) {
-      const sibling = parent.child(j);
-      if (
-        sibling.type.name === "heading" &&
-        normalizeHeadingLevel(sibling.attrs?.level) <= level
-      ) {
-        stoppedByHeading = true;
-        break;
-      }
-      hiddenRanges.push({ from: cursor, to: cursor + sibling.nodeSize });
-      cursor += sibling.nodeSize;
-    }
 
-    // 平铺 section 首块为 heading（层级 L）时，联动折叠紧随其后的子 section / 非同级顶层块
-    if (
-      !stoppedByHeading &&
-      parent.type.name === "section" &&
-      index === 0 &&
-      $pos.depth === 1
-    ) {
-      const sectionIndex = $pos.index(0);
-      let sectionCursor = $pos.after(1);
-      for (let k = sectionIndex + 1; k < doc.childCount; k += 1) {
-        const nextTop = doc.child(k);
-        if (nextTop.type.name === "section") {
-          const lead = nextTop.firstChild;
-          if (
-            lead?.type.name === "heading" &&
-            normalizeHeadingLevel(lead.attrs?.level) <= level
-          ) {
-            break;
-          }
-          hiddenRanges.push({
-            from: sectionCursor,
-            to: sectionCursor + nextTop.nodeSize,
-          });
-          sectionCursor += nextTop.nodeSize;
-          continue;
-        }
+    if (parent.type.name === "doc" && $pos.depth === 0) {
+      appendFollowingDocFoldRanges(
+        doc,
+        index + 1,
+        pos + node.nodeSize,
+        level,
+        hiddenRanges,
+      );
+    } else {
+      let stoppedByHeading = false;
+      let cursor = pos + node.nodeSize;
+      for (let j = index + 1; j < parent.childCount; j += 1) {
+        const sibling = parent.child(j);
         if (
-          nextTop.type.name === "heading" &&
-          normalizeHeadingLevel(nextTop.attrs?.level) <= level
+          sibling.type.name === "heading" &&
+          normalizeHeadingLevel(sibling.attrs?.level) <= level
         ) {
+          stoppedByHeading = true;
           break;
         }
-        hiddenRanges.push({
-          from: sectionCursor,
-          to: sectionCursor + nextTop.nodeSize,
-        });
-        sectionCursor += nextTop.nodeSize;
+        hiddenRanges.push({ from: cursor, to: cursor + sibling.nodeSize });
+        cursor += sibling.nodeSize;
+      }
+
+      // section 仅作逻辑分组标签，不改变标题在文档大纲中的折叠作用域：
+      // 若当前 section 内未遇到同级/更高级标题，则继续穿透后续顶层块与 section。
+      if (
+        !stoppedByHeading &&
+        parent.type.name === "section" &&
+        $pos.depth === 1
+      ) {
+        appendFollowingDocFoldRanges(
+          doc,
+          $pos.index(0) + 1,
+          $pos.after(1),
+          level,
+          hiddenRanges,
+        );
       }
     }
 

@@ -70,6 +70,39 @@ interface SingleHandleProps {
   ) => void;
 }
 
+function isFullyLockedPermission(
+  perm: ReturnType<typeof resolveBlockPermissionAt>,
+): boolean {
+  return (
+    !perm.edit &&
+    !perm.delete &&
+    !perm.move &&
+    !perm.insertBefore &&
+    !perm.insertAfter
+  );
+}
+
+function hasLockedSectionAncestor(
+  state: Editor["state"],
+  pos: number,
+  editorReadOnly: boolean,
+): boolean {
+  const clamped = Math.min(Math.max(0, pos), state.doc.content.size);
+  const $pos = state.doc.resolve(clamped);
+  for (let depth = $pos.depth; depth >= 1; depth -= 1) {
+    if ($pos.node(depth).type.name === "section") {
+      if (editorReadOnly) return true;
+      const ancestorPos = $pos.before(depth);
+      if (
+        isFullyLockedPermission(resolveBlockPermissionAt(state, ancestorPos))
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function SingleBlockHandle({
   editor,
   block,
@@ -83,7 +116,7 @@ function SingleBlockHandle({
   isActiveLayer,
   dragEnabled,
   editorReadOnly = false,
-  onCopyBlockLink,
+  onCopyBlockLink: _onCopyBlockLink,
   foldPos = null,
   foldVisible = false,
   onToggleFold,
@@ -103,14 +136,14 @@ function SingleBlockHandle({
     (foldVisible || isFolded) &&
     Boolean(onToggleFold);
   const perm = resolveBlockPermissionAt(editor.state, block.pos);
-  const allLocked =
-    editorReadOnly ||
-    (!perm.edit &&
-      !perm.delete &&
-      !perm.move &&
-      !perm.insertBefore &&
-      !perm.insertAfter);
-  const blockId = typeof node.attrs?.id === "string" ? node.attrs.id : "";
+  const allLocked = editorReadOnly || isFullyLockedPermission(perm);
+  const suppressLockBadge =
+    allLocked &&
+    hasLockedSectionAncestor(editor.state, block.pos, editorReadOnly);
+  const showHandleBtn = !allLocked || !suppressLockBadge;
+  if (allLocked && !showHandleBtn && !showFoldBtn) {
+    return null;
+  }
 
   return (
     <div
@@ -134,45 +167,46 @@ function SingleBlockHandle({
       }
       style={{ top, left }}
     >
-      {allLocked ? (
-        <span
-          className="block-handle-readonly-lock"
-          data-testid="block-readonly-lock"
-          aria-label="只读块"
-          title="只读块"
-        >
-          <EditorIcon name="lock" size={12} />
-        </span>
-      ) : (
+      {showHandleBtn && (
         <Button
           type="button"
           variant="ghost"
-          className={`block-handle-btn${isEmpty ? " is-empty" : " is-block"}${isOpen ? " is-open" : ""}`}
-          data-handle-mode={isEmpty ? "empty" : "block"}
+          className={`block-handle-btn${allLocked ? " is-readonly" : isEmpty ? " is-empty" : " is-block"}${isOpen && !editorReadOnly ? " is-open" : ""}`}
+          data-handle-mode={
+            allLocked ? "readonly" : isEmpty ? "empty" : "block"
+          }
           data-handle-layer={layer}
+          data-testid={allLocked ? "block-readonly-lock" : undefined}
+          disabled={editorReadOnly}
           aria-label={
-            isEmpty
-              ? layer === "inner"
-                ? "在容器内插入内容块"
-                : "插入内容块"
-              : layer === "inner"
-                ? "子块菜单"
-                : layer === "mid"
-                  ? "嵌套容器菜单"
-                  : "块菜单"
+            allLocked
+              ? "只读块菜单"
+              : isEmpty
+                ? layer === "inner"
+                  ? "在容器内插入内容块"
+                  : "插入内容块"
+                : layer === "inner"
+                  ? "子块菜单"
+                  : layer === "mid"
+                    ? "嵌套容器菜单"
+                    : "块菜单"
           }
-          aria-expanded={isOpen}
+          aria-expanded={!editorReadOnly && isOpen}
           title={
-            isEmpty
-              ? "点击选择当前块类型"
-              : perm.move
-                ? "点击弹出块菜单；按住拖动可移动该块"
-                : "点击弹出块菜单"
+            editorReadOnly
+              ? "只读模式"
+              : allLocked
+                ? "只读块，点击弹出菜单（可复制或复制块链接）"
+                : isEmpty
+                  ? "点击选择当前块类型"
+                  : perm.move
+                    ? "点击弹出块菜单；按住拖动可移动该块"
+                    : "点击弹出块菜单"
           }
-          draggable={dragEnabled && !isEmpty && perm.move}
+          draggable={dragEnabled && !allLocked && !isEmpty && perm.move}
           onMouseDown={(e) => e.preventDefault()}
           onDragStart={(e) => {
-            if (isEmpty || !perm.move) {
+            if (allLocked || isEmpty || !perm.move) {
               e.preventDefault();
               return;
             }
@@ -191,9 +225,16 @@ function SingleBlockHandle({
             }
           }}
           onDragEnd={() => endBlockDrag(editor)}
-          onClick={() => onToggleMenu(layer, targetMode, block)}
+          onClick={() => {
+            if (editorReadOnly) return;
+            onToggleMenu(layer, allLocked ? "block" : targetMode, block);
+          }}
         >
-          {isEmpty ? (
+          {allLocked ? (
+            <span className="block-handle-type is-readonly">
+              <EditorIcon name="lock" size={13} />
+            </span>
+          ) : isEmpty ? (
             <EditorIcon name="plus" size={14} />
           ) : (
             <>
@@ -205,24 +246,6 @@ function SingleBlockHandle({
               </span>
             </>
           )}
-        </Button>
-      )}
-      {allLocked && visible && onCopyBlockLink && blockId && (
-        <Button
-          type="button"
-          variant="ghost"
-          className="block-handle-copy-link"
-          data-testid="block-readonly-copy-link"
-          aria-label="复制块链接"
-          title="复制块链接"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onCopyBlockLink(blockId);
-          }}
-        >
-          <EditorIcon name="link" size={12} />
         </Button>
       )}
       {showFoldBtn && foldPos !== null && (

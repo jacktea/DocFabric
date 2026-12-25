@@ -3769,46 +3769,44 @@
   display: none !important;
 }
 
-/* 块级只读轻量锁态指示（P2-T181 / ADR-083 / Spec §7.2） */
+/* 块级只读语义钩子（保留 class/data-* 供权限、手柄与无障碍使用；正文区与签出可写态视觉一致，无左边框/底色/缩进） */
 .tiptap .kdoc-block-readonly,
 .tiptap [data-kdoc-readonly="true"] {
-  background: var(--kdoc-editor-readonly-bg);
-  border-inline-start: 2px solid var(--kdoc-editor-readonly-border);
-  border-radius: var(--kdoc-editor-radius-sm, 6px);
-  padding-inline-start: 10px;
+  /* intentionally unstyled */
 }
 
-.block-handle.is-readonly {
-  gap: 2px;
-}
-
-.block-handle-readonly-lock {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+.block-handle .block-handle-btn.is-readonly {
+  min-width: 24px;
+  padding: 0 5px;
   color: var(--kdoc-editor-muted);
   background: var(--kdoc-editor-readonly-bg);
-  border: 1px solid var(--kdoc-editor-readonly-border);
+  border-color: var(--kdoc-editor-readonly-border);
 }
 
-.block-handle-copy-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  color: var(--kdoc-editor-muted);
+.block-handle .block-handle-btn.is-readonly:hover:not(:disabled),
+.block-handle .block-handle-btn.is-readonly.is-open {
+  color: var(--kdoc-editor-text);
+  background: var(--kdoc-editor-hover);
+  border-color: var(--kdoc-editor-readonly-border);
+}
+
+.block-handle .block-handle-btn.is-readonly:disabled {
+  cursor: default;
+  opacity: 0.78;
 }
 
 /* 顶层平铺分段容器 section 及其定制插槽 */
 .kdoc-section {
   position: relative;
-  border-radius: var(--kdoc-editor-radius-md, 8px);
+  border-radius: 0;
   margin: 0.75rem 0;
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 120ms ease;
+}
+
+.kdoc-section:hover {
+  outline-color: var(--kdoc-editor-border, rgb(100 116 139 / 0.28));
 }
 
 .kdoc-section-header[hidden],
@@ -4096,6 +4094,7 @@ button.block-fold-standalone:hover {
   border: 1px solid var(--kdoc-editor-border);
   border-radius: 10px;
   box-shadow: var(--kdoc-editor-shadow-md);
+  outline: none;
 }
 .editor-menu-scroll {
   max-height: min(460px, 72vh);

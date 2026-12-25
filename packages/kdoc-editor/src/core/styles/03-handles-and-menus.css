@@ -200,6 +200,7 @@ button.block-fold-standalone:hover {
   border: 1px solid var(--kdoc-editor-border);
   border-radius: 10px;
   box-shadow: var(--kdoc-editor-shadow-md);
+  outline: none;
 }
 .editor-menu-scroll {
   max-height: min(460px, 72vh);

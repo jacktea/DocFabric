@@ -17,6 +17,7 @@ import type {
   KdocStructureConstraint,
   ReplaceDocumentOptions,
   ScrollToBlockOptions,
+  SectionLifecycleEvent,
 } from "../core/index.ts";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { JSONContent } from "@tiptap/core";
@@ -147,6 +148,12 @@ export class KdocEditorElement extends BaseHTMLElement {
   private _onPermissionDenied:
     ((event: BlockPermissionDeniedEvent) => void) | undefined;
   private _onBlockCreated: ((events: BlockCreatedEvent[]) => void) | undefined;
+  private _onSectionInserted:
+    ((event: SectionLifecycleEvent) => void) | undefined;
+  private _onSectionUpdated:
+    ((event: SectionLifecycleEvent) => void) | undefined;
+  private _onSectionDeleted:
+    ((event: SectionLifecycleEvent) => void) | undefined;
 
   constructor() {
     super();
@@ -548,6 +555,37 @@ export class KdocEditorElement extends BaseHTMLElement {
     this.syncMount();
   }
 
+  get onSectionInserted():
+    ((event: SectionLifecycleEvent) => void) | undefined {
+    return this._onSectionInserted;
+  }
+  set onSectionInserted(
+    val: ((event: SectionLifecycleEvent) => void) | undefined,
+  ) {
+    this._onSectionInserted = val;
+    this.syncMount();
+  }
+
+  get onSectionUpdated(): ((event: SectionLifecycleEvent) => void) | undefined {
+    return this._onSectionUpdated;
+  }
+  set onSectionUpdated(
+    val: ((event: SectionLifecycleEvent) => void) | undefined,
+  ) {
+    this._onSectionUpdated = val;
+    this.syncMount();
+  }
+
+  get onSectionDeleted(): ((event: SectionLifecycleEvent) => void) | undefined {
+    return this._onSectionDeleted;
+  }
+  set onSectionDeleted(
+    val: ((event: SectionLifecycleEvent) => void) | undefined,
+  ) {
+    this._onSectionDeleted = val;
+    this.syncMount();
+  }
+
   getJSON(): JSONContent | null {
     return this._instance?.getJSON() ?? null;
   }
@@ -756,6 +794,18 @@ export class KdocEditorElement extends BaseHTMLElement {
       onBlockCreated: (events: BlockCreatedEvent[]) => {
         this._onBlockCreated?.(events);
         this.emitEvent("kdoc-blocks-created", { events });
+      },
+      onSectionInserted: (event: SectionLifecycleEvent) => {
+        this._onSectionInserted?.(event);
+        this.emitEvent("kdoc-section-inserted", event);
+      },
+      onSectionUpdated: (event: SectionLifecycleEvent) => {
+        this._onSectionUpdated?.(event);
+        this.emitEvent("kdoc-section-updated", event);
+      },
+      onSectionDeleted: (event: SectionLifecycleEvent) => {
+        this._onSectionDeleted?.(event);
+        this.emitEvent("kdoc-section-deleted", event);
       },
       onReady: () => {
         this.emitEvent("kdoc-ready", { ready: true });

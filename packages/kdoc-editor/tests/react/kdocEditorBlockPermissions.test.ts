@@ -338,7 +338,7 @@ describe("KdocEditor React block permissions, dual shells and Portal chrome slot
       });
       await flushTimers();
 
-      // 整篇只读下仍保留折叠按钮入口，同时隐藏写手柄按钮并显示只读锁标
+      // 整篇只读下仍保留折叠按钮入口，块操作按钮统一渲染为禁用态锁图标，无旁路复制链接按钮
       const foldToggle = host.querySelector<HTMLButtonElement>(
         '[data-testid="block-fold-toggle"]',
       );
@@ -347,12 +347,13 @@ describe("KdocEditor React block permissions, dual shells and Portal chrome slot
         "expected fold toggle to remain visible when readOnly",
       );
       assert.equal(foldToggle.getAttribute("aria-expanded"), "true");
-      assert.equal(
-        host.querySelector(".block-handle-btn"),
-        null,
-        "expected write handle button to be hidden on fully locked block",
+      const lockBtn = host.querySelector<HTMLButtonElement>(
+        'button.block-handle-btn.is-readonly[data-testid="block-readonly-lock"]',
       );
-      assert.ok(host.querySelector('[data-testid="block-readonly-lock"]'));
+      assert.ok(lockBtn, "expected unified readonly lock handle button");
+      assert.equal(lockBtn.disabled, true);
+      assert.notEqual(lockBtn.getAttribute("draggable"), "true");
+      assert.equal(host.querySelector(".block-handle-copy-link"), null);
 
       // 点击折叠按钮可正常收起并切换 aria-expanded
       await act(async () => {
@@ -657,6 +658,353 @@ describe("KdocEditor React block permissions, dual shells and Portal chrome slot
         "expected ImageCropModal for img-b to close automatically when img-b is hot-locked",
       );
     } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
+  });
+
+  test("does not duplicate readonly lock badge on children inside a fully locked section", async () => {
+    const { Editor } = await import("@tiptap/core");
+    const { createEditorExtensions } = await import("../../dist/core/index.js");
+    const { NestedBlockHandles } =
+      await import("../../dist/react/chrome/NestedBlockHandles.js");
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          attrs: { id: "sec-ro" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "sec-ro-p" },
+              content: [{ type: "text", text: "Locked child" }],
+            },
+          ],
+        },
+        {
+          type: "section",
+          attrs: { id: "sec-rw" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "sec-rw-child-ro" },
+              content: [{ type: "text", text: "Individually locked child" }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const editorHost = document.createElement("div");
+    const handleHost = document.createElement("div");
+    document.body.append(editorHost, handleHost);
+    const handleRoot = createRoot(handleHost);
+    const editor = new Editor({
+      element: editorHost,
+      extensions: createEditorExtensions({
+        blockPermissions: {
+          defaultPermission: "editable",
+          blocks: {
+            "sec-ro": "readonly",
+            "sec-rw": "editable",
+            "sec-rw-child-ro": "readonly",
+          },
+        },
+      }),
+      content: doc,
+    });
+
+    try {
+      // 定位两个 section 及其内部段落的位置
+      let secRoPos = -1;
+      let secRoChildPos = -1;
+      let secRwPos = -1;
+      let secRwChildPos = -1;
+      editor.state.doc.descendants((node, pos) => {
+        if (node.attrs?.id === "sec-ro") secRoPos = pos;
+        if (node.attrs?.id === "sec-ro-p") secRoChildPos = pos;
+        if (node.attrs?.id === "sec-rw") secRwPos = pos;
+        if (node.attrs?.id === "sec-rw-child-ro") secRwChildPos = pos;
+      });
+      assert.ok(secRoPos >= 0 && secRoChildPos > secRoPos);
+      assert.ok(secRwPos > secRoChildPos && secRwChildPos > secRwPos);
+
+      // 1. 全锁 section：外层显示锁标，内部子块不重复显示锁标
+      await act(async () => {
+        handleRoot.render(
+          React.createElement(NestedBlockHandles, {
+            editor,
+            outerBlock: {
+              pos: secRoPos,
+              top: 0,
+              height: 60,
+              left: 0,
+              line: 12,
+            },
+            outerVisible: true,
+            innerBlock: {
+              pos: secRoChildPos,
+              top: 10,
+              height: 24,
+              left: 0,
+              line: 12,
+              containerPos: secRoPos,
+              containerTop: 0,
+              containerLeft: 0,
+              containerWidth: 500,
+              containerHeight: 60,
+            },
+            innerVisible: true,
+            activeMenuLayer: null,
+            activeMenuMode: null,
+            dragEnabled: false,
+            onToggleMenu: () => {},
+          }),
+        );
+        await flushTimers();
+      });
+
+      assert.equal(
+        handleHost.querySelectorAll('[data-testid="block-readonly-lock"]')
+          .length,
+        1,
+        "only the outer locked section should show a readonly lock badge",
+      );
+      assert.ok(
+        handleHost.querySelector(
+          '.block-handle--outer [data-testid="block-readonly-lock"]',
+        ),
+      );
+      assert.equal(
+        handleHost.querySelector(
+          '.block-handle--inner [data-testid="block-readonly-lock"]',
+        ),
+        null,
+      );
+
+      // 2. 可写 section 内单独锁定的子块：仍须正常显示锁标
+      await act(async () => {
+        handleRoot.render(
+          React.createElement(NestedBlockHandles, {
+            editor,
+            outerBlock: {
+              pos: secRwPos,
+              top: 0,
+              height: 60,
+              left: 0,
+              line: 12,
+            },
+            outerVisible: true,
+            innerBlock: {
+              pos: secRwChildPos,
+              top: 10,
+              height: 24,
+              left: 0,
+              line: 12,
+              containerPos: secRwPos,
+              containerTop: 0,
+              containerLeft: 0,
+              containerWidth: 500,
+              containerHeight: 60,
+            },
+            innerVisible: true,
+            activeMenuLayer: null,
+            activeMenuMode: null,
+            dragEnabled: false,
+            onToggleMenu: () => {},
+          }),
+        );
+        await flushTimers();
+      });
+
+      assert.ok(
+        handleHost.querySelector(
+          '.block-handle--inner [data-testid="block-readonly-lock"]',
+        ),
+        "individually locked child inside an editable section must still show its lock badge",
+      );
+    } finally {
+      await act(async () => {
+        handleRoot.unmount();
+      });
+      editor.destroy();
+      handleHost.remove();
+      editorHost.remove();
+    }
+  });
+
+  test("hides tab contextual toolbar inside readonly section and falls back to clipboard when onCopyBlockLink is omitted", async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(
+      navigator,
+      "clipboard",
+    );
+    const copiedTexts: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          copiedTexts.push(text);
+        },
+      },
+    });
+
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          attrs: { id: "sec-tabs" },
+          content: [
+            {
+              type: "tabs",
+              attrs: { id: "tabs-1" },
+              content: [
+                {
+                  type: "tab",
+                  attrs: { id: "tab-1", label: "功能说明" },
+                  content: [
+                    {
+                      type: "paragraph",
+                      attrs: { id: "tab-1-p" },
+                      content: [{ type: "text", text: "页签正文" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const ref = React.createRef<KdocEditorHandle>();
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            ref,
+            value: doc,
+            variant: "block",
+            blockPermissions: {
+              defaultPermission: "editable",
+              blocks: { "sec-tabs": "readonly" },
+            },
+          }),
+        );
+        await flushTimers();
+      });
+
+      const pageEl =
+        host.querySelector<HTMLElement>(".editor-page") ??
+        host.querySelector<HTMLElement>(".kdoc-editor-shell");
+      const secEl = host.querySelector<HTMLElement>(
+        '[data-block-id="sec-tabs"]',
+      );
+      const tabParaEl = host.querySelector<HTMLElement>(
+        '[data-block-id="tab-1-p"]',
+      );
+      assert.ok(
+        pageEl && secEl && tabParaEl,
+        `expected DOM nodes: page=${Boolean(pageEl)} sec=${Boolean(secEl)} tabPara=${Boolean(tabParaEl)}`,
+      );
+      const assignRect = (
+        el: Element,
+        top: number,
+        height: number,
+        left: number,
+        width: number,
+      ) => {
+        const rect = {
+          x: left,
+          y: top,
+          top,
+          left,
+          right: left + width,
+          bottom: top + height,
+          width,
+          height,
+          toJSON: () => ({}),
+        } as DOMRect;
+        el.getBoundingClientRect = () => rect;
+        el.getClientRects = () =>
+          ({
+            0: rect,
+            length: 1,
+            item: () => rect,
+            [Symbol.iterator]: function* () {
+              yield rect;
+            },
+          }) as unknown as DOMRectList;
+      };
+      assignRect(pageEl, 0, 800, 0, 800);
+      assignRect(secEl, 40, 200, 80, 600);
+      assignRect(tabParaEl, 120, 24, 80, 560);
+
+      // 1. 点击只读 section 的页签文字后不应弹出 tab-toolbar
+      await act(async () => {
+        const range = document.createRange();
+        const textNode = tabParaEl.firstChild ?? tabParaEl;
+        range.setStart(textNode, 0);
+        range.collapse(true);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+        await flushTimers();
+      });
+      assert.equal(
+        host.querySelector('[data-testid="tab-toolbar"]'),
+        null,
+        "tab contextual toolbar must stay hidden inside a readonly section",
+      );
+
+      // 2. 悬停只读 section：无旁路复制链接图标，点击统一的锁态块操作按钮打开菜单并点「复制块链接」兜底写入剪贴板
+      await act(async () => {
+        pageEl.dispatchEvent(
+          new MouseEvent("mousemove", {
+            bubbles: true,
+            clientX: 120,
+            clientY: 60,
+          }),
+        );
+        await flushTimers();
+      });
+      assert.equal(
+        host.querySelector('[data-testid="block-readonly-copy-link"]'),
+        null,
+        "standalone copy-link icon beside the lock handle must not be rendered",
+      );
+      const lockBtn = host.querySelector<HTMLButtonElement>(
+        '.block-handle--outer [data-testid="block-readonly-lock"]',
+      );
+      assert.ok(lockBtn, "expected unified readonly lock handle button");
+      await act(async () => {
+        lockBtn.click();
+        await flushTimers();
+      });
+      const copyLinkItem = Array.from(
+        host.querySelectorAll<HTMLButtonElement>(".editor-block-menu button"),
+      ).find((b) => b.textContent?.includes("复制块链接"));
+      assert.ok(copyLinkItem, "expected '复制块链接' item inside block menu");
+      await act(async () => {
+        copyLinkItem.click();
+        await flushTimers();
+      });
+      assert.equal(copiedTexts.length, 1);
+      assert.ok(copiedTexts[0].endsWith("#sec-tabs"));
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, "clipboard", originalClipboard);
+      } else {
+        delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+      }
       await act(async () => {
         root.unmount();
       });

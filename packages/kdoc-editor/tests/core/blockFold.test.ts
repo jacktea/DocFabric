@@ -320,4 +320,98 @@ describe("blockFold core logic & plugin", () => {
       win.close();
     }
   });
+
+  test("treats section transparently for heading fold regardless of heading index or top-level origin", () => {
+    const doc = schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { id: "h2-top", level: 2 },
+          content: [{ type: "text", text: "顶层 H2" }],
+        },
+        {
+          type: "section",
+          attrs: { id: "sec-a" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p-in-a-before-stop" },
+              content: [{ type: "text", text: "仍在顶层 H2 作用域内" }],
+            },
+            {
+              type: "heading",
+              attrs: { id: "h2-in-a", level: 2 },
+              content: [{ type: "text", text: "section 内非首块 H2" }],
+            },
+            {
+              type: "paragraph",
+              attrs: { id: "p-in-a-after" },
+              content: [{ type: "text", text: "section 内正文" }],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          attrs: { id: "p-outside" },
+          content: [{ type: "text", text: "section 外正文" }],
+        },
+        {
+          type: "section",
+          attrs: { id: "sec-b" },
+          content: [
+            {
+              type: "heading",
+              attrs: { id: "h3-in-b", level: 3 },
+              content: [{ type: "text", text: "子节 H3" }],
+            },
+            {
+              type: "paragraph",
+              attrs: { id: "p-in-b" },
+              content: [{ type: "text", text: "子节正文" }],
+            },
+          ],
+        },
+        {
+          type: "section",
+          attrs: { id: "sec-c" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p-in-c-before" },
+              content: [{ type: "text", text: "停止标题前" }],
+            },
+            {
+              type: "heading",
+              attrs: { id: "h2-in-c", level: 2 },
+              content: [{ type: "text", text: "下一同级 H2" }],
+            },
+          ],
+        },
+      ],
+    });
+
+    const posOf = (id: string) => findNodePos(doc, (n) => n.attrs?.id === id);
+
+    // 1. 顶层 H2 穿透进入后续 section A，只折叠停止标题前的段落，不误藏整个 section A
+    const topH2Range = foldableRangeAt(doc, posOf("h2-top"));
+    assert.ok(topH2Range);
+    assert.deepEqual(
+      topH2Range.hiddenRanges.map((r) => r.from),
+      [posOf("p-in-a-before-stop")],
+    );
+
+    // 2. section 内非首块 H2 同样穿透到 section 外正文、整个子 section B 以及 section C 的前导段落，停在 h2-in-c 前
+    const midH2Range = foldableRangeAt(doc, posOf("h2-in-a"));
+    assert.ok(midH2Range);
+    assert.deepEqual(
+      midH2Range.hiddenRanges.map((r) => r.from),
+      [
+        posOf("p-in-a-after"),
+        posOf("p-outside"),
+        posOf("sec-b"),
+        posOf("p-in-c-before"),
+      ],
+    );
+  });
 });
