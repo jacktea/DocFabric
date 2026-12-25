@@ -8101,13 +8101,15 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "KDoc V1 Schema 扩展（section 与 documentInclude）及三端契约闭环",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T168"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T178)",
+      "baseline": "jacktea/kdoc-enhance@8135040e",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T178.md",
       "path": "phase-2/P2-T178.md",
       "handoff": "handoffs/P2-T178-next-session.md"
     },
@@ -8116,7 +8118,7 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "块级权限核心模型、TS/Go 同构防篡改校验器与通用结构约束引擎",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T178"
