@@ -207,10 +207,11 @@ async function run() {
     // #1 普通只读块全写入口拦截
     await record(
       1,
-      "普通只读块全写入口拦截（输入/粘贴/格式化/拒绝事件）",
+      "普通只读块全写入口拦截（输入/粘贴/拖拽/InputRules/格式化/拒绝事件）",
       async () => {
         const sel = '#react-host [data-block-id="req-002-locked-p"]';
         const before = await page.locator(sel).textContent();
+        const tagBefore = await page.locator(sel).evaluate((el) => el.tagName);
         const deniedBefore = await page.evaluate(
           () =>
             /** @type {any} */ (window).__kdocPermissionsDemo.state.deniedCount,
@@ -230,18 +231,51 @@ async function run() {
             }),
           );
         }, sel);
+        // 拖拽写入拦截
+        await page.evaluate((s) => {
+          const el = document.querySelector(s);
+          if (!(el instanceof HTMLElement)) return;
+          const rect = el.getBoundingClientRect();
+          const dt = new DataTransfer();
+          dt.setData("text/plain", "DROP_TAMPER");
+          el.dispatchEvent(
+            new DragEvent("drop", {
+              dataTransfer: dt,
+              clientX: rect.left + 8,
+              clientY: rect.top + rect.height / 2,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        }, sel);
+        // InputRules（# 转标题 / - 转列表）拦截
+        await selectElementText(page, sel, 0, 0);
+        await page.keyboard.type("# ");
+        await page.keyboard.type("- ");
         await page.waitForTimeout(150);
         const after = await page.locator(sel).textContent();
+        const tagAfter = await page.locator(sel).evaluate((el) => el.tagName);
         const deniedAfter = await page.evaluate(
           () =>
             /** @type {any} */ (window).__kdocPermissionsDemo.state.deniedCount,
         );
         assert.equal(after, before, "readonly paragraph must stay unchanged");
+        assert.equal(
+          tagAfter,
+          tagBefore,
+          "InputRules must not convert readonly paragraph",
+        );
         assert.ok(
           deniedAfter > deniedBefore,
           `expected deniedCount to grow (${deniedBefore} -> ${deniedAfter})`,
         );
-        return { deniedDelta: deniedAfter - deniedBefore, textUnchanged: true };
+        return {
+          deniedDelta: deniedAfter - deniedBefore,
+          textUnchanged: true,
+          dropBlocked: true,
+          inputRulesBlocked: true,
+          tagAfter,
+        };
       },
     );
 
@@ -278,22 +312,56 @@ async function run() {
     await record(3, "跨边界 Backspace / Delete 不触发合并", async () => {
       const rwSel = '#react-host [data-block-id="req-003-p1"]';
       const roSel = '#react-host [data-block-id="call-003-p"]';
-      const rwLen = (await page.locator(rwSel).textContent())?.length ?? 0;
+      const rwBefore = await page.locator(rwSel).textContent();
+      const roBefore = await page.locator(roSel).textContent();
+      const blockCountBefore = await page
+        .locator("#react-host [data-block-id]")
+        .count();
+      const rwLen = rwBefore?.length ?? 0;
       await selectElementText(page, rwSel, rwLen, rwLen);
       await page.keyboard.press("Delete");
       await page.waitForTimeout(100);
       const afterDeleteRw = await page.locator(rwSel).textContent();
       const afterDeleteRo = await page.locator(roSel).textContent();
-      assert.ok(afterDeleteRw && afterDeleteRo);
+      const blockCountAfterDelete = await page
+        .locator("#react-host [data-block-id]")
+        .count();
+      assert.equal(
+        blockCountAfterDelete,
+        blockCountBefore,
+        "boundary Delete must not change block count",
+      );
+      assert.equal(
+        afterDeleteRw,
+        rwBefore,
+        "boundary Delete must not alter preceding writable block",
+      );
+      assert.equal(
+        afterDeleteRo,
+        roBefore,
+        "boundary Delete must not merge into following readonly block",
+      );
 
-      // Start of req-003-p1 (preceded by req-003-h) and start of wl-ro-p
+      // Start of req-004-p1 (preceded by req-004-h)
+      const roPrevSel = '#react-host [data-block-id="req-004-h"]';
       const roStartSel = '#react-host [data-block-id="req-004-p1"]';
+      const roPrevBefore = await page.locator(roPrevSel).textContent();
       const roStartBefore = await page.locator(roStartSel).textContent();
       await selectElementText(page, roStartSel, 0, 0);
       await page.keyboard.press("Backspace");
       await page.waitForTimeout(100);
+      assert.equal(
+        await page.locator("#react-host [data-block-id]").count(),
+        blockCountBefore,
+        "boundary Backspace must not change block count",
+      );
+      assert.equal(await page.locator(roPrevSel).textContent(), roPrevBefore);
       assert.equal(await page.locator(roStartSel).textContent(), roStartBefore);
-      return { boundaryDeleteBlocked: true, boundaryBackspaceBlocked: true };
+      return {
+        blockCountStable: blockCountBefore,
+        boundaryDeleteBlocked: true,
+        boundaryBackspaceBlocked: true,
+      };
     });
 
     // #4 Mod-a 分层全选
@@ -366,11 +434,63 @@ async function run() {
         "editable section body must accept input",
       );
 
-      // Confirm wl-sec (delete:false, edit:true) resists full delete while keeping its id
-      const wlSecBefore = await page
-        .locator('#whitelist-host [data-block-id="wl-sec"]')
-        .count();
-      assert.equal(wlSecBefore, 1);
+      // 真实删空 wl-sec（edit:true, delete:false）内唯一子块：先删 wl-h 再经 deleteBlockTransaction 删唯一子块 wl-p，
+      // 断言原地保留空段落且 section.id 不变
+      const wlSecSel = '#whitelist-host section[data-block-id="wl-sec"]';
+      assert.equal(await page.locator(wlSecSel).count(), 1);
+      const deletedH = await page.evaluate(() =>
+        /** @type {any} */ (window).__kdocPermissionsDemo.whitelist.deleteBlock(
+          "wl-h",
+        ),
+      );
+      assert.equal(
+        deletedH,
+        true,
+        "deleting wl-h inside editable wl-sec must succeed",
+      );
+      const deletedOnlyP = await page.evaluate(() =>
+        /** @type {any} */ (window).__kdocPermissionsDemo.whitelist.deleteBlock(
+          "wl-p",
+        ),
+      );
+      assert.equal(
+        deletedOnlyP,
+        true,
+        "deleting last child wl-p inside delete:false wl-sec must succeed via empty paragraph fallback",
+      );
+      await page.waitForTimeout(120);
+      const wlSecEmptyState = await page.evaluate(() => {
+        const sec = document.querySelector(
+          '#whitelist-host section[data-block-id="wl-sec"]',
+        );
+        const body = sec?.querySelector(".kdoc-section-body");
+        const children = Array.from(body?.children ?? []);
+        return {
+          exists: Boolean(sec),
+          id: sec?.getAttribute("data-block-id") ?? null,
+          childCount: children.length,
+          firstTag: children[0]?.tagName ?? null,
+          text: (body?.textContent ?? "").trim(),
+        };
+      });
+      assert.equal(
+        wlSecEmptyState.exists,
+        true,
+        "wl-sec must survive emptying",
+      );
+      assert.equal(
+        wlSecEmptyState.id,
+        "wl-sec",
+        "wl-sec id must remain intact",
+      );
+      assert.equal(
+        wlSecEmptyState.childCount,
+        1,
+        `expected 1 empty fallback paragraph inside emptied wl-sec, got ${JSON.stringify(wlSecEmptyState)}`,
+      );
+      assert.equal(wlSecEmptyState.firstTag, "P");
+      assert.equal(wlSecEmptyState.text, "");
+
       assert.equal(
         await page.evaluate(() =>
           /** @type {any} */ (
@@ -386,7 +506,11 @@ async function run() {
         .locator("#react-host .kdoc-section")
         .count();
       assert.equal(secCountAfter, secCountBefore);
-      return { editableBodyUpdated: true, sectionCountStable: secCountAfter };
+      return {
+        editableBodyUpdated: true,
+        sectionCountStable: secCountAfter,
+        wlSecEmptyState,
+      };
     });
 
     await record(
@@ -556,12 +680,24 @@ async function run() {
         );
         assert.equal(await toolbar.getAttribute("data-readonly"), "false");
 
-        // Open a classic toolbar dropdown if present
-        const styleTrigger = toolbar.locator('[aria-label="文本样式"]');
-        if ((await styleTrigger.count()) > 0) {
-          await styleTrigger.first().click();
-          await page.waitForTimeout(100);
-        }
+        // Open a classic toolbar dropdown and verify it is open before hot tightening
+        const styleTrigger = toolbar.locator(
+          '[data-classic-action="block-style"]',
+        );
+        assert.ok(
+          (await styleTrigger.count()) > 0,
+          "expected classic toolbar text-style dropdown trigger",
+        );
+        await styleTrigger.first().click();
+        await page.waitForTimeout(100);
+        const dropdownExpandedBefore = await styleTrigger
+          .first()
+          .getAttribute("aria-expanded");
+        assert.equal(
+          dropdownExpandedBefore,
+          "true",
+          "expected classic toolbar dropdown to open before hot tighten",
+        );
 
         // Check in req-001 (hot tighten -> readonly)
         await page
@@ -569,6 +705,23 @@ async function run() {
           .click();
         await page.waitForTimeout(180);
         assert.equal(await toolbar.getAttribute("data-readonly"), "true");
+        const dropdownExpandedAfter = await styleTrigger
+          .first()
+          .getAttribute("aria-expanded");
+        assert.equal(
+          dropdownExpandedAfter,
+          "false",
+          "expected classic toolbar dropdown to close on hot tighten",
+        );
+        assert.equal(
+          await page
+            .locator(
+              '#react-host [data-testid="classic-toolbar"] .kdoc-classic-dropdown',
+            )
+            .count(),
+          0,
+          "expected no open dropdown panel remaining after hot tighten",
+        );
 
         // Undo touching now-locked req-001 must be rejected without wiping stack
         const canUndoBefore = await page.evaluate(() =>
@@ -637,6 +790,118 @@ async function run() {
           "taskItem checkbox must be disabled",
         );
 
+        // codeBlock: readonly title/language spans (no input) and hidden resize handle
+        const codeRoState = await nv
+          .locator(".kdoc-code")
+          .first()
+          .evaluate((el) => ({
+            hasTitleInput: Boolean(
+              el.querySelector("input.kdoc-code-title-input"),
+            ),
+            hasTitleSpan: Boolean(el.querySelector("span.kdoc-code-title")),
+            hasLangSpan: Boolean(el.querySelector("span.kdoc-code-lang")),
+            resizeHidden:
+              el
+                .querySelector(".kdoc-code-resize-handle")
+                ?.hasAttribute("hidden") ?? true,
+          }));
+        assert.equal(
+          codeRoState.hasTitleInput,
+          false,
+          "codeBlock title input must be absent in readonly",
+        );
+        assert.equal(
+          codeRoState.hasTitleSpan,
+          true,
+          "codeBlock title must render as readonly span",
+        );
+        assert.equal(
+          codeRoState.hasLangSpan,
+          true,
+          "codeBlock lang must render as readonly badge",
+        );
+        assert.equal(
+          codeRoState.resizeHidden,
+          true,
+          "codeBlock resize handle must be hidden in readonly",
+        );
+
+        // image: no resize handles rendered in readonly
+        assert.equal(
+          await nv
+            .locator('[data-block-id="nv-img"] .image-resize-handle')
+            .count(),
+          0,
+          "image resize handles must not render in readonly",
+        );
+
+        // drawing: no resize handles or edit button in readonly
+        const drawingRoState = await nv
+          .locator('[data-block-id="nv-drawing"]')
+          .evaluate((el) => ({
+            resizeCount: el.querySelectorAll(".kdoc-drawing-resize-handle")
+              .length,
+            hasEditBtn: Boolean(el.querySelector('button[title*="编辑"]')),
+          }));
+        assert.equal(
+          drawingRoState.resizeCount,
+          0,
+          "drawing resize handles must be absent in readonly",
+        );
+        assert.equal(
+          drawingRoState.hasEditBtn,
+          false,
+          "drawing edit button must be hidden in readonly",
+        );
+
+        // mathBlock & inlineMath: preview is not an interactive editor trigger in readonly
+        const mathBlockPreview = nv.locator(
+          '[data-block-id="nv-math"] .kdoc-math-block-preview',
+        );
+        const inlineMathEl = nv.locator(
+          '[data-block-id="nv-inline-math-p"] .kdoc-math-inline',
+        );
+        assert.equal(
+          await mathBlockPreview.getAttribute("role"),
+          null,
+          "mathBlock preview must not expose button role in readonly",
+        );
+        assert.equal(
+          await inlineMathEl.getAttribute("role"),
+          null,
+          "inlineMath must not expose button role in readonly",
+        );
+        await mathBlockPreview.click();
+        await inlineMathEl.click();
+        await page.waitForTimeout(80);
+        assert.equal(
+          await nv
+            .locator('[data-block-id="nv-math"] .kdoc-math-source-panel')
+            .isVisible()
+            .catch(() => false),
+          false,
+          "mathBlock source panel must not open on click in readonly",
+        );
+        assert.equal(
+          await page.locator(".kdoc-math-inline-popover").count(),
+          0,
+          "inlineMath popover must not open on click in readonly",
+        );
+
+        // mermaid: clicking preview must not reveal editor panel in readonly
+        await nv
+          .locator('[data-block-id="nv-mermaid"] .kdoc-mermaid-preview')
+          .click();
+        await page.waitForTimeout(80);
+        assert.equal(
+          await nv
+            .locator('[data-block-id="nv-mermaid"] .kdoc-mermaid-editor-panel')
+            .isVisible()
+            .catch(() => false),
+          false,
+          "mermaid editor panel must stay closed in readonly",
+        );
+
         const colsEditableAttr = await nv
           .locator('[data-block-id="nv-cols"]')
           .getAttribute("data-columns-editable");
@@ -699,6 +964,33 @@ async function run() {
           await nv.locator(".kdoc-task-checkbox").isDisabled(),
           false,
         );
+        assert.equal(
+          await nv.locator(".kdoc-heading-number-btn").first().isDisabled(),
+          false,
+          "heading numbering button must re-enable in editable mode",
+        );
+        assert.equal(
+          (await nv.locator(".kdoc-code input").count()) > 0,
+          true,
+          "codeBlock title input must re-appear in editable mode",
+        );
+        assert.equal(
+          await nv
+            .locator('[data-block-id="nv-drawing"] .kdoc-drawing-resize-handle')
+            .count(),
+          7,
+          "drawing resize handles must re-mount in editable mode",
+        );
+        assert.equal(
+          await mathBlockPreview.getAttribute("role"),
+          "button",
+          "mathBlock preview must expose button role in editable mode",
+        );
+        assert.equal(
+          await inlineMathEl.getAttribute("role"),
+          "button",
+          "inlineMath must expose button role in editable mode",
+        );
         assert.notEqual(
           await nv
             .locator('[data-block-id="nv-cols"]')
@@ -708,7 +1000,12 @@ async function run() {
         // Restore readonly
         await page.locator("#nv-toggle-btn").click();
         await page.waitForTimeout(100);
-        return { blockedAttrs, reEnabledOnEditable: true };
+        return {
+          codeRoState,
+          drawingRoState,
+          blockedAttrs,
+          reEnabledOnEditable: true,
+        };
       },
     );
 
@@ -845,7 +1142,12 @@ async function run() {
               ({ expectedVariant, expectedTheme }) => {
                 const reactReady = Boolean(
                   document.querySelector(
-                    '#react-host .doors-sec-chrome[data-block-id="req-001"]',
+                    '#react-host .kdoc-section-header .doors-sec-chrome[data-block-id="req-001"]',
+                  ),
+                );
+                const reactFooterReady = Boolean(
+                  document.querySelector(
+                    '#react-host .kdoc-section-footer .doors-sec-footer[data-block-id="req-001"]',
                   ),
                 );
                 const vanillaReady = Boolean(
@@ -873,6 +1175,7 @@ async function run() {
                   hostTheme,
                   bg,
                   reactReady,
+                  reactFooterReady,
                   vanillaReady,
                   wcReady,
                   hasClassicToolbar,
@@ -882,6 +1185,7 @@ async function run() {
             );
             assert.equal(check.hostTheme, theme);
             assert.equal(check.reactReady, true);
+            assert.equal(check.reactFooterReady, true);
             assert.equal(check.vanillaReady, true);
             assert.equal(check.wcReady, true);
             assert.equal(check.hasClassicToolbar, variant === "classic");
@@ -889,7 +1193,51 @@ async function run() {
           }
         }
 
-        // Click header button in Vanilla and verify React + Vanilla + WC hot-sync
+        // React Portal footer button click must not disturb editor caret selection
+        await selectElementText(
+          page,
+          '#react-host [data-block-id="req-001-p1"]',
+          2,
+          2,
+        );
+        const caretBefore = await page.evaluate(() => {
+          const sel = window.getSelection();
+          return {
+            blockId:
+              sel?.anchorNode?.parentElement
+                ?.closest("[data-block-id]")
+                ?.getAttribute("data-block-id") ?? null,
+            offset: sel?.anchorOffset ?? -1,
+          };
+        });
+        const footerClicksBefore = await page.evaluate(
+          () =>
+            /** @type {any} */ (window).__kdocPermissionsDemo.state
+              .footerClicks,
+        );
+        await page
+          .locator(
+            '#react-host .doors-footer-ping-btn[data-block-id="req-001"]',
+          )
+          .click();
+        await page.waitForTimeout(100);
+        const footerAfter = await page.evaluate(() => {
+          const sel = window.getSelection();
+          return {
+            clicks: /** @type {any} */ (window).__kdocPermissionsDemo.state
+              .footerClicks,
+            blockId:
+              sel?.anchorNode?.parentElement
+                ?.closest("[data-block-id]")
+                ?.getAttribute("data-block-id") ?? null,
+            offset: sel?.anchorOffset ?? -1,
+          };
+        });
+        assert.equal(footerAfter.clicks, footerClicksBefore + 1);
+        assert.equal(footerAfter.blockId, caretBefore.blockId);
+        assert.equal(footerAfter.offset, caretBefore.offset);
+
+        // Click header button in Vanilla and verify React header/footer + Vanilla + WC hot-sync
         const clicksBefore = await page.evaluate(
           () =>
             /** @type {any} */ (window).__kdocPermissionsDemo.state
@@ -905,6 +1253,11 @@ async function run() {
               '#react-host .doors-sec-chrome[data-block-id="req-001"]',
             )
             ?.getAttribute("data-readonly");
+          const rf = document
+            .querySelector(
+              '#react-host .doors-sec-footer[data-block-id="req-001"]',
+            )
+            ?.getAttribute("data-readonly");
           const v = document
             .querySelector(
               '#vanilla-host .doors-sec-chrome[data-block-id="req-001"]',
@@ -916,6 +1269,7 @@ async function run() {
             ?.getAttribute("data-readonly");
           return {
             r,
+            rf,
             v,
             w,
             clicks: /** @type {any} */ (window).__kdocPermissionsDemo.state
@@ -923,6 +1277,7 @@ async function run() {
           };
         });
         assert.equal(syncState.r, "true");
+        assert.equal(syncState.rf, "true");
         assert.equal(syncState.v, "true");
         assert.equal(syncState.w, "true");
         assert.equal(syncState.clicks, clicksBefore + 1);
@@ -1004,6 +1359,14 @@ async function run() {
             document.querySelector(
               '#react-host .editor-toc-panel, #react-host [data-testid="editor-toc"]',
             )?.textContent ?? "";
+          const chain16 = chain?.querySelector('[data-document-id="chain-16"]');
+          const chain17 = chain?.querySelector('[data-document-id="chain-17"]');
+          const chain18 = chain?.querySelector('[data-document-id="chain-18"]');
+          const chainMaxDepthMissing = Boolean(
+            chain17?.querySelector(
+              '.kdoc-missing[data-include-unavailable="max_depth"]',
+            ),
+          );
           return {
             liveBadge:
               live?.querySelector(".kdoc-include-badge")?.textContent ?? "",
@@ -1012,6 +1375,13 @@ async function run() {
             liveText: live?.textContent ?? "",
             cycleMissing: Boolean(cycle?.querySelector(".kdoc-missing")),
             chainMissing: Boolean(chain?.querySelector(".kdoc-missing")),
+            chain16Expanded:
+              Boolean(chain16?.querySelector(".kdoc-include-head")) &&
+              (
+                chain16?.querySelector(".kdoc-include-title")?.textContent ?? ""
+              ).includes("递归层 16"),
+            chainMaxDepthMissing,
+            chain18Rendered: Boolean(chain18),
             secretMissing: Boolean(secret?.querySelector(".kdoc-missing")),
             leakedSecretTitle: bodyText.includes("绝密文档标题-不得泄露"),
             leakedSecretBody: bodyText.includes("绝密正文-不得泄露"),
@@ -1030,6 +1400,21 @@ async function run() {
           incInfo.cycleMissing,
           true,
           "cycle include must show .kdoc-missing",
+        );
+        assert.equal(
+          incInfo.chain16Expanded,
+          true,
+          "inc-chain must expand cleanly through level 16",
+        );
+        assert.equal(
+          incInfo.chainMaxDepthMissing,
+          true,
+          "inc-chain must stop at level 17 with neutral .kdoc-missing[data-include-unavailable=max_depth]",
+        );
+        assert.equal(
+          incInfo.chain18Rendered,
+          false,
+          "inc-chain must not render beyond level 17",
         );
         assert.equal(
           incInfo.chainMissing,

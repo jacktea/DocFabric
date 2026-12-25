@@ -144,6 +144,7 @@ const PERMISSION_KEYS: readonly (keyof BlockPermissionBits)[] = [
 const SET_CONFIG_META = "kdocBlockPermissionSetConfig";
 const MOD_A_EXPAND_META = "kdocBlockPermissionModA";
 const DEFAULT_THROTTLE_MS = 120;
+const MAX_DENIED_CACHE_SIZE = 256;
 
 interface LightKdocNode {
   type: string;
@@ -388,28 +389,23 @@ function buildReadonlyDecorations(
   };
 }
 
-function collectBlockEntries(doc: ProseMirrorNode): Map<
-  string,
-  {
-    node: ProseMirrorNode;
-    pos: number;
-    parentId: string | null;
-    index: number;
-  }
-> {
-  const map = new Map<
-    string,
-    {
-      node: ProseMirrorNode;
-      pos: number;
-      parentId: string | null;
-      index: number;
-    }
-  >();
+interface BlockEntry {
+  node: ProseMirrorNode;
+  pos: number;
+  parentId: string | null;
+  index: number;
+  depth: number;
+  ancestorIds: string[];
+}
+
+function collectBlockEntries(doc: ProseMirrorNode): Map<string, BlockEntry> {
+  const map = new Map<string, BlockEntry>();
   const walk = (
     container: ProseMirrorNode,
     containerStart: number,
     parentId: string | null,
+    depth: number,
+    ancestorIds: string[],
   ) => {
     let offset = 0;
     for (let i = 0; i < container.childCount; i += 1) {
@@ -419,14 +415,22 @@ function collectBlockEntries(doc: ProseMirrorNode): Map<
       if (!child.isBlock) continue;
       const id = typeof child.attrs?.id === "string" ? child.attrs.id : "";
       if (id) {
-        map.set(id, { node: child, pos, parentId, index: i });
+        map.set(id, {
+          node: child,
+          pos,
+          parentId,
+          index: i,
+          depth,
+          ancestorIds,
+        });
       }
       if (!INLINE_HOST_BLOCK_TYPES.has(child.type.name)) {
-        walk(child, pos + 1, id || parentId);
+        const nextAncestors = id ? [...ancestorIds, id] : ancestorIds;
+        walk(child, pos + 1, id || parentId, depth + 1, nextAncestors);
       }
     }
   };
-  walk(doc, 0, null);
+  walk(doc, 0, null, 0, []);
   return map;
 }
 
@@ -607,6 +611,7 @@ export function subscribeBlockPermissionSync(
 export function isBlockEditableInView(
   view: { editable: boolean; state?: EditorState } | null | undefined,
   getPos?: (() => number | undefined) | null,
+  fallbackBlockId?: string | null,
 ): boolean {
   if (!view || !view.editable) return false;
   if (!view.state || typeof getPos !== "function") return true;
@@ -616,7 +621,14 @@ export function isBlockEditableInView(
   } catch {
     return false;
   }
-  if (typeof pos !== "number") return true;
+  if (typeof pos !== "number") {
+    const ps = blockPermissionPluginKey.getState(view.state);
+    if (!ps) return true;
+    if (fallbackBlockId && Object.hasOwn(ps.permissions, fallbackBlockId)) {
+      return ps.permissions[fallbackBlockId].edit;
+    }
+    return ps.docDefault.edit;
+  }
   return canEditBlockAt(view.state, pos);
 }
 
@@ -775,6 +787,32 @@ function findParentNodeAndStart(
   return found;
 }
 
+function hasExplicitAnchorInsertDeny(
+  config: BlockPermissionConfig,
+  anchorId: string,
+  anchorEntry: BlockEntry | undefined,
+  side: "insertBefore" | "insertAfter",
+): boolean {
+  if (config.resolve && anchorEntry) {
+    const resolved = config.resolve({
+      blockId: anchorId,
+      nodeType: anchorEntry.node.type.name,
+      depth: anchorEntry.depth,
+      parentId: anchorEntry.parentId,
+      ancestorIds: anchorEntry.ancestorIds,
+    });
+    if (resolved && typeof resolved === "object") {
+      if (resolved[side] === true) return false;
+      if (resolved[side] === false) return true;
+    }
+  }
+  const blockOverride = config.blocks?.[anchorId];
+  if (blockOverride && typeof blockOverride === "object") {
+    return blockOverride[side] === false;
+  }
+  return false;
+}
+
 function checkMoveTransaction(
   oldDoc: ProseMirrorNode,
   newDoc: ProseMirrorNode,
@@ -927,12 +965,14 @@ function checkMoveTransaction(
     }
   }
 
-  // 逐个检查受影响的目标父容器
+  // 逐个检查受影响的目标父容器（含同父重排与跨容器移入）
+  const touchedSameParents = new Set<string | null>();
   const touchedCrossParents = new Set<string | null>();
   for (const id of movingRootIds) {
     const oldEntry = oldEntries.get(id)!;
     const newEntry = newEntries.get(id)!;
     if (oldEntry.parentId === newEntry.parentId) {
+      touchedSameParents.add(newEntry.parentId);
       const oldP = findParentNodeAndStart(oldDoc, oldEntry.parentId);
       const newP = findParentNodeAndStart(newDoc, newEntry.parentId);
       if (oldP && newP) {
@@ -949,8 +989,14 @@ function checkMoveTransaction(
     touchedCrossParents.add(newEntry.parentId);
   }
 
-  // 跨容器移入：检查目标父容器 insertChild 及目标左右旧兄弟锚点
-  for (const targetParentId of touchedCrossParents) {
+  const touchedParents = new Set<string | null>([
+    ...touchedSameParents,
+    ...touchedCrossParents,
+  ]);
+
+  // 同父重排与跨容器移入：统一检查目标槽位左右旧兄弟锚点与 structureConstraint.canInsertAt；
+  // 跨容器移入额外检查目标父容器 insertChild。
+  for (const targetParentId of touchedParents) {
     const targetParent = findParentNodeAndStart(oldDoc, targetParentId);
     const newTargetParent = findParentNodeAndStart(newDoc, targetParentId);
     if (!targetParent || !newTargetParent) {
@@ -963,25 +1009,61 @@ function checkMoveTransaction(
         source: ctx.source,
       };
     }
-    const allowsInsertChild =
-      targetParent.pos === null
-        ? oldCache.rootInsertChild
-        : permAt(oldDoc, targetParent.pos, ctx, oldCache).insertChild;
-    if (!allowsInsertChild) {
-      return {
-        action: "insertChild",
-        blockId: targetParentId,
-        blockType: targetParent.node.type.name,
-        reason: `Target container '${targetParentId ?? "doc"}' forbids inserting children`,
-        requiredPermission: "insertChild",
-        source: ctx.source,
-      };
+
+    if (touchedCrossParents.has(targetParentId)) {
+      const allowsInsertChild =
+        targetParent.pos === null
+          ? oldCache.rootInsertChild
+          : permAt(oldDoc, targetParent.pos, ctx, oldCache).insertChild;
+      if (!allowsInsertChild) {
+        return {
+          action: "insertChild",
+          blockId: targetParentId,
+          blockType: targetParent.node.type.name,
+          reason: `Target container '${targetParentId ?? "doc"}' forbids inserting children`,
+          requiredPermission: "insertChild",
+          source: ctx.source,
+        };
+      }
     }
 
-    const oldChildIdSet = new Set<string>();
+    const oldIds: string[] = [];
+    const oldIndexById = new Map<string, number>();
+    const oldStaticIdSet = new Set<string>();
     for (let i = 0; i < targetParent.node.childCount; i += 1) {
       const cid = targetParent.node.child(i).attrs?.id;
-      if (typeof cid === "string" && cid) oldChildIdSet.add(cid);
+      const normId = typeof cid === "string" ? cid : "";
+      oldIds.push(normId);
+      if (normId) {
+        oldIndexById.set(normId, i);
+        if (!movingRootIds.has(normId)) {
+          oldStaticIdSet.add(normId);
+        }
+      }
+    }
+
+    const oldAnchorsById = new Map<
+      string,
+      { left: string | null; right: string | null }
+    >();
+    for (let i = 0; i < oldIds.length; i += 1) {
+      const cid = oldIds[i];
+      if (!cid || !movingRootIds.has(cid)) continue;
+      let left: string | null = null;
+      for (let l = i - 1; l >= 0; l -= 1) {
+        if (oldStaticIdSet.has(oldIds[l])) {
+          left = oldIds[l];
+          break;
+        }
+      }
+      let right: string | null = null;
+      for (let r = i + 1; r < oldIds.length; r += 1) {
+        if (oldStaticIdSet.has(oldIds[r])) {
+          right = oldIds[r];
+          break;
+        }
+      }
+      oldAnchorsById.set(cid, { left, right });
     }
 
     const nextIds: string[] = [];
@@ -992,25 +1074,48 @@ function checkMoveTransaction(
 
     for (let i = 0; i < nextIds.length; i += 1) {
       const cid = nextIds[i];
-      if (!cid || oldChildIdSet.has(cid) || !movingRootIds.has(cid)) continue;
+      if (!cid || !movingRootIds.has(cid)) continue;
+      const oldEntry = oldEntries.get(cid);
+      if (!oldEntry) continue;
+      const isSameParentMove = oldEntry.parentId === targetParentId;
+
       let leftAnchor: string | null = null;
       for (let l = i - 1; l >= 0; l -= 1) {
-        if (oldChildIdSet.has(nextIds[l])) {
+        if (oldStaticIdSet.has(nextIds[l])) {
           leftAnchor = nextIds[l];
           break;
         }
       }
       let rightAnchor: string | null = null;
       for (let r = i + 1; r < nextIds.length; r += 1) {
-        if (oldChildIdSet.has(nextIds[r])) {
+        if (oldStaticIdSet.has(nextIds[r])) {
           rightAnchor = nextIds[r];
           break;
         }
       }
-      if (
-        leftAnchor &&
-        oldCache.permissions[leftAnchor]?.insertAfter === false
-      ) {
+
+      if (isSameParentMove) {
+        const prevAnchors = oldAnchorsById.get(cid);
+        if (
+          prevAnchors &&
+          prevAnchors.left === leftAnchor &&
+          prevAnchors.right === rightAnchor
+        ) {
+          continue;
+        }
+      }
+
+      const checkLeftDeny =
+        leftAnchor !== null &&
+        (isSameParentMove
+          ? hasExplicitAnchorInsertDeny(
+              ctx.config,
+              leftAnchor,
+              oldEntries.get(leftAnchor),
+              "insertAfter",
+            )
+          : oldCache.permissions[leftAnchor]?.insertAfter === false);
+      if (checkLeftDeny && leftAnchor) {
         return {
           action: "insertAfter",
           blockId: leftAnchor,
@@ -1020,10 +1125,17 @@ function checkMoveTransaction(
           source: ctx.source,
         };
       }
-      if (
-        rightAnchor &&
-        oldCache.permissions[rightAnchor]?.insertBefore === false
-      ) {
+      const checkRightDeny =
+        rightAnchor !== null &&
+        (isSameParentMove
+          ? hasExplicitAnchorInsertDeny(
+              ctx.config,
+              rightAnchor,
+              oldEntries.get(rightAnchor),
+              "insertBefore",
+            )
+          : oldCache.permissions[rightAnchor]?.insertBefore === false);
+      if (checkRightDeny && rightAnchor) {
         return {
           action: "insertBefore",
           blockId: rightAnchor,
@@ -1032,6 +1144,42 @@ function checkMoveTransaction(
           requiredPermission: "insertBefore",
           source: ctx.source,
         };
+      }
+
+      if (ctx.structureConstraint?.canInsertAt) {
+        const insertIndex =
+          leftAnchor !== null
+            ? (oldIndexById.get(leftAnchor) ?? -1) + 1
+            : rightAnchor !== null
+              ? (oldIndexById.get(rightAnchor) ?? 0)
+              : 0;
+        const decision = ctx.structureConstraint.canInsertAt({
+          doc: oldDoc,
+          parentType: newTargetParent.node.type.name,
+          parentId: targetParentId,
+          parentPos: targetParent.pos,
+          index: insertIndex,
+          candidateType: oldEntry.node.type.name,
+          candidateNode: oldEntry.node,
+          source: "drop",
+        });
+        if (
+          decision === false ||
+          (typeof decision === "object" &&
+            decision !== null &&
+            decision.allowed === false)
+        ) {
+          return {
+            action: "structure",
+            blockId: targetParentId,
+            blockType: oldEntry.node.type.name,
+            reason:
+              (typeof decision === "object" && decision?.reason) ||
+              "Structure constraint rejected moved block",
+            requiredPermission: "structure",
+            source: ctx.source,
+          };
+        }
       }
     }
   }
@@ -1815,14 +1963,33 @@ export function createBlockPermissionPlugin(
 ): Plugin<BlockPermissionPluginState> {
   const throttleMs = options.throttleMs ?? DEFAULT_THROTTLE_MS;
   const lastDeniedAt = new Map<string, number>();
+  let nextCreatedSeq = 0;
+  let consumedCreatedSeq = 0;
+  const pendingCreatedByState = new WeakMap<
+    BlockPermissionPluginState,
+    ReadonlyArray<{ seq: number; event: BlockCreatedEvent }>
+  >();
 
   const emitDenied = (event: BlockPermissionDeniedEvent) => {
     if (!options.onPermissionDenied) return;
     const key = `${event.action}:${event.blockId ?? ""}:${event.requiredPermission}`;
     const now = Date.now();
-    const prev = lastDeniedAt.get(key) ?? 0;
-    if (throttleMs > 0 && now - prev < throttleMs) return;
+    const prev = lastDeniedAt.get(key);
+    if (prev !== undefined && throttleMs > 0 && now - prev < throttleMs) return;
+    if (prev !== undefined) lastDeniedAt.delete(key);
     lastDeniedAt.set(key, now);
+    if (lastDeniedAt.size > MAX_DENIED_CACHE_SIZE) {
+      if (throttleMs > 0) {
+        for (const [k, ts] of lastDeniedAt) {
+          if (now - ts >= throttleMs) lastDeniedAt.delete(k);
+        }
+      }
+      while (lastDeniedAt.size > MAX_DENIED_CACHE_SIZE) {
+        const oldestKey = lastDeniedAt.keys().next().value;
+        if (oldestKey === undefined) break;
+        lastDeniedAt.delete(oldestKey);
+      }
+    }
     options.onPermissionDenied(event);
   };
 
@@ -1965,7 +2132,21 @@ export function createBlockPermissionPlugin(
               hasReadonlyBlocks: value.hasReadonlyBlocks,
             };
 
-        return {
+        const prevPending = options.onBlockCreated
+          ? (pendingCreatedByState.get(value) ?? []).filter(
+              (item) => item.seq > consumedCreatedSeq,
+            )
+          : [];
+        const nextPending = options.onBlockCreated
+          ? [
+              ...prevPending,
+              ...createdEvents.map((event) => ({
+                seq: ++nextCreatedSeq,
+                event,
+              })),
+            ]
+          : [];
+        const nextState: BlockPermissionPluginState = {
           config: nextConfig,
           structureConstraint: nextConstraint,
           docDefault,
@@ -1975,8 +2156,14 @@ export function createBlockPermissionPlugin(
           permissionVersion: nextVersion,
           decorations: decoResult.decorations,
           hasReadonlyBlocks: decoResult.hasReadonlyBlocks,
-          lastCreatedEvents: createdEvents,
+          lastCreatedEvents: options.onBlockCreated
+            ? nextPending.map((item) => item.event)
+            : createdEvents,
         };
+        if (options.onBlockCreated && nextPending.length > 0) {
+          pendingCreatedByState.set(nextState, nextPending);
+        }
+        return nextState;
       },
     },
     filterTransaction(tr, state) {
@@ -1994,13 +2181,28 @@ export function createBlockPermissionPlugin(
       }
       return true;
     },
-    view() {
+    view(view) {
+      // Tiptap initializes EditorView before reconfiguring plugins in a second phase;
+      // notify NodeViews constructed during phase 1 when readonly blocks exist.
+      queueMicrotask(() => {
+        if (view.isDestroyed) return;
+        const ps = blockPermissionPluginKey.getState(view.state);
+        if (!ps?.hasReadonlyBlocks) return;
+        const listeners = permissionSyncListeners.get(view);
+        if (!listeners) return;
+        for (const listener of listeners) {
+          listener();
+        }
+      });
       return {
         update(view, prevState) {
           const prevPs = blockPermissionPluginKey.getState(prevState);
           const nextPs = blockPermissionPluginKey.getState(view.state);
           if (!nextPs || nextPs === prevPs) return;
-          if (prevPs && nextPs.permissionVersion !== prevPs.permissionVersion) {
+          if (
+            !prevPs ||
+            nextPs.permissionVersion !== prevPs.permissionVersion
+          ) {
             const listeners = permissionSyncListeners.get(view);
             if (listeners) {
               for (const listener of listeners) {
@@ -2008,8 +2210,15 @@ export function createBlockPermissionPlugin(
               }
             }
           }
-          if (options.onBlockCreated && nextPs.lastCreatedEvents.length > 0) {
-            options.onBlockCreated([...nextPs.lastCreatedEvents]);
+          if (options.onBlockCreated) {
+            const pending = pendingCreatedByState.get(nextPs);
+            const fresh = pending
+              ? pending.filter((item) => item.seq > consumedCreatedSeq)
+              : [];
+            if (fresh.length > 0) {
+              consumedCreatedSeq = fresh[fresh.length - 1].seq;
+              options.onBlockCreated(fresh.map((item) => item.event));
+            }
           }
         },
       };

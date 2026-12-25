@@ -5,10 +5,11 @@ import * as React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { JSONContent } from "@tiptap/core";
-import type {
-  BlockChromeContext,
-  BlockCreatedEvent,
-  BlockPermissionDeniedEvent,
+import {
+  createImageDisplayRef,
+  type BlockChromeContext,
+  type BlockCreatedEvent,
+  type BlockPermissionDeniedEvent,
 } from "../../src/core/index.ts";
 import type { KdocEditorHandle } from "../../src/react/KdocEditor.tsx";
 
@@ -201,13 +202,16 @@ describe("KdocEditor React block permissions, dual shells and Portal chrome slot
 
       // 打开工具栏「块样式」下拉
       const blockStyleTrigger = toolbar.querySelector<HTMLButtonElement>(
-        '[aria-label="文本样式"]',
+        '[data-classic-action="block-style"]',
       );
-      if (blockStyleTrigger) {
-        await act(async () => {
-          blockStyleTrigger.click();
-        });
-      }
+      assert.ok(
+        blockStyleTrigger,
+        "expected classic block-style dropdown trigger",
+      );
+      await act(async () => {
+        blockStyleTrigger.click();
+      });
+      assert.equal(blockStyleTrigger.getAttribute("aria-expanded"), "true");
 
       // 命令式热收紧 sec-1 为 readonly：工具栏实时置灰、下拉关闭、Portal 刷新、批注入口仍保留
       await act(async () => {
@@ -221,6 +225,7 @@ describe("KdocEditor React block permissions, dual shells and Portal chrome slot
       });
 
       assert.equal(toolbar.getAttribute("data-readonly"), "true");
+      assert.equal(blockStyleTrigger.getAttribute("aria-expanded"), "false");
       assert.equal(sec1Btn.getAttribute("data-readonly"), "true");
       const annotateBtn = toolbar.querySelector<HTMLButtonElement>(
         '[data-testid="classic-annotation-btn"]',
@@ -490,6 +495,167 @@ describe("KdocEditor React block permissions, dual shells and Portal chrome slot
       assert.equal(findMenuItem("在下方添加")?.disabled, false);
       assert.equal(findMenuItem("创建副本")?.disabled, false);
       assert.equal(findMenuItem("复制块链接")?.disabled, false);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
+  });
+
+  test("hot-locking block B closes block B crop modal while cursor remains in editable block A", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const ref = React.createRef<KdocEditorHandle>();
+    const samplePngBase64 =
+      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8Dwn4GBgYGJAQoAAB0UAwH8x8ZVAAAAAElFTkSuQmCC";
+    const imageDisplay = createImageDisplayRef(
+      {
+        async getAsset() {
+          return {
+            value: {
+              name: "b.png",
+              defaultAltText: "图片B",
+              currentVersion: 1,
+            },
+          };
+        },
+        async getAssetVersion() {
+          return { mediaType: "image/png", byteSize: 68 };
+        },
+        async getAssetVersionContent() {
+          return { mediaType: "image/png", content: samplePngBase64 };
+        },
+      } as never,
+      { imageSourceMode: "external-allowed" },
+    );
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            ref,
+            variant: "classic",
+            editable: true,
+            imageSourceMode: "external-allowed",
+            imageDisplay: imageDisplay as never,
+            uploadImage: async () => ({
+              assetId: "asset-b-cropped",
+              assetVersion: 1,
+              mediaType: "image/png",
+            }),
+            value: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  attrs: { id: "p-a" },
+                  content: [{ type: "text", text: "可写块 A" }],
+                },
+                {
+                  type: "image",
+                  attrs: {
+                    id: "img-b",
+                    assetId: "asset-b",
+                    altText: "待裁剪图片 B",
+                  },
+                },
+              ],
+            },
+            blockPermissions: {
+              blocks: {
+                "p-a": "editable",
+                "img-b": "editable",
+              },
+            },
+          }),
+        );
+      });
+      await act(async () => {
+        await flushTimers();
+        await flushTimers();
+      });
+
+      const imgB = host.querySelector<HTMLElement>('[data-block-id="img-b"]');
+      const toolbar = host.querySelector<HTMLElement>(
+        '[data-testid="classic-toolbar"]',
+      );
+      assert.ok(imgB && toolbar);
+      const innerImg = imgB.querySelector<HTMLImageElement>("img");
+      assert.ok(innerImg, "expected resolved <img> inside img-b");
+
+      // 1. 选中图片块 img-b，打开其裁剪弹窗（属于块 B 的写浮层）
+      await act(async () => {
+        innerImg.click();
+        await flushTimers();
+      });
+
+      const cropBtn =
+        toolbar.querySelector<HTMLButtonElement>('[aria-label="裁剪"]') ??
+        host.querySelector<HTMLButtonElement>('[aria-label="裁剪"]');
+      assert.ok(cropBtn, "expected crop button when image img-b is selected");
+      await act(async () => {
+        cropBtn.click();
+        await flushTimers();
+      });
+      assert.ok(
+        document
+          .querySelector('[role="dialog"]')
+          ?.textContent?.includes("裁剪图片"),
+        "expected ImageCropModal to be open for img-b",
+      );
+
+      // 2. 将光标移回首部可写块 p-a（此时弹窗仍归属 img-b，且光标所在块 A 可写）
+      const pA = host.querySelector<HTMLElement>('[data-block-id="p-a"]');
+      const editorEl = host.querySelector<HTMLElement>(".tiptap");
+      assert.ok(pA && editorEl);
+      await act(async () => {
+        editorEl.focus();
+        const textNode = pA.firstChild;
+        assert.ok(textNode);
+        const range = document.createRange();
+        range.setStart(textNode, 1);
+        range.setEnd(textNode, 1);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        editorEl.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        document.dispatchEvent(new Event("selectionchange"));
+        await flushTimers();
+      });
+      // 用 p-a 与 img-b 不同类型（或直接检查 classic-image-bar 已消失）确认 ProseMirror 选区已离开 img-b
+      assert.equal(
+        host.querySelector('[data-testid="classic-image-bar"]'),
+        null,
+        "expected ProseMirror selection to have moved from img-b to p-a",
+      );
+      assert.equal(toolbar.getAttribute("data-readonly"), "false");
+      assert.ok(
+        document
+          .querySelector('[role="dialog"]')
+          ?.textContent?.includes("裁剪图片"),
+        "expected ImageCropModal to remain open before hot lock",
+      );
+
+      // 3. 仅热锁定 img-b（p-a 保持可写）
+      await act(async () => {
+        ref.current?.setBlockPermissions({
+          blocks: {
+            "p-a": "editable",
+            "img-b": "readonly",
+          },
+        });
+        await flushTimers();
+      });
+
+      // 4. 光标仍在可写块 p-a，工具栏保持可写，但属于 img-b 的裁剪弹窗必须已关闭
+      assert.equal(toolbar.getAttribute("data-readonly"), "false");
+      assert.equal(
+        document.querySelector('[role="dialog"]'),
+        null,
+        "expected ImageCropModal for img-b to close automatically when img-b is hot-locked",
+      );
     } finally {
       await act(async () => {
         root.unmount();

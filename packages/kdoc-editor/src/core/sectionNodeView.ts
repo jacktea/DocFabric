@@ -110,9 +110,10 @@ export class SectionNodeView implements NodeView {
     this.mountChrome();
   }
 
-  private buildContext(): BlockChromeContext {
+  private buildContext(): BlockChromeContext | null {
     const pos = this.safePos();
-    const permission = resolveBlockPermissionAt(this.view.state, pos ?? 0);
+    if (pos === undefined) return null;
+    const permission = resolveBlockPermissionAt(this.view.state, pos);
     const blockId =
       typeof this.node.attrs?.id === "string" ? this.node.attrs.id : "";
     return {
@@ -157,6 +158,11 @@ export class SectionNodeView implements NodeView {
       return;
     }
     const ctx = this.buildContext();
+    if (!ctx) {
+      this.headerSlot.hidden = true;
+      this.footerSlot.hidden = true;
+      return;
+    }
     this.applyAdapterAttrs(ctx);
 
     const renderedHeader = this.adapter.renderHeader?.(ctx);
@@ -165,6 +171,11 @@ export class SectionNodeView implements NodeView {
       this.headerSlot.replaceChildren(renderedHeader);
       this.headerSlot.hidden = false;
     } else {
+      if (this.headerEl) {
+        this.adapter.destroyHeader?.(this.headerEl, ctx);
+        this.headerEl = null;
+      }
+      this.headerSlot.replaceChildren();
       this.headerSlot.hidden = true;
     }
 
@@ -174,6 +185,11 @@ export class SectionNodeView implements NodeView {
       this.footerSlot.replaceChildren(renderedFooter);
       this.footerSlot.hidden = false;
     } else {
+      if (this.footerEl) {
+        this.adapter.destroyFooter?.(this.footerEl, ctx);
+        this.footerEl = null;
+      }
+      this.footerSlot.replaceChildren();
       this.footerSlot.hidden = true;
     }
   }
@@ -183,6 +199,7 @@ export class SectionNodeView implements NodeView {
     this.lastVersion = version;
     if (!this.adapter) return;
     const ctx = this.buildContext();
+    if (!ctx) return;
     this.applyAdapterAttrs(ctx);
     if (this.headerEl) {
       this.adapter.updateHeader?.(this.headerEl, ctx);
@@ -194,7 +211,8 @@ export class SectionNodeView implements NodeView {
 
   update(node: ProseMirrorNode): boolean {
     if (node.type !== this.node.type) return false;
-    const prevId = this.node.attrs?.id;
+    const prevId =
+      typeof this.node.attrs?.id === "string" ? this.node.attrs.id : "";
     this.node = node;
     const nextId = typeof node.attrs?.id === "string" ? node.attrs.id : "";
     if (nextId !== prevId) {
@@ -231,11 +249,11 @@ export class SectionNodeView implements NodeView {
     if (this.adapter) {
       const ctx = this.buildContext();
       if (this.headerEl) {
-        this.adapter.destroyHeader?.(this.headerEl, ctx);
+        if (ctx) this.adapter.destroyHeader?.(this.headerEl, ctx);
         this.headerEl = null;
       }
       if (this.footerEl) {
-        this.adapter.destroyFooter?.(this.footerEl, ctx);
+        if (ctx) this.adapter.destroyFooter?.(this.footerEl, ctx);
         this.footerEl = null;
       }
     }

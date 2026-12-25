@@ -1,6 +1,6 @@
 {
-  "startedAt": "2026-12-25T11:01:20.442Z",
-  "finishedAt": "2026-12-25T11:01:33.055Z",
+  "startedAt": "2026-12-25T11:38:19.284Z",
+  "finishedAt": "2026-12-25T11:38:33.343Z",
   "browserVersion": "159.0.8154.6",
   "total": 18,
   "passed": 18,
@@ -10,11 +10,14 @@
   "checks": [
     {
       "id": 1,
-      "title": "普通只读块全写入口拦截（输入/粘贴/格式化/拒绝事件）",
+      "title": "普通只读块全写入口拦截（输入/粘贴/拖拽/InputRules/格式化/拒绝事件）",
       "passed": true,
       "detail": {
-        "deniedDelta": 2,
-        "textUnchanged": true
+        "deniedDelta": 4,
+        "textUnchanged": true,
+        "dropBlocked": true,
+        "inputRulesBlocked": true,
+        "tagAfter": "P"
       }
     },
     {
@@ -31,6 +34,7 @@
       "title": "跨边界 Backspace / Delete 不触发合并",
       "passed": true,
       "detail": {
+        "blockCountStable": 78,
         "boundaryDeleteBlocked": true,
         "boundaryBackspaceBlocked": true
       }
@@ -50,7 +54,14 @@
       "passed": true,
       "detail": {
         "editableBodyUpdated": true,
-        "sectionCountStable": 9
+        "sectionCountStable": 9,
+        "wlSecEmptyState": {
+          "exists": true,
+          "id": "wl-sec",
+          "childCount": 1,
+          "firstTag": "P",
+          "text": ""
+        }
       }
     },
     {
@@ -85,7 +96,7 @@
       "passed": true,
       "detail": {
         "createdDelta": 2,
-        "lockedId": "wl-new-p-my2vrbz7"
+        "lockedId": "wl-new-p-my2x2waf"
       }
     },
     {
@@ -112,6 +123,16 @@
       "title": "7 类可写 NodeView 与编号/表列宽只读态禁用且不可绕过",
       "passed": true,
       "detail": {
+        "codeRoState": {
+          "hasTitleInput": false,
+          "hasTitleSpan": true,
+          "hasLangSpan": true,
+          "resizeHidden": true
+        },
+        "drawingRoState": {
+          "resizeCount": 0,
+          "hasEditBtn": false
+        },
         "blockedAttrs": {
           "taskItem": true,
           "codeBlock": true,
@@ -146,6 +167,7 @@
         "matrixCount": 4,
         "syncState": {
           "r": "true",
+          "rf": "true",
           "v": "true",
           "w": "true",
           "clicks": 3
@@ -166,6 +188,9 @@
         "liveText": "热加载规范实时 · v7打开源文档1.1展开子标题（原始 H2 → 偏移 H3）\n来自实时源文档 v7 的只读展开正文。",
         "cycleMissing": true,
         "chainMissing": true,
+        "chain16Expanded": true,
+        "chainMaxDepthMissing": true,
+        "chain18Rendered": false,
         "secretMissing": true,
         "leakedSecretTitle": false,
         "leakedSecretBody": false,
@@ -187,8 +212,8 @@
             "revision": null,
             "changed": true,
             "insertedBlockIds": [
-              "b_1vmtwvdjb2x3",
-              "b_m5wy9qgn7v5p"
+              "b_mscy26mx7v3h",
+              "b_vdpv3dv4nkcs"
             ],
             "violations": []
           },

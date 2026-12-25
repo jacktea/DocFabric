@@ -270,6 +270,7 @@ export class DrawingBlockNodeView {
   private destroyed = false;
   private editingInModal = false;
   private isEditingCaption = false;
+  private lastCanEdit = true;
   private zoom = 1;
   private panX = 0;
   private panY = 0;
@@ -332,6 +333,7 @@ export class DrawingBlockNodeView {
     this.frame.append(this.surfaceWrap, this.captionContainer);
     this.dom.append(this.frame);
 
+    this.lastCanEdit = this.canEdit();
     this.buildToolbar();
     this.mountResizeHandles();
 
@@ -411,19 +413,31 @@ export class DrawingBlockNodeView {
       );
     }
     this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
-      if (!this.canEdit()) {
-        this.isEditingCaption = false;
-        this.closeMenus();
-        this.removeResizeHandles();
-      }
-      this.renderCaption();
+      this.syncEditControls();
     });
+  }
+
+  private syncEditControls() {
+    const canEdit = this.canEdit();
+    if (canEdit === this.lastCanEdit) return;
+    this.lastCanEdit = canEdit;
+    if (!canEdit) {
+      this.isEditingCaption = false;
+      this.closeMenus();
+      this.removeResizeHandles();
+    } else {
+      this.mountResizeHandles();
+    }
+    this.buildToolbar();
+    if (!this.isEditingCaption) {
+      this.renderCaption();
+    }
   }
 
   private unsubscribePerm: () => void = () => {};
 
   private canEdit(): boolean {
-    return isBlockEditableInView(this.view, this.getPos);
+    return isBlockEditableInView(this.view, this.getPos, this.blockId());
   }
 
   private blockId(): string {
@@ -1638,6 +1652,7 @@ export class DrawingBlockNodeView {
     const prevVersion = drawingVersionOf(this.node);
     this.node = node;
     this.syncAttributes();
+    this.syncEditControls();
     if (!this.isEditingCaption) {
       this.renderCaption();
     }
