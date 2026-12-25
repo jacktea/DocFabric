@@ -8,6 +8,10 @@ import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { ViewMutationRecord } from "@tiptap/pm/view";
+import {
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
 
 /** Toggle the `checked` attr of the task item at or containing `pos`.
  * Pure ProseMirror command shape (testable without DOM); the dispatched
@@ -67,6 +71,7 @@ export class TaskItemNodeView {
   private editor: Editor;
   private getPos: () => number | undefined;
   private checkbox: HTMLInputElement;
+  private unsubscribePerm: () => void;
 
   constructor(props: TaskItemProps) {
     this.node = props.node;
@@ -85,10 +90,8 @@ export class TaskItemNodeView {
     this.checkbox.setAttribute("aria-label", "切换任务勾选状态");
     this.checkbox.addEventListener("click", (event) => {
       const pos = this.getPos();
-      // Read-only preview (or a detached target): cancel the native toggle —
-      // Chrome applies its canceled-activation rollback after the listeners,
-      // so the DOM lands back on the doc-driven state and nothing is written.
-      if (!this.editor.isEditable || typeof pos !== "number") {
+      // Read-only preview or readonly block (or a detached target): cancel the native toggle.
+      if (!this.canEdit() || typeof pos !== "number") {
         event.preventDefault();
         return;
       }
@@ -101,12 +104,21 @@ export class TaskItemNodeView {
     this.contentDOM = document.createElement("div");
     this.contentDOM.className = "kdoc-task-body";
     this.dom.append(this.checkbox, this.contentDOM);
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.editor?.view, () =>
+      this.sync(),
+    );
     this.sync();
+  }
+
+  private canEdit(): boolean {
+    if (!this.editor.isEditable) return false;
+    return isBlockEditableInView(this.editor.view, this.getPos);
   }
 
   private sync() {
     const checked = this.node.attrs.checked === true;
     this.checkbox.checked = checked;
+    this.checkbox.disabled = !this.canEdit();
     this.dom.setAttribute("data-checked", String(checked));
   }
 
@@ -118,6 +130,10 @@ export class TaskItemNodeView {
     else this.dom.removeAttribute("data-block-id");
     this.sync();
     return true;
+  }
+
+  destroy() {
+    this.unsubscribePerm();
   }
 
   stopEvent(event: Event): boolean {

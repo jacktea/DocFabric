@@ -6,6 +6,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { canEditBlockAt } from "./blockPermission.ts";
 import { sanitizeSliceForPos } from "./nestingPolicy.ts";
 import { shortId } from "./shortId.ts";
 import { randomId } from "./randomId.ts";
@@ -80,7 +81,13 @@ export function documentLinkRequest(
     replacing: Boolean(range.occurrenceId),
     apply(target) {
       // A remote reload or an intervening edit invalidates the pending range.
-      if (view.isDestroyed || !view.editable || view.state.doc !== doc) return;
+      if (
+        view.isDestroyed ||
+        !view.editable ||
+        view.state.doc !== doc ||
+        !canEditBlockAt(view.state, range.from)
+      )
+        return;
       const type = view.state.schema.marks[markName];
       view.dispatch(
         closeHistory(view.state.tr).addMark(
@@ -211,6 +218,7 @@ export function repairDocumentLinkRanges(state: EditorState) {
   const seen = new Set<string>();
   state.doc.descendants((block, pos) => {
     if (!block.isTextblock) return true;
+    const blockEditable = canEditBlockAt(state, pos);
     let previous: Mark | undefined;
     let replacement: Mark | undefined;
     block.forEach((node, offset) => {
@@ -219,7 +227,7 @@ export function repairDocumentLinkRanges(state: EditorState) {
         replacement = undefined;
         if (link) {
           const { occurrenceId } = link.attrs;
-          if (seen.has(occurrenceId))
+          if (seen.has(occurrenceId) && blockEditable)
             replacement = link.type.create({
               ...link.attrs,
               occurrenceId: newOccurrence(),

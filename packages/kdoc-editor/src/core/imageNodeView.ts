@@ -9,6 +9,10 @@
 // undo 一步），版本记录留在会话级 Map 中。
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, NodeSelection, type Transaction } from "@tiptap/pm/state";
+import {
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
 import { assetPreviews } from "./assetPreviewStore.ts";
 import {
   resolveImageNodeDisplay,
@@ -109,7 +113,28 @@ export class ImageNodeView {
     this.renderMeta();
     this.renderCaption();
     this.showLoading();
+    this.unsubscribePerm = subscribeBlockPermissionSync(
+      this.view as Parameters<typeof subscribeBlockPermissionSync>[0],
+      () => {
+        if (!this.canEdit()) {
+          this.isEditingCaption = false;
+          this.removeHandle();
+        } else if (this.dom.classList.contains("image-block-selected")) {
+          this.mountHandle();
+        }
+        this.renderCaption();
+      },
+    );
     void this.resolve();
+  }
+
+  private unsubscribePerm: () => void = () => {};
+
+  private canEdit(): boolean {
+    return isBlockEditableInView(
+      this.view as Parameters<typeof isBlockEditableInView>[0],
+      this.getPos,
+    );
   }
 
   private get blockId(): string {
@@ -302,7 +327,7 @@ export class ImageNodeView {
       span.textContent = altText;
       span.title = "点击编辑描述";
       span.addEventListener("click", (e) => {
-        if (this.view.editable) {
+        if (this.canEdit()) {
           e.stopPropagation();
           this.isEditingCaption = true;
           this.renderCaption();
@@ -310,7 +335,7 @@ export class ImageNodeView {
       });
       this.captionContainer.append(span);
     } else if (
-      this.view.editable &&
+      this.canEdit() &&
       this.dom.classList.contains("image-block-selected")
     ) {
       // 选中态且未设置描述时，展示轻量占位，方便直接点击编辑
@@ -320,7 +345,7 @@ export class ImageNodeView {
       span.textContent = "添加图片描述";
       span.title = "点击编辑描述";
       span.addEventListener("click", (e) => {
-        if (this.view.editable) {
+        if (this.canEdit()) {
           e.stopPropagation();
           this.isEditingCaption = true;
           this.renderCaption();
@@ -332,7 +357,7 @@ export class ImageNodeView {
 
   /** 只在可编辑 + 选中时挂 4 个顶点的缩放角柄；只读态从不出现。挂在紧贴图片的 imgWrapper 内部。 */
   private mountHandle() {
-    if (!this.view.editable || !this.imgWrapper) return;
+    if (!this.canEdit() || !this.imgWrapper) return;
     this.removeHandle();
     const target = this.imgWrapper;
     const corners = ["nw", "ne", "sw", "se"] as const;
@@ -370,7 +395,7 @@ export class ImageNodeView {
     event: PointerEvent,
     corner: ResizeCorner = "se",
   ) => {
-    if (!this.view.editable || event.button !== 0) return;
+    if (!this.canEdit() || event.button !== 0) return;
     const pos = this.getPos?.();
     if (pos === undefined || pos === null) return;
     event.preventDefault();
@@ -556,7 +581,7 @@ export class ImageNodeView {
       );
       // 用户要求：首次点击是选中，二次点击才是放大预览（Lightbox）
       img.addEventListener("click", (e) => {
-        if (!this.view.editable) {
+        if (!this.canEdit()) {
           this.triggerPreview();
           return;
         }
@@ -608,12 +633,12 @@ export class ImageNodeView {
     placeholder.setAttribute("data-image-display-state", state.reason);
     placeholder.setAttribute("role", "img");
     // 只读预览与读者端使用同一句降级文案；编辑态保留可点击重试的诊断原因。
-    const message = this.view.editable
+    const message = this.canEdit()
       ? `图片无法显示：${reasonCopy[state.reason]}`
       : "此图片引用不可用。";
     placeholder.setAttribute("aria-label", message);
     placeholder.textContent = message;
-    if (this.view.editable && state.reason !== "non-image") {
+    if (this.canEdit() && state.reason !== "non-image") {
       placeholder.title = "点击重试";
       placeholder.addEventListener("click", () => void this.resolve());
     }
@@ -757,6 +782,7 @@ export class ImageNodeView {
   }
 
   destroy() {
+    this.unsubscribePerm();
     this.generation += 1;
     this.removeHandle();
     this.releaseAcquired();

@@ -8,6 +8,11 @@ import {
 } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { deleteBlockTransaction } from "./blockMenu.ts";
+import {
+  canDeleteBlockAt,
+  canEditBlockAt,
+  canInsertChildAt,
+} from "./blockPermission.ts";
 import { newBlockId } from "./extensions.ts";
 
 export const MIN_COLUMNS = 2;
@@ -301,6 +306,12 @@ function insertColumnRelative(
 ): boolean {
   const ctx = findColumnsContext(view.state);
   if (!ctx || ctx.columnCount >= MAX_COLUMNS) return false;
+  if (
+    !canEditBlockAt(view.state, ctx.columnsPos) ||
+    !canInsertChildAt(view.state, ctx.columnsPos)
+  ) {
+    return false;
+  }
   const columnType = view.state.schema.nodes.column;
   const paragraphType = view.state.schema.nodes.paragraph;
   if (!columnType || !paragraphType) return false;
@@ -353,6 +364,12 @@ export function insertColumnAfter(
 export function deleteCurrentColumn(view: EditorView): boolean {
   const ctx = findColumnsContext(view.state);
   if (!ctx) return false;
+  if (
+    !canEditBlockAt(view.state, ctx.columnsPos) ||
+    !canDeleteBlockAt(view.state, ctx.columnPos)
+  ) {
+    return false;
+  }
 
   const { columnsPos, columnsNode, columnIndex, columnCount } = ctx;
   const tr = view.state.tr;
@@ -409,6 +426,7 @@ export function setColumnsWidths(
 ): boolean {
   const ctx = findColumnsContext(view.state);
   if (!ctx || widths.length !== ctx.columnCount) return false;
+  if (!canEditBlockAt(view.state, ctx.columnsPos)) return false;
 
   for (const w of widths) {
     if (
@@ -449,6 +467,7 @@ export function resetColumnsEqualWidth(view: EditorView): boolean {
 export function setColumnsGap(view: EditorView, gap: number | null): boolean {
   const ctx = findColumnsContext(view.state);
   if (!ctx) return false;
+  if (!canEditBlockAt(view.state, ctx.columnsPos)) return false;
   if (
     gap !== null &&
     (!Number.isInteger(gap) || gap < 0 || gap > MAX_COLUMNS_GAP)
@@ -472,6 +491,7 @@ export function setColumnsGap(view: EditorView, gap: number | null): boolean {
 export function unwrapColumnsBlock(view: EditorView): boolean {
   const ctx = findColumnsContext(view.state);
   if (!ctx) return false;
+  if (!canEditBlockAt(view.state, ctx.columnsPos)) return false;
   const extracted: ProseMirrorNode[] = [];
   ctx.columnsNode.forEach((col) => {
     col.forEach((child) => {
@@ -494,6 +514,7 @@ export function unwrapColumnsBlock(view: EditorView): boolean {
 export function removeColumnsBlock(view: EditorView): boolean {
   const ctx = findColumnsContext(view.state);
   if (!ctx) return false;
+  if (!canDeleteBlockAt(view.state, ctx.columnsPos)) return false;
   const tr = deleteBlockTransaction(view.state, ctx.columnsPos);
   if (!tr) return false;
   view.dispatch(closeHistory(tr.scrollIntoView()));

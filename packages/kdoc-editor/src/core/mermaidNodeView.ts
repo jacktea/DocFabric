@@ -14,6 +14,10 @@ import {
   type MermaidRenderResult,
 } from "@docfabric/kdoc-renderer";
 import {
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
+import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
 } from "./domVisibility.ts";
@@ -262,7 +266,7 @@ export class MermaidBlockNodeView {
     }
 
     this.preview.addEventListener("click", (event) => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       event.preventDefault();
       event.stopPropagation();
       if (!this.editing) {
@@ -271,7 +275,7 @@ export class MermaidBlockNodeView {
     });
 
     this.preview.addEventListener("keydown", (event) => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         event.stopPropagation();
@@ -280,7 +284,7 @@ export class MermaidBlockNodeView {
     });
 
     this.dom.addEventListener("start-edit-mermaid", () => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       if (!this.editing) {
         this.openEditor();
       } else {
@@ -339,14 +343,25 @@ export class MermaidBlockNodeView {
       this.commitAndClose(false);
     });
 
-    if (!getCodeAttr(this.node).trim() && this.view.editable) {
+    if (!getCodeAttr(this.node).trim() && this.canEdit()) {
       queueMicrotask(() => {
-        if (this.destroyed || !this.view.editable) return;
+        if (this.destroyed || !this.canEdit()) return;
         if (!getCodeAttr(this.node).trim() && !this.editing) {
           this.openEditor();
         }
       });
     }
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
+      if (!this.canEdit() && this.editing) {
+        this.commitAndClose(false);
+      }
+    });
+  }
+
+  private unsubscribePerm: () => void = () => {};
+
+  private canEdit(): boolean {
+    return isBlockEditableInView(this.view, this.getPos);
   }
 
   private syncAttributes() {
@@ -462,7 +477,7 @@ export class MermaidBlockNodeView {
   }
 
   private openEditor() {
-    if (!this.view.editable) return;
+    if (!this.canEdit()) return;
     this.editing = true;
     this.initialCode = getCodeAttr(this.node);
     this.draftCode = this.initialCode;
@@ -538,6 +553,7 @@ export class MermaidBlockNodeView {
   }
 
   destroy() {
+    this.unsubscribePerm();
     this.destroyed = true;
     this.editing = false;
     if (

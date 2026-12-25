@@ -1,6 +1,10 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView, NodeView, ViewMutationRecord } from "@tiptap/pm/view";
 import {
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
+import {
   computePairDragWidths,
   normalizeColumnGap,
   readColumnsWidths,
@@ -29,6 +33,7 @@ export class ColumnsNodeView implements NodeView {
   private readonly getPos: () => number | undefined;
   private isDragging = false;
   private activeCleanup: (() => void) | null = null;
+  private readonly unsubscribePerm: () => void;
 
   constructor({ node, view, getPos }: ColumnsNodeViewProps) {
     this.node = node;
@@ -56,6 +61,12 @@ export class ColumnsNodeView implements NodeView {
     this.resizersLayer = resizers;
 
     this.syncLayoutFromNode(node);
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
+      this.dom.toggleAttribute(
+        "data-columns-editable",
+        isBlockEditableInView(this.view, this.getPos),
+      );
+    });
   }
 
   private applyVisualLayout(
@@ -121,12 +132,15 @@ export class ColumnsNodeView implements NodeView {
   private syncLayoutFromNode(node: ProseMirrorNode): void {
     const gap = normalizeColumnGap(node.attrs?.gap);
     const widths = readColumnsWidths(node);
-    this.dom.toggleAttribute("data-columns-editable", this.view.editable);
+    this.dom.toggleAttribute(
+      "data-columns-editable",
+      isBlockEditableInView(this.view, this.getPos),
+    );
     this.applyVisualLayout(widths, gap);
   }
 
   private handlePointerDown(dividerIndex: number, event: PointerEvent): void {
-    if (!this.view.editable) return;
+    if (!isBlockEditableInView(this.view, this.getPos)) return;
     if (typeof event.button === "number" && event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
@@ -276,6 +290,7 @@ export class ColumnsNodeView implements NodeView {
   }
 
   destroy(): void {
+    this.unsubscribePerm();
     this.activeCleanup?.();
   }
 }

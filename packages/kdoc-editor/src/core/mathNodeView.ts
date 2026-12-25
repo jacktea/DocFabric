@@ -22,6 +22,11 @@ import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
 } from "./domVisibility.ts";
+import {
+  canEditBlockAt,
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
 import { isEventInsideNode, resolvePortalContainer } from "./domRoot.ts";
 import { shortId } from "./shortId.ts";
 
@@ -147,22 +152,34 @@ export class MathBlockNodeView {
     }
 
     // 通过 /公式 或 $$ 新建空公式块时自动展开编辑区并聚焦输入。
-    if (this.view.editable && !getLatexAttr(this.node).trim()) {
+    if (this.canEdit() && !getLatexAttr(this.node).trim()) {
       queueMicrotask(() => {
-        if (this.dom.isConnected && this.view.editable && !this.editing) {
+        if (this.dom.isConnected && this.canEdit() && !this.editing) {
           this.openEditor();
         }
       });
     }
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
+      if (!this.canEdit() && this.editing) {
+        this.commitAndClose(false);
+      }
+      this.renderFormula(getLatexAttr(this.node));
+    });
+  }
+
+  private unsubscribePerm: () => void = () => {};
+
+  private canEdit(): boolean {
+    return isBlockEditableInView(this.view, this.getPos);
   }
 
   private bindEvents() {
     this.dom.addEventListener("start-edit-math", () => {
-      if (this.view.editable) this.openEditor();
+      if (this.canEdit()) this.openEditor();
     });
 
     this.preview.addEventListener("click", (event) => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       event.preventDefault();
       event.stopPropagation();
       if (!this.editing) this.openEditor();
@@ -170,7 +187,7 @@ export class MathBlockNodeView {
     });
 
     this.preview.addEventListener("keydown", (event) => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         event.stopPropagation();
@@ -245,7 +262,7 @@ export class MathBlockNodeView {
       normalizeAlign(this.node.attrs.align),
     );
     this.dom.setAttribute("data-latex", getLatexAttr(this.node));
-    if (this.view.editable) {
+    if (this.canEdit()) {
       this.preview.tabIndex = 0;
       this.preview.setAttribute("role", "button");
     } else {
@@ -261,7 +278,7 @@ export class MathBlockNodeView {
       this.errorBox.hidden = true;
       this.errorBox.textContent = "";
       this.previewBody.innerHTML = `<span class="kdoc-math-empty">${
-        this.view.editable ? "点击输入 LaTeX 公式" : "空公式"
+        this.canEdit() ? "点击输入 LaTeX 公式" : "空公式"
       }</span>`;
       return;
     }
@@ -285,7 +302,7 @@ export class MathBlockNodeView {
   }
 
   private openEditor() {
-    if (!this.view.editable) return;
+    if (!this.canEdit()) return;
     this.editing = true;
     this.initialLatex = getLatexAttr(this.node);
     this.draftLatex = this.initialLatex;
@@ -361,6 +378,7 @@ export class MathBlockNodeView {
   }
 
   destroy() {
+    this.unsubscribePerm();
     this.editing = false;
     if (
       this.onVisibilitySync &&
@@ -613,15 +631,27 @@ export class InlineMathNodeView {
 
     this.renderNode();
     this.bindEvents();
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
+      if (!this.canEdit() && this.mountedPopover) {
+        this.closePopover(false);
+      }
+      this.renderNode();
+    });
+  }
+
+  private unsubscribePerm: () => void = () => {};
+
+  private canEdit(): boolean {
+    return isBlockEditableInView(this.view, this.getPos);
   }
 
   private bindEvents() {
     this.dom.addEventListener("start-edit-math", () => {
-      if (this.view.editable) this.openPopover();
+      if (this.canEdit()) this.openPopover();
     });
 
     this.dom.addEventListener("click", (event) => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       event.preventDefault();
       event.stopPropagation();
       if (this.mountedPopover) {
@@ -632,7 +662,7 @@ export class InlineMathNodeView {
     });
 
     this.dom.addEventListener("keydown", (event) => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         event.stopPropagation();
@@ -645,7 +675,7 @@ export class InlineMathNodeView {
     const latex = getLatexAttr(this.node);
     this.dom.setAttribute("data-latex", latex);
     this.dom.setAttribute("title", `行内公式：${latex}`);
-    if (this.view.editable) {
+    if (this.canEdit()) {
       this.dom.tabIndex = 0;
       this.dom.setAttribute("role", "button");
     } else {
@@ -664,7 +694,7 @@ export class InlineMathNodeView {
   }
 
   private openPopover() {
-    if (!this.view.editable || this.mountedPopover) return;
+    if (!this.canEdit() || this.mountedPopover) return;
     const latex = getLatexAttr(this.node);
     const host = resolvePortalContainer(this.dom) ?? document.body;
     const theme =
@@ -778,6 +808,7 @@ export class InlineMathNodeView {
   }
 
   destroy() {
+    this.unsubscribePerm();
     this.closePopover(false);
   }
 }
@@ -792,7 +823,12 @@ export function openInlineMathCreationPopover(
     onClose?: () => void;
   },
 ): () => void {
-  if (!view.editable || view.isDestroyed) return () => {};
+  if (
+    !view.editable ||
+    view.isDestroyed ||
+    !canEditBlockAt(view.state, options.from)
+  )
+    return () => {};
   const host =
     options.host ?? resolvePortalContainer(view.dom) ?? document.body;
   const theme =

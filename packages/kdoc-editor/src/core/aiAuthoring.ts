@@ -633,7 +633,9 @@ export function applyAiPreviewToEditor(
   // 表现为整段正文消失。收拢事务只改 selection、不进入 history。
   const collapsed = collapseAiSelection(editor.state, anchor.to);
   if (collapsed) editor.view.dispatch(collapsed);
+  const prevDoc = editor.state.doc;
   editor.view.dispatch(tr.scrollIntoView());
+  if (editor.state.doc === prevDoc) return false;
   if (!editor.isDestroyed) editor.commands.focus();
   return true;
 }
@@ -1860,6 +1862,7 @@ export function applyWholeDocumentKdocToEditor(
       .setMeta(aiLiveStreamKey, null);
     tr.setSelection(TextSelection.near(tr.doc.resolve(0), 1));
     editor.view.dispatch(tr.scrollIntoView());
+    if (editor.state.doc === doc) return false;
     if (!editor.isDestroyed) editor.commands.focus();
     return true;
   }
@@ -1879,6 +1882,7 @@ export function applyWholeDocumentKdocToEditor(
   );
   tr.setSelection(TextSelection.near(tr.doc.resolve(endPos), -1));
   editor.view.dispatch(tr.scrollIntoView());
+  if (editor.state.doc === doc) return false;
   if (!editor.isDestroyed) editor.commands.focus();
   return true;
 }

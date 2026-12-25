@@ -24,6 +24,10 @@ import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
 } from "./domVisibility.ts";
+import {
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
 import { getActiveElementInRoot, isEventInsideNode } from "./domRoot.ts";
 
 interface NodeViewConstructorProps {
@@ -166,6 +170,7 @@ export class CodeBlockNodeView implements NodeView {
   private resizeCleanup: (() => void) | null = null;
   private onDocPointerDown: ((e: PointerEvent) => void) | null = null;
   private onVisibilitySync: (() => void) | null = null;
+  private unsubscribePerm: () => void = () => {};
 
   constructor({
     node,
@@ -314,6 +319,19 @@ export class CodeBlockNodeView implements NodeView {
     this.buildTitleControl();
     this.buildLanguageControl();
     this.syncDomState();
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
+      if (!this.canEdit() && this.menuOpen) {
+        this.closeMenu();
+      }
+      const wantsEditable = this.canEdit();
+      if (wantsEditable !== Boolean(this.titleInput)) {
+        this.buildTitleControl();
+      }
+      if (wantsEditable !== Boolean(this.langInput)) {
+        this.buildLanguageControl();
+      }
+      this.syncDomState();
+    });
 
     if (
       this.view?.dom &&
@@ -333,6 +351,10 @@ export class CodeBlockNodeView implements NodeView {
         this.onVisibilitySync,
       );
     }
+  }
+
+  private canEdit(): boolean {
+    return isBlockEditableInView(this.view, this.getPos);
   }
 
   private currentLanguage(): string {
@@ -358,14 +380,14 @@ export class CodeBlockNodeView implements NodeView {
   }
 
   private effectiveWrap(): boolean {
-    if (this.view.editable) {
+    if (this.canEdit()) {
       return this.node.attrs.wrap === true;
     }
     return this.localWrap;
   }
 
   private effectiveCollapsed(): boolean {
-    if (this.view.editable) {
+    if (this.canEdit()) {
       return this.node.attrs.collapsed === true;
     }
     return this.localCollapsed;
@@ -376,7 +398,7 @@ export class CodeBlockNodeView implements NodeView {
     this.titleInput = null;
     this.titleSpan = null;
 
-    if (!this.view.editable) {
+    if (!this.canEdit()) {
       const span = document.createElement("span");
       span.className = "kdoc-code-title";
       this.titleSpan = span;
@@ -464,7 +486,7 @@ export class CodeBlockNodeView implements NodeView {
 
   private commitTitle(raw: string): void {
     const pos = this.getPos();
-    if (pos === undefined || !this.view.editable) return;
+    if (pos === undefined || !this.canEdit()) return;
     const cleaned = raw.trim().slice(0, MAX_TITLE_LENGTH);
     const nextTitle = cleaned === "" ? undefined : cleaned;
     const current = this.currentTitle() || undefined;
@@ -484,7 +506,7 @@ export class CodeBlockNodeView implements NodeView {
     this.langMenu = null;
     this.mermaidConvertBtn = null;
 
-    if (!this.view.editable) {
+    if (!this.canEdit()) {
       const badge = document.createElement("span");
       badge.className = "kdoc-code-lang";
       this.langBadge = badge;
@@ -784,7 +806,7 @@ export class CodeBlockNodeView implements NodeView {
 
   private commitLanguage(nextLang: string | undefined): void {
     const pos = this.getPos();
-    if (pos === undefined || !this.view.editable) return;
+    if (pos === undefined || !this.canEdit()) return;
     const current = this.currentLanguage() || undefined;
     if (current === nextLang) {
       if (
@@ -804,7 +826,7 @@ export class CodeBlockNodeView implements NodeView {
   }
 
   private toggleCollapse(): void {
-    if (!this.view.editable) {
+    if (!this.canEdit()) {
       this.localCollapsed = !this.localCollapsed;
       this.syncDomState();
       return;
@@ -821,7 +843,7 @@ export class CodeBlockNodeView implements NodeView {
   }
 
   private toggleWrap(): void {
-    if (!this.view.editable) {
+    if (!this.canEdit()) {
       this.localWrap = !this.localWrap;
       this.syncDomState();
       return;
@@ -838,7 +860,7 @@ export class CodeBlockNodeView implements NodeView {
   }
 
   private startResize(event: PointerEvent): void {
-    if (!this.view.editable || this.effectiveCollapsed()) return;
+    if (!this.canEdit() || this.effectiveCollapsed()) return;
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
@@ -962,7 +984,7 @@ export class CodeBlockNodeView implements NodeView {
   }
 
   private handleResizeKeyDown(e: KeyboardEvent): void {
-    if (!this.view.editable || this.effectiveCollapsed()) return;
+    if (!this.canEdit() || this.effectiveCollapsed()) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       e.stopPropagation();
@@ -984,7 +1006,7 @@ export class CodeBlockNodeView implements NodeView {
 
   private commitHeight(nextHeight: number | undefined): void {
     const pos = this.getPos();
-    if (pos === undefined || !this.view.editable) return;
+    if (pos === undefined || !this.canEdit()) return;
     const normalized =
       nextHeight === undefined ? undefined : clampCodeBlockHeight(nextHeight);
     if (this.currentHeight() === normalized) {
@@ -1001,7 +1023,7 @@ export class CodeBlockNodeView implements NodeView {
 
   private convertToMermaidBlock(): void {
     const pos = this.getPos();
-    if (pos === undefined || !this.view.editable) return;
+    if (pos === undefined || !this.canEdit()) return;
     const mermaidType = this.view.state.schema.nodes.mermaidBlock;
     if (!mermaidType) return;
     const id =
@@ -1142,17 +1164,17 @@ export class CodeBlockNodeView implements NodeView {
       this.mermaidConvertBtn.hidden = language.toLowerCase() !== "mermaid";
     }
 
-    this.resizeHandle.hidden = !this.view.editable || collapsed;
+    this.resizeHandle.hidden = !this.canEdit() || collapsed;
   }
 
   update(node: ProseMirrorNode): boolean {
     if (node.type !== this.node.type) return false;
     this.node = node;
-    if (this.view.editable) {
+    if (this.canEdit()) {
       this.localWrap = node.attrs.wrap === true;
       this.localCollapsed = node.attrs.collapsed === true;
     }
-    const wantsEditable = this.view.editable;
+    const wantsEditable = this.canEdit();
     if (wantsEditable !== Boolean(this.titleInput)) {
       this.buildTitleControl();
     }
@@ -1187,6 +1209,7 @@ export class CodeBlockNodeView implements NodeView {
   }
 
   destroy(): void {
+    this.unsubscribePerm();
     this.resizeCleanup?.();
     if (this.copyTimer !== null) {
       window.clearTimeout(this.copyTimer);
