@@ -162,13 +162,33 @@ export function diffNodeToKdocNode(node: JSONContent): KDocNode {
   return out;
 }
 
+function stripUndefinedProps(node: KDocNode): KDocNode {
+  const out: KDocNode = { ...node };
+  if (out.attrs && typeof out.attrs === "object" && !Array.isArray(out.attrs)) {
+    const cleaned: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(out.attrs as Record<string, unknown>)) {
+      if (v === undefined) continue;
+      cleaned[k] = v;
+    }
+    if (Object.keys(cleaned).length > 0 || specs[out.type]?.attrsRequired) {
+      out.attrs = cleaned as KDocNode["attrs"];
+    } else {
+      delete out.attrs;
+    }
+  }
+  if (Array.isArray(out.content)) {
+    out.content = out.content.map(stripUndefinedProps);
+  }
+  return out;
+}
+
 function resolveSideNode(
   rawBlocks: readonly KDocNode[] | null,
   sideIndex: number | null,
   diffNode: JSONContent | undefined,
 ): KDocNode | null {
   if (rawBlocks && sideIndex !== null && rawBlocks[sideIndex]) {
-    return cloneJson(rawBlocks[sideIndex]);
+    return stripUndefinedProps(cloneJson(rawBlocks[sideIndex]));
   }
   if (diffNode) {
     return diffNodeToKdocNode(diffNode);

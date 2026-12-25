@@ -11,7 +11,7 @@ import {
   ReplaceStep,
 } from "@tiptap/pm/transform";
 import { Fragment, Slice } from "@tiptap/pm/model";
-import { TextSelection, type EditorState } from "@tiptap/pm/state";
+import { Plugin, TextSelection, type EditorState } from "@tiptap/pm/state";
 import type {
   BlockPermissionConfig,
   KdocStructureConstraint,
@@ -53,6 +53,7 @@ import {
   type BlockCreatedEvent,
   type BlockPermissionDeniedEvent,
 } from "../../src/core/index.ts";
+import { SectionNodeView } from "../../src/core/sectionNodeView.ts";
 import { undo, undoDepth, redoDepth } from "@tiptap/pm/history";
 
 function installDom() {
@@ -1676,6 +1677,605 @@ test("Mod-a inside an editable section that contains a readonly child narrows fi
     );
     assert.equal(editor.state.selection.from, pRwPos + 1);
     assert.equal(editor.state.selection.to, pRwPos + pRwNode.nodeSize - 1);
+  } finally {
+    cleanup();
+  }
+});
+
+test("onBlockCreated accumulates events across appendTransaction and consecutive config updates without losing or duplicating", () => {
+  const restore = installDom();
+  const receivedBatches: BlockCreatedEvent[][] = [];
+  const appendPlugin = new Plugin({
+    appendTransaction(transactions, _oldState, newState) {
+      if (!transactions.some((tr) => tr.getMeta("triggerAppendBlock"))) {
+        return null;
+      }
+      const pType = newState.schema.nodes.paragraph;
+      return newState.tr
+        .insert(
+          newState.doc.content.size,
+          pType.create({ id: "p_appended" }, newState.schema.text("tail")),
+        )
+        .setMeta("addToHistory", false);
+    },
+  });
+
+  const { editor, cleanup } = createHeadlessEditor(
+    {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p_init" },
+          content: [{ type: "text", text: "init" }],
+        },
+      ],
+    },
+    {
+      onBlockCreated: (events) => receivedBatches.push(events),
+    },
+  );
+
+  try {
+    editor.registerPlugin(appendPlugin);
+    const pType = editor.state.schema.nodes.paragraph;
+
+    // 1. 同一 dispatch 内主事务 + appendTransaction 各新建一个块
+    const trMain = editor.state.tr
+      .insert(
+        editor.state.doc.content.size,
+        pType.create({ id: "p_main" }, editor.state.schema.text("main")),
+      )
+      .setMeta("triggerAppendBlock", true);
+    editor.view.dispatch(trMain);
+
+    const firstIds = receivedBatches.flat().map((e) => e.blockId);
+    assert.deepEqual(firstIds.sort(), ["p_appended", "p_main"]);
+
+    // 2. 消费后紧接着做一次无 docChanged 的配置更新，不得重复派发
+    const countAfterFirst = receivedBatches.length;
+    setBlockPermissions(editor.view, { blocks: { p_init: "readonly" } });
+    assert.equal(receivedBatches.length, countAfterFirst);
+
+    // 3. 在 view.update 之前连续 state.apply（模拟多步未刷视图）后 updateState
+    //    先用 dispatch 之外的链式 apply：主事务产生 p_seq1，紧接着 setBlockPermissions 风格无 docChanged 事务
+    const trSeq1 = editor.state.tr.insert(
+      editor.state.doc.content.size,
+      pType.create({ id: "p_seq1" }, editor.state.schema.text("seq1")),
+    );
+    const midState = editor.state.apply(trSeq1);
+    const trConfig = midState.tr
+      .setMeta("kdocBlockPermissionSetConfig", {
+        config: { blocks: { p_init: "readonly", p_seq1: "editable" } },
+        hasConstraint: false,
+      })
+      .setMeta("addToHistory", false);
+    const finalState = midState.apply(trConfig);
+    editor.view.updateState(finalState);
+    // 触发一次空 selection 变更或验证 updateState 后的下一次 view.update
+    editor.view.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1)),
+    );
+    const allIds = receivedBatches.flat().map((e) => e.blockId);
+    assert.ok(
+      allIds.includes("p_seq1"),
+      `expected p_seq1 to be emitted, got: ${JSON.stringify(allIds)}`,
+    );
+  } finally {
+    cleanup();
+  }
+});
+
+test("lastDeniedAt cache evicts oldest entries beyond 256 so long sessions do not grow unboundedly", () => {
+  const restore = installDom();
+  const denied: BlockPermissionDeniedEvent[] = [];
+  const docContent = Array.from({ length: 265 }, (_, i) => ({
+    type: "paragraph",
+    attrs: { id: `ro_${i}` },
+    content: [{ type: "text", text: `item ${i}` }],
+  }));
+  const { editor, cleanup } = createHeadlessEditor(
+    { type: "doc", content: docContent },
+    {
+      blockPermissions: { defaultPermission: "readonly" },
+      throttleMs: 60_000,
+      onPermissionDenied: (ev) => denied.push(ev),
+    },
+  );
+
+  try {
+    const attemptEdit = (id: string) => {
+      const pos = findBlockPosById(editor.state, id);
+      editor.view.dispatch(editor.state.tr.insertText("X", pos + 1));
+    };
+
+    // 首次拒绝 ro_0 正常派发，二次在 60s 节流期内被抑制
+    attemptEdit("ro_0");
+    assert.equal(denied.filter((e) => e.blockId === "ro_0").length, 1);
+    attemptEdit("ro_0");
+    assert.equal(denied.filter((e) => e.blockId === "ro_0").length, 1);
+
+    // 连续触发 260 个新 blockId 拒绝，触发缓存淘汰
+    for (let i = 1; i <= 260; i += 1) {
+      attemptEdit(`ro_${i}`);
+    }
+    assert.equal(denied.filter((e) => e.blockId === "ro_260").length, 1);
+
+    // ro_260 仍在节流窗口内被抑制
+    attemptEdit("ro_260");
+    assert.equal(denied.filter((e) => e.blockId === "ro_260").length, 1);
+
+    // 最旧的 ro_0 已被淘汰，重新触发可再次派发
+    attemptEdit("ro_0");
+    assert.equal(denied.filter((e) => e.blockId === "ro_0").length, 2);
+  } finally {
+    cleanup();
+  }
+});
+
+test("move transaction checks target slot anchors on same-parent reorder and invokes structureConstraint.canInsertAt explicitly", () => {
+  const restore = installDom();
+  const denied: BlockPermissionDeniedEvent[] = [];
+  const canInsertCalls: Array<{
+    parentId: string | null;
+    candidateType: string;
+    index: number;
+    source: string;
+  }> = [];
+  let rejectAllMovesViaCanInsert = false;
+
+  const constraint: KdocStructureConstraint = {
+    canInsertAt(ctx) {
+      canInsertCalls.push({
+        parentId: ctx.parentId,
+        candidateType: ctx.candidateType,
+        index: ctx.index,
+        source: ctx.source,
+      });
+      if (rejectAllMovesViaCanInsert) {
+        return {
+          allowed: false,
+          code: "custom_move_blocked",
+          reason: "Blocked by canInsertAt",
+        };
+      }
+      return true;
+    },
+    validateStructure() {
+      // 故意返回空，确保拒绝确实来自 canInsertAt 而非 validateStructure 兜底
+      return [];
+    },
+  };
+
+  const { editor, cleanup } = createHeadlessEditor(
+    {
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          attrs: { id: "sec_a" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p_a1" },
+              content: [{ type: "text", text: "a1" }],
+            },
+            {
+              type: "paragraph",
+              attrs: { id: "p_a2" },
+              content: [{ type: "text", text: "a2" }],
+            },
+            {
+              type: "paragraph",
+              attrs: { id: "p_guard" },
+              content: [{ type: "text", text: "guard" }],
+            },
+          ],
+        },
+        {
+          type: "section",
+          attrs: { id: "sec_b" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p_b1" },
+              content: [{ type: "text", text: "b1" }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      blockPermissions: {
+        blocks: {
+          sec_a: { edit: true, insertChild: true },
+          sec_b: { edit: true, insertChild: true },
+          p_a1: {
+            edit: true,
+            move: true,
+            insertBefore: true,
+            insertAfter: true,
+          },
+          p_a2: {
+            edit: true,
+            move: true,
+            insertBefore: true,
+            insertAfter: true,
+          },
+          p_guard: {
+            edit: true,
+            move: true,
+            insertBefore: true,
+            insertAfter: false,
+          },
+          p_b1: {
+            edit: true,
+            move: true,
+            insertBefore: true,
+            insertAfter: true,
+          },
+        },
+      },
+      structureConstraint: constraint,
+      throttleMs: 0,
+      onPermissionDenied: (ev) => denied.push(ev),
+    },
+  );
+
+  try {
+    // 1. 同父重排：将 p_a1 移到 insertAfter: false 的 p_guard 之后 -> 应被拒绝
+    const moveSameParent = () => {
+      const pA1Pos = findBlockPosById(editor.state, "p_a1");
+      const pA1Node = editor.state.doc.nodeAt(pA1Pos)!;
+      const pGuardPos = findBlockPosById(editor.state, "p_guard");
+      const pGuardNode = editor.state.doc.nodeAt(pGuardPos)!;
+      const tr = editor.state.tr
+        .delete(pA1Pos, pA1Pos + pA1Node.nodeSize)
+        .insert(
+          trMapPos(
+            editor.state,
+            pA1Pos,
+            pA1Node.nodeSize,
+            pGuardPos + pGuardNode.nodeSize,
+          ),
+          pA1Node,
+        )
+        .setMeta(BLOCK_PERMISSION_MOVE_META, {
+          kind: "move",
+          sourceBlockId: "p_a1",
+          sourceParentId: "sec_a",
+          targetParentId: "sec_a",
+        });
+      editor.view.dispatch(tr);
+    };
+    const trMapPos = (
+      _state: EditorState,
+      delPos: number,
+      delSize: number,
+      targetPos: number,
+    ) => (targetPos > delPos ? targetPos - delSize : targetPos);
+
+    denied.length = 0;
+    moveSameParent();
+    assert.equal(
+      denied.some(
+        (e) =>
+          e.requiredPermission === "insertAfter" && e.blockId === "p_guard",
+      ),
+      true,
+      `expected insertAfter denial on p_guard, got ${JSON.stringify(denied)}`,
+    );
+
+    // 2. 同父合法移动（p_a1 与 p_a2 互换）必须显式调用 canInsertAt(source: "drop")；拒绝时拦截
+    rejectAllMovesViaCanInsert = true;
+    canInsertCalls.length = 0;
+    denied.length = 0;
+    const pA1Pos2 = findBlockPosById(editor.state, "p_a1");
+    const pA1Node2 = editor.state.doc.nodeAt(pA1Pos2)!;
+    const pA2Pos2 = findBlockPosById(editor.state, "p_a2");
+    const pA2Node2 = editor.state.doc.nodeAt(pA2Pos2)!;
+    editor.view.dispatch(
+      editor.state.tr
+        .delete(pA1Pos2, pA1Pos2 + pA1Node2.nodeSize)
+        .insert(pA2Pos2 + pA2Node2.nodeSize - pA1Node2.nodeSize, pA1Node2)
+        .setMeta(BLOCK_PERMISSION_MOVE_META, {
+          kind: "move",
+          sourceBlockId: "p_a1",
+          sourceParentId: "sec_a",
+          targetParentId: "sec_a",
+        }),
+    );
+    assert.equal(
+      canInsertCalls.some((c) => c.parentId === "sec_a" && c.source === "drop"),
+      true,
+      `expected canInsertAt call for same-parent move, got ${JSON.stringify(canInsertCalls)}`,
+    );
+    assert.equal(
+      denied.some(
+        (e) =>
+          e.requiredPermission === "structure" &&
+          e.reason === "Blocked by canInsertAt",
+      ),
+      true,
+      `expected structure denial from canInsertAt, got ${JSON.stringify(denied)}`,
+    );
+
+    // 3. 跨容器移入（p_a1 -> sec_b）也必须显式调用 canInsertAt(source: "drop")；拒绝时拦截
+    canInsertCalls.length = 0;
+    denied.length = 0;
+    const pA1Pos3 = findBlockPosById(editor.state, "p_a1");
+    const pA1Node3 = editor.state.doc.nodeAt(pA1Pos3)!;
+    const pB1Pos3 = findBlockPosById(editor.state, "p_b1");
+    const pB1Node3 = editor.state.doc.nodeAt(pB1Pos3)!;
+    editor.view.dispatch(
+      editor.state.tr
+        .delete(pA1Pos3, pA1Pos3 + pA1Node3.nodeSize)
+        .insert(pB1Pos3 + pB1Node3.nodeSize - pA1Node3.nodeSize, pA1Node3)
+        .setMeta(BLOCK_PERMISSION_MOVE_META, {
+          kind: "move",
+          sourceBlockId: "p_a1",
+          sourceParentId: "sec_a",
+          targetParentId: "sec_b",
+        }),
+    );
+    assert.equal(
+      canInsertCalls.some((c) => c.parentId === "sec_b" && c.source === "drop"),
+      true,
+      `expected canInsertAt call for cross-parent move, got ${JSON.stringify(canInsertCalls)}`,
+    );
+    assert.equal(
+      denied.some(
+        (e) =>
+          e.requiredPermission === "structure" &&
+          e.reason === "Blocked by canInsertAt",
+      ),
+      true,
+      `expected structure denial from canInsertAt on cross-parent move, got ${JSON.stringify(denied)}`,
+    );
+  } finally {
+    cleanup();
+  }
+});
+
+test("SectionNodeView skips adapter calls when getPos returns undefined, normalizes missing id in update, and clears empty chrome slots", () => {
+  const restore = installDom();
+  const seenContexts: Array<{
+    hook: string;
+    blockId: string;
+    readOnly: boolean;
+  }> = [];
+  let detachedPos = true;
+  let renderNull = false;
+
+  const { editor, cleanup } = createHeadlessEditor(
+    {
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          attrs: { id: "sec_ro_head" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p_ro_head" },
+              content: [{ type: "text", text: "locked root head" }],
+            },
+          ],
+        },
+        {
+          type: "section",
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p_no_id_sec" },
+              content: [{ type: "text", text: "section without id" }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      blockPermissions: {
+        blocks: {
+          sec_ro_head: "readonly",
+        },
+      },
+    },
+  );
+
+  try {
+    const adapter: BlockChromeAdapter = {
+      getBlockAttributes(ctx) {
+        seenContexts.push({
+          hook: "attrs",
+          blockId: ctx.blockId,
+          readOnly: ctx.effectiveReadOnly,
+        });
+        return { "data-test-ro": String(ctx.effectiveReadOnly) };
+      },
+      renderHeader(ctx) {
+        seenContexts.push({
+          hook: "renderHeader",
+          blockId: ctx.blockId,
+          readOnly: ctx.effectiveReadOnly,
+        });
+        if (renderNull) return null;
+        const el = document.createElement("div");
+        el.textContent = "hdr";
+        return el;
+      },
+      updateHeader(_el, ctx) {
+        seenContexts.push({
+          hook: "updateHeader",
+          blockId: ctx.blockId,
+          readOnly: ctx.effectiveReadOnly,
+        });
+      },
+      destroyHeader(_el, ctx) {
+        seenContexts.push({
+          hook: "destroyHeader",
+          blockId: ctx.blockId,
+          readOnly: ctx.effectiveReadOnly,
+        });
+      },
+      renderFooter(ctx) {
+        seenContexts.push({
+          hook: "renderFooter",
+          blockId: ctx.blockId,
+          readOnly: ctx.effectiveReadOnly,
+        });
+        if (renderNull) return null;
+        const el = document.createElement("div");
+        el.textContent = "ftr";
+        return el;
+      },
+      updateFooter(_el, ctx) {
+        seenContexts.push({
+          hook: "updateFooter",
+          blockId: ctx.blockId,
+          readOnly: ctx.effectiveReadOnly,
+        });
+      },
+      destroyFooter(_el, ctx) {
+        seenContexts.push({
+          hook: "destroyFooter",
+          blockId: ctx.blockId,
+          readOnly: ctx.effectiveReadOnly,
+        });
+      },
+    };
+
+    const noIdSection = editor.state.doc.child(1);
+    const noIdPos = editor.state.doc.child(0).nodeSize;
+
+    // 1. getPos() 返回 undefined（游离状态）：不得回退 pos=0 把根首块只读权限传给 adapter
+    const detachedView = new SectionNodeView({
+      node: noIdSection,
+      view: editor.view,
+      getPos: () => (detachedPos ? undefined : noIdPos),
+      adapter,
+    });
+    assert.equal(
+      seenContexts.length,
+      0,
+      `expected zero adapter calls while detached, got ${JSON.stringify(seenContexts)}`,
+    );
+    detachedView.syncChrome();
+    assert.equal(seenContexts.length, 0);
+    detachedView.destroy();
+    assert.equal(seenContexts.length, 0);
+
+    // 2. 正常挂载无 id section 后，update(同无 id 节点) 不得因 "" !== undefined 误触发 syncChrome
+    detachedPos = false;
+    seenContexts.length = 0;
+    const mountedView = new SectionNodeView({
+      node: noIdSection,
+      view: editor.view,
+      getPos: () => (detachedPos ? undefined : noIdPos),
+      adapter,
+    });
+    const afterMountCount = seenContexts.length;
+    assert.ok(afterMountCount > 0);
+    mountedView.update(noIdSection);
+    assert.equal(
+      seenContexts.length,
+      afterMountCount,
+      `expected update() on id-less section not to trigger syncChrome, got extra calls: ${JSON.stringify(seenContexts.slice(afterMountCount))}`,
+    );
+
+    // destroy 时若 getPos 已变为 undefined，不得把 pos=0 权限传给 destroyHeader/destroyFooter
+    seenContexts.length = 0;
+    detachedPos = true;
+    mountedView.destroy();
+    assert.equal(
+      seenContexts.length,
+      0,
+      `expected destroy() while detached not to call adapter with fallback pos=0, got ${JSON.stringify(seenContexts)}`,
+    );
+
+    // 3. renderHeader/renderFooter 返回 null 时槽位隐藏且为空
+    detachedPos = false;
+    renderNull = true;
+    const emptySlotView = new SectionNodeView({
+      node: noIdSection,
+      view: editor.view,
+      getPos: () => noIdPos,
+      adapter,
+    });
+    const headerSlot = emptySlotView.dom.querySelector<HTMLElement>(
+      '[data-kdoc-chrome-slot="header"]',
+    );
+    const footerSlot = emptySlotView.dom.querySelector<HTMLElement>(
+      '[data-kdoc-chrome-slot="footer"]',
+    );
+    assert.equal(headerSlot?.hidden, true);
+    assert.equal(headerSlot?.childNodes.length, 0);
+    assert.equal(footerSlot?.hidden, true);
+    assert.equal(footerSlot?.childNodes.length, 0);
+    emptySlotView.destroy();
+  } finally {
+    cleanup();
+  }
+});
+
+test("default-readonly initial mount syncs DrawingBlockNodeView and InlineMathNodeView after Tiptap two-phase plugin init", async () => {
+  const restore = installDom();
+  const { editor, cleanup } = createHeadlessEditor(
+    {
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          attrs: { id: "sec_nv" },
+          content: [
+            {
+              type: "drawingBlock",
+              attrs: {
+                id: "draw_ro",
+                drawingId: "d-ro",
+                version: 1,
+                title: "readonly drawing",
+              },
+            },
+            {
+              type: "paragraph",
+              attrs: { id: "p_im_ro" },
+              content: [
+                { type: "inlineMath", attrs: { latex: "a^2 + b^2 = c^2" } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      blockPermissions: { defaultPermission: "readonly" },
+    },
+  );
+
+  try {
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    const drawEl = editor.view.dom.querySelector('[data-block-id="draw_ro"]');
+    const inlineMathEl = editor.view.dom.querySelector(".kdoc-math-inline");
+    assert.ok(drawEl && inlineMathEl);
+    assert.equal(
+      drawEl.querySelectorAll(".kdoc-drawing-resize-handle").length,
+      0,
+      "drawing resize handles must be absent after initial readonly mount",
+    );
+    assert.equal(
+      inlineMathEl.getAttribute("role"),
+      null,
+      "inlineMath must not expose button role after initial readonly mount",
+    );
+
+    // 切换为可写后立即恢复缩放手柄与按钮角色
+    setBlockPermissions(editor.view, { defaultPermission: "editable" });
+    assert.equal(
+      drawEl.querySelectorAll(".kdoc-drawing-resize-handle").length,
+      7,
+    );
+    assert.equal(inlineMathEl.getAttribute("role"), "button");
   } finally {
     cleanup();
   }

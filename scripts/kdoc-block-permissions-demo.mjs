@@ -298,6 +298,7 @@ import {
   clearEditorHistory,
   createEditorExtensions,
   createImageDisplayRef,
+  deleteBlockTransaction,
   setBlockPermissions,
   canEditBlockAt,
   blockPermissionPluginKey,
@@ -1246,6 +1247,7 @@ const state = {
   createdEvents: [],
   openedIncludes: [],
   headerClicks: 0,
+  footerClicks: 0,
   changes: { react: 0, vanilla: 0, wc: 0 },
   annotations: [
     {
@@ -1585,6 +1587,41 @@ function ReactMainApp() {
               ctx.effectiveReadOnly ? "签出" : "签入",
             )
           : null,
+      );
+    },
+    renderBlockFooter(ctx) {
+      const meta = SECTION_META[ctx.blockId] ?? {
+        code: ctx.blockId.toUpperCase(),
+        status: ctx.effectiveReadOnly ? "只读" : "可写",
+        lockable: false,
+      };
+      return createElement(
+        "div",
+        {
+          className: "doors-sec-footer",
+          "data-surface": "react",
+          "data-block-id": ctx.blockId,
+          "data-readonly": String(ctx.effectiveReadOnly),
+        },
+        createElement(
+          "span",
+          { className: "doors-footer-meta" },
+          meta.code + " · " + (ctx.effectiveReadOnly ? "尾栏只读" : "尾栏可写"),
+        ),
+        createElement(
+          "button",
+          {
+            type: "button",
+            className: "doors-footer-ping-btn",
+            "data-block-id": ctx.blockId,
+            onClick(ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              state.footerClicks += 1;
+            },
+          },
+          "尾栏检查",
+        ),
       );
     },
   });
@@ -2192,6 +2229,7 @@ window.__kdocPermissionsDemo = {
       deniedCount: state.deniedEvents.length,
       createdCount: state.createdEvents.length,
       headerClicks: state.headerClicks,
+      footerClicks: state.footerClicks,
       changes: { ...state.changes },
       deniedEvents: state.deniedEvents,
       createdEvents: state.createdEvents,
@@ -2296,6 +2334,22 @@ window.__kdocPermissionsDemo = {
         return true;
       });
       return pos === null ? false : canEditBlockAt(whitelistEditor.state, pos);
+    },
+    deleteBlock(blockId) {
+      if (!whitelistEditor) return false;
+      let pos = null;
+      whitelistEditor.state.doc.descendants((node, p) => {
+        if (node.attrs?.id === blockId) {
+          pos = p;
+          return false;
+        }
+        return true;
+      });
+      if (pos === null) return false;
+      const tr = deleteBlockTransaction(whitelistEditor.state, pos);
+      if (!tr) return false;
+      whitelistEditor.view.dispatch(tr);
+      return true;
     },
   },
   nodeViews: {

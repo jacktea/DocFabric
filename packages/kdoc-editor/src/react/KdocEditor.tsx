@@ -52,6 +52,7 @@ import {
   blockAlignOf,
   blockContent,
   blockHighlightKey,
+  blockPermissionPluginKey,
   bubbleView,
   canEditBlockAt,
   canInsertBlockKindAt,
@@ -1156,6 +1157,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       styleAnchor: { top: number; left: number; stageWidth?: number };
       initialAction?: KdocAiAction;
     } | null>(null);
+    const cropTargetRef = useRef(cropTarget);
+    cropTargetRef.current = cropTarget;
+    const linkPreviewRef = useRef(linkPreview);
+    linkPreviewRef.current = linkPreview;
+    const aiSessionRef = useRef(aiSession);
+    aiSessionRef.current = aiSession;
+    const prevPermSnapRef = useRef<{
+      docDefaultEdit: boolean;
+      permissions: Record<string, { edit: boolean }>;
+    } | null>(null);
     const hadAiSessionRef = useRef(false);
     const externalLiveStreamRef = useRef<{
       text: string;
@@ -1533,8 +1544,51 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     useEffect(() => {
       if (!editor || editor.isDestroyed) return;
+      const findPosByBlockId = (blockId: string): number | null => {
+        if (!blockId) return null;
+        let hit: number | null = null;
+        editor.state.doc.descendants((node, pos) => {
+          if (hit !== null) return false;
+          if (node.isBlock && node.attrs?.id === blockId) {
+            hit = pos;
+            return false;
+          }
+          return true;
+        });
+        return hit;
+      };
+      const snapshotPermissions = () => {
+        const ps = blockPermissionPluginKey.getState(editor.state);
+        if (!ps) return null;
+        const permissions: Record<string, { edit: boolean }> = {};
+        for (const [id, bits] of Object.entries(ps.permissions)) {
+          permissions[id] = { edit: bits.edit };
+        }
+        return {
+          docDefaultEdit: ps.docDefault.edit,
+          permissions,
+        };
+      };
+      prevPermSnapRef.current = snapshotPermissions();
       return subscribeBlockPermissionSync(editor.view, () => {
         if (editor.isDestroyed) return;
+        const prevSnap = prevPermSnapRef.current;
+        const nextSnap = snapshotPermissions();
+        let anyEditTightened = false;
+        if (prevSnap && nextSnap) {
+          if (prevSnap.docDefaultEdit && !nextSnap.docDefaultEdit) {
+            anyEditTightened = true;
+          } else {
+            for (const [id, bits] of Object.entries(nextSnap.permissions)) {
+              if (prevSnap.permissions[id]?.edit && !bits.edit) {
+                anyEditTightened = true;
+                break;
+              }
+            }
+          }
+        }
+        prevPermSnapRef.current = nextSnap;
+
         const canEditCurrent = canEditBlockAt(
           editor.state,
           editor.state.selection.from,
@@ -1550,6 +1604,75 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           setCropTarget(null);
           setAiSession(null);
           blockShellCloseOverlaysRef.current?.();
+        } else {
+          // 光标仍停留在未受影响的块上时，精确关闭所属块已转为只读的浮层
+          const activeCrop = cropTargetRef.current;
+          if (activeCrop) {
+            const cropPos = findPosByBlockId(activeCrop.blockId);
+            if (cropPos === null || !canEditBlockAt(editor.state, cropPos)) {
+              setCropTarget(null);
+            }
+          }
+
+          const activeAi = aiSessionRef.current;
+          if (activeAi) {
+            const { anchor } = activeAi;
+            let aiEditable = true;
+            if (anchor.sourceBlockId) {
+              const aiPos = findPosByBlockId(anchor.sourceBlockId);
+              if (aiPos === null || !canEditBlockAt(editor.state, aiPos)) {
+                aiEditable = false;
+              }
+            } else {
+              const clampedPos = Math.max(
+                0,
+                Math.min(anchor.blockPos, editor.state.doc.content.size),
+              );
+              aiEditable = canEditBlockAt(editor.state, clampedPos);
+            }
+            if (aiEditable && anchor.mode === "selection") {
+              const from = Math.max(
+                0,
+                Math.min(anchor.from, editor.state.doc.content.size),
+              );
+              const to = Math.max(
+                from,
+                Math.min(anchor.to, editor.state.doc.content.size),
+              );
+              editor.state.doc.nodesBetween(from, to, (node, pos) => {
+                if (!aiEditable) return false;
+                if (node.isTextblock && !canEditBlockAt(editor.state, pos)) {
+                  aiEditable = false;
+                  return false;
+                }
+                return true;
+              });
+            }
+            if (!aiEditable) {
+              setAiSession(null);
+            }
+          }
+
+          const activeLinkPreview = linkPreviewRef.current;
+          if (activeLinkPreview) {
+            const hostBlockId = activeLinkPreview.trigger
+              .closest?.("[data-block-id]")
+              ?.getAttribute("data-block-id");
+            if (hostBlockId) {
+              const linkPos = findPosByBlockId(hostBlockId);
+              if (linkPos === null || !canEditBlockAt(editor.state, linkPos)) {
+                setLinkPreview(null);
+              }
+            } else if (anyEditTightened) {
+              setLinkPreview(null);
+            }
+          }
+
+          // 对无精确目标块 ID 的全局写浮层，在文档存在任一权限由可写收紧为只读时安全收口
+          if (anyEditTightened) {
+            inlineMathPopoverCloseRef.current?.();
+            closeActiveNumberingPopover(false);
+          }
         }
         setToolbarVersion((v) => v + 1);
       });

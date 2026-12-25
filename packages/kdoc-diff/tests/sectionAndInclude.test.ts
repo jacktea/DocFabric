@@ -188,3 +188,126 @@ test("diffs section as alignable structural container with nested changes and mo
     true,
   );
 });
+
+test("mergeKdocDiff rejects empty section and validates documentInclude optional field boundaries", () => {
+  // 1. Empty section must never pass through mergeKdocDiff.
+  const validLeft: JSONContent[] = [
+    {
+      type: "section",
+      attrs: { id: "sec-ok" },
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p-ok" },
+          content: [{ type: "text", text: "ok" }],
+        },
+      ],
+    },
+  ];
+  const emptySectionRight: JSONContent[] = [
+    {
+      type: "section",
+      attrs: { id: "sec-ok" },
+      content: [],
+    },
+  ];
+  const emptySecDiff = buildKdocDocumentDiff(validLeft, emptySectionRight);
+  const emptySecBlock = emptySecDiff.blocks.find((b) => b.blockId === "sec-ok");
+  assert.ok(emptySecBlock);
+  assert.throws(
+    () =>
+      mergeKdocDiff(validLeft, emptySectionRight, emptySecDiff, {
+        [emptySecBlock.anchorId]: "right",
+      }),
+    /mergeKdocDiff produced invalid KDoc V1 document/,
+  );
+
+  // 2. Valid optional fields on documentInclude (null/undefined stripped, headingOffset: 0 preserved).
+  const optRight: JSONContent[] = [
+    {
+      type: "documentInclude",
+      attrs: {
+        id: "inc-opt",
+        documentId: "mod-opt",
+        blockId: null,
+        revision: undefined,
+        headingOffset: 0,
+      },
+    },
+  ];
+  const optDiff = buildKdocDocumentDiff([], optRight);
+  const optBlock = optDiff.blocks.find((b) => b.blockId === "inc-opt");
+  assert.ok(optBlock);
+  const mergedOpt = mergeKdocDiff([], optRight, optDiff, {
+    [optBlock.anchorId]: "right",
+  });
+  assert.equal(validateKdocDocument(mergedOpt).ok, true);
+  assert.deepEqual(mergedOpt.content[0], {
+    type: "documentInclude",
+    id: "inc-opt",
+    attrs: {
+      documentId: "mod-opt",
+      headingOffset: 0,
+    },
+  });
+
+  // 3. Invalid optional fields (revision: 0, headingOffset: 6, blockId: "") must fail validation.
+  const invalidCases: Array<Record<string, unknown>> = [
+    { id: "inc-bad-rev", documentId: "mod-x", revision: 0 },
+    { id: "inc-bad-off", documentId: "mod-x", headingOffset: 6 },
+    { id: "inc-bad-blk", documentId: "mod-x", blockId: "" },
+  ];
+  for (const attrs of invalidCases) {
+    const rightBad: JSONContent[] = [{ type: "documentInclude", attrs }];
+    const badDiff = buildKdocDocumentDiff([], rightBad);
+    const badBlock = badDiff.blocks[0];
+    assert.ok(badBlock);
+    assert.throws(
+      () =>
+        mergeKdocDiff([], rightBad, badDiff, {
+          [badBlock.anchorId]: "right",
+        }),
+      /mergeKdocDiff produced invalid KDoc V1 document/,
+    );
+  }
+
+  // 4. Raw KDocDocument documentInclude with explicit undefined optional keys strips undefined cleanly.
+  const emptyRawDoc = {
+    schema: "kdoc" as const,
+    version: 1 as const,
+    type: "document" as const,
+    content: [],
+  };
+  const rawIncludeRight = {
+    schema: "kdoc" as const,
+    version: 1 as const,
+    type: "document" as const,
+    content: [
+      {
+        type: "documentInclude" as const,
+        id: "inc-raw",
+        attrs: {
+          documentId: "mod-raw",
+          blockId: undefined,
+          revision: undefined,
+          headingOffset: 0,
+        },
+      },
+    ],
+  };
+  const rawDiff = buildKdocDocumentDiff(emptyRawDoc, rawIncludeRight);
+  const rawBlock = rawDiff.blocks[0];
+  assert.ok(rawBlock);
+  const mergedRaw = mergeKdocDiff(emptyRawDoc, rawIncludeRight, rawDiff, {
+    [rawBlock.anchorId]: "right",
+  });
+  assert.equal(validateKdocDocument(mergedRaw).ok, true);
+  assert.deepEqual(mergedRaw.content[0], {
+    type: "documentInclude",
+    id: "inc-raw",
+    attrs: {
+      documentId: "mod-raw",
+      headingOffset: 0,
+    },
+  });
+});

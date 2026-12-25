@@ -22,6 +22,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import {
   blockFoldKey,
   blockPosAtY,
+  canEditBlockAt,
   canFoldNodeAt,
   collectCollapsedFoldAnchors,
   computeFloatingMenuPlacement,
@@ -45,6 +46,7 @@ import {
   measureNestedSubBlock,
   moveSlashIndex,
   nestedSubBlockPosAtPoint,
+  resolveBlockPermissionAt,
   safeNodeAt,
   sameBlock,
   sameNestedBlock,
@@ -1999,9 +2001,51 @@ export function BlockEditorShell({
       : null;
 
   const [permVersion, setPermVersion] = useState(0);
+  const prevBlockMenuEditRef = useRef<{
+    blockPos: number;
+    canEdit: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!menu || !editor || editor.isDestroyed) {
+      prevBlockMenuEditRef.current = null;
+      return;
+    }
+    prevBlockMenuEditRef.current = {
+      blockPos: menu.blockPos,
+      canEdit: resolveBlockPermissionAt(editor.state, menu.blockPos).edit,
+    };
+  }, [menu, editor]);
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     return subscribeBlockPermissionSync(editor.view, () => {
+      if (editor.isDestroyed) return;
+      setMenu((prev) => {
+        if (!prev) return prev;
+        const perm = resolveBlockPermissionAt(editor.state, prev.blockPos);
+        const editTightened =
+          prevBlockMenuEditRef.current?.blockPos === prev.blockPos &&
+          prevBlockMenuEditRef.current.canEdit &&
+          !perm.edit;
+        const locked =
+          prev.kind === "insert"
+            ? !perm.insertBefore && !perm.insertAfter && !perm.insertChild
+            : editTightened ||
+              (!perm.edit &&
+                !perm.delete &&
+                !perm.move &&
+                !perm.insertBefore &&
+                !perm.insertAfter);
+        return locked ? null : prev;
+      });
+      setFloatingPicker((prev) => {
+        if (!prev) return prev;
+        const pos = prev.anchorPos ?? editor.state.selection.from;
+        return canEditBlockAt(editor.state, pos) ? prev : null;
+      });
+      if (!canEditBlockAt(editor.state, editor.state.selection.from)) {
+        setSlash(null);
+        setSlashAnchor(null);
+      }
       setPermVersion((v) => v + 1);
     });
   }, [editor]);
