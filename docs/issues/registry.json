@@ -8118,13 +8118,15 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "块级权限核心模型、TS/Go 同构防篡改校验器与通用结构约束引擎",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T178"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T179)",
+      "baseline": "jacktea/kdoc-enhance@8302e567",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T179.md",
       "path": "phase-2/P2-T179.md"
     },
     {
@@ -8132,7 +8134,7 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "@docfabric/kdoc-editor Core 事务总闸、section 编辑内核与 NodeView 逐块权限改造",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T178",
@@ -8161,7 +8163,7 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "渲染/Markdown/Diff 配套适配与 Track 2 多文档复合组装/拆解纯函数工具",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T178",
