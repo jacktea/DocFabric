@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23",
+  "updated_at": "2026-12-25",
   "scope": "权威状态源（历史 2026-10～2026-12-19 批次编年流水账已无损归档至 docs/history/registry-scope-log-2026-12-20.md）。Phase 0～8 与 Phase 9 AI 1·2 期（90 个 Epic / 357 个 Issue / 9 个 Gate）已全部 Done，P9-E01（Yjs）维持 Deferred；2026-12-20 阶段 0 收口合入本地 main@35d05c03；同日启动阶段 1 首发批次 v1.2-C 立项登记 P2-E34（P2-T158～P2-T163 已全部 Done / self_review_passed 自审，v1.2-C 批次收口并交接至下一优先批次 v1.2-A 可观测性与企业生产运维已立项登记 P8-E11（P8-T035～P8-T040），P8-T035～P8-T040 已全部 Done / self_review_passed（自审），v1.2-A（P8-E11）批次已完成全闭环隔离栈验收与批次收口，并生成 P8-E11 收口交接指向下一优先批次 v1.2-B 企业身份与细粒度安全（尚未立项，待用户调度）；2026-12-21 新增 P2-E35（P2-T164～P2-T168，可复用 KDoc/Transfer Go 子模块与前端 SDK 解耦及 Go 1.27.5 升级），P2-T164～P2-T168 已全部 Done / self_review_passed（自审），2026-12-21 代码审查整改完成（见 docs/issues/evidence/P2-E35-review-fixes.md；Docker 构建/core:integration/外部 Vite 与 Playwright 冒烟按未验证处理；P2-T164/P2-T165 同处提交 d9372c91 的偏差已登记，不改写历史）。",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
@@ -1139,6 +1139,20 @@
         "P2-T177"
       ],
       "path": "phase-2/README.md#p2-e36"
+    },
+    {
+      "id": "P2-E37",
+      "phase": 2,
+      "title": "KDoc Block 级运行时权限控制、通用分段容器（section）、跨文档展开（documentInclude）与双轨多文档聚合（2026-12-25 立项）",
+      "issue_ids": [
+        "P2-T178",
+        "P2-T179",
+        "P2-T180",
+        "P2-T181",
+        "P2-T182",
+        "P2-T183"
+      ],
+      "path": "phase-2/README.md#p2-e37"
     }
   ],
   "issues": [
@@ -8081,6 +8095,94 @@
       "evidence": "evidence/P2-T177.md",
       "path": "phase-2/P2-T177.md",
       "handoff": "handoffs/P2-E36-closeout-next-session.md"
+    },
+    {
+      "id": "P2-T178",
+      "phase": 2,
+      "epic": "P2-E37",
+      "title": "KDoc V1 Schema 扩展（section 与 documentInclude）及三端契约闭环",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T168"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T178.md",
+      "handoff": "handoffs/P2-T178-next-session.md"
+    },
+    {
+      "id": "P2-T179",
+      "phase": 2,
+      "epic": "P2-E37",
+      "title": "块级权限核心模型、TS/Go 同构防篡改校验器与通用结构约束引擎",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T178"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T179.md"
+    },
+    {
+      "id": "P2-T180",
+      "phase": 2,
+      "epic": "P2-E37",
+      "title": "@docfabric/kdoc-editor Core 事务总闸、section 编辑内核与 NodeView 逐块权限改造",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T178",
+        "P2-T179"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T180.md"
+    },
+    {
+      "id": "P2-T181",
+      "phase": 2,
+      "epic": "P2-E37",
+      "title": "三端（React/Vanilla/WC）与双外壳（block/classic）适配、定制插槽及 documentInclude 展开联动",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T180"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T181.md"
+    },
+    {
+      "id": "P2-T182",
+      "phase": 2,
+      "epic": "P2-E37",
+      "title": "渲染/Markdown/Diff 配套适配与 Track 2 多文档复合组装/拆解纯函数工具",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T178",
+        "P2-T179"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T182.md"
+    },
+    {
+      "id": "P2-T183",
+      "phase": 2,
+      "epic": "P2-E37",
+      "title": "DOORS 场景端到端验收 Demo、浏览器交互回归与全仓门禁收口",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T181",
+        "P2-T182"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-2/P2-T183.md"
     }
   ],
   "gates": [

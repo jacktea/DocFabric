@@ -592,3 +592,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P2-T175](phase-2/P2-T175.md) | [P2-T172](phase-2/P2-T172.md), [P2-T173](phase-2/P2-T173.md) → **Planned**（triage: `ready-for-agent`） |
 | [P2-T176](phase-2/P2-T176.md) | [P2-T174](phase-2/P2-T174.md) → **Planned**（triage: `ready-for-agent`） |
 | [P2-T177](phase-2/P2-T177.md) | [P2-T174](phase-2/P2-T174.md), [P2-T175](phase-2/P2-T175.md), [P2-T176](phase-2/P2-T176.md) → **Planned**（triage: `ready-for-agent`） |
+
+## 2026-12-25 P2-E37 KDoc Block 级运行时权限控制、通用分段容器与双轨多文档聚合
+
+经 8 轮 `/grill-me` 设计对齐与 `/to-tickets` 在分支 `jacktea/kdoc-enhance`（基线 `d779da98`）完成立项登记（Phase 2 退出后扩展，不重开历史 `P2-EXIT` 或 `P8-EXIT`；零数据库迁移、零管理端 OpenAPI 变更；[ADR-083](../adr/ADR-083-kdoc-block-permissions-sections-and-document-composition.md) · [功能规格](../design/kdoc-block-permissions-and-composition-spec.md) · [实施计划](../plans/kdoc-block-permissions-and-composition-plan.md)）。当前 **`P2-T178`** 为 **`Ready`** 待调度开工，其与 `P2-T179` 完成后 **`P2-T180` / `P2-T181`** 与 **`P2-T182`** 可并行推进。
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T178](phase-2/P2-T178.md) | [P2-T168](phase-2/P2-T168.md)（`Done`）→ **Ready**（triage: `ready-for-agent` · [交接](handoffs/P2-T178-next-session.md)） |
+| [P2-T179](phase-2/P2-T179.md) | [P2-T178](phase-2/P2-T178.md) → **Planned**（triage: `ready-for-agent`） |
+| [P2-T180](phase-2/P2-T180.md) | [P2-T178](phase-2/P2-T178.md), [P2-T179](phase-2/P2-T179.md) → **Planned**（triage: `ready-for-agent`，可与 `P2-T182` 并行） |
+| [P2-T181](phase-2/P2-T181.md) | [P2-T180](phase-2/P2-T180.md) → **Planned**（triage: `ready-for-agent`，可与 `P2-T182` 并行） |
+| [P2-T182](phase-2/P2-T182.md) | [P2-T178](phase-2/P2-T178.md), [P2-T179](phase-2/P2-T179.md) → **Planned**（triage: `ready-for-agent`，可与 `P2-T180`/`P2-T181` 并行） |
+| [P2-T183](phase-2/P2-T183.md) | [P2-T181](phase-2/P2-T181.md), [P2-T182](phase-2/P2-T182.md) → **Planned**（triage: `ready-for-agent`） |

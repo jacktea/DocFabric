@@ -386,3 +386,14 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 - [P2-T175 — `.dfpkg` v2 原生无损迁移、跨格式导出忽略与 CLI 适配](P2-T175.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T175.md) · 已合入 `codex/p2-e36-multi-type-documents@5b987ca2`）
 - [P2-T176 — 双端全文搜索投影与 AI / RAG 隔离边界](P2-T176.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T176.md) · 已合入 `codex/p2-e36-multi-type-documents@0632e49c`）
 - [P2-T177 — 全闭环真实隔离栈端到端联合验收、存量升级演练与容器构建验证](P2-T177.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T177.md) · [收口交接](../handoffs/P2-E36-closeout-next-session.md) · 已合入 `codex/p2-e36-multi-type-documents@e158f185`）
+
+## P2-E37
+
+KDoc Block 级运行时权限控制、通用分段容器（`section`）、跨文档展开（`documentInclude`）与双轨多文档聚合（2026-12-25 经 8 轮 `/grill-me` 对齐并立项登记，分支 `jacktea/kdoc-enhance` / 基线 `d779da98`；零数据库迁移、零管理端 OpenAPI 变更、不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`）。架构决策、功能规格与实施计划见 [ADR-083](../../adr/ADR-083-kdoc-block-permissions-sections-and-document-composition.md) · [Spec](../../design/kdoc-block-permissions-and-composition-spec.md) · [实施计划](../../plans/kdoc-block-permissions-and-composition-plan.md)。当前首票 `P2-T178` 为 **`Ready`** 待调度开工，其余 `Planned`。
+
+- [P2-T178 — KDoc V1 Schema 扩展（`section` 与 `documentInclude`）及三端契约闭环](P2-T178.md)（`Ready` · triage: `ready-for-agent` · [交接](../handoffs/P2-T178-next-session.md)）
+- [P2-T179 — 块级权限核心模型、TS/Go 同构防篡改校验器与通用结构约束引擎](P2-T179.md)（`Planned` · triage: `ready-for-agent`）
+- [P2-T180 — `@docfabric/kdoc-editor` Core 事务总闸、`section` 编辑内核与 NodeView 逐块权限改造](P2-T180.md)（`Planned` · triage: `ready-for-agent`）
+- [P2-T181 — 三端（React/Vanilla/WC）与双外壳（`block`/`classic`）适配、定制插槽及 `documentInclude` 展开联动](P2-T181.md)（`Planned` · triage: `ready-for-agent`）
+- [P2-T182 — 渲染/Markdown/Diff 配套适配与 Track 2 多文档复合组装/拆解纯函数工具](P2-T182.md)（`Planned` · triage: `ready-for-agent`，可与 `P2-T180`/`P2-T181` 并行）
+- [P2-T183 — DOORS 场景端到端验收 Demo、浏览器交互回归与全仓门禁收口](P2-T183.md)（`Planned` · triage: `ready-for-agent`）
