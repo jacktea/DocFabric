@@ -651,7 +651,7 @@ export interface KdocListDiffDetail {
 
 export interface KdocContainerDiffDetail {
   kind: "container";
-  containerType: "callout" | "blockquote" | "details";
+  containerType: "section" | "callout" | "blockquote" | "details";
   leftCalloutKind?: string;
   rightCalloutKind?: string;
   leftSummary?: string;
@@ -749,6 +749,7 @@ export interface KdocResourceDiffDetail {
     | "attachment"
     | "snippetRef"
     | "documentRef"
+    | "documentInclude"
     | "apiRef"
     | "embed"
     | "mathBlock"
@@ -1085,6 +1086,19 @@ function nodeReadableText(node: JSONContent | undefined): string {
       return [node.attrs?.documentId, node.attrs?.blockId]
         .filter((v): v is string => typeof v === "string" && v.length > 0)
         .join("#");
+    case "documentInclude": {
+      const docId =
+        typeof node.attrs?.documentId === "string" ? node.attrs.documentId : "";
+      const rev =
+        typeof node.attrs?.revision === "number"
+          ? `@${node.attrs.revision}`
+          : "";
+      const blk =
+        typeof node.attrs?.blockId === "string" && node.attrs.blockId
+          ? `#${node.attrs.blockId}`
+          : "";
+      return `${docId}${rev}${blk}`;
+    }
     case "apiRef":
       return [node.attrs?.apiDefinitionId, node.attrs?.operationId]
         .filter((v): v is string => typeof v === "string" && v.length > 0)
@@ -4429,6 +4443,7 @@ function buildBlockDetail(
         headingNumbers,
       );
 
+    case "section":
     case "callout":
     case "blockquote":
     case "details": {
@@ -4724,6 +4739,92 @@ function buildBlockDetail(
       return {
         detail: {
           kind: "documentRef",
+          ...(leftNode?.attrs
+            ? { leftAttrs: leftNode.attrs as Record<string, unknown> }
+            : {}),
+          ...(rightNode?.attrs
+            ? { rightAttrs: rightNode.attrs as Record<string, unknown> }
+            : {}),
+        },
+        badges,
+      };
+    }
+
+    case "documentInclude": {
+      const lDoc =
+        typeof leftNode?.attrs?.documentId === "string"
+          ? leftNode.attrs.documentId
+          : undefined;
+      const rDoc =
+        typeof rightNode?.attrs?.documentId === "string"
+          ? rightNode.attrs.documentId
+          : undefined;
+      const lBlk =
+        typeof leftNode?.attrs?.blockId === "string"
+          ? leftNode.attrs.blockId
+          : undefined;
+      const rBlk =
+        typeof rightNode?.attrs?.blockId === "string"
+          ? rightNode.attrs.blockId
+          : undefined;
+      const lRev =
+        typeof leftNode?.attrs?.revision === "number"
+          ? leftNode.attrs.revision
+          : undefined;
+      const rRev =
+        typeof rightNode?.attrs?.revision === "number"
+          ? rightNode.attrs.revision
+          : undefined;
+      const lOffset =
+        typeof leftNode?.attrs?.headingOffset === "number"
+          ? leftNode.attrs.headingOffset
+          : 0;
+      const rOffset =
+        typeof rightNode?.attrs?.headingOffset === "number"
+          ? rightNode.attrs.headingOffset
+          : 0;
+      const badges: KdocSemanticBadge[] = [];
+      if (leftNode && rightNode) {
+        if (lDoc !== rDoc) {
+          badges.push({
+            category: "resource",
+            label: `目标文档：${lDoc ?? ""} → ${rDoc ?? ""}`,
+            before: lDoc,
+            after: rDoc,
+          });
+        }
+        if (lBlk !== rBlk) {
+          const before = lBlk ?? "整篇";
+          const after = rBlk ?? "整篇";
+          badges.push({
+            category: "resource",
+            label: `锚点：${before} → ${after}`,
+            before,
+            after,
+          });
+        }
+        if (lRev !== rRev) {
+          const before = lRev !== undefined ? `#${lRev}` : "Live";
+          const after = rRev !== undefined ? `#${rRev}` : "Live";
+          badges.push({
+            category: "resource",
+            label: `修订：${before} → ${after}`,
+            before,
+            after,
+          });
+        }
+        if (lOffset !== rOffset) {
+          badges.push({
+            category: "attribute",
+            label: `标题偏移：+${lOffset} → +${rOffset}`,
+            before: `+${lOffset}`,
+            after: `+${rOffset}`,
+          });
+        }
+      }
+      return {
+        detail: {
+          kind: "documentInclude",
           ...(leftNode?.attrs
             ? { leftAttrs: leftNode.attrs as Record<string, unknown> }
             : {}),

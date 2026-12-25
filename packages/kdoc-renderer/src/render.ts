@@ -20,10 +20,11 @@ import {
   tableSpan,
   tableWidthStyle,
 } from "./contract.ts";
-import type {
-  KdocExcerptTarget,
-  KdocRenderContext,
-  KdocRenderOptions,
+import {
+  MAX_INCLUDE_DEPTH,
+  type KdocExcerptTarget,
+  type KdocRenderContext,
+  type KdocRenderOptions,
 } from "./context.ts";
 import {
   KDOC_ZH_LABELS,
@@ -40,7 +41,16 @@ import {
 import { highlightCode } from "./highlight.ts";
 import { renderLatexToHtml } from "./math.ts";
 import { renderMermaidToHtml } from "./mermaid.ts";
-import { computeHeadingNumbers } from "./numbering.ts";
+import {
+  advanceIncludeGuard,
+  checkIncludeCycleOrDepth,
+  computeHeadingNumbers,
+  createInitialIncludeGuard,
+  headingNumberLookupKey,
+  normalizeHeadingLevel,
+  readIncludeTarget,
+  type IncludeGuardState,
+} from "./numbering.ts";
 import {
   isSafeRenderImageSrc,
   resolveImageSrcPolicy,
@@ -283,11 +293,113 @@ function tableColumns(rows: KDocNode[]): (number | null)[] {
   return columns;
 }
 
+const SAFE_CLASS_TOKEN_RE = /^[A-Za-z0-9_-]+$/;
+const SAFE_ATTR_NAME_RE = /^[A-Za-z_:][A-Za-z0-9_.:-]*$/;
+
+function applyBlockDecoration(
+  html: string,
+  node: KDocNode,
+  options: KdocRenderOptions,
+  depth: number,
+  path: string,
+): string {
+  if (!options.decorateBlock || !html) return html;
+  const decoration = options.decorateBlock(node, { depth, path });
+  if (!decoration) return html;
+
+  let out = html;
+  const extraClasses =
+    typeof decoration.className === "string"
+      ? decoration.className
+          .split(/\s+/)
+          .filter((token) => SAFE_CLASS_TOKEN_RE.test(token))
+      : [];
+  const extraAttrs: string[] = [];
+  if (decoration.attrs && typeof decoration.attrs === "object") {
+    for (const [name, value] of Object.entries(decoration.attrs)) {
+      if (
+        !SAFE_ATTR_NAME_RE.test(name) ||
+        /^on/i.test(name) ||
+        name.toLowerCase() === "class"
+      ) {
+        continue;
+      }
+      if (value === undefined || value === null) continue;
+      extraAttrs.push(`${name}="${escapeHtml(String(value))}"`);
+    }
+  }
+
+  const openTagEnd = out.indexOf(">");
+  if (openTagEnd > 0 && out.startsWith("<")) {
+    let openTag = out.slice(0, openTagEnd + 1);
+    const rest = out.slice(openTagEnd + 1);
+    const isSelfClosing = openTag.endsWith("/>");
+    if (extraClasses.length > 0) {
+      if (/\bclass="([^"]*)"/.test(openTag)) {
+        openTag = openTag.replace(
+          /\bclass="([^"]*)"/,
+          (_m, existing: string) =>
+            `class="${existing ? `${existing} ` : ""}${extraClasses.join(" ")}"`,
+        );
+      } else {
+        const insertAt = isSelfClosing
+          ? openTag.length - 2
+          : openTag.length - 1;
+        openTag =
+          openTag.slice(0, insertAt) +
+          ` class="${extraClasses.join(" ")}"` +
+          openTag.slice(insertAt);
+      }
+    }
+    if (extraAttrs.length > 0) {
+      const insertAt = isSelfClosing ? openTag.length - 2 : openTag.length - 1;
+      openTag =
+        openTag.slice(0, insertAt) +
+        " " +
+        extraAttrs.join(" ") +
+        openTag.slice(insertAt);
+    }
+    out = openTag + rest;
+  }
+
+  const headerSlot =
+    typeof decoration.headerHtml === "string" &&
+    decoration.headerHtml.length > 0
+      ? `<div class="kdoc-block-header">${decoration.headerHtml}</div>`
+      : "";
+  const footerSlot =
+    typeof decoration.footerHtml === "string" &&
+    decoration.footerHtml.length > 0
+      ? `<div class="kdoc-block-footer">${decoration.footerHtml}</div>`
+      : "";
+
+  if (!headerSlot && !footerSlot) return out;
+
+  const updatedOpenEnd = out.indexOf(">");
+  const isSelfClosing =
+    updatedOpenEnd > 0 && out.slice(0, updatedOpenEnd + 1).endsWith("/>");
+  if (isSelfClosing) {
+    return `<div class="kdoc-block-decorated">${headerSlot}${out}${footerSlot}</div>`;
+  }
+  const closeIdx = out.lastIndexOf("</");
+  if (updatedOpenEnd > 0 && closeIdx > updatedOpenEnd) {
+    return (
+      out.slice(0, updatedOpenEnd + 1) +
+      headerSlot +
+      out.slice(updatedOpenEnd + 1, closeIdx) +
+      footerSlot +
+      out.slice(closeIdx)
+    );
+  }
+  return `<div class="kdoc-block-decorated">${headerSlot}${out}${footerSlot}</div>`;
+}
+
 function renderCell(
   cell: KDocNode,
   options: KdocRenderOptions,
   path: string,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
 ): string {
   const attrs = cell.attrs ?? {};
   const header = cell.type === "tableHeader";
@@ -302,7 +414,7 @@ function renderCell(
     colspan ? ` colspan="${colspan}"` : ""
   }${rowspan ? ` rowspan="${rowspan}"` : ""} class="${
     header ? "kdoc-th" : "kdoc-td"
-  }"${style}>${renderBlocksWithNumbers(cell.content, options, 0, path, headingNumbers)}</${tag}>`;
+  }"${style}>${renderBlocksWithNumbers(cell.content, options, 0, path, headingNumbers, includeGuard)}</${tag}>`;
 }
 
 function imageSize(value: unknown): number | null {
@@ -408,6 +520,7 @@ function renderTab(
   path: string,
   hidden: boolean,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
 ): string {
   const label = typeof tab.attrs?.label === "string" ? tab.attrs.label : "";
   return `<section${idAttr(tab, options)} class="kdoc-tab" role="tabpanel"${
@@ -420,6 +533,7 @@ function renderTab(
     depth,
     path,
     headingNumbers,
+    includeGuard,
   )}</section>`;
 }
 
@@ -430,6 +544,26 @@ function renderBlock(
   depth: number,
   path: string,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
+): string {
+  const html = renderBlockInner(
+    node,
+    options,
+    depth,
+    path,
+    headingNumbers,
+    includeGuard,
+  );
+  return applyBlockDecoration(html, node, options, depth, path);
+}
+
+function renderBlockInner(
+  node: KDocNode,
+  options: KdocRenderOptions,
+  depth: number,
+  path: string,
+  headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
 ): string {
   const attrs = node.attrs ?? {};
   const context: KdocRenderContext = options.context ?? {};
@@ -445,6 +579,16 @@ function renderBlock(
     );
 
   switch (node.type) {
+    case "section":
+      return `<section${idAttr(node, options)} class="kdoc-section">${renderBlocksWithNumbers(
+        node.content,
+        options,
+        depth,
+        path,
+        headingNumbers,
+        includeGuard,
+      )}</section>`;
+
     case "paragraph":
       return `<p${idAttr(node, options)} class="kdoc-p"${styleAttr([
         alignStyle(attrs.align),
@@ -452,7 +596,13 @@ function renderBlock(
       ])}>${inline()}</p>`;
 
     case "heading": {
-      const level = Math.min(6, Math.max(1, Number(attrs.level) || 2));
+      const level = Math.min(
+        6,
+        Math.max(
+          1,
+          normalizeHeadingLevel(attrs.level) + includeGuard.headingOffset,
+        ),
+      );
       const isNumbered = attrs.numbering === true;
       const numberingStart =
         isNumbered &&
@@ -461,8 +611,7 @@ function renderBlock(
         attrs.numberingStart >= 1
           ? attrs.numberingStart
           : null;
-      const numberKey =
-        typeof node.id === "string" && node.id.length > 0 ? node.id : node;
+      const numberKey = headingNumberLookupKey(node, includeGuard.headingScope);
       const headingNumber = isNumbered
         ? headingNumbers.get(numberKey)
         : undefined;
@@ -488,6 +637,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</blockquote>`;
 
     case "codeBlock": {
@@ -561,6 +711,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</ul>`;
 
     case "orderedList": {
@@ -576,6 +727,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</ol>`;
     }
 
@@ -586,6 +738,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</li>`;
 
     case "taskList":
@@ -595,6 +748,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</ul>`;
 
     case "taskItem": {
@@ -611,6 +765,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</div></li>`;
     }
 
@@ -621,6 +776,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</li>`;
 
     case "image": {
@@ -723,6 +879,7 @@ function renderBlock(
                 options,
                 rowPath + "/content/" + cellIndex,
                 headingNumbers,
+                includeGuard,
               ),
             )
             .join("")}</tr>`;
@@ -744,6 +901,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</div></aside>`;
     }
 
@@ -754,6 +912,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</ol>`;
 
     case "tabs": {
@@ -787,6 +946,7 @@ function renderBlock(
               path + "/content/" + index,
               index !== 0,
               headingNumbers,
+              includeGuard,
             )}`,
         )
         .join("\n");
@@ -795,7 +955,15 @@ function renderBlock(
 
     case "tab":
       // 脱离 tabs 容器的兜底渲染（冻结摘录局部树等）：标题留在节内。
-      return renderTab(node, options, depth, path, false, headingNumbers);
+      return renderTab(
+        node,
+        options,
+        depth,
+        path,
+        false,
+        headingNumbers,
+        includeGuard,
+      );
 
     case "details": {
       const summary =
@@ -810,6 +978,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</details>`;
     }
 
@@ -845,6 +1014,7 @@ function renderBlock(
             depth,
             path + "/content/" + index,
             headingNumbers,
+            includeGuard,
           ),
         )
         .join("\n");
@@ -872,6 +1042,7 @@ function renderBlock(
         depth,
         path,
         headingNumbers,
+        includeGuard,
       )}</div>`;
     }
 
@@ -923,6 +1094,79 @@ function renderBlock(
       )}</span><span class="kdoc-ref-title">${escapeHtml(
         resolved.title,
       )}</span><span class="kdoc-ref-arrow" aria-hidden="true">→</span></a>`;
+    }
+
+    case "documentInclude": {
+      const blockId = node.id ?? "";
+      const maxIncludeDepth = options.maxIncludeDepth ?? MAX_INCLUDE_DEPTH;
+      const target = readIncludeTarget(attrs);
+      if (!target) {
+        return missing(node, options, labelsOf(options).missingInclude);
+      }
+      const blocked = checkIncludeCycleOrDepth(
+        target,
+        includeGuard,
+        maxIncludeDepth,
+      );
+      if (blocked) {
+        return missing(node, options, labelsOf(options).missingInclude);
+      }
+      const resolved = context.resolveInclude?.(blockId, attrs) ?? null;
+      if (
+        !resolved ||
+        resolved.unavailableReason ||
+        !Array.isArray(resolved.content)
+      ) {
+        return missing(node, options, labelsOf(options).missingInclude);
+      }
+      const scopeToken = blockId || path;
+      const childGuard = advanceIncludeGuard(includeGuard, target, scopeToken);
+      const childContext = resolved.context ?? context;
+      const childOptions: KdocRenderOptions = {
+        ...options,
+        context: childContext,
+        emitIds: false,
+        emitBlockIds: false,
+      };
+      const includeEmbeddedHeadings = options.includeEmbeddedHeadings !== false;
+      const effectiveNumbers = includeEmbeddedHeadings
+        ? headingNumbers
+        : computeHeadingNumbers(resolved.content, {
+            headingOffset: childGuard.headingOffset,
+            includeEmbeddedHeadings: true,
+            resolveInclude: childContext.resolveInclude,
+            maxIncludeDepth,
+          });
+      const numbersGuard = includeEmbeddedHeadings
+        ? childGuard
+        : { ...childGuard, headingScope: "" };
+      const innerHtml = renderBlocksWithNumbers(
+        resolved.content,
+        childOptions,
+        depth + 1,
+        resolved.pointerPrefix ?? "",
+        effectiveNumbers,
+        numbersGuard,
+      );
+      const headAttr = target.blockId
+        ? ` data-include-block-id="${escapeHtml(target.blockId)}"`
+        : "";
+      const revAttr =
+        target.revision !== undefined
+          ? ` data-include-revision="${target.revision}"`
+          : "";
+      const offsetAttr =
+        target.headingOffset > 0
+          ? ` data-heading-offset="${target.headingOffset}"`
+          : "";
+      const titleHtml = resolved.title
+        ? `<div class="kdoc-include-head"><span class="kdoc-include-title">${escapeHtml(
+            resolved.title,
+          )}</span></div>`
+        : "";
+      return `<div${idAttr(node, options)} class="kdoc-include" data-include-document-id="${escapeHtml(
+        target.documentId,
+      )}"${headAttr}${revAttr}${offsetAttr}>${titleHtml}<div class="kdoc-include-body">${innerHtml}</div></div>`;
     }
 
     case "apiRef": {
@@ -1066,6 +1310,7 @@ function renderBlocksWithNumbers(
   depth: number,
   path: string,
   headingNumbers: Map<string | KDocNode, string>,
+  includeGuard: IncludeGuardState,
 ): string {
   return (nodes ?? [])
     .map((node, index) =>
@@ -1075,6 +1320,7 @@ function renderBlocksWithNumbers(
         depth,
         path + "/content/" + index,
         headingNumbers,
+        includeGuard,
       ),
     )
     .join("\n");
@@ -1086,8 +1332,19 @@ export function renderBlocks(
   depth = 0,
   path = "",
 ): string {
-  const headingNumbers = computeHeadingNumbers(nodes);
-  return renderBlocksWithNumbers(nodes, options, depth, path, headingNumbers);
+  const headingNumbers = computeHeadingNumbers(nodes, {
+    includeEmbeddedHeadings: options.includeEmbeddedHeadings,
+    resolveInclude: options.context?.resolveInclude,
+    maxIncludeDepth: options.maxIncludeDepth,
+  });
+  return renderBlocksWithNumbers(
+    nodes,
+    options,
+    depth,
+    path,
+    headingNumbers,
+    createInitialIncludeGuard(),
+  );
 }
 
 /** Full body HTML. The caller owns the `.kdoc-body` wrapper. */

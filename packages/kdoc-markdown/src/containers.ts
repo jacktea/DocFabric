@@ -107,3 +107,55 @@ export function serializeStepsMarkdown(input: StepsMarkdownInput): string {
   const out = items.join("\n\n");
   return appendSuffix(out, input.suffix);
 }
+
+export interface SectionMarkdownInput extends MarkdownContainerOptions {
+  /** Already-serialized inner Markdown. */
+  body: string;
+}
+
+/** Transparent expansion of a top-level section container. */
+export function serializeSectionMarkdown(input: SectionMarkdownInput): string {
+  if (!input.body) {
+    return input.suffix ? input.suffix.trimStart() : "";
+  }
+  return appendSuffix(input.body, input.suffix);
+}
+
+export interface DocumentIncludeMarkdownInput extends MarkdownContainerOptions {
+  /** Target document id used in the reference placeholder when unresolved. */
+  documentId: string;
+  /** Optional target block/section id. */
+  blockId?: string;
+  /** Optional pinned revision number; omitted means live latest. */
+  revision?: number;
+  /** Already-serialized resolved Markdown body, when available. */
+  body?: string;
+  /** Localized fallback label when unresolved and no placeholder override is given. */
+  fallbackLabel?: string;
+  /** Neutral placeholder text when unavailable/forbidden/cycle/max_depth. */
+  placeholder?: string;
+}
+
+/**
+ * Transparently expands resolved included Markdown; otherwise outputs a
+ * standard reference placeholder (or neutral placeholder when unavailable).
+ */
+export function serializeDocumentIncludeMarkdown(
+  input: DocumentIncludeMarkdownInput,
+): string {
+  let out: string;
+  if (typeof input.body === "string" && input.body.length > 0) {
+    out = input.body;
+  } else if (input.placeholder && input.placeholder.trim()) {
+    out = `> [${input.placeholder.trim()}]`;
+  } else {
+    const label = input.fallbackLabel?.trim() || "文档展开";
+    const base =
+      input.revision !== undefined
+        ? `${input.documentId}@${input.revision}`
+        : input.documentId;
+    const ref = input.blockId ? `${base}#${input.blockId}` : base;
+    out = `> [${label}: ${ref}]`;
+  }
+  return appendSuffix(out, input.suffix);
+}

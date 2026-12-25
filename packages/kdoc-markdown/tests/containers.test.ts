@@ -14,6 +14,8 @@ import {
 import {
   serializeCalloutMarkdown,
   serializeDetailsMarkdown,
+  serializeDocumentIncludeMarkdown,
+  serializeSectionMarkdown,
   serializeStepsMarkdown,
   serializeTabsMarkdown,
 } from "../src/containers.ts";
@@ -161,4 +163,60 @@ test("shared primitives pin escaping, fences and mark order", () => {
   assert.equal(markOrder("unknown"), 99);
   assert.equal(MARK_ORDER.underline, 6);
   assert.equal(MARK_ORDER.highlight, 5);
+});
+
+test("section transparently expands body and appends optional suffix", () => {
+  assert.equal(
+    serializeSectionMarkdown({
+      body: "## 需求一\n\n正文内容",
+    }),
+    "## 需求一\n\n正文内容",
+  );
+  assert.equal(
+    serializeSectionMarkdown({
+      body: "## 需求一\n\n正文内容",
+      suffix: "  <!-- id=s1 -->",
+    }),
+    "## 需求一\n\n正文内容\n<!-- id=s1 -->",
+  );
+  assert.equal(
+    serializeSectionMarkdown({
+      body: "",
+      suffix: "<!-- id=s-empty -->",
+    }),
+    "<!-- id=s-empty -->",
+  );
+});
+
+test("documentInclude expands resolved body or falls back to standard placeholder", () => {
+  assert.equal(
+    serializeDocumentIncludeMarkdown({
+      documentId: "mod-1",
+      body: "### 子标题\n\n子正文",
+    }),
+    "### 子标题\n\n子正文",
+  );
+  assert.equal(
+    serializeDocumentIncludeMarkdown({
+      documentId: "mod-1",
+      revision: 3,
+      blockId: "sec-2",
+    }),
+    "> [文档展开: mod-1@3#sec-2]",
+  );
+  assert.equal(
+    serializeDocumentIncludeMarkdown({
+      documentId: "mod-1",
+      fallbackLabel: "Included document",
+      suffix: "<!-- id=inc-1 -->",
+    }),
+    "> [Included document: mod-1]\n<!-- id=inc-1 -->",
+  );
+  assert.equal(
+    serializeDocumentIncludeMarkdown({
+      documentId: "secret-doc",
+      placeholder: "此展开引用不可用。",
+    }),
+    "> [此展开引用不可用。]",
+  );
 });

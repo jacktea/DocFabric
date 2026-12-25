@@ -17,6 +17,7 @@ export const STRUCTURAL_CONTAINERS: ReadonlySet<string> = new Set([
 ]);
 
 const NON_EMPTY_CONTAINER_PARENTS: ReadonlySet<string> = new Set([
+  "section",
   "details",
   "tab",
   "column",
