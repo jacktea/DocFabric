@@ -95,6 +95,7 @@ export function foldableRangeAt(
     const index = $pos.index();
     const level = normalizeHeadingLevel(node.attrs?.level);
     const hiddenRanges: HiddenRange[] = [];
+    let stoppedByHeading = false;
     let cursor = pos + node.nodeSize;
     for (let j = index + 1; j < parent.childCount; j += 1) {
       const sibling = parent.child(j);
@@ -102,11 +103,53 @@ export function foldableRangeAt(
         sibling.type.name === "heading" &&
         normalizeHeadingLevel(sibling.attrs?.level) <= level
       ) {
+        stoppedByHeading = true;
         break;
       }
       hiddenRanges.push({ from: cursor, to: cursor + sibling.nodeSize });
       cursor += sibling.nodeSize;
     }
+
+    // 平铺 section 首块为 heading（层级 L）时，联动折叠紧随其后的子 section / 非同级顶层块
+    if (
+      !stoppedByHeading &&
+      parent.type.name === "section" &&
+      index === 0 &&
+      $pos.depth === 1
+    ) {
+      const sectionIndex = $pos.index(0);
+      let sectionCursor = $pos.after(1);
+      for (let k = sectionIndex + 1; k < doc.childCount; k += 1) {
+        const nextTop = doc.child(k);
+        if (nextTop.type.name === "section") {
+          const lead = nextTop.firstChild;
+          if (
+            lead?.type.name === "heading" &&
+            normalizeHeadingLevel(lead.attrs?.level) <= level
+          ) {
+            break;
+          }
+          hiddenRanges.push({
+            from: sectionCursor,
+            to: sectionCursor + nextTop.nodeSize,
+          });
+          sectionCursor += nextTop.nodeSize;
+          continue;
+        }
+        if (
+          nextTop.type.name === "heading" &&
+          normalizeHeadingLevel(nextTop.attrs?.level) <= level
+        ) {
+          break;
+        }
+        hiddenRanges.push({
+          from: sectionCursor,
+          to: sectionCursor + nextTop.nodeSize,
+        });
+        sectionCursor += nextTop.nodeSize;
+      }
+    }
+
     if (hiddenRanges.length === 0) return null;
     return {
       pos,

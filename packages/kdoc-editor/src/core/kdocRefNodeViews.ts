@@ -23,6 +23,10 @@ import type {
   KdocDocumentReferenceResolution,
   KdocPreviewHost,
 } from "./services.ts";
+import {
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
 import { getActiveElementInRoot, isEventInsideNode } from "./domRoot.ts";
 
 const attrString = (attrs: Record<string, unknown>, key: string) =>
@@ -68,13 +72,20 @@ export class SnippetRefNodeView {
   private resolveFailed = false;
   private generation = 0;
   private release: (() => void) | null = null;
+  private getPos: (() => number | undefined) | undefined;
+  private unsubscribePerm: () => void = () => {};
 
   constructor(
-    props: { node: ProseMirrorNode; view?: EditorView },
+    props: {
+      node: ProseMirrorNode;
+      view?: EditorView;
+      getPos?: () => number | undefined;
+    },
     hostRef: KdocPreviewHostRef,
   ) {
     this.node = props.node;
     this.view = props.view;
+    this.getPos = props.getPos;
     this.hostRef = hostRef;
     this.dom = document.createElement("div");
     this.dom.className = "kdoc-snippet";
@@ -93,10 +104,13 @@ export class SnippetRefNodeView {
         event.preventDefault();
     });
     void this.resolve();
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
+      this.syncHeader();
+    });
   }
 
   private isEditable(): boolean {
-    return Boolean(this.view?.editable);
+    return isBlockEditableInView(this.view, this.getPos);
   }
 
   private applyBlockId() {
@@ -287,6 +301,7 @@ export class SnippetRefNodeView {
   }
 
   destroy() {
+    this.unsubscribePerm();
     this.generation += 1;
     this.release?.();
     this.release = null;
@@ -508,13 +523,19 @@ export class DocumentRefNodeView {
   private pointerActive = false;
   private pointerReset?: number;
   private openReason: "focus" | "click" | null = null;
+  private getPos: (() => number | undefined) | undefined;
 
   constructor(
-    props: { node: ProseMirrorNode; view: EditorView },
+    props: {
+      node: ProseMirrorNode;
+      view: EditorView;
+      getPos?: () => number | undefined;
+    },
     hostRef: KdocPreviewHostRef,
   ) {
     this.node = props.node;
     this.view = props.view;
+    this.getPos = props.getPos;
     this.hostRef = hostRef;
     const managed = hostRef.current?.documentReferences;
     this.dom = document.createElement("div");
@@ -655,7 +676,7 @@ export class DocumentRefNodeView {
   }
 
   private edit(action: "replace" | "remove") {
-    if (!this.view.editable) return;
+    if (!isBlockEditableInView(this.view, this.getPos)) return;
     const id = attrString(this.node.attrs, "id");
     if (id) this.hostRef.current?.documentReferences?.[action](id);
   }

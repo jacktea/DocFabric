@@ -22,6 +22,7 @@ import { Plugin, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { TableMap, findTable } from "@tiptap/pm/tables";
+import { canEditBlockAt, isBlockEditableInView } from "./blockPermission.ts";
 import {
   CONTRACT_MAX_WIDTH,
   EDITOR_DRAG_MIN_WIDTH,
@@ -658,6 +659,7 @@ export const startColumnResizeDrag = (
   const inside = view.posAtDOM(cellDom, 0);
   const tableResult = findTable(view.state.doc.resolve(inside));
   if (!tableResult) return false;
+  if (!canEditBlockAt(view.state, tableResult.start - 1)) return false;
   const tableStart = tableResult.start;
   const map = TableMap.get(tableResult.node);
 
@@ -936,6 +938,16 @@ export const columnResizePlugin = () =>
           }
           const info = readHandleColumn(handle);
           if (!info) {
+            clearColumnHighlight();
+            return false;
+          }
+          if (
+            !isBlockEditableInView(view, () => {
+              const inside = view.posAtDOM(info.tableDom, 0);
+              const t = findTable(view.state.doc.resolve(inside));
+              return t ? t.start - 1 : undefined;
+            })
+          ) {
             clearColumnHighlight();
             return false;
           }

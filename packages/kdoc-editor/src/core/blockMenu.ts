@@ -11,6 +11,15 @@ import {
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
+import type { KdocStructureConstraint } from "@docfabric/kdoc-tiptap/permissions";
+import {
+  BLOCK_PERMISSION_MOVE_META,
+  canDeleteBlockAt,
+  canEditBlockAt,
+  canInsertAtPos,
+  canMoveBlockAt as canMoveBlockPermissionAt,
+  type BlockPermissionMoveMeta,
+} from "./blockPermission.ts";
 import { safeNodeAt } from "./blockRail.ts";
 import {
   selectBlockInTransaction,
@@ -313,6 +322,7 @@ export function deleteBlockTransaction(
 ): Transaction | null {
   const node = safeNodeAt(state.doc, pos);
   if (!node) return null;
+  if (!canDeleteBlockAt(state, pos)) return null;
   const $pos = state.doc.resolve(pos);
   const parent = $pos.parent;
 
@@ -352,27 +362,32 @@ export function deleteBlockTransaction(
   return tr;
 }
 
-/** 按位置过滤插入菜单项（叠加 restriction 与 R1/R2/R3 嵌套规则）。 */
+/** 按位置过滤插入菜单项（叠加 restriction、structureConstraint、权限与 R1/R2/R3 嵌套规则）。 */
 export function filterInsertItemsForPos(
   items: readonly (readonly [string, string])[],
   state: EditorState,
   pos: number,
   restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
 ): (readonly [string, string])[] {
   return items.filter(([kind]) =>
-    canInsertBlockKindAt(state, pos, kind, restriction),
+    canInsertBlockKindAt(state, pos, kind, restriction, structureConstraint, {
+      source: "menu",
+    }),
   );
 }
 
-/** 按位置过滤块转换目标（叠加 restriction 与 R1/R2/R3 嵌套规则）。 */
+/** 按位置过滤块转换目标（叠加 restriction、structureConstraint、权限与 R1/R2/R3 嵌套规则）。 */
 export function allowedConvertTargetsAt(
   state: EditorState,
   pos: number,
   restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
 ): Set<BlockConvertTarget> {
+  if (!canEditBlockAt(state, pos)) return new Set();
   return new Set(
     CONVERT_GRID_ENTRIES.map((entry) => entry.target).filter((target) =>
-      canConvertBlockAt(state, pos, target, restriction),
+      canConvertBlockAt(state, pos, target, restriction, structureConstraint),
     ),
   );
 }
@@ -385,6 +400,7 @@ export function duplicateBlockTransaction(
 ): Transaction | null {
   const node = safeNodeAt(state.doc, pos);
   if (!node) return null;
+  if (!canInsertAtPos(state, pos, "after")) return null;
   const fresh = (value: JSONContent): JSONContent => ({
     ...value,
     ...(value.attrs?.id ? { attrs: { ...value.attrs, id: idGen() } } : {}),
@@ -426,6 +442,7 @@ export function moveBlockTransaction(
 ): Transaction | null {
   const node = safeNodeAt(state.doc, pos);
   if (!node) return null;
+  if (!canMoveBlockPermissionAt(state, pos)) return null;
   const $pos = state.doc.resolve(pos);
   const parent = $pos.parent;
   if (!NON_EMPTY_CONTAINER_PARENTS.has(parent.type.name)) return null;
@@ -443,6 +460,18 @@ export function moveBlockTransaction(
       ? pos - parent.child(index - 1).nodeSize
       : pos + parent.child(index + 1).nodeSize;
   tr.delete(pos, pos + node.nodeSize).insert(destPos, node);
+  const parentId =
+    $pos.depth > 0 && typeof parent.attrs?.id === "string"
+      ? parent.attrs.id
+      : null;
+  const moveMeta: BlockPermissionMoveMeta = {
+    kind: "move",
+    sourceBlockId: typeof node.attrs?.id === "string" ? node.attrs.id : null,
+    sourceParentId: parentId,
+    targetParentId: parentId,
+    targetIndex: direction === "up" ? index - 1 : index + 1,
+  };
+  tr.setMeta(BLOCK_PERMISSION_MOVE_META, moveMeta);
   selectBlockInTransaction(tr, destPos, destPos + node.nodeSize, relOffset);
   return tr;
 }

@@ -18,6 +18,10 @@ import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
 } from "./domVisibility.ts";
+import {
+  isBlockEditableInView,
+  subscribeBlockPermissionSync,
+} from "./blockPermission.ts";
 import { isEventInsideNode } from "./domRoot.ts";
 import type { EditorHostHooks } from "./extensions.ts";
 import {
@@ -369,18 +373,18 @@ export class DrawingBlockNodeView {
     this.dom.addEventListener("mousedown", (event) => {
       if (event.button !== 0 || event.target !== this.dom) return;
       event.preventDefault();
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       this.placeCursorNearBlock(event.clientX);
     });
     this.dom.addEventListener("focusin", () => {
       this.updateToolbarPlacement();
     });
     this.dom.addEventListener("start-edit-drawing", () => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       void this.openEditor();
     });
     this.dom.addEventListener("start-edit-caption", () => {
-      if (!this.view.editable) return;
+      if (!this.canEdit()) return;
       this.startEditCaption();
     });
 
@@ -406,6 +410,20 @@ export class DrawingBlockNodeView {
         this.onVisibilitySync,
       );
     }
+    this.unsubscribePerm = subscribeBlockPermissionSync(this.view, () => {
+      if (!this.canEdit()) {
+        this.isEditingCaption = false;
+        this.closeMenus();
+        this.removeResizeHandles();
+      }
+      this.renderCaption();
+    });
+  }
+
+  private unsubscribePerm: () => void = () => {};
+
+  private canEdit(): boolean {
+    return isBlockEditableInView(this.view, this.getPos);
   }
 
   private blockId(): string {
@@ -489,7 +507,7 @@ export class DrawingBlockNodeView {
         event.stopPropagation();
         return;
       }
-      if (this.view.editable) {
+      if (this.canEdit()) {
         event.preventDefault();
         event.stopPropagation();
         void this.openEditor();
@@ -604,7 +622,7 @@ export class DrawingBlockNodeView {
     this.zoomOutBtn = null;
     this.copyLinkBtn = null;
 
-    if (this.view.editable) {
+    if (this.canEdit()) {
       const editBtn = this.createToolbarButton({
         icon: "edit",
         label: "编辑",
@@ -680,7 +698,7 @@ export class DrawingBlockNodeView {
     downloadWrap.append(downloadTrigger, downloadMenu);
     this.toolbar.appendChild(downloadWrap);
 
-    if (this.view.editable) {
+    if (this.canEdit()) {
       const captionBtn = this.createToolbarButton({
         icon: "caption",
         title: "添加描述",
@@ -750,7 +768,7 @@ export class DrawingBlockNodeView {
     this.copyLinkBtn = copyLinkBtn;
     this.toolbar.appendChild(copyLinkBtn);
 
-    if (this.view.editable) {
+    if (this.canEdit()) {
       const alignWrap = document.createElement("div");
       alignWrap.className = "kdoc-drawing-dropdown";
 
@@ -871,7 +889,7 @@ export class DrawingBlockNodeView {
 
   private mountResizeHandles() {
     this.removeResizeHandles();
-    if (!this.view.editable) return;
+    if (!this.canEdit()) return;
     for (const handleKind of RESIZE_HANDLES) {
       const handle = document.createElement("span");
       handle.className = `kdoc-drawing-resize-handle kdoc-drawing-resize-handle-${handleKind}`;
@@ -908,7 +926,7 @@ export class DrawingBlockNodeView {
   }
 
   private onResizeStart(event: PointerEvent, handleKind: DrawingResizeHandle) {
-    if (!this.view.editable || event.button !== 0) return;
+    if (!this.canEdit() || event.button !== 0) return;
     const pos = this.resolvePos();
     if (pos === null) return;
     event.preventDefault();
@@ -1086,7 +1104,7 @@ export class DrawingBlockNodeView {
   }
 
   private startEditCaption() {
-    if (!this.view.editable || this.isEditingCaption) return;
+    if (!this.canEdit() || this.isEditingCaption) return;
     this.isEditingCaption = true;
     this.dom.classList.add("is-editing-caption");
     this.renderCaption();
@@ -1096,7 +1114,7 @@ export class DrawingBlockNodeView {
     const title = drawingTitleOf(this.node);
     this.captionContainer.textContent = "";
 
-    if (this.isEditingCaption && this.view.editable) {
+    if (this.isEditingCaption && this.canEdit()) {
       const input = document.createElement("input");
       input.className = "kdoc-drawing-caption-input";
       input.placeholder = "输入画板描述...";
@@ -1156,7 +1174,7 @@ export class DrawingBlockNodeView {
       const span = document.createElement("span");
       span.className = "kdoc-drawing-caption-text";
       span.textContent = title;
-      if (this.view.editable) {
+      if (this.canEdit()) {
         span.title = "点击编辑描述";
         span.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1168,7 +1186,7 @@ export class DrawingBlockNodeView {
     }
 
     if (
-      this.view.editable &&
+      this.canEdit() &&
       this.dom.classList.contains("ProseMirror-selectednode")
     ) {
       const span = document.createElement("span");
@@ -1265,7 +1283,7 @@ export class DrawingBlockNodeView {
     text.textContent = "画板内容不可用";
     box.appendChild(text);
 
-    if (this.view.editable) {
+    if (this.canEdit()) {
       const retry = this.createToolbarButton({
         label: "重试",
         title: "重新加载画板内容",
@@ -1377,7 +1395,7 @@ export class DrawingBlockNodeView {
     version?: number;
     title?: string | null;
   }) {
-    if (!this.view.editable) return;
+    if (!this.canEdit()) return;
     const pos = this.resolvePos();
     if (pos === null) return;
     const current = this.view.state.doc.nodeAt(pos);
@@ -1393,7 +1411,7 @@ export class DrawingBlockNodeView {
   }
 
   private async openEditor() {
-    if (!this.view.editable || this.editingInModal) return;
+    if (!this.canEdit() || this.editingInModal) return;
     const service = this.previewHost?.current?.drawings;
     if (!service?.openDrawingEditor) return;
 
@@ -1666,6 +1684,7 @@ export class DrawingBlockNodeView {
   }
 
   destroy() {
+    this.unsubscribePerm();
     this.destroyed = true;
     this.closeMenus();
     if (this.placementRaf) {

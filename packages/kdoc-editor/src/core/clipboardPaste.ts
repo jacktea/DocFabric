@@ -11,8 +11,9 @@ import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import type { Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import type { KdocStructureConstraint } from "@docfabric/kdoc-tiptap/permissions";
 import { parseContractFontSize, parseContractTextColor } from "./color.ts";
-import { newBlockId } from "./extensions.ts";
+import { newBlockId, type EditorBlockRestriction } from "./extensions.ts";
 import {
   deriveImageLabel,
   imageImportPluginKey,
@@ -274,12 +275,17 @@ export function planPasteSliceTransaction(
   state: EditorState,
   rawSlice: Slice,
   allocateId: () => string = newBlockId,
+  restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
 ): { tr: Transaction; flattenedKinds: string[]; slice: Slice } {
   const { slice, flattenedKinds } = sanitizeSliceForPos(
     rawSlice,
     state,
     state.selection.from,
     allocateId,
+    restriction,
+    structureConstraint,
+    { source: "paste" },
   );
   const tr = state.tr.replaceSelection(slice);
   return { tr, flattenedKinds, slice };
@@ -293,7 +299,11 @@ export function planPasteSliceTransaction(
 export function pasteHtmlIntoView(
   view: EditorView,
   html: string,
-  options?: { onExternalImages?: (items: PastedExternalImage[]) => void },
+  options?: {
+    onExternalImages?: (items: PastedExternalImage[]) => void;
+    restriction?: EditorBlockRestriction;
+    structureConstraint?: KdocStructureConstraint;
+  },
 ): boolean {
   const allowImages =
     Boolean(options?.onExternalImages) &&
@@ -312,7 +322,13 @@ export function pasteHtmlIntoView(
   } catch {
     return false;
   }
-  const planned = planPasteSliceTransaction(view.state, slice, newBlockId);
+  const planned = planPasteSliceTransaction(
+    view.state,
+    slice,
+    newBlockId,
+    options?.restriction,
+    options?.structureConstraint,
+  );
   if (planned.slice.content.size === 0 && sanitized.images.length === 0) {
     return false;
   }

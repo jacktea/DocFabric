@@ -5,6 +5,8 @@ import {
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
+import type { KdocStructureConstraint } from "@docfabric/kdoc-tiptap/permissions";
+import { canEditBlockAt } from "./blockPermission.ts";
 import type { EditorBlockRestriction } from "./extensions.ts";
 import { canConvertBlockAt } from "./nestingPolicy.ts";
 
@@ -516,10 +518,16 @@ export function planBlockConvert(
   target: BlockConvertTarget,
   options: ConvertOptions = {},
   restriction?: EditorBlockRestriction,
+  structureConstraint?: KdocStructureConstraint,
 ): Transaction | null {
   const node = state.doc.nodeAt(pos);
   if (!node || !isConvertibleBlock(node.type.name)) return null;
-  if (!canConvertBlockAt(state, pos, target, restriction)) return null;
+  if (!canEditBlockAt(state, pos)) return null;
+  if (
+    !canConvertBlockAt(state, pos, target, restriction, structureConstraint)
+  ) {
+    return null;
+  }
   const inNode =
     state.selection.from >= pos && state.selection.from < pos + node.nodeSize;
   const relOffset = inNode ? Math.max(1, state.selection.from - pos) : 1;

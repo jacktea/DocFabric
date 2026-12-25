@@ -1,10 +1,72 @@
 // Framework-agnostic KDoc editor core. Hosts may import this subpath directly;
 // the package root (`@docfabric/kdoc-editor`) exposes only `KdocEditor`.
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { EditorState } from "@tiptap/pm/state";
+import { canMoveBlockAt as canMoveBlockInParentAt } from "./blockMenu.ts";
+import { canMoveBlockAt as canMoveBlockByPermissionAt } from "./blockPermission.ts";
 export * from "./services.ts";
 export * from "./assetPreviewStore.ts";
 export * from "./extensions.ts";
 export * from "./blockInsert.ts";
-export * from "./blockMenu.ts";
+export {
+  CONVERT_GRID_ENTRIES,
+  INSERT_BASIC_ORDER,
+  allowedConvertTargetsAt,
+  blockTypeIcon,
+  blockTypeTone,
+  copyBlockToClipboard,
+  deleteBlockTransaction,
+  duplicateBlockTransaction,
+  filterInsertItemsForPos,
+  groupInsertItems,
+  isBasicEditableBlockType,
+  isEmptyParagraphBlock,
+  moveBlockTransaction,
+  serializeBlockForClipboard,
+  type BlockMenuIconName,
+  type ConvertGridEntry,
+  type InsertItemTone,
+  type InsertMenuEntry,
+} from "./blockMenu.ts";
+export {
+  BLOCK_PERMISSION_BYPASS_META,
+  BLOCK_PERMISSION_MOVE_META,
+  BLOCK_PERMISSION_SESSION_IDS_META,
+  blockPermissionPluginKey,
+  canDeleteBlockAt,
+  canEditBlockAt,
+  canInsertAtPos,
+  canInsertChildAt,
+  clearEditorHistory,
+  createBlockPermissionPlugin,
+  getBlockPermissionVersion,
+  resolveBlockPermissionAt,
+  setBlockPermissions,
+  type BlockChromeAdapter,
+  type BlockChromeContext,
+  type BlockCreatedEvent,
+  type BlockPermissionBypassSource,
+  type BlockPermissionDeniedEvent,
+  type BlockPermissionMoveMeta,
+  type BlockPermissionPluginOptions,
+  type BlockPermissionPluginState,
+} from "./blockPermission.ts";
+export function canMoveBlockAt(
+  doc: ProseMirrorNode,
+  pos: number,
+  direction: "up" | "down",
+): boolean;
+export function canMoveBlockAt(state: EditorState, pos: number): boolean;
+export function canMoveBlockAt(
+  docOrState: ProseMirrorNode | EditorState,
+  pos: number,
+  direction?: "up" | "down",
+): boolean {
+  if ("doc" in docOrState) {
+    return canMoveBlockByPermissionAt(docOrState, pos);
+  }
+  return canMoveBlockInParentAt(docOrState, pos, direction ?? "up");
+}
 export * from "./blockRail.ts";
 export * from "./domVisibility.ts";
 export * from "./domRoot.ts";

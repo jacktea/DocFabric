@@ -10,6 +10,10 @@ import {
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
+import {
+  canEditBlockAt,
+  getBlockPermissionVersion,
+} from "./blockPermission.ts";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { openNumberingPopover } from "./numberingPopover.ts";
 
@@ -128,7 +132,8 @@ export function toggleHeadingNumbering(
   if (
     !Number.isInteger(headingPos) ||
     headingPos < 0 ||
-    headingPos >= state.doc.content.size
+    headingPos >= state.doc.content.size ||
+    !canEditBlockAt(state, headingPos)
   ) {
     return null;
   }
@@ -153,7 +158,8 @@ export function setHeadingNumberingStart(
   if (
     !Number.isInteger(headingPos) ||
     headingPos < 0 ||
-    headingPos >= state.doc.content.size
+    headingPos >= state.doc.content.size ||
+    !canEditBlockAt(state, headingPos)
   ) {
     return null;
   }
@@ -181,7 +187,8 @@ export function clearHeadingNumberingStart(
   if (
     !Number.isInteger(headingPos) ||
     headingPos < 0 ||
-    headingPos >= state.doc.content.size
+    headingPos >= state.doc.content.size ||
+    !canEditBlockAt(state, headingPos)
   ) {
     return null;
   }
@@ -204,7 +211,8 @@ export function disableHeadingNumbering(
   if (
     !Number.isInteger(headingPos) ||
     headingPos < 0 ||
-    headingPos >= state.doc.content.size
+    headingPos >= state.doc.content.size ||
+    !canEditBlockAt(state, headingPos)
   ) {
     return null;
   }
@@ -247,6 +255,7 @@ export function buildHeadingNumberingDecorations(
 
   const decorations: Decoration[] = [];
   for (const entry of entries.values()) {
+    const canEdit = canEditBlockAt(state, entry.pos);
     decorations.push(
       Decoration.widget(
         entry.pos + 1,
@@ -264,7 +273,7 @@ export function buildHeadingNumberingDecorations(
             `标题编号 ${entry.label}，点击调整编号`,
           );
           button.textContent = entry.label;
-          if (!view.editable) {
+          if (!view.editable || !canEdit) {
             button.disabled = true;
             button.tabIndex = -1;
           }
@@ -278,7 +287,8 @@ export function buildHeadingNumberingDecorations(
             const widgetPos = getPos();
             if (typeof widgetPos !== "number") return;
             const headingPos = resolveLiveHeadingPos(view.state.doc, widgetPos);
-            if (headingPos === null) return;
+            if (headingPos === null || !canEditBlockAt(view.state, headingPos))
+              return;
             const liveEntries = computeHeadingNumbersFromPmDoc(view.state.doc);
             const liveEntry = liveEntries.get(headingPos);
             if (!liveEntry) return;
@@ -351,7 +361,7 @@ export function buildHeadingNumberingDecorations(
         {
           side: -1,
           ignoreSelection: true,
-          key: `hn-${entry.blockId}-${entry.level}-${entry.label}-${entry.hasExplicitStart ? 1 : 0}`,
+          key: `hn-${entry.blockId}-${entry.level}-${entry.label}-${entry.hasExplicitStart ? 1 : 0}-${canEdit ? 1 : 0}`,
           stopEvent: (event) => {
             const target = event.target as HTMLElement | null;
             return Boolean(target?.closest?.(".kdoc-heading-number-btn"));
@@ -374,8 +384,14 @@ export function headingNumberingPlugin(): Plugin {
     // P8-T019: cached per document version; cursor-only transactions are free.
     state: {
       init: (_config, state) => buildHeadingNumberingDecorations(state),
-      apply(tr, value, _oldState, newState) {
-        if (!tr.docChanged) return value;
+      apply(tr, value, oldState, newState) {
+        if (
+          !tr.docChanged &&
+          getBlockPermissionVersion(oldState) ===
+            getBlockPermissionVersion(newState)
+        ) {
+          return value;
+        }
         return buildHeadingNumberingDecorations(newState);
       },
     },
