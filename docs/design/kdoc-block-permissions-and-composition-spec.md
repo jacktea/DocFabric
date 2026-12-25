@@ -1,6 +1,6 @@
 # KDoc Block 级运行时权限控制、通用分段容器（`section`）与双轨多文档聚合 — 功能规格
 
-- 状态：**Accepted（2026-12-25 立项 `P2-E37`：`P2-T178`～`P2-T183`，`P2-T178` 为 `Ready` 待调度）**
+- 状态：**Accepted / Implemented（2026-12-25 批次 `P2-E37`：`P2-T178`～`P2-T183` 全部 `Done / self_review_passed` 自审，未推送未合并 `main`）**
 - 关联文档：[ADR-083](../adr/ADR-083-kdoc-block-permissions-sections-and-document-composition.md) · [实施计划](../plans/kdoc-block-permissions-and-composition-plan.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e37) · [首项交接](../issues/handoffs/P2-T178-next-session.md) · [KDoc Editor 规范](kdoc-editor/spec.md) · [嵌套容器块规格](nested-container-blocks-spec.md) · [可嵌入编辑器与独立 Diff 规格](embeddable-editor-and-standalone-diff-spec.md) · [可复用 KDoc/Transfer SDK 规格](reusable-kdoc-transfer-and-editor-sdk-spec.md)
 - 适用范围：`packages/kdoc-schema`、`packages/kdoc-tiptap`、`packages/kdoc-editor`（`core` / `react` / `vanilla` / `web-component` 与 `block` / `classic` 双外壳）、`packages/kdoc-renderer`、`packages/kdoc-markdown`、`packages/kdoc-diff`、`pkg/kdoc`（Go 独立子模块）。
 

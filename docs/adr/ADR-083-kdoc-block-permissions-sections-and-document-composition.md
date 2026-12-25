@@ -1,6 +1,6 @@
 # ADR-083 — KDoc Block 级运行时权限控制、通用分段容器（`section`）、跨文档展开（`documentInclude`）与多文档复合组装
 
-- Status: **Accepted**（2026-12-25 用户确认设计规格与分阶段实施计划并立项 `P2-E37`（`P2-T178`～`P2-T183`），分支 `jacktea/kdoc-enhance` / 基线 `d779da98`；零数据库迁移、零管理端 OpenAPI 变更，尚未编码）
+- Status: **Accepted / Implemented（2026-12-25 完成 `P2-E37`（`P2-T178`～`P2-T183`）全部本地交付与双轴审查整改，分支 `jacktea/kdoc-enhance` / 基线 `d779da98`；零数据库迁移、零管理端 OpenAPI 变更；尚未推送或合并 `main`）**
 - Date: 2026-12-25
 - Scope: `packages/kdoc-schema`、`packages/kdoc-tiptap`（新增 `./permissions` 与 `./compose` 零 DOM 子路径）、`packages/kdoc-editor`、`packages/kdoc-renderer`、`packages/kdoc-markdown`、`packages/kdoc-diff`、`pkg/kdoc`（Go 独立子模块）。**零 PostgreSQL 数据库迁移、零管理端 OpenAPI 变更。**
 - Upstream: [ADR-001](ADR-001-kdoc-stable-contract.md)、[ADR-055](ADR-055-author-centric-document-links-and-excerpts.md)、[ADR-065](ADR-065-nested-container-blocks-authoring-and-export.md)、[ADR-066](ADR-066-classic-editor-embeddable-components-and-standalone-diff.md)、[ADR-067](ADR-067-heading-numbering-list-cycles-and-columns-block.md)、[ADR-081](ADR-081-reusable-kdoc-transfer-sdk-and-go127.md)

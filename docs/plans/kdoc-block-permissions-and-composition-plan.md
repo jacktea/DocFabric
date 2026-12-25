@@ -1,7 +1,7 @@
 # KDoc Block 级权限控制、通用分段容器与双轨多文档聚合 — 分阶段实施计划
 
 - 日期：2026-12-25
-- 状态：**Accepted（2026-12-25 已正式拆解立项为 `P2-E37`：`P2-T178`～`P2-T183`，`P2-T178` 为 `Ready` 待调度，其余 `Planned`）**
+- 状态：**Completed（2026-12-25 批次 `P2-E37`：`P2-T178`～`P2-T183` 全部 `Done / self_review_passed` 自审并经双轴审查整改收口，未推送未合并 `main`）**
 - 关联文档：[ADR-083](../adr/ADR-083-kdoc-block-permissions-sections-and-document-composition.md) · [功能规格](../design/kdoc-block-permissions-and-composition-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e37) · [首项交接](../issues/handoffs/P2-T178-next-session.md) · [KDoc Editor 规范](../design/kdoc-editor/spec.md) · [嵌套容器块实施计划](nested-container-blocks-plan.md)
 - 拟定批次：**`P2-E37`（`P2-T178`～`P2-T183`，共 6 个 Issue）**
 - **契约与存储声明**：全阶段**零管理端 OpenAPI 变更、零 PostgreSQL 数据库迁移变更**；仅扩展 KDoc V1 Schema（`section`、`documentInclude`）及对应 codegen、纯函数工具、编辑器引擎与渲染/导出适配。

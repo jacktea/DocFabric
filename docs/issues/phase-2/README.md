@@ -389,7 +389,7 @@ DocFabric 原生无损导入导出格式（`.dfpkg`）与 Space / Document 级�
 
 ## P2-E37
 
-KDoc Block 级运行时权限控制、通用分段容器（`section`）、跨文档展开（`documentInclude`）与双轨多文档聚合（2026-12-25 经 8 轮 `/grill-me` 对齐并立项登记，分支 `jacktea/kdoc-enhance` / 基线 `d779da98`；零数据库迁移、零管理端 OpenAPI 变更、不重开历史 `P2-EXIT` 或 `P8-EXIT`；triage: `ready-for-agent`）。架构决策、功能规格与实施计划见 [ADR-083](../../adr/ADR-083-kdoc-block-permissions-sections-and-document-composition.md) · [Spec](../../design/kdoc-block-permissions-and-composition-spec.md) · [实施计划](../../plans/kdoc-block-permissions-and-composition-plan.md)。当前首票 `P2-T178` 为 **`Ready`** 待调度开工，其余 `Planned`。
+KDoc Block 级运行时权限控制、通用分段容器（`section`）、跨文档展开（`documentInclude`）与双轨多文档聚合（2026-12-25 经 8 轮 `/grill-me` 对齐并立项登记，分支 `jacktea/kdoc-enhance` / 基线 `d779da98`；零数据库迁移、零管理端 OpenAPI 变更、不重开历史 `P2-EXIT` 或 `P8-EXIT`；已全部收口 **Done / `self_review_passed` 自审**）。架构决策、功能规格与实施计划见 [ADR-083](../../adr/ADR-083-kdoc-block-permissions-sections-and-document-composition.md) · [Spec](../../design/kdoc-block-permissions-and-composition-spec.md) · [实施计划](../../plans/kdoc-block-permissions-and-composition-plan.md) · [双轴审查证据](../evidence/P2-E37-code-review.md) · [收口交接](../handoffs/P2-E37-closeout-next-session.md)。
 
 - [P2-T178 — KDoc V1 Schema 扩展（`section` 与 `documentInclude`）及三端契约闭环](P2-T178.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T178.md) · 已合入 `jacktea/kdoc-enhance@213e9bc4`）
 - [P2-T179 — 块级权限核心模型、TS/Go 同构防篡改校验器与通用结构约束引擎](P2-T179.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T179.md) · 已合入 `jacktea/kdoc-enhance@b9eda7b2`）
