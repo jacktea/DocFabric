@@ -8134,14 +8134,16 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "@docfabric/kdoc-editor Core 事务总闸、section 编辑内核与 NodeView 逐块权限改造",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T178",
         "P2-T179"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T180)",
+      "baseline": "jacktea/kdoc-enhance@d33bc2f8",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T180.md",
       "path": "phase-2/P2-T180.md"
     },
     {
@@ -8149,7 +8151,7 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "三端（React/Vanilla/WC）与双外壳（block/classic）适配、定制插槽及 documentInclude 展开联动",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T180"
