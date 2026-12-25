@@ -225,13 +225,14 @@ func (w *indexWalker) blocks(nodes []any, topLevelBlockID string) {
 			}
 			w.blocks(nodeContent(block), topID)
 
-		case "divider", "snippetRef", "documentRef", "apiRef", "embed":
+		case "divider", "snippetRef", "documentRef", "documentInclude", "apiRef", "embed":
 			// Leaf blocks without searchable text or asset/drawing references.
 
 		default:
-			// Container blocks (blockquote, bulletList, orderedList, taskList,
-			// listItem, taskItem, table, tableRow, tableCell, tableHeader,
-			// callout, steps, step, tabs, columns, column) recurse into content.
+			// Container blocks (section, blockquote, bulletList, orderedList,
+			// taskList, listItem, taskItem, table, tableRow, tableCell,
+			// tableHeader, callout, steps, step, tabs, columns, column) recurse
+			// into content while keeping the owning top-level block ID.
 			w.blocks(nodeContent(block), topID)
 		}
 	}

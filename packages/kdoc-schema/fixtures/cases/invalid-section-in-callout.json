@@ -1,0 +1,25 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "callout",
+      "id": "call-sec",
+      "attrs": { "kind": "info" },
+      "content": [
+        {
+          "type": "section",
+          "id": "sec-in-callout",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "sec-in-callout-p",
+              "content": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

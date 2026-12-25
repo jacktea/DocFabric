@@ -7539,7 +7539,10 @@ export interface components {
       version: 1;
       /** @constant */
       type: "document";
-      content: components["schemas"]["KDoc_block"][];
+      content: (
+        | components["schemas"]["KDoc_section"]
+        | components["schemas"]["KDoc_block"]
+      )[];
     };
     /** @description Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body. */
     EditorialKDoc: components["schemas"]["KDoc"];
@@ -12974,6 +12977,7 @@ export interface components {
       | components["schemas"]["KDoc_details"]
       | components["schemas"]["KDoc_snippetRef"]
       | components["schemas"]["KDoc_documentRef"]
+      | components["schemas"]["KDoc_documentInclude"]
       | components["schemas"]["KDoc_apiRef"]
       | components["schemas"]["KDoc_embed"]
       | components["schemas"]["KDoc_mathBlock"]
@@ -12985,6 +12989,12 @@ export interface components {
       | components["schemas"]["KDoc_hardBreak"]
       | components["schemas"]["KDoc_mention"]
       | components["schemas"]["KDoc_inlineMath"];
+    KDoc_section: {
+      /** @constant */
+      type: "section";
+      id: components["schemas"]["KDoc_id"];
+      content: components["schemas"]["KDoc_block"][];
+    };
     KDoc_heading: {
       /** @constant */
       type: "heading";
@@ -13272,6 +13282,19 @@ export interface components {
       attrs: {
         documentId: components["schemas"]["KDoc_id"];
         blockId?: components["schemas"]["KDoc_id"];
+      };
+    };
+    KDoc_documentInclude: {
+      /** @constant */
+      type: "documentInclude";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        documentId: components["schemas"]["KDoc_id"];
+        blockId?: components["schemas"]["KDoc_id"];
+        /** @description Optional pinned revision number; omitted means live latest content. */
+        revision?: number;
+        /** @description Optional heading level offset when expanding included headings; omitted means 0. */
+        headingOffset?: number;
       };
     };
     KDoc_apiRef: {

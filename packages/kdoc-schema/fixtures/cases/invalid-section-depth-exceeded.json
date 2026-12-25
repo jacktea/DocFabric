@@ -1,0 +1,50 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "section",
+      "id": "sec-deep",
+      "content": [
+        {
+          "type": "details",
+          "id": "sec-d1",
+          "attrs": { "summary": "L1" },
+          "content": [
+            {
+              "type": "callout",
+              "id": "sec-c2",
+              "attrs": { "kind": "info" },
+              "content": [
+                {
+                  "type": "blockquote",
+                  "id": "sec-b3",
+                  "content": [
+                    {
+                      "type": "steps",
+                      "id": "sec-s4",
+                      "content": [
+                        {
+                          "type": "step",
+                          "id": "sec-step4",
+                          "content": [
+                            {
+                              "type": "paragraph",
+                              "id": "sec-p4",
+                              "content": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

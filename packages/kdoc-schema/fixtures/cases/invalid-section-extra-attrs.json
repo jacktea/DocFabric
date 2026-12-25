@@ -1,0 +1,19 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "section",
+      "id": "sec-extra",
+      "attrs": {},
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "sec-extra-p",
+          "content": []
+        }
+      ]
+    }
+  ]
+}

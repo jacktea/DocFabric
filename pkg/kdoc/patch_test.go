@@ -424,3 +424,80 @@ func TestApplyBlockOpsIDAllocationNilSlicesAndInlinePurity(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyBlockOpsSectionAndDocumentInclude(t *testing.T) {
+	sec := func(id string, children ...Block) Block {
+		content := make([]any, len(children))
+		for i, c := range children {
+			content[i] = c
+		}
+		return Block{"type": "section", "id": id, "content": content}
+	}
+	inc := func(id, docID string) Block {
+		return Block{"type": "documentInclude", "id": id, "attrs": map[string]any{"documentId": docID}}
+	}
+
+	orig := testDoc(
+		testPara("top_p", "Top"),
+		sec("sec_1", testPara("s1_p1", "Only")),
+		inc("inc_1", "doc_mod_1"),
+	)
+
+	// Deleting or moving out the last child inside a section fails with PatchErrEmptyContainer.
+	for _, op := range []BlockPatchOp{
+		{Op: PatchOpDelete, TargetBlockID: "s1_p1"},
+		{Op: PatchOpMove, TargetBlockID: "s1_p1", AfterBlockID: "top_p"},
+	} {
+		_, err := ApplyBlockOps(orig, []BlockPatchOp{op}, nil)
+		var pe *PatchError
+		if !errors.As(err, &pe) || pe.Code != PatchErrEmptyContainer {
+			t.Fatalf("op %s: expected PatchErrEmptyContainer, got %v", op.Op, err)
+		}
+		if pe.EnclosingBlockID != "sec_1" || pe.EnclosingBlockType != "section" {
+			t.Fatalf("op %s: enclosing = (%q, %q), want (sec_1, section)", op.Op, pe.EnclosingBlockID, pe.EnclosingBlockType)
+		}
+	}
+
+	// Inserting a section inside a non-top-level container (section or callout) fails schema validation.
+	for _, tc := range []struct {
+		name   string
+		doc    Document
+		target string
+	}{
+		{"inside section", orig, "s1_p1"},
+		{"inside callout", testDoc(Block{"type": "callout", "id": "call_1", "attrs": map[string]any{"kind": "info"}, "content": []any{testPara("cp1", "C")}}), "cp1"},
+		{"inside blockquote", testDoc(Block{"type": "blockquote", "id": "bq_1", "content": []any{testPara("bp1", "B")}}), "bp1"},
+	} {
+		_, err := ApplyBlockOps(tc.doc, []BlockPatchOp{
+			{Op: PatchOpInsertAfter, TargetBlockID: tc.target, Blocks: []Block{sec("nested_sec", testPara("np", "Bad"))}},
+		}, nil)
+		var pe *PatchError
+		if !errors.As(err, &pe) || pe.Code != PatchErrValidationFailed {
+			t.Fatalf("%s: expected PatchErrValidationFailed, got %v", tc.name, err)
+		}
+		if !strings.Contains(pe.Message, "no allowed node schema matches type 'section'") {
+			t.Fatalf("%s: unexpected error message: %s", tc.name, pe.Message)
+		}
+	}
+
+	// Top-level section is editable (not protectedShellTypes): insert, replace, move, delete, plus documentInclude leaf ops.
+	res, err := ApplyBlockOps(orig, []BlockPatchOp{
+		{Op: PatchOpInsertAfter, TargetBlockID: "s1_p1", Blocks: []Block{inc("inc_in_sec", "doc_mod_2")}},
+		{Op: PatchOpInsertBefore, TargetBlockID: "sec_1", Blocks: []Block{sec("sec_0", testPara("s0_p1", "Zero"))}},
+		{Op: PatchOpMove, TargetBlockID: "sec_1", AfterBlockID: "inc_1"},
+		{Op: PatchOpReplace, TargetBlockID: "inc_1", Blocks: []Block{inc("inc_1", "doc_mod_updated")}},
+		{Op: PatchOpDelete, TargetBlockID: "sec_0"},
+	}, nil)
+	if err != nil {
+		t.Fatalf("section + documentInclude ops failed: %v", err)
+	}
+	content := res.Doc["content"].([]any)
+	if len(content) != 3 {
+		t.Fatalf("len(content) = %d, want 3", len(content))
+	}
+	if content[0].(map[string]any)["id"] != "top_p" ||
+		content[1].(map[string]any)["id"] != "inc_1" ||
+		content[2].(map[string]any)["id"] != "sec_1" {
+		t.Fatalf("unexpected top-level order: %+v", content)
+	}
+}

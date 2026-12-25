@@ -1,0 +1,24 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "blockquote",
+      "id": "bq-sec",
+      "content": [
+        {
+          "type": "section",
+          "id": "sec-in-bq",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "sec-in-bq-p",
+              "content": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
