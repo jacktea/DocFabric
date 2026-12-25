@@ -271,3 +271,87 @@ func TestExtractIndexEmptyNilAndNumericVariants(t *testing.T) {
 		t.Fatalf("unexpected drawings: %+v", idx.DrawingRefs)
 	}
 }
+
+func TestExtractIndexSectionAndDocumentInclude(t *testing.T) {
+	doc := Document{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			Block{
+				"type": "section",
+				"id":   "sec_1",
+				"content": []any{
+					Block{
+						"type":    "heading",
+						"id":      "sec_h1",
+						"attrs":   map[string]any{"level": float64(2)},
+						"content": []any{map[string]any{"type": "text", "text": "Requirement Title"}},
+					},
+					Block{
+						"type":    "paragraph",
+						"id":      "sec_p1",
+						"content": []any{map[string]any{"type": "text", "text": "Requirement body"}},
+					},
+					Block{
+						"type":  "callout",
+						"id":    "sec_call",
+						"attrs": map[string]any{"kind": "info"},
+						"content": []any{
+							Block{
+								"type":    "paragraph",
+								"id":      "sec_call_p",
+								"content": []any{map[string]any{"type": "text", "text": "Nested note"}},
+							},
+						},
+					},
+					Block{
+						"type":  "documentInclude",
+						"id":    "sec_inc",
+						"attrs": map[string]any{"documentId": "doc_mod_1", "revision": float64(3), "headingOffset": float64(1)},
+					},
+				},
+			},
+			Block{
+				"type":  "documentInclude",
+				"id":    "top_inc",
+				"attrs": map[string]any{"documentId": "doc_mod_2"},
+			},
+		},
+	}
+
+	if verdict, issues := NewFormal().Validate(doc); verdict != VerdictValid {
+		t.Fatalf("fixture document must be valid KDoc V1: %v", issues)
+	}
+
+	idx := ExtractIndex(doc)
+	wantHeadings := []HeadingItem{{BlockID: "sec_h1", Level: 2, Text: "Requirement Title"}}
+	if !reflect.DeepEqual(idx.Headings, wantHeadings) {
+		t.Fatalf("Headings = %+v, want %+v", idx.Headings, wantHeadings)
+	}
+	if len(idx.DocLinks) != 0 || len(idx.AssetIDs) != 0 || len(idx.DrawingRefs) != 0 {
+		t.Fatalf("documentInclude must not emit links/assets/drawings: %+v", idx)
+	}
+	if idx.PlainText != "Requirement Title\nRequirement body\nNested note" {
+		t.Fatalf("PlainText = %q", idx.PlainText)
+	}
+	topByBlock := map[string]string{}
+	for _, b := range idx.Blocks {
+		topByBlock[b.BlockID] = b.TopLevelBlockID
+	}
+	for id, want := range map[string]string{
+		"sec_h1":     "sec_1",
+		"sec_p1":     "sec_1",
+		"sec_call_p": "sec_1",
+	} {
+		if got := topByBlock[id]; got != want {
+			t.Errorf("block %q TopLevelBlockID = %q, want %q", id, got, want)
+		}
+	}
+	if _, exists := topByBlock["sec_inc"]; exists {
+		t.Errorf("documentInclude inside section must be ignored as a leaf")
+	}
+	if _, exists := topByBlock["top_inc"]; exists {
+		t.Errorf("top-level documentInclude must be ignored as a leaf")
+	}
+}

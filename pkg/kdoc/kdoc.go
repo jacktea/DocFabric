@@ -241,8 +241,47 @@ func (v *Validator) validateObject(value any, schema map[string]any, path string
 	return issues
 }
 
+type oneOfBranch struct {
+	owner  *Validator
+	schema any
+}
+
+// flattenOneOfBranches recursively expands pure `oneOf` wrapper branches (such
+// as root content.items = oneOf[$defs/section, $defs/block]) while guarding
+// against cyclic `$ref` chains. Mirrors scripts/kdoc-validator.mjs.
+func (v *Validator) flattenOneOfBranches(branches []any, seenRefs map[string]bool) []oneOfBranch {
+	flat := make([]oneOfBranch, 0, len(branches))
+	for _, branch := range branches {
+		owner := v
+		resolved := branch
+		nextSeen := seenRefs
+		if object, ok := branch.(map[string]any); ok {
+			if ref, ok := object["$ref"].(string); ok {
+				if seenRefs[ref] {
+					continue
+				}
+				nextSeen = make(map[string]bool, len(seenRefs)+1)
+				for k, val := range seenRefs {
+					nextSeen[k] = val
+				}
+				nextSeen[ref] = true
+				owner, resolved = v.resolve(ref)
+			}
+		}
+		if object, ok := resolved.(map[string]any); ok && len(object) == 1 {
+			if subBranches, ok := object["oneOf"].([]any); ok {
+				flat = append(flat, owner.flattenOneOfBranches(subBranches, nextSeen)...)
+				continue
+			}
+		}
+		flat = append(flat, oneOfBranch{owner: owner, schema: resolved})
+	}
+	return flat
+}
+
 func (v *Validator) validateOneOf(value any, branches []any, path string) []Issue {
-	key := v.discriminatorKey(branches)
+	flat := v.flattenOneOfBranches(branches, nil)
+	key := discriminatorKeyFlat(flat)
 	if key != "" {
 		// Every branch discriminates on a unique const and objects are
 		// closed, so at most one branch can ever match or pass; evaluating
@@ -254,9 +293,8 @@ func (v *Validator) validateOneOf(value any, branches []any, path string) []Issu
 		}
 		matched := -1
 		ambiguous := false
-		for index, branch := range branches {
-			resolved := v.resolveBranch(branch)
-			if constant, ok := schemaPropertyConst(resolved, key); ok && reflect.DeepEqual(constant, discriminator) {
+		for index, branch := range flat {
+			if constant, ok := schemaPropertyConst(branch.schema, key); ok && reflect.DeepEqual(constant, discriminator) {
 				if matched >= 0 {
 					ambiguous = true
 				}
@@ -273,7 +311,7 @@ func (v *Validator) validateOneOf(value any, branches []any, path string) []Issu
 		if ambiguous {
 			return []Issue{{Path: path, Code: "schema", Message: "must match one allowed node schema"}}
 		}
-		branchErrs := v.validate(value, branches[matched], path)
+		branchErrs := flat[matched].owner.validate(value, flat[matched].schema, path)
 		if len(branchErrs) == 0 {
 			return nil
 		}
@@ -281,10 +319,10 @@ func (v *Validator) validateOneOf(value any, branches []any, path string) []Issu
 	}
 	// Schema branches without a shared discriminator: evaluate all of them
 	// with full oneOf semantics.
-	branchErrs := make([][]Issue, len(branches))
+	branchErrs := make([][]Issue, len(flat))
 	passed := 0
-	for index, branch := range branches {
-		branchErrs[index] = v.validate(value, branch, path)
+	for index, branch := range flat {
+		branchErrs[index] = branch.owner.validate(value, branch.schema, path)
 		if len(branchErrs[index]) == 0 {
 			passed++
 		}
@@ -341,10 +379,14 @@ func (v *Validator) resolve(ref string) (*Validator, any) {
 // discriminatorKey mirrors scripts/kdoc-validator.mjs: every branch must
 // discriminate on the same const property ("type" or "provider").
 func (v *Validator) discriminatorKey(branches []any) string {
+	return discriminatorKeyFlat(v.flattenOneOfBranches(branches, nil))
+}
+
+func discriminatorKeyFlat(branches []oneOfBranch) string {
 	key := ""
 	constants := map[any]bool{}
 	for _, branch := range branches {
-		resolved := v.resolveBranch(branch)
+		resolved := branch.schema
 		object, ok := resolved.(map[string]any)
 		if !ok {
 			return ""

@@ -366,3 +366,24 @@ func TestColumnsMaxItemsAndHeadingNumberingInGoValidator(t *testing.T) {
 		t.Fatalf("7-column Validate = (%q, %v); want [%v]", verdict, issues, want)
 	}
 }
+
+func TestSectionExemptFromStructuralNestingAndPreservedInIntegrity(t *testing.T) {
+	if IsStructuralContainer("section") {
+		t.Fatal("section must not be counted as a structural container")
+	}
+	raw, err := os.ReadFile(filepath.Join(repoRoot(t), "packages", "kdoc-schema", "fixtures", "cases", "invalid-section-depth-exceeded.json"))
+	if err != nil {
+		t.Fatalf("read invalid-section-depth-exceeded.json: %v", err)
+	}
+	var parsed any
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		t.Fatalf("parse fixture: %v", err)
+	}
+	validator := NewFormal()
+	if verdict, issues := validator.Validate(parsed); verdict != VerdictInvalid || len(issues) != 1 || issues[0].Code != "max_nesting_depth" {
+		t.Fatalf("Validate = (%q, %v); want max_nesting_depth", verdict, issues)
+	}
+	if verdict, issues := validator.ValidateIntegrity(parsed); verdict != VerdictValid || len(issues) != 0 {
+		t.Fatalf("ValidateIntegrity = (%q, %v); want valid", verdict, issues)
+	}
+}

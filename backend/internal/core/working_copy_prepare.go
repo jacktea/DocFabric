@@ -156,7 +156,7 @@ func prepareKDocBody(body any, inlineDocumentLinks bool, pointer string) (*prepa
 	bodySHA256 := hex.EncodeToString(hasher.Sum(nil))
 
 	contentSlice, _ := docMap["content"].([]any)
-	blocks := make([]coreapi.KDocBlock, len(contentSlice))
+	blocks := make([]coreapi.KDoc_Content_Item, len(contentSlice))
 
 	var wireBuf bytes.Buffer
 	wireBuf.WriteString(`{"content":[`)

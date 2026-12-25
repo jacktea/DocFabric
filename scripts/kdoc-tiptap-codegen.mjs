@@ -24,6 +24,19 @@ function loadSchema(file) {
   schema.$defs.embed.properties.attrs.discriminator = {
     propertyName: "provider",
   };
+  // Flatten the root content.items union (oneOf[section, block]) only in the
+  // compiled Ajv copy so top-level failures stay local to the offending node.
+  const rootItems = schema.properties?.content?.items;
+  if (Array.isArray(rootItems?.oneOf)) {
+    const flat = rootItems.oneOf.flatMap((/** @type {any} */ branch) =>
+      branch?.$ref === "#/$defs/block" ? schema.$defs.block.oneOf : [branch],
+    );
+    schema.properties.content.items = {
+      type: "object",
+      discriminator: { propertyName: "type" },
+      oneOf: flat,
+    };
+  }
   return schema;
 }
 

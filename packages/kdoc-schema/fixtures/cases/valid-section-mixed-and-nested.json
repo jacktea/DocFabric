@@ -1,0 +1,71 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "top-h-before",
+      "attrs": { "level": 1 },
+      "content": [{ "type": "text", "text": "Standalone heading" }]
+    },
+    {
+      "type": "section",
+      "id": "sec-1",
+      "content": [
+        {
+          "type": "heading",
+          "id": "sec-1-h",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Section 1" }]
+        },
+        {
+          "type": "details",
+          "id": "sec-1-d1",
+          "attrs": { "summary": "Depth 1" },
+          "content": [
+            {
+              "type": "callout",
+              "id": "sec-1-c2",
+              "attrs": { "kind": "info" },
+              "content": [
+                {
+                  "type": "blockquote",
+                  "id": "sec-1-b3",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "sec-1-b3-p",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Depth 3 inside section stays valid"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "id": "top-p-between",
+      "content": [{ "type": "text", "text": "Top-level paragraph between" }]
+    },
+    {
+      "type": "section",
+      "id": "sec-2",
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "sec-2-p",
+          "content": [{ "type": "text", "text": "Section 2 content" }]
+        }
+      ]
+    }
+  ]
+}

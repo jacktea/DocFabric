@@ -4,10 +4,12 @@ import { readFileSync } from "node:fs";
 import {
   kdocToTiptap,
   tiptapToKdoc,
+  validateKdocDocument,
   type AdapterResult,
   type KDocDocument,
   type TiptapDocument,
 } from "../src/index.ts";
+import { STRUCTURAL_CONTAINERS } from "../src/nesting.mjs";
 import { nodeSpecs } from "../src/generated/nodes.ts";
 const { createKDocValidator } =
   await import("../../../scripts/kdoc-validator.mjs");
@@ -67,9 +69,11 @@ for (const entry of manifest.entries) {
   });
 }
 
-test("rich fixture + columns fixture exercise all 35 node names and 7 Marks, nested IDs and attrs", () => {
+test("rich fixture + columns/section/documentInclude fixtures exercise all 37 node names and 7 Marks, nested IDs and attrs", () => {
   const input = read("rich-document.json");
   const columnsFixture = read("cases/valid-columns-layouts.json");
+  const sectionFixture = read("cases/valid-section-mixed-and-nested.json");
+  const includeFixture = read("cases/valid-document-include.json");
   const nodes = new Set<string>(),
     marks = new Set<string>();
   const walk = (node: any) => {
@@ -79,6 +83,8 @@ test("rich fixture + columns fixture exercise all 35 node names and 7 Marks, nes
   };
   input.content.forEach(walk);
   columnsFixture.content.forEach(walk);
+  sectionFixture.content.forEach(walk);
+  includeFixture.content.forEach(walk);
   assert.deepEqual([...nodes].sort(), Object.keys(nodeSpecs).sort());
   assert.deepEqual([...marks].sort(), [
     "bold",
@@ -851,5 +857,145 @@ test("P2-T145: heading numbering attrs and columns/column round-trip and enforce
     tiptapToKdoc(deepColsEditor),
     "/content/0/content/0/content/0/content/0",
     "max_nesting_depth",
+  );
+});
+
+test("P2-T178: section and documentInclude specs, round-trips, nesting exemption and constraints", () => {
+  assert.equal(STRUCTURAL_CONTAINERS.has("section"), false);
+  assert.deepEqual(nodeSpecs.section, {
+    block: true,
+    content: true,
+    emptyContent: false,
+    attrs: false,
+    attrsRequired: false,
+  });
+  assert.deepEqual(nodeSpecs.documentInclude, {
+    block: true,
+    content: false,
+    emptyContent: false,
+    attrs: true,
+    attrsRequired: true,
+  });
+
+  const { validate } = createKDocValidator();
+  const entries = manifest.entries.filter(
+    (e: any) =>
+      e.file.startsWith("cases/valid-section-") ||
+      e.file.startsWith("cases/invalid-section-") ||
+      e.file.startsWith("cases/valid-document-include") ||
+      e.file.startsWith("cases/invalid-document-include"),
+  );
+  assert.equal(entries.length, 16);
+  for (const entry of entries) {
+    const input = read(entry.file);
+    const shared = validate(input);
+    const checked = validateKdocDocument(input);
+    const forward = kdocToTiptap(input);
+    assert.equal(checked.ok, shared.verdict === "valid", entry.file);
+    assert.equal(forward.ok, shared.verdict === "valid", entry.file);
+    if (forward.ok) {
+      assert.deepEqual(get(tiptapToKdoc(forward.value)), input, entry.file);
+    } else {
+      assert(forward.issues.length > 0, entry.file);
+    }
+  }
+
+  // Round-trip top-level section without empty attrs and documentInclude with optional attrs omitted.
+  const sectionEditor = editor([
+    {
+      type: "section",
+      attrs: { id: "rt-sec-1" },
+      content: [
+        {
+          type: "documentInclude",
+          attrs: { id: "rt-inc-1", documentId: "doc-mod-1" },
+        },
+        { type: "paragraph", attrs: { id: "rt-p-1" } },
+      ],
+    },
+  ]);
+  const sectionKdoc = get(tiptapToKdoc(sectionEditor));
+  assert.equal("attrs" in sectionKdoc.content[0], false);
+  assert.deepEqual(sectionKdoc.content[0].content![0], {
+    type: "documentInclude",
+    id: "rt-inc-1",
+    attrs: { documentId: "doc-mod-1" },
+  });
+  assert.deepEqual(get(kdocToTiptap(sectionKdoc)), {
+    type: "doc",
+    content: [
+      {
+        type: "section",
+        attrs: { id: "rt-sec-1" },
+        content: [
+          {
+            type: "documentInclude",
+            attrs: { id: "rt-inc-1", documentId: "doc-mod-1" },
+          },
+          { type: "paragraph", attrs: { id: "rt-p-1" }, content: [] },
+        ],
+      },
+    ],
+  });
+
+  // Extra attrs on section, empty section, nested section, and out-of-range documentInclude fail closed.
+  rejected(
+    tiptapToKdoc(
+      editor([
+        {
+          type: "section",
+          attrs: { id: "bad-sec-attr", title: "Forbidden" },
+          content: [{ type: "paragraph", attrs: { id: "bsa-p" } }],
+        },
+      ]),
+    ),
+    "/content/0/attrs/title",
+    "unexpected_property",
+  );
+  rejected(
+    tiptapToKdoc(
+      editor([{ type: "section", attrs: { id: "empty-sec" }, content: [] }]),
+    ),
+    "/content/0/content",
+  );
+  rejected(
+    tiptapToKdoc(
+      editor([
+        {
+          type: "section",
+          attrs: { id: "outer-sec" },
+          content: [
+            {
+              type: "section",
+              attrs: { id: "inner-sec" },
+              content: [{ type: "paragraph", attrs: { id: "in-p" } }],
+            },
+          ],
+        },
+      ]),
+    ),
+    "/content/0/content/0/type",
+  );
+  rejected(
+    tiptapToKdoc(
+      editor([
+        {
+          type: "documentInclude",
+          attrs: { id: "bad-inc-off", documentId: "doc-1", headingOffset: 6 },
+        },
+      ]),
+    ),
+    "/content/0/attrs/headingOffset",
+  );
+  rejected(
+    tiptapToKdoc(
+      editor([
+        {
+          type: "documentInclude",
+          attrs: { id: "bad-inc-rev", documentId: "doc-1", revision: 0 },
+        },
+      ]),
+    ),
+    "/content/0/attrs/revision",
   );
 });

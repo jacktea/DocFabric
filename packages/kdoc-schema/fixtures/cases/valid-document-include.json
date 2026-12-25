@@ -1,0 +1,52 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "documentInclude",
+      "id": "inc-live",
+      "attrs": { "documentId": "doc-mod-1" }
+    },
+    {
+      "type": "documentInclude",
+      "id": "inc-block",
+      "attrs": { "documentId": "doc-mod-1", "blockId": "sec-req-1" }
+    },
+    {
+      "type": "documentInclude",
+      "id": "inc-pinned-min",
+      "attrs": { "documentId": "doc-mod-2", "revision": 1 }
+    },
+    {
+      "type": "documentInclude",
+      "id": "inc-pinned-max",
+      "attrs": {
+        "documentId": "doc-mod-2",
+        "revision": 9007199254740991,
+        "headingOffset": 0
+      }
+    },
+    {
+      "type": "documentInclude",
+      "id": "inc-offset-max",
+      "attrs": {
+        "documentId": "doc-mod-3",
+        "blockId": "blk-42",
+        "revision": 7,
+        "headingOffset": 5
+      }
+    },
+    {
+      "type": "section",
+      "id": "inc-sec",
+      "content": [
+        {
+          "type": "documentInclude",
+          "id": "inc-in-sec",
+          "attrs": { "documentId": "doc-mod-4", "headingOffset": 2 }
+        }
+      ]
+    }
+  ]
+}

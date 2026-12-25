@@ -1474,6 +1474,168 @@
           "message": "structural containers cannot be nested deeper than 3 levels"
         }
       ]
+    },
+    {
+      "file": "cases/valid-section-mixed-and-nested.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-section-empty.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content",
+          "code": "schema",
+          "message": "must have at least 1 items"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-section-nested-in-section.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'section'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-section-in-table-cell.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'section'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-section-in-callout.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'section'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-section-in-blockquote.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'section'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-section-extra-attrs.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-section-depth-exceeded.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0/content/0",
+          "code": "max_nesting_depth",
+          "message": "structural containers cannot be nested deeper than 3 levels"
+        }
+      ]
+    },
+    {
+      "file": "cases/valid-document-include.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-document-include-missing-doc-id.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs",
+          "code": "schema",
+          "message": "must have required property 'documentId'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-include-revision-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/revision",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-include-revision-negative.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/revision",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-include-revision-float.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/revision",
+          "code": "schema",
+          "message": "must be integer"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-include-heading-offset-negative.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/headingOffset",
+          "code": "schema",
+          "message": "must be >= 0"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-include-heading-offset-too-large.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/headingOffset",
+          "code": "schema",
+          "message": "must be <= 5"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-include-extra-property.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/mode",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
     }
   ]
 }

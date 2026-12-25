@@ -41,7 +41,7 @@ test("all validator fixtures keep diagnostics or preserve every current JSON val
   const manifest = JSON.parse(
     readFileSync(new URL("cases.json", fixtures), "utf8"),
   );
-  assert.equal(manifest.entries.length, 141);
+  assert.equal(manifest.entries.length, 157);
   for (const entry of manifest.entries) {
     const input = JSON.parse(
       readFileSync(new URL(entry.file, fixtures), "utf8"),
