@@ -22,6 +22,26 @@ test("package exposes standalone editor theme.css and styles.css imports it", ()
 });
 
 test("editor theme defines light/dark semantic tokens and bridges all KDoc blocks", () => {
+  let parenDepth = 0;
+  let braceDepth = 0;
+  const stripped = themeCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (let i = 0; i < stripped.length; i += 1) {
+    const ch = stripped[i];
+    if (ch === "(") parenDepth += 1;
+    else if (ch === ")") parenDepth -= 1;
+    else if (ch === "{") braceDepth += 1;
+    else if (ch === "}") braceDepth -= 1;
+    assert.ok(parenDepth >= 0, `unmatched ')' in theme.css at offset ${i}`);
+    assert.ok(braceDepth >= 0, `unmatched '}' in theme.css at offset ${i}`);
+  }
+  assert.equal(parenDepth, 0, "unclosed '(' in theme.css");
+  assert.equal(braceDepth, 0, "unclosed '{' in theme.css");
+  assert.match(
+    themeCss,
+    /:where\(\s*\[data-console-appearance="dark"\],/,
+    "dark appearance selector must open :where(...)",
+  );
+
   for (const token of [
     "--kdoc-editor-page",
     "--kdoc-editor-surface",

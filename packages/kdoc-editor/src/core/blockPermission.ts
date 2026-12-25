@@ -1653,11 +1653,21 @@ function findEnclosingEditableScope(
       ? { from: startSel.from, to: endSel.to }
       : { from: rawFrom, to: rawTo };
   };
-  // 优先选择当前可写的平铺 section 内部，其次当前可写顶层/直接文本块
+  // 优先选择当前可写且子树无只读块的平铺 section 内部，其次当前可写顶层/直接文本块
   for (let d = $from.depth; d >= 1; d -= 1) {
-    if ($from.node(d).type.name === "section") {
+    const secNode = $from.node(d);
+    if (secNode.type.name === "section") {
       const secPos = $from.before(d);
-      if (canEditBlockAt(state, secPos)) {
+      let hasReadonlyChild = false;
+      secNode.descendants((child, offset) => {
+        if (hasReadonlyChild) return false;
+        if (child.isBlock && !canEditBlockAt(state, secPos + 1 + offset)) {
+          hasReadonlyChild = true;
+          return false;
+        }
+        return true;
+      });
+      if (canEditBlockAt(state, secPos) && !hasReadonlyChild) {
         return clampInlineRange($from.start(d), $from.end(d));
       }
       break;

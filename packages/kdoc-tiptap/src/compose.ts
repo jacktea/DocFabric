@@ -450,19 +450,39 @@ function createComposeStructureConstraint(
         path: string,
         ancestorSourceIds: readonly string[],
         depth: number,
+        syntheticHeaderRootId: string | null,
       ) => {
         const type = readNodeType(node);
         const id = readNodeId(node);
         const entry = id ? byCompositeId[id] : undefined;
 
+        let nextSyntheticHeaderRootId = syntheticHeaderRootId;
         if (entry) {
-          if (depth > 0 && entry.isSyntheticHeader) {
-            violations.push({
-              code: "synthetic_header_misplaced",
-              blockId: id,
-              path,
-              message: `Synthetic header '${id}' must remain at the document top level`,
-            });
+          const expectedHeaderRootId = sourceById.get(
+            entry.sourceId,
+          )?.headerBlockId;
+          if (entry.isSyntheticHeader) {
+            const isHeaderRoot =
+              expectedHeaderRootId !== undefined && id === expectedHeaderRootId;
+            if (isHeaderRoot) {
+              if (depth > 0) {
+                violations.push({
+                  code: "synthetic_header_misplaced",
+                  blockId: id,
+                  path,
+                  message: `Synthetic header '${id}' must remain at the document top level`,
+                });
+              } else {
+                nextSyntheticHeaderRootId = id;
+              }
+            } else if (syntheticHeaderRootId !== expectedHeaderRootId) {
+              violations.push({
+                code: "synthetic_header_misplaced",
+                blockId: id,
+                path,
+                message: `Synthetic header child '${id}' must remain inside '${expectedHeaderRootId ?? "header"}'`,
+              });
+            }
           }
           for (const ancSourceId of ancestorSourceIds) {
             if (
@@ -492,12 +512,13 @@ function createComposeStructureConstraint(
             `${path}/content/${idx}`,
             nextAncestors,
             depth + 1,
+            nextSyntheticHeaderRootId,
           ),
         );
       };
 
       topChildren.forEach((child, idx) =>
-        walkSubtree(child, `/content/${idx}`, [], 0),
+        walkSubtree(child, `/content/${idx}`, [], 0, null),
       );
 
       // 2. 检查顶层源区间是否交错（跨源拖拽搬移）

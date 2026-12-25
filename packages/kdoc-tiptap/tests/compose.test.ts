@@ -530,3 +530,57 @@ test("blocks cross-boundary drag/merge and enforces boundaryInsertPolicy and att
   assert.equal(inferred.ok, true);
   assert.deepEqual(inferred.sources[1]?.insertedBlockIds, ["boundary-new"]);
 });
+
+test("validateStructure accepts nested children inside a top-level synthetic headerSection while rejecting misplaced synthetic headers", () => {
+  const composed = composeKdocDocuments([
+    {
+      sourceId: "live",
+      documentId: "doc-live",
+      headerSection: {
+        type: "section",
+        id: "hdr-live",
+        content: [
+          {
+            type: "heading",
+            id: "hdr-live-h",
+            attrs: { level: 1 },
+            content: [{ type: "text", text: "Live Header" }],
+          },
+        ],
+      },
+      document: makeDoc([
+        {
+          type: "section",
+          id: "req-1",
+          content: [
+            {
+              type: "paragraph",
+              id: "req-1-p",
+              content: [{ type: "text", text: "Body" }],
+            },
+          ],
+        },
+      ]),
+    },
+  ]);
+
+  const initialViolations =
+    composed.structureConstraint.validateStructure?.(composed.document) ?? [];
+  assert.deepEqual(initialViolations, []);
+
+  // Moving the synthetic heading child out into a normal body section must still be rejected.
+  const misplaced = structuredClone(composed.document);
+  const movedChild = misplaced.content[0].content!.pop()!;
+  misplaced.content[0].content!.push({
+    type: "paragraph",
+    id: "hdr-filler",
+    content: [{ type: "text", text: "filler" }],
+  });
+  misplaced.content[1].content!.push(movedChild);
+  const misplacedViolations =
+    composed.structureConstraint.validateStructure?.(misplaced) ?? [];
+  assert.equal(
+    misplacedViolations.some((v) => v.code === "synthetic_header_misplaced"),
+    true,
+  );
+});

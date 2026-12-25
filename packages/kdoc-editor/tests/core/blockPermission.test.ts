@@ -1617,3 +1617,66 @@ test("Slice 5: writable NodeViews and table/columns/numbering plugins enforce pe
     cleanup();
   }
 });
+
+test("Mod-a inside an editable section that contains a readonly child narrows first selection to the editable block", () => {
+  const restore = installDom();
+  const { editor, cleanup } = createHeadlessEditor(
+    {
+      type: "doc",
+      content: [
+        {
+          type: "section",
+          attrs: { id: "sec_mixed" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p_rw_mix" },
+              content: [{ type: "text", text: "editable body" }],
+            },
+            {
+              type: "callout",
+              attrs: { id: "c_ro_mix", kind: "warning" },
+              content: [
+                {
+                  type: "paragraph",
+                  attrs: { id: "p_ro_mix" },
+                  content: [{ type: "text", text: "frozen clause" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      blockPermissions: {
+        blocks: {
+          sec_mixed: "editable",
+          c_ro_mix: "readonly",
+        },
+      },
+    },
+  );
+
+  try {
+    const pRwPos = findBlockPosById(editor.state, "p_rw_mix");
+    const pRwNode = editor.state.doc.nodeAt(pRwPos)!;
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        TextSelection.create(editor.state.doc, pRwPos + 2),
+      ),
+    );
+    editor.view.dom.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key: "a",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    assert.equal(editor.state.selection.from, pRwPos + 1);
+    assert.equal(editor.state.selection.to, pRwPos + pRwNode.nodeSize - 1);
+  } finally {
+    cleanup();
+  }
+});

@@ -417,6 +417,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror task-item checkbox wrapper (contenteditable=false).",
   ],
   [
+    "packages/kdoc-editor/src/core/sectionNodeView.ts",
+    "ProseMirror section NodeView host header/footer chrome slots (contenteditable=false to isolate buttons from caret).",
+  ],
+  [
     "packages/kdoc-editor/src/core/attachmentNodeView.ts",
     "ProseMirror custom attachment block NodeView (contenteditable=false).",
   ],
