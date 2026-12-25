@@ -156,6 +156,7 @@ function buildBundleExports() {
     "./renderer/markdown": pkg("kdoc-renderer", "markdown"),
     "./renderer/styles.css": "./dist/kdoc-renderer/styles.css",
     "./tiptap": pkg("kdoc-tiptap", "index"),
+    "./tiptap/permissions": pkg("kdoc-tiptap", "permissions"),
     "./markdown": pkg("kdoc-markdown", "index"),
     "./markdown/primitives": pkg("kdoc-markdown", "primitives"),
     "./markdown/containers": pkg("kdoc-markdown", "containers"),

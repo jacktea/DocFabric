@@ -723,6 +723,8 @@ export interface EditorBlockRestriction {
   allowMention?: boolean;
   /** false 时排除表格编辑与列宽插件（FAQ 无表格节点时必须为 false）。 */
   allowTables?: boolean;
+  /** 领域无关的父节点 -> 允许直接子节点类型白名单（如 { doc: ["section"] }）。 */
+  allowedChildTypesByParent?: Readonly<Record<string, readonly string[]>>;
 }
 
 export const tableScrollTabIndexKey = new PluginKey<{
