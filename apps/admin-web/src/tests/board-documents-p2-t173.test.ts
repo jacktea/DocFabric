@@ -55,6 +55,7 @@ test("shouldLoadBoardDesigner restricts designer runtime strictly to editable, u
 test("standalone board designer config disables built-in save/export and tracks theme mode", () => {
   const light = buildStandaloneBoardDesignerConfig("light");
   assert.equal(light.theme.mode, "light");
+  assert.equal(light.commandBar.density, "compact");
   assert.equal(light.features.saveCommand, false);
   assert.equal(light.features.svgExport, false);
   assert.equal(light.features.pngExport, false);

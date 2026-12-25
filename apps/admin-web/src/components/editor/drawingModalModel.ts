@@ -74,6 +74,9 @@ export function buildDesignerConfig(
       mode: resolved.mode,
       ...(resolved.accentColor ? { accentColor: resolved.accentColor } : {}),
     },
+    commandBar: {
+      density: "compact" as const,
+    },
     features: {
       saveCommand: false,
       modeSwitch: false,

@@ -16,8 +16,8 @@
     "@astrojs/node": "11.2.1",
     "@docfabric/api-contract-model": "workspace:*",
     "@docfabric/kdoc-renderer": "workspace:*",
-    "@jacktea/pdf-viewer-component": "file:../../vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz",
-    "@jacktea/pdf-viewer-core": "file:../../vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz",
+    "@jacktea/pdf-viewer-component": "file:../../vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz",
+    "@jacktea/pdf-viewer-core": "file:../../vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz",
     "astro": "7.5.2"
   },
   "devDependencies": {

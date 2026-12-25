@@ -281,6 +281,8 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         viewer.style.width = "100%";
         viewer.style.height = "100%";
         viewer.setAttribute("data-testid", "docfabric-pdf-viewer");
+        // Compact mode shrinks the toolbar height, button sizes, and spacing.
+        viewer.setAttribute("compact", "");
         viewer.setConfig(
           buildPurePreviewPdfConfig({
             theme: {

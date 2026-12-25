@@ -217,7 +217,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  "@jacktea/pdf-viewer-core": file:./vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz
+  "@jacktea/pdf-viewer-core": file:./vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz
 
 importers:
   .:
@@ -286,11 +286,11 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       "@jacktea/pdf-viewer-component":
-        specifier: file:../../vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz
-        version: file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz(supports-color@10.2.2)
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz(supports-color@10.2.2)
       "@jacktea/pdf-viewer-core":
-        specifier: file:../../vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz
-        version: file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz(supports-color@10.2.2)
       "@tanstack/react-table":
         specifier: 9.3.1
         version: 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -350,11 +350,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/kdoc-renderer
       "@jacktea/pdf-viewer-component":
-        specifier: file:../../vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz
-        version: file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz(supports-color@10.2.2)
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz(supports-color@10.2.2)
       "@jacktea/pdf-viewer-core":
-        specifier: file:../../vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz
-        version: file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)
+        specifier: file:../../vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz
+        version: file:vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz(supports-color@10.2.2)
       astro:
         specifier: 7.5.2
         version: 7.5.2(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -1296,7 +1296,7 @@ packages:
   "@drawing-board/designer@file:vendor/packages/drawing-board-designer-0.2.0.tgz":
     resolution:
       {
-        integrity: sha512-C5EhibM2XJHujJsbBZ95fOvmAzLXMonfGSpHywRHF0CmNCgZ1YJNr4F6mToGd9H3xmle+HhNIw/xiu1eqQKzQg==,
+        integrity: sha512-JYeUuD+d3gteNhqv5bGvcg0+3smGU59EfAf+YihwEXYGnpEYNrdi2YVog15MT8sVWQ5lm+ruLDfXZiJ3jB03Aw==,
         tarball: file:vendor/packages/drawing-board-designer-0.2.0.tgz,
       }
     version: 0.2.0
@@ -1655,21 +1655,21 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  "@jacktea/pdf-viewer-component@file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz":
+  "@jacktea/pdf-viewer-component@file:vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz":
     resolution:
       {
-        integrity: sha512-yN6yyIGnsWJJZBIirTw4X9Af9sO6bJQR0VgAq9hJEvKj2rmYmorlnUwT/mV8PQVy6QwnXcon4FoV5IUlGLpLkg==,
-        tarball: file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz,
+        integrity: sha512-E3tozKzcJUqPaitmXvHcCsCC057bRJlX4kOoUmxzzXdM/3NqZvNSSehL+u97JaH6j6K4pzg865mC65QZQJTyJA==,
+        tarball: file:vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz,
       }
-    version: 0.1.29
+    version: 1.0.0
 
-  "@jacktea/pdf-viewer-core@file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz":
+  "@jacktea/pdf-viewer-core@file:vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz":
     resolution:
       {
-        integrity: sha512-iJdCky4CI4GCVHlBtvgEdDzu5B0karOGq32YzAjJQusBxxeTLnCklFKTG+74NhoEC2nOC8Yj0K9sQfclnJ/wiA==,
-        tarball: file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz,
+        integrity: sha512-pTEkNguty7OThFrezMnSMWO4Be+g5t9a5+7S4x+jeqIQFLtQlCiqqAs5jRlVzAE5wA7yQ8TRjBHS2Suxljo9EQ==,
+        tarball: file:vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz,
       }
-    version: 0.1.29
+    version: 1.0.0
 
   "@jridgewell/gen-mapping@0.3.13":
     resolution:
@@ -8312,16 +8312,16 @@ snapshots:
   "@img/sharp-win32-x64@0.35.6":
     optional: true
 
-  "@jacktea/pdf-viewer-component@file:vendor/packages/jacktea-pdf-viewer-component-0.1.29.tgz(supports-color@10.2.2)":
+  "@jacktea/pdf-viewer-component@file:vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz(supports-color@10.2.2)":
     dependencies:
-      "@jacktea/pdf-viewer-core": file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)
+      "@jacktea/pdf-viewer-core": file:vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz(supports-color@10.2.2)
       pdfjs-dist: 5.4.530
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
 
-  "@jacktea/pdf-viewer-core@file:vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz(supports-color@10.2.2)":
+  "@jacktea/pdf-viewer-core@file:vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz(supports-color@10.2.2)":
     dependencies:
       socket.io-client: 4.8.3(supports-color@10.2.2)
     transitivePeerDependencies:

@@ -63,6 +63,12 @@ const workspaceYamlPath = join(repoRoot, "pnpm-workspace.yaml");
 const adminDir = join(repoRoot, "apps", "admin-web");
 const adminPackageJsonPath = join(adminDir, "package.json");
 const adminViteConfigPath = join(adminDir, "vite.config.ts");
+const siteRendererPackageJsonPath = join(
+  repoRoot,
+  "apps",
+  "site-renderer",
+  "package.json",
+);
 const backendDockerfilePath = join(
   repoRoot,
   "deploy",
@@ -230,16 +236,19 @@ function checkWorkspaceBoundaries(coreVersion, componentVersion) {
     );
   }
 
-  const adminPkg = JSON.parse(readFileSync(adminPackageJsonPath, "utf8"));
-  if (adminPkg.dependencies?.[CORE_PACKAGE] !== expectedCoreSpec) {
-    fail(
-      `apps/admin-web/package.json dependency ${CORE_PACKAGE} expected "${expectedCoreSpec}", got ${JSON.stringify(adminPkg.dependencies?.[CORE_PACKAGE])}`,
-    );
-  }
-  if (adminPkg.dependencies?.[COMPONENT_PACKAGE] !== expectedComponentSpec) {
-    fail(
-      `apps/admin-web/package.json dependency ${COMPONENT_PACKAGE} expected "${expectedComponentSpec}", got ${JSON.stringify(adminPkg.dependencies?.[COMPONENT_PACKAGE])}`,
-    );
+  for (const pkgPath of [adminPackageJsonPath, siteRendererPackageJsonPath]) {
+    const relPath = relative(repoRoot, pkgPath);
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+    if (pkg.dependencies?.[CORE_PACKAGE] !== expectedCoreSpec) {
+      fail(
+        `${relPath} dependency ${CORE_PACKAGE} expected "${expectedCoreSpec}", got ${JSON.stringify(pkg.dependencies?.[CORE_PACKAGE])}`,
+      );
+    }
+    if (pkg.dependencies?.[COMPONENT_PACKAGE] !== expectedComponentSpec) {
+      fail(
+        `${relPath} dependency ${COMPONENT_PACKAGE} expected "${expectedComponentSpec}", got ${JSON.stringify(pkg.dependencies?.[COMPONENT_PACKAGE])}`,
+      );
+    }
   }
 
   for (const scope of ["packages", "apps"]) {
@@ -522,18 +531,17 @@ function runSync(sourceRepoPath, options) {
     }
     writeFileSync(workspaceYamlPath, workspaceYaml);
 
-    const adminPkg = JSON.parse(readFileSync(adminPackageJsonPath, "utf8"));
-    const nextDeps = { ...(adminPkg.dependencies ?? {}) };
-    nextDeps[CORE_PACKAGE] = `file:../../vendor/packages/${targetCoreName}`;
-    nextDeps[COMPONENT_PACKAGE] =
-      `file:../../vendor/packages/${targetComponentName}`;
-    adminPkg.dependencies = Object.fromEntries(
-      Object.entries(nextDeps).sort(([a], [b]) => a.localeCompare(b, "en")),
-    );
-    writeFileSync(
-      adminPackageJsonPath,
-      `${JSON.stringify(adminPkg, null, 2)}\n`,
-    );
+    for (const pkgPath of [adminPackageJsonPath, siteRendererPackageJsonPath]) {
+      const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+      const nextDeps = { ...(pkg.dependencies ?? {}) };
+      nextDeps[CORE_PACKAGE] = `file:../../vendor/packages/${targetCoreName}`;
+      nextDeps[COMPONENT_PACKAGE] =
+        `file:../../vendor/packages/${targetComponentName}`;
+      pkg.dependencies = Object.fromEntries(
+        Object.entries(nextDeps).sort(([a], [b]) => a.localeCompare(b, "en")),
+      );
+      writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+    }
 
     if (!options.noInstall) {
       console.log("[sync-pdf-viewer-tarballs] running pnpm install...");

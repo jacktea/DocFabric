@@ -16,4 +16,4 @@ minimumReleaseAgeExclude:
 # resolves the component's exact-version dependency locally without hitting
 # the public registry or duplicating the package graph.
 overrides:
-  "@jacktea/pdf-viewer-core": "file:./vendor/packages/jacktea-pdf-viewer-core-0.1.29.tgz"
+  "@jacktea/pdf-viewer-core": "file:./vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz"

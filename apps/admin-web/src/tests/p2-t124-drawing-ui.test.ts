@@ -77,6 +77,7 @@ test("drawingModalModel: dynamic PNG scale clamping, SVG dimension parsing, and 
     maxScale: 1,
   });
   assert.equal(darkConfig.theme.mode, "dark");
+  assert.equal(darkConfig.commandBar.density, "compact");
   assert.equal(darkConfig.features.saveCommand, false);
   assert.equal(darkConfig.features.modeSwitch, false);
   assert.equal(darkConfig.features.themeToggle, false);

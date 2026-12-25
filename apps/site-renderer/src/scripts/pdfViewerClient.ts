@@ -75,6 +75,8 @@ export async function mountReaderPdfViewers(): Promise<void> {
       viewer.style.width = "100%";
       viewer.style.height = "100%";
       viewer.setAttribute("data-testid", "reader-pdf-viewer");
+      // Compact mode shrinks the toolbar height, button sizes, and spacing.
+      viewer.setAttribute("compact", "");
       viewer.setConfig(
         buildReaderPdfViewerConfig({
           theme: isDark ? "dark" : "light",
