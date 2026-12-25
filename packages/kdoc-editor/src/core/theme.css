@@ -162,7 +162,9 @@
   );
   --kdoc-editor-readonly-border: var(--console-border, rgb(100 116 139 / 0.36));
 }
-[data-console-appearance="dark"],
+
+:where(
+    [data-console-appearance="dark"],
     [data-mode="dark"],
     [data-theme="dark"],
     .dark,

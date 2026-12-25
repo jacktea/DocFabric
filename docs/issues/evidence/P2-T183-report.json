@@ -1,0 +1,272 @@
+{
+  "startedAt": "2026-12-25T11:01:20.442Z",
+  "finishedAt": "2026-12-25T11:01:33.055Z",
+  "browserVersion": "159.0.8154.6",
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "pageErrors": [],
+  "consoleErrors": [],
+  "checks": [
+    {
+      "id": 1,
+      "title": "普通只读块全写入口拦截（输入/粘贴/格式化/拒绝事件）",
+      "passed": true,
+      "detail": {
+        "deniedDelta": 2,
+        "textUnchanged": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "跨可写+只读选区删除/输入整体原子拒绝（Fail-Closed）",
+      "passed": true,
+      "detail": {
+        "rwUnchanged": true,
+        "roUnchanged": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "跨边界 Backspace / Delete 不触发合并",
+      "passed": true,
+      "detail": {
+        "boundaryDeleteBlocked": true,
+        "boundaryBackspaceBlocked": true
+      }
+    },
+    {
+      "id": 4,
+      "title": "Mod-a 分层全选（首次限可写范围，二次全选整篇）",
+      "passed": true,
+      "detail": {
+        "firstLen": 17,
+        "secondCopyLen": 454
+      }
+    },
+    {
+      "id": 5,
+      "title": "section 自身结构锁 + 正文可写且删空保留空段",
+      "passed": true,
+      "detail": {
+        "editableBodyUpdated": true,
+        "sectionCountStable": 9
+      }
+    },
+    {
+      "id": 6,
+      "title": "section 回车防拆裂（连续回车不拆出新 section）",
+      "passed": true,
+      "detail": {
+        "sectionCount": 9
+      }
+    },
+    {
+      "id": 7,
+      "title": "父只读 + 子可写（req-002 锁定，仅表格单元格可改）",
+      "passed": true,
+      "detail": {
+        "brotherLocked": true,
+        "cellEditable": true
+      }
+    },
+    {
+      "id": 8,
+      "title": "父可写 + 子只读（req-003 可写，callout 锁定）",
+      "passed": true,
+      "detail": {
+        "outerEditable": true,
+        "calloutLocked": true
+      }
+    },
+    {
+      "id": 9,
+      "title": "default-readonly 白名单新建、连续输入与显式锁收紧",
+      "passed": true,
+      "detail": {
+        "createdDelta": 2,
+        "lockedId": "wl-new-p-my2vrbz7"
+      }
+    },
+    {
+      "id": 11,
+      "title": "远端协同预留通道（blockPermissionBypass: remote）",
+      "passed": true,
+      "detail": {
+        "unauthorizedBlocked": true,
+        "remoteBypassApplied": true
+      }
+    },
+    {
+      "id": 10,
+      "title": "权限热收紧关闭浮层、Undo 原子拦截与 clearHistory()",
+      "passed": true,
+      "detail": {
+        "hotTightenToolbarReadonly": true,
+        "undoBlocked": true,
+        "cleared": true
+      }
+    },
+    {
+      "id": 12,
+      "title": "7 类可写 NodeView 与编号/表列宽只读态禁用且不可绕过",
+      "passed": true,
+      "detail": {
+        "blockedAttrs": {
+          "taskItem": true,
+          "codeBlock": true,
+          "image": true,
+          "drawing": true,
+          "mathBlock": true,
+          "inlineMath": true,
+          "mermaid": true,
+          "columns": true,
+          "tableCellWidth": true
+        },
+        "reEnabledOnEditable": true
+      }
+    },
+    {
+      "id": 13,
+      "title": "只读非写交互保留（复制/链接/Tab/跨section折叠/Lightbox/批注）",
+      "passed": true,
+      "detail": {
+        "linkHref": "https://example.com/spec",
+        "tabSwitched": true,
+        "foldedCrossSection": true,
+        "lightboxOpened": true,
+        "annCount": 2
+      }
+    },
+    {
+      "id": 14,
+      "title": "双外壳 × 三端 × 明暗双主题 + 需求头部插槽热更新",
+      "passed": true,
+      "detail": {
+        "matrixCount": 4,
+        "syncState": {
+          "r": "true",
+          "v": "true",
+          "w": "true",
+          "clicks": 3
+        },
+        "wcOnlyCheck": {
+          "hasHostCss": false,
+          "hasStyle": true
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "documentInclude Live/Pinned 展开、防环/超深/无权中性卡片与 TOC 联动",
+      "passed": true,
+      "detail": {
+        "liveBadge": "实时 · v7",
+        "pinnedBadge": "基线 v3",
+        "liveText": "热加载规范实时 · v7打开源文档1.1展开子标题（原始 H2 → 偏移 H3）\n来自实时源文档 v7 的只读展开正文。",
+        "cycleMissing": true,
+        "chainMissing": true,
+        "secretMissing": true,
+        "leakedSecretTitle": false,
+        "leakedSecretBody": false,
+        "leakedDeepLeaf": false,
+        "tocText": "\n  \n  \n  \n  \n  \n内容目录9\n  \nH11实时模块（Live 可写）H21.1系统架构总览H21.2性能指标（父只读 · 子表格可写）H21.3安全约束（父可写 · 子提示块只读）H21.4只读归档章节（跨 section 折叠）H12基线模块（Pinned v2 只读）H22.1基线模块需求（Pinned v2 只读）H22.2跨文档展开引用（Track 1）H32.2.1展开子标题（原始 H2 → 偏移 H3）",
+        "openedCount": 1
+      }
+    },
+    {
+      "id": 16,
+      "title": "Track 2 复合组装防冲突映射、Pinned 锁定与 decompose 回写",
+      "passed": true,
+      "detail": {
+        "remappedShared": "mod-base__shared-p1",
+        "ok": true,
+        "sources": [
+          {
+            "sourceId": "mod-live",
+            "revision": null,
+            "changed": true,
+            "insertedBlockIds": [
+              "b_1vmtwvdjb2x3",
+              "b_m5wy9qgn7v5p"
+            ],
+            "violations": []
+          },
+          {
+            "sourceId": "mod-base",
+            "revision": 2,
+            "changed": false,
+            "insertedBlockIds": [],
+            "violations": []
+          },
+          {
+            "sourceId": "mod-refs",
+            "revision": null,
+            "changed": false,
+            "insertedBlockIds": [],
+            "violations": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "title": "TS / Go 防篡改校验 100% 逐条一致（共享矩阵 + 6 类样本）",
+      "passed": true,
+      "detail": {
+        "matrixTotal": 19,
+        "matrixMatched": 19,
+        "sampleResults": {
+          "valid": {
+            "ok": true,
+            "codes": []
+          },
+          "edit_forbidden": {
+            "ok": false,
+            "codes": [
+              "edit_forbidden"
+            ]
+          },
+          "delete_forbidden": {
+            "ok": false,
+            "codes": [
+              "delete_forbidden"
+            ]
+          },
+          "move_forbidden": {
+            "ok": false,
+            "codes": [
+              "insert_after_forbidden",
+              "insert_child_forbidden",
+              "move_forbidden"
+            ]
+          },
+          "insert_forbidden": {
+            "ok": false,
+            "codes": [
+              "insert_after_forbidden",
+              "insert_child_forbidden"
+            ]
+          },
+          "structure_violation": {
+            "ok": false,
+            "codes": [
+              "section_heading_position"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "通用结构约束解耦（DOORS 约束拦截 vs 普通 section 允许多标题）",
+      "passed": true,
+      "detail": {
+        "freeSectionHeadingCount": 2,
+        "topLevelViolationCodes": [
+          "top_level_must_be_section"
+        ]
+      }
+    }
+  ]
+}
