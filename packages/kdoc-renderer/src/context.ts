@@ -96,6 +96,29 @@ export interface KdocApiRefResolution {
   href?: string;
 }
 
+export const MAX_INCLUDE_DEPTH = 16;
+
+export interface KdocIncludeResolution {
+  title?: string;
+  content: KDocNode[];
+  resolvedRevision?: number;
+  isLive?: boolean;
+  /** Optional nested render context for the included document body. */
+  context?: KdocRenderContext;
+  pointerPrefix?: string;
+  /** When set, the renderer emits a neutral placeholder without leaking title or content. */
+  unavailableReason?: "missing" | "forbidden" | "cycle" | "max_depth" | "error";
+}
+
+export interface KdocBlockDecoration {
+  className?: string;
+  attrs?: Record<string, string>;
+  /** Host-supplied HTML rendered inside the block header slot (host must sanitize untrusted input). */
+  headerHtml?: string;
+  /** Host-supplied HTML rendered inside the block footer slot (host must sanitize untrusted input). */
+  footerHtml?: string;
+}
+
 export interface KdocRenderContext {
   resolveImage?(
     blockId: string,
@@ -124,6 +147,10 @@ export interface KdocRenderContext {
    * `resolveDocument`); V2 hosts must return an entry for every documentRef.
    */
   resolveExcerpt?(blockId: string): KdocExcerptResolution | null;
+  resolveInclude?(
+    blockId: string,
+    attrs: Record<string, unknown>,
+  ): KdocIncludeResolution | null;
   resolveEmbed?(attrs: Record<string, unknown>): KdocEmbedResolution | null;
   resolveApiRef?(
     blockId: string,
@@ -154,6 +181,15 @@ export interface KdocRenderOptions extends KdocImageSrcPolicy {
   suppressLinks?: boolean;
   /** Maximum nested snippet expansion depth; default 32. */
   maxSnippetDepth?: number;
+  /** Maximum nested documentInclude expansion depth; default MAX_INCLUDE_DEPTH (16). */
+  maxIncludeDepth?: number;
+  /** Whether headings inside resolved documentInclude bodies join main heading numbering; default true. */
+  includeEmbeddedHeadings?: boolean;
+  /** Optional lightweight block decoration hook applied to rendered block roots. */
+  decorateBlock?: (
+    node: KDocNode,
+    ctx: { depth: number; path: string },
+  ) => KdocBlockDecoration | null | void;
   /**
    * Absolute Reader manifest pointer of the body root, e.g.
    * `/documents/0/body` or `/answer`. Document-link resolutions are keyed by

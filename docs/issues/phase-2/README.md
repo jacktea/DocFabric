@@ -395,5 +395,5 @@ KDoc Block 级运行时权限控制、通用分段容器（`section`）、跨文
 - [P2-T179 — 块级权限核心模型、TS/Go 同构防篡改校验器与通用结构约束引擎](P2-T179.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T179.md) · 已合入 `jacktea/kdoc-enhance@b9eda7b2`）
 - [P2-T180 — `@docfabric/kdoc-editor` Core 事务总闸、`section` 编辑内核与 NodeView 逐块权限改造](P2-T180.md)（`Ready` · triage: `ready-for-agent`）
 - [P2-T181 — 三端（React/Vanilla/WC）与双外壳（`block`/`classic`）适配、定制插槽及 `documentInclude` 展开联动](P2-T181.md)（`Planned` · triage: `ready-for-agent`）
-- [P2-T182 — 渲染/Markdown/Diff 配套适配与 Track 2 多文档复合组装/拆解纯函数工具](P2-T182.md)（`Ready` · triage: `ready-for-agent`，可与 `P2-T180`/`P2-T181` 并行）
+- [P2-T182 — 渲染/Markdown/Diff 配套适配与 Track 2 多文档复合组装/拆解纯函数工具](P2-T182.md)（`Done` / `self_review_passed` 自审 · [证据](../evidence/P2-T182.md) · 已合入 `jacktea/kdoc-enhance@3971aec3`）
 - [P2-T183 — DOORS 场景端到端验收 Demo、浏览器交互回归与全仓门禁收口](P2-T183.md)（`Planned` · triage: `ready-for-agent`）

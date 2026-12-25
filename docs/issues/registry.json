@@ -8163,14 +8163,16 @@
       "phase": 2,
       "epic": "P2-E37",
       "title": "渲染/Markdown/Diff 配套适配与 Track 2 多文档复合组装/拆解纯函数工具",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T178",
         "P2-T179"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "spec-implementer (P2-T182)",
+      "baseline": "jacktea/kdoc-enhance@d33bc2f8",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T182.md",
       "path": "phase-2/P2-T182.md"
     },
     {

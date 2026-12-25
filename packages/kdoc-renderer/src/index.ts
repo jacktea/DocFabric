@@ -41,10 +41,11 @@ export {
   tableWidthStyle,
 } from "./contract.ts";
 export type { BorderAttrs, BorderState, BorderStyle } from "./contract.ts";
-export { collectBlockRefs } from "./context.ts";
+export { MAX_INCLUDE_DEPTH, collectBlockRefs } from "./context.ts";
 export type {
   KdocApiRefResolution,
   KdocAttachmentResolution,
+  KdocBlockDecoration,
   KdocBlockRefs,
   KdocDocumentResolution,
   KdocDrawingResolution,
@@ -52,6 +53,7 @@ export type {
   KdocExcerptResolution,
   KdocExcerptTarget,
   KdocImageResolution,
+  KdocIncludeResolution,
   KdocRenderContext,
   KdocRenderOptions,
   KdocSnippetResolution,

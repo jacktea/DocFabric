@@ -2636,6 +2636,10 @@ export async function kdocToHtmlDetailedAsync(
         userCtx.resolveDocument?.(blockId, attrs, occ) ??
         preResolved.resolveDocument?.(blockId, attrs, occ) ??
         null,
+      resolveInclude: (blockId, attrs) =>
+        userCtx.resolveInclude?.(blockId, attrs) ??
+        preResolved.resolveInclude?.(blockId, attrs) ??
+        null,
       resolveApiRef: (blockId, attrs) =>
         userCtx.resolveApiRef?.(blockId, attrs) ??
         preResolved.resolveApiRef?.(blockId, attrs) ??
