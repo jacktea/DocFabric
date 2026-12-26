@@ -142,3 +142,68 @@ export function encodeBytesToBase64(bytes: Uint8Array): string {
   }
   return btoa(binary);
 }
+
+export interface BoardSubmitStateInput {
+  canEdit: boolean;
+  isArchived: boolean;
+  editorialState: EditorialState;
+  approvedVersion: number | null;
+  hasUnapprovedChanges: boolean;
+  hasLocalDirty: boolean;
+}
+
+export interface BoardSubmitState {
+  canSubmit: boolean;
+  hasUnapprovedChanges: boolean;
+  submitReady: boolean;
+  disabledReason: string;
+}
+
+/**
+ * Mirrors kdoc EditorSession's `hasUnapprovedChanges` / `submitReady` rules:
+ * - Only `draft` and `approved` states can submit.
+ * - First submission (`approvedVersion === null`) is allowed directly without
+ *   a manual snapshot step.
+ * - After approval (`approvedVersion !== null`), submit stays disabled until
+ *   the board draft differs from the approved revision (or has unsaved edits).
+ */
+export function computeBoardSubmitState(
+  input: BoardSubmitStateInput,
+): BoardSubmitState {
+  const canSubmit =
+    input.canEdit &&
+    !input.isArchived &&
+    (input.editorialState === "draft" || input.editorialState === "approved");
+  const hasUnapprovedChanges =
+    input.approvedVersion === null
+      ? true
+      : input.hasUnapprovedChanges || input.hasLocalDirty;
+  const submitReady = canSubmit && hasUnapprovedChanges;
+  const disabledReason = !canSubmit
+    ? "当前状态不可提交审核"
+    : !submitReady && input.approvedVersion !== null
+      ? `当前内容与已批准修订 #${input.approvedVersion} 一致，修改后可再次提交审核`
+      : "冻结当前画板草稿并提交审核";
+  return {
+    canSubmit,
+    hasUnapprovedChanges,
+    submitReady,
+    disabledReason,
+  };
+}
+
+export function shouldCreateBoardSnapshotBeforeSubmit(params: {
+  latestVersion: number | null;
+  latestSvgSha256: string | null;
+  latestTitle: string | null;
+  draftSvgSha256: string;
+  draftTitle: string;
+}): boolean {
+  if (params.latestVersion === null) return true;
+  if (!params.latestSvgSha256) return true;
+  if (params.latestSvgSha256 !== params.draftSvgSha256) return true;
+  if (params.latestTitle !== null && params.latestTitle !== params.draftTitle) {
+    return true;
+  }
+  return false;
+}

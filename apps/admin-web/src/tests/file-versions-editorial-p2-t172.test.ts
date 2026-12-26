@@ -211,7 +211,7 @@ test("new P2-T172 components avoid forbidden internal jargon and native select",
     const content = fs.readFileSync(path.join(dir, name), "utf8");
     assert.doesNotMatch(
       content,
-      /<select[\s>]/i,
+      /<select[\s>]/,
       `${name} used native <select>`,
     );
     assert.doesNotMatch(

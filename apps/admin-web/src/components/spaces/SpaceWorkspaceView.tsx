@@ -1628,6 +1628,14 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                     currentProject.status === "archived" ||
                     space.lifecycle === "archived"
                   }
+                  initialRevision={(() => {
+                    const raw = routeQuery?.get("revision");
+                    const num = raw ? Number(raw) : NaN;
+                    return Number.isInteger(num) && num > 0 ? num : undefined;
+                  })()}
+                  initialView={
+                    routeQuery?.get("view") === "full" ? "full" : "diff"
+                  }
                   leftToolbarSlot={treeToggleControl}
                   onBackToDetail={() =>
                     onSelectDocument(selectedDocumentId, { reviewMode: false })
@@ -1656,8 +1664,12 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                     setDocMetaVersion((v) => v + 1);
                     void refreshTreeOnly();
                   }}
-                  onOpenReview={() =>
-                    onSelectDocument(selectedDocumentId, { reviewMode: true })
+                  onOpenReview={(opts) =>
+                    onSelectDocument(selectedDocumentId, {
+                      reviewMode: true,
+                      revision: opts?.revision,
+                      view: opts?.view,
+                    })
                   }
                   onConvertedToOnlineDoc={(newDocId, nextLocale) => {
                     void refreshTreeOnly();

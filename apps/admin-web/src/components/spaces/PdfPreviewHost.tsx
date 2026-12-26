@@ -12,10 +12,30 @@ import {
   resolvePdfJsAssetPaths,
 } from "./pdfPreviewConfig.ts";
 
+export interface PdfScrollSyncTarget {
+  ratio: number;
+  seq: number;
+}
+
+export interface PdfPageSyncTarget {
+  page: number;
+  seq: number;
+}
+
 export interface PdfPreviewHostProps {
   src: string;
   downloadHref: string;
   filename: string;
+  /** Pre-render buffer pages around the visible viewport (virtual scroll). */
+  pageBuffer?: number;
+  /** Fired when user scrolls the internal virtual scroller (ratio in [0, 1]). */
+  onScrollRatioChange?: (ratio: number) => void;
+  /** External scroll ratio target used to synchronize side-by-side compare views. */
+  syncScrollRatio?: PdfScrollSyncTarget | null;
+  /** Fired when the active page changes inside the viewer. */
+  onPageChange?: (page: number, pageCount: number) => void;
+  /** External page target used to synchronize side-by-side compare views. */
+  syncPage?: PdfPageSyncTarget | null;
 }
 
 const DOCFABRIC_PDF_PATCH_STYLE_ATTR = "data-docfabric-pdf-patch";
@@ -225,10 +245,23 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
   src,
   downloadHref,
   filename,
+  pageBuffer,
+  onScrollRatioChange,
+  syncScrollRatio,
+  onPageChange,
+  syncPage,
 }) => {
   const { resolvedTheme } = useConsoleTheme();
   const themeRef = useRef<ConsoleThemeDefinition>(resolvedTheme);
   themeRef.current = resolvedTheme;
+  const onScrollRatioChangeRef = useRef(onScrollRatioChange);
+  onScrollRatioChangeRef.current = onScrollRatioChange;
+  const onPageChangeRef = useRef(onPageChange);
+  onPageChangeRef.current = onPageChange;
+  const suppressScrollUntilRef = useRef(0);
+  const suppressPageUntilRef = useRef(0);
+  const lastReportedPageRef = useRef<number | null>(null);
+  const scrollElRef = useRef<HTMLElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PdfViewerElement | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
@@ -258,6 +291,43 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
     let cancelled = false;
     let mountedViewer: PdfViewerElement | null = null;
     let shadowObserver: MutationObserver | null = null;
+    let unsubscribeState: (() => void) | null = null;
+    let boundScroller: HTMLElement | null = null;
+    let scrollRafId: number | null = null;
+
+    const handleScrollerScroll = () => {
+      if (!boundScroller || !onScrollRatioChangeRef.current) return;
+      if (performance.now() < suppressScrollUntilRef.current) return;
+      if (scrollRafId !== null) return;
+      scrollRafId = window.requestAnimationFrame(() => {
+        scrollRafId = null;
+        if (!boundScroller || !onScrollRatioChangeRef.current) return;
+        const maxScroll =
+          boundScroller.scrollHeight - boundScroller.clientHeight;
+        if (maxScroll <= 1) return;
+        const ratio = Math.min(
+          1,
+          Math.max(0, boundScroller.scrollTop / maxScroll),
+        );
+        onScrollRatioChangeRef.current(ratio);
+      });
+    };
+
+    const ensureScrollerBinding = (viewer: PdfViewerElement) => {
+      const scroller =
+        viewer.shadowRoot?.querySelector<HTMLElement>(".scroller");
+      if (scroller === boundScroller) return;
+      if (boundScroller) {
+        boundScroller.removeEventListener("scroll", handleScrollerScroll);
+      }
+      boundScroller = scroller ?? null;
+      scrollElRef.current = boundScroller;
+      if (boundScroller) {
+        boundScroller.addEventListener("scroll", handleScrollerScroll, {
+          passive: true,
+        });
+      }
+    };
 
     const mount = async () => {
       setStatus("loading");
@@ -290,6 +360,7 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
               primaryColor: activeTheme.swatches.accent,
             },
             locale: "zh-CN",
+            pageBuffer,
             // Upstream already leaves keydown events unmodified (no
             // preventDefault/stopPropagation), so global listeners receive them.
             onHostShortcut: undefined,
@@ -301,19 +372,36 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
         // Patch upstream 0.1.29 shadow DOM to collapse the hidden header grid
         // row, inherit DocFabric theme tokens, and style the page indicator pill.
         patchPdfViewerShadowDom(viewer, activeTheme);
+        ensureScrollerBinding(viewer);
         if (viewer.shadowRoot) {
-          shadowObserver = new MutationObserver(() =>
-            patchPdfViewerShadowDom(viewer, themeRef.current),
-          );
+          shadowObserver = new MutationObserver(() => {
+            patchPdfViewerShadowDom(viewer, themeRef.current);
+            ensureScrollerBinding(viewer);
+          });
           shadowObserver.observe(viewer.shadowRoot, {
             childList: true,
             subtree: true,
           });
         }
 
+        lastReportedPageRef.current = null;
+        unsubscribeState = viewer.subscribe((state) => {
+          if (!onPageChangeRef.current) return;
+          if (state.pageCount <= 0) return;
+          if (performance.now() < suppressPageUntilRef.current) {
+            lastReportedPageRef.current = state.page;
+            return;
+          }
+          if (lastReportedPageRef.current !== state.page) {
+            lastReportedPageRef.current = state.page;
+            onPageChangeRef.current(state.page, state.pageCount);
+          }
+        });
+
         await viewer.loadDocument({ type: "url", url: src });
         if (cancelled) return;
         patchPdfViewerShadowDom(viewer, themeRef.current);
+        ensureScrollerBinding(viewer);
         setStatus("ready");
       } catch (err) {
         if (cancelled) return;
@@ -330,6 +418,14 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
 
     return () => {
       cancelled = true;
+      if (scrollRafId !== null) {
+        window.cancelAnimationFrame(scrollRafId);
+      }
+      if (boundScroller) {
+        boundScroller.removeEventListener("scroll", handleScrollerScroll);
+      }
+      scrollElRef.current = null;
+      unsubscribeState?.();
       shadowObserver?.disconnect();
       try {
         mountedViewer?.unloadDocument();
@@ -341,7 +437,37 @@ export const PdfPreviewHost: React.FC<PdfPreviewHostProps> = ({
       }
       viewerRef.current = null;
     };
-  }, [src, attempt]);
+  }, [src, attempt, pageBuffer]);
+
+  // Synchronize external scroll ratio in side-by-side compare mode without feedback loops.
+  useEffect(() => {
+    if (!syncScrollRatio || status !== "ready") return;
+    const scroller = scrollElRef.current;
+    if (!scroller) return;
+    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+    if (maxScroll <= 1) return;
+    const nextTop = Math.min(
+      maxScroll,
+      Math.max(0, syncScrollRatio.ratio * maxScroll),
+    );
+    if (Math.abs(scroller.scrollTop - nextTop) < 1) return;
+    suppressScrollUntilRef.current = performance.now() + 180;
+    scroller.scrollTop = nextTop;
+  }, [syncScrollRatio, status]);
+
+  // Synchronize external page jump in side-by-side compare mode.
+  useEffect(() => {
+    if (!syncPage || status !== "ready") return;
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    const st = viewer.getState();
+    if (st.pageCount <= 0) return;
+    const targetPage = Math.min(st.pageCount, Math.max(1, syncPage.page));
+    if (st.page === targetPage) return;
+    suppressPageUntilRef.current = performance.now() + 260;
+    lastReportedPageRef.current = targetPage;
+    viewer.setPage(targetPage);
+  }, [syncPage, status]);
 
   // Keep PDF viewer colors & page indicator synced live without reloading the document.
   useEffect(() => {

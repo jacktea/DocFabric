@@ -28,15 +28,17 @@ import {
   DropdownMenuTrigger,
   Input,
   Label,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea,
   useConsoleTheme,
 } from "@docfabric/ui";
-import { AsyncState, StatusBadge } from "../patterns/index.ts";
+import { AsyncState, ConfirmAction, StatusBadge } from "../patterns/index.ts";
+import { emitDocumentMutation } from "../../editor/contentSessionPrimitives.ts";
+import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
 import type { EditorDirtyBridge } from "../editor/DocumentEditor.tsx";
 import {
   computePngExportScale,
@@ -67,8 +69,10 @@ import {
   boardSaveStatusLabel,
   buildStandaloneBoardDesignerConfig,
   clampBoardZoom,
+  computeBoardSubmitState,
   encodeBytesToBase64,
   safeBoardExportFilename,
+  shouldCreateBoardSnapshotBeforeSubmit,
   shouldLoadBoardDesigner,
   type BoardSaveStatus,
 } from "./boardDocumentModel.ts";
@@ -127,6 +131,14 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   const [editorialEtag, setEditorialEtag] = useState("");
   const [versions, setVersions] = useState<BoardVersionItem[]>([]);
   const [reviewMode, setReviewMode] = useState(initialReviewMode);
+  const [reviewDismissed, setReviewDismissed] = useState(false);
+  const [reviewViewMode, setReviewViewMode] = useState<"diff" | "full">("diff");
+  const [reviewTargetVersion, setReviewTargetVersion] = useState<number | null>(
+    null,
+  );
+  const [reviewBaseVersion, setReviewBaseVersion] = useState<number | null>(
+    null,
+  );
   const [svgBust, setSvgBust] = useState(() => String(Date.now()));
 
   // Designer runtime (loaded lazily ONLY when editable, unarchived, non-review).
@@ -156,16 +168,15 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   const [metaSaving, setMetaSaving] = useState(false);
   const [metaError, setMetaError] = useState("");
 
-  const [snapshotDialogOpen, setSnapshotDialogOpen] = useState(false);
-  const [snapshotNote, setSnapshotNote] = useState("");
-  const [snapshotSaving, setSnapshotSaving] = useState(false);
-  const [snapshotError, setSnapshotError] = useState("");
-
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [restoreTargetVersion, setRestoreTargetVersion] = useState<
+    number | null
+  >(null);
+  const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
 
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
+  const [submitNote, setSubmitNote] = useState("");
   const [submitBusy, setSubmitBusy] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
@@ -195,6 +206,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   const isArchivedRef = useRef(false);
   const documentIdRef = useRef(documentId);
   const serviceRef = useRef(service);
+  const spaceRef = useRef(space);
   const mountedRef = useRef(true);
 
   draftEtagRef.current = draftEtag;
@@ -204,6 +216,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   canEditRef.current = canEdit;
   documentIdRef.current = documentId;
   serviceRef.current = service;
+  spaceRef.current = space;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -229,15 +242,21 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   const effectiveEditorialState: EditorialState =
     editorial?.editorialState ?? draft?.editorialState ?? "draft";
 
+  const isReviewSurface =
+    reviewMode ||
+    (effectiveEditorialState === "in_review" && canReview && !reviewDismissed);
+
   const canEnterDesigner = shouldLoadBoardDesigner({
     canEdit,
     isArchived,
-    reviewMode,
+    reviewMode: isReviewSurface,
   });
 
   const loadBoardData = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true);
+    async (signal?: AbortSignal, options?: { silent?: boolean }) => {
+      if (!options?.silent) {
+        setLoading(true);
+      }
       setLoadError("");
       try {
         const [draftRes, edRes, verList] = await Promise.all([
@@ -258,7 +277,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         if (signal?.aborted) return;
         setLoadError(err instanceof Error ? err.message : "无法读取画板内容");
       } finally {
-        if (!signal?.aborted) setLoading(false);
+        if (!signal?.aborted && !options?.silent) setLoading(false);
       }
     },
     [documentId, service],
@@ -361,6 +380,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               heightPx,
             },
           );
+          const prevHasUnapproved = draftRef.current?.hasUnapprovedChanges;
           lastSavedModelJsonRef.current = nextJson;
           draftRef.current = res.value;
           draftEtagRef.current = res.etag;
@@ -371,9 +391,26 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
           if (mountedRef.current) {
             setDraft(res.value);
             setDraftEtag(res.etag);
+            setEditorial((curr) =>
+              curr
+                ? {
+                    ...curr,
+                    hasUnapprovedChanges: res.value.hasUnapprovedChanges,
+                  }
+                : curr,
+            );
             setSvgBust(res.value.svgSha256.slice(0, 12));
             setSaveStatus(pendingResaveRef.current ? "dirty" : "saved");
             setConflictOpen(false);
+          }
+          if (prevHasUnapproved !== res.value.hasUnapprovedChanges) {
+            // Silently refresh tree dots without incrementing docMetaVersion / remounting designer.
+            emitDocumentMutation({
+              projectId: spaceRef.current.projectId,
+              spaceId: spaceRef.current.id,
+              documentId: documentIdRef.current,
+              kind: "draft_saved",
+            });
           }
           ok = true;
           // Note: draft saves intentionally do NOT bump formal versions or trigger review.
@@ -519,8 +556,14 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         designerModRef.current = mod;
 
         const container = hostRef.current;
-        if (!container) return;
-        container.textContent = "";
+        if (
+          !container ||
+          !container.isConnected ||
+          container.dataset.testid !== "board-designer-host"
+        ) {
+          return;
+        }
+        container.replaceChildren();
 
         const el = document.createElement(
           "drawing-board-designer",
@@ -614,6 +657,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         return () => {
           el.removeEventListener("schema-change", onSchemaChange);
           el.removeEventListener("dirty-change", onDirtyChange);
+          el.remove();
         };
       } catch (err) {
         if (!active) return;
@@ -721,93 +765,163 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
     }
   };
 
-  const handleSaveSnapshot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!draft) return;
-    setSnapshotSaving(true);
-    setSnapshotError("");
-    try {
-      const mod = designerModRef.current;
-      const el = designerElRef.current;
-      let payload: {
-        note?: string;
-        schemaJson?: string;
-        svgContent?: string;
-        pngBase64?: string;
-        widthPx?: number;
-        heightPx?: number;
-      } = {};
-      if (snapshotNote.trim()) {
-        payload.note = snapshotNote.trim();
+  const buildSnapshotPayload = useCallback(async (note?: string) => {
+    const mod = designerModRef.current;
+    const el = designerElRef.current;
+    let payload: {
+      note?: string;
+      schemaJson?: string;
+      svgContent?: string;
+      pngBase64?: string;
+      widthPx?: number;
+      heightPx?: number;
+    } = {};
+    if (note?.trim()) {
+      payload.note = note.trim();
+    }
+    if (mod && el) {
+      const raw =
+        latestModelRef.current ?? el.viewSchema ?? mod.createEmptyViewSchema();
+      const prepared = mod.prepareViewSchema(raw);
+      if (!prepared.ok) {
+        throw new Error(prepared.error.message || "画板图形数据校验失败");
       }
-      if (mod && el) {
-        const raw =
-          latestModelRef.current ??
-          el.viewSchema ??
-          mod.createEmptyViewSchema();
-        const prepared = mod.prepareViewSchema(raw);
-        if (!prepared.ok) {
-          setSnapshotError(prepared.error.message || "画板图形数据校验失败");
-          setSnapshotSaving(false);
+      const schemaJson = JSON.stringify(prepared.schema);
+      const svgContent = await el.toSvg({ preserveDimensions: true });
+      const { widthPx, heightPx } = parseSvgDimensions(svgContent);
+      let pngBase64: string | undefined;
+      try {
+        const scale = computePngExportScale(widthPx, heightPx);
+        const pngBlob = await mod.svgToPngBlob(svgContent, {
+          scale,
+          backgroundColor: "#ffffff",
+        });
+        if (pngBlob && pngBlob.size > 0) {
+          pngBase64 = encodeBytesToBase64(
+            new Uint8Array(await pngBlob.arrayBuffer()),
+          );
+        }
+      } catch {
+        // Optional raster fallback; snapshot continues cleanly with SVG + model.
+      }
+      payload = {
+        ...payload,
+        schemaJson,
+        svgContent,
+        widthPx,
+        heightPx,
+        ...(pngBase64 ? { pngBase64 } : {}),
+      };
+    }
+    return payload;
+  }, []);
+
+  const handleSubmitReview = async () => {
+    if (!draft || submitBusy) return;
+    setSubmitBusy(true);
+    setSubmitError("");
+    try {
+      // 1. Flush any unsaved local canvas edits first (like kdoc submit flow).
+      if (
+        dirtyRef.current ||
+        autoSaveTimerRef.current !== null ||
+        savingRef.current
+      ) {
+        const savedOk = await flushDraftSaveRef.current();
+        if (!savedOk) {
+          setSubmitError(saveErrorRef.current || "保存画板草稿失败，请重试");
           return;
         }
-        const schemaJson = JSON.stringify(prepared.schema);
-        const svgContent = await el.toSvg({ preserveDimensions: true });
-        const { widthPx, heightPx } = parseSvgDimensions(svgContent);
-        let pngBase64: string | undefined;
-        try {
-          const scale = computePngExportScale(widthPx, heightPx);
-          const pngBlob = await mod.svgToPngBlob(svgContent, {
-            scale,
-            backgroundColor: "#ffffff",
-          });
-          if (pngBlob && pngBlob.size > 0) {
-            pngBase64 = encodeBytesToBase64(
-              new Uint8Array(await pngBlob.arrayBuffer()),
-            );
-          }
-        } catch {
-          // Optional raster fallback; snapshot continues cleanly with SVG + model.
+      }
+
+      const currentDraft = draftRef.current ?? draft;
+      const latestItem = versions[0] ?? null;
+      const needNewRevision = shouldCreateBoardSnapshotBeforeSubmit({
+        latestVersion: currentDraft.currentVersion ?? null,
+        latestSvgSha256: latestItem?.svgSha256 ?? null,
+        latestTitle: latestItem?.title ?? null,
+        draftSvgSha256: currentDraft.svgSha256,
+        draftTitle: currentDraft.title,
+      });
+
+      let targetVersion = currentDraft.currentVersion ?? null;
+      let activeEditorialEtag = editorialEtag;
+
+      // 2. Automatically freeze an immutable revision when draft changed or no revision exists yet.
+      if (needNewRevision || !targetVersion) {
+        const payload = await buildSnapshotPayload(submitNote);
+        const created = await service.createBoardVersion(documentId, payload);
+        targetVersion = created.value.version;
+        if (payload.schemaJson) {
+          lastSavedModelJsonRef.current = payload.schemaJson;
+          dirtyRef.current = false;
+          setSaveStatus("saved");
         }
-        payload = {
-          ...payload,
-          schemaJson,
-          svgContent,
-          widthPx,
-          heightPx,
-          ...(pngBase64 ? { pngBase64 } : {}),
-        };
+        const refreshedEd = await service.getBoardEditorial(documentId);
+        activeEditorialEtag = refreshedEd.etag;
+        setEditorial(refreshedEd.value);
+        setEditorialEtag(refreshedEd.etag);
       }
-      const created = await service.createBoardVersion(documentId, payload);
-      if (payload.schemaJson) {
-        lastSavedModelJsonRef.current = payload.schemaJson;
-        setSaveStatus("saved");
+
+      if (!activeEditorialEtag) {
+        const refreshedEd = await service.getBoardEditorial(documentId);
+        activeEditorialEtag = refreshedEd.etag;
       }
-      setSnapshotDialogOpen(false);
-      setSnapshotNote("");
-      await loadBoardData();
-      onMetadataUpdated?.();
-      showToast(`已保存版本快照 v${created.value.version}`);
+
+      // 3. Submit that exact immutable revision for review.
+      const res = await service.actOnBoardEditorial(
+        documentId,
+        activeEditorialEtag,
+        {
+          action: "submit",
+          version: targetVersion,
+        },
+      );
+      setEditorial(res.value);
+      setEditorialEtag(res.etag);
+      setSubmitDialogOpen(false);
+      setSubmitNote("");
+      setReviewDismissed(false);
+      setReviewViewMode("diff");
+      setReviewTargetVersion(targetVersion);
+      setReviewBaseVersion(res.value.approvedVersion ?? approvedVersion);
+      await loadBoardData(undefined, { silent: true });
+      emitDocumentMutation({
+        projectId: space.projectId,
+        spaceId: space.id,
+        documentId,
+        kind: "submitted",
+      });
+      showToast(`已冻结修订 #${targetVersion} 并提交审核`);
     } catch (err) {
-      setSnapshotError(err instanceof Error ? err.message : "保存版本快照失败");
+      setSubmitError(err instanceof Error ? err.message : "提交审核失败");
     } finally {
-      setSnapshotSaving(false);
+      setSubmitBusy(false);
     }
   };
 
   const handleRestoreVersion = async (version: number) => {
-    setHistoryBusy(true);
+    setRestoringVersion(version);
     setHistoryError("");
     try {
       const restored = await service.restoreBoardVersion(documentId, version);
+      setRestoreTargetVersion(null);
+      setHistoryOpen(false);
       await loadBoardData();
       setDesignerMountSeq((v) => v + 1);
-      onMetadataUpdated?.();
-      showToast(`已从 v${version} 恢复为新版本 v${restored.value.version}`);
+      emitDocumentMutation({
+        projectId: space.projectId,
+        spaceId: space.id,
+        documentId,
+        kind: "restored_from_revision",
+      });
+      showToast(
+        `已将修订 #${version} 还原为草稿（修订 #${restored.value.version}）`,
+      );
     } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : "恢复历史快照失败");
+      setHistoryError(err instanceof Error ? err.message : "还原历史修订失败");
     } finally {
-      setHistoryBusy(false);
+      setRestoringVersion(null);
     }
   };
 
@@ -929,13 +1043,31 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
       });
       setEditorial(res.value);
       setEditorialEtag(res.etag);
-      await loadBoardData();
-      onMetadataUpdated?.();
+      if (action === "approve" || action === "return") {
+        setReviewMode(false);
+        setReviewDismissed(false);
+        setReviewTargetVersion(null);
+        setReviewBaseVersion(null);
+      }
+      await loadBoardData(undefined, { silent: true });
+      emitDocumentMutation({
+        projectId: space.projectId,
+        spaceId: space.id,
+        documentId,
+        kind:
+          action === "approve"
+            ? "approved"
+            : action === "return"
+              ? "returned"
+              : action === "archive"
+                ? "archived"
+                : "submitted",
+      });
       if (action === "submit") {
         setSubmitDialogOpen(false);
-        showToast("已提交审阅，等待审核人处理");
+        showToast("已提交审核，等待审核人处理");
       } else if (action === "approve") {
-        showToast(`已批准版本 v${res.value.approvedVersion}`);
+        showToast(`已批准修订 #${res.value.approvedVersion}`);
       } else if (action === "return") {
         setReturnDialogOpen(false);
         setReturnReason("");
@@ -962,14 +1094,80 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   const editorialMeta =
     BOARD_EDITORIAL_META[effectiveEditorialState] ?? BOARD_EDITORIAL_META.draft;
 
-  const isReviewSurface =
-    reviewMode || (effectiveEditorialState === "in_review" && canReview);
-
   const latestVersion = draft?.currentVersion ?? null;
   const approvedVersion =
     editorial?.approvedVersion ?? draft?.approvedVersion ?? null;
   const reviewVersion =
     editorial?.reviewVersion ?? draft?.reviewVersion ?? null;
+
+  const hasLocalDirty =
+    saveStatus === "dirty" || saveStatus === "saving" || dirtyRef.current;
+
+  const submitState = computeBoardSubmitState({
+    canEdit,
+    isArchived,
+    editorialState: effectiveEditorialState,
+    approvedVersion,
+    // Always prefer draft.hasUnapprovedChanges because autosave updates `draft` directly.
+    hasUnapprovedChanges:
+      draft?.hasUnapprovedChanges ?? editorial?.hasUnapprovedChanges ?? false,
+    hasLocalDirty,
+  });
+
+  const sortedVersionsAsc = useMemo(
+    () => [...versions].sort((a, b) => a.version - b.version),
+    [versions],
+  );
+
+  const openBoardRevisionView = useCallback(
+    (targetVer: number, mode: "diff" | "full") => {
+      setHistoryOpen(false);
+      setReviewViewMode(mode);
+      setReviewTargetVersion(targetVer);
+      if (approvedVersion !== null && approvedVersion !== targetVer) {
+        setReviewBaseVersion(approvedVersion);
+      } else {
+        const idx = sortedVersionsAsc.findIndex((v) => v.version === targetVer);
+        setReviewBaseVersion(
+          idx > 0 ? sortedVersionsAsc[idx - 1].version : null,
+        );
+      }
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setReviewMode(true);
+    },
+    [approvedVersion, sortedVersionsAsc],
+  );
+
+  const effectiveReviewTarget =
+    reviewTargetVersion ?? reviewVersion ?? approvedVersion ?? latestVersion;
+  const effectiveReviewBase = useMemo(() => {
+    if (!reviewMode && effectiveEditorialState === "in_review") {
+      return approvedVersion;
+    }
+    if (reviewBaseVersion !== null) {
+      return reviewBaseVersion === effectiveReviewTarget
+        ? null
+        : reviewBaseVersion;
+    }
+    if (approvedVersion !== null && approvedVersion !== effectiveReviewTarget) {
+      return approvedVersion;
+    }
+    if (effectiveReviewTarget !== null) {
+      const idx = sortedVersionsAsc.findIndex(
+        (v) => v.version === effectiveReviewTarget,
+      );
+      if (idx > 0) return sortedVersionsAsc[idx - 1].version;
+    }
+    return null;
+  }, [
+    reviewMode,
+    effectiveEditorialState,
+    approvedVersion,
+    reviewBaseVersion,
+    effectiveReviewTarget,
+    sortedVersionsAsc,
+  ]);
 
   const handlePanStart = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -1071,14 +1269,16 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         <StatusBadge tone={editorialMeta.tone} dot>
           {editorialMeta.label}
         </StatusBadge>
-        {latestVersion !== null && (
-          <StatusBadge tone="neutral" variant="outline">
-            快照 v{latestVersion}
-          </StatusBadge>
-        )}
+        {approvedVersion !== null &&
+          effectiveEditorialState === "approved" &&
+          submitState.hasUnapprovedChanges && (
+            <StatusBadge tone="warning" variant="outline">
+              有未提审修改
+            </StatusBadge>
+          )}
         {approvedVersion !== null && (
           <StatusBadge tone="success" variant="outline">
-            已批准 v{approvedVersion}
+            已批准 #{approvedVersion}
           </StatusBadge>
         )}
         {canEnterDesigner && saveStatus !== "idle" && (
@@ -1117,38 +1317,16 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
           </Button>
         )}
 
-        {effectiveEditorialState === "in_review" && (
-          <Button
-            type="button"
-            variant={isReviewSurface ? "secondary" : "ghost"}
-            size="xs"
-            data-testid="board-toggle-review-btn"
-            onClick={() => setReviewMode((v) => !v)}
-            className={
-              isReviewSurface
-                ? "gap-1.5 border border-primary/30 bg-accent text-accent-foreground font-medium shadow-xs"
-                : "gap-1 text-muted-foreground hover:text-foreground"
-            }
-          >
-            <ConsoleIcon name="compare_arrows" size={14} />
-            <span>{reviewMode ? "退出对比" : "双版对比"}</span>
-          </Button>
-        )}
-
         {canEdit && !isArchived && !isReviewSurface && (
           <Button
             type="button"
             variant="ghost"
             size="xs"
-            data-testid="board-save-snapshot-btn"
-            onClick={() => {
-              setSnapshotError("");
-              setSnapshotDialogOpen(true);
-            }}
-            className="gap-1 text-muted-foreground hover:text-foreground"
+            disabled={!hasLocalDirty || saveStatus === "conflict"}
+            data-testid="board-save-draft-btn"
+            onClick={() => void flushDraftSave()}
           >
-            <ConsoleIcon name="cloud_done" size={14} />
-            <span>保存快照</span>
+            保存草稿
           </Button>
         )}
 
@@ -1158,11 +1336,18 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
             effectiveEditorialState === "approved") && (
             <Button
               type="button"
-              variant={latestVersion !== null ? "default" : "outline"}
+              variant={submitState.submitReady ? "default" : "outline"}
               size="xs"
+              disabled={
+                !submitState.submitReady ||
+                saveStatus === "conflict" ||
+                submitBusy
+              }
+              title={submitState.disabledReason}
               data-testid="board-submit-review-btn"
               onClick={() => {
                 setSubmitError("");
+                setSubmitNote("");
                 setSubmitDialogOpen(true);
               }}
             >
@@ -1170,6 +1355,42 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               <span>提交审核</span>
             </Button>
           )}
+
+        {(effectiveEditorialState === "in_review" || isReviewSurface) && (
+          <Button
+            type="button"
+            variant={isReviewSurface ? "secondary" : "ghost"}
+            size="xs"
+            data-testid="board-toggle-review-btn"
+            onClick={() => {
+              if (isReviewSurface) {
+                setReviewMode(false);
+                setReviewDismissed(true);
+                setReviewTargetVersion(null);
+                setReviewBaseVersion(null);
+              } else {
+                setReviewDismissed(false);
+                setReviewViewMode("diff");
+                setReviewTargetVersion(
+                  reviewVersion ?? approvedVersion ?? latestVersion,
+                );
+                setReviewBaseVersion(approvedVersion);
+                setReviewMode(true);
+              }
+            }}
+            className={
+              isReviewSurface
+                ? "gap-1.5 border border-primary/30 bg-accent text-accent-foreground font-medium shadow-xs"
+                : "gap-1 text-muted-foreground hover:text-foreground"
+            }
+          >
+            <ConsoleIcon
+              name={isReviewSurface ? "arrow_back" : "fact_check"}
+              size={14}
+            />
+            <span>{isReviewSurface ? "返回编辑" : "审阅修订"}</span>
+          </Button>
+        )}
 
         <Button
           type="button"
@@ -1180,12 +1401,9 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
             setHistoryError("");
             setHistoryOpen(true);
           }}
-          className="gap-1 text-muted-foreground hover:text-foreground"
         >
           <ConsoleIcon name="history" size={14} />
-          <span>
-            版本历史{versions.length > 0 ? ` (${versions.length})` : ""}
-          </span>
+          <span>修订历史</span>
         </Button>
 
         <DropdownMenu>
@@ -1332,58 +1550,160 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
       {/* 主区域：审阅双版对比 / 可编辑画布（首帧占位 + 后台懒加载） / 只读轻量 SVG 视图 */}
       {isReviewSurface ? (
         <div
+          key="board-mode-review"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 lg:p-6"
           data-testid="board-review-compare"
         >
           <div className="mx-auto w-full max-w-6xl space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
               <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-foreground">
-                  画板审阅视觉对比
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  待审版本：
-                  {reviewVersion ? `v${reviewVersion}` : "暂无"} ·
-                  上次已批准版本：
-                  {approvedVersion
-                    ? `v${approvedVersion}`
-                    : "首次提审（无旧版）"}
-                </p>
-              </div>
-              {canReview &&
-                !isArchived &&
-                effectiveEditorialState === "in_review" && (
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {reviewViewMode === "full"
+                      ? `画板修订全文预览${effectiveReviewTarget ? `（修订 #${effectiveReviewTarget}）` : ""}`
+                      : "画板修订对比"}
+                  </h3>
+                  <div className="inline-flex items-center rounded-md border border-border bg-muted/40 p-0.5">
                     <Button
                       type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={reviewActionBusy}
-                      data-testid="board-return-btn"
-                      onClick={() => {
-                        setReviewActionError("");
-                        setReturnDialogOpen(true);
-                      }}
+                      size="xs"
+                      variant={
+                        reviewViewMode === "diff" ? "secondary" : "ghost"
+                      }
+                      onClick={() => setReviewViewMode("diff")}
                     >
-                      <ConsoleIcon name="undo" size={14} />
-                      退回修改
+                      <ConsoleIcon name="compare_arrows" size={13} />
+                      <span>审阅差异</span>
                     </Button>
                     <Button
                       type="button"
-                      size="sm"
-                      disabled={reviewActionBusy}
-                      data-testid="board-approve-btn"
-                      onClick={() =>
-                        void handleEditorialAction("approve", {
-                          version: reviewVersion ?? undefined,
-                        })
+                      size="xs"
+                      variant={
+                        reviewViewMode === "full" ? "secondary" : "ghost"
                       }
+                      onClick={() => setReviewViewMode("full")}
                     >
-                      <ConsoleIcon name="check_circle" size={14} />
-                      批准版本
+                      <ConsoleIcon name="visibility" size={13} />
+                      <span>查看全文</span>
                     </Button>
                   </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {reviewViewMode === "full"
+                    ? `当前查看：${effectiveReviewTarget ? `修订 #${effectiveReviewTarget}` : "暂无"}`
+                    : `目标修订：${effectiveReviewTarget ? `#${effectiveReviewTarget}` : "暂无"} · 基准修订：${effectiveReviewBase ? `#${effectiveReviewBase}` : "首次提交（无旧版）"}`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {versions.length > 0 && (
+                  <>
+                    {reviewViewMode === "diff" && (
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="text-muted-foreground">基准</span>
+                        <Select
+                          value={
+                            effectiveReviewBase
+                              ? String(effectiveReviewBase)
+                              : "__none__"
+                          }
+                          onValueChange={(val) =>
+                            setReviewBaseVersion(
+                              val === "__none__" ? null : Number(val),
+                            )
+                          }
+                        >
+                          <SelectTrigger className="h-7 w-[112px] text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">无（首版）</SelectItem>
+                            {sortedVersionsAsc
+                              .filter(
+                                (v) => v.version !== effectiveReviewTarget,
+                              )
+                              .map((v) => (
+                                <SelectItem
+                                  key={v.version}
+                                  value={String(v.version)}
+                                >
+                                  修订 #{v.version}
+                                  {approvedVersion === v.version
+                                    ? "（已批准）"
+                                    : ""}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="text-muted-foreground">目标</span>
+                      <Select
+                        value={
+                          effectiveReviewTarget
+                            ? String(effectiveReviewTarget)
+                            : undefined
+                        }
+                        onValueChange={(val) =>
+                          setReviewTargetVersion(Number(val))
+                        }
+                      >
+                        <SelectTrigger className="h-7 w-[112px] text-xs">
+                          <SelectValue placeholder="选择修订" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {sortedVersionsAsc
+                            .slice()
+                            .reverse()
+                            .map((v) => (
+                              <SelectItem
+                                key={v.version}
+                                value={String(v.version)}
+                              >
+                                修订 #{v.version}
+                                {reviewVersion === v.version ? "（待审）" : ""}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
                 )}
+                {canReview &&
+                  !isArchived &&
+                  effectiveEditorialState === "in_review" && (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={reviewActionBusy}
+                        data-testid="board-return-btn"
+                        onClick={() => {
+                          setReviewActionError("");
+                          setReturnDialogOpen(true);
+                        }}
+                      >
+                        <ConsoleIcon name="undo" size={14} />
+                        退回修改
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={reviewActionBusy}
+                        data-testid="board-approve-btn"
+                        onClick={() =>
+                          void handleEditorialAction("approve", {
+                            version: reviewVersion ?? undefined,
+                          })
+                        }
+                      >
+                        <ConsoleIcon name="check_circle" size={14} />
+                        批准修订
+                      </Button>
+                    </div>
+                  )}
+              </div>
             </div>
 
             {reviewActionError && (
@@ -1392,55 +1712,113 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               </Alert>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
+            {reviewViewMode === "full" ? (
               <Card className="overflow-hidden">
                 <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2 text-xs font-medium">
-                  <span>上次已批准版本</span>
-                  <span>{approvedVersion ? `v${approvedVersion}` : "无"}</span>
+                  <span>
+                    修订{" "}
+                    {effectiveReviewTarget ? `#${effectiveReviewTarget}` : "—"}
+                  </span>
+                  {effectiveReviewTarget && (
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() =>
+                          void handleExportVersion(effectiveReviewTarget, "svg")
+                        }
+                      >
+                        下载 SVG
+                      </Button>
+                    </div>
+                  )}
                 </div>
-                <div className="kdoc-drawing-surface flex min-h-72 items-center justify-center bg-white p-4">
-                  {approvedVersion ? (
+                <div className="kdoc-drawing-surface flex min-h-[420px] items-center justify-center bg-white p-6">
+                  {effectiveReviewTarget ? (
                     <img
                       src={service.versionContentUrl(
                         documentId,
-                        approvedVersion,
+                        effectiveReviewTarget,
                         "svg",
                       )}
-                      alt={`${draft.title} 已批准版本 v${approvedVersion}`}
-                      className="max-h-96 max-w-full object-contain"
+                      alt={`${draft.title} 修订 #${effectiveReviewTarget}`}
+                      className="max-h-[65vh] max-w-full object-contain"
                     />
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      首次提审，暂无历史已批准画面
+                      暂无可预览的修订
                     </span>
                   )}
                 </div>
               </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                <Card className="overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2 text-xs font-medium">
+                    <span>
+                      {effectiveReviewBase === approvedVersion &&
+                      approvedVersion !== null
+                        ? "基准（上次已批准修订）"
+                        : "基准修订"}
+                    </span>
+                    <span>
+                      {effectiveReviewBase ? `#${effectiveReviewBase}` : "无"}
+                    </span>
+                  </div>
+                  <div className="kdoc-drawing-surface flex min-h-72 items-center justify-center bg-white p-4">
+                    {effectiveReviewBase ? (
+                      <img
+                        src={service.versionContentUrl(
+                          documentId,
+                          effectiveReviewBase,
+                          "svg",
+                        )}
+                        alt={`${draft.title} 基准修订 #${effectiveReviewBase}`}
+                        className="max-h-96 max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        首次提交，暂无历史基准画面
+                      </span>
+                    )}
+                  </div>
+                </Card>
 
-              <Card className="overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border bg-info/10 px-4 py-2 text-xs font-medium text-foreground">
-                  <span>本次待审版本</span>
-                  <span>{reviewVersion ? `v${reviewVersion}` : "无"}</span>
-                </div>
-                <div className="kdoc-drawing-surface flex min-h-72 items-center justify-center bg-white p-4">
-                  {reviewVersion ? (
-                    <img
-                      src={service.versionContentUrl(
-                        documentId,
-                        reviewVersion,
-                        "svg",
-                      )}
-                      alt={`${draft.title} 待审版本 v${reviewVersion}`}
-                      className="max-h-96 max-w-full object-contain"
-                    />
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      暂无待审快照
+                <Card className="overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-border bg-info/10 px-4 py-2 text-xs font-medium text-foreground">
+                    <span>
+                      {effectiveReviewTarget === reviewVersion &&
+                      reviewVersion !== null
+                        ? "目标（本次待审修订）"
+                        : "目标修订"}
                     </span>
-                  )}
-                </div>
-              </Card>
-            </div>
+                    <span>
+                      {effectiveReviewTarget
+                        ? `#${effectiveReviewTarget}`
+                        : "无"}
+                    </span>
+                  </div>
+                  <div className="kdoc-drawing-surface flex min-h-72 items-center justify-center bg-white p-4">
+                    {effectiveReviewTarget ? (
+                      <img
+                        src={service.versionContentUrl(
+                          documentId,
+                          effectiveReviewTarget,
+                          "svg",
+                        )}
+                        alt={`${draft.title} 目标修订 #${effectiveReviewTarget}`}
+                        className="max-h-96 max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        暂无目标修订
+                      </span>
+                    )}
+                  </div>
+                </Card>
+              </div>
+            )}
 
             {editorial && editorial.decisions.length > 0 && (
               <Card className="p-4">
@@ -1459,7 +1837,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
                         </span>
                         {dec.version && (
                           <span className="ml-1.5 text-muted-foreground">
-                            v{dec.version}
+                            #{dec.version}
                           </span>
                         )}
                         <span className="ml-2 text-muted-foreground">
@@ -1482,7 +1860,10 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
           </div>
         </div>
       ) : canEnterDesigner ? (
-        <div className="relative min-h-0 flex-1 overflow-hidden">
+        <div
+          key="board-mode-edit"
+          className="relative min-h-0 flex-1 overflow-hidden"
+        >
           {/* 首帧 SVG 占位：设计器加载完成后自动让位，实现零多余点击直达编辑画布 */}
           {!designerReady && (
             <div
@@ -1524,6 +1905,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
       ) : (
         /* 只读查看者 / 已归档空间：零设计器 JS 加载的轻量 SVG 阅读、缩放、平移与全屏视图 */
         <div
+          key="board-mode-readonly"
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/20"
           data-testid="board-readonly-viewer"
         >
@@ -1678,169 +2060,136 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         </DialogContent>
       </Dialog>
 
-      {/* 保存版本快照弹窗 */}
-      <Dialog open={snapshotDialogOpen} onOpenChange={setSnapshotDialogOpen}>
-        <DialogContent
-          className="sm:max-w-md"
-          data-testid="board-snapshot-dialog"
-        >
-          <DialogHeader>
-            <DialogTitle>保存版本快照</DialogTitle>
-            <DialogDescription>
-              固化当前画板为不可变里程碑版本，方便随时回溯或用于对外提审。此操作不会触发审核。
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSaveSnapshot} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="board-snapshot-note">版本说明（可选）</Label>
-              <Textarea
-                id="board-snapshot-note"
-                value={snapshotNote}
-                maxLength={BOARD_MAX_NOTE_LENGTH}
-                rows={3}
-                placeholder="例如：补充容灾拓扑与数据流说明"
-                onChange={(e) => setSnapshotNote(e.target.value)}
-                disabled={snapshotSaving}
-              />
-              <p className="text-right text-[11px] text-muted-foreground">
-                {snapshotNote.length} / {BOARD_MAX_NOTE_LENGTH}
-              </p>
-            </div>
-            {snapshotError && (
-              <Alert variant="destructive">
-                <AlertDescription>{snapshotError}</AlertDescription>
-              </Alert>
-            )}
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setSnapshotDialogOpen(false)}
-                disabled={snapshotSaving}
-              >
-                取消
-              </Button>
-              <Button
-                type="submit"
-                data-testid="board-snapshot-confirm-btn"
-                disabled={snapshotSaving}
-              >
-                {snapshotSaving ? "正在固化…" : "保存快照"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* 修订历史（对齐 kdoc RevisionHistoryModal） */}
+      <RevisionHistoryModal
+        open={historyOpen}
+        title="修订历史"
+        error={historyError}
+        onRetry={() => {
+          setHistoryError("");
+          void loadBoardData();
+        }}
+        items={versions.map((ver) => ({
+          revision: ver.version,
+          title: ver.note || ver.title,
+          subtitle: `保存人：${ver.createdByDisplayName ?? ver.createdByUserId ?? "系统"} · ${new Date(ver.createdAt).toLocaleString()}${ver.restoredFromVersion ? ` · 恢复自 #${ver.restoredFromVersion}` : ""}`,
+          badges: [
+            ...(approvedVersion === ver.version
+              ? [{ label: "当前批准指针", tone: "success" as const }]
+              : []),
+            ...(reviewVersion === ver.version
+              ? [{ label: "待审目标", tone: "warning" as const, dot: true }]
+              : []),
+            ...(latestVersion === ver.version &&
+            approvedVersion !== ver.version &&
+            reviewVersion !== ver.version
+              ? [{ label: "当前最新", tone: "info" as const }]
+              : []),
+          ],
+        }))}
+        emptyDescription="编辑草稿后点击「提交审核」冻结第一个不可变修订。日常修改会自动保存草稿，不会生成修订。"
+        footerNote="所有修订均为不可变历史快照；点击「审阅差异」或「查看全文」进入全页审阅工作台。"
+        onSelectDiff={(rev) => openBoardRevisionView(rev, "diff")}
+        onSelectFull={(rev) => openBoardRevisionView(rev, "full")}
+        canRestore={canEdit && !isArchived}
+        restoreDisabledReason={
+          isArchived
+            ? "当前画板、空间或项目已归档冻结，无法还原草稿。"
+            : "当前账号只有只读权限，无法修改草稿。"
+        }
+        restoringRevision={restoringVersion}
+        onRestoreRevision={(rev) => setRestoreTargetVersion(rev)}
+        renderItemActions={(item) => {
+          const ver = versions.find((v) => v.version === item.revision);
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  data-testid={`revision-export-menu-${item.revision}`}
+                  aria-label={`导出修订 #${item.revision}`}
+                >
+                  <ConsoleIcon name="download" size={13} />
+                  <span>导出</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void handleExportVersion(item.revision, "svg")
+                  }
+                >
+                  导出 SVG 矢量图
+                </DropdownMenuItem>
+                {ver?.hasPng && (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      void handleExportVersion(item.revision, "png")
+                    }
+                  >
+                    导出 PNG 图片
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        }}
+        onClose={() => setHistoryOpen(false)}
+      />
 
-      {/* 版本历史抽屉 */}
-      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent
-          className="flex w-full flex-col sm:max-w-md"
-          data-testid="board-history-sheet"
-        >
-          <SheetHeader>
-            <SheetTitle>版本历史</SheetTitle>
-            <SheetDescription>
-              所有里程碑快照均为不可变记录。恢复旧版本将追加一个新版本号，并同步当前草稿。
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-            {historyError && (
-              <Alert variant="destructive">
-                <AlertDescription>{historyError}</AlertDescription>
-              </Alert>
-            )}
-            {versions.length === 0 ? (
-              <p className="py-8 text-center text-xs text-muted-foreground">
-                尚未保存任何里程碑快照，日常修改已自动保存在草稿中。
-              </p>
-            ) : (
-              versions.map((ver) => (
-                <Card key={ver.version} className="space-y-2 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold">
-                        v{ver.version}
-                      </span>
-                      {latestVersion === ver.version && (
-                        <StatusBadge tone="neutral" variant="outline">
-                          最新
-                        </StatusBadge>
-                      )}
-                      {approvedVersion === ver.version && (
-                        <StatusBadge tone="success">已批准</StatusBadge>
-                      )}
-                      {reviewVersion === ver.version && (
-                        <StatusBadge tone="info">待审</StatusBadge>
-                      )}
-                    </div>
-                    <time className="text-[11px] text-muted-foreground">
-                      {new Date(ver.createdAt).toLocaleString()}
-                    </time>
-                  </div>
-                  {ver.note && (
-                    <p className="text-xs text-foreground">{ver.note}</p>
-                  )}
-                  <p className="text-[11px] text-muted-foreground">
-                    保存人：
-                    {ver.createdByDisplayName ?? ver.createdByUserId ?? "系统"}
-                    {ver.restoredFromVersion
-                      ? ` · 恢复自 v${ver.restoredFromVersion}`
-                      : ""}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() =>
-                        void handleExportVersion(ver.version, "svg")
-                      }
-                    >
-                      下载 SVG
-                    </Button>
-                    {ver.hasPng && (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() =>
-                          void handleExportVersion(ver.version, "png")
-                        }
-                      >
-                        下载 PNG
-                      </Button>
-                    )}
-                    {canEdit && !isArchived && (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="secondary"
-                        disabled={historyBusy}
-                        onClick={() => void handleRestoreVersion(ver.version)}
-                      >
-                        恢复为最新快照
-                      </Button>
-                    )}
-                  </div>
-                </Card>
-              ))
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+      <ConfirmAction
+        open={restoreTargetVersion !== null}
+        onOpenChange={(next) => {
+          if (!next && restoringVersion === null) {
+            setRestoreTargetVersion(null);
+          }
+        }}
+        title={
+          restoreTargetVersion !== null
+            ? `将修订 #${restoreTargetVersion} 还原为当前草稿？`
+            : "还原历史修订"
+        }
+        description={
+          restoreTargetVersion !== null
+            ? `系统将把修订 #${restoreTargetVersion} 还原为当前画板草稿，并保留既有不可变历史记录与已批准指针。`
+            : ""
+        }
+        confirmLabel="确认还原"
+        confirmVariant="default"
+        onConfirm={async () => {
+          if (restoreTargetVersion === null) return;
+          await handleRestoreVersion(restoreTargetVersion);
+        }}
+      />
 
-      {/* 提交审核弹窗 */}
-      <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
+      {/* 提交审核弹窗（无需先保存快照，直接冻结当前草稿并提交） */}
+      <Dialog
+        open={submitDialogOpen}
+        onOpenChange={(open) => {
+          if (!submitBusy) setSubmitDialogOpen(open);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>提交画板审核</DialogTitle>
+            <DialogTitle>提交审核</DialogTitle>
             <DialogDescription>
-              {latestVersion
-                ? `将锁定当前最新里程碑快照 v${latestVersion} 提交审阅。提审后仍可继续编辑草稿，不会影响已送审版本。`
-                : "请先保存至少一个版本快照，再提交对外审核。"}
+              确认后会保存当前画板草稿、冻结一个新的不可变修订并提交审核。提审后仍可继续编辑草稿，不会影响已送审修订。
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="board-submit-note">修订说明（可选）</Label>
+            <Textarea
+              id="board-submit-note"
+              value={submitNote}
+              maxLength={BOARD_MAX_NOTE_LENGTH}
+              rows={3}
+              placeholder="简要说明本次修改内容，便于审阅人了解变更"
+              onChange={(e) => setSubmitNote(e.target.value)}
+              disabled={submitBusy}
+            />
+          </div>
           {submitError && (
             <Alert variant="destructive">
               <AlertDescription>{submitError}</AlertDescription>
@@ -1855,29 +2204,14 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
             >
               取消
             </Button>
-            {latestVersion ? (
-              <Button
-                type="button"
-                disabled={submitBusy}
-                onClick={() =>
-                  void handleEditorialAction("submit", {
-                    version: latestVersion,
-                  })
-                }
-              >
-                {submitBusy ? "正在提交…" : `提交 v${latestVersion}`}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                onClick={() => {
-                  setSubmitDialogOpen(false);
-                  setSnapshotDialogOpen(true);
-                }}
-              >
-                去保存版本快照
-              </Button>
-            )}
+            <Button
+              type="button"
+              disabled={submitBusy}
+              data-testid="board-confirm-submit-btn"
+              onClick={() => void handleSubmitReview()}
+            >
+              {submitBusy ? "正在提交…" : "确认提交审核"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

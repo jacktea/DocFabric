@@ -717,12 +717,20 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                 dropHint.allowed;
               const hasAnyHistoryOrReview =
                 node.kind === "document" &&
-                node.variants.some(
-                  (v) =>
-                    v.editorialState === "in_review" ||
-                    v.reviewRevision !== null ||
-                    v.approvedRevision !== null,
-                );
+                (node.documentKind === "board"
+                  ? node.board?.editorialState === "in_review" ||
+                    node.board?.reviewVersion !== null ||
+                    node.board?.approvedVersion !== null
+                  : node.documentKind === "file"
+                    ? node.file?.editorialState === "in_review" ||
+                      node.file?.reviewVersion !== null ||
+                      node.file?.approvedVersion !== null
+                    : node.variants.some(
+                        (v) =>
+                          v.editorialState === "in_review" ||
+                          v.reviewRevision !== null ||
+                          v.approvedRevision !== null,
+                      ));
 
               return (
                 <li
@@ -862,7 +870,14 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                             ) ?? node.variants[0];
                           const hasPendingDraft =
                             node.editorialState === "approved" &&
-                            activeVar?.hasUnapprovedChanges === true;
+                            (node.documentKind === "board"
+                              ? node.board?.hasUnapprovedChanges === true
+                              : node.documentKind === "file"
+                                ? node.file?.approvedVersion !== null &&
+                                  node.file?.approvedVersion !== undefined &&
+                                  node.file.currentVersion !==
+                                    node.file.approvedVersion
+                                : activeVar?.hasUnapprovedChanges === true);
                           const dotClass = hasPendingDraft
                             ? "bg-warning ring-2 ring-success/40"
                             : STATE_DOT_CLASS[node.editorialState];

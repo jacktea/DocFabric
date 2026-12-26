@@ -68,12 +68,12 @@ export const FileVersionsPanel: React.FC<FileVersionsPanelProps> = ({
                 className="text-muted-foreground"
               />
               <h3 className="text-sm font-semibold text-foreground">
-                不可变版本历史
+                修订历史
               </h3>
             </>
           )}
           <StatusBadge tone="neutral" variant="outline">
-            {versions.length} 个版本
+            {versions.length} 个修订
           </StatusBadge>
         </div>
         {onOpenNewVersion && canRestore && !isArchived && (
@@ -130,7 +130,7 @@ export const FileVersionsPanel: React.FC<FileVersionsPanelProps> = ({
                       className="text-muted-foreground"
                     />
                     <span className="text-sm font-semibold tabular-nums text-foreground">
-                      v{item.version}
+                      修订 #{item.version}
                     </span>
                     <span className="break-all text-sm text-foreground">
                       {item.originalFilename}
@@ -207,7 +207,7 @@ export const FileVersionsPanel: React.FC<FileVersionsPanelProps> = ({
                         className={isRestoringThis ? "animate-spin" : undefined}
                       />
                       <span>
-                        {isRestoringThis ? "正在恢复…" : "恢复为最新版"}
+                        {isRestoringThis ? "正在还原…" : "还原为草稿"}
                       </span>
                     </Button>
                   )}

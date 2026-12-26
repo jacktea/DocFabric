@@ -46,6 +46,8 @@ export interface PurePreviewPdfConfigOptions {
       };
   locale?: string;
   onHostShortcut?: PdfViewerConfig["onHostShortcut"];
+  /** Pre-rendered pages before/after viewport for virtual scrolling (default: 2). */
+  pageBuffer?: number;
 }
 
 /**
@@ -92,6 +94,9 @@ export function buildPurePreviewPdfConfig(
       print: true,
       keyboardShortcuts: true,
     },
+    ...(options.pageBuffer !== undefined
+      ? { rendering: { pageBuffer: options.pageBuffer } }
+      : {}),
     layoutMode: {
       layout: "full",
       pageIndicator: {

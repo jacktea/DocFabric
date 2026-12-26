@@ -1299,17 +1299,29 @@ func (s *projectSession) createBoardVersion(docID string, prefetch *boardSnapsho
 	}
 
 	if hasInlineSchema || hasInlineSvg {
+		hasUnapproved := true
+		if row.approvedVersion != nil {
+			var appSchemaSha, appSvgSha string
+			qErr := s.tx.QueryRow(s.ctx, `SELECT dr.schema_sha256, dr.svg_sha256
+ FROM document_board_versions bv
+ JOIN drawing_revisions dr ON dr.drawing_id=bv.drawing_id AND dr.version=bv.drawing_version
+ WHERE bv.document_id=$1 AND bv.version=$2`, docID, *row.approvedVersion).Scan(&appSchemaSha, &appSvgSha)
+			if qErr != nil && !errors.Is(qErr, pgx.ErrNoRows) {
+				return nil, qErr
+			}
+			hasUnapproved = qErr != nil || appSchemaSha != in.schemaSha256 || appSvgSha != in.svgSha256
+		}
 		if _, err = s.tx.Exec(s.ctx, `UPDATE document_board_states
  SET title=$2, current_version=$3, draft_version=$4,
      draft_schema_object_key=$5, draft_schema_sha256=$6, draft_schema_byte_size=$7,
      draft_svg_object_key=$8, draft_svg_sha256=$9, draft_svg_byte_size=$10,
      draft_width_px=$11, draft_height_px=$12, draft_extracted_text=$13,
-     draft_updated_by_user_id=$14, has_unapproved_changes=true
+     draft_updated_by_user_id=$14, has_unapproved_changes=$15
  WHERE document_id=$1`,
 			docID, title, nextBoardVersion, randomSecretToken(),
 			draftSchemaKey, in.schemaSha256, len(in.schemaBytes),
 			draftSvgKey, in.svgSha256, len(in.svgBytes),
-			in.widthPx, in.heightPx, in.extractedText, s.principal); err != nil {
+			in.widthPx, in.heightPx, in.extractedText, s.principal, hasUnapproved); err != nil {
 			return nil, err
 		}
 	} else {

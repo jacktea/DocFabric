@@ -18,11 +18,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
   Textarea,
   toast,
 } from "@docfabric/ui";
@@ -34,6 +29,7 @@ import {
   StatusBadge,
   type StatusTone,
 } from "../patterns/index.ts";
+import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
 import { ReviewerPicker } from "../members/ProjectMemberPicker.tsx";
 import {
@@ -64,7 +60,6 @@ import {
 import { FileImagePreview } from "./FileImagePreview.tsx";
 import { FileNewVersionDialog } from "./FileNewVersionDialog.tsx";
 import { FileTextPreview } from "./FileTextPreview.tsx";
-import { FileVersionsPanel } from "./FileVersionsPanel.tsx";
 
 const LazyPdfPreviewHost = lazy(() => import("./PdfPreviewHost.tsx"));
 
@@ -87,7 +82,10 @@ export interface FileDocumentViewProps {
   defaultLocale: string;
   leftToolbarSlot?: React.ReactNode;
   onMetadataUpdated: () => void;
-  onOpenReview?: () => void;
+  onOpenReview?: (options?: {
+    revision?: number;
+    view?: "diff" | "full";
+  }) => void;
   onConvertedToOnlineDoc?: (newDocumentId: string, locale: string) => void;
   onOpenMoveModal?: () => void;
   onDeleteFile?: () => void;
@@ -130,6 +128,8 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
   >([]);
   const [newVersionOpen, setNewVersionOpen] = useState(false);
   const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
+  const [restoreConfirmTarget, setRestoreConfirmTarget] =
+    useState<CoreDocumentFileVersion | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [submitReviewerId, setSubmitReviewerId] = useState<string | null>(null);
   const [editorialActing, setEditorialActing] = useState(false);
@@ -541,7 +541,7 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
               }
               size="xs"
               data-testid="file-open-review-btn"
-              onClick={onOpenReview}
+              onClick={() => onOpenReview()}
               className={
                 file.editorialState === "in_review" && canReview
                   ? undefined
@@ -562,12 +562,9 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
           size="xs"
           data-testid="file-history-btn"
           onClick={() => setHistoryOpen(true)}
-          className="gap-1 text-muted-foreground hover:text-foreground"
         >
           <ConsoleIcon name="history" size={14} />
-          <span>
-            版本历史{versions.length > 0 ? ` (${versions.length})` : ""}
-          </span>
+          <span>修订历史</span>
         </Button>
         <DocumentExportMenu
           projectId={space.projectId}
@@ -910,9 +907,9 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
 
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="editor-properties-label">不可变版本历史</span>
+              <span className="editor-properties-label">修订历史</span>
               <StatusBadge tone="neutral" variant="outline">
-                {versions.length} 个版本
+                {versions.length} 个修订
               </StatusBadge>
             </div>
             <Button
@@ -923,44 +920,171 @@ export const FileDocumentView: React.FC<FileDocumentViewProps> = ({
               onClick={() => setHistoryOpen(true)}
             >
               <ConsoleIcon name="history" size={14} />
-              <span>查看版本历史</span>
+              <span>查看修订历史</span>
             </Button>
           </section>
         </EditorProperties>
       </div>
 
-      {/* 版本历史抽屉 */}
-      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent
-          className="flex w-full flex-col gap-0 sm:max-w-lg"
-          data-testid="file-history-sheet"
-        >
-          <SheetHeader className="border-b border-border">
-            <SheetTitle>版本历史</SheetTitle>
-            <SheetDescription>
-              所有已上传文件版本均为不可变留痕记录，恢复旧版本会追加新版本号。
-            </SheetDescription>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <FileVersionsPanel
-              embedded
-              documentId={documentId}
-              versions={versions}
-              loading={versionsLoading}
-              error={versionsError}
-              canRestore={effectiveCanEdit}
-              isArchived={isArchivedContext}
-              restoringVersion={restoringVersion}
-              onRetry={() => void loadVersionsAndEditorial()}
-              onRestoreVersion={handleRestoreVersion}
-              onOpenNewVersion={() => {
+      {/* 修订历史（对齐 kdoc RevisionHistoryModal） */}
+      <RevisionHistoryModal
+        open={historyOpen}
+        title="修订历史"
+        loading={versionsLoading}
+        loadingLabel="正在加载修订历史…"
+        error={versionsError ?? undefined}
+        onRetry={() => void loadVersionsAndEditorial()}
+        items={versions.map((item) => ({
+          revision: item.version,
+          title: item.originalFilename,
+          subtitle: (
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>{formatFileSize(item.byteSize)}</span>
+              <span>{item.extension || "无扩展名"}</span>
+              <span>
+                上传人：
+                {item.createdByDisplayName ??
+                  (item.createdByUserId ? "已移除成员" : "系统")}
+              </span>
+              <span>{new Date(item.createdAt).toLocaleString()}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="h-auto px-1 py-0 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                title={`点击复制完整 SHA-256：${item.sha256}`}
+                onClick={() => void handleCopySha(item.sha256)}
+              >
+                <span>{shortSha256(item.sha256)}</span>
+                <ConsoleIcon name="content_copy" size={11} />
+              </Button>
+              {item.note && (
+                <span className="w-full text-foreground/85">{item.note}</span>
+              )}
+            </span>
+          ),
+          badges: [
+            ...(item.isApproved
+              ? [{ label: "当前批准指针", tone: "success" as const }]
+              : []),
+            ...(item.isInReview
+              ? [{ label: "待审目标", tone: "warning" as const, dot: true }]
+              : []),
+            ...(item.isCurrent && !item.isApproved && !item.isInReview
+              ? [{ label: "当前最新", tone: "info" as const }]
+              : []),
+            ...(item.restoredFromVersion
+              ? [
+                  {
+                    label: `恢复自 #${item.restoredFromVersion}`,
+                    tone: "neutral" as const,
+                  },
+                ]
+              : []),
+            ...(item.previewDowngraded
+              ? [{ label: "仅下载", tone: "warning" as const }]
+              : []),
+          ],
+        }))}
+        emptyTitle="暂无修订记录"
+        emptyDescription="上传文件后将自动生成不可变修订。"
+        footerNote="所有修订均为不可变历史快照；点击「审阅差异」或「查看全文」进入全页审阅工作台。"
+        onSelectDiff={
+          onOpenReview
+            ? (rev) => {
+                setHistoryOpen(false);
+                onOpenReview({ revision: rev, view: "diff" });
+              }
+            : undefined
+        }
+        onSelectFull={
+          onOpenReview
+            ? (rev) => {
+                setHistoryOpen(false);
+                onOpenReview({ revision: rev, view: "full" });
+              }
+            : undefined
+        }
+        canRestore={effectiveCanEdit}
+        canRestoreItem={(item) => {
+          const found = versions.find((v) => v.version === item.revision);
+          return found ? !found.isCurrent : false;
+        }}
+        restoreDisabledReason={
+          isArchivedContext
+            ? "当前文件、空间或项目已归档冻结，无法还原修订。"
+            : !canEdit
+              ? "当前账号只有只读权限，无法还原修订。"
+              : "该修订已是当前最新修订。"
+        }
+        restoringRevision={restoringVersion}
+        onRestoreRevision={(rev) => {
+          const found = versions.find((v) => v.version === rev) ?? null;
+          if (!found || found.isCurrent) return;
+          setRestoreConfirmTarget(found);
+        }}
+        headerActions={
+          effectiveCanEdit ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="file-upload-new-version-btn"
+              onClick={() => {
                 setHistoryOpen(false);
                 setNewVersionOpen(true);
               }}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
+            >
+              <ConsoleIcon name="file_upload" size={14} />
+              <span>上传新版本</span>
+            </Button>
+          ) : undefined
+        }
+        renderItemActions={(item) => {
+          const ver = versions.find((v) => v.version === item.revision);
+          if (!ver) return null;
+          const href = buildFileContentUrl(documentId, {
+            version: ver.version,
+            download: true,
+          });
+          return (
+            <Button asChild type="button" variant="outline" size="xs">
+              <a href={href} download={ver.originalFilename}>
+                <ConsoleIcon name="download" size={13} />
+                <span>下载</span>
+              </a>
+            </Button>
+          );
+        }}
+        onClose={() => setHistoryOpen(false)}
+      />
+
+      <ConfirmAction
+        open={restoreConfirmTarget !== null}
+        onOpenChange={(next) => {
+          if (!next && restoringVersion === null) {
+            setRestoreConfirmTarget(null);
+          }
+        }}
+        title={
+          restoreConfirmTarget
+            ? `将修订 #${restoreConfirmTarget.version} 恢复为最新版？`
+            : "还原历史修订"
+        }
+        description={
+          restoreConfirmTarget
+            ? `系统将追加生成新的不可变修订号并引用修订 #${restoreConfirmTarget.version}（${restoreConfirmTarget.originalFilename}）的内容。既有历史记录与已批准指针均保持不变，且不会自动触发审核。`
+            : ""
+        }
+        confirmLabel="确认还原"
+        confirmVariant="default"
+        onConfirm={async () => {
+          if (!restoreConfirmTarget) return;
+          const ver = restoreConfirmTarget.version;
+          setRestoreConfirmTarget(null);
+          setHistoryOpen(false);
+          await handleRestoreVersion(ver);
+        }}
+      />
 
       <FileNewVersionDialog
         open={newVersionOpen}
