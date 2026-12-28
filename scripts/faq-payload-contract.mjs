@@ -23,10 +23,7 @@ export const examplePathV3 = new URL(
   "../packages/publication-schema/examples/faq-payload-v3.json",
   import.meta.url,
 );
-const kdocPath = new URL(
-  "../packages/kdoc-schema/schema.json",
-  import.meta.url,
-);
+const kdocPath = new URL("../api/schemas/kdoc.schema.json", import.meta.url);
 
 /** @param {any} [schema] @param {any} [kdoc] */
 export function compileFaqPayload(

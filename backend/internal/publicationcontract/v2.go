@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jacktea/DocFabric/pkg/kdoc"
+	"github.com/jacktea/kdoc/kdoc"
 )
 
 var formal = kdoc.NewFormal()

@@ -11,7 +11,7 @@ import {
 } from "@docfabric/ui";
 import { Button } from "@docfabric/ui/components/button";
 import { CopyableId } from "../../patterns/index.ts";
-import { EditorIcon } from "@docfabric/kdoc-editor/react";
+import { EditorIcon } from "@jacktea/kdoc-editor/react";
 import { referenceKindIcon } from "./documentEditorConstants.ts";
 import {
   buildTargetResourceHash,

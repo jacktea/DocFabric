@@ -21,7 +21,7 @@ import {
   idempotencyKey,
   type CoreFaq,
 } from "../services/faqService.ts";
-import { createFaqEditorExtensions } from "@docfabric/kdoc-editor/core";
+import { createFaqEditorExtensions } from "@jacktea/kdoc-editor/core";
 
 const authorization = {
   principalId: "user-admin",

@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/kdoc/transfer"
 )
 
 // ErrNotReadable reports a Document outside the operator's live read scope. It

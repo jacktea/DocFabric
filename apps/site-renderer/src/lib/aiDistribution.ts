@@ -8,12 +8,12 @@ import path from "node:path";
 import type {
   KDocNode as RenderNode,
   KdocRenderContext,
-} from "@docfabric/kdoc-renderer";
+} from "@jacktea/kdoc-renderer";
 import {
   extractKdocSummary,
   renderKdocToMarkdown,
   rewriteRouteToMarkdownHref,
-} from "@docfabric/kdoc-renderer/markdown";
+} from "@jacktea/kdoc-renderer/markdown";
 import type {
   ApiContractOperation,
   ApiPayload,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { buildBlockLink } from "@docfabric/kdoc-editor/core";
+import { buildBlockLink } from "@jacktea/kdoc-editor/core";
 import type { PublicationReferenceDiagnostic } from "../../services/siteService.ts";
 import { CopyableId, formatTruncatedId } from "../patterns/index.ts";
 

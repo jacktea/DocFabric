@@ -42,9 +42,7 @@ test("fixed FAQ payload accepts the same inline binding shape", () => {
   /** @param {string} path */
   const read = (path) =>
     JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-  const answer = read(
-    "../packages/kdoc-schema/fixtures/cases/valid-document-links.json",
-  );
+  const answer = read("../api/schemas/fixtures/kdoc-valid-document-links.json");
   const matrix = read(
     "../packages/publication-schema/examples/document-link-bindings.json",
   );

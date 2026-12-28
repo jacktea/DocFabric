@@ -1,5 +1,5 @@
 import { randomId } from "../../utils/randomId.ts";
-import { newBlockId } from "@docfabric/kdoc-editor/core";
+import { newBlockId } from "@jacktea/kdoc-editor/core";
 import { useRef, useState } from "react";
 import {
   Alert,

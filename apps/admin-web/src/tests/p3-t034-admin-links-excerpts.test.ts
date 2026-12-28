@@ -18,12 +18,8 @@ function sourceFiles(root: string, relative = ""): string[] {
   });
 }
 
-test("P3-T034: the admin and editor packages no longer reference cross-site authoring", () => {
-  const roots = [
-    path.join(repoRoot, "apps/admin-web/src"),
-    path.join(repoRoot, "packages/kdoc-editor/src"),
-    path.join(repoRoot, "packages/kdoc-renderer/src"),
-  ];
+test("P3-T034: admin-web no longer references cross-site authoring", () => {
+  const roots = [path.join(repoRoot, "apps/admin-web/src")];
   const offenders = roots.flatMap((root) =>
     sourceFiles(root)
       .filter((file) => !file.includes(`${path.sep}tests${path.sep}`))
@@ -99,19 +95,6 @@ test("P3-T034: site preview consumes Publication V2 excerpts with accessible pop
   assert.doesNotMatch(preview, /onFocus=|onBlur=|onKeyDown=/);
   assert.match(preview, /preview-block-/);
   assert.doesNotMatch(preview, /相关文档/);
-
-  const shared = read("packages/kdoc-renderer/src/render.ts");
-  assert.match(shared, /kdoc-ref-marker/);
-  assert.match(shared, /aria-haspopup="dialog"/);
-  assert.match(shared, /aria-expanded="false"/);
-  // Reader chrome copy lives in labels.ts and is injected per surface; the
-  // Chinese defaults stay the editor/console behaviour.
-  const labels = read("packages/kdoc-renderer/src/labels.ts");
-  assert.match(labels, /missingExcerpt: "段落摘录不可用。"/);
-  assert.match(labels, /openOriginal: "打开原文"/);
-  assert.match(shared, /labelsOf\(options\)\.missingExcerpt/);
-  assert.match(shared, /t\.openOriginal/);
-  assert.match(shared, /class="kdoc-missing"/);
 });
 
 test("P3-T034: snapshot diagnostics expose every new excerpt reason and masked targets", () => {
@@ -166,29 +149,7 @@ test("P3-T034: snapshot diagnostics expose every new excerpt reason and masked t
   assert.match(previewTab, /preview\.snapshot\.referenceDiagnostics/);
 });
 
-test("P3-T034: the editor documentRef node is a block marker with a content popover", () => {
-  const nodeView = read("packages/kdoc-editor/src/core/kdocRefNodeViews.ts");
-  assert.match(nodeView, /段落引用/);
-  assert.match(nodeView, /kdoc-ref-popover/);
-  assert.match(nodeView, /目标不可用或不可见/);
-  assert.doesNotMatch(nodeView, /相关文档/);
-  assert.match(nodeView, /result\.excerpt/);
-  assert.match(nodeView, /result\.warning/);
-  assert.match(nodeView, /renderKdocHtml\(excerpt\.content/);
-  assert.match(nodeView, /event\.key === "Escape"/);
-  assert.match(nodeView, /positionKdocPopover/);
-  assert.match(nodeView, /focus\(\{ preventScroll: true \}\)/);
-  assert.doesNotMatch(
-    nodeView,
-    /mouseenter|mouseleave/,
-    "hover is not an opener/close trigger",
-  );
-  assert.match(nodeView, /trigger\?\.focus\(\)/);
-  assert.match(
-    nodeView,
-    /if \(!isBlockEditableInView\(this\.view, this\.getPos\)\) return;/,
-  );
-
+test("P3-T034: DocumentEditor wires approved excerpt preview into kdoc-editor", () => {
   const editor = read(
     "apps/admin-web/src/components/editor/DocumentEditor.tsx",
   );
@@ -196,13 +157,4 @@ test("P3-T034: the editor documentRef node is a block marker with a content popo
   assert.match(editor, /excerpt: approvedExcerpt/);
   assert.match(editor, /warning: approved/);
   assert.match(editor, /不能作为段落摘录/);
-});
-
-test("P3-T034: preview navigation routes anchors and document links without changing the route", () => {
-  const editor = read("packages/kdoc-editor/src/react/KdocEditor.tsx");
-  assert.match(editor, /data-kdoc-document-id/);
-  assert.match(editor, /previewNavigate/);
-  assert.match(editor, /onClickCapture=\{previewNavigate\}/);
-  assert.match(editor, /target\.closest\("\.kdoc-ref-wrapper"\)/);
-  assert.match(editor, /element\.scrollIntoView\(\{ block: "center" \}\)/);
 });

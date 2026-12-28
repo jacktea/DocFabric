@@ -18,21 +18,21 @@ test("parseArgs resolves defaults, extensions and validates flags", () => {
     out: "tmp/openapi.bundled.yaml",
     format: "yaml",
     input: "api/openapi.yaml",
-    kdoc: "packages/kdoc-schema/schema.json",
+    kdoc: "api/schemas/kdoc.schema.json",
     help: false,
   });
   assert.deepEqual(parseArgs(["--out", "tmp/spec.json"]), {
     out: "tmp/spec.json",
     format: "json",
     input: "api/openapi.yaml",
-    kdoc: "packages/kdoc-schema/schema.json",
+    kdoc: "api/schemas/kdoc.schema.json",
     help: false,
   });
   assert.deepEqual(parseArgs(["-o", "-", "-f", "json"]), {
     out: "-",
     format: "json",
     input: "api/openapi.yaml",
-    kdoc: "packages/kdoc-schema/schema.json",
+    kdoc: "api/schemas/kdoc.schema.json",
     help: false,
   });
   assert.throws(() => parseArgs(["--format", "toml"]), /yaml or json/);
@@ -74,7 +74,7 @@ test("bundleOpenApi produces self-contained YAML & JSON matching generatorView",
     await SwaggerParser.parse(join(root, "api/openapi.yaml"))
   );
   const kdoc = JSON.parse(
-    readFileSync(join(root, "packages/kdoc-schema/schema.json"), "utf8"),
+    readFileSync(join(root, "api/schemas/kdoc.schema.json"), "utf8"),
   );
   const expected = generatorView(raw, kdoc);
 

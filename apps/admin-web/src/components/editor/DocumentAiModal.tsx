@@ -6,8 +6,8 @@ import React, {
   useState,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
-import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
-import { KdocEditor } from "@docfabric/kdoc-editor";
+import { kdocToTiptap } from "@jacktea/kdoc-tiptap";
+import { KdocEditor } from "@jacktea/kdoc-editor";
 import {
   createAttachmentDisplayRef,
   createImageDisplayRef,
@@ -18,10 +18,10 @@ import {
   type KdocAiContextMeta,
   type KdocAiTone,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
-import { kdocBlockText } from "@docfabric/kdoc-diff/core";
-import { KdocDiffView } from "@docfabric/kdoc-diff";
-import "@docfabric/kdoc-diff/styles.css";
+} from "@jacktea/kdoc-editor/core";
+import { kdocBlockText } from "@jacktea/kdoc-diff/core";
+import { KdocDiffView } from "@jacktea/kdoc-diff";
+import "@jacktea/kdoc-diff/styles.css";
 import {
   Alert,
   AlertDescription,

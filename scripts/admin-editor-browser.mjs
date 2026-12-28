@@ -323,10 +323,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.getByRole("alert").waitFor();
     await shot("editor-error", "读取失败与重试入口");
     const rich = JSON.parse(
-      fs.readFileSync(
-        "packages/kdoc-schema/fixtures/rich-document.json",
-        "utf8",
-      ),
+      fs.readFileSync("api/schemas/fixtures/kdoc-rich-document.json", "utf8"),
     );
     const snapshot = await new FixtureEditorService().load("doc-1", "zh-CN");
     snapshot.draft.value.body = rich;

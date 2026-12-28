@@ -65,12 +65,9 @@ ENV GOTOOLCHAIN=local \
     CGO_ENABLED=0
 
 WORKDIR /src
-COPY go.work ./
-COPY pkg/go.mod pkg/go.su[m] ./pkg/
 COPY backend/go.mod backend/go.sum ./backend/
 RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod \
-    cd /src/pkg && go mod download && cd /src/backend && go mod download
-COPY pkg/ ./pkg/
+    cd /src/backend && go mod download
 COPY backend/ ./backend/
 WORKDIR /src/backend
 ARG TARGETOS TARGETARCH
@@ -109,12 +106,9 @@ ENV GOTOOLCHAIN=local \
     CGO_ENABLED=0
 
 WORKDIR /src
-COPY go.work ./
-COPY pkg/go.mod pkg/go.su[m] ./pkg/
 COPY backend/go.mod backend/go.sum ./backend/
 RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod \
-    cd /src/pkg && go mod download && cd /src/backend && go mod download
-COPY pkg/ ./pkg/
+    cd /src/backend && go mod download
 COPY backend/ ./backend/
 ARG CLI_VERSION=dev
 COPY scripts/cli-dist.sh /src/scripts/cli-dist.sh

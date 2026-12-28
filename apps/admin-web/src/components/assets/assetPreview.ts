@@ -1,5 +1,5 @@
 // 素材预览能力的宿主入口：字节/objectURL 存储实现随编辑器引擎在
-// @docfabric/kdoc-editor/core，保证素材网格、检查器、选择器与编辑器 NodeView
+// @jacktea/kdoc-editor/core，保证素材网格、检查器、选择器与编辑器 NodeView
 // 共用同一引用计数实现（不产生第二套缓存逻辑）。
 //
 // P2-T038 起素材库不再读取原件渲染缩略图：列表/网格/选择器读服务端
@@ -11,7 +11,7 @@ import {
   base64ToBlob,
   createAssetPreviewStore,
   isImageMediaType,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import type {
   AssetPreviewVariant,
   CoreAssetImageInfo,
@@ -27,7 +27,7 @@ export {
 export type {
   AssetPreviewEntry,
   AssetPreviewStore,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 /** 衍生预览的独立 store：键含规格，与正文原件预览互不复用。 */
 export const assetDerivedPreviews = createAssetPreviewStore();

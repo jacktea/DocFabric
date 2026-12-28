@@ -1,4 +1,4 @@
-import type { KdocApiRefResolution } from "@docfabric/kdoc-editor/core";
+import type { KdocApiRefResolution } from "@jacktea/kdoc-editor/core";
 import type {
   AiFaqAudience,
   AiGuideStyle,

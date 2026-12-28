@@ -544,17 +544,7 @@ test("readReferenceSections respects missing/archived locale variants and propag
   );
 });
 
-test("KdocEditor link dialog provides clickable same-page headings without requiring manual blockId entry", () => {
-  const editorSrc = fs.readFileSync(
-    path.join(repoRoot, "packages/kdoc-editor/src/react/KdocEditor.tsx"),
-    "utf8",
-  );
-  assert.match(editorSrc, /scrollToBlock\(/);
-  assert.match(editorSrc, /本页章节（点击直接链接）/);
-  assert.doesNotMatch(editorSrc, /#section-id/);
-  assert.match(editorSrc, /insertDocumentRef\(documentId, blockId\)/);
-  assert.match(editorSrc, /if \(!editor\?\.isEditable \|\| !blockId\) return;/);
-
+test("DocumentReferencePicker exposes live current-document blocks and whole-document opt-in", () => {
   const pickerSrc = fs.readFileSync(
     path.join(
       repoRoot,

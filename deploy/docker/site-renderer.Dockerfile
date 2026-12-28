@@ -3,7 +3,7 @@
 # site-renderer image (P3-T029 / ADR-054).
 #
 # Build context: repository root, because the renderer consumes the
-# @docfabric/kdoc-renderer workspace package:
+# @docfabric/api-contract-model workspace package:
 #
 #   docker build -f deploy/docker/site-renderer.Dockerfile -t docfabric-renderer .
 #
@@ -47,12 +47,11 @@ RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/st
     pnpm install --frozen-lockfile
 COPY apps ./apps
 COPY packages ./packages
-# P2-T177: workspace package builds (build-kdoc-styles.mjs) and site-renderer
-# (sync-pdfjs-runtime-assets.mjs) invoke scripts/ during the build stage
-# (.dockerignore excludes host apps/site-renderer/public).
+# P2-T177: site-renderer (sync-pdfjs-runtime-assets.mjs) invokes scripts/
+# during the build stage (.dockerignore excludes host apps/site-renderer/public).
 COPY scripts ./scripts
-# Build workspace package dependencies (including @docfabric/kdoc-markdown,
-# @docfabric/kdoc-renderer, and @docfabric/api-contract-model) before bundling.
+# Build workspace package dependencies (including @docfabric/api-contract-model)
+# before bundling with external @jacktea/kdoc-renderer.
 RUN pnpm -r --filter "{./apps/site-renderer}^..." run build
 # multi-site is forced explicitly: without a Core URL at build time the
 # renderer would fall back to the static fixture output.

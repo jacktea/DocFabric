@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/kdoc/transfer"
 	"github.com/oapi-codegen/nullable"
 )
 

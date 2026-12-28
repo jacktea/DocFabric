@@ -1,7 +1,7 @@
 import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode, Schema } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
-import { kdocToTiptap, type KDocDocument } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, type KDocDocument } from "@jacktea/kdoc-tiptap";
 import {
   editorExtensions,
   extractAnnotationAnchorFromSelection,
@@ -9,7 +9,7 @@ import {
   type AnnotationClickHit,
   type ExtractAnnotationAnchorResult,
   type ResolvedAnnotationAnchor,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import type { DocumentAnnotationThread } from "../../services/annotationService.ts";
 
 let cachedReviewSchema: Schema | null = null;

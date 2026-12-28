@@ -26,7 +26,7 @@ import (
 
 func inlineDocumentLinkBody(t *testing.T) json.RawMessage {
 	t.Helper()
-	body, err := os.ReadFile("../../../packages/kdoc-schema/fixtures/cases/valid-document-links.json")
+	body, err := os.ReadFile("../../../api/schemas/fixtures/kdoc-valid-document-links.json")
 	if err != nil {
 		t.Fatal(err)
 	}

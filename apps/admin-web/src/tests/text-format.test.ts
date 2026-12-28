@@ -9,11 +9,8 @@ import { getSchema, type JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { CellSelection, TableMap } from "@tiptap/pm/tables";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import {
-  createEditorExtensions,
-  toKdocInput,
-} from "@docfabric/kdoc-editor/core";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
+import { createEditorExtensions, toKdocInput } from "@jacktea/kdoc-editor/core";
 import {
   blockAlignOf,
   changeIndent,
@@ -21,7 +18,7 @@ import {
   normalizeIndent,
   selectionAlign,
   setAlign,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 

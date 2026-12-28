@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
-import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
-import { planBlockInsert } from "@docfabric/kdoc-editor/core";
+import { createEditorExtensions } from "@jacktea/kdoc-editor/core";
+import { planBlockInsert } from "@jacktea/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 

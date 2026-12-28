@@ -132,7 +132,7 @@ P3-T024；本应用只消费已解析的 `primaryEntrypoint` 对应的 `(Host, m
 - `documentRef` 可用摘录渲染为「段落引用」标记 + 浮层（标题、修订/Locale、冻结
   内容，目标在本 Publication 时附「打开原文」），不可用摘录渲染为中性占位且
   不携带目标身份；V1 仍渲染历史「相关文档」卡片。
-- 浮层交互由 `@docfabric/kdoc-renderer` 的 `attachExcerptPopovers` 统一挂载：
+- 浮层交互由 `@jacktea/kdoc-renderer` 的 `attachExcerptPopovers` 统一挂载：
   hover/键盘聚焦/点击或点按打开，Escape 与外部点击关闭并恢复标记焦点。
 - `documentLink` 仅有 binding 时生成 route + 锚点，否则保留作者文字；正文内
   `#blockId` 链接在块不存在时同样降级为文字，不产生悬空锚点。

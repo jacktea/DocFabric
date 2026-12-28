@@ -20,10 +20,7 @@ import {
   searchProjectionFiles,
   searchProjectionFixtureFiles,
 } from "./search-projection-contract.mjs";
-import {
-  packageSchemaFiles,
-  packageFixtureFiles,
-} from "./package-contract.mjs";
+import { kdocMirrorFiles } from "./kdoc-contract.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
 import {
   inputs as codegenInputs,
@@ -46,7 +43,6 @@ test("metadata-only workspace reports build and contracts as not applicable", (t
   const { root, put } = fixture(t);
   put("backend/go.mod", "module example.test/backend\n\ngo 1.27.0\n");
   put("apps/admin-web/README.md", "planned");
-  put("packages/kdoc-schema/README.md", "planned");
   assert.match(plan(root, "build").reason ?? "", /NOT_APPLICABLE/);
   assert.match(plan(root, "validate-contracts").reason ?? "", /NOT_APPLICABLE/);
 });
@@ -54,13 +50,10 @@ test("metadata-only workspace reports build and contracts as not applicable", (t
 test("new contract content cannot silently retain the bootstrap skip", (t) => {
   for (const path of [
     "api/unowned.yaml",
-    "packages/kdoc-schema/unowned-schema.json",
-    "packages/kdoc-schema/migration/unowned.json",
+    "api/schemas/unowned.json",
     "packages/publication-schema/fixtures/example.json",
     "packages/search-projection-schema/unowned-schema.json",
     "packages/search-projection-schema/fixtures/unowned.json",
-    "packages/package-schema/unowned-schema.json",
-    "packages/package-schema/fixtures/unowned.json",
   ]) {
     const { root, put } = fixture(t);
     put(path, "intentionally invalid contract");
@@ -71,27 +64,10 @@ test("new contract content cannot silently retain the bootstrap skip", (t) => {
   }
 });
 
-test("KDoc checks dispatch only with every real input; new contracts cannot piggyback", (t) => {
+test("KDoc mirror checks dispatch only with every real input; new contracts cannot piggyback", (t) => {
   const { root, put } = fixture(t);
   put("backend/go.mod", "module example.test/backend\n\ngo 1.27.0\n");
-  put("pkg/go.mod", "module example.test/pkg\n\ngo 1.27.0\n");
-  const inputs = [
-    "packages/kdoc-schema/schema.json",
-    "packages/kdoc-schema/examples/valid.json",
-    "packages/kdoc-schema/examples/invalid.json",
-    "packages/kdoc-schema/fixtures/minimal-document.json",
-    "packages/kdoc-schema/fixtures/help-guide.json",
-    "packages/kdoc-schema/fixtures/rich-document.json",
-    "packages/kdoc-schema/fixtures/invalid-document.json",
-    "packages/kdoc-schema/fixtures/cases.json",
-    "packages/kdoc-schema/fixtures/cases/one-invalid-case.json",
-    "scripts/kdoc-contract.mjs",
-    "scripts/kdoc-validator.mjs",
-    "packages/kdoc-schema/migration/cases.json",
-    "scripts/kdoc-migration.mjs",
-    "pkg/kdoc/migration.go",
-    "backend/cmd/kdocmigrate/main.go",
-  ];
+  const inputs = [...kdocMirrorFiles];
   for (const path of inputs) {
     put(path, "dispatch fixture only");
     if (path !== inputs.at(-1))
@@ -104,33 +80,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
   assert.equal(result.reason, undefined);
   assert.deepEqual(result.steps, [
     { cmd: "node", args: [join(root, "scripts/kdoc-contract.mjs")], cwd: root },
-    {
-      cmd: "node",
-      args: [join(root, "scripts/kdoc-validator.mjs")],
-      cwd: root,
-    },
-    {
-      cmd: "node",
-      args: [join(root, "scripts/kdoc-migration.mjs")],
-      cwd: root,
-    },
   ]);
-  assert.deepEqual(plan(root, "build").steps, [
-    {
-      cmd: "go",
-      args: ["build", "./..."],
-      cwd: join(root, "backend"),
-    },
-    {
-      cmd: "go",
-      args: ["build", "./..."],
-      cwd: join(root, "pkg"),
-    },
-  ]);
-  // Fixture content lives under the owned fixtures/ directory; dropping an
-  // extra case file still dispatches (the validator itself rejects orphans).
-  put("packages/kdoc-schema/fixtures/cases/not-yet-registered.json", "{}");
-  assert.equal(plan(root, "validate-contracts").reason, undefined);
   const publicationInputs = [
     "packages/publication-schema/schema.json",
     "packages/publication-schema/schema-v2.json",
@@ -213,23 +163,6 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     ),
     "search projection validator must be dispatched",
   );
-  for (const path of [...packageSchemaFiles, ...packageFixtureFiles]) {
-    put(path, "dispatch fixture only");
-    if (path !== [...packageSchemaFiles, ...packageFixtureFiles].at(-1))
-      assert.throws(
-        () => plan(root, "validate-contracts"),
-        /Missing package schema validation input/,
-      );
-  }
-  assert(
-    plan(root, "validate-contracts").steps.some(
-      (step) =>
-        step.cmd === "node" &&
-        step.args[0] === join(root, "scripts/package-contract.mjs") &&
-        step.cwd === root,
-    ),
-    "package schema validator must be dispatched",
-  );
   assert(
     plan(root, "validate-contracts").steps.some(
       (step) =>
@@ -263,7 +196,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     rmSync(join(root, path));
     assert.throws(
       () => plan(root, "validate-contracts"),
-      /Missing (codegen|OpenAPI|KDoc|Publication|package schema) validation input/,
+      /Missing (codegen|OpenAPI|KDoc|Publication) validation input/,
     );
     put(path, "dispatch fixture only");
   }
@@ -273,7 +206,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     /wire its real validator/,
   );
   rmSync(join(root, "packages/publication-schema/examples/unowned.json"));
-  put("packages/kdoc-schema/examples/not-yet-wired.json", "{}");
+  put("api/schemas/not-yet-wired.json", "{}");
   assert.throws(
     () => plan(root, "validate-contracts"),
     /wire its real validator/,
@@ -364,6 +297,15 @@ test("Go source activates actual formatter, vet, test and build commands", (t) =
     ),
   );
   assert.ok(
+    plan(root, "lint").steps.some(
+      (s) =>
+        s.cmd === "go" &&
+        s.args[0] === "list" &&
+        s.args[1] === "-m" &&
+        s.cwd === join(root, "backend"),
+    ),
+  );
+  assert.ok(
     plan(root, "lint").steps.some((s) => s.cmd === "go" && s.args[0] === "vet"),
   );
   assert.ok(
@@ -381,41 +323,6 @@ test("Go source activates actual formatter, vet, test and build commands", (t) =
     args: ["build", "./..."],
     cwd: join(root, "backend"),
   });
-});
-
-test("pkg module activates formatter, vet, test and build and rejects Go source without pkg/go.mod", (t) => {
-  const { root, put } = fixture(t);
-  put("pkg/kdoc/x.go", "package kdoc\n");
-  put("scripts/check.test.mjs", "// fixture discovery only");
-  assert.throws(() => plan(root, "build"), /Go source without go\.mod/);
-  put("pkg/go.mod", "module example.test/pkg\n\ngo 1.27.0\n");
-  assert.ok(
-    plan(root, "lint").steps.some(
-      (s) =>
-        s.cmd === "gofmt" &&
-        s.args[0] === "-l" &&
-        s.args.includes(join(root, "pkg/kdoc/x.go")),
-    ),
-  );
-  assert.ok(
-    plan(root, "lint").steps.some(
-      (s) =>
-        s.cmd === "go" && s.args[0] === "vet" && s.cwd === join(root, "pkg"),
-    ),
-  );
-  assert.ok(
-    plan(root, "test").steps.some(
-      (s) =>
-        s.cmd === "go" && s.args[0] === "test" && s.cwd === join(root, "pkg"),
-    ),
-  );
-  assert.deepEqual(plan(root, "build").steps, [
-    {
-      cmd: "go",
-      args: ["build", "./..."],
-      cwd: join(root, "pkg"),
-    },
-  ]);
 });
 
 test("command failures propagate and prevent subsequent commands", (t) => {

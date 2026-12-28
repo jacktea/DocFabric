@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import type { KdocEditorVariant } from "@docfabric/kdoc-editor";
+import type { KdocEditorVariant } from "@jacktea/kdoc-editor";
 import {
   clampSpaceTreeWidth,
   isSidebarCollapseShortcut,

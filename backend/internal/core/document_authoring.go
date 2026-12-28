@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/pkg/kdoc"
+	"github.com/jacktea/kdoc/kdoc"
 )
 
 const maxRemapIDAttempts = 1024

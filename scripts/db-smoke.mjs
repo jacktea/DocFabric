@@ -284,7 +284,7 @@ try {
   // Storage round trip of a real formal fixture, plus distinct historical versions.
   const body = JSON.parse(
     readFileSync(
-      new URL("../packages/kdoc-schema/examples/valid.json", import.meta.url),
+      new URL("../api/schemas/fixtures/kdoc-valid.json", import.meta.url),
       "utf8",
     ),
   );

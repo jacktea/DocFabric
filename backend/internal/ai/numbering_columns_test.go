@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacktea/DocFabric/pkg/kdoc"
+	"github.com/jacktea/kdoc/kdoc"
 )
 
 func TestConvertAuthoringOutputToKDoc_PreservesHeadingNumberingAndColumns(t *testing.T) {

@@ -12,8 +12,8 @@ import type {
   AnnotationSelectContext,
   KdocAiAction,
   KdocEditorHandle,
-} from "@docfabric/kdoc-editor";
-import type { KdocPreviewHostRef } from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor";
+import type { KdocPreviewHostRef } from "@jacktea/kdoc-editor/core";
 import type { Revision } from "../../../services/editorService.ts";
 import type { EditorSession } from "../../../editor/editorSession.ts";
 import type {
@@ -63,7 +63,7 @@ import { buildSpaceDocHash } from "../../../utils/projectRoutes.ts";
 import { canImportFromEditorActions } from "../../transfer/importWizardModel.ts";
 import { formatRestoreRevisionError } from "../../../editor/restoreRevision.ts";
 import { pickFallbackLocaleAfterDelete } from "../../trash/trashFormatters.ts";
-import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap } from "@jacktea/kdoc-tiptap";
 import type {
   EditorModalKind,
   OpenReviewNavigation,

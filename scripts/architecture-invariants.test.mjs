@@ -157,17 +157,17 @@ export function checkRendererDbAndAdminSearchIsolation(root) {
 /** @param {string} root */
 export function checkKdocPersistenceAndNoRawHtml(root) {
   const guidance =
-    "Persist KDoc V1 via @docfabric/kdoc-tiptap adapter instead of storing Tiptap JSON or arbitrary HTML.";
-  const schemaPath = join(root, "packages/kdoc-schema/schema.json");
+    "Persist KDoc V1 via @jacktea/kdoc-tiptap adapter instead of storing Tiptap JSON or arbitrary HTML.";
+  const schemaPath = join(root, "api/schemas/kdoc.schema.json");
   if (!existsSync(schemaPath)) {
-    throw new Error(`Missing packages/kdoc-schema/schema.json. ${guidance}`);
+    throw new Error(`Missing api/schemas/kdoc.schema.json. ${guidance}`);
   }
   const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
   const forbiddenNodePattern = /^(?:raw)?html$|^tiptap$/i;
   for (const [defName, defVal] of Object.entries(schema.$defs ?? {})) {
     if (forbiddenNodePattern.test(defName)) {
       throw new Error(
-        `packages/kdoc-schema/schema.json defines forbidden $defs.${defName}. ${guidance}`,
+        `api/schemas/kdoc.schema.json defines forbidden $defs.${defName}. ${guidance}`,
       );
     }
     const typeConst =
@@ -184,7 +184,7 @@ export function checkKdocPersistenceAndNoRawHtml(root) {
         : undefined;
     if (typeof typeConst === "string" && forbiddenNodePattern.test(typeConst)) {
       throw new Error(
-        `packages/kdoc-schema/schema.json $defs.${defName} exposes forbidden node type.const="${typeConst}". ${guidance}`,
+        `api/schemas/kdoc.schema.json $defs.${defName} exposes forbidden node type.const="${typeConst}". ${guidance}`,
       );
     }
   }
@@ -459,7 +459,7 @@ test("checkRendererDbAndAdminSearchIsolation catches DB deps, DB imports, and ad
 test("checkKdocPersistenceAndNoRawHtml catches raw HTML schema nodes and direct @tiptap service imports", () => {
   withTempRepo(
     {
-      "packages/kdoc-schema/schema.json": {
+      "api/schemas/kdoc.schema.json": {
         $defs: {
           rawHtml: {
             properties: { type: { const: "rawHtml" } },
@@ -470,14 +470,14 @@ test("checkKdocPersistenceAndNoRawHtml catches raw HTML schema nodes and direct 
     (root) => {
       assert.throws(
         () => checkKdocPersistenceAndNoRawHtml(root),
-        /@docfabric\/kdoc-tiptap adapter/,
+        /@jacktea\/kdoc-tiptap adapter/,
       );
     },
   );
 
   withTempRepo(
     {
-      "packages/kdoc-schema/schema.json": {
+      "api/schemas/kdoc.schema.json": {
         $defs: {
           paragraph: { properties: { type: { const: "paragraph" } } },
         },
@@ -488,7 +488,7 @@ test("checkKdocPersistenceAndNoRawHtml catches raw HTML schema nodes and direct 
     (root) => {
       assert.throws(
         () => checkKdocPersistenceAndNoRawHtml(root),
-        /@docfabric\/kdoc-tiptap adapter/,
+        /@jacktea\/kdoc-tiptap adapter/,
       );
     },
   );

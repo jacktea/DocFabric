@@ -1,6 +1,98 @@
-import { defineConfig } from "vite";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig, type Alias } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+
+const KDOC_SDK_PACKAGES = [
+  "kdoc-markdown",
+  "kdoc-tiptap",
+  "kdoc-renderer",
+  "kdoc-diff",
+  "kdoc-editor",
+] as const;
+
+const DEDUPE_PACKAGES = [
+  "react",
+  "react-dom",
+  "@tiptap/core",
+  "@tiptap/pm",
+  "@tiptap/react",
+  "prosemirror-state",
+  "prosemirror-view",
+  "prosemirror-model",
+  "prosemirror-transform",
+  "prosemirror-commands",
+  "prosemirror-history",
+  "prosemirror-keymap",
+  "prosemirror-tables",
+];
+
+interface PackageExportTarget {
+  import?: string;
+  default?: string;
+  types?: string;
+}
+
+interface PackageManifest {
+  name?: string;
+  exports?: Record<string, string | PackageExportTarget>;
+}
+
+function resolveLocalKdocConfig(localDir: string | undefined): {
+  aliases: Alias[];
+  exclude: string[];
+  allow: string[];
+} {
+  if (!localDir || !localDir.trim()) {
+    return { aliases: [], exclude: [], allow: [] };
+  }
+  const root = path.resolve(localDir.trim());
+  const aliases: Alias[] = [];
+  const exclude: string[] = [];
+
+  for (const dirName of KDOC_SDK_PACKAGES) {
+    const pkgRoot = path.join(root, "packages", dirName);
+    const pkgJsonPath = path.join(pkgRoot, "package.json");
+    if (!fs.existsSync(pkgJsonPath)) {
+      throw new Error(`Invalid KDOC_LOCAL_DIR: missing ${pkgJsonPath}`);
+    }
+    const pkgJson = JSON.parse(
+      fs.readFileSync(pkgJsonPath, "utf8"),
+    ) as PackageManifest;
+    if (typeof pkgJson.name !== "string" || !pkgJson.name) {
+      throw new Error(`Invalid KDOC_LOCAL_DIR: missing name in ${pkgJsonPath}`);
+    }
+    const pkgName = pkgJson.name;
+    exclude.push(pkgName);
+
+    const entries = Object.entries(pkgJson.exports ?? {}).sort(
+      ([a], [b]) => b.length - a.length,
+    );
+    for (const [subpath, target] of entries) {
+      const specifier =
+        subpath === "."
+          ? pkgName
+          : `${pkgName}/${subpath.replace(/^\.\//, "")}`;
+      const resolvedRel =
+        typeof target === "string"
+          ? target
+          : (target.import ?? target.default ?? target.types);
+      if (typeof resolvedRel !== "string") continue;
+      aliases.push({
+        find: specifier,
+        replacement: path.resolve(pkgRoot, resolvedRel),
+      });
+    }
+  }
+
+  return { aliases, exclude, allow: [root] };
+}
+
+const adminRoot = fileURLToPath(new URL(".", import.meta.url));
+const repoRoot = path.resolve(adminRoot, "../..");
+const localKdoc = resolveLocalKdocConfig(process.env.KDOC_LOCAL_DIR);
 
 // https://vite.dev/config/
 //
@@ -11,6 +103,10 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: process.env.DOCFABRIC_ADMIN_BASE || "/",
   plugins: [tailwindcss(), react()],
+  resolve: {
+    alias: localKdoc.aliases,
+    dedupe: DEDUPE_PACKAGES,
+  },
   optimizeDeps: {
     exclude: [
       // The vendored designer dist must stay out of pre-bundling or esbuild
@@ -21,6 +117,7 @@ export default defineConfig({
       // and must stay excluded from Vite dependency pre-bundling (P2-T171).
       "@jacktea/pdf-viewer-core",
       "@jacktea/pdf-viewer-component",
+      ...localKdoc.exclude,
     ],
     include: [
       // Excluding the designer stops Vite from following its dependency graph,
@@ -86,7 +183,7 @@ export default defineConfig({
             },
             {
               name: "editor-core",
-              test: /(packages[\\/]kdoc-(editor|tiptap|renderer|diff)[\\/]|node_modules[\\/](@tiptap|prosemirror-)[\\/])/,
+              test: /(node_modules[\\/]@jacktea[\\/]kdoc-(editor|tiptap|renderer|diff|markdown)[\\/]|packages[\\/]kdoc-(editor|tiptap|renderer|diff|markdown)[\\/]|node_modules[\\/](@tiptap|prosemirror-)[\\/])/,
               priority: 40,
             },
             {
@@ -110,6 +207,9 @@ export default defineConfig({
     port: 5173,
     // Bind all interfaces so the dev console is reachable from LAN addresses.
     host: true,
+    ...(localKdoc.allow.length > 0
+      ? { fs: { allow: [adminRoot, repoRoot, ...localKdoc.allow] } }
+      : {}),
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8080",

@@ -90,7 +90,7 @@ test("retired cross-site files and switches stay deleted from code and contracts
 
 test("KDoc and OpenAPI keep only the V1 author model", () => {
   const kdoc = JSON.parse(
-    readFileSync(join(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),
+    readFileSync(join(repoRoot, "api/schemas/kdoc.schema.json"), "utf8"),
   );
   assert.equal(kdoc.properties.version.const, 1);
   const defs = Object.keys(kdoc.$defs);

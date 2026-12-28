@@ -1,9 +1,9 @@
 # Docker build context for deploy/docker/*.Dockerfile (P3-T029).
 #
 # Both images build from the repository root because the workspace packages
-# (@docfabric/kdoc-renderer, @docfabric/admin-web) are pnpm workspace
-# dependencies. Everything here is either rebuilt inside the image or never
-# needed by the build.
+# (@docfabric/api-contract-model, @docfabric/admin-web, @docfabric/ui) are pnpm
+# workspace dependencies. Everything here is either rebuilt inside the image or
+# never needed by the build.
 
 # VCS and editor state
 .git

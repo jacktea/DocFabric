@@ -6,13 +6,13 @@ import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
 import { undo } from "@tiptap/pm/history";
-import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   createEditorExtensions,
   editorStatePlugins,
   toKdocInput,
-} from "@docfabric/kdoc-editor/core";
-import { dragBlockRange } from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
+import { dragBlockRange } from "@jacktea/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

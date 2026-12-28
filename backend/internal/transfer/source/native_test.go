@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/pkg/transfer"
-	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
+	"github.com/jacktea/kdoc/transfer"
+	"github.com/jacktea/kdoc/transfer/nativepkg"
 )
 
 func TestProjectNativeSpaceTreeZeroLeakSkeletonAndDocNesting(t *testing.T) {

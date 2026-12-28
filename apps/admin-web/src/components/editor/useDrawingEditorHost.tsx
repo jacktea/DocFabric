@@ -3,7 +3,7 @@ import type {
   KdocDrawingEditorRequest,
   KdocDrawingEditorResult,
   KdocDrawingService,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   createKdocDrawingService,
   type DrawingService,

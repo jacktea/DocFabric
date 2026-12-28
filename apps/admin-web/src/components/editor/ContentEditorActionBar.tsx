@@ -6,7 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@docfabric/ui";
-import type { KdocEditorVariant } from "@docfabric/kdoc-editor";
+import type { KdocEditorVariant } from "@jacktea/kdoc-editor";
 import type { EditorWidthMode } from "../layout/layoutPreferences.tsx";
 import { EditorVariantToggle } from "./EditorVariantToggle.tsx";
 import { EditorWidthToggle } from "./EditorWidthToggle.tsx";

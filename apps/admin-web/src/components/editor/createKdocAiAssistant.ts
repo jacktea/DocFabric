@@ -2,7 +2,7 @@ import type {
   KdocAiAuthoringRequest,
   KdocAiStreamHandlers,
   KdocEditorAiAssistant,
-} from "@docfabric/kdoc-editor";
+} from "@jacktea/kdoc-editor";
 import type {
   AiAuthoringStreamRequest,
   AiAuthoringTargetType,

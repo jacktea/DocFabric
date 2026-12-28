@@ -973,14 +973,8 @@ try {
   );
 
   // -------------------------------------------------------- renderer and admin
-  command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-    cwd: root,
-  });
   // The Admin editor imports the built package, not the source; rebuild after
   // the shared popover/NodeView changes so the browser exercises current code.
-  command("pnpm", ["--dir", "packages/kdoc-editor", "build"], {
-    cwd: root,
-  });
   command("pnpm", ["--dir", "apps/site-renderer", "build"], {
     cwd: root,
     env: {

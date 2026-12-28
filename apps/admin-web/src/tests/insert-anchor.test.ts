@@ -6,12 +6,12 @@ import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
-import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
+import { createEditorExtensions } from "@jacktea/kdoc-editor/core";
 import {
   insertRangeAt,
   selectionInsertAnchor,
   slashInsertTarget,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 

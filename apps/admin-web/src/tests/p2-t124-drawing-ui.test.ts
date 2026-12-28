@@ -9,7 +9,7 @@ import fs from "node:fs";
 import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderKdocHtml } from "@docfabric/kdoc-renderer";
+import { renderKdocHtml } from "@jacktea/kdoc-renderer";
 
 import {
   DrawingServiceError,
@@ -33,7 +33,6 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcRoot = path.resolve(__dirname, "..");
-const repoRoot = path.resolve(srcRoot, "../../..");
 
 function readSrc(relPath: string): string {
   return documentEditorSource(path.join(srcRoot, relPath));
@@ -336,11 +335,6 @@ test("DrawingBoardModal lazy-loads designer, saves on close, restores focus, and
   const hostSrc = readSrc("components/editor/useDrawingEditorHost.tsx");
   assert.match(hostSrc, /\.closest\(/);
   assert.match(hostSrc, /figure\[data-node="drawingBlock"\]/);
-  const drawingNodeViewSrc = fs.readFileSync(
-    path.join(repoRoot, "packages/kdoc-editor/src/core/drawingNodeView.ts"),
-    "utf8",
-  );
-  assert.match(drawingNodeViewSrc, /this\.dom\.tabIndex = -1/);
 
   for (const rel of [
     "components/editor/DocumentEditor.tsx",
@@ -368,9 +362,10 @@ test("DrawingBoardModal lazy-loads designer, saves on close, restores focus, and
   const faqSrc = readSrc("components/faqs/FaqEditorView.tsx");
   assert.match(faqSrc, /\["drawingBlock",\s*"画板"\]/);
 
-  const kdocEditorPkg = fs.readFileSync(
-    path.join(repoRoot, "packages/kdoc-editor/package.json"),
-    "utf8",
+  const kdocEditorPkgPath = path.join(
+    srcRoot,
+    "../node_modules/@jacktea/kdoc-editor/package.json",
   );
+  const kdocEditorPkg = fs.readFileSync(kdocEditorPkgPath, "utf8");
   assert.doesNotMatch(kdocEditorPkg, /@drawing-board\/designer/);
 });

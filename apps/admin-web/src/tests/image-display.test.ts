@@ -5,15 +5,15 @@
 // width/height/align；src/version 等越界属性判错）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   createImageDisplayRecord,
   createImageDisplayRef,
   imageAltSemantics,
   resolveImageDisplay,
-} from "@docfabric/kdoc-editor/core";
-import { createEditorExtensions, leaves } from "@docfabric/kdoc-editor/core";
-import { ImageNodeView } from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
+import { createEditorExtensions, leaves } from "@jacktea/kdoc-editor/core";
+import { ImageNodeView } from "@jacktea/kdoc-editor/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { assetPreviews } from "../components/assets/assetPreview.ts";
 import type {

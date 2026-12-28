@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { KdocAiContextMeta } from "@docfabric/kdoc-editor/core";
+import type { KdocAiContextMeta } from "@jacktea/kdoc-editor/core";
 import {
   AiServiceError,
   HttpAiService,

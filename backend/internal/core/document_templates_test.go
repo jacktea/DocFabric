@@ -9,8 +9,8 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
-	"github.com/jacktea/DocFabric/pkg/kdoc"
-	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
+	"github.com/jacktea/kdoc/kdoc"
+	"github.com/jacktea/kdoc/transfer/nativepkg"
 )
 
 func TestBuiltinTemplatesValid(t *testing.T) {

@@ -8,12 +8,12 @@ import assert from "node:assert/strict";
 import { getSchema, type Editor } from "@tiptap/core";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { CellSelection, TableMap } from "@tiptap/pm/tables";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   createEditorExtensions,
   editorStatePlugins,
   toKdocInput,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   mergeTableCells,
   splitTableCells,
@@ -27,8 +27,8 @@ import {
   canMergeTableCells,
   canSplitTableCells,
   type EditorCommand,
-} from "@docfabric/kdoc-editor/core";
-import { UNSET_BORDER } from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
+import { UNSET_BORDER } from "@jacktea/kdoc-editor/core";
 import {
   EDITOR_DRAG_MIN_WIDTH,
   cellBackgroundStyle,
@@ -37,7 +37,7 @@ import {
   isContractWidth,
   isResolvedColwidth,
   isUnsetOrPartialColwidth,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

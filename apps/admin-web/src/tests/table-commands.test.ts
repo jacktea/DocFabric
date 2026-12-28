@@ -9,13 +9,13 @@ import assert from "node:assert/strict";
 import { getSchema, type Editor } from "@tiptap/core";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { goToNextCell } from "@tiptap/pm/tables";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   createEditorExtensions,
   createTableContent,
   editorStatePlugins,
   toKdocInput,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   insertTableRowBelow,
   tableMetrics,
@@ -38,7 +38,7 @@ import {
   moveTableColumn,
   resolvedTableColumnWidths,
   type EditorCommand,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

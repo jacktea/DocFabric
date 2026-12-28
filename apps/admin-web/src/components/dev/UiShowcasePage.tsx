@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import "@docfabric/kdoc-renderer/styles.css";
+import "@jacktea/kdoc-renderer/styles.css";
 import {
   Alert,
   AlertAction,

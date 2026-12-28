@@ -95,8 +95,8 @@ function makeApp(fixtures = {}) {
     join(pnpm, "node_modules/unused"),
   );
   symlinkSync(".pnpm/astro@5.4.2_test/node_modules/astro", join(nm, "astro"));
-  put(join(nm, "@docfabric/kdoc-renderer/package.json"), "{}");
-  put(join(nm, "@docfabric/kdoc-renderer/dist/index.js"), "export {};\n");
+  put(join(nm, "@jacktea/kdoc-renderer/package.json"), "{}");
+  put(join(nm, "@jacktea/kdoc-renderer/dist/index.js"), "export {};\n");
   mkdirSync(join(nm, "@astrojs"), { recursive: true });
   symlinkSync(
     "../.pnpm/astrojs+node@9.0.0_astro@5.4.2/node_modules/@astrojs/node",
@@ -132,7 +132,7 @@ test("pnpmDirNameFromPath extracts the store directory and ignores other paths",
   );
   assert.equal(
     pnpmDirNameFromPath(
-      "/deploy/node_modules/@docfabric/kdoc-renderer/dist/index.js",
+      "/deploy/node_modules/@jacktea/kdoc-renderer/dist/index.js",
     ),
     null,
   );
@@ -176,7 +176,7 @@ test("prune keeps reachable packages, drops the rest and strips non-runtime file
     // Top-level links follow the store; unreachable workspace copies are gone.
     assert.ok(lstatSync(join(nodeModulesDir, "astro")).isSymbolicLink());
     assert.ok(!existsSync(join(nodeModulesDir, "@astrojs")));
-    assert.ok(!existsSync(join(nodeModulesDir, "@docfabric")));
+    assert.ok(!existsSync(join(nodeModulesDir, "@jacktea")));
 
     // Hidden hoist links stay only for kept packages.
     assert.ok(
@@ -311,12 +311,102 @@ test("dry run reports the same plan without touching the filesystem", () => {
     assert.equal(summary.removedDirs.length, 3);
     assert.equal(summary.strippedFiles, 4);
     assert.ok(existsSync(join(nodeModulesDir, ".pnpm/mermaid@12.4.0")));
-    assert.ok(existsSync(join(nodeModulesDir, "@docfabric/kdoc-renderer")));
+    assert.ok(existsSync(join(nodeModulesDir, "@jacktea/kdoc-renderer")));
     assert.ok(
       existsSync(
         join(nodeModulesDir, ".pnpm/kleur@4.1.5/node_modules/kleur/index.d.ts"),
       ),
     );
+  } finally {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+});
+
+test("analyzeServerBundle expands transitive dependencies of ESM-only conservative packages", async () => {
+  const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+  const repoPnpm = join(repoRoot, "node_modules/.pnpm");
+  const lexerStore = readdirSync(repoPnpm).find((name) =>
+    name.startsWith("es-module-lexer@"),
+  );
+  assert.ok(lexerStore, "the test needs the installed es-module-lexer store");
+  const appDir = mkdtempSync(
+    join(tmpdir(), "docfabric-runtime-esm-closure-test-"),
+  );
+  try {
+    const nm = join(appDir, "node_modules");
+    const pnpm = join(nm, ".pnpm");
+    const lexerManifest = join(
+      pnpm,
+      lexerStore,
+      "node_modules/es-module-lexer/package.json",
+    );
+    mkdirSync(dirname(lexerManifest), { recursive: true });
+    cpSync(
+      join(repoPnpm, lexerStore, "node_modules/es-module-lexer"),
+      join(pnpm, lexerStore, "node_modules/es-module-lexer"),
+      { recursive: true },
+    );
+
+    const esmDir = "esm-only-pkg@1.0.0";
+    const depDir = "transitive-dep@1.0.0";
+    put(
+      join(pnpm, esmDir, "node_modules/esm-only-pkg/package.json"),
+      JSON.stringify({
+        name: "esm-only-pkg",
+        version: "1.0.0",
+        type: "module",
+        exports: {
+          ".": {
+            import: "./index.js",
+          },
+        },
+        dependencies: {
+          "transitive-dep": "1.0.0",
+        },
+      }),
+    );
+    put(
+      join(pnpm, esmDir, "node_modules/esm-only-pkg/index.js"),
+      'export { dep } from "transitive-dep";\n',
+    );
+    put(
+      join(pnpm, depDir, "node_modules/transitive-dep/package.json"),
+      JSON.stringify({
+        name: "transitive-dep",
+        version: "1.0.0",
+        type: "module",
+        exports: {
+          ".": {
+            import: "./index.js",
+          },
+        },
+      }),
+    );
+    put(
+      join(pnpm, depDir, "node_modules/transitive-dep/index.js"),
+      "export const dep = 42;\n",
+    );
+    mkdirSync(join(pnpm, "node_modules"), { recursive: true });
+    symlinkSync(
+      `../${esmDir}/node_modules/esm-only-pkg`,
+      join(pnpm, "node_modules/esm-only-pkg"),
+    );
+    symlinkSync(
+      `../${depDir}/node_modules/transitive-dep`,
+      join(pnpm, "node_modules/transitive-dep"),
+    );
+    symlinkSync(
+      `.pnpm/${esmDir}/node_modules/esm-only-pkg`,
+      join(nm, "esm-only-pkg"),
+    );
+    put(
+      join(appDir, "dist/server/entry.mjs"),
+      'import { dep } from "esm-only-pkg"; export const value = dep;\n',
+    );
+
+    const inputs = await analyzeServerBundle(appDir);
+    const { keepDirs } = selectReachablePackages(inputs, { appDir });
+    assert.deepEqual([...keepDirs].sort(), [esmDir, depDir]);
   } finally {
     rmSync(appDir, { recursive: true, force: true });
   }

@@ -4,7 +4,7 @@ package publicationcontract
 import (
 	"encoding/json"
 
-	"github.com/jacktea/DocFabric/pkg/kdoc"
+	"github.com/jacktea/kdoc/kdoc"
 )
 
 var formalSchemas = func() map[string]any {

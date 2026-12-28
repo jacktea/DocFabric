@@ -6,8 +6,8 @@ import {
   Button,
   ConsoleIcon,
 } from "@docfabric/ui";
-import { renderKdocHtml, type KDocNode } from "@docfabric/kdoc-renderer";
-import "@docfabric/kdoc-renderer/styles.css";
+import { renderKdocHtml, type KDocNode } from "@jacktea/kdoc-renderer";
+import "@jacktea/kdoc-renderer/styles.css";
 import { AsyncState, HelpTip, ModalDialog } from "../patterns/index.ts";
 import { useConsoleServices } from "../../services/consoleServices.ts";
 import type {

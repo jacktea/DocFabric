@@ -907,7 +907,7 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if len(contract.Operations) != 350 {
 		t.Fatalf("operations=%d, want 350", len(contract.Operations))
 	}
-	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
+	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "./schemas/kdoc.schema.json" {
 		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)
 	}
 	if len(contract.Tags) != 18 {

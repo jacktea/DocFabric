@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from "@docfabric/ui";
 import { useEffect, useMemo } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { kdocToTiptap, type TiptapDocument } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, type TiptapDocument } from "@jacktea/kdoc-tiptap";
 import type { SnippetBody } from "../../services/snippetService.ts";
 import {
   contentForEditor,
@@ -10,8 +10,8 @@ import {
   type AttachmentDisplayRef,
   type ImageDisplayRef,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
-import "@docfabric/kdoc-editor/styles.css";
+} from "@jacktea/kdoc-editor/core";
+import "@jacktea/kdoc-editor/styles.css";
 
 /** Adapter boundary: fail closed on unknown/invalid KDoc instead of rendering guesses. */
 export function snippetBodyToTiptap(body: SnippetBody): TiptapDocument {

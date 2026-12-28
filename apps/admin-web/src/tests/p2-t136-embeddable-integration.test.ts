@@ -55,9 +55,9 @@ function withMockWindowStorage(
   }
 }
 
-test("P2-T136: all 6 admin-web diff entries import KdocDiffView and styles from @docfabric/kdoc-diff while keeping kdoc-editor/react compat", () => {
+test("P2-T136: all 5 admin-web diff entries import KdocDiffView and styles from @jacktea/kdoc-diff", () => {
   const adminPkg = JSON.parse(readRepoFile("apps/admin-web/package.json"));
-  assert.equal(adminPkg.dependencies["@docfabric/kdoc-diff"], "workspace:*");
+  assert.equal(adminPkg.dependencies["@jacktea/kdoc-diff"], "0.0.2");
 
   const diffFiles = [
     "components/editor/ContentReviewWorkbench.tsx",
@@ -71,42 +71,29 @@ test("P2-T136: all 6 admin-web diff entries import KdocDiffView and styles from 
     const src = readAdminSrc(rel);
     assert.match(
       src,
-      /import\s+\{[^}]*\bKdocDiffView\b[^}]*\}\s+from\s+["']@docfabric\/kdoc-diff["']/,
-      `${rel} must import KdocDiffView directly from @docfabric/kdoc-diff`,
+      /import\s+\{[^}]*\bKdocDiffView\b[^}]*\}\s+from\s+["']@jacktea\/kdoc-diff["']/,
+      `${rel} must import KdocDiffView directly from @jacktea/kdoc-diff`,
     );
     assert.match(
       src,
-      /import\s+["']@docfabric\/kdoc-diff\/styles\.css["'];/,
-      `${rel} must import @docfabric/kdoc-diff/styles.css`,
+      /import\s+["']@jacktea\/kdoc-diff\/styles\.css["'];/,
+      `${rel} must import @jacktea/kdoc-diff/styles.css`,
     );
     assert.doesNotMatch(
       src,
-      /from\s+["']@docfabric\/kdoc-editor\/react["']/,
-      `${rel} must no longer import KdocDiffView from @docfabric/kdoc-editor/react`,
+      /from\s+["']@jacktea\/kdoc-editor\/react["']/,
+      `${rel} must no longer import KdocDiffView from @jacktea/kdoc-editor/react`,
     );
   }
 
-  // ContentReviewWorkbench also takes inlineTextDiff from @docfabric/kdoc-diff
+  // ContentReviewWorkbench also takes inlineTextDiff from @jacktea/kdoc-diff
   const workbenchSrc = readAdminSrc(
     "components/editor/ContentReviewWorkbench.tsx",
   );
   assert.match(
     workbenchSrc,
-    /import\s+\{[^}]*\binlineTextDiff\b[^}]*\}\s+from\s+["']@docfabric\/kdoc-diff["']/,
+    /import\s+\{[^}]*\binlineTextDiff\b[^}]*\}\s+from\s+["']@jacktea\/kdoc-diff["']/,
   );
-
-  // Backward-compatible re-export in @docfabric/kdoc-editor/react remains intact
-  const kdocReactBarrel = readRepoFile(
-    "packages/kdoc-editor/src/react/index.ts",
-  );
-  assert.match(
-    kdocReactBarrel,
-    /export\s+\*\s+from\s+["']\.\/chrome\/KdocDiffView\.tsx["']/,
-  );
-  const kdocDiffShim = readRepoFile(
-    "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
-  );
-  assert.match(kdocDiffShim, /from\s+["']@docfabric\/kdoc-diff["']/);
 });
 
 test("P2-T136: editorVariantPreference defaults to block, persists safely, and degrades on SSR / storage errors", () => {
@@ -228,7 +215,7 @@ test("P2-T136: Document, FAQ, and Snippet editors wire classic-full variant swit
   );
 });
 
-test("P2-T136: check-ui-boundaries enforces standalone kdoc-diff & kdoc-editor boundaries", () => {
+test("P2-T136: check-ui-boundaries passes for admin-web and @docfabric/ui", () => {
   const result = spawnSync(
     process.execPath,
     [path.join(adminRoot, "scripts/check-ui-boundaries.mjs")],
@@ -239,11 +226,4 @@ test("P2-T136: check-ui-boundaries enforces standalone kdoc-diff & kdoc-editor b
     0,
     `check-ui-boundaries failed: ${result.stderr || result.stdout}`,
   );
-  const scriptSrc = fs.readFileSync(
-    path.join(adminRoot, "scripts/check-ui-boundaries.mjs"),
-    "utf8",
-  );
-  assert.match(scriptSrc, /packages\/kdoc-diff\/src/);
-  assert.match(scriptSrc, /packages\/kdoc-diff\/package\.json/);
-  assert.match(scriptSrc, /packages\/kdoc-diff\/src\/react\/KdocDiffView\.tsx/);
 });

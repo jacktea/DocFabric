@@ -75,7 +75,6 @@ vendor/
 /vendor/*
 !/vendor/packages/
 go.work
-!/go.work
 go.work.sum
 __debug_bin*
 

@@ -221,15 +221,6 @@ test("P8-T028: DataTable 业务调用方稳定依赖、SplitBlockRow HTML memo �
   assert.match(faqMgmt, /listPagination = useMemo/);
   assert.doesNotMatch(faqMgmt, /getRowKey=\{\(row\) =>/);
 
-  const kdocDiff = fs.readFileSync(
-    path.resolve(
-      adminRoot,
-      "../../packages/kdoc-diff/src/react/KdocDiffView.tsx",
-    ),
-    "utf8",
-  );
-  assert.match(kdocDiff, /const \{ leftHtml, rightHtml \} = useMemo\(/);
-
   const faqGenModal = fs.readFileSync(
     path.join(adminRoot, "src/components/ai/GenerateFaqDraftsModal.tsx"),
     "utf8",

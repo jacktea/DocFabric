@@ -2,7 +2,7 @@ import {
   canonicalMermaidCode,
   hashMermaidCodeSha256,
   renderMermaidToPng,
-} from "@docfabric/kdoc-renderer";
+} from "@jacktea/kdoc-renderer";
 import type {
   MermaidRenderMissingRequest,
   PutMermaidRenderCacheRequest,

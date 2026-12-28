@@ -3,7 +3,7 @@
 import type {
   KdocDrawingService,
   KdocPreviewHost,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import type { AssetService } from "../services/assetService.ts";
 import {
   createDrawingService,

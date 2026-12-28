@@ -1399,7 +1399,7 @@ test("real validator rejects malformed OAS metadata and unresolved formal refs",
   // Use absolute local KDoc references only inside the negative parser fixtures.
   api.components.schemas.KDoc.$ref = resolve(
     repoRoot,
-    "packages/kdoc-schema/schema.json",
+    "api/schemas/kdoc.schema.json",
   );
   const badInfo = structuredClone(api);
   delete badInfo.info.title;
@@ -1472,21 +1472,43 @@ test("fixture expectations, coverage and identities cannot silently drift", asyn
 test("API embeds the complete existing KDoc acceptance language without a private copy", async () => {
   const api = await loadOpenAPI();
   const validate = compileAPI(api).validate;
-  const manifest = JSON.parse(
+  for (const rel of [
+    "api/schemas/fixtures/kdoc-valid.json",
+    "api/schemas/fixtures/kdoc-valid-document-links.json",
+    "api/schemas/fixtures/kdoc-rich-document.json",
+  ]) {
+    const input = JSON.parse(readFileSync(resolve(repoRoot, rel), "utf8"));
+    const result = validate({ $ref: "#/components/schemas/KDoc" }, input);
+    assert.equal(result.valid, true, `${rel}: ${result.errors.join("; ")}`);
+  }
+  const baseValid = JSON.parse(
     readFileSync(
-      resolve(repoRoot, "packages/kdoc-schema/fixtures/cases.json"),
+      resolve(repoRoot, "api/schemas/fixtures/kdoc-valid.json"),
       "utf8",
     ),
   );
-  for (const entry of manifest.entries) {
-    const input = JSON.parse(
-      readFileSync(
-        resolve(repoRoot, "packages/kdoc-schema/fixtures", entry.file),
-        "utf8",
-      ),
-    );
-    const result = validate({ $ref: "#/components/schemas/KDoc" }, input);
-    assert.equal(result.valid, entry.expect === "valid", entry.file);
+  for (const [name, bad] of [
+    ["unsupported-version", { ...baseValid, version: 2 }],
+    [
+      "forbidden-html",
+      {
+        ...baseValid,
+        content: [{ type: "html", id: "bad-html" }],
+      },
+    ],
+    [
+      "duplicate-block-id",
+      {
+        ...baseValid,
+        content: [
+          { type: "paragraph", id: "dup", content: [] },
+          { type: "paragraph", id: "dup", content: [] },
+        ],
+      },
+    ],
+  ]) {
+    const result = validate({ $ref: "#/components/schemas/KDoc" }, bad);
+    assert.equal(result.valid, false, String(name));
   }
 });
 

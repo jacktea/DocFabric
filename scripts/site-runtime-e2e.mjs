@@ -716,9 +716,6 @@ try {
   markPass("local admin and reader accounts created through the real Core API");
 
   // -------------------------------------------------------- renderer and admin
-  command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-    cwd: root,
-  });
   command("pnpm", ["--dir", "apps/site-renderer", "build"], {
     cwd: root,
     env: {

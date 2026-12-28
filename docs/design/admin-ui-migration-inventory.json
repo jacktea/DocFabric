@@ -1779,207 +1779,6 @@
       "p2_t057_note": "Verified entry styling import order (tokens/styles before App/ThemeProvider) across all 4 console themes and system preference; no markup changes required."
     },
     {
-      "path": "packages/kdoc-diff/src/react/KdocDiffView.tsx",
-      "issue": "P2-T136",
-      "status": "Done",
-      "baseline_sha256": "fa08960d893cab4d85cbae837ff699dc798ab497fabad50eb47fb55c55b41cd6",
-      "evidence": "docs/issues/evidence/P2-T136.md",
-      "p2_t136_note": "Self-contained standalone React diff view in @docfabric/kdoc-diff with zero @docfabric/ui, Tailwind, or Tiptap editor runtime dependencies."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/BlockEditorShell.tsx",
-      "issue": "P2-T134",
-      "status": "Done",
-      "baseline_sha256": "ddd3f8d80e4949e7fd55485988362e9e88c67b4932d71897c232765800ae411e",
-      "evidence": "docs/issues/evidence/P2-T134.md",
-      "p2_t134_note": "Block-mode editor shell extracted from KdocEditor.tsx preserving dual-track handles, drag reorder, slash menu, and selection bubble."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/AiAuthoringPanel.tsx",
-      "issue": "P9-T005",
-      "status": "Done",
-      "baseline_sha256": "09d2a6ea249c404f779a39e4d4a090623af6de9c68817a65c01b37fefa94199a",
-      "evidence": "docs/issues/evidence/P9-T005.md",
-      "p9_t005_note": "Shared inline AI authoring/rewrite streaming preview panel built on @docfabric/ui primitives and KdocDiffView."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "12a08249dc4ad804d539a0967e66d669b1c8043fedd01247e1d6aca12c03531d",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/BorderPanel.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "41fdee5a1e431409c6f89639b8f7fd3e27cb5a7b24eb0ec738ad1d09d51190d6",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/ClassicToolbar.tsx",
-      "issue": "P2-T134",
-      "status": "Done",
-      "baseline_sha256": "153c222634eb972058d1869197166805207eda2bd8b3263ae279c4baac62960b",
-      "evidence": "docs/issues/evidence/P2-T134.md",
-      "p2_t134_note": "Classic rich-text toolbar built on @docfabric/ui Button, IconButton, EditorIcon, ColorPickerPanels, BorderPanel, and TableGridPicker with classic-standard / classic-full presets, responsive overflow, and nestingPolicy gates."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "700ce0fb0eb5fc81a8abadfa23f4c556e53f23b86e54d98e32e47e32e66728ca",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/ColumnPopToolbar.tsx",
-      "issue": "P2-T147",
-      "status": "Done",
-      "baseline_sha256": "a9db11f31b228e65cbb9d9fae0dd5376704e252bab621cd21af1afc75ecd1e8f",
-      "evidence": "docs/issues/evidence/P2-T147.md",
-      "p2_t147_note": "Created with EditorPrimitives Button and EditorIcon; semantic kdoc-* classes only, zero Tailwind utilities."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/ColumnsCountPicker.tsx",
-      "issue": "P2-T149",
-      "status": "Done",
-      "baseline_sha256": "60a90a12be02d7c06cf70dfb0181e4129dba9f6c73432cdb18c66957fe605439",
-      "evidence": "docs/issues/evidence/P2-T149.md",
-      "note": "Created with semantic kdoc-columns-picker-* classes only, zero Tailwind utilities."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/DocumentToc.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "52a9abaa46160416437bb4351651fd8a6406c563edf258d81d4adda44771b946",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/EditorDialog.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "492d1756131386c0d9badec2cf48365e46613060857943c71db4634f99261e37",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/EditorIcon.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "6f8442e0ee9ca824ba9465928e8ad5422be973d8cfbbaeb2af9f7fa74568abfd",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
-      "issue": "P2-T135",
-      "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T135.md",
-      "p2_t135_note": "Self-contained accessible UI primitives for embeddable @docfabric/kdoc-editor (Button, Input, Textarea, Label, Switch, Badge, Alert, Select listbox, Dialog with Shadow DOM Portal support).",
-      "baseline_sha256": "ebe2365e40c5aa23ca2b04a744ddc7ad3845c10f470a19970711dfe566868bba"
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/IconButton.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "4ba0d7b978e17c6f25656e8195417a2a8f76ac34a96003a17c5966c370d889bb",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/ImageCropModal.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "56121e2e2eb581e31a2e7d09da4b65571599cf79abfd537b8f2935208f46783e",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "6ae7382354c76c3c7905ce011786bc22fedaba14266f3b6b21fa77d099a22385",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "0ce773d2cf89446767cc38bc20264b69f140875e0ad63ee5cb736e3f6dab8d27",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t065_note": "P2-T065 mapped .comparison-* CSS surfaces in styles.css to semantic UI tokens (preserving .kdoc-body) and added tabIndex={0} + aria-label='块级差异明细' on .comparison-changes for keyboard focusability."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/LinkPreviewPopover.tsx",
-      "issue": "editor-polish-2026-11-26",
-      "status": "Done",
-      "baseline_sha256": "b08c639614227b5684a16f5e9c07eb837984ef9f488d8d456246164128a0a789",
-      "evidence": "docs/issues/evidence/editor-polish-2026-11-26.md",
-      "editor_polish_note": "编辑态 documentLink 文字链接的目标文档简要预览浮层（查看原文经宿主 documentReferences.open 跳转）；复用共享渲染器弹层定位工具，壳样式在编辑器 chrome styles.css。"
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/NestedBlockHandles.tsx",
-      "issue": "P2-T128",
-      "status": "Done",
-      "baseline_sha256": "c78ad142142a27f5f9aa18521bdc211d923d46aabbc9f53dd9f334bc12a2d4dc",
-      "evidence": "docs/issues/evidence/P2-T128.md",
-      "p2_t128_note": "Dual-track outer & nested container sub-block handles built on @docfabric/ui Button and EditorIcon."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "a7d67118868338fc8d7774e91f9c07442bb5bccbab181eef5b712fc790de10c9",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/TableInsertGuide.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "b3d54d8e181d723076a8cf9a8a117288362ac5be133a7ac23d9bcefb2c47fa2d",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/chrome/TablePopToolbar.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "a07b29a897235bbba6cd9746085dd9d8cc9d6e160ed414959660666bbc2d03e4",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/ClassicEditorShell.tsx",
-      "issue": "P2-T134",
-      "status": "Done",
-      "baseline_sha256": "cdc7fa6d9e45862b3e07eba6d8ac53ba0ae811564786111b62d2b977dd964ff0",
-      "evidence": "docs/issues/evidence/P2-T134.md",
-      "p2_t134_note": "Classic rich-text editor shell hosting ClassicToolbar and contextual controls without requiring block-rail left gutter."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "5c9f9e59fcca57851555643347f25d3b065d6a9ae09b741f3705171db331380c",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
       "path": "packages/ui/src/components/alert-dialog.tsx",
       "issue": "P2-T055",
       "status": "Done",
@@ -2338,7 +2137,10 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t064_editors": {
@@ -2356,7 +2158,10 @@
       "peers": "pass",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t065_review_recovery": {
@@ -2374,7 +2179,10 @@
       "real_stack": "pass (11 groups: disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159.0.8154.6 + @axe-core/playwright)",
       "webkit": "pass (27.2 representative chain, 0 pageerrors)",
       "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "retired_shims": [
@@ -2512,7 +2320,9 @@
       "react_single_instance": "pass (react@19.3.1, react-dom@19.3.1)",
       "ui_showcase_chromium": "pass (4 themes pine/slate/warm/midnight + system + 1440/390px 0 overflow + @axe-core/playwright 0 violations + Section 7 SelectControl/DatePicker/nested ModalDialog Esc)",
       "kdoc_render_consistency": "pass (9/9 groups)",
-      "deferred": ["DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t067_exit": {

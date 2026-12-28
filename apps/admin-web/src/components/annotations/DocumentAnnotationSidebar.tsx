@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { ResolvedAnnotationAnchor } from "@docfabric/kdoc-editor/core";
+import type { ResolvedAnnotationAnchor } from "@jacktea/kdoc-editor/core";
 import {
   Alert,
   AlertDescription,

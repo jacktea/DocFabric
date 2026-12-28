@@ -1,4 +1,4 @@
-import type { KdocEditorVariant } from "@docfabric/kdoc-editor";
+import type { KdocEditorVariant } from "@jacktea/kdoc-editor";
 
 export const EDITOR_VARIANT_STORAGE_KEY = "docfabric.admin.editorVariant.v1";
 export const DEFAULT_EDITOR_VARIANT: KdocEditorVariant = "block";

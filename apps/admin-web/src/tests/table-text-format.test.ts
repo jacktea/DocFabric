@@ -10,22 +10,22 @@ import assert from "node:assert/strict";
 import { getSchema, type Editor } from "@tiptap/core";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { TableMap } from "@tiptap/pm/tables";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   createEditorExtensions,
   editorStatePlugins,
   toKdocInput,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   selectAllTable,
   selectTableRow,
   selectedCellPositions,
   toggleTableHeaderRow,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   convertibleBlocksInSelection,
   convertSelectedBlocks,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

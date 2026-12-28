@@ -8,13 +8,13 @@ import {
   attachKdocMermaid,
   attachKdocTabs,
   renderKdocHtml,
-} from "@docfabric/kdoc-renderer";
-import "@docfabric/kdoc-renderer/styles.css";
+} from "@jacktea/kdoc-renderer";
+import "@jacktea/kdoc-renderer/styles.css";
 import {
   prepareKdocPreview,
   type KdocPreviewHost,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import { Button } from "@docfabric/ui/components/button";
 import { Input } from "@docfabric/ui/components/input";
 import {

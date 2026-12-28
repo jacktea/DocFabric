@@ -29,7 +29,7 @@ test("KDoc relocation retains every definition/assertion; stale generation and m
     await SwaggerParser.parse(join(root, "api/openapi.yaml"))
   );
   const kdoc = JSON.parse(
-    readFileSync(join(root, "packages/kdoc-schema/schema.json"), "utf8"),
+    readFileSync(join(root, "api/schemas/kdoc.schema.json"), "utf8"),
   );
   const view = generatorView(raw, kdoc);
   /** @param {string} name @param {any} source */
@@ -66,7 +66,7 @@ test("KDoc relocation retains every definition/assertion; stale generation and m
     ajv.compile(kdoc)(
       JSON.parse(
         readFileSync(
-          join(root, "packages/kdoc-schema/examples/valid.json"),
+          join(root, "api/schemas/fixtures/kdoc-valid.json"),
           "utf8",
         ),
       ),
@@ -79,23 +79,40 @@ test("KDoc relocation retains every definition/assertion; stale generation and m
     components: view.components,
   });
   const original = new Ajv2020({ strict: false }).compile(kdoc);
-  const matrix = JSON.parse(
-    readFileSync(
-      join(root, "packages/kdoc-schema/fixtures/cases.json"),
-      "utf8",
-    ),
+  const sampleValid = JSON.parse(
+    readFileSync(join(root, "api/schemas/fixtures/kdoc-valid.json"), "utf8"),
   );
-  for (const entry of matrix.entries) {
-    const value = JSON.parse(
-      readFileSync(
-        join(root, "packages/kdoc-schema/fixtures", entry.file),
-        "utf8",
+  const cases = [
+    ["kdoc-valid", sampleValid],
+    [
+      "kdoc-valid-document-links",
+      JSON.parse(
+        readFileSync(
+          join(root, "api/schemas/fixtures/kdoc-valid-document-links.json"),
+          "utf8",
+        ),
       ),
-    );
+    ],
+    [
+      "kdoc-rich-document",
+      JSON.parse(
+        readFileSync(
+          join(root, "api/schemas/fixtures/kdoc-rich-document.json"),
+          "utf8",
+        ),
+      ),
+    ],
+    ["unsupported-version", { ...sampleValid, version: 2 }],
+    [
+      "forbidden-html",
+      { ...sampleValid, content: [{ type: "html", id: "bad-html" }] },
+    ],
+  ];
+  for (const [name, value] of cases) {
     assert.equal(
       relocated(value),
       original(value),
-      `relocated Schema: ${entry.file}`,
+      `relocated Schema: ${name}`,
     );
   }
   await generate("check");
@@ -107,7 +124,7 @@ test("KDoc relocation retains every definition/assertion; stale generation and m
   }
   writeFileSync(join(copy, outputs[0]), "// stale output\n");
   await assert.rejects(generate("check", copy), /Codegen drift/);
-  rmSync(join(copy, "packages/kdoc-schema/schema.json"));
+  rmSync(join(copy, "api/schemas/kdoc.schema.json"));
   await assert.rejects(generate("check", copy), /ENOENT/);
 });
 

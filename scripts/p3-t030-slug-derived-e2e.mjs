@@ -557,9 +557,6 @@ try {
   );
   void workerProcess;
 
-  command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-    cwd: root,
-  });
   command("pnpm", ["--dir", "apps/site-renderer", "build"], {
     cwd: root,
     env: {

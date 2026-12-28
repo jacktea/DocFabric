@@ -1,4 +1,4 @@
-import type { EditorIconName } from "@docfabric/kdoc-editor/react";
+import type { EditorIconName } from "@jacktea/kdoc-editor/react";
 
 export const stateNames = {
   draft: "草稿",

@@ -56,12 +56,12 @@ import {
   tiptapToKdoc,
   kdocToTiptap,
   type TiptapDocument,
-} from "@docfabric/kdoc-tiptap";
+} from "@jacktea/kdoc-tiptap";
 import {
   analyzeSnippetSchemaCompatibility,
   FAQ_ANSWER_RESTRICTION,
-} from "@docfabric/kdoc-editor/core";
-import { KdocEditor } from "@docfabric/kdoc-editor";
+} from "@jacktea/kdoc-editor/core";
+import { KdocEditor } from "@jacktea/kdoc-editor";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import { SnippetPickerModal } from "../snippets/SnippetPickerModal.tsx";
 import { formatDegradedKinds } from "../snippets/snippetPickerModel.ts";
@@ -73,7 +73,7 @@ import { AddLocaleDialog } from "./faq-parts/AddLocaleDialog.tsx";
 import { useFaqEditorData } from "./faq-parts/useFaqEditorData.tsx";
 import { type AiService } from "../../services/aiService.ts";
 import type { Project } from "../../types.ts";
-import "@docfabric/kdoc-editor/styles.css";
+import "@jacktea/kdoc-editor/styles.css";
 
 const AUDIENCES = [
   "Customer",

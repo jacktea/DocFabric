@@ -5,8 +5,11 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { schemaPath as kdocPath } from "./kdoc-contract.mjs";
-import { inspectDocumentLinks } from "../packages/kdoc-tiptap/src/document-links.mjs";
-import { createKDocValidator, sortIssues } from "./kdoc-validator.mjs";
+import {
+  createKDocValidator,
+  inspectDocumentLinks,
+  sortIssues,
+} from "./kdoc-validator.mjs";
 
 export const schemaPath = new URL(
   "../packages/publication-schema/schema.json",
@@ -774,9 +777,7 @@ export function checkDocumentLinkBindings() {
     JSON.parse(readFileSync(new URL("../" + file, import.meta.url), "utf8"));
   const historical = read("packages/publication-schema/examples/valid.json");
   const matrix = read(documentLinkBindingFixture);
-  const fixture = read(
-    "packages/kdoc-schema/fixtures/cases/valid-document-links.json",
-  );
+  const fixture = read("api/schemas/fixtures/kdoc-valid-document-links.json");
   const validator = createPublicationValidator();
   assert.ok(matrix.cases.length >= 8);
   for (const { name, expect, bindings, targetAnchor } of matrix.cases) {

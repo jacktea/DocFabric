@@ -19107,7 +19107,7 @@ components:
           minimum: 1
           description: Optional 1-based target slot among siblings; omitted appends at the end
     KDoc:
-      $ref: ../packages/kdoc-schema/schema.json
+      $ref: ./schemas/kdoc.schema.json
       description: >-
         Formal KDoc V1. Validators enforce unique block IDs, contiguous
         non-overlapping documentLink occurrences, and a non-empty blockId on

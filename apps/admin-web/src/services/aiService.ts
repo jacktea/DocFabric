@@ -2,7 +2,7 @@ import type { components } from "@docfabric/core-client";
 import type {
   KdocAiContextMeta,
   KdocAiStreamHandlers,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   createManagedCoreClient,
   DEFAULT_API_BASE_URL,

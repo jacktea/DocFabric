@@ -9,8 +9,8 @@ import {
   revealKdocAnchor,
   type KDocNode,
   type KdocRenderContext,
-} from "@docfabric/kdoc-renderer";
-import "@docfabric/kdoc-renderer/styles.css";
+} from "@jacktea/kdoc-renderer";
+import "@jacktea/kdoc-renderer/styles.css";
 import type {
   PreviewBindings,
   PreviewDocument,

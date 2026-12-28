@@ -22,8 +22,8 @@ import {
   createImageDisplayRef,
   type KdocPreviewHostRef,
   type SnippetSchemaCompatibility,
-} from "@docfabric/kdoc-editor/core";
-import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+} from "@jacktea/kdoc-editor/core";
+import type { KDocDocument } from "@jacktea/kdoc-tiptap";
 import type { AssetService } from "../../services/assetService.ts";
 import type {
   SnippetBody,
