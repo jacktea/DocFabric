@@ -52,7 +52,7 @@ pnpm -r list --depth -1
 | `packages/site-sdk/`、`packages/theme-default/`                               | 站点 SDK 与默认主题的目录说明                                                                                                                                                                                                            |
 | `api/`                                                                        | 正式 OpenAPI 3.1、请求响应 fixture、统一 HTTP 协议与授权/状态约定；生成绑定见 `tools/codegen`                                                                                                                                            |
 | `deploy/`                                                                     | 本地开发基础设施 Docker Compose（PostgreSQL/RustFS/Meilisearch）；生产与扩展编排（`compose.prod.yaml` / `compose.scale.yaml`、PgBouncer）、无源码一键安装脚本 `install.sh`、备份脚本与手册、observability 告警/Grafana 模板；见 [deploy/README.md](../../deploy/README.md) |
-| `docs/`                                                                       | 保留既有设计、计划与本地 Issue；记录执行证据（见[文档地图](../README.md)）                                                                                                                                                               |
+| `docs/`                                                                       | 架构决策（ADR）、冻结设计基线、开发者文档、演进路线图与历史归档（见[文档地图](../README.md)）                                                                                                                                      |
 
 ## 应用入口边界
 
@@ -63,4 +63,4 @@ pnpm -r list --depth -1
 - **Admin Web** 默认读取真实 Core，离线演示为显式开启。
 - **Site Renderer** 默认是单个无状态多站点服务端：只需 `DOCFABRIC_CORE_URL` 与 `DOCFABRIC_RENDERER_SECRET`，按请求解析站点与主入口，服务全部公开与受限站点，并在后台激活/回滚/停用后自动切换（无需逐站 `SITE_ID`、无需重启或重建）。离线 AirPLM 演示用 `DOCFABRIC_RENDERER_MODE=fixture`，单站纯静态 CDN/OSS 导出用 `DOCFABRIC_RENDERER_MODE=export` + `DOCFABRIC_SITE_ID`（见 [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md) 与 `scripts/site-reader-core.mjs`）。
 
-架构决策与演进历史见 [ADR 索引](../adr/README.md)；阶段划分与任务状态见 [PLAN](../../PLAN.md) 与 [任务注册表](../issues/registry.json)。
+架构决策与演进历史见 [ADR 索引](../adr/README.md)；演进路线图见 [ROADMAP](../plans/ROADMAP.md)；任务追踪见 GitHub Issues（约定见 [issue-tracker.md](../agents/issue-tracker.md)）。

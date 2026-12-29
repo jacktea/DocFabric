@@ -4,11 +4,9 @@
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`**（仓库根目录）。该文件当前尚未创建；如果不存在，静默继续，不要主动提示缺失。
-- **`docs/adr/`**：读取与即将工作的区域相关的 ADR。索引见 `docs/adr/README.md`。
+- **`GLOSSARY.md`**（仓库根目录）。如果不存在，静默继续，不要主动提示缺失，也不要提议提前创建。`/domain-modeling` 会在术语真正明确时按需创建它。
+- **`docs/adr/`**：读取与即将工作的区域相关的 ADR。索引见 [docs/adr/README.md](../adr/README.md)。
 - 仓库为单 bounded context：领域文档集中放在仓库根目录与 `docs/adr/`，不存在按 `src/<context>/` 拆分的多 context 结构。
-
-如果上述文件不存在，静默继续，不要指出缺失，也不要提议提前创建。`/domain-modeling` 技能会在术语或决策真正确定时按需创建它们。
 
 ## File structure
 
@@ -22,7 +20,7 @@
 ├── backend/             ← Go 后端服务
 ├── packages/            ← 共享包与 Schema
 ├── apps/                ← 前端应用
-└── docs/design/         ← 设计基线、Spec 与验收矩阵
+└── docs/design/         ← 冻结设计基线与编辑器规范
 ```
 
 ## Use the glossary's vocabulary
@@ -37,4 +35,4 @@
 
 > _与 ADR-0007（event-sourced orders）矛盾，但值得重新评估，因为……_
 
-同时遵循 `AGENTS.md`：发现与冻结设计基线或已发布契约冲突时，记录具体文件与冲突点、暂停受影响实现并报告。
+同时遵循根目录 `AGENTS.md`：发现与冻结设计基线或已发布契约冲突时，记录具体文件与冲突点、暂停受影响实现并报告。

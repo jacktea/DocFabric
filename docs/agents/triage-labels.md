@@ -1,6 +1,6 @@
 # Triage Labels
 
-技能使用五个标准 triage 角色。本文件把角色映射到本仓库 tracker 中实际使用的标签字符串。
+The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in this repo's GitHub Issues tracker.
 
 | Label in mattpocock/skills | Label in our tracker | Meaning                                  |
 | -------------------------- | -------------------- | ---------------------------------------- |
@@ -10,4 +10,6 @@
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
 | `wontfix`                  | `wontfix`            | Will not be actioned                     |
 
-本仓库使用本地 `docs/issues/` tracker（见 `docs/agents/issue-tracker.md`），没有原生 label 字段。技能需要应用某个 triage 标签时，将上表中的字符串记录在目标 Issue 文件或 `docs/issues/registry.json` 的说明字段中；不要因为标签不存在而拒绝操作。
+When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
+
+Edit the "Label in our tracker" column to match whatever vocabulary you actually use.

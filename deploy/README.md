@@ -1,6 +1,6 @@
 # 本地开发基础设施（Docker Compose）
 
-由 [P0-T018](../docs/issues/phase-0/P0-T018.md) 交付。默认 profile 为三个基础设施服务，不多不少：
+默认 profile 为三个基础设施服务，不多不少（历史任务记录已封存于 Git Tag `archive/v1.1-legacy-docs`）：
 
 | 服务        | 镜像（按 digest 固定）                                                         | 版本    | 127.0.0.1 端口 | 用途            |
 | ----------- | ------------------------------------------------------------------------------ | ------- | -------------- | --------------- |
@@ -78,7 +78,7 @@ Worker（`go run ./cmd/worker`）只使用 libpq 变量。Core server 自 P1-T00
 
 ## 应用 profile：一条命令拉起三单元（P3-T029）
 
-`--profile apps` 在既有三基础设施之上追加三个应用单元，组成 [ADR-054](../docs/adr/ADR-054-console-embedding-and-deployment-packaging.md) 定义的「三个可启动单元」形态（交付口径见[部署打包 Spec](../docs/design/deployment-packaging-spec.md)）：
+`--profile apps` 在既有三基础设施之上追加三个应用单元，组成 [ADR-054](../docs/adr/ADR-054-console-embedding-and-deployment-packaging.md) 定义的「三个可启动单元」形态（交付口径见[部署打包 Spec](../docs/archive/v1.1/specs/deployment-packaging-spec.md)）：
 
 | 服务     | 镜像（同一构建上下文）                              | 端口（默认 127.0.0.1）       | 健康检查                                                |
 | -------- | --------------------------------------------------- | ---------------------------- | ------------------------------------------------------- |
@@ -192,7 +192,7 @@ docker compose up -d --wait                # 启动新版本 server / worker / r
    docker image inspect docfabric/site-renderer:release-check-amd64 \
      --format '{{.Config.User}} {{.Size}}'
    ```
-   - 期望 `User` 为 `node`（非 root）；体积按 `docker image inspect .Size`（解压后，十进制 MB = bytes / 1,000,000）与 [P3-T082 证据](../docs/issues/evidence/P3-T082.md) / [P3-T084 证据](../docs/issues/evidence/P3-T084.md) 基线核对：site-renderer Astro 7 基线 **arm64 258.0 MB（258,028,994 B）/ amd64 238.4 MB（238,433,885 B）**（较 P3-T082 Astro 5 基线 257.0 MB / 237.4 MB 均仅 +1.06 MB）。体积明显上涨或构建日志缺少 `renderer-runtime-deps: smoke ok` 时先排查层变化，再继续发布。
+   - 期望 `User` 为 `node`（非 root）；体积按 `docker image inspect .Size`（解压后，十进制 MB = bytes / 1,000,000）与历史基线（封存于 tag `archive/v1.1-legacy-docs` 的 `P3-T082` / `P3-T084` 证据）核对：site-renderer Astro 7 基线 **arm64 258.0 MB（258,028,994 B）/ amd64 238.4 MB（238,433,885 B）**（较 P3-T082 Astro 5 基线 257.0 MB / 237.4 MB 均仅 +1.06 MB）。体积明显上涨或构建日志缺少 `renderer-runtime-deps: smoke ok` 时先排查层变化，再继续发布。
    - Release 流水线（`.github/workflows/release-images.yml`）构建并推送三个镜像（server / worker / site-renderer）后，会把每个镜像 `linux/amd64` / `linux/arm64` 的解压体积与压缩 manifest 体积写入该次运行的 Job Summary，发布后可直接与本次本地核对值对照。可选的 `RENDERER_IMAGE_MAX_MB` repo variable（默认未设置）启用后会在 `docfabric-site-renderer` 解压体积超阈值时发出 non-blocking `::warning::` 与 Summary 提示（不阻断发布）。
 5. **全仓根门禁**：确认 `pnpm toolchain:check && pnpm validate-contracts && pnpm codegen:check && pnpm db:smoke && pnpm db:constraints && pnpm worker:smoke && pnpm lint && pnpm test && pnpm build && pnpm core:integration` 全部通过（退出码 `0`）。
 
@@ -203,7 +203,7 @@ docker compose up -d --wait                # 启动新版本 server / worker / r
 - 配置 `DOCFABRIC_TRUSTED_PROXIES`（逗号分隔 IP/CIDR，server 与 renderer 同一变量）：配置后解析器自右向左跳过可信代理，取最右侧首个不可信 hop；未配置时带有 `X-Forwarded-For` 的请求一律不采信该头（客户端 IP 记为空）。把过宽网段（如整个私网）列入可信代理、或不设反代直接暴露 renderer 端口，都会让限流、匿名会话与审计看到的客户端 IP 可被伪造。
 - 不用自定义 Node 启动器注入真实对端来替代上述约束：那需要替换 Astro standalone 的启动方式（独立设计变更），当前以“renderer 只能经可信反代访问且反代追加/覆盖 XFF”的部署前提代替。
 - `DOCFABRIC_RENDERER_SECRET` 同一个值注入 server 与 renderer 两端；轮换 = 同时改两端并重新部署（ADR-054 不做在线轮换/界面配置）。
-- 干净的离线验收脚本：`node scripts/compose-apps-e2e.mjs`（见 [P3-T029 证据](../docs/issues/evidence/P3-T029.md)），它用独立 compose 项目名与宿主端口，不触碰默认开发栈的数据卷。
+- 干净的离线验收脚本：`node scripts/compose-apps-e2e.mjs`（历史 `P3-T029` 验收记录封存于 tag `archive/v1.1-legacy-docs`），它用独立 compose 项目名与宿主端口，不触碰默认开发栈的数据卷。
 - **卸载与重装**：`install.sh uninstall` 只停删容器/网络，命名数据卷**保留**（同目录重装即复用旧数据）；`uninstall --purge-data` 连数据卷一起删（不可逆，交互终端需确认，脚本须加 `--yes`）。彻底从零重装：`install.sh uninstall --dir <dir> --purge-data` → `rm -rf <dir>` → 重新 `install`。
 
 ### 拓扑与反向代理
