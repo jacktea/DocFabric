@@ -56,7 +56,7 @@ test("dark theme bridge covers the shared snippet body preview surface", () => {
 });
 
 test("acceptance script registers only explicit absence reads as 404-tolerant", () => {
-  const script = readRepo("docs/issues/evidence/P2-T098-acceptance.mjs");
+  const script = readRepo("scripts/p2-t098-snippet-acceptance.mjs");
   // 404 容忍必须是精确 URL 白名单，不能按状态码泛化，更不能吞 5xx。
   assert.match(script, /const EXPECTED_ABSENCE_READS = \[/);
   assert.match(script, /identity-provider\$/);

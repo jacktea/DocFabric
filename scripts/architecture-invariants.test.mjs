@@ -373,8 +373,15 @@ export function checkReaderSearchSchemaExcludesEditorialStates(root) {
 }
 
 /** @param {string} root */
-export function checkRootAgentDocLinksAndRegistry(root) {
-  for (const docRel of ["AGENTS.md", "docs/README.md", "STATUS.md"]) {
+export function checkRootAgentDocLinks(root) {
+  for (const docRel of [
+    "AGENTS.md",
+    "docs/README.md",
+    "STATUS.md",
+    "docs/agents/issue-tracker.md",
+    "docs/agents/triage-labels.md",
+    "docs/agents/domain.md",
+  ]) {
     const docAbs = join(root, docRel);
     if (!existsSync(docAbs)) {
       throw new Error(`Missing required root agent doc: ${docRel}`);
@@ -394,24 +401,6 @@ export function checkRootAgentDocLinksAndRegistry(root) {
       }
     }
   }
-
-  const registryPath = join(root, "docs/issues/registry.json");
-  if (!existsSync(registryPath)) {
-    throw new Error("Missing docs/issues/registry.json.");
-  }
-  const registry = JSON.parse(readFileSync(registryPath, "utf8"));
-  if (!Array.isArray(registry.issues)) {
-    throw new Error("docs/issues/registry.json must contain an issues array.");
-  }
-  for (const issue of registry.issues) {
-    if (!issue.path) continue;
-    const issueAbs = join(root, "docs/issues", issue.path);
-    if (!existsSync(issueAbs)) {
-      throw new Error(
-        `docs/issues/registry.json issue ${issue.id ?? "<unknown>"} points to missing file: docs/issues/${issue.path}`,
-      );
-    }
-  }
 }
 
 test("repo passes all architecture and agent-doc invariant checks", () => {
@@ -419,7 +408,7 @@ test("repo passes all architecture and agent-doc invariant checks", () => {
   checkKdocPersistenceAndNoRawHtml(repoRoot);
   checkRetiredCollectionsAndProductVersions(repoRoot);
   checkReaderSearchSchemaExcludesEditorialStates(repoRoot);
-  checkRootAgentDocLinksAndRegistry(repoRoot);
+  checkRootAgentDocLinks(repoRoot);
 });
 
 test("checkRendererDbAndAdminSearchIsolation catches DB deps, DB imports, and admin search access", () => {
@@ -584,19 +573,18 @@ test("checkReaderSearchSchemaExcludesEditorialStates catches draft or workingCop
   );
 });
 
-test("checkRootAgentDocLinksAndRegistry catches broken markdown links and missing registry paths", () => {
+test("checkRootAgentDocLinks catches broken markdown links and missing required docs", () => {
   withTempRepo(
     {
       "AGENTS.md": "See [missing](docs/does-not-exist.md).\n",
       "docs/README.md": "OK\n",
       "STATUS.md": "OK\n",
-      "docs/issues/registry.json": { issues: [] },
+      "docs/agents/issue-tracker.md": "OK\n",
+      "docs/agents/triage-labels.md": "OK\n",
+      "docs/agents/domain.md": "OK\n",
     },
     (root) => {
-      assert.throws(
-        () => checkRootAgentDocLinksAndRegistry(root),
-        /broken link target/,
-      );
+      assert.throws(() => checkRootAgentDocLinks(root), /broken link target/);
     },
   );
 
@@ -605,14 +593,13 @@ test("checkRootAgentDocLinksAndRegistry catches broken markdown links and missin
       "AGENTS.md": "OK\n",
       "docs/README.md": "OK\n",
       "STATUS.md": "OK\n",
-      "docs/issues/registry.json": {
-        issues: [{ id: "P0-T999", path: "phase-0/P0-T999.md" }],
-      },
+      "docs/agents/issue-tracker.md": "OK\n",
+      "docs/agents/triage-labels.md": "OK\n",
     },
     (root) => {
       assert.throws(
-        () => checkRootAgentDocLinksAndRegistry(root),
-        /missing file: docs\/issues\/phase-0\/P0-T999\.md/,
+        () => checkRootAgentDocLinks(root),
+        /Missing required root agent doc: docs\/agents\/domain\.md/,
       );
     },
   );

@@ -781,7 +781,7 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 			}
 			browserCtx, cancel := context.WithTimeout(ctx, time.Minute)
 			defer cancel()
-			cmd := osExec.CommandContext(browserCtx, "node", "docs/issues/evidence/P8-T005-ui-check.mjs")
+			cmd := osExec.CommandContext(browserCtx, "node", "scripts/analytics-events-ui-check.mjs")
 			cmd.Dir = "../../.."
 			cmd.Env = append(os.Environ(),
 				"DOCFABRIC_GOVERNANCE_BROWSER=1",

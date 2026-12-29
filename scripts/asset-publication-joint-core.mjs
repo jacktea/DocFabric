@@ -354,10 +354,7 @@ try {
   const project = "/projects/cleanup-browser";
   const cleanup = `${project}/asset-cleanup`;
   const pngBase64 = PNG.toString("base64");
-  const helperPath = path.join(
-    root,
-    "docs/issues/evidence/P2-T035-publication-scale.mjs",
-  );
+  const helperPath = path.join(root, "scripts/p2-t035-publication-scale.mjs");
   const { preparePublication } = await import(helperPath);
   const publication = await preparePublication({
     request,

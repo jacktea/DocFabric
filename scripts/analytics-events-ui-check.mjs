@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Run via DOCFABRIC_ANALYTICS_BROWSER=1 pnpm core:integration.
 // The Go integration supplies an isolated Core URL and authenticated sessions.
 import assert from "node:assert/strict";
@@ -5,7 +6,11 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { createServer } from "../../../apps/admin-web/node_modules/vite/dist/node/index.js";
+const viteEntry = new URL(
+  "../apps/admin-web/node_modules/vite/dist/node/index.js",
+  import.meta.url,
+).href;
+const { createServer } = await import(viteEntry);
 
 const {
   DOCFABRIC_ANALYTICS_CORE: core,
@@ -19,9 +24,7 @@ const {
 } = process.env;
 
 assert(core && admin && viewer && site && emptySite && start && end);
-const root = fileURLToPath(
-  new URL("../../../apps/admin-web/", import.meta.url),
-);
+const root = fileURLToPath(new URL("../apps/admin-web/", import.meta.url));
 const screenshotDirectory = screenshots ? resolve(screenshots) : undefined;
 process.chdir(root);
 const vite = await createServer({
@@ -208,9 +211,8 @@ try {
   await anonymous.getByRole("button", { name: "登录", exact: true }).waitFor();
   assert.equal(await anonymous.locator("canvas").count(), 0);
   if (process.env.DOCFABRIC_GOVERNANCE_BROWSER === "1") {
-    const { checkGovernance } = await import(
-      "./P8-T006-governance-browser.mjs"
-    );
+    const { checkGovernance } =
+      await import("./P8-T006-governance-browser.mjs");
     await checkGovernance({ origin, pageFor, capture, admin, viewer });
   }
   assert.deepEqual(errors, []);

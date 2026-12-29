@@ -24,8 +24,8 @@
 //     SnippetPickerModal 与 SnippetRefNodeView 操作条 0 水平溢出、焦点进入与 Esc
 //     恢复、axe-core 0 违规、0 pageerror / console.error。
 //
-// 机读报告：docs/issues/evidence/P2-T098-report.json
-// 截图（本地留存、不入库）：docs/issues/evidence/screenshots/P2-T098/
+// 机读报告：tmp/evidence/P2-T098-report.json
+// 截图（本地留存、不入库）：tmp/evidence/screenshots/P2-T098/
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -36,8 +36,8 @@ import { once } from "node:events";
 import { randomBytes, randomUUID } from "node:crypto";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
-import { loadMigrations, migrationSQL } from "../../../scripts/db-migrate.mjs";
-import { startObjectStorage } from "../../../scripts/object-storage.mjs";
+import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
+import { startObjectStorage } from "./object-storage.mjs";
 
 const root = process.cwd();
 const container = `docfabric-p2t098-${process.pid}`;
@@ -50,7 +50,7 @@ const adminEmail = "snip-admin@example.com";
 const viewerEmail = "snip-viewer@example.com";
 const password = "DocFabric-P2-T098-Pass!";
 const consoleDist = path.resolve(root, "apps/admin-web/dist");
-const evidenceDir = path.resolve(root, "docs/issues/evidence");
+const evidenceDir = path.resolve(root, "tmp/evidence");
 const screenshotDir = path.join(evidenceDir, "screenshots", "P2-T098");
 const reportPath = path.join(evidenceDir, "P2-T098-report.json");
 fs.mkdirSync(screenshotDir, { recursive: true });
