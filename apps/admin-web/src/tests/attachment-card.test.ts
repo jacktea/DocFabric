@@ -12,7 +12,7 @@ import {
   formatAttachmentMeta,
   formatByteSize,
   resolveAttachmentMeta,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 test("resolveAttachmentMeta 读取素材库元数据（最新版本口径）", async () => {
   const service = new FixtureAssetService();

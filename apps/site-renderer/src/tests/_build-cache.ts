@@ -45,7 +45,10 @@ function computeBuildFingerprint(
 ): { key: string; hash: string } {
   const siteRendererDir = path.join(repoRoot, "apps/site-renderer");
   const testsDir = path.join(siteRendererDir, "src/tests");
-  const kdocRendererDir = path.join(repoRoot, "packages/kdoc-renderer");
+  const kdocRendererDir = path.join(
+    siteRendererDir,
+    "node_modules/@jacktea/kdoc-renderer",
+  );
 
   const inputs = [
     path.join(siteRendererDir, "astro.config.mjs"),

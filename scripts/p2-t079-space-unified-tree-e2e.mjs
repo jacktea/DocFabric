@@ -624,10 +624,6 @@ try {
   markPass("compiled real Go Core Server and Worker binaries (Go 1.25.5)");
 
   // Build frontend/shared packages
-  command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-    cwd: root,
-  });
-  command("pnpm", ["--dir", "packages/kdoc-editor", "build"], { cwd: root });
   command("pnpm", ["--dir", "apps/admin-web", "build"], { cwd: root });
 
   // Start disposable PostgreSQL, RustFS, Meilisearch

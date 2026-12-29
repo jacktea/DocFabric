@@ -15,7 +15,7 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
-	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
+	"github.com/jacktea/kdoc/transfer/nativepkg"
 )
 
 func runNativePackageExportIntegration(

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jacktea/DocFabric/pkg/kdoc"
+	"github.com/jacktea/kdoc/kdoc"
 )
 
 // DrawingTextRef identifies one immutable drawing revision referenced by a

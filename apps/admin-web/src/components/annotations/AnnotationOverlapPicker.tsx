@@ -3,7 +3,7 @@ import { Badge, Button, ConsoleIcon } from "@docfabric/ui";
 import type {
   AnnotationClickHit,
   AnnotationSelectContext,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import type { DocumentAnnotationThread } from "../../services/annotationService.ts";
 import { formatAnnotationAnchorQuote } from "./annotationMentionModel.ts";
 

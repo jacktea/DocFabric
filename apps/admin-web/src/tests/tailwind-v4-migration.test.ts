@@ -76,14 +76,11 @@ test("index.css uses CSS-first @theme inline tokens, explicit @source coverage, 
   assert.match(css, /button:not\(:disabled\)/);
 });
 
-test("admin-web and kdoc-editor sources avoid removed Tailwind v3 important-prefix and *-opacity-* syntax", () => {
-  const sourceFiles = [
-    ...collectFiles(path.join(adminRoot, "src"), [".ts", ".tsx"]),
-    ...collectFiles(path.join(repoRoot, "packages/kdoc-editor/src"), [
-      ".ts",
-      ".tsx",
-    ]),
-  ];
+test("admin-web sources avoid removed Tailwind v3 important-prefix and *-opacity-* syntax", () => {
+  const sourceFiles = collectFiles(path.join(adminRoot, "src"), [
+    ".ts",
+    ".tsx",
+  ]);
 
   for (const filePath of sourceFiles) {
     const content = fs.readFileSync(filePath, "utf8");

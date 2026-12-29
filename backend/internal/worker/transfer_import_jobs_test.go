@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/kdoc/transfer"
 )
 
 // importArchive builds a Markdown archive with one root document, one folded

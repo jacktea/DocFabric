@@ -1,6 +1,6 @@
 // P8-T021: ?demo=fixture implementation. Never statically imported by the
 // production graph; loaded on demand by src/fixtures/demoServices.ts.
-import type { KdocAiStreamHandlers } from "@docfabric/kdoc-editor/core";
+import type { KdocAiStreamHandlers } from "@jacktea/kdoc-editor/core";
 import type {
   AiService,
   OrganizationAiSettings,

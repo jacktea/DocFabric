@@ -1,6 +1,6 @@
 // P8-T021: ?demo=fixture implementation. Never statically imported by the
 // production graph; loaded on demand by src/fixtures/demoServices.ts.
-import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+import type { KDocDocument } from "@jacktea/kdoc-tiptap";
 import type { Tagged } from "../../services/editorService.ts";
 import type {
   SnippetService,

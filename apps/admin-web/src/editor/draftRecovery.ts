@@ -1,5 +1,5 @@
 import { randomId } from "../utils/randomId.ts";
-import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap } from "@jacktea/kdoc-tiptap";
 import type {
   EditorSnapshot,
   SaveDraft,

@@ -1,4 +1,4 @@
-import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+import type { KDocDocument } from "@jacktea/kdoc-tiptap";
 import type { SitePreview } from "../../services/siteService.ts";
 
 // View adapter over the formal Publication Manifest; no independent persisted

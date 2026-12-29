@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import {
   renderKdocHtml,
   type KDocNode as RenderNode,
-} from "@docfabric/kdoc-renderer";
+} from "@jacktea/kdoc-renderer";
 import {
   buildAiDistributionCached,
   buildLlmsFullTxt,

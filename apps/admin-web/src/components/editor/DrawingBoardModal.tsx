@@ -6,7 +6,7 @@ import type {
 import type {
   KdocDrawingEditorRequest,
   KdocDrawingEditorResult,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   Alert,
   AlertDescription,

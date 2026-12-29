@@ -850,10 +850,7 @@ function walk(value, visit) {
 }
 
 const defaultOpenApiPath = resolve(repoRoot, "api/openapi.yaml");
-const defaultKDocSchemaPath = resolve(
-  repoRoot,
-  "packages/kdoc-schema/schema.json",
-);
+const defaultKDocSchemaPath = resolve(repoRoot, "api/schemas/kdoc.schema.json");
 /** @type {Map<string, { apiMtimeMs: number, apiSize: number, kdocMtimeMs: number, kdocSize: number, api: any }>} */
 const openApiCache = new Map();
 
@@ -1018,16 +1015,13 @@ export async function loadOpenAPI(path = defaultOpenApiPath) {
     routes,
     "Route inventory differs from PHASE-0/session scope",
   );
-  assert.equal(
-    raw.components.schemas.KDoc.$ref,
-    "../packages/kdoc-schema/schema.json",
-  );
+  assert.equal(raw.components.schemas.KDoc.$ref, "./schemas/kdoc.schema.json");
   // P3-T032: EditorialKDoc is exactly KDoc V1; the cross-site V2 source is gone.
   walk(raw, (node) => {
     if (node.$ref)
       assert(
         node.$ref.startsWith("#/") ||
-          node.$ref === "../packages/kdoc-schema/schema.json",
+          node.$ref === "./schemas/kdoc.schema.json",
         "Unowned external reference",
       );
   });
@@ -1085,7 +1079,7 @@ export function compileAPI(api) {
   ajv.addFormat("int64", { type: "number", validate: Number.isInteger });
   ajv.addFormat("double", { type: "number", validate: Number.isFinite });
   const kdocSchema = JSON.parse(
-    readFileSync(resolve(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),
+    readFileSync(resolve(repoRoot, "api/schemas/kdoc.schema.json"), "utf8"),
   );
   ajv.addSchema(kdocSchema);
   /** Rebase only local OAS schema references for standalone Ajv compilation.
@@ -1097,7 +1091,7 @@ export function compileAPI(api) {
       Object.entries(value).map(([key, child]) => [
         key,
         key === "$ref"
-          ? child === "../packages/kdoc-schema/schema.json"
+          ? child === "./schemas/kdoc.schema.json"
             ? kdocSchema.$id
             : child.replace("#/components/schemas/", "urn:docfabric:api:")
           : rebase(child),

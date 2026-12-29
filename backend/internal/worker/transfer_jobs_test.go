@@ -26,8 +26,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/pkg/transfer"
-	"github.com/jacktea/DocFabric/pkg/transfer/typst"
+	"github.com/jacktea/kdoc/transfer"
+	"github.com/jacktea/kdoc/transfer/typst"
 )
 
 // transferFixture is one seeded Space with a readable and a restricted Document

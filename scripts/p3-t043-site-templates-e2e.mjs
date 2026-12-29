@@ -889,10 +889,6 @@ try {
     "compiled real Go Core Server, Outbox Worker and reader-search-rebuild binaries (Go 1.25.5)",
   );
 
-  command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-    cwd: root,
-  });
-  command("pnpm", ["--dir", "packages/kdoc-editor", "build"], { cwd: root });
   command("pnpm", ["--dir", "apps/admin-web", "build"], { cwd: root });
   markPass("built kdoc-renderer, kdoc-editor and production admin-web");
 

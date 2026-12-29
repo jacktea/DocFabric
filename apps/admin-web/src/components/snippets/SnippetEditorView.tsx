@@ -53,7 +53,7 @@ import {
   type KdocAssetRequest,
   type KdocEditorHandle,
   type KdocEditorVariant,
-} from "@docfabric/kdoc-editor";
+} from "@jacktea/kdoc-editor";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
 import { useDrawingEditorHost } from "../editor/useDrawingEditorHost.tsx";
 import {
@@ -66,7 +66,7 @@ import {
   importEditorExternalImage,
   uploadEditorImage,
 } from "../../services/adminAssetUpload.ts";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   createImageDisplayRef,
   createAttachmentDisplayRef,
@@ -77,7 +77,7 @@ import {
   type AttachmentDisplayRef,
   type ImageDisplayRef,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import { SnippetPickerModal } from "./SnippetPickerModal.tsx";
 import type {
@@ -94,7 +94,7 @@ import {
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { AutosaveScheduler } from "../../editor/contentSessionPrimitives.ts";
 import { SnippetEditorSession } from "../../editor/snippetEditorSession.ts";
-import "@docfabric/kdoc-editor/styles.css";
+import "@jacktea/kdoc-editor/styles.css";
 import {
   demoDocumentTitle,
   useConsoleServices,

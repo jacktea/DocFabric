@@ -4,7 +4,7 @@
 // 与 fail-closed（合同外取值经生成校验器拒绝）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   DEFAULT_SVG_WIDTH_FALLBACK,
   IMAGE_MAX_PX,
@@ -21,8 +21,8 @@ import {
   resizeFromDrag,
   resizeFromCornerDrag,
   resolveDefaultInsertWidth,
-} from "@docfabric/kdoc-editor/core";
-import { toKdocInput } from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
+import { toKdocInput } from "@jacktea/kdoc-editor/core";
 
 test("ImageResize: align enum is the closed left/center/right with left as the default", () => {
   assert.deepEqual([...imageAligns], ["left", "center", "right"]);

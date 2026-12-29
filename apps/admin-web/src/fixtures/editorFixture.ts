@@ -21,7 +21,7 @@ import {
   type EditorialReviewerCandidate,
   type EditorialReviewerCandidateList,
 } from "../services/editorService.ts";
-import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+import type { KDocDocument } from "@jacktea/kdoc-tiptap";
 
 /** Fixture governance dates stay relative so the demo keeps a stable mix of
  * due, healthy and unassigned Documents regardless of the wall clock. */

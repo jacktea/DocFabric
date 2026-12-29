@@ -1,4 +1,4 @@
-import type { KDocMark, KDocNode } from "@docfabric/kdoc-renderer";
+import type { KDocMark, KDocNode } from "@jacktea/kdoc-renderer";
 import {
   EditorError,
   type EditorService,
@@ -299,7 +299,7 @@ export function blocksEqual(
 
 interface ResolvedBodyBlock {
   type: string;
-  content: import("@docfabric/kdoc-renderer").KDocNode[];
+  content: import("@jacktea/kdoc-renderer").KDocNode[];
 }
 
 interface RawNode {

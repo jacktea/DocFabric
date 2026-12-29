@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacktea/DocFabric/pkg/kdoc"
+	"github.com/jacktea/kdoc/kdoc"
 )
 
 func full19BlockMatrixFixture() map[string]any {

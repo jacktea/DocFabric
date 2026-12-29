@@ -3,9 +3,9 @@ import type { JSONContent } from "@tiptap/core";
 import type {
   KdocPreviewHost,
   KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
-import { KdocDiffView } from "@docfabric/kdoc-diff";
-import "@docfabric/kdoc-diff/styles.css";
+} from "@jacktea/kdoc-editor/core";
+import { KdocDiffView } from "@jacktea/kdoc-diff";
+import "@jacktea/kdoc-diff/styles.css";
 import {
   Alert,
   AlertDescription,

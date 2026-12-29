@@ -25,7 +25,7 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/kdoc/transfer"
 )
 
 func TestDocumentImportIntegration(t *testing.T) {

@@ -5,8 +5,6 @@ import { fileURLToPath } from "node:url";
 const adminRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(adminRoot, "../..");
 const srcRoot = join(adminRoot, "src");
-const kdocSrcRoot = join(repoRoot, "packages/kdoc-editor/src");
-const kdocDiffSrcRoot = join(repoRoot, "packages/kdoc-diff/src");
 const uiSrcRoot = join(repoRoot, "packages/ui/src");
 
 function collectSources(dir, exts = /\.(?:ts|tsx)$/) {
@@ -27,18 +25,10 @@ function relFromRepo(filePath) {
   return relative(repoRoot, filePath).replace(/\\/g, "/");
 }
 
-// 1. Package manifest guardrails (no direct Radix/BaseUI or legacy material-symbols;
-// embeddable kdoc-editor & kdoc-diff stay decoupled from @docfabric/ui and Tailwind)
-for (const pkgPath of [
-  join(adminRoot, "package.json"),
-  join(repoRoot, "packages/kdoc-editor/package.json"),
-  join(repoRoot, "packages/kdoc-diff/package.json"),
-]) {
+// 1. Package manifest guardrails (no direct Radix/BaseUI or legacy material-symbols)
+for (const pkgPath of [join(adminRoot, "package.json")]) {
   const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
   const pkgRel = relFromRepo(pkgPath);
-  const isEmbeddablePkg =
-    pkgRel === "packages/kdoc-editor/package.json" ||
-    pkgRel === "packages/kdoc-diff/package.json";
   for (const section of [
     "dependencies",
     "devDependencies",
@@ -57,24 +47,6 @@ for (const pkgPath of [
       if (dep === "material-symbols") {
         throw new Error(
           `${pkgRel} must not depend on retired material-symbols; icons map through @docfabric/ui lucide-react.`,
-        );
-      }
-      if (
-        isEmbeddablePkg &&
-        (dep === "@docfabric/ui" ||
-          dep === "tailwindcss" ||
-          dep.startsWith("@tailwindcss/"))
-      ) {
-        throw new Error(
-          `${pkgRel} must remain self-contained and must not depend on ${dep}.`,
-        );
-      }
-      if (
-        pkgRel === "packages/kdoc-diff/package.json" &&
-        (dep === "@tiptap/react" || dep === "@tiptap/pm")
-      ) {
-        throw new Error(
-          `${pkgRel} must not depend on Tiptap editing runtime (${dep}).`,
         );
       }
     }
@@ -102,7 +74,6 @@ const expectedRetiredPaths = [
   "apps/admin-web/src/components/common/dialogA11y.ts",
   "apps/admin-web/src/theme/ThemeProvider.tsx",
   "apps/admin-web/src/theme/consoleThemes.ts",
-  "packages/kdoc-editor/src/react/chrome/dialogA11y.ts",
   "apps/admin-web/src/components/documents/DocumentSavedViews.tsx",
   "apps/admin-web/src/components/documents/DocumentSummaryStrip.tsx",
 ];
@@ -119,8 +90,6 @@ for (const retiredPath of new Set([
 // 3. Admin-UI TSX migration inventory completeness (100% active TSX coverage)
 const activeTsxFiles = [
   ...collectSources(srcRoot, /\.tsx$/),
-  ...collectSources(kdocSrcRoot, /\.tsx$/),
-  ...collectSources(kdocDiffSrcRoot, /\.tsx$/),
   ...collectSources(uiSrcRoot, /\.tsx$/),
 ].map(relFromRepo);
 
@@ -209,22 +178,6 @@ const NATIVE_INPUT_WHITELIST = new Map([
     "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
     "Native <input type=color> browser color picker swatch paired with @docfabric/ui Input.",
   ],
-  [
-    "packages/kdoc-editor/src/react/KdocEditor.tsx",
-    "Hidden <input type=file> for inline image/attachment uploads in ProseMirror editor.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/BorderPanel.tsx",
-    "Native <input type=range> slider for block border opacity control.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
-    "Native <input type=range/text> inside custom HSV/alpha color picker popup.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
-    "Self-contained embeddable Input primitive replacing @docfabric/ui for cross-framework and Shadow DOM compatibility.",
-  ],
 ]);
 
 const NATIVE_TEXTAREA_WHITELIST = new Map([
@@ -235,10 +188,6 @@ const NATIVE_TEXTAREA_WHITELIST = new Map([
   [
     "apps/admin-web/src/components/assets/asset-parts/AssetManagementDialogs.tsx",
     "Uncontrolled FormData <textarea name=defaultAltText> in the split asset metadata edit dialog.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
-    "Self-contained embeddable Textarea primitive replacing @docfabric/ui.",
   ],
 ]);
 
@@ -358,147 +307,14 @@ const NATIVE_BUTTON_WHITELIST = new Map([
     "apps/admin-web/src/components/teams/TeamsHub.tsx",
     "Interactive team card trigger.",
   ],
-  [
-    "packages/kdoc-diff/src/react/KdocDiffView.tsx",
-    "Self-contained embeddable Diff UI buttons (view switcher, stepper, outline, fullscreen, fold) replacing @docfabric/ui for zero-Tailwind/Shadow DOM portability.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
-    "Self-contained embeddable Button, Switch, SelectTrigger, and DialogClose primitives replacing @docfabric/ui.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/KdocEditor.tsx",
-    "Bubble font-size trigger uses a native button styled as the kdoc-ui select trigger; the dropdown panel and options keep the shared primitives.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",
-    "Lightbox transparent click-to-close backdrop.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
-    "R×C table dimension matrix grid cells.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/LinkPreviewPopover.tsx",
-    "Document-link preview popover: close disclosure and 查看原文 action inside the shared kdoc-ref chrome (non-React PM overlay, no @docfabric/ui Button).",
-  ],
 ]);
 
-const NATIVE_SVG_WHITELIST = new Map([
-  [
-    "packages/kdoc-editor/src/react/chrome/EditorIcon.tsx",
-    "kdoc-editor package self-contained rich-text toolbar & node-view SVG glyphs.",
-  ],
-]);
+const NATIVE_SVG_WHITELIST = new Map();
 
 const CONTENTEDITABLE_WHITELIST = new Map([
   [
     "apps/admin-web/src/components/layout/layoutPreferenceModel.ts",
     "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global Cmd/Ctrl+\\ shortcut while editing.",
-  ],
-  [
-    "packages/kdoc-editor/src/core/extensions.ts",
-    "Tiptap/ProseMirror editable document surface & non-editable atom wrappers.",
-  ],
-  [
-    "packages/kdoc-editor/src/core/tableCommands.ts",
-    "Read-only ProseMirror handlePaste target inspection ([contenteditable=true]) to yield nested NodeView inputs.",
-  ],
-  [
-    "packages/kdoc-editor/src/core/trailingLine.ts",
-    "ProseMirror trailing line plugin (contentEditable=false click-capture).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/imageNodeView.ts",
-    "ProseMirror custom image block NodeView (contenteditable=false atom wrapper).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/taskItem.ts",
-    "ProseMirror task-item checkbox wrapper (contenteditable=false).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/sectionNodeView.ts",
-    "ProseMirror section NodeView host header/footer chrome slots (contenteditable=false to isolate buttons from caret).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/attachmentNodeView.ts",
-    "ProseMirror custom attachment block NodeView (contenteditable=false).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/kdocRefNodeViews.ts",
-    "ProseMirror inline doc-link / cross-site / snippet-ref NodeViews (contenteditable=false).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/tabsNodeView.ts",
-    "ProseMirror tabs NodeView tab bar (contenteditable=false; panels stay editable).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/columnsNodeView.ts",
-    "ProseMirror columns NodeView resizer overlay (contenteditable=false; columns stay editable).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/detailsNodeView.ts",
-    "ProseMirror details NodeView summary (contenteditable=false; body stays editable).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/calloutNodeView.ts",
-    "ProseMirror callout NodeView title (contenteditable=false; body stays editable).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/mathNodeView.ts",
-    "ProseMirror mathBlock & inlineMath NodeViews (contenteditable=false; KaTeX render + controlled source editor).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/mermaidNodeView.ts",
-    "ProseMirror mermaidBlock NodeView (contenteditable=false; SVG diagram render + controlled source editor).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/drawingNodeView.ts",
-    "ProseMirror drawingBlock NodeView (contenteditable=false; isolated <img> SVG card + action toolbar).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/codeBlockNodeView.ts",
-    "ProseMirror codeBlock NodeView header bar (contenteditable=false; code contentDOM stays editable).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/aiAuthoring.ts",
-    "ProseMirror live AI stream widget decoration (contenteditable=false).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/imageImport.ts",
-    "ProseMirror background external image import widget decoration (contenteditable=false).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/headingNumbering.ts",
-    "ProseMirror heading numbering clickable badge widget decoration (contenteditable=false).",
-  ],
-  [
-    "packages/kdoc-editor/src/core/listNumbering.ts",
-    "ProseMirror ordered list clickable marker widget decoration (contenteditable=false).",
-  ],
-  [
-    "packages/kdoc-diff/src/core/keyboardGuards.ts",
-    "Read-only keyboard target inspection (isContentEditable / [contenteditable]) shared by React and Vanilla diff adapters to skip global j/k stepper shortcut while editing.",
-  ],
-  [
-    "packages/kdoc-diff/src/react/KdocDiffView.tsx",
-    "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global j/k stepper shortcut while editing.",
-  ],
-  [
-    "packages/kdoc-diff/src/vanilla/index.ts",
-    "Read-only keyboard target inspection ([contenteditable='true']) to skip global j/k stepper shortcut while editing.",
-  ],
-  [
-    "packages/kdoc-diff/src/web-component/shadowCss.ts",
-    "Auto-synced Shadow DOM CSS string mirroring [contenteditable=false] styling rules from kdoc-renderer/styles.css and kdoc-diff/styles.css.",
-  ],
-  [
-    "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
-    "Backward-compatible thin re-export of @docfabric/kdoc-diff KdocDiffView.",
-  ],
-  [
-    "packages/kdoc-editor/src/web-component/shadowCss.ts",
-    "Auto-synced Shadow DOM CSS string mirroring [contenteditable=false] styling rules from kdoc-renderer/styles.css and core/styles.css.",
   ],
 ]);
 
@@ -596,146 +412,7 @@ for (const filePath of collectSources(srcRoot)) {
   }
 }
 
-for (const filePath of collectSources(kdocSrcRoot)) {
-  const rel = relFromRepo(filePath);
-  const text = readFileSync(filePath, "utf8");
-  if (/material-symbols|\bindigo-\d+/.test(text)) {
-    throw new Error(
-      `${rel} uses retired indigo-* or material-symbols styles; use semantic tokens.`,
-    );
-  }
-  if (/from\s+["']@docfabric\/ui(?:\/[^"']*)?["']/.test(text)) {
-    throw new Error(
-      `${rel} imports @docfabric/ui; embeddable kdoc-editor must use self-contained EditorPrimitives.`,
-    );
-  }
-  if (/from\s+["'][^"']*apps\/admin-web/.test(text)) {
-    throw new Error(
-      `${rel} imports from apps/admin-web; kdoc-editor must stay decoupled from admin-web.`,
-    );
-  }
-  if (directRadixPattern.test(text)) {
-    throw new Error(
-      `${rel} directly imports Radix/Base UI; embeddable kdoc-editor must stay self-contained.`,
-    );
-  }
-  if (
-    rel !== "packages/kdoc-editor/src/react/KdocEditor.tsx" &&
-    rel !== "packages/kdoc-editor/src/react/chrome/EditorDialog.tsx" &&
-    /\bEditorDialog\b/.test(text)
-  ) {
-    throw new Error(
-      `${rel} references internal EditorDialog outside KdocEditor.`,
-    );
-  }
-  if (rel.endsWith(".tsx")) {
-    checkNativeTag(rel, text, /<select(?=[\s>])/, "select", null);
-    checkNativeTag(rel, text, /<svg(?=[\s>])/, "svg", NATIVE_SVG_WHITELIST);
-    checkNativeTag(
-      rel,
-      text,
-      /<input(?=[\s>])/,
-      "input",
-      NATIVE_INPUT_WHITELIST,
-    );
-    checkNativeTag(
-      rel,
-      text,
-      /<textarea(?=[\s>])/,
-      "textarea",
-      NATIVE_TEXTAREA_WHITELIST,
-    );
-    checkNativeTag(rel, text, /<table(?=[\s>])/, "table", null);
-    checkNativeTag(
-      rel,
-      text,
-      /<button(?=[\s>])/,
-      "button",
-      NATIVE_BUTTON_WHITELIST,
-    );
-  }
-  if (/contenteditable/i.test(text) && !CONTENTEDITABLE_WHITELIST.has(rel)) {
-    throw new Error(
-      `${rel} uses contenteditable without whitelist justification in check-ui-boundaries.mjs.`,
-    );
-  }
-}
-
-for (const filePath of collectSources(kdocDiffSrcRoot)) {
-  const rel = relFromRepo(filePath);
-  const text = readFileSync(filePath, "utf8");
-  if (/material-symbols|\bindigo-\d+/.test(text)) {
-    throw new Error(
-      `${rel} uses retired indigo-* or material-symbols styles; use semantic tokens.`,
-    );
-  }
-  if (directRadixPattern.test(text)) {
-    throw new Error(
-      `${rel} directly imports Radix/Base UI; @docfabric/kdoc-diff must stay self-contained.`,
-    );
-  }
-  if (
-    /from\s+["'](?:@docfabric\/ui(?:\/[^"']*)?|@tiptap\/react|@tiptap\/pm(?:\/[^"']*)?)["']/.test(
-      text,
-    )
-  ) {
-    throw new Error(
-      `${rel} imports forbidden UI or Tiptap runtime dependency inside standalone @docfabric/kdoc-diff.`,
-    );
-  }
-  if (
-    /from\s+["'][^"']*apps\/admin-web/.test(text) ||
-    /\bwindow\.location\b/.test(text)
-  ) {
-    throw new Error(
-      `${rel} references apps/admin-web or window.location inside standalone @docfabric/kdoc-diff.`,
-    );
-  }
-  if (rel.endsWith(".tsx")) {
-    checkNativeTag(rel, text, /<select(?=[\s>])/, "select", null);
-    checkNativeTag(rel, text, /<svg(?=[\s>])/, "svg", NATIVE_SVG_WHITELIST);
-    checkNativeTag(
-      rel,
-      text,
-      /<input(?=[\s>])/,
-      "input",
-      NATIVE_INPUT_WHITELIST,
-    );
-    checkNativeTag(
-      rel,
-      text,
-      /<textarea(?=[\s>])/,
-      "textarea",
-      NATIVE_TEXTAREA_WHITELIST,
-    );
-    checkNativeTag(rel, text, /<table(?=[\s>])/, "table", null);
-    checkNativeTag(
-      rel,
-      text,
-      /<button(?=[\s>])/,
-      "button",
-      NATIVE_BUTTON_WHITELIST,
-    );
-  }
-  if (/contenteditable/i.test(text) && !CONTENTEDITABLE_WHITELIST.has(rel)) {
-    throw new Error(
-      `${rel} uses contenteditable without whitelist justification in check-ui-boundaries.mjs.`,
-    );
-  }
-}
-
-// Verify kdoc-editor react barrel does not re-export EditorDialog
-const kdocReactBarrel = readFileSync(
-  join(kdocSrcRoot, "react/index.ts"),
-  "utf8",
-);
-if (/EditorDialog/.test(kdocReactBarrel)) {
-  throw new Error(
-    "packages/kdoc-editor/src/react/index.ts must not re-export retired EditorDialog.",
-  );
-}
-
-// 7. CSS & dark-mode override guardrails (index.css + kdoc-editor/core/styles.css)
+// 7. CSS & dark-mode override guardrails (index.css)
 const adminCss = readFileSync(join(srcRoot, "index.css"), "utf8");
 for (const forbiddenCss of [
   /--color-brand-/,
@@ -756,21 +433,6 @@ for (const forbiddenCss of [
   if (forbiddenCss.test(adminCss)) {
     throw new Error(
       `apps/admin-web/src/index.css still contains retired rule matching ${forbiddenCss}.`,
-    );
-  }
-}
-
-const kdocCss = readFileSync(join(kdocSrcRoot, "core/styles.css"), "utf8");
-for (const forbiddenKdocCss of [
-  /\.editor-action\b/,
-  /\.editor-primary\b/,
-  /\.editor-input\b/,
-  /\.editor-dialog::backdrop\b/,
-  /\.editor-comparison-dialog\b/,
-]) {
-  if (forbiddenKdocCss.test(kdocCss)) {
-    throw new Error(
-      `packages/kdoc-editor/src/core/styles.css still contains retired rule matching ${forbiddenKdocCss}.`,
     );
   }
 }

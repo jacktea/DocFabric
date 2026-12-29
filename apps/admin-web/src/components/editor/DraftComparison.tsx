@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import type { JSONContent } from "@tiptap/core";
-import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap } from "@jacktea/kdoc-tiptap";
 import type {
   KdocPreviewHost,
   KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import type { EditorSession } from "../../editor/editorSession.ts";
 import { ContentConflictDialog } from "./ContentConflictDialog.tsx";
 

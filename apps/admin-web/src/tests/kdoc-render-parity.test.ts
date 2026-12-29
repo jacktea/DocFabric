@@ -8,13 +8,14 @@
 // alignment; their no-context fallback is intentionally a missing card.
 
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode, DOMOutputSpec } from "@tiptap/pm/model";
-import { kdocToTiptap, type KDocNode } from "@docfabric/kdoc-tiptap";
-import { renderKdocHtml } from "@docfabric/kdoc-renderer";
-import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
+import { kdocToTiptap, type KDocNode } from "@jacktea/kdoc-tiptap";
+import { renderKdocHtml } from "@jacktea/kdoc-renderer";
+import { createEditorExtensions } from "@jacktea/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 
@@ -444,11 +445,9 @@ test("editor table spec outputs .kdoc-table-scroll > .kdoc-table > tbody matchin
 });
 
 test("shared stylesheet tokens, container collapse, cell flow and editor caption overrides match standard", () => {
+  const req = createRequire(import.meta.url);
   const rendererCss = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-renderer/src/styles.css",
-      import.meta.url,
-    ),
+    req.resolve("@jacktea/kdoc-renderer/styles.css"),
     "utf8",
   );
   for (const token of [
@@ -512,10 +511,7 @@ test("shared stylesheet tokens, container collapse, cell flow and editor caption
   );
 
   const editorCss = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-editor/src/core/styles.css",
-      import.meta.url,
-    ),
+    req.resolve("@jacktea/kdoc-editor/styles.css"),
     "utf8",
   );
   assert.match(

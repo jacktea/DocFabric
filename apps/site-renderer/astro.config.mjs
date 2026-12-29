@@ -1,6 +1,53 @@
+import fs from "node:fs";
+import path from "node:path";
 import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
 import { fileURLToPath } from "node:url";
+
+const KDOC_SDK_PACKAGES = ["kdoc-markdown", "kdoc-renderer"];
+const DEDUPE_PACKAGES = ["react", "react-dom"];
+
+function resolveLocalKdocConfig(localDir) {
+  if (!localDir || !localDir.trim()) {
+    return { aliases: [], exclude: [], allow: [] };
+  }
+  const root = path.resolve(localDir.trim());
+  const aliases = [];
+  const exclude = [];
+  for (const dirName of KDOC_SDK_PACKAGES) {
+    const pkgRoot = path.join(root, "packages", dirName);
+    const pkgJsonPath = path.join(pkgRoot, "package.json");
+    if (!fs.existsSync(pkgJsonPath)) {
+      throw new Error(`Invalid KDOC_LOCAL_DIR: missing ${pkgJsonPath}`);
+    }
+    const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8"));
+    const pkgName = pkgJson.name;
+    exclude.push(pkgName);
+    const entries = Object.entries(pkgJson.exports ?? {}).sort(
+      ([a], [b]) => b.length - a.length,
+    );
+    for (const [subpath, target] of entries) {
+      const specifier =
+        subpath === "."
+          ? pkgName
+          : `${pkgName}/${subpath.replace(/^\.\//, "")}`;
+      const resolvedRel =
+        typeof target === "string"
+          ? target
+          : (target.import ?? target.default ?? target.types);
+      if (typeof resolvedRel !== "string") continue;
+      aliases.push({
+        find: specifier,
+        replacement: path.resolve(pkgRoot, resolvedRel),
+      });
+    }
+  }
+  return { aliases, exclude, allow: [root] };
+}
+
+const siteRendererRoot = fileURLToPath(new URL(".", import.meta.url));
+const repoRoot = path.resolve(siteRendererRoot, "../..");
+const localKdoc = resolveLocalKdocConfig(process.env.KDOC_LOCAL_DIR);
 import { writeStaticExportArtifacts } from "./src/lib/aiDistribution.ts";
 import {
   loadReaderSource,
@@ -86,4 +133,23 @@ export default defineConfig({
   // container image — never contains it. Keeping the flag explicit documents
   // that, and lets anyone who does not want it locally switch it off.
   devToolbar: { enabled: process.env.DOCFABRIC_DEV_TOOLBAR === "1" },
+  vite: {
+    ssr: {
+      noExternal: ["@jacktea/kdoc-renderer", "@jacktea/kdoc-markdown"],
+    },
+    resolve: {
+      alias: localKdoc.aliases,
+      dedupe: DEDUPE_PACKAGES,
+    },
+    ...(localKdoc.exclude.length > 0
+      ? { optimizeDeps: { exclude: localKdoc.exclude } }
+      : {}),
+    ...(localKdoc.allow.length > 0
+      ? {
+          server: {
+            fs: { allow: [siteRendererRoot, repoRoot, ...localKdoc.allow] },
+          },
+        }
+      : {}),
+  },
 });

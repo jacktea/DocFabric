@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/pkg/transfer/nativepkg"
+	"github.com/jacktea/kdoc/transfer/nativepkg"
 )
 
 func TestClassifyTransferErrorNativePkg(t *testing.T) {

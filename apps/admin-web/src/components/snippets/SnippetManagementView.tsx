@@ -24,7 +24,7 @@ import {
 import {
   createImageDisplayRef,
   createAttachmentDisplayRef,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";

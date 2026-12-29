@@ -14,7 +14,7 @@ Status: **Planned placeholder（无 package.json、无源码、不参与 workspa
 
 - 不猜测、不预生成 SDK API、消息协议、事件名或构建产物；
 - 不复制 `apps/site-renderer` 的页面/主题实现，也不依赖 `admin-web` 的 React 组件；
-- 不把 `@docfabric/kdoc-renderer` 的读者渲染运行时打包进宿主页面（是否需要独立轻量运行时，v1.2 立项时另行 ADR）；
+- 不把 `@jacktea/kdoc-renderer` 的读者渲染运行时打包进宿主页面（是否需要独立轻量运行时，v1.2 立项时另行 ADR）；
 - 不修改 Publication / OpenAPI / 检索契约；任何 SDK 能力必须消费已冻结的 Active Publication 与受限站实时鉴权口径。
 
 ## 3. 进入实现的前置

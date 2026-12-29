@@ -5,13 +5,13 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { KdocEditor } from "@docfabric/kdoc-editor";
+import { KdocEditor } from "@jacktea/kdoc-editor";
 import {
   createAttachmentDisplayRef,
   createImageDisplayRef,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
-import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
+} from "@jacktea/kdoc-editor/core";
+import { kdocToTiptap } from "@jacktea/kdoc-tiptap";
 import {
   Alert,
   AlertDescription,

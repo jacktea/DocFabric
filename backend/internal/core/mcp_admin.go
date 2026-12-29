@@ -24,8 +24,8 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/mcp"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
-	"github.com/jacktea/DocFabric/pkg/transfer"
-	"github.com/jacktea/DocFabric/pkg/transfer/markdown"
+	"github.com/jacktea/kdoc/transfer"
+	"github.com/jacktea/kdoc/transfer/markdown"
 )
 
 type mcpTokenContextKey struct{}

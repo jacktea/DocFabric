@@ -25,7 +25,7 @@ import {
   type KdocAssetRequest,
   type KdocEditorHandle,
   type KdocEditorVariant,
-} from "@docfabric/kdoc-editor";
+} from "@jacktea/kdoc-editor";
 import {
   createAttachmentDisplayRef,
   createImageDisplayRef,
@@ -33,11 +33,11 @@ import {
   insertKinds as coreInsertKinds,
   type AttachmentActions,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
-import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { renderKdocHtml, type KDocNode } from "@docfabric/kdoc-renderer";
-import "@docfabric/kdoc-editor/styles.css";
-import "@docfabric/kdoc-renderer/styles.css";
+} from "@jacktea/kdoc-editor/core";
+import { tiptapToKdoc } from "@jacktea/kdoc-tiptap";
+import { renderKdocHtml, type KDocNode } from "@jacktea/kdoc-renderer";
+import "@jacktea/kdoc-editor/styles.css";
+import "@jacktea/kdoc-renderer/styles.css";
 import {
   AsyncState,
   ConfirmAction,

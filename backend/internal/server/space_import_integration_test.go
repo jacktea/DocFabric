@@ -27,7 +27,7 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
-	"github.com/jacktea/DocFabric/pkg/transfer"
+	"github.com/jacktea/kdoc/transfer"
 )
 
 // importTestPNG is a deterministic 8x8 PNG: two imports share it byte-for-byte

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { KdocEditorVariant } from "@docfabric/kdoc-editor";
+import type { KdocEditorVariant } from "@jacktea/kdoc-editor";
 import {
   Button,
   ConsoleIcon,

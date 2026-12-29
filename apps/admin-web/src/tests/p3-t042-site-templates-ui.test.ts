@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderKdocHtml } from "@docfabric/kdoc-renderer";
+import { renderKdocHtml } from "@jacktea/kdoc-renderer";
 import {
   SITE_TEMPLATE_CATALOG,
   SITE_TEMPLATE_KEYS,

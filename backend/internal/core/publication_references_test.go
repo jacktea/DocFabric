@@ -50,7 +50,10 @@ func TestFrozenDocumentLinks(t *testing.T) {
 	if len(matrix.Cases) < 8 {
 		t.Fatal("missing binding test cases")
 	}
-	inline := read("kdoc-schema", "fixtures", "cases", "valid-document-links.json")
+	inline, err := os.ReadFile(filepath.Join("..", "..", "..", "api", "schemas", "fixtures", "kdoc-valid-document-links.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	var validBody map[string]any
 	decode(inline, &validBody)
 	for _, enabled := range []bool{false, true} {

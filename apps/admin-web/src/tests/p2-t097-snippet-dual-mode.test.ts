@@ -22,8 +22,8 @@ import {
   planSnippetDetachTransaction,
   prepareSnippetCopyNodes,
   toKdocInput,
-} from "@docfabric/kdoc-editor/core";
-import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+} from "@jacktea/kdoc-editor/core";
+import { tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 
 import { type SnippetBody } from "../services/snippetService.ts";
 import {

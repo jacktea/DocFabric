@@ -16,7 +16,7 @@ import {
   type ReviewSelectionState,
 } from "../../editor/contentSessionPrimitives.ts";
 
-import type { InlineHighlightTarget } from "@docfabric/kdoc-editor/core";
+import type { InlineHighlightTarget } from "@jacktea/kdoc-editor/core";
 import { toast } from "@docfabric/ui";
 import { AsyncState, CopyableId, StatusBadge } from "../patterns/index.ts";
 import { RestoreRevisionDialog } from "./RestoreRevisionDialog.tsx";
@@ -35,7 +35,7 @@ import {
   ContentReviewWorkbench,
   type ContentReviewRevisionItem,
 } from "./ContentReviewWorkbench.tsx";
-import "@docfabric/kdoc-editor/styles.css";
+import "@jacktea/kdoc-editor/styles.css";
 import { useConsoleServices } from "../../services/consoleServices.ts";
 
 export interface DraftComparisonTarget {

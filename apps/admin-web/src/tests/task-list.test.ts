@@ -8,10 +8,10 @@ import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { history, undo, redo } from "@tiptap/pm/history";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { createEditorExtensions } from "@docfabric/kdoc-editor/core";
-import { MAX_INDENT, normalizeIndent } from "@docfabric/kdoc-editor/core";
-import { toggleTaskItem } from "@docfabric/kdoc-editor/core";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
+import { createEditorExtensions } from "@jacktea/kdoc-editor/core";
+import { MAX_INDENT, normalizeIndent } from "@jacktea/kdoc-editor/core";
+import { toggleTaskItem } from "@jacktea/kdoc-editor/core";
 
 type AnyNode = {
   type: string;

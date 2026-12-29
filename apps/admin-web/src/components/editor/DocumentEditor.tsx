@@ -53,7 +53,7 @@ import {
   useState,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
-import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap } from "@jacktea/kdoc-tiptap";
 import {
   buildBlockLink,
   createAttachmentDisplayRef,
@@ -65,7 +65,7 @@ import {
   type AttachmentActions,
   type InlineHighlightTarget,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   KdocEditor,
   type AnnotationClickHit,
@@ -76,7 +76,7 @@ import {
   type KdocEditorHandle,
   type KdocEditorVariant,
   type ResolvedAnnotationAnchor,
-} from "@docfabric/kdoc-editor";
+} from "@jacktea/kdoc-editor";
 import {
   ANNOTATION_DEEP_LINK_EVENT,
   emitAnnotationInboxChanged,
@@ -192,7 +192,7 @@ import {
   type TrashService,
 } from "../../services/trashService.ts";
 
-import "@docfabric/kdoc-editor/styles.css";
+import "@jacktea/kdoc-editor/styles.css";
 import { useConsoleServices } from "../../services/consoleServices.ts";
 
 const documentInsertKinds = [
@@ -2494,7 +2494,7 @@ function EditorWorkspace({
       return block
         ? { content: block.content, source, locale }
         : (null as null | {
-            content: import("@docfabric/kdoc-renderer").KDocNode[];
+            content: import("@jacktea/kdoc-renderer").KDocNode[];
             source: ReferenceSectionSource;
             locale: string;
           });
@@ -2507,7 +2507,7 @@ function EditorWorkspace({
       return content
         ? { content, source, locale }
         : (null as null | {
-            content: import("@docfabric/kdoc-renderer").KDocNode[];
+            content: import("@jacktea/kdoc-renderer").KDocNode[];
             source: ReferenceSectionSource;
             locale: string;
           });

@@ -11,8 +11,8 @@ import {
   fileToCreateAssetInput,
   imageFilesOf,
   validateUploadFile,
-} from "@docfabric/kdoc-editor/core";
-import { toKdocInput } from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
+import { toKdocInput } from "@jacktea/kdoc-editor/core";
 
 import {
   importEditorExternalImage,

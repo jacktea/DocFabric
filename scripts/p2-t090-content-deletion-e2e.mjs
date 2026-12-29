@@ -773,10 +773,6 @@ try {
   );
 
   // Build frontend/shared packages
-  command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-    cwd: root,
-  });
-  command("pnpm", ["--dir", "packages/kdoc-editor", "build"], { cwd: root });
   command("pnpm", ["--dir", "apps/admin-web", "build"], { cwd: root });
 
   // Mock OpenAI-Compatible Server (for translate_variant cancellation test)

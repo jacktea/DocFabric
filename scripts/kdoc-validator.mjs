@@ -3,29 +3,182 @@
 // Layer 2: document-local duplicate block IDs, only after the structure passes.
 // It never decides business validity: referenced entities, approval state and
 // permissions stay with later domain services.
-// The Go validator in pkg/kdoc implements the same layers and the
-// same message templates; scripts/kdoc-validator.test.mjs asserts both ends
-// agree on every case in packages/kdoc-schema/fixtures/cases.json.
+// The Go validator lives in github.com/jacktea/kdoc/kdoc and implements the
+// same layers and message templates.
 import { Buffer } from "node:buffer";
-import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { inspectDocumentLinks } from "../packages/kdoc-tiptap/src/document-links.mjs";
-import { nestingIssues } from "../packages/kdoc-tiptap/src/nesting.mjs";
 import { compileKDoc, schemaPath } from "./kdoc-contract.mjs";
 
 export const VERDICT_VALID = "valid";
 export const VERDICT_INVALID = "invalid";
 
-const fixturesDir = new URL(
-  "../packages/kdoc-schema/fixtures/",
-  import.meta.url,
-);
+export const MAX_STRUCTURAL_NESTING_DEPTH = 3;
+
+export const STRUCTURAL_CONTAINERS = new Set([
+  "details",
+  "tabs",
+  "callout",
+  "steps",
+  "table",
+  "blockquote",
+  "columns",
+]);
+
+/**
+ * Called after structural validation. Pointers identify the first mark in an
+ * occurrence or the exact later mark that violates the occurrence contract.
+ * @param {unknown} document
+ */
+export function inspectDocumentLinks(document) {
+  /** @type {Map<string, {occurrenceId: string, documentId: string, blockId?: string, sourceBlockId: string, pointer: string}>} */
+  const occurrences = new Map();
+  /** @type {Issue[]} */
+  const issues = [];
+
+  /** @param {any} node @param {string} path */
+  function walk(node, path) {
+    /** @type {{occurrenceId: string, documentId: string, blockId?: string, sourceBlockId: string, pointer: string} | undefined} */
+    let previous;
+    node.content?.forEach(
+      (/** @type {any} */ child, /** @type {number} */ childIndex) => {
+        const childPath = path + "/content/" + childIndex;
+        const marks = child.marks ?? [];
+        const index = marks.findIndex(
+          (/** @type {any} */ mark) => mark.type === "documentLink",
+        );
+        const attrs = marks[index]?.attrs;
+        if (node.id && attrs) {
+          const pointer = childPath + "/marks/" + index;
+          const { occurrenceId, documentId, blockId } = attrs;
+          const seen = occurrences.get(occurrenceId);
+          if (
+            marks.some(
+              (/** @type {any} */ mark, /** @type {number} */ i) =>
+                mark.type === "link" ||
+                (mark.type === "documentLink" && i !== index),
+            )
+          ) {
+            issues.push({
+              path: pointer,
+              code: "document_link_overlap",
+              message: "text cannot carry overlapping links",
+            });
+          }
+          if (!seen) {
+            occurrences.set(occurrenceId, {
+              ...attrs,
+              sourceBlockId: node.id,
+              pointer,
+            });
+          } else if (
+            previous !== seen ||
+            seen.documentId !== documentId ||
+            seen.blockId !== blockId
+          ) {
+            issues.push({
+              path: pointer + "/attrs/occurrenceId",
+              code: "document_link_occurrence",
+              message:
+                "document link ID must identify one contiguous range with one target",
+            });
+          }
+          previous = occurrences.get(occurrenceId);
+        } else {
+          previous = undefined;
+        }
+        walk(child, childPath);
+      },
+    );
+  }
+
+  walk(/** @type {any} */ (document), "");
+  return { occurrences, issues };
+}
+
+/**
+ * Inspect structural container nesting constraints on a structurally valid KDoc document.
+ * @param {unknown} document
+ * @returns {Issue[]}
+ */
+export function nestingIssues(document) {
+  /** @type {Issue[]} */
+  const issues = [];
+
+  /**
+   * @param {unknown} raw
+   * @param {string} path
+   * @param {boolean} inTable
+   * @param {boolean} inTabs
+   * @param {boolean} inColumns
+   * @param {number} depth
+   */
+  function walk(raw, path, inTable, inTabs, inColumns, depth) {
+    if (raw === null || typeof raw !== "object") return;
+    const node = /** @type {{type?: string, content?: unknown[]}} */ (raw);
+    const type = typeof node.type === "string" ? node.type : "";
+    const nextDepth = STRUCTURAL_CONTAINERS.has(type) ? depth + 1 : depth;
+
+    if (type === "table" && inTable) {
+      issues.push({
+        path,
+        code: "nested_table",
+        message: "tables cannot be nested inside another table",
+      });
+    }
+    if (type === "tabs" && inTabs) {
+      issues.push({
+        path,
+        code: "nested_tabs",
+        message: "tabs cannot be nested inside another tabs block",
+      });
+    }
+    if (type === "columns" && inColumns) {
+      issues.push({
+        path,
+        code: "nested_columns",
+        message: "columns cannot be nested inside another columns block",
+      });
+    }
+    if (type === "columns" && inTable) {
+      issues.push({
+        path,
+        code: "columns_in_table",
+        message: "columns cannot be nested inside a table",
+      });
+    }
+    if (
+      STRUCTURAL_CONTAINERS.has(type) &&
+      nextDepth > MAX_STRUCTURAL_NESTING_DEPTH
+    ) {
+      issues.push({
+        path,
+        code: "max_nesting_depth",
+        message: `structural containers cannot be nested deeper than ${MAX_STRUCTURAL_NESTING_DEPTH} levels`,
+      });
+    }
+
+    if (!Array.isArray(node.content)) return;
+    const nextInTable = inTable || type === "table";
+    const nextInTabs = inTabs || type === "tabs";
+    const nextInColumns = inColumns || type === "columns";
+    for (let index = 0; index < node.content.length; index += 1) {
+      walk(
+        node.content[index],
+        `${path}/content/${index}`,
+        nextInTable,
+        nextInTabs,
+        nextInColumns,
+        nextDepth,
+      );
+    }
+  }
+
+  walk(document, "", false, false, false, 0);
+  return issues;
+}
 
 /** @typedef {{path: string, code: string, message: string}} Issue */
-/** @typedef {{file: string, expect: string, issues?: Issue[]}} ManifestEntry */
-/** @typedef {{description?: string, entries: ManifestEntry[]}} Manifest */
 
 /**
  * @param {string} pointer
@@ -652,99 +805,4 @@ export function createKDocValidator(
   }
 
   return { validate, validateStructure, validateIntegrity };
-}
-
-/**
- * @param {string} directory
- * @param {string} prefix
- * @returns {string[]}
- */
-export function collectFixtureFiles(directory, prefix = "") {
-  const names = readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
-    a.name.localeCompare(b.name, "en"),
-  );
-  /** @type {string[]} */
-  const found = [];
-  for (const entry of names) {
-    if (entry.isDirectory())
-      found.push(
-        ...collectFixtureFiles(
-          join(directory, entry.name),
-          `${prefix}${entry.name}/`,
-        ),
-      );
-    else if (entry.name.endsWith(".json")) found.push(`${prefix}${entry.name}`);
-  }
-  return found;
-}
-
-/**
- * @param {string | URL} directory
- * @returns {string}
- */
-const asPath = (directory) =>
-  typeof directory === "string" ? directory : fileURLToPath(directory);
-
-/**
- * @param {string | URL} directory
- * @returns {Manifest}
- */
-export function loadManifest(directory) {
-  return JSON.parse(
-    readFileSync(join(asPath(directory), "cases.json"), "utf8"),
-  );
-}
-
-/**
- * Run the shared TS/Go fixture matrix: every entry must reproduce the verdict
- * and exact issue list recorded in cases.json, and every committed fixture
- * file must be referenced by the manifest.
- * @param {string | URL} directory
- */
-export function runMatrix(directory = fixturesDir) {
-  const manifest = loadManifest(directory);
-  const validator = createKDocValidator();
-  const referenced = new Set(manifest.entries.map((entry) => entry.file));
-  for (const file of collectFixtureFiles(asPath(directory)))
-    if (file !== "cases.json" && !referenced.has(file))
-      throw new Error(`Fixture file not registered in cases.json: ${file}`);
-  /** @type {{file: string, verdict: string, issues: Issue[], matchesManifest: boolean}[]} */
-  const results = manifest.entries.map((entry) => {
-    const document = JSON.parse(
-      readFileSync(join(asPath(directory), entry.file), "utf8"),
-    );
-    const { verdict, issues } = validator.validate(document);
-    return {
-      file: entry.file,
-      verdict,
-      issues,
-      matchesManifest:
-        verdict === entry.expect &&
-        JSON.stringify(issues) === JSON.stringify(entry.issues ?? []),
-    };
-  });
-  return { results, ok: results.every((result) => result.matchesManifest) };
-}
-
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
-  try {
-    const report = runMatrix();
-    for (const result of report.results)
-      console.log(
-        `KDoc ${result.file}: ${result.verdict}${result.matchesManifest ? "" : " (MISMATCH)"}`,
-      );
-    if (!report.ok) {
-      console.error("Shared KDoc fixture matrix disagrees with cases.json");
-      process.exitCode = 1;
-    } else
-      console.log(
-        `KDoc fixture matrix: ${report.results.length} entries consistent with cases.json.`,
-      );
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    process.exitCode = 1;
-  }
 }

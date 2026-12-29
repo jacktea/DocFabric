@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { KdocEditorProps } from "@docfabric/kdoc-editor";
+import type { KdocEditorProps } from "@jacktea/kdoc-editor";
 import type {
   KdocPreviewHost,
   KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
-import type { DocumentLinkRequest } from "@docfabric/kdoc-editor/react";
+} from "@jacktea/kdoc-editor/core";
+import type { DocumentLinkRequest } from "@jacktea/kdoc-editor/react";
 import {
   HttpEditorService,
   type EditorService,

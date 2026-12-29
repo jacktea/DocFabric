@@ -5,7 +5,7 @@ import type {
   KdocDrawingEditorResult,
   KdocDrawingPreview,
   KdocDrawingService,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import { randomId } from "../utils/randomId.ts";
 import { DEFAULT_API_BASE_URL, managedFetch } from "./http.ts";
 

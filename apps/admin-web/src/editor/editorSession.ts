@@ -4,7 +4,7 @@ import {
   tiptapToKdoc,
   type KDocDocument,
   type TiptapDocument,
-} from "@docfabric/kdoc-tiptap";
+} from "@jacktea/kdoc-tiptap";
 import type {
   DocumentGovernance,
   EditorService,

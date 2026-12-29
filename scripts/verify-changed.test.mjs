@@ -7,14 +7,14 @@ const repoRoot = resolve(import.meta.dirname, "..");
 
 test("verify-changed routes package edits to affected downstream consumers without full repo build", () => {
   const plan = planChangedVerification(repoRoot, [
-    "packages/kdoc-renderer/src/index.ts",
+    "packages/api-contract-model/src/index.ts",
   ]);
   const allCmds = plan.phases.flatMap((p) =>
     p.steps.map((s) => `${s.cmd} ${s.args.join(" ")}`),
   );
   assert.ok(
     allCmds.some(
-      (c) => c.includes("packages/kdoc-renderer") && c.includes("test"),
+      (c) => c.includes("packages/api-contract-model") && c.includes("test"),
     ),
     "must test changed package",
   );

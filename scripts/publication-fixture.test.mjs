@@ -10,18 +10,15 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import {
   fixtureRoot,
   checkPublicationFixtures,
   inspectPublication,
 } from "./publication-fixture.mjs";
 import { createPublicationValidator } from "./publication-contract.mjs";
-import { runMatrix } from "./kdoc-validator.mjs";
+import { createKDocValidator } from "./kdoc-validator.mjs";
 
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** @param {string} name */
 const manifest = (name) =>
   JSON.parse(readFileSync(join(fixtureRoot, "airplm", name + ".json"), "utf8"));
@@ -122,38 +119,22 @@ test("AirPLM five complete offline packages reproduce exact expected inputs and 
   assert.deepEqual(normal, before);
 });
 
-test("all AirPLM embedded KDoc bodies retain exact TS/Go validator agreement", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "docfabric-airplm-kdoc-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const entries = [];
+test("all AirPLM embedded KDoc bodies pass strict KDoc validation", () => {
+  const validator = createKDocValidator();
+  let count = 0;
   for (const name of ["normal", "hide", "fallback"]) {
     const m = manifest(name);
     for (const [i, entry] of [...m.documents, ...m.snippets].entries()) {
-      const file = name + "-" + i + ".json";
-      writeFileSync(join(root, file), JSON.stringify(entry.body));
-      entries.push({ file, expect: "valid", issues: [] });
+      const result = validator.validate(entry.body);
+      assert.deepEqual(
+        result,
+        { verdict: "valid", issues: [] },
+        `${name}-${i}`,
+      );
+      count++;
     }
   }
-  writeFileSync(join(root, "cases.json"), JSON.stringify({ entries }));
-  const ts = runMatrix(root);
-  assert.equal(ts.ok, true);
-  assert.equal(ts.results.length, 23);
-  const go = spawnSync(
-    "go",
-    [
-      "run",
-      "./cmd/kdocvalidate",
-      join(root, "cases.json"),
-      join(repository, "packages/kdoc-schema/schema.json"),
-    ],
-    {
-      cwd: join(repository, "backend"),
-      encoding: "utf8",
-      env: { ...process.env, GOTOOLCHAIN: "local" },
-    },
-  );
-  assert.equal(go.status, 0, go.stderr);
-  assert.deepEqual(JSON.parse(go.stdout), ts);
+  assert.equal(count, 23);
 });
 
 test("fixture validation fails for missing inputs, altered bytes, wrong expectations and orphan content", (t) => {

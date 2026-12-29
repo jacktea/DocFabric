@@ -24,10 +24,7 @@ import {
   searchProjectionFiles,
   searchProjectionFixtureFiles,
 } from "./search-projection-contract.mjs";
-import {
-  packageSchemaFiles,
-  packageFixtureFiles,
-} from "./package-contract.mjs";
+import { kdocMirrorFiles } from "./kdoc-contract.mjs";
 import {
   inputs as codegenInputs,
   outputs as codegenOutputs,
@@ -83,8 +80,6 @@ export function plan(root, action) {
   });
   const contractFiles = [
     "api",
-    "packages/kdoc-schema",
-    "packages/package-schema",
     "packages/publication-schema",
     "packages/search-projection-schema",
   ]
@@ -99,25 +94,7 @@ export function plan(root, action) {
   if (action === "validate-contracts") {
     if (existsSync(join(root, "backend/migrations")))
       add("node", [join(root, "scripts/db-migrate.mjs"), "--check"]);
-    const kdocFiles = [
-      "packages/kdoc-schema/schema.json",
-      "packages/kdoc-schema/examples/valid.json",
-      "packages/kdoc-schema/examples/invalid.json",
-      "packages/kdoc-schema/fixtures/minimal-document.json",
-      "packages/kdoc-schema/fixtures/help-guide.json",
-      "packages/kdoc-schema/fixtures/rich-document.json",
-      "packages/kdoc-schema/fixtures/invalid-document.json",
-      "packages/kdoc-schema/fixtures/cases.json",
-      ...files(join(root, "packages/kdoc-schema/fixtures")).map((p) =>
-        relative(root, p),
-      ),
-      "scripts/kdoc-contract.mjs",
-      "scripts/kdoc-validator.mjs",
-      "packages/kdoc-schema/migration/cases.json",
-      "scripts/kdoc-migration.mjs",
-      "pkg/kdoc/migration.go",
-      "backend/cmd/kdocmigrate/main.go",
-    ];
+    const kdocFiles = [...kdocMirrorFiles];
     const publicationFiles = [
       "packages/publication-schema/schema.json",
       "packages/publication-schema/schema-v2.json",
@@ -153,12 +130,11 @@ export function plan(root, action) {
     const hasSearchProjection = contractFiles.some((p) =>
       relative(root, p).startsWith("packages/search-projection-schema/"),
     );
-    const hasPackageSchema = contractFiles.some((p) =>
-      relative(root, p).startsWith("packages/package-schema/"),
-    );
     const hasOpenAPI =
-      contractFiles.some((p) => relative(root, p).startsWith("api/")) ||
-      existsSync(join(root, "scripts/openapi-contract.mjs"));
+      contractFiles.some((p) => {
+        const rel = relative(root, p);
+        return rel.startsWith("api/") && !rel.startsWith("api/schemas/");
+      }) || existsSync(join(root, "scripts/openapi-contract.mjs"));
     const hasMcpProtocol =
       contractFiles.some(
         (p) => relative(root, p) === "api/fixtures/mcp-protocol.json",
@@ -170,8 +146,6 @@ export function plan(root, action) {
           ...publicationFiles,
           ...searchProjectionFiles,
           ...searchProjectionFixtureFiles,
-          ...packageSchemaFiles,
-          ...packageFixtureFiles,
           ...openapiFiles,
           ...mcpProtocolFiles,
           ...coreEventFiles,
@@ -182,14 +156,14 @@ export function plan(root, action) {
         `Formal contract content detected; wire its real validator before proceeding: ${unowned.map((p) => relative(root, p)).join(", ")}`,
       );
     if (contractFiles.length) {
-      for (const path of kdocFiles)
-        if (!existsSync(join(root, path)))
-          throw new Error(`Missing KDoc validation input: ${path}`);
-      add("node", [join(root, "scripts/kdoc-contract.mjs")]);
-      add("node", [join(root, "scripts/kdoc-validator.mjs")]);
-      add("node", [join(root, "scripts/kdoc-migration.mjs")]);
-      if (existsSync(join(root, "packages/kdoc-tiptap/package.json")))
-        add("node", [join(root, "scripts/kdoc-tiptap-codegen.mjs"), "check"]);
+      if (
+        contractFiles.some((p) => relative(root, p).startsWith("api/schemas/"))
+      ) {
+        for (const path of kdocFiles)
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing KDoc validation input: ${path}`);
+        add("node", [join(root, "scripts/kdoc-contract.mjs")]);
+      }
       if (
         contractFiles.some((p) => relative(root, p).startsWith("api/events/"))
       ) {
@@ -221,12 +195,6 @@ export function plan(root, action) {
               `Missing search projection validation input: ${path}`,
             );
         add("node", [join(root, "scripts/search-projection-contract.mjs")]);
-      }
-      if (hasPackageSchema) {
-        for (const path of [...packageSchemaFiles, ...packageFixtureFiles])
-          if (!existsSync(join(root, path)))
-            throw new Error(`Missing package schema validation input: ${path}`);
-        add("node", [join(root, "scripts/package-contract.mjs")]);
       }
       if (hasOpenAPI) {
         for (const path of openapiFiles)
@@ -289,9 +257,6 @@ export function plan(root, action) {
         .filter((p) => /\.(json|md)$/.test(p))
         .map((p) => relative(root, p)),
       ...files(join(root, "api")).map((p) => relative(root, p)),
-      ...files(join(root, "packages/kdoc-schema")).map((p) =>
-        relative(root, p),
-      ),
       ...files(join(root, "packages/publication-schema"))
         .map((p) => relative(root, p))
         // Immutable resource bytes are digest-checked, not formatted.
@@ -301,9 +266,6 @@ export function plan(root, action) {
             !/fixtures\/airplm\/api\/[^/]+\.json$/.test(p),
         ),
       ...files(join(root, "packages/search-projection-schema")).map((p) =>
-        relative(root, p),
-      ),
-      ...files(join(root, "packages/package-schema")).map((p) =>
         relative(root, p),
       ),
       ...files(join(root, "scripts")).map((p) => relative(root, p)),
@@ -316,10 +278,6 @@ export function plan(root, action) {
     ]);
     if (action === "lint")
       add("pnpm", ["exec", "tsc", "--project", "tsconfig.json"]);
-    if (action === "lint") {
-      add("go", ["work", "edit", "-json"]);
-      add("go", ["list", "-m", "-json"]);
-    }
   }
   const workspacePackages = packages.filter((directory) => {
     const manifest = join(directory, "package.json");
@@ -378,7 +336,7 @@ export function plan(root, action) {
   const goFiles = [];
   /** @type {string[]} */
   const modules = [];
-  for (const scope of ["backend", "pkg"]) {
+  for (const scope of ["backend"]) {
     const scopeDir = join(root, scope);
     const scopeGoFiles = files(scopeDir).filter((p) => p.endsWith(".go"));
     if (!scopeGoFiles.length) continue;
@@ -392,7 +350,10 @@ export function plan(root, action) {
       add("gofmt", [action === "format" ? "-w" : "-l", ...goFiles]);
     for (const module of modules) {
       const cwd = dirname(module);
-      if (action === "lint") add("go", ["vet", "./..."], cwd);
+      if (action === "lint") {
+        add("go", ["list", "-m", "-json"], cwd);
+        add("go", ["vet", "./..."], cwd);
+      }
       if (action === "test") add("go", ["test", "./..."], cwd);
       if (action === "build") add("go", ["build", "./..."], cwd);
     }

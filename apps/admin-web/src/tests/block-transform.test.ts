@@ -12,24 +12,24 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
-import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@jacktea/kdoc-tiptap";
 import {
   convertBlock,
   isConvertibleBlock,
   type BlockConvertTarget,
-} from "@docfabric/kdoc-editor/core";
-import { buildBlockLink, parseBlockId } from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
+import { buildBlockLink, parseBlockId } from "@jacktea/kdoc-editor/core";
 import {
   blockHighlightDecorations,
   blockHighlightKey,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import {
   createEditorExtensions,
   editorStatePlugins,
   insertKinds,
   blockContent,
   toKdocInput,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
 
@@ -635,104 +635,14 @@ test("Insert menu: Steps/Tabs/Details templates are schema-valid and round-trip 
   );
 });
 
-test("UI pins: the block menu wires the convert grid, insert-below submenu, copy-link toast, skip-disabled keyboard nav and temporary highlight styles", () => {
-  const editorSource = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-editor/src/react/KdocEditor.tsx",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  const blockMenuSource = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",
-      import.meta.url,
-    ),
-    "utf8",
-  );
+test("UI pins: DocumentEditor builds block links via the shared pure helper", () => {
   const documentSource = fs.readFileSync(
     new URL("../components/editor/DocumentEditor.tsx", import.meta.url),
     "utf8",
-  );
-  assert.match(editorSource, /<BlockHandleMenu/, "merged block handle menu");
-  assert.match(blockMenuSource, /aria-label="转换为"/, "top convert grid");
-  assert.match(blockMenuSource, /在下方添加/, "insert-below submenu");
-  assert.match(blockMenuSource, /复制块链接/);
-  assert.match(
-    editorSource,
-    /data-testid="block-link-copied"/,
-    "copying confirms with a status toast, never an alert",
-  );
-  assert.match(
-    blockMenuSource,
-    /button:not\(\[disabled\]\)/,
-    "arrow navigation skips the disabled current-shape item",
-  );
-  assert.match(
-    editorSource,
-    /dataset\.pointerActive/,
-    "the bubble stays interactive during the pointer gesture that focuses it",
-  );
-  const editorCss = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-editor/src/core/styles.css",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  assert.match(
-    editorCss,
-    /\.editor-bubble\.is-idle:focus-within/,
-    "the bubble stays visible while keyboard focus is inside it",
-  );
-  const extensionsSource = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-editor/src/core/extensions.ts",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  for (const shortcut of ["Mod-b", "Mod-i", "Mod-u"])
-    assert.match(
-      extensionsSource,
-      new RegExp(`"${shortcut}"`),
-      `inline formatting has the ${shortcut} keyboard path`,
-    );
-  assert.match(
-    editorSource,
-    /blockHighlightKey/,
-    "the editor dispatches the highlight as an editor-state decoration",
-  );
-  const highlightSource = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-editor/src/core/blockHighlight.ts",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  assert.match(
-    highlightSource,
-    /class: "block-highlight"/,
-    "the decoration carries the temporary highlight class",
   );
   assert.match(
     documentSource,
     /buildBlockLink\(/,
     "the link is built by the shared pure helper",
-  );
-  const css = fs.readFileSync(
-    new URL(
-      "../../../../packages/kdoc-editor/src/core/styles.css",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  assert.match(css, /\.block-highlight \{/);
-  assert.match(css, /@keyframes block-highlight-fade/);
-  assert.match(css, /\.block-link-toast \{/);
-  assert.match(
-    css,
-    /\.editor-bubble\.is-idle \{/,
-    "the mounted bubble hides visually (not structurally) while idle",
   );
 });

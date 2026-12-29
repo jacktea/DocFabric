@@ -46,13 +46,7 @@ test("P2-T066: check-ui-boundaries script enforces complete TSX inventory closur
   );
 });
 
-test("P2-T066: kdoc-editor react barrel retires EditorDialog export and editor views preserve business contracts", () => {
-  const reactBarrel = fs.readFileSync(
-    path.join(repoRoot, "packages/kdoc-editor/src/react/index.ts"),
-    "utf8",
-  );
-  assert.doesNotMatch(reactBarrel, /EditorDialog/);
-
+test("P2-T066: editor views preserve business contracts without EditorDialog or material-symbols", () => {
   for (const relPath of [
     "src/components/editor/DocumentEditor.tsx",
     "src/components/editor/EditorProperties.tsx",

@@ -6,13 +6,13 @@ import {
   createFaqEditorExtensions,
   createImageDisplayRef,
   type KdocPreviewHostRef,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import type {
   KdocAssetRequest,
   KdocEditorHandle,
   KdocEditorVariant,
-} from "@docfabric/kdoc-editor";
-import "@docfabric/kdoc-editor/styles.css";
+} from "@jacktea/kdoc-editor";
+import "@jacktea/kdoc-editor/styles.css";
 
 import { AutosaveScheduler } from "../../../editor/contentSessionPrimitives.ts";
 import { FaqEditorSession } from "../../../editor/faqEditorSession.ts";

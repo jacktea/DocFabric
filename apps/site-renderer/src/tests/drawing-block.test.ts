@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { Window } from "happy-dom";
-import { renderKdocHtml } from "@docfabric/kdoc-renderer";
+import { renderKdocHtml } from "@jacktea/kdoc-renderer";
 import {
   publicationManifestProblem,
   readerAssetUrl,

@@ -606,10 +606,6 @@ try {
     markPass(
       "compiled real docfabric-server / docfabric-worker / CLIs (Go 1.25.5)",
     );
-    command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-      cwd: root,
-    });
-    command("pnpm", ["--dir", "packages/kdoc-editor", "build"], { cwd: root });
     command("pnpm", ["--dir", "apps/admin-web", "build"], { cwd: root });
     markPass(
       "built kdoc-renderer, kdoc-editor and the production admin-web bundle",

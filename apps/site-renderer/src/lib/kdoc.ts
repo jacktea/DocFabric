@@ -5,7 +5,7 @@
 import type {
   KDocNode as RenderNode,
   KdocRenderContext,
-} from "@docfabric/kdoc-renderer";
+} from "@jacktea/kdoc-renderer";
 import type {
   Bindings,
   KDocNode,

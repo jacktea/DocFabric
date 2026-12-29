@@ -475,21 +475,6 @@ export async function analyzeServerBundle(appDir, { externals = [] } = {}) {
       const packageName = packageNameOfSpecifier(specifier);
       unresolved.add(specifier);
       conservativelyKept.add(packageName);
-      for (const dir of storeDirsForPackage(nodeModulesDir, packageName)) {
-        const manifestPath = join(
-          dir,
-          "node_modules",
-          packageName,
-          "package.json",
-        );
-        const realManifest = existsSync(manifestPath)
-          ? realpathSync(manifestPath)
-          : null;
-        if (realManifest && !visited.has(realManifest)) {
-          visited.add(realManifest);
-          inputs.push(realManifest);
-        }
-      }
     }
   };
 
@@ -520,9 +505,10 @@ export async function analyzeServerBundle(appDir, { externals = [] } = {}) {
         "package.json",
       );
       if (!existsSync(manifestPath)) continue;
-      if (visited.has(manifestPath)) continue;
-      visited.add(manifestPath);
-      inputs.push(manifestPath);
+      const realManifest = realpathSync(manifestPath);
+      if (visited.has(realManifest)) continue;
+      visited.add(realManifest);
+      inputs.push(realManifest);
       const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
       for (const dependency of [
         ...Object.keys(manifest.dependencies ?? {}),

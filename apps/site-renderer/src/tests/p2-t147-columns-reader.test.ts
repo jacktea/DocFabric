@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { renderKdocHtml, type KDocNode } from "@docfabric/kdoc-renderer";
+import { renderKdocHtml, type KDocNode } from "@jacktea/kdoc-renderer";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const req = createRequire(import.meta.url);
 const rendererCss = fs.readFileSync(
-  path.resolve(__dirname, "../../../../packages/kdoc-renderer/src/styles.css"),
+  req.resolve("@jacktea/kdoc-renderer/styles.css"),
   "utf8",
 );
 const readerCss = fs.readFileSync(

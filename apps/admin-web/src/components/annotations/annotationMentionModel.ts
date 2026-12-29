@@ -1,7 +1,7 @@
 import type {
   ResolvedAnnotationAnchor,
   ResolvedAnnotationState,
-} from "@docfabric/kdoc-editor/core";
+} from "@jacktea/kdoc-editor/core";
 import type {
   DocumentAnnotationAnchor,
   DocumentAnnotationAnchorContext,

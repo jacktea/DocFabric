@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import {
   computeHeadingNumbers,
   type KDocNode as RenderNode,
-} from "@docfabric/kdoc-renderer";
+} from "@jacktea/kdoc-renderer";
 import type {
   FaqCategoryRef,
   FaqPayload,

@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@docfabric/ui";
 import { Button } from "@docfabric/ui/components/button";
-import type { KdocAiAction } from "@docfabric/kdoc-editor";
+import type { KdocAiAction } from "@jacktea/kdoc-editor";
 import { DOCUMENT_AI_ACTIONS } from "../DocumentAiModal.tsx";
 import type { EditorModalKind } from "./DocumentPropertiesPanel.tsx";
 

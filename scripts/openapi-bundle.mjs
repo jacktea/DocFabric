@@ -7,7 +7,7 @@ import { generatorView, root } from "./api-codegen.mjs";
 
 export const MAX_OPENAPI_IMPORT_BYTES = 8_388_608;
 export const DEFAULT_INPUT_PATH = "api/openapi.yaml";
-export const DEFAULT_KDOC_PATH = "packages/kdoc-schema/schema.json";
+export const DEFAULT_KDOC_PATH = "api/schemas/kdoc.schema.json";
 export const DEFAULT_OUTPUT_PATH = "tmp/openapi.bundled.yaml";
 
 const YAML_KEYWORD_RE = /^(?:true|false|null|yes|no|on|off|y|n|~)$/i;
@@ -223,10 +223,7 @@ export async function bundleOpenApi(options = {}) {
 
   const raw = /** @type {any} */ (await SwaggerParser.parse(inputPath));
   let bundled;
-  if (
-    raw?.components?.schemas?.KDoc?.$ref ===
-    "../packages/kdoc-schema/schema.json"
-  ) {
+  if (raw?.components?.schemas?.KDoc?.$ref === "./schemas/kdoc.schema.json") {
     const kdoc = JSON.parse(readFileSync(kdocPath, "utf8"));
     bundled = generatorView(raw, kdoc);
   } else {
@@ -333,7 +330,7 @@ export function parseArgs(argv) {
 const USAGE = `Usage: pnpm openapi:bundle [options]
 
 Generates a single self-contained OpenAPI 3.1 document with external $refs
-(such as KDoc -> ../packages/kdoc-schema/schema.json) inlined so it passes
+(such as KDoc -> ./schemas/kdoc.schema.json) inlined so it passes
 DocFabric API Definition preflight/import validation.
 
 Options:

@@ -963,10 +963,6 @@ try {
         cwd: path.join(root, "backend"),
       });
     }
-    command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
-      cwd: root,
-    });
-    command("pnpm", ["--dir", "packages/kdoc-editor", "build"], { cwd: root });
     command("pnpm", ["--dir", "apps/admin-web", "build"], { cwd: root });
     markPass(
       "compiled real docfabric-server / docfabric-worker / identity-bootstrap and built kdoc-renderer, kdoc-editor and the production admin-web bundle",

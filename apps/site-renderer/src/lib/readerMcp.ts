@@ -7,8 +7,8 @@
 // WorkingCopy drafts, annotations, or internal IDs (siteId, projectId,
 // organizationId, documentId, faqId, apiDefinitionId, spaceId).
 
-import { extractKdocSummary } from "@docfabric/kdoc-renderer/markdown";
-import type { KDocNode as RenderNode } from "@docfabric/kdoc-renderer";
+import { extractKdocSummary } from "@jacktea/kdoc-renderer/markdown";
+import type { KDocNode as RenderNode } from "@jacktea/kdoc-renderer";
 import type {
   ApiPayload,
   FaqPayload,
