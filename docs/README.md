@@ -17,6 +17,7 @@
 | `../AGENTS.md` | 执行边界、产品红线、验证规范与 Agent 技能配置入口 | living |
 | `../README.md` | 产品概览与自托管快速开始（英文主文件，中文版 `README.zh-CN.md`） | living |
 | `../STATUS.md` | 当前发布基线快照与未编码运维守卫（不收流水账） | living |
+| `../GLOSSARY.md` | 领域术语表（Ubiquitous Language，单 context） | living |
 | `./agents/` | Agent 工程技能配置：[issue-tracker.md](agents/issue-tracker.md)（GitHub Issues）、[triage-labels.md](agents/triage-labels.md)、[domain.md](agents/domain.md) | living |
 | `./adr/` | 架构决策记录索引与正文（[adr/README.md](adr/README.md)） | living（Accepted 后不改写） |
 | `./design/decisions.md` | 冻结基线：人工确认与 10 项业务规则 | frozen |
@@ -33,7 +34,7 @@
 ## 分层阅读协议
 
 - **L0（必读）**：`../AGENTS.md` → 目标 GitHub Issue（通过 `gh`）→ 本文件（仅需定位资料时）。
-- **L1（按需）**：整体现状读 `../STATUS.md`；架构决策查 `adr/README.md` 与相关 ADR；演进方向读 `plans/ROADMAP.md`。
+- **L1（按需）**：整体现状读 `../STATUS.md`；领域术语查 `../GLOSSARY.md`；架构决策查 `adr/README.md` 与相关 ADR；演进方向读 `plans/ROADMAP.md`。
 - **L2（涉及时读）**：产品行为 / UI 读 `design/decisions.md` + `design/REVIEW-INDEX.md` + `design/STATE-ACCEPTANCE-MATRIX.md` 与 `design/kdoc-editor/`；契约变更读 `../api/openapi.yaml`、`../api/PROTOCOL.md` 与 `../packages/*` Schema。
 - **默认不读**：`archive/`、`history/`。
 

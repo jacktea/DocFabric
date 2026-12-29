@@ -4,7 +4,7 @@
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`**（仓库根目录）。如果不存在，静默继续，不要主动提示缺失，也不要提议提前创建。`/domain-modeling` 会在术语真正明确时按需创建它。
+- **`GLOSSARY.md`**：仓库根目录的当前领域术语表（[GLOSSARY.md](../../GLOSSARY.md)）。术语演进时通过 `/domain-modeling` 同步维护。
 - **`docs/adr/`**：读取与即将工作的区域相关的 ADR。索引见 [docs/adr/README.md](../adr/README.md)。
 - 仓库为单 bounded context：领域文档集中放在仓库根目录与 `docs/adr/`，不存在按 `src/<context>/` 拆分的多 context 结构。
 
@@ -14,7 +14,7 @@
 
 ```
 /
-├── GLOSSARY.md          ← 领域术语表（按需创建）
+├── GLOSSARY.md          ← 领域术语表
 ├── docs/adr/            ← 架构决策记录（ADR-001 …）
 ├── api/                 ← OpenAPI 与协议契约
 ├── backend/             ← Go 后端服务

@@ -35,7 +35,7 @@ Issues 与 Spec 保存在本仓库 GitHub Issues（`jacktea/DocFabric`，使用 
 
 ### Domain docs
 
-单 context 布局：根目录 `GLOSSARY.md`（按需由 `/domain-modeling` 创建）与 `docs/adr/`。See `docs/agents/domain.md`.
+单 context 布局：根目录 [GLOSSARY.md](GLOSSARY.md) 与 [docs/adr/](docs/adr/README.md)。See [docs/agents/domain.md](docs/agents/domain.md).
 
 ### Release pipeline
 
