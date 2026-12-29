@@ -37,7 +37,8 @@
 // below still assert the retired managed lifecycle and therefore
 // must not be re-run as current evidence; the live 「slug 即地址」 acceptance
 // (Admin UI + platform/tenant lifecycle) lives in
-// scripts/p3-t031-admin-slug-address-e2e.mjs. Tenant-only stages remain valid
+// p3-t031-admin-slug-address-e2e.mjs (archived in tag archive/v1.1-legacy-docs).
+// Tenant-only stages remain valid
 // historical evidence for P3-T026/P3-T027.
 // @ts-nocheck -- full-stack harness with ad-hoc docker/browser shapes; the same
 // convention as the other end-to-end evidence scripts.

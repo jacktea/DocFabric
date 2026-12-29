@@ -6,8 +6,9 @@ package server
 // scope is empty records one zero-result row, while a filter-only browse,
 // a denial, a malformed request and an unavailable engine write nothing. It
 // also proves the 90-day purge boundary and the generated zero_result flag.
-// Reader 200 metrics (site+publication head) are proven by
-// scripts/reader-search-query-core.mjs with a real Meilisearch.
+// Reader 200 metrics (site+publication head) were proven by
+// reader-search-query-core.mjs with a real Meilisearch (archived in tag
+// archive/v1.1-legacy-docs).
 import (
 	"context"
 	"crypto/sha256"

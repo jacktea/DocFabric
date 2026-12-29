@@ -10,8 +10,9 @@ package server
 // members are the generic 403, a live member reaches the engine layer and
 // revocation takes effect on the very next request. No denial body ever
 // carries titles, snippets, highlights, facets, counts or suggestions. The 200
-// query behavior (head binding, highlights, facets, pagination) is proven by
-// scripts/reader-search-query-core.mjs with a real Meilisearch.
+// query behavior (head binding, highlights, facets, pagination) was proven by
+// reader-search-query-core.mjs with a real Meilisearch (archived in tag
+// archive/v1.1-legacy-docs).
 import (
 	"bytes"
 	"context"
