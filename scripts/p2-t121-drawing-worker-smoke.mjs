@@ -506,8 +506,8 @@ export default {
     ...(baseConfig.build ?? {}),
     outDir: ${JSON.stringify(tempOutDir)},
     emptyOutDir: true,
-    rollupOptions: {
-      ...(baseConfig.build?.rollupOptions ?? {}),
+    rolldownOptions: {
+      ...(baseConfig.build?.rolldownOptions ?? {}),
       input: {
         main: ${JSON.stringify(join(adminDir, "index.html"))},
         smoke: ${JSON.stringify(smokeHtmlPath)},
@@ -537,7 +537,14 @@ export default {
         "--host",
         "127.0.0.1",
       ],
-      { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"] },
+      {
+        cwd: repoRoot,
+        stdio: ["ignore", "pipe", "pipe"],
+        // Own process group so teardown can terminate the whole pnpm -> vite
+        // tree; killing only the pnpm wrapper leaves vite holding the stdio
+        // pipes open and the smoke process never exits.
+        detached: process.platform !== "win32",
+      },
     );
     devProcess.stdout?.on("data", (chunk) => devLogs.push(String(chunk)));
     devProcess.stderr?.on("data", (chunk) => devLogs.push(String(chunk)));
@@ -645,8 +652,19 @@ export default {
   } finally {
     await browser.close().catch(() => {});
     if (devProcess && devProcess.exitCode === null) {
-      devProcess.kill("SIGTERM");
+      if (process.platform !== "win32" && devProcess.pid) {
+        try {
+          process.kill(-devProcess.pid, "SIGTERM");
+        } catch {
+          devProcess.kill("SIGTERM");
+        }
+      } else {
+        devProcess.kill("SIGTERM");
+      }
+      devProcess.stdout?.destroy();
+      devProcess.stderr?.destroy();
     }
+    staticServer?.closeAllConnections?.();
     staticServer?.close();
     rmSync(smokeHtmlPath, { force: true });
     rmSync(smokeEntryPath, { force: true });
