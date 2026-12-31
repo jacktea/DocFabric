@@ -15,7 +15,7 @@
   "dependencies": {
     "@astrojs/node": "11.2.1",
     "@docfabric/api-contract-model": "workspace:*",
-    "@jacktea/kdoc-renderer": "0.0.3",
+    "@jacktea/kdoc-renderer": "0.1.2",
     "@jacktea/pdf-viewer-component": "file:../../vendor/packages/jacktea-pdf-viewer-component-1.0.0.tgz",
     "@jacktea/pdf-viewer-core": "file:../../vendor/packages/jacktea-pdf-viewer-core-1.0.0.tgz",
     "astro": "7.5.2"

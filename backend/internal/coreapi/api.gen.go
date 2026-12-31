@@ -17409,11 +17409,17 @@ type KDocCode struct {
 // KDocCodeBlock defines model for KDoc_codeBlock.
 type KDocCodeBlock struct {
 	Attrs struct {
-		Collapsed *bool   `json:"collapsed,omitempty"`
-		Height    *int    `json:"height,omitempty"`
-		Language  *string `json:"language,omitempty"`
-		Title     *string `json:"title,omitempty"`
-		Wrap      *bool   `json:"wrap,omitempty"`
+		Collapsed *bool `json:"collapsed,omitempty"`
+		Height    *int  `json:"height,omitempty"`
+
+		// HighlightLines 1-based line numbers to highlight.
+		HighlightLines *[]int  `json:"highlightLines,omitempty"`
+		Language       *string `json:"language,omitempty"`
+
+		// ShowLineNumbers Whether to show 1-based line numbers; omitted means false.
+		ShowLineNumbers *bool   `json:"showLineNumbers,omitempty"`
+		Title           *string `json:"title,omitempty"`
+		Wrap            *bool   `json:"wrap,omitempty"`
 	} `json:"attrs"`
 	Content []KDocCodeText `json:"content"`
 
@@ -17561,6 +17567,24 @@ type KDocEmbedAttrs0 struct {
 
 // KDocEmbedAttrs1 defines model for KDocEmbed.Attrs.1.
 type KDocEmbedAttrs1 struct {
+	Provider   interface{} `json:"provider"`
+	ResourceId string      `json:"resourceId"`
+}
+
+// KDocEmbedAttrs2 defines model for KDocEmbed.Attrs.2.
+type KDocEmbedAttrs2 struct {
+	Provider   interface{} `json:"provider"`
+	ResourceId string      `json:"resourceId"`
+}
+
+// KDocEmbedAttrs3 defines model for KDocEmbed.Attrs.3.
+type KDocEmbedAttrs3 struct {
+	Provider   interface{} `json:"provider"`
+	ResourceId string      `json:"resourceId"`
+}
+
+// KDocEmbedAttrs4 defines model for KDocEmbed.Attrs.4.
+type KDocEmbedAttrs4 struct {
 	Provider   interface{} `json:"provider"`
 	ResourceId string      `json:"resourceId"`
 }
@@ -17784,6 +17808,16 @@ type KDocStrike struct {
 	Type interface{} `json:"type"`
 }
 
+// KDocSub defines model for KDoc_sub.
+type KDocSub struct {
+	Type interface{} `json:"type"`
+}
+
+// KDocSup defines model for KDoc_sup.
+type KDocSup struct {
+	Type interface{} `json:"type"`
+}
+
 // KDocTab defines model for KDoc_tab.
 type KDocTab struct {
 	Attrs struct {
@@ -17821,6 +17855,9 @@ type KDocTable struct {
 // KDocTableCell defines model for KDoc_tableCell.
 type KDocTableCell struct {
 	Attrs *struct {
+		// Align Horizontal alignment for this table cell; omitted means left.
+		Align interface{} `json:"align,omitempty"`
+
 		// BackgroundColor Cell background color as 6-digit hex.
 		BackgroundColor *string `json:"backgroundColor,omitempty"`
 
@@ -17858,6 +17895,9 @@ type KDocTableCell struct {
 // KDocTableHeader defines model for KDoc_tableHeader.
 type KDocTableHeader struct {
 	Attrs *struct {
+		// Align Horizontal alignment for this table cell; omitted means left.
+		Align interface{} `json:"align,omitempty"`
+
 		// BackgroundColor Cell background color as 6-digit hex.
 		BackgroundColor *string `json:"backgroundColor,omitempty"`
 
@@ -29908,6 +29948,84 @@ func (t *KDocEmbed_Attrs) MergeKDocEmbedAttrs1(v KDocEmbedAttrs1) error {
 	return err
 }
 
+// AsKDocEmbedAttrs2 returns the union data inside the KDocEmbed_Attrs as a KDocEmbedAttrs2
+func (t KDocEmbed_Attrs) AsKDocEmbedAttrs2() (KDocEmbedAttrs2, error) {
+	var body KDocEmbedAttrs2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocEmbedAttrs2 overwrites any union data inside the KDocEmbed_Attrs as the provided KDocEmbedAttrs2
+func (t *KDocEmbed_Attrs) FromKDocEmbedAttrs2(v KDocEmbedAttrs2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocEmbedAttrs2 performs a merge with any union data inside the KDocEmbed_Attrs, using the provided KDocEmbedAttrs2
+func (t *KDocEmbed_Attrs) MergeKDocEmbedAttrs2(v KDocEmbedAttrs2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocEmbedAttrs3 returns the union data inside the KDocEmbed_Attrs as a KDocEmbedAttrs3
+func (t KDocEmbed_Attrs) AsKDocEmbedAttrs3() (KDocEmbedAttrs3, error) {
+	var body KDocEmbedAttrs3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocEmbedAttrs3 overwrites any union data inside the KDocEmbed_Attrs as the provided KDocEmbedAttrs3
+func (t *KDocEmbed_Attrs) FromKDocEmbedAttrs3(v KDocEmbedAttrs3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocEmbedAttrs3 performs a merge with any union data inside the KDocEmbed_Attrs, using the provided KDocEmbedAttrs3
+func (t *KDocEmbed_Attrs) MergeKDocEmbedAttrs3(v KDocEmbedAttrs3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocEmbedAttrs4 returns the union data inside the KDocEmbed_Attrs as a KDocEmbedAttrs4
+func (t KDocEmbed_Attrs) AsKDocEmbedAttrs4() (KDocEmbedAttrs4, error) {
+	var body KDocEmbedAttrs4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocEmbedAttrs4 overwrites any union data inside the KDocEmbed_Attrs as the provided KDocEmbedAttrs4
+func (t *KDocEmbed_Attrs) FromKDocEmbedAttrs4(v KDocEmbedAttrs4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocEmbedAttrs4 performs a merge with any union data inside the KDocEmbed_Attrs, using the provided KDocEmbedAttrs4
+func (t *KDocEmbed_Attrs) MergeKDocEmbedAttrs4(v KDocEmbedAttrs4) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t KDocEmbed_Attrs) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -30256,6 +30374,58 @@ func (t *KDocMark) FromKDocTextStyle(v KDocTextStyle) error {
 
 // MergeKDocTextStyle performs a merge with any union data inside the KDocMark, using the provided KDocTextStyle
 func (t *KDocMark) MergeKDocTextStyle(v KDocTextStyle) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocSub returns the union data inside the KDocMark as a KDocSub
+func (t KDocMark) AsKDocSub() (KDocSub, error) {
+	var body KDocSub
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocSub overwrites any union data inside the KDocMark as the provided KDocSub
+func (t *KDocMark) FromKDocSub(v KDocSub) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocSub performs a merge with any union data inside the KDocMark, using the provided KDocSub
+func (t *KDocMark) MergeKDocSub(v KDocSub) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocSup returns the union data inside the KDocMark as a KDocSup
+func (t KDocMark) AsKDocSup() (KDocSup, error) {
+	var body KDocSup
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocSup overwrites any union data inside the KDocMark as the provided KDocSup
+func (t *KDocMark) FromKDocSup(v KDocSup) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocSup performs a merge with any union data inside the KDocMark, using the provided KDocSup
+func (t *KDocMark) MergeKDocSup(v KDocSup) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

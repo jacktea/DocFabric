@@ -57,7 +57,7 @@ function withMockWindowStorage(
 
 test("P2-T136: all 5 admin-web diff entries import KdocDiffView and styles from @jacktea/kdoc-diff", () => {
   const adminPkg = JSON.parse(readRepoFile("apps/admin-web/package.json"));
-  assert.equal(adminPkg.dependencies["@jacktea/kdoc-diff"], "0.0.3");
+  assert.equal(adminPkg.dependencies["@jacktea/kdoc-diff"], "0.1.2");
 
   const diffFiles = [
     "components/editor/ContentReviewWorkbench.tsx",

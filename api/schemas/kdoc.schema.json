@@ -284,6 +284,21 @@
               "type": "integer",
               "minimum": 80,
               "maximum": 2000
+            },
+            "showLineNumbers": {
+              "type": "boolean",
+              "description": "Whether to show 1-based line numbers; omitted means false."
+            },
+            "highlightLines": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "description": "1-based line numbers to highlight."
             }
           },
           "required": [],
@@ -654,6 +669,10 @@
               "minimum": 1,
               "maximum": 100,
               "description": "Cell border opacity percentage; omitted means 100."
+            },
+            "align": {
+              "enum": ["left", "center", "right"],
+              "description": "Horizontal alignment for this table cell; omitted means left."
             }
           },
           "required": [],
@@ -735,6 +754,10 @@
               "minimum": 1,
               "maximum": 100,
               "description": "Cell border opacity percentage; omitted means 100."
+            },
+            "align": {
+              "enum": ["left", "center", "right"],
+              "description": "Horizontal alignment for this table cell; omitted means left."
             }
           },
           "required": [],
@@ -1128,6 +1151,48 @@
               },
               "required": ["provider", "resourceId"],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "const": "figma"
+                },
+                "resourceId": {
+                  "type": "string",
+                  "pattern": "^(?:file|design|proto|board)/[A-Za-z0-9]{10,64}$"
+                }
+              },
+              "required": ["provider", "resourceId"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "const": "bilibili"
+                },
+                "resourceId": {
+                  "type": "string",
+                  "pattern": "^BV[0-9A-Za-z]{10}$"
+                }
+              },
+              "required": ["provider", "resourceId"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "const": "codesandbox"
+                },
+                "resourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+                }
+              },
+              "required": ["provider", "resourceId"],
+              "additionalProperties": false
             }
           ]
         }
@@ -1334,8 +1399,34 @@
         },
         {
           "$ref": "#/$defs/textStyle"
+        },
+        {
+          "$ref": "#/$defs/sub"
+        },
+        {
+          "$ref": "#/$defs/sup"
         }
       ]
+    },
+    "sub": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "sub"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "sup": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "sup"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
     },
     "documentLink": {
       "type": "object",

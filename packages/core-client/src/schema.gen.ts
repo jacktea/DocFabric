@@ -13038,6 +13038,10 @@ export interface components {
         title?: string;
         collapsed?: boolean;
         height?: number;
+        /** @description Whether to show 1-based line numbers; omitted means false. */
+        showLineNumbers?: boolean;
+        /** @description 1-based line numbers to highlight. */
+        highlightLines?: number[];
       };
       content: components["schemas"]["KDoc_codeText"][];
     };
@@ -13167,6 +13171,11 @@ export interface components {
         borderColor?: string;
         /** @description Cell border opacity percentage; omitted means 100. */
         borderOpacity?: number;
+        /**
+         * @description Horizontal alignment for this table cell; omitted means left.
+         * @enum {unknown}
+         */
+        align?: "left" | "center" | "right";
       };
       content: components["schemas"]["KDoc_block"][];
     };
@@ -13196,6 +13205,11 @@ export interface components {
         borderColor?: string;
         /** @description Cell border opacity percentage; omitted means 100. */
         borderOpacity?: number;
+        /**
+         * @description Horizontal alignment for this table cell; omitted means left.
+         * @enum {unknown}
+         */
+        align?: "left" | "center" | "right";
       };
       content: components["schemas"]["KDoc_block"][];
     };
@@ -13320,6 +13334,21 @@ export interface components {
             /** @constant */
             provider: "vimeo";
             resourceId: string;
+          }
+        | {
+            /** @constant */
+            provider: "figma";
+            resourceId: string;
+          }
+        | {
+            /** @constant */
+            provider: "bilibili";
+            resourceId: string;
+          }
+        | {
+            /** @constant */
+            provider: "codesandbox";
+            resourceId: string;
           };
     };
     KDoc_mathBlock: {
@@ -13401,7 +13430,17 @@ export interface components {
       | components["schemas"]["KDoc_highlight"]
       | components["schemas"]["KDoc_link"]
       | components["schemas"]["KDoc_documentLink"]
-      | components["schemas"]["KDoc_textStyle"];
+      | components["schemas"]["KDoc_textStyle"]
+      | components["schemas"]["KDoc_sub"]
+      | components["schemas"]["KDoc_sup"];
+    KDoc_sub: {
+      /** @constant */
+      type: "sub";
+    };
+    KDoc_sup: {
+      /** @constant */
+      type: "sup";
+    };
     KDoc_documentLink: {
       /** @constant */
       type: "documentLink";
