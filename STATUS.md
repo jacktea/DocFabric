@@ -9,6 +9,7 @@ Last updated: 2026-12-29
 - **发布基线**：仓库公开可读（raw 匿名可访问）；GHCR 镜像私有，默认拉取源为阿里云 ACR 公开源（见 `deploy/install.sh`）。
   - **`v1.1.0` 正式版**已于 2026-12-29 发布（`main@65cdcedc`，Release run `52455237040` 全绿，GHCR/ACR `latest` 与 `1.1` 浮动标签指向 `v1.1.0`）：涵盖多类型文档与独立画板（`P2-E36`）、KDoc 块级权限 / `section` / `documentInclude` 跨文档组合（`P2-E37`）、以及外部 `@jacktea/kdoc-*` `v0.0.3` 切换。
   - **`v1.1.1-beta.1` 预发布**已于 2026-12-29 发布（`main@7e9dc898`，Release run `52478063782` 全绿，`latest` 仍指向 `v1.1.0`）：同步修复后的 `@drawing-board/designer` tarball（纯 HTTP 下 `crypto.subtle` 不可用时回退纯 JS SHA-256），并迁移 `scripts/p2-t121-drawing-worker-smoke.mjs` 至 Vite 8 `rolldownOptions`。
+  - **`v1.1.1-beta.2` 预发布**已于 2026-12-31 发布（`main@8da9d4ae`，Release run `52944429881` 全绿，`latest` 仍指向 `v1.1.0`）：外部 `github.com/jacktea/kdoc` 与 `@jacktea/kdoc-*` 升级至 `v0.1.2` 并同步 KDoc Schema 镜像与 codegen 生成物。
 - **历史任务收口**：Phase 0～8、Phase 9 AI 1·2 期、`v1.2-C`、`v1.2-A`、`P2-E35`～`P2-E37` 共 389 项本地任务与 9 个门禁均已全部 `Done`；唯一维持 `Deferred` 的规划项为 Yjs 实时协同（`P9-E01`）。
 - **契约与迁移基线**：以 [api/openapi.yaml](./api/openapi.yaml)（`0.110.0` / 350 操作）与 [manifest.json](./backend/migrations/manifest.json)（20 份迁移 `0001`～`0020`）为准。
 
