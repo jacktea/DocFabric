@@ -343,7 +343,7 @@ export const ContentConflictDialog: React.FC<ContentConflictDialogProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusBadge
           tone="accent"
-          className="comparison-basis whitespace-normal text-left"
+          className="comparison-basis max-w-full whitespace-normal break-all text-left"
         >
           {basisBadgeText}
         </StatusBadge>
@@ -461,7 +461,7 @@ export const ContentConflictDialog: React.FC<ContentConflictDialogProps> = ({
                           : "bg-success-surface/35"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                      <div className="flex items-center gap-1.5 font-semibold whitespace-nowrap text-foreground">
                         <span>{item.field.label}</span>
                         {isConflict && !picked && (
                           <StatusBadge tone="warning">冲突</StatusBadge>
