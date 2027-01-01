@@ -139,7 +139,6 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   const [reviewBaseVersion, setReviewBaseVersion] = useState<number | null>(
     null,
   );
-  const [svgBust, setSvgBust] = useState(() => String(Date.now()));
 
   // Designer runtime (loaded lazily ONLY when editable, unarchived, non-review).
   const [designerReady, setDesignerReady] = useState(false);
@@ -272,7 +271,6 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         setEditorialEtag(edRes.etag);
         setVersions(verList.items);
         lastSavedModelJsonRef.current = draftRes.value.schemaJson;
-        setSvgBust(draftRes.value.svgSha256.slice(0, 12));
       } catch (err) {
         if (signal?.aborted) return;
         setLoadError(err instanceof Error ? err.message : "无法读取画板内容");
@@ -399,7 +397,6 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
                   }
                 : curr,
             );
-            setSvgBust(res.value.svgSha256.slice(0, 12));
             setSaveStatus(pendingResaveRef.current ? "dirty" : "saved");
             setConflictOpen(false);
           }
@@ -940,7 +937,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
         );
         return;
       }
-      const svgRes = await fetch(service.draftSvgUrl(documentId, svgBust), {
+      const svgRes = await fetch(service.draftSvgUrl(documentId), {
         credentials: "include",
       });
       if (!svgRes.ok) throw new Error("导出失败");
@@ -1087,9 +1084,10 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
   };
 
   const draftSvgSrc = useMemo(
-    () => service.draftSvgUrl(documentId, svgBust),
-    [documentId, service, svgBust],
+    () => service.draftSvgUrl(documentId),
+    [documentId, service],
   );
+  const draftSvgKey = draft?.svgSha256 ?? draftSvgSrc;
 
   const editorialMeta =
     BOARD_EDITORIAL_META[effectiveEditorialState] ?? BOARD_EDITORIAL_META.draft;
@@ -1872,6 +1870,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
             >
               <div className="kdoc-drawing-surface flex max-h-[75%] max-w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-4 shadow-sm">
                 <img
+                  key={draftSvgKey}
                   src={draftSvgSrc}
                   alt={draft.title}
                   className="max-h-full max-w-full object-contain"
@@ -1983,6 +1982,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
               }}
             >
               <img
+                key={draftSvgKey}
                 src={draftSvgSrc}
                 alt={draft.title}
                 draggable={false}
@@ -2002,6 +2002,7 @@ export const BoardDocumentView: React.FC<BoardDocumentViewProps> = ({
           </DialogHeader>
           <div className="kdoc-drawing-surface flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-md border border-border bg-white p-6">
             <img
+              key={draftSvgKey}
               src={draftSvgSrc}
               alt={draft.title}
               className="max-h-full max-w-full object-contain"

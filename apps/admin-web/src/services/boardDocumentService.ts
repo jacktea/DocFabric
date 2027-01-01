@@ -109,9 +109,10 @@ export class BoardDocumentService {
     this.baseUrl = baseUrl;
   }
 
-  draftSvgUrl(documentId: string, cacheBust?: string): string {
-    const base = `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/board/draft/svg`;
-    return cacheBust ? `${base}?_=${encodeURIComponent(cacheBust)}` : base;
+  draftSvgUrl(documentId: string): string {
+    // The contract exposes no query parameters here (strict validation rejects
+    // unknown ones with 400); responses are served with Cache-Control: no-store.
+    return `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/board/draft/svg`;
   }
 
   versionContentUrl(
