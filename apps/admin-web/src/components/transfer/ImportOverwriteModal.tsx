@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { kdocToTiptap } from "@jacktea/kdoc-tiptap";
+import type { KDocDocument } from "@jacktea/kdoc-tiptap";
 import type {
   KdocPreviewHost,
   KdocPreviewHostRef,
@@ -21,7 +22,13 @@ import {
 import { FormField, HelpTip, ModalDialog } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
-import type { SaveDraft } from "../../services/editorService.ts";
+import type { ConflictMergeOutput } from "../../editor/conflictMerge.ts";
+import {
+  EditorError,
+  type EditorService,
+  type SaveDraft,
+  type WorkingCopy,
+} from "../../services/editorService.ts";
 import {
   type AssetService,
   type CoreAssetFolderSummary,
@@ -39,6 +46,7 @@ import { ImportFileDropzone } from "./ImportFileDropzone.tsx";
 import { ImportWarningsPanel } from "./ImportWarningsPanel.tsx";
 import { formatTransferByteSize } from "./transferLabels.ts";
 import {
+  hasUnresolvedImportImages,
   isDocumentConflictError,
   resolvePreviewImageAssets,
 } from "./importWizardModel.ts";
@@ -61,11 +69,17 @@ export interface ImportOverwriteModalProps {
   dirty?: boolean;
   demo?: boolean;
   transferService?: TransferService;
+  editorService?: EditorService;
   assetService?: AssetService;
   previewHost?: KdocPreviewHost | KdocPreviewHostRef | null;
   fallbackFocusElement?: HTMLElement | null;
   onClose: () => void;
   onApplied: (result: DocumentImportApplyResult, newEtag: string) => void;
+  onApplyMergedToEditor?: (payload: {
+    body: KDocDocument;
+    serverDraft: WorkingCopy;
+    serverEtag: string;
+  }) => void;
   onReloadServerDraft: () => void;
 }
 
@@ -78,17 +92,23 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
   dirty = false,
   demo = false,
   transferService: injectedTransferService,
+  editorService: injectedEditorService,
   assetService: injectedAssetService,
   previewHost,
   fallbackFocusElement = null,
   onClose,
   onApplied,
+  onApplyMergedToEditor,
   onReloadServerDraft,
 }) => {
   const consoleServices = useConsoleServices(demo);
   const transferService = useMemo(
     () => injectedTransferService ?? consoleServices.transfer,
     [injectedTransferService, consoleServices],
+  );
+  const editorService = useMemo(
+    () => injectedEditorService ?? consoleServices.editor,
+    [injectedEditorService, consoleServices],
   );
   const assetService = useMemo(
     () => injectedAssetService ?? consoleServices.asset,
@@ -336,7 +356,8 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
     }
   };
 
-  // 412 冲突发生时接入共享 ContentConflictDialog，保留本地编辑与导入预览状态
+  // 412 冲突发生时接入共享 ContentConflictDialog，保留本地编辑与导入预览状态；
+  // 普通单篇导入且无未上传占位图片时启用两方逐块合并。
   if (conflictState) {
     const server = conflictState.context?.latestWorkingCopy;
     const latestETag = conflictState.context?.latestETag ?? "";
@@ -347,6 +368,26 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
       server?.approvedRevision ===
         (currentDraft.expectedApprovedRevision ?? null),
     );
+    const isNativeConflict = preview?.format === "native_package";
+    const unresolvedImages = hasUnresolvedImportImages(preview?.images);
+    const resolvedImportBody =
+      preview && !isNativeConflict
+        ? resolvePreviewImageAssets(preview.body, preview.images)
+        : null;
+    const canTwoWayMerge = Boolean(
+      preview &&
+      !isNativeConflict &&
+      !unresolvedImages &&
+      resolvedImportBody &&
+      server &&
+      latestETag &&
+      sameBasis,
+    );
+    const mergeUnavailableReason = isNativeConflict
+      ? "原生包导入包含多语种/关联资源，不支持逐块合并；请核对后决定是否整包覆盖。"
+      : unresolvedImages
+        ? "当前导入包含尚未入库的新图片占位符，不支持直接逐块合并；请核对后决定是否整篇覆盖。"
+        : undefined;
     const localPayload = JSON.stringify(
       {
         documentId,
@@ -358,10 +399,89 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
       2,
     );
 
+    const handleSaveMergedImport = async (output: ConflictMergeOutput) => {
+      if (!server || !latestETag || !preview || applying) return;
+      setApplying(true);
+      try {
+        const saved = await editorService.save(
+          documentId,
+          locale,
+          {
+            title: server.title,
+            audience: server.audience,
+            body: output.body as SaveDraft["body"],
+            expectedApprovedRevision: server.approvedRevision,
+          },
+          latestETag,
+        );
+        setConflictState(null);
+        toast.success("已保存导入合并结果到当前草稿（未创建修订）。");
+        onApplied(
+          {
+            workingCopy: saved.value,
+            warnings: preview.warnings ?? [],
+            revisionCreated: false,
+          },
+          saved.etag,
+        );
+      } catch (err) {
+        const status =
+          err instanceof EditorError
+            ? err.status
+            : (err as { status?: number })?.status;
+        if (status === 409 || status === 412) {
+          let nextContext = (err as { conflict?: ConflictContext }).conflict;
+          if (!nextContext) {
+            try {
+              const latest = await editorService.load(
+                documentId,
+                locale,
+                projectId,
+              );
+              nextContext = {
+                documentId,
+                locale,
+                expectedApprovedRevision:
+                  currentDraft.expectedApprovedRevision ?? null,
+                latestWorkingCopy: latest.draft.value,
+                latestETag: latest.draft.etag,
+                approvedBase: latest.approvedRevisionSnapshot ?? null,
+                comparable:
+                  latest.draft.value.approvedRevision ===
+                  (currentDraft.expectedApprovedRevision ?? null),
+              };
+            } catch {
+              nextContext = conflictState.context;
+            }
+          }
+          setConflictState({
+            message:
+              "服务器草稿在合并期间再次更新，已刷新最新草稿，请重新核对合并。",
+            context: nextContext,
+          });
+          toast.warning("服务器草稿在合并期间再次更新，已刷新最新草稿。");
+          return;
+        }
+        setConflictState({
+          message:
+            err instanceof Error
+              ? err.message
+              : "保存合并结果失败，请稍后重试。",
+          context: conflictState.context,
+        });
+      } finally {
+        setApplying(false);
+      }
+    };
+
     return (
       <ContentConflictDialog
         open
-        title="覆盖草稿发生并发冲突（412），本地与预览内容已保留"
+        title={
+          canTwoWayMerge
+            ? "导入覆盖发生并发冲突（412），可逐块合并"
+            : "覆盖草稿发生并发冲突（412），本地与预览内容已保留"
+        }
         description="您预检期间服务器草稿已被其他会话保存。已保留本地未保存编辑及本次导入预览；请对比服务器最新草稿后再决定。"
         basisBadgeText={
           <>
@@ -392,8 +512,14 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
             : "",
           badge: "已持久化",
         }}
+        localSideLabel="待应用导入预览"
+        serverSideLabel="服务器最新草稿"
         localBlocks={previewBlocks ?? currentBlocks}
         serverBlocks={serverBlocks}
+        baseBody={null}
+        localBody={canTwoWayMerge ? resolvedImportBody : null}
+        serverBody={canTwoWayMerge ? server?.body : null}
+        mergeUnavailableReason={mergeUnavailableReason}
         localCopyPayload={localPayload}
         previewHost={previewHost}
         busy={applying}
@@ -414,6 +540,19 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
             void executeApply(latestETag);
           }
         }}
+        onApplyMergedToEditor={
+          canTwoWayMerge && onApplyMergedToEditor && server && latestETag
+            ? (output) => {
+                setConflictState(null);
+                onApplyMergedToEditor({
+                  body: output.body,
+                  serverDraft: server,
+                  serverEtag: latestETag,
+                });
+              }
+            : undefined
+        }
+        onSaveMerged={canTwoWayMerge ? handleSaveMergedImport : undefined}
       />
     );
   }

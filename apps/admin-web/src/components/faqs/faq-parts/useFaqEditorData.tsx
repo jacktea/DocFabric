@@ -443,6 +443,40 @@ export function useFaqEditorData({
     }
   }, [session]);
 
+  const applyMergedConflictToEditor = useCallback(
+    (merged: {
+      question: string;
+      audience: string;
+      answer: NonNullable<typeof session.answer>;
+    }) => {
+      if (session.applyMergedConflict(merged)) {
+        setConflictOpen(false);
+        toast.success("已将合并结果载入编辑器，可继续微调后保存。");
+      }
+    },
+    [session],
+  );
+
+  const saveMergedConflictNow = useCallback(
+    async (merged: {
+      question: string;
+      audience: string;
+      answer: NonNullable<typeof session.answer>;
+    }) => {
+      const result = await session.saveConflictMerged(merged);
+      if (result.ok) {
+        setConflictOpen(false);
+        toast.success("已保存合并后的 FAQ 草稿（未生成修订）。");
+      } else if (result.conflicted) {
+        setConflictOpen(true);
+        toast.warning(
+          "服务器草稿在合并期间再次变化，已保留合并结果并刷新对比。",
+        );
+      }
+    },
+    [session],
+  );
+
   return {
     session,
     faqSubmitState,
@@ -527,6 +561,8 @@ export function useFaqEditorData({
       archiveNow,
       confirmRestoreNow,
       overwriteConflictNow,
+      applyMergedConflictToEditor,
+      saveMergedConflictNow,
     },
   };
 }

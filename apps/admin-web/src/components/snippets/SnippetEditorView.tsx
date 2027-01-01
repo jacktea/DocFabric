@@ -1462,7 +1462,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           return (
             <ContentConflictDialog
               open
-              title={`当前草稿已更新，本地输入已保留（${locale}）`}
+              title={`解决草稿保存冲突（三方合并 · ${locale}）`}
               description="自动保存已暂停。仅比较同一复用内容、同一语言、同一批准基准的本地输入与服务器最新 WorkingCopy。"
               basisBadgeText={
                 <>
@@ -1471,6 +1471,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   {serverDraft
                     ? (serverDraft.approvedRevision ?? "无")
                     : "待读取"}
+                  {draft?.workingCopyVersion
+                    ? ` · 共同基线：${draft.workingCopyVersion}`
+                    : ""}
                 </>
               }
               loading={conflictComparisonLoading}
@@ -1497,6 +1500,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   ? ((serverParsed.value.content ?? []) as JSONContent[])
                   : null
               }
+              baseBody={draft?.body ?? null}
+              localBody={body ?? draft?.body ?? null}
+              serverBody={serverDraft?.body ?? null}
               diffEmptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
               unconvertibleCopy="正文结构无法转换为编辑视图，请复制本地完整草稿人工核对。"
               warningNote="重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。"
@@ -1509,6 +1515,26 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               onClose={() => setConflictCompareOpen(false)}
               onReloadServer={() => setDiscardConfirmOpen(true)}
               onOverwriteServer={() => setOverwriteConfirmOpen(true)}
+              onApplyMergedToEditor={(output) => {
+                if (session.applyMergedConflict(output.body as SnippetBody)) {
+                  setConflictCompareOpen(false);
+                  toast.success("已将合并结果载入编辑器，可继续微调后保存。");
+                }
+              }}
+              onSaveMerged={async (output) => {
+                const res = await session.saveConflictMerged(
+                  output.body as SnippetBody,
+                );
+                if (res.ok) {
+                  setConflictCompareOpen(false);
+                  toast.success("已保存合并后的复用内容草稿（未生成修订）。");
+                } else if (res.conflicted) {
+                  setConflictCompareOpen(true);
+                  toast.warning(
+                    "服务器草稿在合并期间再次变化，已保留合并结果并刷新对比。",
+                  );
+                }
+              }}
             />
           );
         })()}

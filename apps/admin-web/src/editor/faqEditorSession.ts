@@ -538,6 +538,110 @@ export class FaqEditorSession extends DualChannelNotifier {
     return this.saving;
   }
 
+  applyMergedConflict(merged: {
+    question: string;
+    audience: string;
+    answer: FaqAnswer;
+  }): boolean {
+    if (!this.conflict || !this.sameBasis || this.busy) {
+      return false;
+    }
+    const server = this.conflict.latestWorkingCopy;
+    const serverEtag = this.conflict.latestETag;
+    this.draft = structuredClone(server);
+    this.draftEtag = serverEtag;
+    this.savedSignature = this.computeSignature(
+      server.question,
+      server.audience,
+      server.answer,
+    );
+    this.conflict = null;
+    this.question = merged.question;
+    this.audience = merged.audience;
+    this.answer = structuredClone(merged.answer);
+    this.invalidContent = "";
+    this.generation += 1;
+    this.dirty = this.computeSignature() !== this.savedSignature;
+    this.saveState = "saved";
+    this.reloadToken += 1;
+    this.notice = "已将合并结果载入编辑器，可继续微调后保存。";
+    this.notify();
+    return true;
+  }
+
+  async saveConflictMerged(merged: {
+    question: string;
+    audience: string;
+    answer: FaqAnswer;
+  }): Promise<{
+    ok: boolean;
+    conflicted: boolean;
+  }> {
+    if (!this.conflict || !this.sameBasis || this.busy) {
+      return { ok: false, conflicted: false };
+    }
+    const trimmedQuestion = merged.question.trim();
+    if (!trimmedQuestion) {
+      this.notice = "FAQ 问题不能为空。";
+      this.notify();
+      return { ok: false, conflicted: false };
+    }
+    this.busy = true;
+    this.notify();
+    try {
+      const saved = await this.service.saveFaqWorkingCopy(
+        this.faqId,
+        this.locale,
+        {
+          expectedApprovedRevision:
+            this.conflict.latestWorkingCopy.approvedRevision,
+          question: trimmedQuestion,
+          audience: merged.audience as CoreFaqWorkingCopy["audience"],
+          answer: structuredClone(merged.answer),
+        },
+        this.conflict.latestETag,
+      );
+      this.draft = saved.value;
+      this.draftEtag = saved.etag;
+      this.question = saved.value.question;
+      this.audience = saved.value.audience;
+      this.answer = structuredClone(saved.value.answer);
+      this.savedSignature = this.computeSignature(
+        saved.value.question,
+        saved.value.audience,
+        saved.value.answer,
+      );
+      this.saveState = "saved";
+      this.dirty = false;
+      this.conflict = null;
+      this.notice = "已保存合并后的 FAQ 草稿（未生成修订）。";
+      this.busy = false;
+      await this.load();
+      return { ok: true, conflicted: false };
+    } catch (e) {
+      this.question = trimmedQuestion;
+      this.audience = merged.audience;
+      this.answer = structuredClone(merged.answer);
+      this.dirty = true;
+      this.reloadToken += 1;
+      const again = faqConflictOf(e);
+      if (again) {
+        this.conflict = again;
+        this.saveState = "conflict";
+        this.notice =
+          "服务器草稿在合并期间再次变化，已保留合并结果并刷新对比。";
+        return { ok: false, conflicted: true };
+      }
+      this.notice = e instanceof Error ? e.message : "保存合并结果失败";
+      return { ok: false, conflicted: false };
+    } finally {
+      if (this.busy) {
+        this.busy = false;
+        this.notify();
+      }
+    }
+  }
+
   async saveConflictOverwrite(): Promise<{
     ok: boolean;
     conflicted: boolean;
