@@ -302,6 +302,16 @@ export function buildNativeCommitPayload(params: {
   };
 }
 
+export function hasUnresolvedImportImages(
+  images: readonly ImportImageRef[] | undefined,
+): boolean {
+  return Boolean(
+    images?.some(
+      (img) => Boolean(img.placeholderAssetId) && !img.resolvedAssetId,
+    ),
+  );
+}
+
 export function resolvePreviewImageAssets(
   body: unknown,
   images: readonly ImportImageRef[] | undefined,

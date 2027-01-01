@@ -467,6 +467,85 @@ export class SnippetEditorSession extends DualChannelNotifier {
     }
   }
 
+  applyMergedConflict(mergedBody: SnippetBody): boolean {
+    if (!this.conflictServerDraft || !this.sameBasis || this.busy) {
+      return false;
+    }
+    const server = this.conflictServerDraft;
+    this.draft = structuredClone(server.value);
+    this.draftEtag = server.etag;
+    this.savedBodySignature = JSON.stringify(server.value.body);
+    this.conflictServerDraft = null;
+    this.conflictComparisonError = "";
+    this.body = structuredClone(mergedBody);
+    this.invalidContent = "";
+    this.retiredAsset = false;
+    this.generation += 1;
+    this.dirty = JSON.stringify(this.body) !== this.savedBodySignature;
+    this.saveState = "saved";
+    this.reloadToken += 1;
+    this.notice = "已将合并结果载入编辑器，可继续微调后保存。";
+    this.notify();
+    return true;
+  }
+
+  async saveConflictMerged(mergedBody: SnippetBody): Promise<{
+    ok: boolean;
+    conflicted: boolean;
+  }> {
+    if (!this.conflictServerDraft || !this.sameBasis || this.busy) {
+      return { ok: false, conflicted: false };
+    }
+    this.busy = true;
+    this.notify();
+    try {
+      const saved = await this.service.saveSnippetDraft(
+        this.snippetId,
+        this.locale,
+        {
+          body: structuredClone(mergedBody),
+          expectedApprovedRevision:
+            this.conflictServerDraft.value.approvedRevision,
+        },
+        this.conflictServerDraft.etag,
+      );
+      this.draft = saved.value;
+      this.draftEtag = saved.etag;
+      this.body = structuredClone(saved.value.body);
+      this.savedBodySignature = JSON.stringify(saved.value.body);
+      this.saveState = "saved";
+      this.dirty = false;
+      this.retiredAsset = false;
+      this.conflictServerDraft = null;
+      this.conflictComparisonError = "";
+      this.notice = "已保存合并后的复用内容草稿（未生成修订）。";
+      this.busy = false;
+      await this.load();
+      return { ok: true, conflicted: false };
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      const isConflict = status === 412 || status === 409;
+      this.body = structuredClone(mergedBody);
+      this.dirty = true;
+      this.reloadToken += 1;
+      this.notice = isConflict
+        ? "服务器草稿在合并期间再次变化，已保留合并结果并刷新对比。"
+        : e instanceof Error
+          ? e.message
+          : "保存合并结果失败";
+      if (isConflict) {
+        this.saveState = "conflict";
+        void this.loadConflictComparison();
+      }
+      return { ok: false, conflicted: isConflict };
+    } finally {
+      if (this.busy) {
+        this.busy = false;
+        this.notify();
+      }
+    }
+  }
+
   async saveConflictOverwrite(): Promise<{
     ok: boolean;
     conflicted: boolean;

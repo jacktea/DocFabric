@@ -14,7 +14,7 @@ import type {
   KdocEditorHandle,
 } from "@jacktea/kdoc-editor";
 import type { KdocPreviewHostRef } from "@jacktea/kdoc-editor/core";
-import type { Revision } from "../../../services/editorService.ts";
+import { EditorError, type Revision } from "../../../services/editorService.ts";
 import type { EditorSession } from "../../../editor/editorSession.ts";
 import type {
   AiJob,
@@ -520,6 +520,40 @@ export function EditorOverlays(props: EditorOverlaysProps) {
           onClose={() => setModal(null)}
           onDiscard={discard}
           onSave={() => setReplaceServerConfirmOpen(true)}
+          onApplyMerged={(merged) => {
+            void run(async () => {
+              s.applyMergedCompared(merged);
+              latestValueRef.current = s.content();
+              setResetGeneration((g) => g + 1);
+              setModal(null);
+              toast.success("已将合并结果载入编辑器，可继续微调后保存。");
+            });
+          }}
+          onSaveMerged={async (merged) => {
+            await run(async () => {
+              try {
+                await s.saveMergedCompared(merged);
+                latestValueRef.current = s.content();
+                setResetGeneration((g) => g + 1);
+                setModal(null);
+                toast.success("已保存合并后的草稿（未生成修订）。");
+              } catch (err) {
+                latestValueRef.current = s.content();
+                setResetGeneration((g) => g + 1);
+                if (
+                  err instanceof EditorError &&
+                  [409, 412].includes(err.status)
+                ) {
+                  void s.readComparison().catch(() => {});
+                  toast.warning(
+                    "服务器草稿在合并期间再次更新，已保留合并结果并刷新对比。",
+                  );
+                  return;
+                }
+                throw err;
+              }
+            });
+          }}
         />
       )}
       {modal === "add_variant" && (
@@ -680,6 +714,7 @@ export function EditorOverlays(props: EditorOverlaysProps) {
             currentDraft={s.draft}
             dirty={s.dirty}
             demo={s.service.demo}
+            editorService={s.service}
             assetService={assetService}
             previewHost={previewHost}
             fallbackFocusElement={moreMenuTriggerRef.current}
@@ -689,6 +724,23 @@ export function EditorOverlays(props: EditorOverlaysProps) {
               s.discardWorkingChanges();
               s.notifyExternalMutation("draft_saved");
               onReload();
+            }}
+            onApplyMergedToEditor={({ body, serverDraft, serverEtag }) => {
+              void run(async () => {
+                s.adoptExternalMergedDraft(
+                  {
+                    title: serverDraft.title,
+                    audience: serverDraft.audience,
+                    body: body as typeof s.draft.body,
+                  },
+                  serverDraft,
+                  serverEtag,
+                );
+                latestValueRef.current = s.content();
+                setResetGeneration((g) => g + 1);
+                setModal(null);
+                toast.success("已将导入合并结果载入编辑器，可继续微调后保存。");
+              });
             }}
             onReloadServerDraft={() => {
               setModal(null);

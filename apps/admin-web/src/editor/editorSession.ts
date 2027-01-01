@@ -338,6 +338,9 @@ export class EditorSession {
       this.fail(error);
     }
   }
+  get hasRestoredLocalCache(): boolean {
+    return Boolean(this.restored);
+  }
   get comparable() {
     return (
       !!this.comparison &&
@@ -345,7 +348,7 @@ export class EditorSession {
         this.draft.expectedApprovedRevision
     );
   }
-  async saveCompared() {
+  private adoptComparisonBasis() {
     if (
       !this.comparable ||
       !this.writable ||
@@ -379,7 +382,120 @@ export class EditorSession {
       body: this.snapshot.draft.value.body,
       expectedApprovedRevision: this.snapshot.draft.value.approvedRevision,
     });
+  }
+  private validateMergedBody(body: SaveDraft["body"]) {
+    const check = kdocToTiptap(body);
+    if (!check.ok) {
+      throw new Error(
+        "合并结果不符合 KDoc V1：" +
+          check.issues.map((i) => i.path + " " + i.message).join("; "),
+      );
+    }
+  }
+  async saveCompared() {
+    this.adoptComparisonBasis();
     await this.save();
+  }
+  applyMergedCompared(merged: {
+    title: string;
+    audience: SaveDraft["audience"];
+    body: SaveDraft["body"];
+  }) {
+    this.validateMergedBody(merged.body);
+    this.adoptComparisonBasis();
+    this.clearRecoveryEntries();
+    this.draft = {
+      title: merged.title,
+      audience: merged.audience,
+      body: structuredClone(merged.body),
+      expectedApprovedRevision: this.snapshot.draft.value.approvedRevision,
+    };
+    this.contentCache = null;
+    this.unapprovedCache = null;
+    this.invalidContent = false;
+    this.generation++;
+    this.dirty = !this.matchesPersistedBaseline(this.draft);
+    if (this.dirty) {
+      this.cache();
+    } else {
+      this.notify();
+    }
+  }
+  async saveMergedCompared(merged: {
+    title: string;
+    audience: SaveDraft["audience"];
+    body: SaveDraft["body"];
+  }) {
+    this.validateMergedBody(merged.body);
+    this.adoptComparisonBasis();
+    this.draft = {
+      title: merged.title,
+      audience: merged.audience,
+      body: structuredClone(merged.body),
+      expectedApprovedRevision: this.snapshot.draft.value.approvedRevision,
+    };
+    this.contentCache = null;
+    this.unapprovedCache = null;
+    this.invalidContent = false;
+    this.generation++;
+    this.dirty = !this.matchesPersistedBaseline(this.draft);
+    if (!this.dirty) {
+      this.clearRecoveryEntries();
+      this.notify();
+      return;
+    }
+    await this.save();
+  }
+  adoptExternalMergedDraft(
+    merged: {
+      title: string;
+      audience: SaveDraft["audience"];
+      body: SaveDraft["body"];
+    },
+    serverDraft: EditorSnapshot["draft"]["value"],
+    serverEtag: string,
+  ) {
+    if (
+      !this.writable ||
+      this.busy ||
+      this.saving ||
+      this.pendingOperation ||
+      this.recoveryPending
+    ) {
+      throw new Error("当前不能载入合并结果，请保留本地输入");
+    }
+    this.validateMergedBody(merged.body);
+    this.snapshot.draft = {
+      value: structuredClone(serverDraft),
+      etag: serverEtag,
+    };
+    this.comparison = null;
+    this.conflict = false;
+    this.blocked = false;
+    this.error = "";
+    this.clearRecoveryEntries();
+    this.persistedBaseline = this.computeBaseline({
+      title: serverDraft.title,
+      audience: serverDraft.audience,
+      body: serverDraft.body,
+      expectedApprovedRevision: serverDraft.approvedRevision,
+    });
+    this.draft = {
+      title: merged.title,
+      audience: merged.audience,
+      body: structuredClone(merged.body),
+      expectedApprovedRevision: serverDraft.approvedRevision,
+    };
+    this.contentCache = null;
+    this.unapprovedCache = null;
+    this.invalidContent = false;
+    this.generation++;
+    this.dirty = !this.matchesPersistedBaseline(this.draft);
+    if (this.dirty) {
+      this.cache();
+    } else {
+      this.notify();
+    }
   }
   private computeBaseline(draft: SaveDraft) {
     return {

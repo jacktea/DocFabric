@@ -11,6 +11,7 @@ import {
 import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
 import { RestoreRevisionDialog } from "../editor/RestoreRevisionDialog.tsx";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
+import { formatAudienceLabel } from "../../editor/conflictMerge.ts";
 import { getEditorPageWidthClass } from "../layout/layoutPreferences.tsx";
 import {
   importEditorExternalImage,
@@ -271,6 +272,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       archiveNow,
       confirmRestoreNow,
       overwriteConflictNow,
+      applyMergedConflictToEditor,
+      saveMergedConflictNow,
     },
   } = useFaqEditorData({
     projectId,
@@ -1966,13 +1969,16 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           return (
             <ContentConflictDialog
               open
-              title={`当前草稿已更新，本地输入已保留（${conflict.locale}）`}
+              title={`解决草稿保存冲突（三方合并 · ${conflict.locale}）`}
               description="自动保存已暂停。仅比较同一 FAQ、同一语言、同一批准基准的本地输入与服务器最新 WorkingCopy。"
               basisBadgeText={
                 <>
                   同一 FAQ · 语言 {conflict.locale} · 本地批准基准：
                   {conflict.expectedApprovedRevision ?? "无"} · 服务器批准基准：
                   {conflict.latestWorkingCopy.approvedRevision ?? "无"}
+                  {draft?.workingCopyVersion
+                    ? ` · 共同基线：${draft.workingCopyVersion}`
+                    : ""}
                 </>
               }
               sameBasis={sameBasis}
@@ -1997,6 +2003,26 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   ? ((serverAnswer.value.content ?? []) as JSONContent[])
                   : null
               }
+              baseBody={draft?.answer ?? null}
+              localBody={answer}
+              serverBody={conflict.latestWorkingCopy.answer}
+              metadataFields={[
+                {
+                  key: "question",
+                  label: "FAQ 问题",
+                  baseValue: draft?.question,
+                  localValue: question,
+                  serverValue: conflict.latestWorkingCopy.question,
+                },
+                {
+                  key: "audience",
+                  label: "可见范围",
+                  baseValue: draft?.audience,
+                  localValue: audience,
+                  serverValue: conflict.latestWorkingCopy.audience,
+                  formatValue: formatAudienceLabel,
+                },
+              ]}
               diffEmptyCopy="答案正文相同（差异位于问题或属性字段）。"
               unconvertibleCopy="答案结构无法转换为编辑视图，请复制本地完整草稿人工核对。"
               warningNote="重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成 Revision。"
@@ -2007,6 +2033,20 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               onClose={() => setConflictOpen(false)}
               onReloadServer={() => setDiscardConfirmMode("reload")}
               onOverwriteServer={() => setOverwriteConfirmOpen(true)}
+              onApplyMergedToEditor={(output) =>
+                applyMergedConflictToEditor({
+                  question: output.metadata.question ?? question,
+                  audience: output.metadata.audience ?? audience,
+                  answer: output.body as NonNullable<typeof answer>,
+                })
+              }
+              onSaveMerged={(output) =>
+                saveMergedConflictNow({
+                  question: output.metadata.question ?? question,
+                  audience: output.metadata.audience ?? audience,
+                  answer: output.body as NonNullable<typeof answer>,
+                })
+              }
             />
           );
         })()}

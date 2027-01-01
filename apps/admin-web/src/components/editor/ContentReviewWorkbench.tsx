@@ -1582,8 +1582,8 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                 className="py-2"
               >
                 <ConsoleIcon name="compare_arrows" size={16} />
-                <AlertDescription className="text-xs leading-relaxed">
-                  {isolationBanner.draftContent}
+                <AlertDescription className="text-xs leading-5">
+                  <span className="block">{isolationBanner.draftContent}</span>
                 </AlertDescription>
               </Alert>
             ) : (
@@ -1594,8 +1594,10 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                 className="py-2"
               >
                 <ConsoleIcon name="shield" size={16} />
-                <AlertDescription className="text-xs leading-relaxed">
-                  {isolationBanner.revisionContent}
+                <AlertDescription className="text-xs leading-5">
+                  <span className="block">
+                    {isolationBanner.revisionContent}
+                  </span>
                 </AlertDescription>
               </Alert>
             )}
